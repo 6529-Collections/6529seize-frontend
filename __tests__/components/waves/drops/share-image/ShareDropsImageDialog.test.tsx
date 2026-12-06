@@ -1,7 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ShareDropsImageDialog from "@/components/waves/drops/share-image/ShareDropsImageDialog";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
 import { DropSize, type ExtendedDrop } from "@/helpers/waves/drop.helpers";
 
 const mockRenderedPng = new Blob(["png"], { type: "image/png" });
@@ -21,6 +24,18 @@ jest.mock("@/hooks/useCapacitor", () => ({
 }));
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: jest.fn(() => Promise.resolve()),
+  saveFetchedBlobToDeviceInNativeApp: jest.fn(() =>
+    Promise.resolve({
+      uri: "content://media/external/images/media/1",
+      collection: "images",
+    })
+  ),
+}));
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/helpers/native-media-save.helpers", () => ({
+  canSaveToDeviceInNativeApp: () => mockCanSaveToDevice,
+  isSaveToDeviceDenied: () => false,
 }));
 jest.mock("html-to-image", () => ({
   toBlob: jest.fn(() => Promise.resolve(mockRenderedPng)),
@@ -93,6 +108,7 @@ function renderDialog(wave = PUBLIC_WAVE) {
 describe("ShareDropsImageDialog", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
   });
 
   it("defaults to UTC times and names the zone in the image", () => {
@@ -239,5 +255,34 @@ describe("ShareDropsImageDialog", () => {
       )
     );
     expect(screen.getByRole("status")).toHaveTextContent("Image shared");
+  });
+
+  it("offers Download image and Share in apps that save to the phone", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    jest.mocked(shareFetchedBlobInNativeApp).mockClear();
+    jest.mocked(saveFetchedBlobToDeviceInNativeApp).mockClear();
+    const user = userEvent.setup();
+    renderDialog();
+
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share…" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Download image" }));
+
+    await waitFor(() =>
+      expect(saveFetchedBlobToDeviceInNativeApp).toHaveBeenCalledWith(
+        mockRenderedPng,
+        expect.stringMatching(/\.png$/)
+      )
+    );
+    expect(shareFetchedBlobInNativeApp).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Saved to your gallery."
+      )
+    );
   });
 });

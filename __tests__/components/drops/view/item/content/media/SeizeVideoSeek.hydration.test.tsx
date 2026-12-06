@@ -18,6 +18,7 @@ const labels: SeizeVideoLabels = {
   player: "Video player",
   playPreview: "Play preview",
   seek: "Seek",
+  share: "Share media",
   unmute: "Unmute",
   unsupported: "Unsupported",
 };

@@ -8,6 +8,7 @@ import {
   faPlayCircle,
   faPlusSquare,
   faRefresh,
+  faShareNodes,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -90,23 +91,30 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   const locale = useBrowserLocale();
   const downloader = useDownloader();
   const { isCapacitor } = useCapacitor();
-  // The phone apps hand the image to the system share panel.
-  const downloadLabels = isCapacitor
-    ? {
-        button: t(locale, "media.saveOrShare"),
-        tooltip: t(locale, "media.saveOrShare"),
-        options: t(locale, "nextgen.token.saveOrShareOptions"),
-      }
-    : {
-        button: t(locale, "nextgen.token.downloadImage"),
-        tooltip: t(locale, "media.download"),
-        options: t(locale, "nextgen.token.downloadImageOptions"),
-      };
+  // The phone apps hand the image to the system share panel, unless they
+  // save to the device; those download for real and offer Share as well.
+  const downloadLabels =
+    isCapacitor && !downloader.canSaveToDevice
+      ? {
+          button: t(locale, "media.saveOrShare"),
+          tooltip: t(locale, "media.saveOrShare"),
+          options: t(locale, "nextgen.token.saveOrShareOptions"),
+        }
+      : {
+          button: t(locale, "nextgen.token.downloadImage"),
+          tooltip: t(locale, "media.download"),
+          options: t(locale, "nextgen.token.downloadImageOptions"),
+        };
+  const shareLabels = {
+    button: t(locale, "nextgen.token.shareImage"),
+    tooltip: t(locale, "media.share"),
+    options: t(locale, "nextgen.token.shareImageOptions"),
+  };
   const [mode, setMode] = useState<Mode>(Mode.IMAGE);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
   const [showBlackbox, setShowBlackbox] = useState<boolean>(false);
   const [showLightbox, setShowLightbox] = useState<boolean>(false);
-  const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState<boolean>(false);
+  const [openMenu, setOpenMenu] = useState<"download" | "share" | null>(null);
 
   const [zoomScale, setZoomScale] = useState(1);
   const [showZoomControls, setShowZoomControls] = useState(false);
@@ -119,7 +127,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
       if (event.key === "Escape") {
         setShowLightbox(false);
         setShowBlackbox(false);
-        setIsDownloadMenuOpen(false);
+        setOpenMenu(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -130,7 +138,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
         event.target instanceof Node &&
         !downloadMenuRef.current.contains(event.target)
       ) {
-        setIsDownloadMenuOpen(false);
+        setOpenMenu(null);
       }
     };
     window.addEventListener("mousedown", handleClick);
@@ -336,11 +344,13 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
               type="button"
               className={iconButtonClassName}
               aria-haspopup="true"
-              aria-expanded={isDownloadMenuOpen}
+              aria-expanded={openMenu === "download"}
               aria-label={downloadLabels.button}
               aria-busy={downloader.isInProgress}
               disabled={downloader.isInProgress}
-              onClick={() => setIsDownloadMenuOpen((isOpen) => !isOpen)}
+              onClick={() =>
+                setOpenMenu((open) => (open === "download" ? null : "download"))
+              }
             >
               {downloader.isInProgress ? (
                 <Spinner dimension={20} />
@@ -359,9 +369,41 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             >
               {downloadLabels.tooltip}
             </Tooltip>
-            {isDownloadMenuOpen && (
+            {downloader.canSaveToDevice && (
+              <>
+                <button
+                  type="button"
+                  className={iconButtonClassName}
+                  aria-haspopup="true"
+                  aria-expanded={openMenu === "share"}
+                  aria-label={shareLabels.button}
+                  disabled={downloader.isInProgress}
+                  onClick={() =>
+                    setOpenMenu((open) => (open === "share" ? null : "share"))
+                  }
+                >
+                  <FontAwesomeIcon
+                    className="tw-h-5 tw-w-5"
+                    icon={faShareNodes}
+                    data-tooltip-id={`share-tooltip-${props.token.id}`}
+                  />
+                </button>
+                <Tooltip
+                  id={`share-tooltip-${props.token.id}`}
+                  place="bottom"
+                  className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
+                >
+                  {shareLabels.tooltip}
+                </Tooltip>
+              </>
+            )}
+            {openMenu !== null && (
               <ul
-                aria-label={downloadLabels.options}
+                aria-label={
+                  openMenu === "share"
+                    ? shareLabels.options
+                    : downloadLabels.options
+                }
                 className="tw-absolute tw-right-0 tw-top-full tw-z-50 tw-mt-2 tw-min-w-[180px] tw-list-none tw-rounded-lg tw-bg-iron-900 tw-p-1 tw-shadow-lg tw-ring-1 tw-ring-white/10"
               >
                 {Object.values(Resolution)
@@ -374,8 +416,12 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                       resolution={resolution}
                       token={props.token}
                       key={resolution}
-                      download={downloader.download}
-                      onSelect={() => setIsDownloadMenuOpen(false)}
+                      download={
+                        openMenu === "share"
+                          ? downloader.share
+                          : downloader.download
+                      }
+                      onSelect={() => setOpenMenu(null)}
                     />
                   ))}
               </ul>

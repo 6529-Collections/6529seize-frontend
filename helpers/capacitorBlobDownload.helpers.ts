@@ -2,11 +2,16 @@ import { Capacitor } from "@capacitor/core";
 import type { FileInfo } from "@capacitor/filesystem";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import {
+  saveCachedFileToDevice,
+  type MediaSaveResult,
+} from "@/helpers/native-media-save.helpers";
 
 /**
- * Files handed to the native share sheet live only in this folder of the app
- * cache, so they can be found and removed again without touching anything
- * else the app keeps in its cache.
+ * Files handed to the native share sheet, or saved to the device, live only
+ * in this folder of the app cache while that happens, so they can be found
+ * and removed again without touching anything else the app keeps in its
+ * cache.
  */
 const SHARE_CACHE_FOLDER = "share-temp";
 /** Anything older than this was left behind by an interrupted share. */
@@ -186,6 +191,26 @@ export async function shareTextFileInNativeApp(
   }
 }
 
+/** Streams `url` to `path` in the app cache and returns its file URI. */
+async function downloadToCache(url: string, path: string): Promise<string> {
+  // Shipped shells include Filesystem but not the replacement FileTransfer
+  // plugin. Keep disk streaming compatible without requiring an app update.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  await Filesystem.downloadFile({
+    url,
+    path,
+    directory: Directory.Cache,
+    recursive: true,
+    connectTimeout: 120_000,
+    readTimeout: 120_000,
+  });
+  const { uri } = await Filesystem.getUri({
+    directory: Directory.Cache,
+    path,
+  });
+  return uri;
+}
+
 /** Keep original media bytes in native file storage, outside the WebView heap. */
 export async function downloadAndShareInNativeApp(
   url: string,
@@ -195,25 +220,60 @@ export async function downloadAndShareInNativeApp(
   await prepareShareCacheFolder();
   const path = cachePathForSharedFile(fileName);
   try {
-    // Shipped shells include Filesystem but not the replacement FileTransfer
-    // plugin. Keep disk streaming compatible without requiring an app update.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    await Filesystem.downloadFile({
-      url,
-      path,
-      directory: Directory.Cache,
-      recursive: true,
-      connectTimeout: 120_000,
-      readTimeout: 120_000,
-    });
-    const { uri } = await Filesystem.getUri({
-      directory: Directory.Cache,
-      path,
-    });
+    const uri = await downloadToCache(url, path);
     await Share.share({ title: fileName, url: uri, dialogTitle });
   } finally {
     // Cancellation and failures must not leave large originals accumulating
     // in the app's cache.
     await releaseSharedFile(path);
+  }
+}
+
+/**
+ * Saves a fetched file to the device through the app's MediaSave plugin
+ * (see canSaveToDeviceInNativeApp). The plugin has finished copying when it
+ * resolves, so the temporary cache file is removed straight away.
+ */
+export async function saveFetchedBlobToDeviceInNativeApp(
+  blob: Blob,
+  fileName: string
+): Promise<MediaSaveResult> {
+  const base64 = await blobToBase64(blob);
+  await prepareShareCacheFolder();
+  const path = cachePathForSharedFile(fileName);
+  try {
+    const { uri } = await Filesystem.writeFile({
+      path,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    return await saveCachedFileToDevice({
+      uri,
+      fileName,
+      mimeType: blob.type || undefined,
+    });
+  } finally {
+    await deleteCacheFileQuietly(path);
+  }
+}
+
+/**
+ * Downloads `url` straight to the app cache, outside the WebView heap, and
+ * saves it to the device. Without a type, or with an opaque one, the plugin
+ * goes by the file name's extension.
+ */
+export async function downloadAndSaveToDeviceInNativeApp(
+  url: string,
+  fileName: string,
+  mimeType?: string
+): Promise<MediaSaveResult> {
+  await prepareShareCacheFolder();
+  const path = cachePathForSharedFile(fileName);
+  try {
+    const uri = await downloadToCache(url, path);
+    return await saveCachedFileToDevice({ uri, fileName, mimeType });
+  } finally {
+    await deleteCacheFileQuietly(path);
   }
 }

@@ -66,7 +66,7 @@ const MediaDisplayVideo: React.FC<Props> = ({
   const shouldAutoPlay =
     inView && !isApp && !chat.isChat && !savedPlayback?.userControlled;
   const shouldLoadVideo = inView && (!chat.isChat || chat.requested);
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: "video",
@@ -156,7 +156,12 @@ const MediaDisplayVideo: React.FC<Props> = ({
     : undefined;
   const preload = chat.isChat && !chat.requested ? "none" : undefined;
   const actionProps = showControls
-    ? { onDownload: downloadMedia, onOpen: openMedia, openLabel }
+    ? {
+        onDownload: downloadMedia,
+        onShare: shareMedia,
+        onOpen: openMedia,
+        openLabel,
+      }
     : {};
   const presentation = getVideoPresentation(fillContainer, isInertPreview);
 

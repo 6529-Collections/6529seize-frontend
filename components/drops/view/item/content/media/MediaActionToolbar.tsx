@@ -8,6 +8,7 @@ import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
   ArrowsPointingOutIcon,
+  ShareIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -53,17 +54,23 @@ function ToolbarButton({
   );
 }
 
-function useMediaActionLabels(labels?: MediaActionLabels) {
+function useMediaActionLabels(
+  labels: MediaActionLabels | undefined,
+  hasShare: boolean
+) {
   const { isCapacitor } = useCapacitor();
   const locale = useBrowserLocale();
   return {
     close: labels?.close ?? t(locale, "media.close"),
-    // Every media download in the phone apps opens the system share panel
-    // (see downloadMediaUrl), so the control says what it does there and,
-    // like "Download media", what it saves.
-    download: isCapacitor
-      ? t(locale, "media.saveOrShareMedia")
-      : (labels?.download ?? t(locale, "media.video.download")),
+    // Media downloads in the phone apps open the system share panel (see
+    // downloadMediaUrl), so the control says what it does there and, like
+    // "Download media", what it saves. Apps that save to the device pass a
+    // separate share action, and their download control downloads.
+    download:
+      isCapacitor && !hasShare
+        ? t(locale, "media.saveOrShareMedia")
+        : (labels?.download ?? t(locale, "media.video.download")),
+    share: t(locale, "media.shareMedia"),
     downloading: labels?.downloading ?? t(locale, "media.video.downloading"),
     fullscreen: labels?.fullscreen ?? t(locale, "media.video.fullscreen"),
   };
@@ -77,6 +84,7 @@ const stopAndRun =
 
 export function InlineMediaActions({
   onDownload,
+  onShare,
   onOpen,
   onFullscreen,
   openLabel,
@@ -91,6 +99,8 @@ export function InlineMediaActions({
   children,
 }: {
   readonly onDownload?: (() => void) | undefined;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
   readonly onOpen?: (() => void) | undefined;
   readonly onFullscreen?: (() => void) | undefined;
   readonly openLabel?: string | undefined;
@@ -104,7 +114,7 @@ export function InlineMediaActions({
   readonly style?: React.CSSProperties | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = useMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels, Boolean(onShare));
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     (variant === "image" || variant === "html") &&
@@ -153,6 +163,15 @@ export function InlineMediaActions({
           <ArrowDownTrayIcon className="tw-size-4" aria-hidden="true" />
         </ToolbarButton>
       )}
+      {onDownload && onShare && (
+        <ToolbarButton
+          label={actionLabels.share}
+          onClick={stopAndRun(onShare)}
+          disabled={isDownloading}
+        >
+          <ShareIcon className="tw-size-4" aria-hidden="true" />
+        </ToolbarButton>
+      )}
     </div>
   );
 }
@@ -160,6 +179,7 @@ export function InlineMediaActions({
 export function ExpandedMediaToolbar({
   onOpen,
   onDownload,
+  onShare,
   onFullscreen,
   onClose,
   openLabel,
@@ -170,6 +190,8 @@ export function ExpandedMediaToolbar({
 }: {
   readonly onOpen?: (() => void) | undefined;
   readonly onDownload: () => void;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
   readonly onFullscreen?: (() => void) | undefined;
   readonly onClose: () => void;
   readonly openLabel?: string | undefined;
@@ -178,7 +200,7 @@ export function ExpandedMediaToolbar({
   readonly labels?: MediaActionLabels | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = useMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels, Boolean(onShare));
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     Boolean(onFullscreen) &&
@@ -214,6 +236,15 @@ export function ExpandedMediaToolbar({
         >
           <ArrowDownTrayIcon className="tw-size-5" aria-hidden="true" />
         </ToolbarButton>
+        {onShare && (
+          <ToolbarButton
+            label={actionLabels.share}
+            onClick={stopAndRun(onShare)}
+            disabled={isDownloading}
+          >
+            <ShareIcon className="tw-size-5" aria-hidden="true" />
+          </ToolbarButton>
+        )}
       </div>
       <button
         type="button"

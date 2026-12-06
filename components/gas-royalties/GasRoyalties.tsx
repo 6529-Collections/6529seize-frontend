@@ -364,7 +364,7 @@ export function GasRoyaltiesHeader(props: Readonly<HeaderProps>) {
                 />
               </div>
               {!props.fetching && props.results_count > 0 && (
-                <div className="tw-flex-none [&>button]:tw-rounded-md [&>button]:tw-px-0.5 [&>button]:tw-py-1 [&>button]:tw-text-sm [&>button]:tw-font-semibold [&>button]:!tw-text-iron-300 hover:[&>button]:!tw-text-iron-100 focus-visible:[&>button]:tw-outline focus-visible:[&>button]:tw-outline-2 focus-visible:[&>button]:tw-outline-primary-400 [&_svg]:!tw-w-4 [&_svg]:!tw-text-current">
+                <div className="tw-flex tw-flex-none tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 [&>button]:tw-rounded-md [&>button]:tw-px-0.5 [&>button]:tw-py-1 [&>button]:tw-text-sm [&>button]:tw-font-semibold [&>button]:!tw-text-iron-300 hover:[&>button]:!tw-text-iron-100 focus-visible:[&>button]:tw-outline focus-visible:[&>button]:tw-outline-2 focus-visible:[&>button]:tw-outline-primary-400 [&_svg]:!tw-w-4 [&_svg]:!tw-text-current">
                   <DownloadUrlWidget
                     preview={t(locale, "memeData.download")}
                     name={getFileName()}

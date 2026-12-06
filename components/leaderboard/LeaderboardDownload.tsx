@@ -18,6 +18,7 @@ function LeaderboardDownload(
       <DownloadUrlWidget
         preview={t(locale, "leaderboard.downloadPage")}
         nativePreview={t(locale, "leaderboard.saveOrSharePage")}
+        sharePreview={t(locale, "leaderboard.sharePage")}
         name={getLeaderboardDownloadFileName(
           props.name,
           props.block ?? 0,
@@ -28,6 +29,7 @@ function LeaderboardDownload(
       <DownloadUrlWidget
         preview={t(locale, "leaderboard.downloadAllPages")}
         nativePreview={t(locale, "leaderboard.saveOrShareAllPages")}
+        sharePreview={t(locale, "leaderboard.shareAllPages")}
         name={getLeaderboardDownloadFileName(props.name, props.block ?? 0, 0)}
         url={`${props.url}&download_all=true`}
       />

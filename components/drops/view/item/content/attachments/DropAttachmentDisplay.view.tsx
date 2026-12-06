@@ -16,6 +16,7 @@ import {
   ArrowDownTrayIcon,
   EllipsisHorizontalIcon,
   LinkIcon,
+  ShareIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -680,11 +681,13 @@ export function AttachmentMoreMenu({
   copiedLink,
   isDownloading,
   downloadLabel,
+  shareLabel,
   buttonRef,
   onToggle,
   onToggleDetails,
   onCopyLink,
   onDownload,
+  onShare,
 }: {
   readonly isOpen: boolean;
   readonly hasDetails: boolean;
@@ -694,11 +697,14 @@ export function AttachmentMoreMenu({
   readonly copiedLink: boolean;
   readonly isDownloading: boolean;
   readonly downloadLabel: string;
+  readonly shareLabel: string;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly onToggle: () => void;
   readonly onToggleDetails: () => void;
   readonly onCopyLink: () => void;
   readonly onDownload: () => void;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
 }) {
   const getMenuItemClassName = (active = false) =>
     clsx(
@@ -775,6 +781,20 @@ export function AttachmentMoreMenu({
                   : downloadLabel}
               </span>
             </button>
+            {onShare && (
+              <button
+                type="button"
+                onClick={onShare}
+                disabled={isDownloading}
+                className={getMenuItemClassName()}
+              >
+                <ShareIcon
+                  className="tw-size-4 tw-flex-shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="tw-text-sm tw-font-medium">{shareLabel}</span>
+              </button>
+            )}
           </div>
         </li>
       </CommonDropdownItemsDefaultWrapper>

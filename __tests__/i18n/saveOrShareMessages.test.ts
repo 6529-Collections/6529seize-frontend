@@ -47,6 +47,20 @@ const DOWNLOAD_AND_SHARE_KEYS = [
   "nextgen.token.openResolutionInNewTab",
   "waves.voteInsights.downloadError",
   "waves.voteInsights.downloadErrorDescription",
+  "media.share",
+  "media.shareNamed",
+  "media.shareMedia",
+  "media.downloadNamed",
+  "media.savedToGallery",
+  "media.savedToDownloads",
+  "media.saveToDeviceFailed",
+  "media.saveToDeviceDenied",
+  "leaderboard.sharePage",
+  "leaderboard.shareAllPages",
+  "nextgen.token.shareResolution",
+  "nextgen.token.shareImage",
+  "nextgen.token.shareImageOptions",
+  "waves.voteInsights.shareAllVoters",
 ] as const satisfies readonly MessageKey[];
 
 // Accessible names whose control shows only "Save or share" as text or
@@ -58,11 +72,22 @@ const NAMES_SHOWN_AS_SAVE_OR_SHARE = [
 ] as const;
 
 // Web accessible names whose control shows only "Download" as text or
-// tooltip.
+// tooltip, and app names of the Download control where the app saves to
+// the phone.
 const NAMES_SHOWN_AS_DOWNLOAD = [
   ["media.downloadFile", {}],
+  ["media.downloadNamed", { name: "photo.png" }],
   ["nextgen.token.downloadImage", {}],
   ["nextgen.token.downloadResolution", { resolution: "4K" }],
+] as const;
+
+// Share names in apps that save to the phone, whose control shows only
+// "Share" as text or tooltip.
+const NAMES_SHOWN_AS_SHARE = [
+  ["media.shareNamed", { name: "photo.png" }],
+  ["nextgen.token.shareResolution", { resolution: "4K" }],
+  ["nextgen.token.shareImage", {}],
+  ["waves.voteInsights.shareAllVoters", {}],
 ] as const;
 
 describe("download and share copy", () => {
@@ -94,6 +119,16 @@ describe("download and share copy", () => {
     (locale) => {
       const visible = t(locale, "media.download");
       for (const [key, params] of NAMES_SHOWN_AS_DOWNLOAD) {
+        expect(t(locale, key, params).startsWith(visible)).toBe(true);
+      }
+    }
+  );
+
+  it.each(SUPPORTED_LOCALES)(
+    "starts each app Share name with the visible Share word in %s",
+    (locale) => {
+      const visible = t(locale, "media.share");
+      for (const [key, params] of NAMES_SHOWN_AS_SHARE) {
         expect(t(locale, key, params).startsWith(visible)).toBe(true);
       }
     }

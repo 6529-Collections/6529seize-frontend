@@ -1,7 +1,11 @@
 "use client";
 
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
+import type { NativeFileAction } from "@/helpers/media-download.helpers";
 import {
   getDownloadFileDecision,
   prepareBlobForDownload,
@@ -15,6 +19,7 @@ import {
   TableCellsIcon,
 } from "@heroicons/react/24/outline";
 import useCapacitor from "@/hooks/useCapacitor";
+import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import clsx from "clsx";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import PdfAttachmentPreview from "./PdfAttachmentPreview";
@@ -58,6 +63,7 @@ export default function DropAttachmentDisplay({
   const downloadAbortRef = useRef<AbortController | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const { isCapacitor } = useCapacitor();
+  const { canSaveToDevice, saveWithFeedback } = useNativeSaveToDevice();
   const { isAppleMobile } = useDeviceInfo();
   const safeAttachmentUrl = useMemo(
     () => getSafeAttachmentUrl(attachmentUrl),
@@ -120,7 +126,7 @@ export default function DropAttachmentDisplay({
     return () => globalThis.window.clearTimeout(timeoutId);
   }, [copiedLink]);
 
-  const handleDownload = async () => {
+  const handleDownload = async (nativeAction: NativeFileAction) => {
     if (isDownloading || !safeAttachmentUrl) {
       return;
     }
@@ -146,7 +152,12 @@ export default function DropAttachmentDisplay({
         fileName,
         declaredType: mimeType,
       });
-      if (isCapacitor) {
+      if (isCapacitor && nativeAction === "save") {
+        // Reports where the file went, or that saving failed, in a toast.
+        await saveWithFeedback(() =>
+          saveFetchedBlobToDeviceInNativeApp(download.blob, download.fileName)
+        );
+      } else if (isCapacitor) {
         await shareFetchedBlobInNativeApp(download.blob, download.fileName);
       } else {
         const objectUrl = URL.createObjectURL(download.blob);
@@ -227,7 +238,13 @@ export default function DropAttachmentDisplay({
   };
 
   const handleMenuDownload = () => {
-    void handleDownload();
+    // Apps that save to the device download for real; Share is separate.
+    void handleDownload(canSaveToDevice ? "save" : "share");
+    setIsMoreMenuOpen(false);
+  };
+
+  const handleMenuShare = () => {
+    void handleDownload("share");
     setIsMoreMenuOpen(false);
   };
 
@@ -292,14 +309,19 @@ export default function DropAttachmentDisplay({
                 isDownloading={isDownloading}
                 downloadLabel={t(
                   ATTACHMENT_LOCALE,
-                  // The phone apps hand the file to the system share panel.
-                  isCapacitor ? "media.saveOrShare" : "media.download"
+                  // The phone apps hand the file to the system share panel,
+                  // unless they save to the device and offer Share as well.
+                  isCapacitor && !canSaveToDevice
+                    ? "media.saveOrShare"
+                    : "media.download"
                 )}
+                shareLabel={t(ATTACHMENT_LOCALE, "media.share")}
                 buttonRef={moreButtonRef}
                 onToggle={handleToggleMoreMenu}
                 onToggleDetails={handleToggleDetails}
                 onCopyLink={handleMenuCopyLink}
                 onDownload={handleMenuDownload}
+                onShare={canSaveToDevice ? handleMenuShare : undefined}
               />
             )}
           </div>

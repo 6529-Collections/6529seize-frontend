@@ -13,7 +13,7 @@ import {
   faCheckCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import { type MouseEvent, useEffect, useReducer, useRef } from "react";
-import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, ShareIcon } from "@heroicons/react/24/outline";
 
 type DownloadVariant = "default" | "text" | "submission";
 
@@ -85,6 +85,17 @@ function completionReducer(
   return action === "show";
 }
 
+const ICON_ACTION_CLASS =
+  "tw-inline-flex tw-size-9 tw-flex-shrink-0 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-iron-900 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-800";
+
+function getTextActionClassName(variant: DownloadVariant): string {
+  return `tw-flex tw-min-h-6 tw-cursor-pointer tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-text-xs tw-font-medium tw-transition-colors tw-duration-300 desktop-hover:hover:tw-text-iron-100 ${
+    variant === "submission"
+      ? "tw-text-iron-300/80 focus-visible:tw-text-iron-300 active:tw-text-iron-300"
+      : "tw-text-iron-500"
+  }`;
+}
+
 type DownloadContentProps = {
   readonly alwaysShowText?: boolean | undefined;
   readonly isCompleted: boolean;
@@ -145,11 +156,7 @@ function DownloadContent({
       return (
         <button
           onClick={handleDownloadClick}
-          className={`tw-flex tw-min-h-6 tw-cursor-pointer tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-text-xs tw-font-medium tw-transition-colors tw-duration-300 desktop-hover:hover:tw-text-iron-100 ${
-            variant === "submission"
-              ? "tw-text-iron-300/80 focus-visible:tw-text-iron-300 active:tw-text-iron-300"
-              : "tw-text-iron-500"
-          }`}
+          className={getTextActionClassName(variant)}
           aria-label={labels.downloadFile}
           type="button"
         >
@@ -167,7 +174,7 @@ function DownloadContent({
     return (
       <button
         onClick={handleDownloadClick}
-        className="tw-inline-flex tw-size-9 tw-flex-shrink-0 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-iron-900 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-800"
+        className={ICON_ACTION_CLASS}
         aria-label={labels.downloadFile}
         type="button"
       >
@@ -206,8 +213,61 @@ function DownloadContent({
   );
 }
 
+function ShareButton({
+  label,
+  name,
+  alwaysShowText,
+  variant,
+  onShare,
+}: {
+  readonly label: string;
+  readonly name: string;
+  readonly alwaysShowText?: boolean | undefined;
+  readonly variant: DownloadVariant;
+  readonly onShare: () => void;
+}) {
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    onShare();
+  }
+
+  if (variant === "text" || variant === "submission") {
+    return (
+      <button
+        onClick={handleClick}
+        className={getTextActionClassName(variant)}
+        aria-label={name}
+        type="button"
+      >
+        <ShareIcon
+          aria-hidden="true"
+          className="tw-h-4 tw-w-4 tw-flex-shrink-0"
+        />
+        <span className={alwaysShowText ? "" : "tw-hidden sm:tw-inline"}>
+          {label}
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={handleClick}
+      className={ICON_ACTION_CLASS}
+      aria-label={name}
+      type="button"
+    >
+      <ShareIcon
+        aria-hidden="true"
+        className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-white"
+      />
+    </button>
+  );
+}
+
 export default function Download(props: Readonly<Props>) {
-  const { percentage, download, cancel, isInProgress } = useDownloader();
+  const { percentage, download, share, cancel, isInProgress, canSaveToDevice } =
+    useDownloader();
   const { isCapacitor } = useCapacitor();
   const locale = useBrowserLocale();
   const showProgress = props.showProgress ?? true;
@@ -216,15 +276,24 @@ export default function Download(props: Readonly<Props>) {
     ? `${props.name}.${props.extension}`
     : props.name;
   const webLabels = getDownloadLabels(locale, props.labels);
-  // The phone apps hand the file to the system share panel. The accessible
-  // name starts with the visible "Save or share" and names the file.
-  const labels: DownloadLabels = isCapacitor
-    ? {
-        ...webLabels,
-        download: t(locale, "media.saveOrShare"),
-        downloadFile: t(locale, "media.saveOrShareNamed", { name: filename }),
-      }
-    : webLabels;
+  let labels: DownloadLabels = webLabels;
+  if (canSaveToDevice) {
+    // This app saves the file to the phone; Share opens the share panel.
+    // Accessible names start with the visible word and name the file.
+    labels = {
+      ...webLabels,
+      download: t(locale, "media.download"),
+      downloadFile: t(locale, "media.downloadNamed", { name: filename }),
+    };
+  } else if (isCapacitor) {
+    // The phone apps hand the file to the system share panel. The accessible
+    // name starts with the visible "Save or share" and names the file.
+    labels = {
+      ...webLabels,
+      download: t(locale, "media.saveOrShare"),
+      downloadFile: t(locale, "media.saveOrShareNamed", { name: filename }),
+    };
+  }
   const normalizedPercentage = Number.isFinite(percentage)
     ? Math.min(Math.max(percentage, 0), 100)
     : null;
@@ -236,8 +305,14 @@ export default function Download(props: Readonly<Props>) {
   const completionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   function startDownload() {
-    download(props.href, filename);
+    void download(props.href, filename);
   }
+
+  function startShare() {
+    void share(props.href, filename);
+  }
+
+  const showShare = canSaveToDevice && !isCompleted && !isInProgress;
 
   useEffect(() => {
     if (normalizedPercentage === 100 && showProgress) {
@@ -261,7 +336,13 @@ export default function Download(props: Readonly<Props>) {
   }, []);
 
   return (
-    <div className={`tw-inline-block ${props.className ?? ""}`}>
+    <div
+      className={`${
+        canSaveToDevice
+          ? "tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1"
+          : "tw-inline-block"
+      } ${props.className ?? ""}`}
+    >
       <DownloadContent
         alwaysShowText={props.alwaysShowText}
         isCompleted={isCompleted}
@@ -274,6 +355,15 @@ export default function Download(props: Readonly<Props>) {
         showProgress={showProgress}
         variant={variant}
       />
+      {showShare && (
+        <ShareButton
+          label={t(locale, "media.share")}
+          name={t(locale, "media.shareNamed", { name: filename })}
+          alwaysShowText={props.alwaysShowText}
+          variant={variant}
+          onShare={startShare}
+        />
+      )}
     </div>
   );
 }

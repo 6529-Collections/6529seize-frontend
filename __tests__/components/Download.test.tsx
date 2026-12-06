@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Download from "@/components/download/Download";
 
@@ -25,9 +25,32 @@ jest.mock("@/hooks/useCapacitor", () => ({
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: async (save: () => Promise<unknown>) => {
+      await save();
+      return true;
+    },
+  }),
+}));
+
+const mockShare = jest.fn();
+const mockSave = jest.fn();
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  shareFetchedBlobInNativeApp: (...args: unknown[]) => mockShare(...args),
+  saveFetchedBlobToDeviceInNativeApp: (...args: unknown[]) => mockSave(...args),
+}));
+
 describe("Download", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
+    mockShare.mockReset();
+    mockSave.mockReset();
     mockDownload.mockClear();
     mockCancel.mockClear();
     mockUseDownloader.mockClear();
@@ -150,5 +173,72 @@ describe("Download", () => {
     expect(
       screen.queryByRole("button", { name: "Download file" })
     ).not.toBeInTheDocument();
+  });
+
+  describe("in apps that save to the phone", () => {
+    const originalFetch = globalThis.fetch;
+    const blob = new Blob(["art"], { type: "image/png" });
+
+    beforeEach(() => {
+      mockIsCapacitor = true;
+      mockCanSaveToDevice = true;
+      mockSave.mockResolvedValue({
+        uri: "content://media/external/images/media/1",
+        collection: "images",
+      });
+      globalThis.fetch = jest
+        .fn()
+        .mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });
+    });
+
+    afterEach(() => {
+      globalThis.fetch = originalFetch;
+    });
+
+    it("shows Download and Share, each named after the file", () => {
+      render(
+        <Download
+          href="/file"
+          name="art"
+          extension="png"
+          variant="text"
+          alwaysShowText
+        />
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Download art.png" })
+      ).toHaveTextContent("Download");
+      expect(
+        screen.getByRole("button", { name: "Share art.png" })
+      ).toHaveTextContent("Share");
+      expect(screen.queryByText("Save or share")).not.toBeInTheDocument();
+    });
+
+    it("saves to the phone from Download", async () => {
+      render(<Download href="/file" name="art" extension="png" />);
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download art.png" })
+      );
+
+      await waitFor(() =>
+        expect(mockSave).toHaveBeenCalledWith(blob, "art.png")
+      );
+      expect(mockShare).not.toHaveBeenCalled();
+    });
+
+    it("opens the share panel from Share", async () => {
+      render(<Download href="/file" name="art" extension="png" />);
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Share art.png" })
+      );
+
+      await waitFor(() =>
+        expect(mockShare).toHaveBeenCalledWith(blob, "art.png")
+      );
+      expect(mockSave).not.toHaveBeenCalled();
+    });
   });
 });

@@ -289,6 +289,23 @@ export const ES_ES_MESSAGES = {
   "media.download": "Descargar",
   "media.downloading": "Descargando",
   "media.saveOrShareMedia": "Guardar o compartir multimedia",
+  "media.share": "Compartir",
+  "media.shareNamed": "Compartir {name}",
+  "media.shareMedia": "Compartir multimedia",
+  "media.downloadNamed": "Descargar {name}",
+  "media.savedToGallery": "Guardado en tu galería.",
+  "media.savedToDownloads": "Guardado en Descargas.",
+  "media.saveToDeviceFailed":
+    "No se pudo guardar en tu teléfono. Inténtalo de nuevo o usa Compartir.",
+  "media.saveToDeviceDenied":
+    "No se puede guardar sin acceso al almacenamiento. Permítelo en los ajustes del teléfono y vuelve a intentarlo.",
+  "leaderboard.sharePage": "Compartir la página",
+  "leaderboard.shareAllPages": "Compartir todas las páginas",
+  "nextgen.token.shareResolution": "Compartir la imagen {resolution}",
+  "nextgen.token.shareImage": "Compartir imagen del token",
+  "nextgen.token.shareImageOptions":
+    "Opciones para compartir la imagen del token",
+  "waves.voteInsights.shareAllVoters": "Compartir todos los votantes como CSV",
   "leaderboard.downloadPage": "Descargar página",
   "leaderboard.downloadAllPages": "Descargar todas las páginas",
   "nextgen.token.downloadResolution": "Descargar imagen {resolution}",

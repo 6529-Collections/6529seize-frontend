@@ -84,6 +84,10 @@ Multipart drops ("storms") stay in one card while users switch parts.
   remain in the attachment options menu.
 - The eye button appears only for PDFs served by 6529's own media host. Other
   PDF links keep **Download** and **Copy link** without an inline preview.
+- In the phone apps the attachment menu's download item reads **Save or
+  share** and opens the share panel. Android app versions that can save to the
+  phone keep **Download**, which saves the file to Downloads (images and
+  videos to the gallery), and add **Share** for the share panel.
 - Markdown images from other sites display as before. Images on 6529.io itself
   display only when the path is an image file (for example `/6529.png`) with
   no query string; `/api/...` and `/_next/image` paths are not loaded as
