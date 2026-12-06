@@ -120,9 +120,18 @@ export function StreamHomeView() {
   else body = <StreamApiMessage error={home.error} onRetry={() => void home.refetch()} />;
   return (
     <ServerChainClockProvider chainNow={home.data?.chainNow}>
-      <h1 className="tw-m-0 tw-mb-6 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-200 sm:tw-text-2xl md:tw-text-3xl">
+      <h1 className="tw-m-0 tw-mb-2 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-200 sm:tw-text-2xl md:tw-text-3xl">
         {t(locale, "streamSepolia.product.stream")}
       </h1>
+      <p className="tw-m-0 tw-mb-6 tw-max-w-2xl tw-text-sm tw-text-iron-400">
+        {t(locale, "stream.home.intro")}{" "}
+        <Link
+          href="/stream/sepolia/how-it-works"
+          className="tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
+        >
+          {t(locale, "stream.home.howItWorks")}
+        </Link>
+      </p>
       {body}
     </ServerChainClockProvider>
   );

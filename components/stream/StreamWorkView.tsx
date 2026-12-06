@@ -62,13 +62,15 @@ function Fact({ label, children }: { readonly label: string; readonly children: 
 function editionFact(work: StreamWork, locale: SupportedLocale): string | null {
   const edition = work.edition;
   if (!edition) return null;
+  // While bids are still coming in, the clearing price is only a projection.
+  if (edition.sale.status === EDITION_STATUS.OPEN) return t(locale, "stream.facts.editionsOpen");
   if (edition.clearing && edition.clearing.count > 0n) {
     const price = formatEth(edition.clearing.price, locale);
     return edition.clearing.count === 1n
       ? t(locale, "streamSepolia.card.editionsOne", { price })
       : t(locale, "streamSepolia.card.editions", { count: formatCount(edition.clearing.count, locale), price });
   }
-  return edition.sale.status === EDITION_STATUS.OPEN ? t(locale, "stream.facts.editionsOpen") : null;
+  return null;
 }
 
 /** The short facts: who made it, its editions, when the sale ends, and the way to every on-chain fact. */
