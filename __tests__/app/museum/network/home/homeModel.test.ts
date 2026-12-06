@@ -27,7 +27,7 @@ import { acquisition, artist, decision, heroImage, work } from "./fixture";
 const compare = (left: string, right: string) => left.localeCompare(right);
 
 describe("heroWorks", () => {
-  it("keeps works in the Collection whose still is landscape, near 3:2 and wide", () => {
+  it("keeps works in the Collection with a still of any shape that fills the frame sharply", () => {
     const works = [
       work("held", { image: heroImage("held") }),
       work("square", { image: heroImage("square", 1) }),
@@ -43,13 +43,14 @@ describe("heroWorks", () => {
           derivatives: heroImage("narrow").derivatives.slice(0, 1),
         },
       }),
-      work("wide", { image: heroImage("wide", 1.78) }),
-      work("tall", { image: heroImage("tall", 1.25) }),
+      // 2400 wide but only 600 tall: 900 across the frame, not enough.
+      work("strip", { image: heroImage("strip", 4) }),
     ];
     expect(heroWorks(works).map((item) => item.id)).toEqual([
       "held",
-      "wide",
-      "tall",
+      "square",
+      "portrait",
+      "panorama",
     ]);
   });
 
@@ -91,14 +92,22 @@ function seeded(seed: number): () => number {
 }
 
 describe("visitOrder", () => {
+  // One large gift and four small acquisitions.
   const works = [
-    ...["a1", "a2", "a3", "a4"].map((id) => work(id, { artists: ["Ana"] })),
-    ...["b1", "b2", "b3"].map((id) => work(id, { artists: ["Ben"] })),
-    ...["c1", "c2"].map((id) => work(id, { artists: ["Cy"] })),
-    work("d1", { artists: ["Di", "Ed"] }),
-    work("n1"),
-    work("n2"),
+    ...Array.from({ length: 12 }, (_, index) =>
+      work(`big${index}`, { acquisition: "big-gift" })
+    ),
+    ...["a1", "a2"].map((id) => work(id, { acquisition: "lot-a" })),
+    work("b1", { acquisition: "lot-b" }),
+    work("c1", { acquisition: "lot-c" }),
+    work("loose"),
   ];
+  const lot = (id: string | undefined) =>
+    id === undefined
+      ? ""
+      : id.startsWith("big")
+        ? "big-gift"
+        : id.replace(/\d+$/u, "");
 
   it("shows every work once", () => {
     const order = visitOrder(works, seeded(7));
@@ -107,19 +116,25 @@ describe("visitOrder", () => {
     );
   });
 
-  it("never follows a work with another by the same artist while others are left", () => {
+  it("never follows a work with another from the same acquisition while others are left", () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      const order = visitOrder(works, seeded(seed));
-      const names = order.map((item) =>
-        item.artists.map((artist) => artist.label).join(" and ")
-      );
-      for (let index = 1; index < names.length; index += 1) {
-        const name = names[index];
-        if (name === "" || name !== names[index - 1]) continue;
-        // Only the last artist's works may meet, once no one else is left.
-        expect(new Set(names.slice(index))).toEqual(new Set([name]));
+      const lots = visitOrder(works, seeded(seed)).map((item) => lot(item.id));
+      for (let index = 1; index < lots.length; index += 1) {
+        if (lots[index] !== lots[index - 1]) continue;
+        // Only the last acquisition's works may meet, once no other is left.
+        expect(new Set(lots.slice(index))).toEqual(new Set([lots[index]]));
       }
     }
+  });
+
+  it("draws each acquisition as likely as the large gift", () => {
+    // Over many visits the opening work comes from a small acquisition far
+    // more often than its share of works (5 of 17) would give.
+    const openers = Array.from({ length: 200 }, (_, seed) =>
+      lot(visitOrder(works, seeded(seed + 1))[0]?.id)
+    );
+    const small = openers.filter((item) => item !== "big-gift").length;
+    expect(small).toBeGreaterThan(120);
   });
 
   it("opens on a different work as the draw changes", () => {
