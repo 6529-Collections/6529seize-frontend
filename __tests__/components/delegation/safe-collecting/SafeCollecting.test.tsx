@@ -251,6 +251,12 @@ describe("SafeCollecting on the 6529 Network", () => {
       screen.getByText(/a new SAFE vault can't join your identity for now/)
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        "A hardware wallet. A new SAFE can't join an identity yet."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText("A SAFE or a hardware wallet")).toBeNull();
+    expect(
       screen.getByRole("heading", {
         name: "Create your identity from your social wallet",
       })
@@ -314,8 +320,9 @@ describe("SafeCollecting on the 6529 Network", () => {
     expect(within(setupPanel).getByText("vault.eth")).toBeInTheDocument();
     expect(within(setupPanel).queryByText("Managed by social.eth")).toBeNull();
     expect(
-      within(setupPanel).getByRole("link", { name: "Add wallets" })
+      within(setupPanel).getByRole("link", { name: "Open your identity" })
     ).toHaveAttribute("href", "/network/identity");
+    expect(within(setupPanel).queryByText(/count as one collector/)).toBeNull();
     expect(
       within(setupPanel).queryByRole("link", { name: "Appoint a manager" })
     ).toBeNull();

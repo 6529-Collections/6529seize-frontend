@@ -225,6 +225,16 @@ describe("TapGuide on the 6529 Network", () => {
   it("explains SAFE vaults and the contract tools in the fine print", () => {
     render(<TapGuide />);
     expect(
+      screen.queryByText(
+        "Ideally a SAFE with hardware-wallet signers, or a hardware wallet."
+      )
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        "A hardware wallet. SAFE multisig vaults can't join an identity yet."
+      )
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(/a new SAFE vault can't join your identity for now/)
     ).toBeInTheDocument();
     expect(

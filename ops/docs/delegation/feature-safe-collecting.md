@@ -120,10 +120,12 @@ switches to the network setup. Copy comes from the
   key may be compromised (advice only: 6529 can't tell); a lost or hacked
   wallet can't yet be removed by your other wallets; an identity delegation covers
   every wallet, the vault included; expired delegations count for nothing.
-- `Your setup` lists the identity's wallets and only the "combined" check
-  (`Add wallets` goes to `/network/identity`). The per-wallet manager, minting
-  and airdrop lines and the manager and minting checks come from NFTDelegation
-  and are left out; a line points to Delegations on the 6529 Network.
+- `Your setup` lists the profile's wallets and one item pointing to the
+  identity page (`Open your identity`), with no done state: the page is the
+  source of truth for the identity's wallets. The per-wallet manager,
+  minting and airdrop lines and the manager and minting checks come from
+  NFTDelegation and are left out; a line points to Delegations on the 6529
+  Network.
 - `All tools`, and every NFTDelegation tool page in the Delegation Center
   (register forms, Delegation Manager, consolidation, guided builder, primary
   address, the collection pages and the Wallet Checker), show an

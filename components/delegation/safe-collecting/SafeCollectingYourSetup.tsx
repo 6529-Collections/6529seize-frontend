@@ -267,7 +267,16 @@ function Checklist({
       href: `${getSafeCollectingSectionPath(DelegationCenterSection.REGISTER_DELEGATION)}?use_case=2`,
     },
   ];
-  const items = network ? [combined] : [combined, ...nftDelegationItems];
+  // On the 6529 Network the identity page is the source of truth for its
+  // wallets; the consolidation count above can't confirm membership.
+  const identity = {
+    key: "identity",
+    done: false,
+    text: t(locale, "safeCollectingNetwork.yourSetup.check.identity"),
+    action: t(locale, "safeCollectingNetwork.yourSetup.check.identity.action"),
+    href: NETWORK_IDENTITY_HREF,
+  };
+  const items = network ? [identity] : [combined, ...nftDelegationItems];
 
   return (
     <div>

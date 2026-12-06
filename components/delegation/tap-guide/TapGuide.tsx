@@ -205,6 +205,10 @@ const NETWORK_ROLE_OVERRIDES: Partial<Record<MessageKey, MessageKey>> = {
     "safeCollectingNetwork.tap.transaction.rule",
   "delegation.tapGuide.roles.vault.connects":
     "safeCollectingNetwork.tap.vault.connects",
+  "delegation.tapGuide.roles.vault.kind":
+    "safeCollectingNetwork.tap.vault.kind",
+  "delegation.tapGuide.levels.great.vault":
+    "safeCollectingNetwork.tap.levels.great.vault",
 };
 
 const NETWORK_LEARN_DESCRIPTIONS: Record<string, MessageKey> = {
@@ -367,7 +371,12 @@ export default function TapGuide() {
       >
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
           {LEVELS.map((level) => (
-            <LevelCard key={level} level={level} locale={locale} />
+            <LevelCard
+              key={level}
+              level={level}
+              locale={locale}
+              network={network}
+            />
           ))}
         </div>
       </TDHSection>
@@ -505,7 +514,7 @@ function RoleCard({
               {t(locale, `${prefix}.temperature`)}
             </span>
           </div>
-          <p className={MUTED}>{t(locale, `${prefix}.kind`)}</p>
+          <p className={MUTED}>{line(`${prefix}.kind`)}</p>
         </div>
       </div>
       <div className="tw-mt-5 tw-grid tw-grid-cols-1 tw-gap-5 md:tw-grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:tw-gap-8">
@@ -578,11 +587,15 @@ function IconPanel({
 function LevelCard({
   level,
   locale,
+  network,
 }: {
   readonly level: (typeof LEVELS)[number];
   readonly locale: SupportedLocale;
+  readonly network: boolean;
 }) {
   const great = level === "great";
+  const roleLine = (key: MessageKey): string =>
+    t(locale, (network ? NETWORK_ROLE_OVERRIDES[key] : undefined) ?? key);
 
   return (
     <div className={great ? HIGHLIGHT_PANEL : `${TDH_PANEL} tw-p-5 sm:tw-p-6`}>
@@ -606,7 +619,7 @@ function LevelCard({
               {t(locale, `delegation.tapGuide.roles.${role.key}.name`)}
             </dt>
             <dd className="tw-m-0 tw-mt-0.5 tw-text-sm tw-leading-6 tw-text-iron-100">
-              {t(locale, `delegation.tapGuide.levels.${level}.${role.key}`)}
+              {roleLine(`delegation.tapGuide.levels.${level}.${role.key}`)}
             </dd>
           </div>
         ))}
