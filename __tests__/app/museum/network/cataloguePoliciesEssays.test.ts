@@ -172,6 +172,23 @@ describe("essays", () => {
     expect(essayExcerpt(fielded)).toBe("The essay opens here.");
   });
 
+  it("skips a publication line whose edition number has full stops", () => {
+    const published = essay(
+      "conflict",
+      null,
+      [
+        "# Conflict at Its Edges",
+        "",
+        "*6529 Network Museum, Curatorial Research · Edition 1.0.0 · Published 9 August 2026 · Research through 9 August 2026 · Publication record and suggested citation*",
+        "",
+        "These five photographs show conflict at a remove from battle. More follows.",
+      ].join("\n")
+    );
+    expect(essayExcerpt(published)).toBe(
+      "These five photographs show conflict at a remove from battle."
+    );
+  });
+
   it("writes a description of 110 to 160 characters", () => {
     const description = essayDescription(essay("On the grid", "2026-11-01"));
     expect(description).toBe(

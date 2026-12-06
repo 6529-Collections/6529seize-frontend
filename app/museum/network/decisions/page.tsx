@@ -189,10 +189,16 @@ function listNames(
 
 /**
  * The first sentence of what was decided, under a decision its name does not
- * explain: one nothing titles, or a correction.
+ * explain: one nothing titles, a correction or an amendment.
  */
 function rowSummary(decision: CatalogueDecision): string | null {
-  if (decision.titled && decision.type !== "correction") return null;
+  if (
+    decision.titled &&
+    decision.type !== "correction" &&
+    decision.type !== "amendment"
+  ) {
+    return null;
+  }
   return decision.statement === null
     ? null
     : markdownExcerpt(decision.statement, 220);

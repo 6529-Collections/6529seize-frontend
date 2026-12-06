@@ -420,6 +420,34 @@ function scaffold(): Payload[] {
         ],
       }
     ),
+    // A signed-statement amendment: on beta.3 it keeps the kind
+    // `correction` and names its Museum record type in ext.
+    payload(
+      "PRV_DECISION",
+      "correction",
+      "6529NM.2026.001.STMT-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The statement now binds the deed's final text." },
+      },
+      {
+        about: [{ ref: ref("6529NM.2026.001"), role: "primary" }],
+        ext: { [NS]: { record_type: "SIGNED_STATEMENT_AMENDMENT" } },
+      }
+    ),
+    // The same act as a later registry publishes it: an approval that amends.
+    payload(
+      "PRV_DECISION",
+      "approval",
+      "6529NM.2026.001.TITLE-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The title binding now names the token's own title." },
+      },
+      { about: [{ ref: ref("6529NM.2026.001"), role: "primary" }] }
+    ),
     // Works whose creation date (and, for one, title) carry their own
     // evidence notes, as the Museum's work records do (SCAFFOLD).
     {
@@ -981,6 +1009,21 @@ describe("release 3", () => {
     expect(
       acquisition("6529NM-CA-2026-001").steps.map((step) => step.step)
     ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("reads an amending correction, or an approval that amends, as an amendment", () => {
+    expect(decision("6529nm-2026-001-stmt-amd-01")).toMatchObject({
+      type: "amendment",
+      decidedBy: "museum",
+      outcome: null,
+      museumActed: true,
+    });
+    expect(decision("6529nm-2026-001-title-amd-01")).toMatchObject({
+      type: "amendment",
+      outcome: null,
+    });
+    // A field correction stays a correction.
+    expect(decision("6529nm-2026-001-field-amd-01").type).toBe("correction");
   });
 
   it("marks a decision that nothing titles, keeping its identifier out of the title", () => {
