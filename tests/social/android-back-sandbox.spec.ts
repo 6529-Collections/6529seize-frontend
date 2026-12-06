@@ -18,6 +18,10 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const DROP = "00000000-0000-4000-8000-000000000530";
 const DM = "00000000-0000-4000-8000-000000000532";
 
+// A shard's first test here opens the wave on a fresh dev server; compile it
+// before the test starts.
+test.use({ devRoutes: [`/waves/${WAVE}`] });
+
 type NativeSimulation = typeof globalThis & {
   readonly __playwrightAppListeners?: readonly string[];
   readonly __playwrightNativeCalls?: readonly string[];
