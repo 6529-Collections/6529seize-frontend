@@ -132,7 +132,9 @@ function applyEffectiveAppPrCiPlan(plan) {
       file === "tests/social/profile-rep-edit-sandbox.spec.ts" ||
       file === "tests/social/profile-about-sandbox.spec.ts" ||
       file === "tests/social/profile-xtdh-sandbox.spec.ts" ||
-      file === "tests/social/profile-proxy-sandbox.spec.ts"
+      file === "tests/social/profile-proxy-sandbox.spec.ts" ||
+      // The profile pages and session recovery packs start this server.
+      file === "tests/support/composerSandboxServer.cjs"
   );
 
   const playwrightDropReactions = files.some(
@@ -386,6 +388,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "package.json",
         "pnpm-lock.yaml",
         "tests/packs.manifest.cjs",
+        "tests/support/composerSandboxServer.cjs",
         "scripts/app-pr-ci-effective-plan.cjs",
         ".github/workflows/app-pr-ci.yml",
       ].includes(file)
