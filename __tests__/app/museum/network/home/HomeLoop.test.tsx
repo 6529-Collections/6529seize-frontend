@@ -213,7 +213,9 @@ describe("HomeLoop", () => {
     renderLoop();
     fireEvent.click(screen.getByRole("button", { name: "Gift" }));
     expect(headline()).toBe("This work lives on Ethereum as a token.");
-    expect(screen.getByRole("link", { name: /Title g2/u })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Photograph g2" })
+    ).toBeInTheDocument();
   });
 
   it("switches off the 6529.io door and keeps the others", () => {
@@ -253,7 +255,9 @@ describe("HomeLoop", () => {
       })
     );
     expect(headline()).toBe("This work lives on Ethereum as a token.");
-    expect(screen.getByRole("link", { name: /Title p1/u })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Photograph p1" })
+    ).toBeInTheDocument();
   });
 
   it("reads the Safe's signers once the tour nears the Held station", async () => {
