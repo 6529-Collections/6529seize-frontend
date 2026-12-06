@@ -28,7 +28,6 @@ import {
 } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isRepCategoryName } from "@/lib/chain/codec/rules";
-import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { commonApiPost } from "@/services/api/common-api";
@@ -153,16 +152,11 @@ export default function WaveRepRatingModal({
             },
           }),
     onSuccess: () => {
-      // On the 6529 Network a block holds it; its block is final later.
-      setToast(
-        chainWriters
-          ? {
-              title: "Wave REP updated.",
-              description: inBlockWords(WAVE_REP_MODAL_LOCALE).note,
-              type: "success",
-            }
-          : { message: "Wave REP updated.", type: "success" }
-      );
+      // On the 6529 Network the write's own toast already says it is in,
+      // with the note until its block is final.
+      if (!chainWriters) {
+        setToast({ message: "Wave REP updated.", type: "success" });
+      }
       const refresh = () =>
         Promise.all(
           [

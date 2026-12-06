@@ -41,12 +41,6 @@ import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import type { DropMutationBody } from "./drop-submission.types";
 
-/** A block holds the entry; 6529.io lists it once its block is final. */
-const chainEntryDone = (locale: SupportedLocale): AppToastInput => ({
-  type: "success",
-  title: inBlockWords(locale).done,
-  description: inBlockWords(locale).entryNote,
-});
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
   "Your entry is still on its way. Wait for it before you send another.";
@@ -217,9 +211,12 @@ function sendEntry(
         resolve(true);
       }
     };
-    const succeeded = (toast: AppToastInput) => {
+    /** `toast`: what to say beside the entry's own progress toast. */
+    const succeeded = (toast: AppToastInput | null) => {
       markSent();
-      context.setToast(toast);
+      if (toast !== null) {
+        context.setToast(toast);
+      }
       body.onSuccess?.();
       context.onAllDropsAdded?.();
     };
@@ -250,7 +247,9 @@ function sendEntry(
           },
         });
         txId = txIdOf(receipt);
-        succeeded(chainEntryDone(context.locale));
+        // The entry's progress toast already says it is in, with the note
+        // until its block is final.
+        succeeded(null);
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
           // Sent, in no block yet: it may still land, so no retry is offered.
@@ -282,11 +281,13 @@ function sendEntry(
         }
         context.release();
         resolve(sent);
-        await removeOptimisticRow(body, context.processDropRemoved);
+        // The list is read again first and the row goes after, so the
+        // entry never leaves the wave between the two.
         await invalidateChainEntryQueries(
           context.queryClient,
           body.drop.wave_id
         ).catch(() => undefined);
+        await removeOptimisticRow(body, context.processDropRemoved);
       }
     };
     void run();

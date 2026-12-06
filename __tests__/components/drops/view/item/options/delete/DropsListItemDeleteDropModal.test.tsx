@@ -334,11 +334,8 @@ describe("DropsListItemDeleteDropModal", () => {
       expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "d1" });
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(auth.requestAuth).not.toHaveBeenCalled();
-      expect(auth.setToast).toHaveBeenCalledWith({
-        title: "Entry withdrawn.",
-        description: "Final in a few minutes.",
-        type: "warning",
-      });
+      // The withdrawal's own progress toast says it is in; no second one.
+      expect(auth.setToast).not.toHaveBeenCalled();
       expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(
         undefined,
         "w"

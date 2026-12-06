@@ -32,6 +32,7 @@ import {
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
 import { invalidateCompetitionWave } from "@/services/api/competitions-api";
+import { withWriteProgress } from "./writeProgress";
 
 export interface ChainEntryWriters {
   /**
@@ -94,10 +95,25 @@ export function useChainEntryWriters(): ChainEntryWriters | null {
     };
     return {
       // Async, so a missing wallet or a proxy is a rejection, not a throw.
-      submitEntry: async (input) =>
-        writeChainEntry(config, connectedWallet(), input),
-      withdrawEntry: async ({ dropId }) =>
-        writeChainWithdrawal(config, connectedWallet(), { dropId }),
+      // A toast says where each is from the wallet to the block.
+      submitEntry: async (input) => {
+        const wallet = connectedWallet();
+        return withWriteProgress(locale, "entry", (onStage) =>
+          writeChainEntry(config, wallet, {
+            ...input,
+            onStage: (stage) => {
+              onStage(stage);
+              input.onStage?.(stage);
+            },
+          })
+        );
+      },
+      withdrawEntry: async ({ dropId }) => {
+        const wallet = connectedWallet();
+        await withWriteProgress(locale, "withdrawal", (onStage) =>
+          writeChainWithdrawal(config, wallet, { dropId, onStage })
+        );
+      },
     };
   }, [active, activeProfileProxy, config, locale, writeCheck]);
 }

@@ -59,8 +59,16 @@ type OnWalletFee = {
   readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
 };
 
-/** Where a vote on its way is: at the wallet, or sent to the 6529 Network. */
-export type ChainVoteStage = "wallet" | "sending";
+/**
+ * Where a vote, ballot or wave REP on its way is: at the wallet, or sent
+ * to the 6529 Network.
+ */
+export type ChainWriteStage = "wallet" | "sending";
+
+type OnStage = {
+  /** Hears the wallet asked and the write sent. */
+  readonly onStage?: ((stage: ChainWriteStage) => void) | undefined;
+};
 
 /**
  * What a vote did: "sent" once a block holds it, or "unchanged" when the
@@ -76,7 +84,7 @@ export type ChainVoteResult = "sent" | "unchanged";
  */
 function stagedSigning(
   signing: ChainSigning,
-  onStage: ((stage: ChainVoteStage) => void) | undefined
+  onStage: ((stage: ChainWriteStage) => void) | undefined
 ): ChainSigning {
   if (onStage === undefined) {
     return signing;
@@ -229,8 +237,8 @@ export async function writeChainVote(
   input: {
     readonly dropId: string;
     readonly amount: bigint;
-    readonly onStage?: ((stage: ChainVoteStage) => void) | undefined;
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
@@ -422,7 +430,8 @@ export async function writeChainPollBallot(
   input: {
     readonly pollId: string;
     readonly optionNumbers: readonly number[];
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<void> {
   const voter = await identityOfWallet(wallet, signal);
@@ -465,7 +474,7 @@ export async function writeChainPollBallot(
         priorVersion: prior?.version ?? 0,
         wallet: through.wallet,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee
   );
@@ -479,7 +488,8 @@ export async function writeChainWaveRating(
     readonly waveId: string;
     readonly category: string;
     readonly value: bigint;
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<void> {
   const rater = await identityOfWallet(wallet, signal);
@@ -513,7 +523,7 @@ export async function writeChainWaveRating(
         value: input.value,
         priorVersion: prior?.updatedHeight ?? 0,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee
   );

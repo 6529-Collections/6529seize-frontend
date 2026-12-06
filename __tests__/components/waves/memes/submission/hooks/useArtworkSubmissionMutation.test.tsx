@@ -467,11 +467,8 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(mockNativeEntry).not.toHaveBeenCalled();
     expect(mockCommonApiPost).not.toHaveBeenCalled();
     expect(result.current.submissionPhase).toBe("success");
-    expect(setToast).toHaveBeenCalledWith({
-      title: "Done",
-      description: "Final in a few minutes. It shows up here once it's final.",
-      type: "success",
-    });
+    // The entry's own progress toast says it is in; no second toast.
+    expect(setToast).not.toHaveBeenCalled();
   });
 
   it("holds a new artwork while an entry in the wave isn't final", async () => {

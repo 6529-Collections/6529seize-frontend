@@ -334,12 +334,9 @@ describe("on the 6529 Network", () => {
       onStage: expect.any(Function),
     });
     expect(createCompetitionEntry).not.toHaveBeenCalled();
-    // Done once a block holds it, with the note until its block is final.
-    expect(mockSetToast).toHaveBeenCalledWith({
-      title: "Done",
-      description: "Final in a few minutes. It shows up here once it's final.",
-      type: "success",
-    });
+    // Done once a block holds it: the entry's own progress toast says it
+    // is in, with the note until its block is final; the form adds none.
+    expect(mockSetToast).not.toHaveBeenCalled();
   });
 
   it("holds a form opened anew while an entry in the wave isn't final", () => {

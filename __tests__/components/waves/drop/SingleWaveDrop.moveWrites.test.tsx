@@ -251,17 +251,14 @@ describe("the entry page after the switch-on", () => {
         expect(writeChainWithdrawal).toHaveBeenCalledWith(
           expect.anything(),
           WALLET,
-          { dropId: "0xe1" }
+          expect.objectContaining({ dropId: "0xe1" })
         )
       );
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(auth.requestAuth).not.toHaveBeenCalled();
-      await waitFor(() =>
-        expect(auth.setToast).toHaveBeenCalledWith({
-          title: "Entry withdrawn.",
-          description: "Final in a few minutes.",
-          type: "warning",
-        })
+      // The withdrawal's own progress toast says it is in; no second one.
+      expect(auth.setToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Entry withdrawn." })
       );
     });
 

@@ -404,17 +404,11 @@ function useArtworkSubmissionPost(
         setToast({ message: ARTWORK_PENDING, type: "warning" });
         return;
       }
-      // On the 6529 Network a block holds it; 6529.io lists it once its
-      // block is final.
-      setToast(
-        isChainSubmittedArtwork(artwork)
-          ? {
-              title: inBlockWords(locale).done,
-              description: inBlockWords(locale).entryNote,
-              type: "success",
-            }
-          : { message: "Artwork submitted.", type: "success" }
-      );
+      // On the 6529 Network the entry's own progress toast already says it
+      // is in, with the note until its block is final.
+      if (!isChainSubmittedArtwork(artwork)) {
+        setToast({ message: "Artwork submitted.", type: "success" });
+      }
     },
     onError: (error, variables) => {
       if (isUserRejectedSigningError(error)) {

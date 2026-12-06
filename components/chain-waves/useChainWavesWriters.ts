@@ -12,7 +12,6 @@ import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import type { SupportedLocale } from "@/i18n/locales";
 import {
   writeChainPollBallot,
   writeChainVote,
@@ -20,7 +19,7 @@ import {
   type ChainVoteResult,
 } from "@/lib/chain-waves/writers";
 import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
-import type { ChainVoteProgress } from "./chainVoteProgress";
+import { withWriteProgress } from "./writeProgress";
 
 interface ChainWavesWriters {
   /**
@@ -32,12 +31,15 @@ interface ChainWavesWriters {
     readonly dropId: string;
     readonly amount: number;
   }) => Promise<ChainVoteResult>;
-  /** The viewer's ballot in a drop's poll, by 6529.io option numbers. */
+  /**
+   * The viewer's ballot in a drop's poll, by 6529.io option numbers. A
+   * toast says where it is from the wallet to the block, as for votes.
+   */
   readonly pollBallot: (input: {
     readonly pollId: string;
     readonly optionNumbers: readonly number[];
   }) => Promise<void>;
-  /** The viewer's wave REP for a wave and category. */
+  /** The viewer's wave REP for a wave and category, with the same toast. */
   readonly waveRating: (input: {
     readonly waveId: string;
     readonly category: string;
@@ -46,27 +48,6 @@ interface ChainWavesWriters {
 }
 
 const integer = (value: number): bigint => BigInt(Math.trunc(value));
-
-const NO_PROGRESS: ChainVoteProgress = {
-  stage: () => undefined,
-  done: () => undefined,
-  stop: () => undefined,
-};
-
-/**
- * A vote's progress toast. Its words load with the first vote, not with
- * the page; when they can't load the vote goes ahead without them.
- */
-async function voteProgress(
-  locale: SupportedLocale
-): Promise<ChainVoteProgress> {
-  try {
-    const { startChainVoteProgress } = await import("./chainVoteProgress");
-    return startChainVoteProgress(locale);
-  } catch {
-    return NO_PROGRESS;
-  }
-}
 
 /**
  * Votes, poll ballots and wave REP on the 6529 Network once waves have moved
@@ -118,34 +99,43 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
     return {
       vote: async ({ dropId, amount }) => {
         const wallet = connectedWallet();
-        const progress = await voteProgress(locale);
-        try {
-          const result = await writeChainVote(config, wallet, {
-            dropId,
-            amount: integer(amount),
-            onWalletFee,
-            onStage: progress.stage,
-          });
-          progress.done(result, dropId);
-          return result;
-        } catch (error) {
-          progress.stop();
-          throw error;
-        }
+        return withWriteProgress(
+          locale,
+          "vote",
+          (onStage) =>
+            writeChainVote(config, wallet, {
+              dropId,
+              amount: integer(amount),
+              onWalletFee,
+              onStage,
+            }),
+          (progress, result) =>
+            result === "sent" ? progress.done() : progress.unchanged(dropId)
+        );
       },
-      pollBallot: ({ pollId, optionNumbers }) =>
-        writeChainPollBallot(config, connectedWallet(), {
-          pollId,
-          optionNumbers,
-          onWalletFee,
-        }),
-      waveRating: ({ waveId, category, amount }) =>
-        writeChainWaveRating(config, connectedWallet(), {
-          waveId,
-          category,
-          value: integer(amount),
-          onWalletFee,
-        }),
+      pollBallot: async ({ pollId, optionNumbers }) => {
+        const wallet = connectedWallet();
+        return withWriteProgress(locale, "ballot", (onStage) =>
+          writeChainPollBallot(config, wallet, {
+            pollId,
+            optionNumbers,
+            onWalletFee,
+            onStage,
+          })
+        );
+      },
+      waveRating: async ({ waveId, category, amount }) => {
+        const wallet = connectedWallet();
+        return withWriteProgress(locale, "rating", (onStage) =>
+          writeChainWaveRating(config, wallet, {
+            waveId,
+            category,
+            value: integer(amount),
+            onWalletFee,
+            onStage,
+          })
+        );
+      },
     };
   }, [active, activeProfileProxy, config, locale, setToast, writeCheck]);
 }

@@ -317,12 +317,9 @@ describe("WaveRepRatingModal", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save Wave REP" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
-      // Done once a block holds it, with the note until its block is final.
-      expect(setToast).toHaveBeenCalledWith({
-        title: "Wave REP updated.",
-        description: "Final in a few minutes.",
-        type: "success",
-      });
+      // Done once a block holds it: the write's own progress toast says so,
+      // with the note until its block is final; the modal adds none.
+      expect(setToast).not.toHaveBeenCalled();
       expect(waveRating).toHaveBeenCalledWith({
         waveId: "wave-1",
         category: "quality",
