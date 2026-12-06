@@ -1,7 +1,5 @@
 import {
-  createPublicClient,
   getAddress,
-  http,
   parseAbi,
   toEventSelector,
   type Address,
@@ -9,6 +7,7 @@ import {
   type PublicClient,
 } from "viem";
 import { mainnet } from "viem/chains";
+import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 
 /*
  * Who can act for the Museum: the signers of the Safe that holds its works,
@@ -21,11 +20,17 @@ import { mainnet } from "viem/chains";
 /** 6529's own Ethereum RPC, which the server reads for the Safe and its history. */
 const MAINNET_RPC_URL = "https://rpc1.6529.io";
 
-/** A reader of Ethereum mainnet through 6529's RPC. */
-export function mainnetClient(timeoutMs: number): PublicClient {
-  return createPublicClient({
+/**
+ * A reader of Ethereum mainnet through 6529's RPC, from the guarded server
+ * factory, so ENS lookups that use CCIP-Read go through its fetcher. Two
+ * retries, because a read that fails is not tried again for ten minutes.
+ */
+export function mainnetClient(timeoutMs: number) {
+  return createServerPublicClient({
     chain: mainnet,
-    transport: http(MAINNET_RPC_URL, { timeout: timeoutMs }),
+    rpcUrl: MAINNET_RPC_URL,
+    timeoutMs,
+    retryCount: 2,
   });
 }
 /** The 6529 chain's public gateway. */
