@@ -172,8 +172,8 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
   r11: {
     name: "r11",
     record: r11Record,
-    // The record's commit in 6529-stream PR 166, until that PR is merged.
-    recordCommit: "3c6ed26010d6eece108702e10eba1fa9f0a73422",
+    // The 6529-stream main commit that added the record (PR 166).
+    recordCommit: "9b89829d087dc721ed4530af1873053533c4f860",
     startBlock: r11StartBlock,
     sourceCommit: r11SourceCommit,
     curatedCreationOpen: true,
