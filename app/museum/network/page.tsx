@@ -71,7 +71,6 @@ export default async function MuseumNetworkHomePage() {
   const { catalogue } = state;
   return (
     <div className="tw-min-w-0 tw-space-y-20 sm:tw-space-y-28">
-      <JsonLd data={museumJsonLd()} />
       {/* Drawn for each request: the page renders at request time and
           is not cached, so each visit opens on a different work. */}
       <HomeHero works={visitOrder(heroWorks(catalogue.works), Math.random)} />
@@ -84,6 +83,8 @@ export default async function MuseumNetworkHomePage() {
       />
       <HomeDecisions decisions={catalogue.decisions} />
       <HomeFigures catalogue={catalogue} />
+      {/* Last, so the spacing between sections leaves no gap above the hero. */}
+      <JsonLd data={museumJsonLd()} />
     </div>
   );
 }
