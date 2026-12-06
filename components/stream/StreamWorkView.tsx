@@ -15,6 +15,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance, isInstanceName, switchStreamInstance } from "@/lib/stream/instances";
@@ -22,6 +23,7 @@ import { AUCTION_STATE, EDITION_STATUS } from "@/lib/stream/state";
 
 import { StreamApiMessage } from "./StreamApiMessage";
 import { StreamArt } from "./StreamArt";
+import type { StreamListFrom } from "./StreamSaleCard";
 import { useStreamWork, type StreamWork } from "./useStreamApi";
 
 const LINK =
@@ -164,7 +166,15 @@ function DocumentTitle({ text }: { readonly text: string }) {
   return null;
 }
 
-function WorkBody({ work }: { readonly work: StreamWork }) {
+/** Where the back link goes, and what it says. */
+const BACK: Record<StreamListFrom | "home", { readonly href: string; readonly label: MessageKey }> = {
+  home: { href: "/stream", label: "streamSepolia.product.stream" },
+  works: { href: "/stream/works", label: "stream.works.title" },
+  editions: { href: "/stream/editions", label: "stream.editions.title" },
+};
+
+function WorkBody({ work, from }: { readonly work: StreamWork; readonly from?: StreamListFrom | undefined }) {
+  const back = BACK[from ?? "home"];
   const locale = useBrowserLocale();
   const { curated } = work.work;
   const title = work.work.title ?? t(locale, "streamSepolia.work.untitled", { id: work.work.tokenId });
@@ -174,9 +184,9 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
     <div>
       <DocumentTitle text={t(locale, "stream.meta.workNamed", { title })} />
       <nav aria-label={t(locale, "stream.nav.label")} className="tw-mb-4 tw-text-sm">
-        <Link href="/stream" className={LINK}>
+        <Link href={back.href} className={LINK}>
           <span aria-hidden="true">← </span>
-          {t(locale, "streamSepolia.product.stream")}
+          {t(locale, back.label)}
         </Link>
       </nav>
       <div className="tw-grid tw-gap-8 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10">
@@ -231,14 +241,23 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
 }
 
 /** /stream/works/[token]/[tokenId]: the art large, one bid box, the bids, and the short facts. */
-export function StreamWorkView({ token, tokenId }: { readonly token: string; readonly tokenId: string }) {
+export function StreamWorkView({
+  token,
+  tokenId,
+  from,
+}: {
+  readonly token: string;
+  readonly tokenId: string;
+  /** The list the work was opened from; its back link returns there. */
+  readonly from?: StreamListFrom | undefined;
+}) {
   const work = useStreamWork(token, tokenId);
   // Arriving from a card, start at the top of the work (unless a link names a part of the page).
   useEffect(() => {
     if (!globalThis.location.hash) globalThis.scrollTo({ top: 0 });
   }, [token, tokenId]);
   let body;
-  if (work.data) body = <WorkBody work={work.data} />;
+  if (work.data) body = <WorkBody work={work.data} from={from} />;
   else if (work.isPending) body = <StreamLoading onRetry={() => void work.refetch()} />;
   else body = <StreamApiMessage error={work.error} onRetry={() => void work.refetch()} />;
   return <ServerChainClockProvider chainNow={work.data?.chainNow}>{body}</ServerChainClockProvider>;

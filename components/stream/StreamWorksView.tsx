@@ -27,7 +27,7 @@ function WorksGrid({ data }: { readonly data: StreamWorksResponse }) {
   return (
     <ul className={`tw-m-0 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
       {data.works.map((sale) => (
-        <StreamSaleCard key={`${sale.token}:${sale.tokenId}`} sale={sale} now={now} />
+        <StreamSaleCard key={`${sale.token}:${sale.tokenId}`} sale={sale} now={now} from="works" />
       ))}
     </ul>
   );

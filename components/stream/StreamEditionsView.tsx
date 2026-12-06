@@ -67,6 +67,7 @@ function EditionsGrid({ data }: { readonly data: StreamEditionsResponse }) {
           sale={entry.work}
           now={now}
           status={editionStatus(entry, now, locale)}
+          from="editions"
         />
       ))}
     </ul>
