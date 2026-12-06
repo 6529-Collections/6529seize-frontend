@@ -112,7 +112,7 @@ describe("AnimatedArtwork", () => {
     expect(container.querySelector("[data-animation-stage]")).toBeNull();
   });
 
-  it("plays only verified bytes, no larger than the record's 480 px, with Full screen hidden, and Stop returns to the still", () => {
+  it("plays only verified bytes, no larger than the record's 448 px, with Full screen hidden, and Stop returns to the still", () => {
     const { container, rerender } = show("confirmed_by_flash_review");
     fireEvent.click(
       screen.getByRole("button", { name: "Play flashing animation" })
@@ -139,14 +139,14 @@ describe("AnimatedArtwork", () => {
       />
     );
     const stage = screen.getByRole("img", { name: MAX_PAIN_ANIMATION_ALT });
-    expect(stage.style.width).toBe("min(480px, 100%)");
-    expect(stage.style.maxHeight).toBe("min(480px, 100%)");
+    expect(stage.style.width).toBe("min(448px, 100%)");
+    expect(stage.style.maxHeight).toBe("min(448px, 100%)");
     expect(stage.style.backgroundImage).toContain("blob:gif");
     expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(
       screen.getByText(
-        "The animation, shown no larger than 480 pixels on each side"
+        "The animation, shown no larger than 448 pixels on each side"
       )
     ).toBeTruthy();
     // The warning stays beside the control while it plays.

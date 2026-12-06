@@ -6,8 +6,9 @@ import type { CatalogueAnimation } from "@/lib/museum/catalogue/types";
  * manifest gives its animation: the token's GIF, its first-frame posters
  * and the display rules, with the size limit before and after the flash
  * review. The provisional state is the manifest as published, capped at
- * 512 CSS px; the independent flash review lowered the cap to 480 px, which
- * the confirmed state carries.
+ * 512 CSS px. After the independent flash review the Museum set the cap at
+ * 448 px, as registry release 9's manifest gives it, which the confirmed
+ * state carries.
  */
 
 export const MAX_PAIN_CID = "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF";
@@ -23,9 +24,9 @@ export type SizeStatus =
   | "provisional_pending_flash_review"
   | "confirmed_by_flash_review";
 
-/** The size limit in CSS pixels: 512 before the flash review, 480 after. */
+/** The size limit in CSS pixels: 512 before the flash review, 448 after. */
 export function maxPainCap(status: SizeStatus): number {
-  return status === "confirmed_by_flash_review" ? 480 : 512;
+  return status === "confirmed_by_flash_review" ? 448 : 512;
 }
 
 /** The manifest's `display_constraints`, with the size limit's status. */
