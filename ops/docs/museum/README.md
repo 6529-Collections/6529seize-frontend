@@ -63,6 +63,16 @@ viewer. A part the records give nothing for is left out. The home page explains 
 Museum; **Verify** checks each record's contents against the digest stored on
 chain, in the visitor's browser.
 
+**Essays** has three sections. **Essays on the Collection** lists the texts on
+why each work or group of works is in the Museum; one kept on an acquisition or
+series page links to its place there. **Guides** holds the rights guides and
+_The Collection in Museum Standards_. **Research** comes last: _A field of
+practice_, then the studies of other institutions, titled
+"Study: <institution>", and _Adjacent practice_, behind a disclosure. A text's
+section is the one its record names (`essay_section`); a record that names none
+is placed by its path in the Museum's repository. Each entry shows the
+record's one-line summary, or else the text's first sentence.
+
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`
 points to it.

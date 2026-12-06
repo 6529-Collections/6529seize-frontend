@@ -370,6 +370,13 @@ export interface CatalogueAboutText {
   readonly proof: RecordProof;
 }
 
+/**
+ * The section of the Essays page a text belongs to, as its record names it
+ * (`ext.6529networkmuseum.essay_section`): why works are in the Collection,
+ * a guide, or research on other institutions.
+ */
+export type EssaySection = "collection" | "guide" | "research";
+
 export interface CatalogueText {
   readonly title: string;
   /** Verified Markdown, exactly as published on chain. */
@@ -379,6 +386,10 @@ export interface CatalogueText {
   readonly published: string | null;
   /** The text's path in the Museum's repository, for resolving its relative links. */
   readonly path: string | null;
+  /** The Essays page section its record names; null when it names none. */
+  readonly essaySection: EssaySection | null;
+  /** The one-line summary its record gives (`ext.6529networkmuseum.summary`), for lists. */
+  readonly summary: string | null;
   readonly proof: RecordProof;
 }
 

@@ -3,18 +3,19 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
-import { LIST_LINK } from "@/components/museum/catalogue/styles";
+import { FOCUS_RING, LIST_LINK } from "@/components/museum/catalogue/styles";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import type { CatalogueEssay } from "@/lib/museum/catalogue/types";
+import type { ReactNode } from "react";
 import {
   ReadingHeader,
   ReadingPage,
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
-import { essayExcerpt, essayPublishedOn, sortEssays } from "./essayList";
+import { essaySections, type EssayEntry } from "./essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -24,28 +25,71 @@ export const metadata: Metadata = museumMetadata({
   path: museumRoutes.essays,
 });
 
-/** One essay: its title, the date it was published, its first sentence. */
-function EssayEntry({ essay }: Readonly<{ essay: CatalogueEssay }>) {
-  const date = essayPublishedOn(essay);
-  const excerpt = essayExcerpt(essay);
+/**
+ * One essay: its title, the page it is part of when it lives on an
+ * acquisition or series page, the date it was published, and its summary.
+ */
+function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-6">
-      <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-leading-8">
-        <Link href={essay.href} prefetch={false} className={LIST_LINK}>
-          {essay.title}
+      <h3 className="tw-m-0 tw-text-xl tw-font-semibold tw-leading-8">
+        <Link href={entry.href} prefetch={false} className={LIST_LINK}>
+          {entry.title}
         </Link>
-      </h2>
-      {date === null ? null : (
+      </h3>
+      {entry.within === null && entry.published === null ? null : (
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-          <time dateTime={essay.text.published ?? ""}>{date}</time>
+          {entry.within === null
+            ? entry.published
+            : t(locale, "museum.catalogue.essays.within", {
+                page: entry.within,
+              })}
         </p>
       )}
-      {excerpt === null ? null : (
+      {entry.summary === null ? null : (
         <p className="tw-m-0 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-          {excerpt}
+          {entry.summary}
         </p>
       )}
     </li>
+  );
+}
+
+function EssayList({ entries }: Readonly<{ entries: readonly EssayEntry[] }>) {
+  return (
+    <ol className="tw-m-0 tw-max-w-4xl tw-list-none tw-p-0">
+      {entries.map((entry) => (
+        <EssayItem key={entry.key} entry={entry} />
+      ))}
+    </ol>
+  );
+}
+
+/** A section of the page: its heading, one line on what it holds, its essays. */
+function EssaySection({
+  id,
+  title,
+  purpose,
+  children,
+}: Readonly<{
+  id: string;
+  title: string;
+  purpose: string;
+  children: ReactNode;
+}>) {
+  return (
+    <section aria-labelledby={id} className="tw-mt-14 first:tw-mt-0">
+      <h2
+        id={id}
+        className="tw-m-0 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl"
+      >
+        {title}
+      </h2>
+      <p className="tw-m-0 tw-mb-4 tw-mt-3 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
+        {purpose}
+      </p>
+      {children}
+    </section>
   );
 }
 
@@ -56,7 +100,12 @@ export default async function EssaysPage() {
   if (state.status !== "ready") {
     return <ReadingUnavailable title={title} retryHref={museumRoutes.essays} />;
   }
-  const essays = sortEssays(state.catalogue.essays);
+  const { collection, guides, research } = essaySections(state.catalogue);
+  const studyCount = formatInteger(locale, research.studies.length);
+  const hasResearch =
+    research.intro !== null ||
+    research.studies.length > 0 ||
+    research.more.length > 0;
 
   return (
     <ReadingPage>
@@ -70,13 +119,51 @@ export default async function EssaysPage() {
         ]}
       />
       <ReadingHeader title={title} />
-      {essays.length === 0 ? null : (
-        <ol className="tw-m-0 tw-max-w-4xl tw-list-none tw-p-0">
-          {essays.map((essay) => (
-            <EssayEntry key={essay.slug} essay={essay} />
-          ))}
-        </ol>
+      {collection.length === 0 ? null : (
+        <EssaySection
+          id="essays-collection"
+          title={t(locale, "museum.catalogue.essays.collection")}
+          purpose={t(locale, "museum.catalogue.essays.collectionPurpose")}
+        >
+          <EssayList entries={collection} />
+        </EssaySection>
       )}
+      {guides.length === 0 ? null : (
+        <EssaySection
+          id="essays-guides"
+          title={t(locale, "museum.catalogue.essays.guides")}
+          purpose={t(locale, "museum.catalogue.essays.guidesPurpose")}
+        >
+          <EssayList entries={guides} />
+        </EssaySection>
+      )}
+      {hasResearch ? (
+        <EssaySection
+          id="essays-research"
+          title={t(locale, "museum.catalogue.essays.research")}
+          purpose={t(locale, "museum.catalogue.essays.researchPurpose", {
+            count: studyCount,
+          })}
+        >
+          {research.intro === null ? null : (
+            <EssayList entries={[research.intro]} />
+          )}
+          {research.studies.length + research.more.length === 0 ? null : (
+            // Last and closed: the studies are the Museum's working notes on
+            // other institutions, read after its own essays and guides.
+            <details className="tw-max-w-4xl tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
+              <summary
+                className={`hover:tw-text-primary-200 tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-py-4 tw-text-base tw-font-semibold tw-text-primary-300 ${FOCUS_RING}`}
+              >
+                {t(locale, "museum.catalogue.essays.showStudies", {
+                  count: studyCount,
+                })}
+              </summary>
+              <EssayList entries={[...research.studies, ...research.more]} />
+            </details>
+          )}
+        </EssaySection>
+      ) : null}
     </ReadingPage>
   );
 }
