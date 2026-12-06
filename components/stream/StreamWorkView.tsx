@@ -163,6 +163,7 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
           detail={work.edition}
           masterOpen={work.oneOfOne.auction.state === AUCTION_STATE.ACTIVE}
           productLabel={t(locale, curated ? "streamSepolia.product.streamEditions" : "streamSepolia.product.independentEditions")}
+          showWhy={false}
         />
       ) : null}
     </div>

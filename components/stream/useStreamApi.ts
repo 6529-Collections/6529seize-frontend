@@ -160,6 +160,7 @@ function reviveEdition(json: Json<EditionDetail>): EditionDetail {
       closeAt: big(json.endTimes.closeAt),
       softEnd: big(json.endTimes.softEnd),
       endTime: big(json.endTimes.endTime),
+      backstop: big(json.endTimes.backstop),
       oneOfOneState: Number(json.endTimes.oneOfOneState),
       biddingOpen: json.endTimes.biddingOpen,
     },

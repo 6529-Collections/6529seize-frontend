@@ -493,6 +493,8 @@ export interface EditionDetail {
     readonly closeAt: bigint;
     readonly softEnd: bigint;
     readonly endTime: bigint;
+    /** The latest the sale can close, however late bids come. */
+    readonly backstop: bigint;
     readonly oneOfOneState: number;
     readonly biddingOpen: boolean;
   };
@@ -602,6 +604,7 @@ export async function readEdition(
         oneOfOneEnd: 0n,
         closeAt: 0n,
         softEnd: 0n,
+        backstop: 0n,
         endTime: 0n,
         oneOfOneState: 0,
         biddingOpen: false,
