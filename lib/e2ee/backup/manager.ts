@@ -35,10 +35,10 @@ import {
   packSegments,
 } from "./format";
 import { generateRecoveryCode, parseRecoveryCode } from "./recovery-code";
+import { countsOf, printCounts } from "./counts";
 import type { BackupLocalState } from "./state";
 import { backupPinIds, changedHistory, startNewChain } from "./local-chain";
 import type {
-  BackupCounts,
   BackupScheduler,
   E2eeBackupManagerDeps,
   E2eeBackupPhase,
@@ -83,20 +83,6 @@ export type {
 
 const DEFAULT_DEBOUNCE_MS = 30_000;
 
-/** Chats and messages in the prints this device uploaded (or restored). */
-const printCounts = (
-  local: Pick<BackupLocalState, "groupPrints" | "messagePrints">
-): BackupCounts => ({
-  chats: Object.keys(local.groupPrints).length,
-  messages: Object.keys(local.messagePrints).length,
-});
-
-/**
- * What the backup holds: the counts saved by the last completed run, which
- * survive a compaction's reset prints across a reload, else the prints.
- */
-const countsOf = (local: BackupLocalState | null): BackupCounts | null =>
-  local ? (local.counts ?? printCounts(local)) : null;
 const DEFAULT_COMPACT_AT = 1000;
 /**
  * Read positions ride along with other changes; on their own they go up at
@@ -163,6 +149,8 @@ export class E2eeBackupManager {
    * don't start a run until the retry timer or an explicit backupNow().
    */
   private held = false;
+  /** Failures recorded so far: a run queued before one can tell. */
+  private failures = 0;
 
   /** What the chain writer needs: this manager's API, state and 404 rule. */
   private readonly chainIo: ChainWriterIo;
@@ -254,7 +242,7 @@ export class E2eeBackupManager {
     }
     this.timer = this.scheduler.setTimeout(() => {
       this.timer = null;
-      void this.backupNow().catch(() => undefined);
+      void this.runScheduled().catch(() => undefined);
     }, ms);
   }
 
@@ -384,6 +372,7 @@ export class E2eeBackupManager {
   /** A failed run: shown in the snapshot, retried as FAILURE_RETRY says. */
   private recordFailure(failure: BackupError): void {
     this.update({ lastError: failure.code });
+    this.failures += 1;
     const retry = FAILURE_RETRY[failure.code];
     this.held = !retry.onChange;
     if (retry.afterMs !== null) {
@@ -423,20 +412,34 @@ export class E2eeBackupManager {
    * to date before that run succeeds.
    */
   backupNow(): Promise<boolean> {
-    return this.serial(async () => {
-      // Asked again (or the retry timer fired): new history counts again.
-      this.held = false;
-      if (!this.local) {
-        return false;
-      }
-      try {
-        return await this.drain();
-      } catch (error) {
-        const failure = toBackupError(error);
-        this.recordFailure(failure);
-        throw failure;
-      }
-    });
+    return this.serial(() => this.runNow());
+  }
+
+  /**
+   * A timer's run. One queued behind a run that then failed in a way that
+   * waits (for the user, or for its own retry timer) doesn't go ahead: it
+   * would repeat that failure and lift the hold.
+   */
+  private runScheduled(): Promise<boolean> {
+    const failuresBefore = this.failures;
+    return this.serial(async () =>
+      this.held && this.failures !== failuresBefore ? false : this.runNow()
+    );
+  }
+
+  private async runNow(): Promise<boolean> {
+    // Asked again (or a timer's run goes ahead): new history counts again.
+    this.held = false;
+    if (!this.local) {
+      return false;
+    }
+    try {
+      return await this.drain();
+    } catch (error) {
+      const failure = toBackupError(error);
+      this.recordFailure(failure);
+      throw failure;
+    }
   }
 
   /**

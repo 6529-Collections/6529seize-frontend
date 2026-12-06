@@ -36,18 +36,26 @@ const ONE_HOUR = 60 * 60_000;
  */
 function recordingScheduler() {
   const delays: number[] = [];
-  const live = new Map<unknown, number>();
+  const live = new Map<unknown, { ms: number; callback: () => void }>();
   // Its own counter: the tests clear `delays`, and a handle must never repeat.
   let lastHandle = 0;
   return {
     delays,
     /** Delays of the timers set and not cleared. */
-    pending: () => [...live.values()],
+    pending: () => [...live.values()].map((timer) => timer.ms),
+    /** Runs the pending timers now, as if they came due. */
+    fireAll: () => {
+      const due = [...live.values()];
+      live.clear();
+      for (const timer of due) {
+        timer.callback();
+      }
+    },
     scheduler: {
-      setTimeout: (_callback: () => void, ms: number) => {
+      setTimeout: (callback: () => void, ms: number) => {
         delays.push(ms);
         lastHandle += 1;
-        live.set(lastHandle, ms);
+        live.set(lastHandle, { ms, callback });
         return lastHandle;
       },
       clearTimeout: (handle: unknown) => {
@@ -250,6 +258,79 @@ describe("E2EE backup retries and interrupted runs", () => {
     await expect(backup.backupNow()).resolves.toBe(true);
     expect(backup.getSnapshot().lastError).toBeNull();
     expect(messagesIn(backup)).toBe(backedUpMessages + 3);
+    backup.dispose();
+  });
+
+  it("doesn't let a run that came due during a failing upload repeat it", async () => {
+    const setup = await setUp("queued");
+    const timers = recordingScheduler();
+    const real = setup.server.clientFor(setup.device.profileId);
+    let appends = 0;
+    let duringUpload: (() => Promise<void>) | null = null;
+    const api: E2eeBackupApi = {
+      ...real,
+      appendChunk: async (backupId, body) => {
+        appends += 1;
+        const arrive = duringUpload;
+        duringUpload = null;
+        await arrive?.();
+        return real.appendChunk(backupId, body);
+      },
+    };
+    const backup = await backedUp(setup, api, timers.scheduler);
+
+    setup.server.quotaBytes = 1;
+    await setup.say("no room for this one");
+    // A message arrives mid-upload and its debounced run comes due at once:
+    // it waits behind the upload that is about to fail.
+    duringUpload = async () => {
+      await setup.say("arrived during the failing upload");
+      timers.fireAll();
+    };
+    appends = 0;
+    await expect(errorCode(backup.backupNow())).resolves.toBe(
+      "E2EE_BACKUP_QUOTA"
+    );
+    // Let the queued run take its turn: it must not upload again.
+    await backup.refresh();
+    expect(appends).toBe(1);
+    expect(timers.pending()).toEqual([]);
+    backup.dispose();
+  });
+
+  it("still runs the retry timer's own run after the failure that set it", async () => {
+    const setup = await setUp("retrytimer");
+    const timers = recordingScheduler();
+    const real = setup.server.clientFor(setup.device.profileId);
+    let limited = false;
+    const api: E2eeBackupApi = {
+      ...real,
+      appendChunk: async (backupId, body) => {
+        if (limited) {
+          throw new E2eeApiError({
+            message: "daily budget",
+            status: 429,
+            code: "E2EE_RATE_LIMITED",
+          });
+        }
+        return real.appendChunk(backupId, body);
+      },
+    };
+    const backup = await backedUp(setup, api, timers.scheduler);
+    const backedUpMessages = messagesIn(backup);
+
+    limited = true;
+    await setup.say("over today's budget");
+    await expect(errorCode(backup.backupNow())).resolves.toBe(
+      "E2EE_RATE_LIMITED"
+    );
+    expect(timers.pending()).toEqual([ONE_HOUR]);
+    // The hour passes and the budget is back: the retry goes ahead.
+    limited = false;
+    timers.fireAll();
+    await backup.refresh();
+    expect(backup.getSnapshot().lastError).toBeNull();
+    expect(messagesIn(backup)).toBe(backedUpMessages + 1);
     backup.dispose();
   });
 
