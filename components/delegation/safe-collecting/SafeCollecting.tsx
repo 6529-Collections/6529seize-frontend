@@ -1,5 +1,6 @@
 "use client";
 
+import { useNftDelegationMoveDate } from "@/components/identity-move/useNftDelegationMoveDate";
 import { getSafeCollectingSectionPath } from "@/components/delegation/safe-collecting-routes";
 
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -7,6 +8,7 @@ import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nft-delegation-move";
 import { DelegationCenterSection } from "@/types/enums";
 import {
   ArrowDownIcon,
@@ -153,6 +155,7 @@ export default function SafeCollecting({
 }) {
   const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
   useSectionHashFocus();
 
   return (
@@ -171,7 +174,12 @@ export default function SafeCollecting({
             )}
           </p>
           <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {t(locale, "safeCollecting.trust")}
+            {t(
+              locale,
+              nftDelegationMoveDate === null
+                ? "safeCollecting.trust"
+                : "safeCollecting.trustMoved"
+            )}
           </p>
           <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-3">
             <ButtonLink

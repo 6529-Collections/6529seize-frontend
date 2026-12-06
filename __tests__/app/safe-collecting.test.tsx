@@ -73,6 +73,20 @@ describe("Safe Collecting route", () => {
       expect(element.props.section).toBe(section);
     }
   });
+  it.each([
+    [{ from: "nftdelegation" }, true],
+    [{ from: "elsewhere" }, false],
+    [{}, false],
+  ])(
+    "marks visitors redirected from nftdelegation.com (%p)",
+    async (query, expected) => {
+      const element = await SafeCollectingPage({
+        searchParams: Promise.resolve(query),
+      });
+      expect(element.props.fromNftDelegation).toBe(expected);
+    }
+  );
+
   it("renders the hub with legacy query prefill available to its tools", async () => {
     const element = await SafeCollectingPage({
       searchParams: Promise.resolve({
