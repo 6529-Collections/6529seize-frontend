@@ -110,7 +110,9 @@ export function HomeHero({
       >
         {t(locale, "museum.catalogue.home.title")}
       </h1>
-      <p className="tw-m-0 tw-mt-4 tw-max-w-2xl tw-text-lg tw-leading-8 tw-text-iron-300">
+      {/* Base size on phones, so the slideshow's controls stay in the
+          first screen under the Museum's two-row navigation. */}
+      <p className="tw-m-0 tw-mt-3 tw-max-w-2xl tw-text-base tw-leading-7 tw-text-iron-300 sm:tw-mt-4 sm:tw-text-lg sm:tw-leading-8">
         {t(locale, "museum.catalogue.home.intro")}
       </p>
       {slides.length === 0 ? null : (

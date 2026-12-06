@@ -446,8 +446,23 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         }),
       })
       .first();
+    // Until the image passes its hash check the card holds a placeholder
+    // with the same name, which the verified <img> then replaces; wait for
+    // that <img>, loaded, so the click never meets a node about to go.
     const image = card.getByRole("img", { name: work.imageName });
     await expect(image).toBeVisible({ timeout: 60_000 });
+    await expect
+      .poll(
+        () =>
+          image.evaluate(
+            (element) =>
+              element instanceof HTMLImageElement &&
+              element.complete &&
+              element.naturalWidth > 0
+          ),
+        { timeout: 60_000 }
+      )
+      .toBe(true);
     await image.scrollIntoViewIfNeeded();
     const box = await image.boundingBox();
     if (box === null) throw new Error("The card's image must be on screen");

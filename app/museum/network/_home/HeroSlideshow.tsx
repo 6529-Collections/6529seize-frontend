@@ -43,8 +43,11 @@ import {
 
 /** How long each work stays before the next one fades in. */
 const DWELL_MS = 8000;
-/** The frame never grows taller than this share of the viewport. */
-const MAX_VIEWPORT_HEIGHT = 0.82;
+/**
+ * The frame's height leaves room in the first screen for the page heading
+ * and intro above it and the controls and a caption line below it.
+ */
+const FRAME_HEIGHT = "max(16rem, calc(100svh - 30rem))";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const ICON_BUTTON = `${QUIET_BUTTON} tw-w-11 tw-px-0`;
 
@@ -246,6 +249,19 @@ function CaptionLines({
   );
 }
 
+/** The link to every work, beside the caption or, on phones, in the controls row. */
+function AllWorksLink({ className }: Readonly<{ className: string }>) {
+  return (
+    <Link
+      href={museumRoutes.collection}
+      className={`${INDEX_LINK} ${className}`}
+    >
+      {t(locale, "museum.catalogue.home.allWorks")}
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 /**
  * The home page's slideshow of works in the Collection, in the order the
  * server drew for this visit. A work stays for about eight seconds, then
@@ -315,7 +331,7 @@ export function HeroSlideshow({
     <section
       aria-roledescription={t(locale, "museum.catalogue.home.hero.carousel")}
       aria-label={t(locale, "museum.catalogue.home.hero.label")}
-      className="tw-mt-10 sm:tw-mt-12"
+      className="tw-mt-6 sm:tw-mt-10"
       onPointerEnter={(event) => onPointer(event, true)}
       onPointerLeave={(event) => onPointer(event, false)}
       onFocus={onFocus}
@@ -323,7 +339,7 @@ export function HeroSlideshow({
       <div
         className="tw-mx-auto tw-w-full"
         style={{
-          maxWidth: `calc(${MAX_VIEWPORT_HEIGHT * 100}svh * ${HERO_FRAME_RATIO})`,
+          maxWidth: `calc(${FRAME_HEIGHT} * ${HERO_FRAME_RATIO})`,
         }}
       >
         <div
@@ -377,9 +393,14 @@ export function HeroSlideshow({
                     aria-hidden="true"
                     className="tw-size-4"
                   />
-                  {t(locale, "museum.catalogue.shell.viewer.open")}
+                  <span className="tw-sr-only sm:tw-not-sr-only">
+                    {t(locale, "museum.catalogue.shell.viewer.open")}
+                  </span>
                 </button>
               )}
+              {/* Below sm, All works sits in the controls row, so a short
+                  caption leaves no gap above it. */}
+              <AllWorksLink className="tw-mr-auto sm:tw-hidden" />
               {several ? (
                 <div className="tw-flex tw-items-center tw-gap-2">
                   <button
@@ -444,10 +465,7 @@ export function HeroSlideshow({
                   </span>
                 ))}
               </span>
-              <Link href={museumRoutes.collection} className={INDEX_LINK}>
-                {t(locale, "museum.catalogue.home.allWorks")}
-                <span aria-hidden="true">→</span>
-              </Link>
+              <AllWorksLink className="tw-hidden sm:tw-inline-flex" />
             </figcaption>
           </figure>
         </div>

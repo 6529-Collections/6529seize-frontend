@@ -58,6 +58,7 @@ export function work(
     readonly creditLine?: string | null;
     readonly playable?: CataloguePlayable | null;
     readonly liveView?: string | null;
+    readonly acquisition?: string | null;
   } = {}
 ): CatalogueWork {
   return {
@@ -75,6 +76,13 @@ export function work(
     copyright: options.copyright ?? null,
     playable: options.playable ?? null,
     liveView: options.liveView ?? null,
+    acquisition:
+      options.acquisition === undefined || options.acquisition === null
+        ? null
+        : {
+            label: options.acquisition,
+            href: `/museum/network/acquisitions/${options.acquisition}`,
+          },
   } as unknown as CatalogueWork;
 }
 
