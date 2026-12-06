@@ -37,6 +37,7 @@ import {
   MAX_REQUEST_BYTES,
   MAX_RESPONSE_BYTES,
   parseStreamRpcRequest,
+  readStreamRpcBody,
   refuseStreamRpcRequest,
   type StreamRpcRequest,
 } from "@/lib/stream-server/rpcProxy";
@@ -90,6 +91,36 @@ describe("parseStreamRpcRequest", () => {
   it("refuses an oversized body and non-JSON", () => {
     expect(parseStreamRpcRequest("x".repeat(MAX_REQUEST_BYTES + 1))).toMatchObject({ ok: false, message: "Request too large." });
     expect(parseStreamRpcRequest("{nope")).toMatchObject({ ok: false, message: "Not JSON." });
+  });
+});
+
+describe("readStreamRpcBody", () => {
+  it("reads a small body", async () => {
+    await expect(readStreamRpcBody(new Request("http://x/", { method: "POST", body: "{\"id\":1}" }))).resolves.toBe("{\"id\":1}");
+  });
+
+  it("refuses a declared Content-Length over the cap before reading", async () => {
+    const request = new Request("http://x/", {
+      method: "POST",
+      body: "{}",
+      headers: { "content-length": String(MAX_REQUEST_BYTES + 1) },
+    });
+    await expect(readStreamRpcBody(request)).resolves.toBeNull();
+  });
+
+  it("stops reading a stream that runs past the cap", async () => {
+    const chunk = new Uint8Array(64 * 1024);
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+        if (sent > MAX_REQUEST_BYTES * 4) controller.close();
+      },
+    });
+    const request = new Request("http://x/", { method: "POST", body: stream, duplex: "half" } as RequestInit);
+    await expect(readStreamRpcBody(request)).resolves.toBeNull();
+    expect(sent).toBeLessThan(MAX_REQUEST_BYTES * 2);
   });
 });
 

@@ -209,6 +209,31 @@ async function refuseLogScan(params: readonly unknown[]): Promise<Refusal> {
   return null;
 }
 
+/**
+ * The request body as text, read no further than MAX_REQUEST_BYTES: a body
+ * declaring a larger Content-Length is refused before reading, and a stream
+ * that runs past the cap is cancelled there. Null means too large.
+ */
+export async function readStreamRpcBody(request: Request): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_REQUEST_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 /** Parses one JSON-RPC request; arrays (batches), other methods and oversized bodies are refused. */
 export function parseStreamRpcRequest(text: string): Parsed {
   if (text.length > MAX_REQUEST_BYTES) return { ok: false, id: null, message: "Request too large." };

@@ -6,6 +6,7 @@ import { streamNotFound } from "@/lib/stream-server/respond";
 import {
   forwardStreamRpc,
   parseStreamRpcRequest,
+  readStreamRpcBody,
   refuseStreamRpcRequest,
 } from "@/lib/stream-server/rpcProxy";
 
@@ -42,7 +43,9 @@ export async function POST(request: NextRequest) {
   if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   const limited = enforceRateLimit(request);
   if (limited) return limited;
-  const parsed = parseStreamRpcRequest(await request.text());
+  const body = await readStreamRpcBody(request);
+  if (body === null) return refused(null, "Request too large.");
+  const parsed = parseStreamRpcRequest(body);
   if (!parsed.ok) return refused(parsed.id, parsed.message);
   const refusal = await refuseStreamRpcRequest(parsed.request);
   if (refusal) return refused(parsed.request.id, refusal);
