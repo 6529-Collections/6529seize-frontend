@@ -145,6 +145,11 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
 
 /** The current instance. Older ones stay readable so works made there can still be seen. */
 export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r10";
+
+/** Every instance this site can read, current and older. */
+export function allStreamInstances(): readonly StreamInstance[] {
+  return Object.values(STREAM_INSTANCES);
+}
 export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r9"];
 
 const STORAGE_KEY = "stream-sepolia-instance";

@@ -1,8 +1,28 @@
 import "server-only";
 
+import {
+  decodeFunctionData,
+  isAddress,
+  multicall3Abi,
+  zeroAddress,
+  type Address,
+  type Hex,
+} from "viem";
+
+import { independentRegistryAbi } from "@/lib/stream/abis";
+import { allStreamInstances } from "@/lib/stream/instances";
+
 import { getStreamServerClient } from "./client";
 
-/** The read methods a Stream page may ask the server's RPC for. Nothing that sends or signs. */
+/**
+ * The relay behind /api/stream/rpc. It answers the Stream pages' Sepolia
+ * reads and nothing else: read methods only; contract calls and log scans
+ * only against the instances' own contracts (or tokens their Independent
+ * registry lists); log scans in bounded block ranges; capped request and
+ * response sizes; one request per call.
+ */
+
+/** The read methods a Stream page may ask for. Nothing that sends or signs. */
 const READ_METHODS = new Set([
   "eth_chainId",
   "eth_blockNumber",
@@ -20,12 +40,21 @@ const READ_METHODS = new Set([
   "eth_feeHistory",
 ]);
 
-/** A request body larger than this is refused (an SVG upload's eth_call can be large). */
-const MAX_BODY_BYTES = 512 * 1024;
+/** Methods whose first parameter is a call ({ to, data }) that must target a Stream contract. */
+const CALL_METHODS = new Set(["eth_call", "eth_estimateGas"]);
+
+/** A request body larger than this is refused (an art upload's eth_call is the largest). */
+export const MAX_REQUEST_BYTES = 512 * 1024;
+/** An answer larger than this is not relayed. */
+export const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+/** The widest log scan, in blocks; the pages scan in windows of 45,000. */
+export const MAX_LOG_RANGE = 50_000n;
+
+const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 
 type RpcId = string | number | null;
 
-interface StreamRpcRequest {
+export interface StreamRpcRequest {
   readonly id: RpcId;
   readonly method: string;
   readonly params: readonly unknown[];
@@ -35,20 +64,154 @@ type Parsed =
   | { readonly ok: true; readonly request: StreamRpcRequest }
   | { readonly ok: false; readonly id: RpcId; readonly message: string };
 
+type Refusal = string | null;
+
 function idOf(value: unknown): RpcId {
   return typeof value === "string" || typeof value === "number" ? value : null;
 }
 
-/** A log scan must name the contracts it reads; an open scan of the whole chain is refused. */
-function logFilterNamesAddress(params: readonly unknown[]): boolean {
-  const filter = params[0];
-  if (typeof filter !== "object" || filter === null) return false;
-  const address = (filter as { readonly address?: unknown }).address;
-  return typeof address === "string" || (Array.isArray(address) && address.length > 0);
+/** Every address that appears anywhere in an instance's description, lower-cased. */
+function addressesIn(value: unknown, into: Set<string>): void {
+  if (typeof value === "string") {
+    if (isAddress(value, { strict: false })) into.add(value.toLowerCase());
+  } else if (Array.isArray(value)) {
+    for (const item of value) addressesIn(item, into);
+  } else if (typeof value === "object" && value !== null) {
+    for (const item of Object.values(value)) addressesIn(item, into);
+  }
 }
 
+let knownTargets: ReadonlySet<string> | null = null;
+
+/** The instances' own contracts (and Multicall3), read once from lib/stream/instances. */
+function instanceTargets(): ReadonlySet<string> {
+  if (!knownTargets) {
+    const set = new Set<string>([MULTICALL3.toLowerCase()]);
+    for (const instance of allStreamInstances()) addressesIn(instance.sdk, set);
+    knownTargets = set;
+  }
+  return knownTargets;
+}
+
+/** Tokens an instance's Independent registry lists, remembered for ten minutes. */
+const registryAnswers = new Map<string, { readonly listed: boolean; readonly until: number }>();
+const REGISTRY_TTL_MS = 10 * 60_000;
+const MAX_REGISTRY_ANSWERS = 2_000;
+
+async function listedByRegistry(target: string): Promise<boolean> {
+  const cached = registryAnswers.get(target);
+  if (cached && cached.until > Date.now()) return cached.listed;
+  let listed = false;
+  for (const instance of allStreamInstances()) {
+    const registry = instance.sdk.addresses.independentRegistry as Address | undefined;
+    if (!registry) continue;
+    const template = await getStreamServerClient()
+      .readContract({
+        address: registry,
+        abi: independentRegistryAbi,
+        functionName: "templateOf",
+        args: [target as Address],
+      })
+      .catch(() => zeroAddress);
+    if (template !== zeroAddress) {
+      listed = true;
+      break;
+    }
+  }
+  if (registryAnswers.size >= MAX_REGISTRY_ANSWERS) registryAnswers.clear();
+  registryAnswers.set(target, { listed, until: Date.now() + REGISTRY_TTL_MS });
+  return listed;
+}
+
+/** Whether a contract call or log scan may read this address. */
+export async function isStreamTarget(address: unknown): Promise<boolean> {
+  if (typeof address !== "string" || !isAddress(address, { strict: false })) return false;
+  const target = address.toLowerCase();
+  if (instanceTargets().has(target)) return true;
+  return listedByRegistry(target);
+}
+
+/** The targets inside a Multicall3 call; every one must itself be a Stream target. */
+function multicallTargets(data: unknown): readonly Address[] | null {
+  if (typeof data !== "string" || !data.startsWith("0x")) return null;
+  try {
+    const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
+    const calls = decoded.args[0];
+    if (!Array.isArray(calls)) return null;
+    return calls.map((call) => (call as { target: Address }).target);
+  } catch {
+    return null;
+  }
+}
+
+async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
+  const raw: unknown = params[0];
+  if (typeof raw !== "object" || raw === null) return "A call needs { to, data }.";
+  const call = raw as { readonly to?: unknown; readonly data?: unknown; readonly input?: unknown };
+  if (!(await isStreamTarget(call.to))) return "The call does not target a 6529 Stream contract.";
+  if (typeof call.to === "string" && call.to.toLowerCase() === MULTICALL3.toLowerCase()) {
+    const targets = multicallTargets(call.data ?? call.input);
+    if (!targets) return "Multicall3 is relayed only for aggregate3 reads.";
+    for (const target of targets) {
+      if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
+    }
+  }
+  return null;
+}
+
+function blockOf(value: unknown): bigint | "latest" | null {
+  if (value === undefined || value === "latest" || value === "safe" || value === "finalized") return "latest";
+  if (typeof value === "string" && /^0x[0-9a-fA-F]{1,16}$/.test(value)) return BigInt(value);
+  return null;
+}
+
+let headCache: { readonly block: bigint; readonly until: number } | null = null;
+
+async function headBlock(): Promise<bigint> {
+  if (headCache && headCache.until > Date.now()) return headCache.block;
+  const block = await getStreamServerClient().getBlockNumber();
+  headCache = { block, until: Date.now() + 5_000 };
+  return block;
+}
+
+/** The earliest block any instance starts at; scans before it read nothing of ours. */
+function earliestStartBlock(): bigint {
+  let earliest: bigint | null = null;
+  for (const instance of allStreamInstances()) {
+    const start = BigInt(instance.startBlock);
+    if (earliest === null || start < earliest) earliest = start;
+  }
+  return earliest ?? 0n;
+}
+
+async function refuseLogScan(params: readonly unknown[]): Promise<Refusal> {
+  const raw: unknown = params[0];
+  if (typeof raw !== "object" || raw === null) return "A log scan needs a filter.";
+  const filter = raw as {
+    readonly address?: unknown;
+    readonly fromBlock?: unknown;
+    readonly toBlock?: unknown;
+    readonly blockHash?: unknown;
+  };
+  if (filter.blockHash !== undefined) return "A log scan must use a block range.";
+  const addresses: readonly unknown[] = Array.isArray(filter.address) ? filter.address : [filter.address];
+  if (addresses.length === 0 || addresses[0] === undefined) return "A log scan must name its contract address.";
+  for (const address of addresses) {
+    if (!(await isStreamTarget(address))) return "The log scan does not target a 6529 Stream contract.";
+  }
+  const from = blockOf(filter.fromBlock);
+  const to = blockOf(filter.toBlock);
+  if (from === null || to === null || from === "latest") return "A log scan needs a numeric fromBlock.";
+  if (from < earliestStartBlock()) return "A log scan cannot start before the instances' first block.";
+  const end = to === "latest" ? await headBlock() : to;
+  if (end < from) return "A log scan's toBlock is before its fromBlock.";
+  if (end - from > MAX_LOG_RANGE) return `A log scan may cover at most ${MAX_LOG_RANGE.toString()} blocks.`;
+  return null;
+}
+
+/** Parses one JSON-RPC request; arrays (batches), other methods and oversized bodies are refused. */
 export function parseStreamRpcRequest(text: string): Parsed {
-  if (text.length > MAX_BODY_BYTES) return { ok: false, id: null, message: "Request too large." };
+  if (text.length > MAX_REQUEST_BYTES) return { ok: false, id: null, message: "Request too large." };
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -63,11 +226,14 @@ export function parseStreamRpcRequest(text: string): Parsed {
   if (typeof method !== "string" || !READ_METHODS.has(method)) {
     return { ok: false, id: rpcId, message: "Method not allowed." };
   }
-  const list = Array.isArray(params) ? (params as unknown[]) : [];
-  if (method === "eth_getLogs" && !logFilterNamesAddress(list)) {
-    return { ok: false, id: rpcId, message: "A log scan must name its contract address." };
-  }
-  return { ok: true, request: { id: rpcId, method, params: list } };
+  return { ok: true, request: { id: rpcId, method, params: Array.isArray(params) ? (params as unknown[]) : [] } };
+}
+
+/** Why a parsed request may not be relayed, or null when it may. */
+export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise<Refusal> {
+  if (CALL_METHODS.has(request.method)) return refuseCall(request.params);
+  if (request.method === "eth_getLogs") return refuseLogScan(request.params);
+  return null;
 }
 
 /** A receipt, once mined, never changes: kept so a page waiting on it asks Sepolia once. */
@@ -99,11 +265,14 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
     return { jsonrpc: "2.0", id: request.id, result: receipts.get(receiptKey) };
   }
   try {
-    const result = await getStreamServerClient().request({
+    const result: unknown = await getStreamServerClient().request({
       method: request.method,
       params: request.params,
     } as never);
-    if (receiptKey && (result as unknown) !== null) {
+    if (JSON.stringify(result ?? null).length > MAX_RESPONSE_BYTES) {
+      return { jsonrpc: "2.0", id: request.id, error: { code: -32603, message: "The answer is too large to relay." } };
+    }
+    if (receiptKey && result !== null) {
       if (receipts.size >= MAX_RECEIPTS) receipts.clear();
       receipts.set(receiptKey, result);
     }
