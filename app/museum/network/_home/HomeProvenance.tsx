@@ -36,7 +36,12 @@ function byAccession(
   return compare(left.accessionNumber, right.accessionNumber);
 }
 
-const DEED_OF_GIFT = /deed of gift/iu;
+/**
+ * Whether a statement's title names a deed of gift, as whole words. The
+ * pattern on main held two backspace characters where word boundaries were
+ * meant, so it matched no title.
+ */
+const DEED_OF_GIFT = /\bdeed of gift\b/iu;
 
 /**
  * Where the home page sends a reader to check a signature: the first
