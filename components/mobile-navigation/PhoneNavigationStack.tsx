@@ -202,7 +202,9 @@ export default function PhoneNavigationStack({
             data-phone-navigation-screen={screen}
             aria-hidden={!active}
             inert={!active}
-            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-opacity-0"} tw-bg-[#0d0d0e]`}
+            // A hidden list is clipped to the screen so that nothing in it,
+            // such as a loading skeleton, can make the open page scroll.
+            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-overflow-clip tw-opacity-0"} tw-bg-[#0d0d0e]`}
           >
             <PhoneListLayoutProvider active={active}>
               <ListPage screen={screen} active={active} />
