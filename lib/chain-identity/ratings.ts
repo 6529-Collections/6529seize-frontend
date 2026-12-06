@@ -1,12 +1,13 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
-import {
-  followRefusedNotFinal,
-  followWrite,
-} from "@/lib/chain-waves/followWrite";
 import { identityHoldsMoney } from "./feePayer";
-import { chainGateway, type ChainDraft, type ChainIdentity } from "./gateway";
+import {
+  chainGateway,
+  type ChainDraft,
+  type ChainIdentity,
+  type ChainTxStatus,
+} from "./gateway";
 import {
   RATING_MATTER,
   ratingSet,
@@ -199,6 +200,19 @@ async function checkRatingPayer(
 }
 
 /**
+ * The follower of writes a block took, loaded with the first rating sent
+ * so the profile pages don't carry it; null when it doesn't load, and the
+ * rating isn't followed (it is in all the same).
+ */
+async function loadFollower() {
+  try {
+    return await import("@/lib/chain-waves/followWrite");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Sets the connected wallet's identity's REP or NIC rating of `target` to
  * `value`. This browser's session key signs when it has one for the
  * identity and the fee is within its cap; otherwise the wallet signs, and
@@ -275,16 +289,17 @@ export async function writeChainRating(
   }
   const sig = await signer.sign(draft);
   const about = { wallet: raterWallet };
+  let status: ChainTxStatus;
   try {
-    const status = await submitAndAwait(
+    status = await submitAndAwait(
       draft,
       [{ role: 0, keyType: signer.keyType, sig }],
       signal,
       "included"
     );
-    await followWrite(draft, status, about);
   } catch (error) {
-    await followRefusedNotFinal(error, about);
+    await (await loadFollower())?.followRefusedNotFinal(error, about);
     throw error;
   }
+  await (await loadFollower())?.followWrite(draft, status, about);
 }

@@ -15,7 +15,6 @@ import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { writeChainRating } from "@/lib/chain-identity/ratings";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { formatFake6529 } from "./chainAmount";
 import { fetchChainRuleVersion } from "./chainRuleVersion";
 import {
@@ -50,16 +49,23 @@ export function ratingSavedToast(
 /**
  * Refreshes what 6529.io shows of REP and NIC after a change. On the 6529
  * Network (`onChain`) 6529.io's index has the change once its block is
- * final and read, so the refresh waits for that (`scheduleIndexRefresh`);
- * one now would show the old ratings. Otherwise it runs now.
+ * final and read, so the refresh waits for that (`scheduleIndexRefresh`,
+ * loaded with the first rating); one now would show the old ratings.
+ * Otherwise, or when the wait doesn't load, it runs now.
  */
 export async function refreshRatings(
   onChain: boolean,
   refresh: () => Promise<unknown>
 ): Promise<void> {
   if (onChain) {
-    scheduleIndexRefresh(refresh);
-    return;
+    try {
+      const { scheduleIndexRefresh } =
+        await import("@/lib/chain-waves/optimistic");
+      scheduleIndexRefresh(refresh);
+      return;
+    } catch {
+      // The next natural refetch has whatever this one misses.
+    }
   }
   await refresh();
 }
