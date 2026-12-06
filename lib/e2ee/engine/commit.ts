@@ -21,6 +21,7 @@ import {
   memberRefs,
   touchActivity,
 } from "./groups";
+import { noticeDeviceInfo } from "./notice-devices";
 import { credentialWallets, deriveCommitNotices } from "./notices";
 import type { GroupRuntime } from "./store";
 
@@ -126,6 +127,7 @@ export async function finalizeOwnCommit(
     creation:
       input.pending.epoch === 0 && metadataBefore.created_by === ctx.profileId,
     addedWallets: credentialWallets(input.pending.added),
+    deviceInfo: await noticeDeviceInfo(ctx, [...added, ...removed]),
   });
   record.pendingCommit = null;
   touchActivity(

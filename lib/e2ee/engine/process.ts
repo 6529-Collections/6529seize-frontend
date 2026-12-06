@@ -26,6 +26,7 @@ import {
 import { applyPayload, placeholderMessage, undecryptableId } from "./messages";
 import type { StoredOutboxItem } from "../records";
 import { pollAttemptKey, pollRosterHash } from "./poll-roster";
+import { noticeDeviceInfo } from "./notice-devices";
 import { credentialWallets, deriveCommitNotices } from "./notices";
 import { isStrictRemoval, mayBeIdle, type MemberRef } from "./required-changes";
 import type { GroupRuntime } from "./store";
@@ -308,6 +309,7 @@ async function handleStagedCommit(
       committer.profileId === staged.metadata_before.created_by,
     addedWallets: credentialWallets(staged.added),
     unverifiedAdds,
+    deviceInfo: await noticeDeviceInfo(ctx, [...added, ...removed]),
   });
   touchActivity(
     record,
