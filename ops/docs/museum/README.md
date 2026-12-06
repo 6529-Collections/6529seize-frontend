@@ -72,8 +72,10 @@ fetched ahead. The caption changes with the image. Three icon buttons,
 under the frame with **Full screen**. The show pauses while the pointer is over
 it and stops when keyboard focus enters it. When the visitor's system asks for
 reduced motion, the show starts stopped and the works change without the fade;
-**Previous** and **Next** still move it, and **Play** starts it. The frame and
-the caption keep one size, so nothing below them moves.
+**Previous** and **Next** still move it, and **Play** starts it. In a browser
+under automation, one that reports `navigator.webdriver`, the show also starts
+stopped, so browser checks see the page settled. The frame and the caption keep
+one size, so nothing below them moves.
 
 The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's

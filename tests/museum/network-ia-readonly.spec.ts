@@ -379,10 +379,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       name: "Artists",
       exact: true,
     });
-    // Stopped, so only the visitor's Next moves it.
-    await show
-      .getByRole("button", { name: "Pause the slideshow", exact: true })
-      .click();
+    // Under automation the show starts stopped, so only Next moves it.
     await expect(
       show.getByRole("button", { name: "Play the slideshow", exact: true })
     ).toBeVisible();

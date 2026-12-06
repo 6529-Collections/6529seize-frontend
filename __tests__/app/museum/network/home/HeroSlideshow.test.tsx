@@ -202,6 +202,25 @@ describe("HeroSlideshow", () => {
     expect(shownTitle()).toBe("Title 2");
   });
 
+  it("starts stopped in an automated browser, and plays on Play", () => {
+    Object.defineProperty(navigator, "webdriver", {
+      configurable: true,
+      get: () => true,
+    });
+    try {
+      render(<HeroSlideshow slides={slides(3)} />);
+      wait(DWELL_MS * 3);
+      expect(shownTitle()).toBe("Title 1");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Play the slideshow" })
+      );
+      wait(DWELL_MS);
+      expect(shownTitle()).toBe("Title 2");
+    } finally {
+      Reflect.deleteProperty(navigator, "webdriver");
+    }
+  });
+
   it("skips a work whose image fails its check", () => {
     mockOutcome.set(cid(2), { kind: "mismatch" });
     render(<HeroSlideshow slides={slides(4)} />);

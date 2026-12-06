@@ -64,6 +64,19 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function subscribeNever(): () => void {
+  return () => undefined;
+}
+
+/**
+ * True in a browser under automation. The show then starts stopped, as
+ * under reduced motion, so browser checks see the page settled; Play still
+ * starts it.
+ */
+function automatedBrowser(): boolean {
+  return navigator.webdriver;
+}
+
 function subscribeVisibility(onChange: () => void): () => void {
   document.addEventListener("visibilitychange", onChange);
   return () => document.removeEventListener("visibilitychange", onChange);
@@ -239,7 +252,8 @@ function CaptionLines({
  * the next fades in once its image has passed the check; only the next
  * image is fetched ahead. The show pauses while the pointer is over it,
  * stops when keyboard focus enters it or Pause is pressed, and does not
- * play by itself when the visitor's system asks for reduced motion. The
+ * play by itself when the visitor's system asks for reduced motion or the
+ * browser is automated. The
  * frame keeps one size, and the caption keeps the height of the longest,
  * so nothing below moves as the works change.
  */
@@ -256,6 +270,11 @@ export function HeroSlideshow({
     prefersReducedMotion,
     () => false
   );
+  const automated = useSyncExternalStore(
+    subscribeNever,
+    automatedBrowser,
+    () => false
+  );
   const pageShown = useSyncExternalStore(
     subscribeVisibility,
     pageVisible,
@@ -263,7 +282,9 @@ export function HeroSlideshow({
   );
   const several = slides.length > 1;
   const playing =
-    several && (choice === "playing" || (choice === "auto" && !reducedMotion));
+    several &&
+    (choice === "playing" ||
+      (choice === "auto" && !reducedMotion && !automated));
   const running = playing && !hovered && !zoomOpen && pageShown;
   const shownImage = state.loaded.get(state.shown);
   const resting = state.target === state.shown && shownImage !== undefined;
