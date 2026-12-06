@@ -341,7 +341,8 @@ export function essaySections(
     compareLocalized(locale, left.title, right.title);
   const entries = (bucket: Bucket) => buckets[bucket].map((item) => item.entry);
   return {
-    collection: entries("collection"),
+    // A to Z by title, so the order can be read from the page itself.
+    collection: entries("collection").sort(byTitle),
     guides: [...buckets.guide]
       .sort(
         (left, right) =>

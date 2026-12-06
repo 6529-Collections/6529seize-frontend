@@ -343,24 +343,58 @@ function recordSummary(record: Rec): string | null {
 }
 
 /**
- * A Museum decision's date as its Museum record states it: an accession's
- * `accession` event, else the record's `effective_at`. The registry
+ * The events and fields in which a Museum record states when its act took
+ * effect, by decision type, as the published records carry them: an
+ * accession's `accession` event; a gift acceptance's
+ * `formal_acceptance_date`.
+ */
+const STATED: Partial<
+  Record<
+    CatalogueDecision["type"],
+    { readonly events: readonly string[]; readonly fields: readonly string[] }
+  >
+> = {
+  accession: { events: ["accession"], fields: [] },
+  giftAcceptance: { events: [], fields: ["formal_acceptance_date"] },
+};
+
+/** The first of `names` that `ext` gives as a date. */
+function firstDate(
+  ext: Record<string, unknown>,
+  names: readonly string[]
+): string | null {
+  for (const name of names) {
+    const date = isoDate(stringOf(ext[name]));
+    if (date !== null) return date;
+  }
+  return null;
+}
+
+/**
+ * A Museum decision's date as its Museum record states it: the event or
+ * field its type names, else the record's `effective_at`. The registry
  * record's own effective time is that of its newest version, which a later
- * amendment can move (an accession of 23 August re-versioned on 29
- * November).
+ * amendment can move (lot .003's accession of 23 August was re-versioned
+ * on 29 November).
  */
 function statedDate(draft: Unnamed): string | null {
   const ext = museumExt(draft.record);
   if (ext === null) return null;
+  const stated = STATED[draft.type];
   const events = Array.isArray(ext["events"]) ? ext["events"] : [];
-  const accession =
-    draft.type === "accession"
-      ? events
-          .map((event) => asRecord(event))
-          .find((event) => event?.["event_type"] === "accession")
-      : undefined;
+  const event =
+    stated === undefined
+      ? undefined
+      : events
+          .map((item) => asRecord(item))
+          .find(
+            (item) =>
+              typeof item?.["event_type"] === "string" &&
+              stated.events.includes(item["event_type"])
+          );
   return (
-    isoDate(stringOf(accession?.["occurred_at"])) ??
+    isoDate(stringOf(event?.["occurred_at"])) ??
+    firstDate(ext, stated?.fields ?? []) ??
     isoDate(stringOf(ext["effective_at"]))
   );
 }

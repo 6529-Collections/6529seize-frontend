@@ -250,13 +250,14 @@ describe("essaySections", () => {
         within,
       }))
     ).toEqual([
-      { title: "Conflict at Its Edges", kind: "acquisition", within: null },
-      { title: "Conflict at Its Edges", kind: "essay", within: null },
+      // A to Z by title; two of one title keep their order.
       {
         title: "A Gift of the Assembly Collection",
         kind: "acquisition",
         within: null,
       },
+      { title: "Conflict at Its Edges", kind: "acquisition", within: null },
+      { title: "Conflict at Its Edges", kind: "essay", within: null },
       {
         title: "Six photographs from Amazônia",
         kind: "essay",
