@@ -139,7 +139,7 @@ export function StreamHomeView() {
       <p className="tw-m-0 tw-mb-6 tw-max-w-2xl tw-text-sm tw-text-iron-400">
         {t(locale, "stream.home.intro")}{" "}
         <Link
-          href="/stream/sepolia/how-it-works"
+          href="/stream/about"
           className="tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
         >
           {t(locale, "stream.home.howItWorks")}
