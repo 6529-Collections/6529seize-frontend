@@ -57,8 +57,8 @@ export default async function MuseumNetworkLayout({
         </Link>
       </nav>
       {/*
-        Narrow screens: the name on one row, the navigation as one scrolling
-        row under it, ending in Search, so the page has one search control
+        Narrow screens: the name on one row, the navigation under it (two
+        rows on a phone), ending in Search, so the page has one search control
         beside the site's own. From lg up: one row with the search box open.
       */}
       <header className="tw-relative tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800">

@@ -1,7 +1,9 @@
 import {
+  essayKindOf,
   essaySectionOf,
   essaySections,
   studyTitle,
+  withinUnlessNamed,
 } from "@/app/museum/network/essays/essayList";
 import type {
   CatalogueAcquisition,
@@ -173,7 +175,19 @@ describe("essaySections", () => {
       title: "Access, Control, and Exit",
       within: "Acquisition keys-and-gates",
       summary: "The first sentence of Access, Control, and Exit.",
+      kind: "essay",
     });
+    expect(sections.collection[1]?.kind).toBe("acquisition");
+    // No entry carries a date.
+    for (const entry of [
+      ...sections.collection,
+      ...sections.guides,
+      ...sections.research.studies,
+      ...sections.research.more,
+    ]) {
+      expect(entry).not.toHaveProperty("published");
+    }
+    expect(sections.guides.every((entry) => entry.kind === null)).toBe(true);
     expect(sections.guides.map((entry) => entry.title)).toEqual([
       "Rights for artists",
       "Rights for collectors",
@@ -181,6 +195,7 @@ describe("essaySections", () => {
       "The Collection in Museum Standards",
     ]);
     expect(sections.research.intro?.title).toBe("A field of practice");
+    // The studies, and only the studies, are what the disclosure counts.
     expect(sections.research.studies.map((entry) => entry.title)).toEqual([
       "Study: ACMI",
       "Study: Tate",
@@ -191,6 +206,116 @@ describe("essaySections", () => {
     expect(sections.research.more.map((entry) => entry.title)).toEqual([
       "Adjacent practice",
     ]);
+  });
+
+  it("says each Collection text's kind and drops a title's own document label", () => {
+    const narrative = text(
+      "Acquisition narrative: Conflict at Its Edges",
+      "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/acquisition-narrative.md"
+    );
+    const works = text(
+      "Conflict at Its Edges",
+      "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/conflict-at-its-edges.md"
+    );
+    const gift = text(
+      "A Gift of the Assembly Collection",
+      "records/accessions/6529NM.2026.007/public/gift-and-acquisition.md"
+    );
+    const photographs = text(
+      "Six photographs from Amazônia",
+      "records/accessions/6529NM.2026.005/public/forest-water-and-community.md",
+      { section: "collection" }
+    );
+    const conflict = {
+      ...acquisition("conflict", [narrative, works]),
+      title: "Conflict at Its Edges",
+    } as CatalogueAcquisition;
+    const assembly = {
+      ...acquisition("assembly", [gift]),
+      title: "The Assembly Collection",
+    } as CatalogueAcquisition;
+    const amazonia = {
+      ...acquisition("amazonia", [photographs]),
+      title: "Amazônia: Forest, Water, and Community",
+    } as CatalogueAcquisition;
+    const sections = essaySections({
+      essays: [],
+      acquisitions: [conflict, assembly, amazonia],
+      series: [],
+    });
+    expect(
+      sections.collection.map(({ title, kind, within }) => ({
+        title,
+        kind,
+        within,
+      }))
+    ).toEqual([
+      { title: "Conflict at Its Edges", kind: "acquisition", within: null },
+      { title: "Conflict at Its Edges", kind: "essay", within: null },
+      {
+        title: "A Gift of the Assembly Collection",
+        kind: "acquisition",
+        within: null,
+      },
+      {
+        title: "Six photographs from Amazônia",
+        kind: "essay",
+        within: "Amazônia: Forest, Water, and Community",
+      },
+    ]);
+  });
+});
+
+describe("essayKindOf", () => {
+  it("tells an acquisition story from an essay on the works by its path", () => {
+    for (const path of [
+      "records/accessions/6529NM.2026.003/public/gift-and-acquisition.md",
+      "records/accessions/6529NM.2026.004/public/community-funded-acquisition.md",
+      "records/accessions/6529NM.2026.005/public/acquisition-narrative.md",
+    ]) {
+      expect(essayKindOf(path)).toBe("acquisition");
+    }
+    for (const path of [
+      "records/accessions/6529NM.2026.001/public/casey-reas-collection-essay.md",
+      "records/programs/6529NM-AP-01/public/curatorial-essay.md",
+      null,
+    ]) {
+      expect(essayKindOf(path)).toBe("essay");
+    }
+  });
+});
+
+describe("withinUnlessNamed", () => {
+  it("leaves out the page an essay's title already names", () => {
+    for (const [title, page] of [
+      [
+        "A Gift of Themes and Variations #210",
+        "A Gift of Themes and Variations #210",
+      ],
+      [
+        "The System in Seven States: Casey Reas in the 6529 Network Museum",
+        "The System in Seven States",
+      ],
+      ["A Gift of the Assembly Collection", "The Assembly Collection"],
+      [
+        "MAX PAIN #4188/7394: A Community-Funded Acquisition",
+        "A Community-Funded Acquisition of MAX PAIN #4188/7394",
+      ],
+    ] as const) {
+      expect(withinUnlessNamed(title, page)).toBeNull();
+    }
+  });
+
+  it("keeps a page the title does not name", () => {
+    expect(
+      withinUnlessNamed("Access, Control, and Exit", "Keys and Gates")
+    ).toBe("Keys and Gates");
+    expect(
+      withinUnlessNamed(
+        "A gift of six Amazônia photographs",
+        "Amazônia: Forest, Water, and Community"
+      )
+    ).toBe("Amazônia: Forest, Water, and Community");
   });
 
   it("follows the records' marks and written summaries once they are there", () => {

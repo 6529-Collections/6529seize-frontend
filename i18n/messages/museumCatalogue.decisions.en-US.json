@@ -73,12 +73,15 @@
   "museum.catalogue.essays.meta.published": "{title}, an essay published by the 6529 Network Museum on {date}.",
   "museum.catalogue.essays.meta.plain": "{title}, an essay published by the 6529 Network Museum.",
   "museum.catalogue.essays.collection": "Essays on the Collection",
-  "museum.catalogue.essays.collectionPurpose": "Why works and groups of works are in the Collection or coming to it.",
+  "museum.catalogue.essays.collectionPurpose": "Essays on works in the Collection or coming to it, and how each was given, bought or selected.",
+  "museum.catalogue.essays.kind.essay": "Essay",
+  "museum.catalogue.essays.kind.acquisition": "Acquisition story",
   "museum.catalogue.essays.guides": "Guides",
-  "museum.catalogue.essays.guidesPurpose": "Rights in digital art, for artists and for collectors, and the Collection in museum standards.",
+  "museum.catalogue.essays.guidesPurpose": "Practical guides for artists and collectors on who holds the rights in a digital work and how to state them, and on how the Museum's records follow the standards museums share.",
   "museum.catalogue.essays.research": "Research",
   "museum.catalogue.essays.researchPurpose": "The Museum's studies of {count} other institutions, from MoMA and Tate to festivals and research centers. Each closes with what the Museum should adopt and where the analogy ends.",
-  "museum.catalogue.essays.showStudies": "The {count} studies",
+  "museum.catalogue.essays.showStudies": "Show the {count} studies",
+  "museum.catalogue.essays.hideStudies": "Hide the {count} studies",
   "museum.catalogue.essays.studyTitle": "Study: {institution}",
   "museum.catalogue.essays.within": "Part of {page}",
   "museum.catalogue.about.title": "About",
@@ -141,6 +144,5 @@
   "museum.catalogue.decisions.type.amendment": "Amendment",
   "museum.catalogue.decisions.action.amendment": "to amend the records of {subject}",
   "museum.catalogue.decisions.museumAction.amendment": "amended the records of {subject}",
-  "museum.catalogue.decisions.statement": "The decision",
-  "museum.catalogue.decisions.nameDated": "{name}, {date}"
+  "museum.catalogue.decisions.statement": "The decision"
 }

@@ -1,6 +1,7 @@
 import {
   decisionKindName,
   decisionName,
+  decisionNameShowsKind,
   decisionTitle,
 } from "@/components/museum/catalogue/decisionName";
 import { statusWord } from "@/components/museum/catalogue/StatusLabel";
@@ -421,6 +422,69 @@ describe("decision names", () => {
         })
       )
     ).toBe("Gift vote: Conflict at Its Edges");
+  });
+
+  it("puts the kind in place of a title's own 'Decision:', never after it", () => {
+    const pepe = decision({
+      id: "6529nm-2026-008-approval",
+      type: "approval",
+      title: "Decision: Permanent Pepe",
+    });
+    expect(decisionName(pepe)).toBe("Approval: Permanent Pepe");
+    expect(decisionKindName(pepe)).toBe("Approval: Permanent Pepe");
+    // Governance has no word of its own, so the title stays whole.
+    expect(
+      decisionName(
+        decision({
+          id: "g",
+          type: "governance",
+          title: "Decision: Permanent Pepe",
+        })
+      )
+    ).toBe("Decision: Permanent Pepe");
+  });
+
+  it("says whether a name already gives the decision's kind", () => {
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "a",
+          type: "accession",
+          title: "The Assembly Collection",
+        })
+      )
+    ).toBe(true);
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "v",
+          title: "Conflict at Its Edges",
+          decidedBy: "network",
+        })
+      )
+    ).toBe(true);
+    // A title the record gives itself, and a governance title, carry no kind.
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "o",
+          type: "governance",
+          title: "Preapproval of gifts of Grifters by XCOPY",
+          ownTitle: true,
+        })
+      )
+    ).toBe(false);
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "u",
+          type: "governance",
+          title: "u",
+          titled: false,
+          date: "2026-06-05",
+        })
+      )
+    ).toBe(false);
   });
 
   it("offers only the model's three outcome words", () => {
