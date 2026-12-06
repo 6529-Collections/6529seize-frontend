@@ -141,20 +141,31 @@ async function expectCompactVoteMediaLayout(row: Locator) {
 }
 
 async function toolbarButtonSpacing(button: Locator) {
-  return button.evaluate((element) => {
-    const outer = getComputedStyle(element);
-    const inner = getComputedStyle(element.firstElementChild!);
-    return {
-      height: outer.height,
-      padding: outer.padding,
-      contentHeight: inner.height,
-      contentPadding: inner.padding,
-      contentBorder: inner.borderWidth,
-      fontSize: inner.fontSize,
-      lineHeight: inner.lineHeight,
-      fontWeight: inner.fontWeight,
-    };
-  });
+  const read = () =>
+    button.evaluate((element) => {
+      const outer = getComputedStyle(element);
+      const inner = getComputedStyle(element.firstElementChild!);
+      return {
+        height: outer.height,
+        padding: outer.padding,
+        contentHeight: inner.height,
+        contentPadding: inner.padding,
+        contentBorder: inner.borderWidth,
+        fontSize: inner.fontSize,
+        lineHeight: inner.lineHeight,
+        fontWeight: inner.fontWeight,
+      };
+    });
+  // A re-render can replace the button while it is read, which leaves every
+  // computed value empty. Read the fresh button again until the values exist.
+  let spacing = await read();
+  await expect
+    .poll(async () => {
+      spacing = await read();
+      return spacing.height;
+    })
+    .not.toBe("");
+  return spacing;
 }
 
 async function expectNumericVoteAppearance(input: Locator) {
