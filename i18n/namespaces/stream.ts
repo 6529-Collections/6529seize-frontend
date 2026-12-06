@@ -8,6 +8,7 @@ export const STREAM_NAMESPACE_MESSAGES = registerSourceMessages(STREAM_FOUNDATIO
 /** Copy for the 6529 Stream collection pages (/stream and its work pages). */
 export const STREAM_MESSAGES = registerSourceMessages({
   "stream.testnet": "Sepolia testnet",
+  "stream.nav.label": "Back to 6529 Stream",
   "stream.meta.description": "Live auctions of 6529 Stream works on the Sepolia testnet: bid in test ETH, follow each sale and see recent results.",
   "stream.meta.work": "Work · 6529 Stream",
   "stream.meta.workNamed": "{title} · 6529 Stream",
@@ -22,7 +23,7 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.status.won": "Won at {amount} ETH",
   "stream.status.sold": "Sold for {amount} ETH",
   "stream.status.wonLabel": "Sale ended",
-  "stream.error.unavailable": "Sepolia is not answering; try again in a minute.",
+  "stream.error.unavailable": "Sepolia is not answering. This page tries again by itself.",
   "stream.error.notFound": "This work is not on 6529 Stream.",
   "stream.instance.other": "This browser is set to Stream instance {chosen}. Switch to {current} to bid on this page.",
   "stream.instance.switch": "Switch to {current}",

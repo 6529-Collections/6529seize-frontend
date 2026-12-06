@@ -31,19 +31,35 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** A failed read is asked again while the page shows its loading state: 2, 4, 8, then 15 s apart. */
+const RETRIES = 4;
+/** After the retries, a page with nothing to show asks again this often, by itself. */
+const FAILED_POLL_MS = 20_000;
+
 function retryUnlessMissing(failures: number, error: Error): boolean {
-  return !(error instanceof StreamApiError && error.status === 404) && failures < 2;
+  return !(error instanceof StreamApiError && error.status === 404) && failures < RETRIES;
+}
+
+function retryDelay(attempt: number): number {
+  return Math.min(2_000 * 2 ** attempt, 15_000);
+}
+
+function failedWithoutData(state: { readonly status: string; readonly data: unknown }): boolean {
+  return state.status === "error" && state.data === undefined;
 }
 
 export function useStreamHome() {
   return useQuery({
     queryKey: [...KEY, "home"],
     queryFn: () => getJson<StreamHomeResponse>("/api/stream/home"),
-    refetchInterval: (query) =>
-      query.state.data && (query.state.data.featured?.phase === "live" || query.state.data.upNext.length > 0)
+    refetchInterval: (query) => {
+      if (failedWithoutData(query.state)) return FAILED_POLL_MS;
+      return query.state.data && (query.state.data.featured?.phase === "live" || query.state.data.upNext.length > 0)
         ? LIVE_POLL_MS
-        : QUIET_POLL_MS,
+        : QUIET_POLL_MS;
+    },
     retry: retryUnlessMissing,
+    retryDelay,
   });
 }
 
@@ -66,6 +82,7 @@ export function useStreamWork(token: string, tokenId: string) {
       };
     },
     refetchInterval: (query) => {
+      if (failedWithoutData(query.state)) return FAILED_POLL_MS;
       const work = query.state.data;
       if (work?.finished) return false;
       const moving =
@@ -76,6 +93,7 @@ export function useStreamWork(token: string, tokenId: string) {
         : QUIET_POLL_MS;
     },
     retry: retryUnlessMissing,
+    retryDelay,
   });
 }
 

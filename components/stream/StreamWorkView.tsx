@@ -120,6 +120,12 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
   return (
     <div>
       <DocumentTitle text={t(locale, "stream.meta.workNamed", { title })} />
+      <nav aria-label={t(locale, "stream.nav.label")} className="tw-mb-4 tw-text-sm">
+        <Link href="/stream" className={LINK}>
+          <span aria-hidden="true">← </span>
+          {t(locale, "streamSepolia.product.stream")}
+        </Link>
+      </nav>
       <div className="tw-grid tw-gap-8 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10">
         <StreamArt src={work.work.art} title={title} size="large" />
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5">
@@ -167,6 +173,6 @@ export function StreamWorkView({ token, tokenId }: { readonly token: string; rea
   let body;
   if (work.data) body = <WorkBody work={work.data} />;
   else if (work.isPending) body = <StreamLoading onRetry={() => void work.refetch()} />;
-  else body = <StreamApiMessage error={work.error} />;
+  else body = <StreamApiMessage error={work.error} onRetry={() => void work.refetch()} />;
   return <ServerChainClockProvider chainNow={work.data?.chainNow}>{body}</ServerChainClockProvider>;
 }
