@@ -133,12 +133,19 @@ beforeEach(() => {
   );
 });
 
+/** Clicks "Give this browser a key" once the browser's support is read. */
+async function enableKey() {
+  const button = await screen.findByRole("button", {
+    name: "Give this browser a key",
+  });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+}
+
 describe("ChainIdentitySession: done once a block holds the grant", () => {
   it("keeps the key before it says done, so a page closed before final doesn't lose it", async () => {
     const onChanged = renderSession(null);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Give this browser a key" })
-    );
+    await enableKey();
     fireEvent.click(
       await screen.findByRole("button", { name: "Sign with wallet" })
     );
@@ -164,9 +171,7 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
 
   it("drops that key once a final block refuses the grant after all", async () => {
     renderSession(null);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Give this browser a key" })
-    );
+    await enableKey();
     fireEvent.click(
       await screen.findByRole("button", { name: "Sign with wallet" })
     );
