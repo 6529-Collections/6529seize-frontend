@@ -62,12 +62,18 @@ export function formatSpan(seconds: number, locale: SupportedLocale): string {
   return parts.join(" ");
 }
 
-/** A clock time in the viewer's locale and time zone. */
+/**
+ * A moment in the viewer's locale and time zone, with the day, month and the
+ * zone's name, such as "6 Dec, 04:01 UTC": a weekday alone does not say which
+ * week, and a time without a zone does not say whose.
+ */
 export function formatClock(unixSeconds: number | bigint, locale: SupportedLocale): string {
   return formatDate(locale, new Date(Number(unixSeconds) * 1000), {
-    weekday: "short",
+    day: "numeric",
+    month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    timeZoneName: "short",
   });
 }
 

@@ -214,9 +214,6 @@ export function WorkFacts({
               {collectionName}
             </span>
           </Row>
-          <Row term={t(locale, "streamSepolia.facts.serial")}>
-            {t(locale, "streamSepolia.facts.serialValue", { n: formatCount(data.serial, locale), token: tokenId.toString() })}
-          </Row>
           <Row term={t(locale, "streamSepolia.facts.kind")}>
             {data.editionMaster ? t(locale, "streamSepolia.facts.kindMaster") : t(locale, "streamSepolia.facts.kindOriginal")}
           </Row>

@@ -119,7 +119,10 @@ function CapLine({ detail }: { readonly detail: EditionDetail }) {
   const cap = detail.openedCap ?? detail.sale.maxCount;
   const rows: [string, string][] = [];
   if (detail.minted > 0n) rows.push([t(locale, "streamSepolia.ed.minted"), formatCount(detail.minted, locale)]);
-  if (detail.sealedMaximum !== null) rows.push([t(locale, "streamSepolia.ed.sealedMaximum"), formatCount(detail.sealedMaximum, locale)]);
+  // Shown only where it differs from the copies minted; the note says why.
+  const sealed = detail.sealedMaximum;
+  const sealedDiffers = sealed !== null && BigInt(sealed) !== detail.minted;
+  if (sealed !== null && sealedDiffers) rows.push([t(locale, "streamSepolia.ed.sealedMaximum"), formatCount(sealed, locale)]);
   rows.push([t(locale, "streamSepolia.ed.creatorCap"), cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.ed.noCap")]);
   return (
     <dl className="tw-m-0 tw-mt-2 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-1 tw-text-sm">
@@ -129,6 +132,7 @@ function CapLine({ detail }: { readonly detail: EditionDetail }) {
           <dd className="tw-m-0 tw-tabular-nums tw-text-iron-200">{value}</dd>
         </div>
       ))}
+      {sealedDiffers ? <p className="tw-col-span-2 tw-m-0 tw-text-xs tw-text-iron-500">{t(locale, "streamSepolia.ed.sealedWhy")}</p> : null}
     </dl>
   );
 }
@@ -136,6 +140,7 @@ function CapLine({ detail }: { readonly detail: EditionDetail }) {
 function CloseLine({ detail, view }: { readonly detail: EditionDetail; readonly view: EditionView }) {
   const locale = useBrowserLocale();
   const minutes = Math.round(detail.sale.terms.softWindow / 60);
+  const latest = formatClock(detail.endTimes.backstop, locale);
   if (view.screen === "open" || view.screen === "closing") {
     return (
       <>
@@ -147,8 +152,8 @@ function CloseLine({ detail, view }: { readonly detail: EditionDetail; readonly 
         </p>
         <p className={`tw-m-0 tw-mt-1 tw-text-sm ${view.screen === "closing" ? "tw-text-amber-300" : "tw-text-iron-500"}`}>
           {view.screen === "closing"
-            ? t(locale, "streamSepolia.ed.closingRule", { minutes })
-            : t(locale, "streamSepolia.ed.closeRule", { minutes })}
+            ? t(locale, "streamSepolia.ed.closingRule", { minutes, latest })
+            : t(locale, "streamSepolia.ed.closeRule", { minutes, latest })}
         </p>
       </>
     );
@@ -235,7 +240,11 @@ function Book({
                   {index === lineIndex ? priceLine : null}
                   <tr className={standing === "out" ? "tw-text-iron-500" : "tw-text-iron-200"}>
                     <td className="tw-whitespace-nowrap tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-py-2 tw-pr-3 tw-font-semibold tw-tabular-nums">
-                      {formatEth(detail.prices[row.step] ?? 0n, locale)}
+                      {t(locale, "streamSepolia.money.eth", { amount: formatEth(detail.prices[row.step] ?? 0n, locale) })}
+                      {/* On a phone the bidder column is hidden, so the bidder sits under the price. */}
+                      <div className="tw-mt-0.5 tw-text-xs tw-font-normal tw-text-iron-400 sm:tw-hidden">
+                        <StreamIdentity address={row.bidder} />
+                      </div>
                     </td>
                     <td className="tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-py-2 tw-pr-3 tw-tabular-nums">
                       {formatCount(row.quantity, locale)}
@@ -580,11 +589,14 @@ export function EditionPanel({
   detail,
   masterOpen,
   productLabel,
+  showWhy = true,
 }: {
   readonly detail: EditionDetail;
   /** The 1/1 is running now, so an edition sale may still be opened beside it. */
   readonly masterOpen: boolean;
   readonly productLabel: string;
+  /** The "why this many" comparison; the /stream product pages leave it out. */
+  readonly showWhy?: boolean;
 }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -631,9 +643,11 @@ export function EditionPanel({
             <div className="tw-order-5 lg:tw-order-none">
               <Book detail={detail} clearingStep={clearingStep} />
             </div>
-            <div className="tw-order-6 empty:tw-hidden lg:tw-order-none">
-              <WhyThisMany detail={detail} />
-            </div>
+            {showWhy ? (
+              <div className="tw-order-6 empty:tw-hidden lg:tw-order-none">
+                <WhyThisMany detail={detail} />
+              </div>
+            ) : null}
           </div>
           <div className="tw-contents lg:tw-flex lg:tw-flex-col lg:tw-gap-5">
             <div className="tw-order-2 empty:tw-hidden lg:tw-order-none">

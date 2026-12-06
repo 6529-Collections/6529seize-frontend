@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Address } from "viem";
 
 import { EditionPanel } from "@/components/stream-sepolia/EditionPanel";
@@ -9,6 +9,7 @@ import { formatClock, formatCount, formatEth } from "@/components/stream-sepolia
 import { CARD, LABEL, OneOfOnePanel } from "@/components/stream-sepolia/OneOfOnePanel";
 import { StreamIdentity } from "@/components/stream-sepolia/StreamIdentity";
 import { StreamLoading } from "@/components/stream-sepolia/StreamLoading";
+import { WorkFacts } from "@/components/stream-sepolia/WorkFacts";
 import { ServerChainClockProvider, useNow } from "@/components/stream-sepolia/useStreamData";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -62,13 +63,15 @@ function Fact({ label, children }: { readonly label: string; readonly children: 
 function editionFact(work: StreamWork, locale: SupportedLocale): string | null {
   const edition = work.edition;
   if (!edition) return null;
+  // While bids are still coming in, the clearing price is only a projection.
+  if (edition.sale.status === EDITION_STATUS.OPEN) return t(locale, "stream.facts.editionsOpen");
   if (edition.clearing && edition.clearing.count > 0n) {
     const price = formatEth(edition.clearing.price, locale);
     return edition.clearing.count === 1n
       ? t(locale, "streamSepolia.card.editionsOne", { price })
       : t(locale, "streamSepolia.card.editions", { count: formatCount(edition.clearing.count, locale), price });
   }
-  return edition.sale.status === EDITION_STATUS.OPEN ? t(locale, "stream.facts.editionsOpen") : null;
+  return null;
 }
 
 /** The short facts: who made it, its editions, when the sale ends, and the way to every on-chain fact. */
@@ -95,11 +98,52 @@ function Facts({ work }: { readonly work: StreamWork }) {
         ) : null}
       </dl>
       <p className="tw-m-0 tw-mt-3 tw-text-sm">
-        <Link href={`/stream/sepolia/work/${work.work.token}/${work.work.tokenId}`} className={LINK}>
+        <a href={`#${ALL_FACTS_ID}`} className={LINK}>
           {t(locale, "stream.facts.allFacts")}
-        </Link>
+        </a>
       </p>
     </section>
+  );
+}
+
+const ALL_FACTS_ID = "stream-all-facts";
+
+/**
+ * Every on-chain fact about the work, in a disclosure at the foot of the page.
+ * It reads the chain only once opened (directly, or by the facts card's link
+ * to its anchor), so the page itself stays on the server's cached reads.
+ */
+function AllFacts({ work }: { readonly work: StreamWork }) {
+  const locale = useBrowserLocale();
+  // The work renders only after its client-side read, so the hash is known here.
+  const [open, setOpen] = useState(() => globalThis.location.hash === `#${ALL_FACTS_ID}`);
+  useEffect(() => {
+    const follow = () => {
+      if (globalThis.location.hash === `#${ALL_FACTS_ID}`) setOpen(true);
+    };
+    globalThis.addEventListener("hashchange", follow);
+    return () => globalThis.removeEventListener("hashchange", follow);
+  }, []);
+  return (
+    <details
+      id={ALL_FACTS_ID}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className={`${CARD} tw-mt-8`}
+    >
+      <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold tw-text-iron-100">{t(locale, "stream.facts.allFacts")}</summary>
+      {open ? (
+        <div className="tw-mt-4">
+          <WorkFacts
+            token={work.work.token as Address}
+            tokenId={BigInt(work.work.tokenId)}
+            firstStartTx={work.oneOfOne.firstStartTx}
+            curated={work.work.curated}
+            editionsToken={work.edition?.editionsToken ?? null}
+          />
+        </div>
+      ) : null}
+    </details>
   );
 }
 
@@ -161,8 +205,10 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
           detail={work.edition}
           masterOpen={work.oneOfOne.auction.state === AUCTION_STATE.ACTIVE}
           productLabel={t(locale, curated ? "streamSepolia.product.streamEditions" : "streamSepolia.product.independentEditions")}
+          showWhy={false}
         />
       ) : null}
+      <AllFacts work={work} />
     </div>
   );
 }

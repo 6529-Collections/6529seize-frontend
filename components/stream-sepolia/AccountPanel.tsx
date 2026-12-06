@@ -227,6 +227,7 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
           {answer}
         </p>
       ) : null}
+      {wallet && check.isError ? <LoadFailed error={check.error} onRetry={() => void check.refetch()} /> : null}
     </div>
   );
 }
@@ -253,7 +254,7 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
         <details className="tw-text-sm">
           <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.account.otherTitle")}</summary>
           <div className="tw-mt-2">
-            <OtherAccount viewer={viewer} />
+            <OtherAccount viewer={viewer} nested />
           </div>
         </details>
       </>
@@ -267,7 +268,7 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
  * with, by that account's root wallet. It is shown only when this wallet
  * counts as one of its wallets; otherwise the page says so.
  */
-function OtherAccount({ viewer }: { readonly viewer: Address }) {
+function OtherAccount({ viewer, nested = false }: { readonly viewer: Address; readonly nested?: boolean }) {
   const uid = useId();
   const locale = useBrowserLocale();
   const [typed, setTyped] = useState("");
@@ -282,11 +283,15 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
   let notice: string | null = null;
   if (root && account.data === null) notice = t(locale, "streamSepolia.account.noAccountAtRoot");
   else if (account.data && !account.data.viewerIsWallet && !account.data.viewerCanCancel) notice = t(locale, "streamSepolia.account.notYourAccount");
+  // Inside the "other account" disclosure its summary already names the panel,
+  // so the heading (and the section's label) would repeat it.
   return (
-    <section aria-labelledby="stream-other-account" className={CARD}>
-      <h2 id="stream-other-account" className={LABEL}>
-        {t(locale, "streamSepolia.account.otherTitle")}
-      </h2>
+    <section aria-labelledby={nested ? undefined : "stream-other-account"} className={CARD}>
+      {nested ? null : (
+        <h2 id="stream-other-account" className={LABEL}>
+          {t(locale, "streamSepolia.account.otherTitle")}
+        </h2>
+      )}
       <label htmlFor={`${uid}-root`} className={`${FIELD_LABEL} tw-mt-3`}>
         {t(locale, "streamSepolia.account.otherRoot")}
       </label>
@@ -308,6 +313,7 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
           {notice}
         </p>
       ) : null}
+      {root && account.isError ? <LoadFailed error={account.error} onRetry={() => void account.refetch()} /> : null}
       {account.data && (account.data.viewerIsWallet || account.data.viewerCanCancel) ? (
         <div className="tw-mt-4">
           <AccountCard account={account.data} />
