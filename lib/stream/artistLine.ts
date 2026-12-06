@@ -32,7 +32,7 @@ export function cleanRecordName(
         .trimEnd()}…`;
 }
 
-export type ArtistLine =
+type ArtistLine =
   /** The artist account's 6529 profile handle. */
   | { readonly kind: "handle"; readonly handle: string }
   /** The record's name, always shown with the address: a record name is declared, not verified. */
