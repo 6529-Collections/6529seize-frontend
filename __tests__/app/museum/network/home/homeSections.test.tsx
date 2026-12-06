@@ -250,7 +250,7 @@ describe("HomeHero", () => {
       screen.getByRole("heading", { level: 1, name: "6529 Network Museum" })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: "Works in the Collection" })
+      screen.queryByRole("region", { name: "Works from the Collection" })
     ).toBeNull();
   });
 });

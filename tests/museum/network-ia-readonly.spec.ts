@@ -370,7 +370,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
   }) => {
     await openMuseumAcceptanceRoute(page, "/museum/network");
     const show = page.getByRole("region", {
-      name: "Works in the Collection",
+      name: "Works from the Collection",
       exact: true,
     });
     const slide = show.getByRole("group");
@@ -417,7 +417,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openMuseumAcceptanceRoute(page, "/museum/network");
     const show = page.getByRole("region", {
-      name: "Works in the Collection",
+      name: "Works from the Collection",
       exact: true,
     });
     await expect(

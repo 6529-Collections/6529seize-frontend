@@ -16,24 +16,28 @@ const mockRequested: string[] = [];
 const mockOutcome = new Map<string, VerifiedImageState>();
 
 jest.mock("@/components/museum/catalogue/verifiedImage", () => {
-  const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  const { useEffect, useState } =
+    jest.requireActual<typeof import("react")>("react");
   return {
+    // Like the real hook, the state is held, so it keeps its identity
+    // between renders.
     useVerifiedImage: (
       derivatives: readonly { readonly cid: string; readonly width: number }[]
     ) => {
       const largest = derivatives.at(-1);
       const cid = largest?.cid ?? "";
+      const [state] = useState<VerifiedImageState>(
+        () =>
+          mockOutcome.get(cid) ?? {
+            kind: "verified",
+            url: `blob:${cid}`,
+            width: largest?.width ?? 0,
+          }
+      );
       useEffect(() => {
         mockRequested.push(cid);
       }, [cid]);
-      return {
-        state: mockOutcome.get(cid) ?? {
-          kind: "verified",
-          url: `blob:${cid}`,
-          width: largest?.width ?? 0,
-        },
-        retry: () => undefined,
-      };
+      return { state, retry: () => undefined };
     },
   };
 });
@@ -57,7 +61,7 @@ function slides(count: number): HeroSlide[] {
 
 const cid = (index: number) => `bafkreiw${index}2400`;
 const region = () =>
-  screen.getByRole("region", { name: "Works in the Collection" });
+  screen.getByRole("region", { name: "Works from the Collection" });
 /** The work the visible caption names: its title is the one linked title. */
 const shownTitle = () =>
   within(region())

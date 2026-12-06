@@ -105,6 +105,10 @@ export function showReducer(state: ShowState, action: ShowAction): ShowState {
       );
     }
     case "loaded": {
+      // A repeated report changes nothing.
+      if (state.loaded.get(action.index)?.url === action.image.url) {
+        return state;
+      }
       const loaded = new Map(state.loaded).set(action.index, action.image);
       const next = { ...state, loaded };
       return action.index === state.target ? moveTo(next, action.index) : next;
@@ -116,6 +120,7 @@ export function showReducer(state: ShowState, action: ShowAction): ShowState {
       return { ...state, loaded };
     }
     case "failed": {
+      if (state.failed.get(action.index) === action.failure) return state;
       const failed = new Map(state.failed).set(action.index, action.failure);
       const next = { ...state, failed, misses: state.misses + 1 };
       if (action.index !== state.target) return next;

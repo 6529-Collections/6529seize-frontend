@@ -5,7 +5,7 @@
   "museum.catalogue.home.unavailable": "The Museum's records could not be read just now.",
   "museum.catalogue.home.retry": "Try again",
   "museum.catalogue.home.allWorks": "All works",
-  "museum.catalogue.home.hero.label": "Works in the Collection",
+  "museum.catalogue.home.hero.label": "Works from the Collection",
   "museum.catalogue.home.hero.slide": "{position} of {count}",
   "museum.catalogue.home.hero.previous": "Previous work",
   "museum.catalogue.home.hero.next": "Next work",
