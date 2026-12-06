@@ -64,14 +64,19 @@ Museum; **Verify** checks each record's contents against the digest stored on
 chain, in the visitor's browser.
 
 **Essays** has three sections. **Essays on the Collection** lists the texts on
-why each work or group of works is in the Museum; one kept on an acquisition or
+why works are in the Collection or coming to it; one kept on an acquisition or
 series page links to its place there. **Guides** holds the rights guides and
 _The Collection in Museum Standards_. **Research** comes last: _A field of
-practice_, then the studies of other institutions, titled
-"Study: <institution>", and _Adjacent practice_, behind a disclosure. A text's
-section is the one its record names (`essay_section`); a record that names none
-is placed by its path in the Museum's repository. Each entry shows the
-record's one-line summary, or else the text's first sentence.
+practice_, then a disclosure that holds the studies of other institutions,
+titled "Study: <institution>", and the other research texts, today _Adjacent
+practice_. A text's section is the one its record names (`essay_section`).
+Without one, the path decides. The Collection's essay paths go to **Essays on
+the Collection**, the rights guides to **Guides**, and other texts under
+`institutional-practice/` to **Research**; every other text goes to **Guides**.
+A text kept on an acquisition or series page is listed only when it belongs to
+**Essays on the Collection**. Each entry shows the record's one-line summary,
+or else the first sentence of the text's first prose paragraph, cut at 200
+characters.
 
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`

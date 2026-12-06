@@ -149,15 +149,24 @@ export default async function EssaysPage() {
             <EssayList entries={[research.intro]} />
           )}
           {research.studies.length + research.more.length === 0 ? null : (
-            // Last and closed: the studies are the Museum's working notes on
-            // other institutions, read after its own essays and guides.
-            <details className="tw-max-w-4xl tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
+            // Last and closed: the studies of other institutions are read
+            // after the Museum's own essays and guides. A noun label and a
+            // turning chevron read right open or closed.
+            <details className="tw-group tw-max-w-4xl tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
               <summary
-                className={`hover:tw-text-primary-200 tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-py-4 tw-text-base tw-font-semibold tw-text-primary-300 ${FOCUS_RING}`}
+                className={`tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-items-center tw-gap-3 tw-py-4 tw-text-base tw-font-semibold tw-text-iron-100 hover:tw-text-iron-50 [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`}
               >
-                {t(locale, "museum.catalogue.essays.showStudies", {
-                  count: studyCount,
-                })}
+                <span>
+                  {t(locale, "museum.catalogue.essays.showStudies", {
+                    count: studyCount,
+                  })}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="tw-text-primary-300 tw-transition-transform tw-duration-200 group-open:tw-rotate-180 motion-reduce:tw-transition-none"
+                >
+                  ▾
+                </span>
               </summary>
               <EssayList entries={[...research.studies, ...research.more]} />
             </details>
