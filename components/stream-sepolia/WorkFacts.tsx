@@ -262,7 +262,9 @@ export function WorkFacts({
         </FactCard>
         <FactCard title={t(locale, "streamSepolia.facts.recordTitle")} sources={data.sources.record}>
           <Row term={t(locale, "streamSepolia.facts.recordOpened")}>{data.record.opened ? yes : no}</Row>
-          <Row term={t(locale, "streamSepolia.facts.recordFinalized")}>{data.record.finalized ? yes : no}</Row>
+          <Row term={t(locale, "streamSepolia.facts.recordState")}>
+            {t(locale, data.record.finalized ? "streamSepolia.facts.recordFinal" : "streamSepolia.facts.recordOpen")}
+          </Row>
           <Row term={t(locale, "streamSepolia.facts.onChainComplete")}>{data.record.onChainComplete ? yes : no}</Row>
           <Row term={t(locale, "streamSepolia.facts.license")}>{licenseText(data.license, locale)}</Row>
         </FactCard>

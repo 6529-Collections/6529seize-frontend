@@ -22,7 +22,7 @@ import {
 } from "@/lib/stream/editions";
 import { encodeEditionOpenData } from "@/lib/stream/item";
 import { readStartItem, type EditionBidRow, type EditionDetail } from "@/lib/stream/reads";
-import { editionView, sameAddress, type EditionView } from "@/lib/stream/state";
+import { EDITION_STATUS, editionView, sameAddress, type EditionView } from "@/lib/stream/state";
 
 import { formatClock, formatCount, formatDuration, formatEth } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
@@ -48,6 +48,12 @@ function standingFromUnits(won: number, quantity: number): BidStanding {
 }
 
 /** Whether the edition result is final (bidding has closed). */
+/** "Result" only once the sale is finished; until then the count and price are what finishing would give. */
+function resultHeading(detail: EditionDetail, live: boolean): MessageKey {
+  if (live) return "streamSepolia.ed.ifClosedNow";
+  return detail.sale.status === EDITION_STATUS.SETTLED ? "streamSepolia.ed.final" : "streamSepolia.ed.ifFinishedNow";
+}
+
 function isFinal(detail: EditionDetail): boolean {
   return detail.sale.status >= 2 || !detail.endTimes.biddingOpen;
 }
@@ -74,7 +80,7 @@ function Result({
     <section aria-labelledby="stream-ed-result" className={CARD}>
       <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
         <h3 id="stream-ed-result" className={LABEL}>
-          {live ? t(locale, "streamSepolia.ed.ifClosedNow") : t(locale, "streamSepolia.ed.final")}
+          {t(locale, resultHeading(detail, live))}
         </h3>
       </div>
       {count > 0 && clearing ? (

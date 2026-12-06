@@ -304,8 +304,8 @@ export function EditionHolders({ editionsToken, tokenId }: { readonly editionsTo
       </h3>
       <p className="tw-m-0 tw-text-sm tw-text-iron-100">
         {t(locale, "streamSepolia.money.holdersSummary", {
-          supply: formatCount(supply, locale),
-          holders: formatCount(list.length, locale),
+          supply: t(locale, supply === 1n ? "streamSepolia.money.copiesOne" : "streamSepolia.money.copies", { count: formatCount(supply, locale) }),
+          holders: t(locale, list.length === 1 ? "streamSepolia.money.walletsOne" : "streamSepolia.money.wallets", { count: formatCount(list.length, locale) }),
         })}
       </p>
       <ul className="tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0 tw-text-sm">
