@@ -221,7 +221,7 @@ describe("the entry page after the switch-on", () => {
     mockUseWaveById.mockReturnValue({ wave: undefined, isError: false });
     auth.requestAuth.mockResolvedValue({ success: true });
     jest.mocked(writeChainWithdrawal).mockResolvedValue(undefined);
-    jest.mocked(writeChainVote).mockResolvedValue(undefined);
+    jest.mocked(writeChainVote).mockResolvedValue("sent");
     jest.mocked(deleteDrop).mockResolvedValue(undefined);
     jest.spyOn(globalThis.history, "back").mockImplementation(() => {});
   });

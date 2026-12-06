@@ -63,7 +63,7 @@ type OnWalletFee = {
  * Where a vote, ballot or wave REP on its way is: at the wallet, or sent
  * to the 6529 Network.
  */
-export type ChainWriteStage = "wallet" | "sending";
+type ChainWriteStage = "wallet" | "sending";
 
 type OnStage = {
   /** Hears the wallet asked and the write sent. */
