@@ -7,7 +7,8 @@ import MuseumStandardsPage from "@/app/museum/network/about/standards/page";
 import {
   aboutTextDescription,
   howTheMuseumWorks,
-  standardLinks,
+  standardsAreGrouped,
+  standardsGroups,
 } from "@/app/museum/network/about/aboutTexts";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
@@ -154,11 +155,21 @@ describe("About texts", () => {
       ["statements", ["/museum/network/about/open-museum"]],
       ["standards", ["/museum/network/about/standards"]],
     ]);
-    expect(standardLinks(aboutTexts).map((link) => link.label)).toEqual([
-      "BagIt",
-      "CAIP-19",
-    ]);
+    const groups = standardsGroups(aboutTexts);
+    expect(
+      groups.map((group) => [group.key, group.links.map((link) => link.label)])
+    ).toEqual([["museumStandard", ["BagIt", "CAIP-19"]]]);
+    expect(standardsAreGrouped(groups)).toBe(false);
     expect(howTheMuseumWorks({ aboutTexts: [], policies: [] })).toEqual([]);
+  });
+
+  it("keeps one Standards line when the records hold only a report", () => {
+    expect(
+      howTheMuseumWorks({
+        aboutTexts: [aboutText("gift-report", "A gift report", "report")],
+        policies: [],
+      }).map((group) => [group.key, group.links.map((link) => link.href)])
+    ).toEqual([["standards", ["/museum/network/about/standards"]]]);
   });
 
   it("describes a text from its opening, in at most 160 characters", () => {
@@ -291,7 +302,7 @@ describe("About page", () => {
     );
     expect(
       within(takePart).getByRole("link", { name: "The rights guides" })
-    ).toHaveAttribute("href", "/museum/network/essays");
+    ).toHaveAttribute("href", "/museum/network/essays#essays-guides");
     expect(
       within(takePart).getByRole("link", { name: "The Collection" })
     ).toHaveAttribute("href", "/museum/network/collection");
@@ -526,7 +537,7 @@ describe("About page from the About statement", () => {
     expect(takePart).toHaveTextContent("Vote. Statement words on voting.");
     expect(
       within(takePart).getByRole("link", { name: "The rights guides" })
-    ).toHaveAttribute("href", "/museum/network/essays");
+    ).toHaveAttribute("href", "/museum/network/essays#essays-guides");
     const check = sectionOf("Check it yourself");
     expect(check).toHaveTextContent("Statement words on checking.");
     expect(
@@ -621,5 +632,72 @@ describe("Standards page", () => {
         .filter((link) => link.closest("nav") === null)
         .map((link) => link.getAttribute("href"))
     ).toEqual(["/museum/network/about/bagit", "/museum/network/about/caip-19"]);
+    // Before the records class any text as adopted or as a report: one
+    // list, with no group headings.
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  });
+
+  it("groups the standards under headings once the records class them", async () => {
+    ready([
+      ...aboutTexts.filter((text) => text.documentClass !== "museumStandard"),
+      aboutText("premis", "PREMIS", "adoptedStandard"),
+      aboutText("bagit", "BagIt", "adoptedStandard"),
+      aboutText(
+        "overview",
+        "How the Museum knows and cares for art",
+        "museumStandard"
+      ),
+      aboutText("gift-report", "A gift in the Museum's records", "report"),
+    ]);
+    render(await MuseumStandardsPage());
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      "Adopted standards",
+      "Written by the Museum",
+      "Applied to the Collection",
+    ]);
+    const hrefsIn = (name: string) =>
+      within(
+        screen
+          .getByRole("heading", { level: 2, name })
+          .closest("section") as HTMLElement
+      )
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+    expect(hrefsIn("Adopted standards")).toEqual([
+      "/museum/network/about/bagit",
+      "/museum/network/about/premis",
+    ]);
+    expect(hrefsIn("Written by the Museum")).toEqual([
+      "/museum/network/about/overview",
+    ]);
+    expect(hrefsIn("Applied to the Collection")).toEqual([
+      "/museum/network/about/gift-report",
+    ]);
+    expect(
+      screen.getByText(
+        "Each report shows the standards above applied to the records of one acquisition."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out a group with no text", async () => {
+    ready([
+      aboutText("bagit", "BagIt", "adoptedStandard"),
+      aboutText(
+        "overview",
+        "How the Museum knows and cares for art",
+        "museumStandard"
+      ),
+    ]);
+    render(await MuseumStandardsPage());
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual(["Adopted standards", "Written by the Museum"]);
   });
 });

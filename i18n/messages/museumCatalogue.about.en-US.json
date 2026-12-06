@@ -86,6 +86,10 @@
   "museum.catalogue.about.standards.description": "The museum and archive standards the 6529 Network Museum has adopted for its records, such as Spectrum and PREMIS, and the standards it has written for itself.",
   "museum.catalogue.about.standards.intro": "The museum and archive standards the Museum has adopted for its records, and the standards it has written for itself.",
   "museum.catalogue.about.standards.link": "All standards",
+  "museum.catalogue.about.standards.group.adoptedStandard": "Adopted standards",
+  "museum.catalogue.about.standards.group.museumStandard": "Written by the Museum",
+  "museum.catalogue.about.standards.group.report": "Applied to the Collection",
+  "museum.catalogue.about.standards.group.reportGloss": "Each report shows the standards above applied to the records of one acquisition.",
   "museum.catalogue.about.page.corrections.heading": "Corrections and contact",
   "museum.catalogue.about.page.corrections.p1": "Report an error in a record or a text in {wave} on 6529.io, or with {issue} in the Museum's repository on GitHub.",
   "museum.catalogue.about.page.corrections.issue": "a Correction issue"

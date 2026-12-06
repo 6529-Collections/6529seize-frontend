@@ -28,6 +28,8 @@ const HOME_VERIFY = `${museumRoutes.home}#museum-home-provenance`;
 const DECISIONS_POLICIES = `${museumRoutes.decisions}#policies`;
 /** The Collection with its "Only works coming to the Collection" filter on. */
 const COLLECTION_COMING = `${museumRoutes.collection}?coming=1`;
+/** The Guides heading of the Essays page, where the rights guides are listed. */
+const RIGHTS_GUIDES = `${museumRoutes.essays}#essays-guides`;
 
 /** The practical layer's text. */
 export const SMALL_PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
@@ -144,7 +146,7 @@ export function TakePartLinks({
     ...policies,
     {
       label: t(locale, "museum.catalogue.about.page.takePart.links.rights"),
-      href: museumRoutes.essays,
+      href: RIGHTS_GUIDES,
     },
     {
       label: t(locale, "museum.catalogue.about.page.takePart.links.collection"),

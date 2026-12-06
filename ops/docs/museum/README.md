@@ -102,10 +102,17 @@ the statements and the standards, each followed by its links; the standards
 are listed on a page of their own. The About statement is the page itself, so
 it is not linked there.
 
+The Standards page lists its texts in three groups, each A to Z under its
+heading: **Adopted standards** (`document_class` `adopted_standard`),
+**Written by the Museum** (`museum_standard`, or no class) and **Applied to
+the Collection** (`report`), and leaves out a group with no text. While no
+text is an adopted standard or a report, it lists every text as one list with
+no headings.
+
 A page shows only what the records establish. A policy text gets a page only
-when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its standards
-on the Standards page, each text with its own page, once the registry files
-them there. A work's status is
+when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its
+standards and reports on the Standards page, each text with its own page, once
+the registry files them there. A work's status is
 **In the Collection**, **Coming** or **Proposed**; a decision's outcome is
 **Adopted**, **Not adopted** or **Open**. A decision page gives what was
 decided in the decision record's own words; a work with no published image

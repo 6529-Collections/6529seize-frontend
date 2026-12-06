@@ -582,7 +582,8 @@ function scaffold(): Payload[] {
 
 /**
  * Texts filed under About (SCAFFOLD): the founding note, which supersedes
- * release 2's policy text, a statement, and a standard that names no class.
+ * release 2's policy text, a statement, a standard that names no class, an
+ * adopted standard and a report.
  */
 function aboutScaffold(): Payload[] {
   return [
@@ -616,6 +617,18 @@ function aboutScaffold(): Payload[] {
       "BagIt",
       "docs/data-architecture/bagit.md",
       null
+    ),
+    aboutText(
+      "6529NM-DOC-0901",
+      "CIDOC CRM",
+      "docs/data-architecture/cidoc-crm.md",
+      "adopted_standard"
+    ),
+    aboutText(
+      "6529NM-DOC-0902",
+      "A gift in the Museum's records",
+      "docs/data-architecture/gift-report.md",
+      "report"
     ),
   ];
 }
@@ -824,8 +837,10 @@ describe("release 3", () => {
         .sort()
     ).toEqual([
       "/museum/network/about/bagit museumStandard",
+      "/museum/network/about/cidoc-crm adoptedStandard",
       "/museum/network/about/curatorial-publication-standard museumStandard",
       "/museum/network/about/founding-and-operating-principles foundingNote",
+      "/museum/network/about/gift-report report",
       "/museum/network/about/open-museum institutionalStatement",
     ]);
     const essays = new Set(
