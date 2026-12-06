@@ -226,7 +226,7 @@ export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r9"];
 const STORAGE_KEY = "stream-sepolia-instance";
 
 export function isInstanceName(value: unknown): value is StreamInstanceName {
-  return value === "r10" || value === "r9";
+  return value === "r11" || value === "r10" || value === "r9";
 }
 
 /** The visitor's choice, kept per browser; anything unreadable means the default. */
