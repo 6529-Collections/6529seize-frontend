@@ -12,6 +12,10 @@ import { plainHeading } from "../_reading/museumText";
 export const HELD_SECTION = "held-for-the-network-forever";
 /** The section the links to the Museum's texts sit in. */
 export const WORKS_SECTION = "how-the-museum-works";
+/** The section the links to where people take part follow. */
+export const TAKE_PART_SECTION = "take-part";
+/** The section the links to the checks follow. */
+export const CHECK_SECTION = "check-it-yourself";
 
 /** One `##` section: its heading as words, its anchor and its Markdown. */
 export interface StatementSection {

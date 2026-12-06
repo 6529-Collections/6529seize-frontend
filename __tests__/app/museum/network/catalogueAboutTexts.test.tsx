@@ -71,30 +71,40 @@ const aboutTexts = [
   aboutText("caip-19", "CAIP-19", "museumStandard"),
 ];
 
-function catalogue(texts: readonly CatalogueAboutText[]): Catalogue {
+const SOURCE = {
+  source: "fixture",
+  chainId: 11155111,
+  registryAddress: null,
+  blockNumber: null,
+  blockTimestamp: null,
+  records: 4,
+  verified: 4,
+  releases: 3,
+  loadedAt: "2026-11-29T00:00:00Z",
+  custodyAccount: null,
+};
+
+const COUNTS = {
+  works: 0,
+  worksInCollection: 0,
+  worksComing: 0,
+  artists: 0,
+  acquisitions: 0,
+  decisions: 0,
+  texts: 4,
+  records: 4,
+};
+
+/** A made-up registry address. */
+const REGISTRY = "0x00000000000000000000000000000000000000a1";
+
+function catalogue(
+  texts: readonly CatalogueAboutText[],
+  overrides: Readonly<Record<string, unknown>> = {}
+): Catalogue {
   return {
-    source: {
-      source: "fixture",
-      chainId: 11155111,
-      registryAddress: null,
-      blockNumber: null,
-      blockTimestamp: null,
-      records: 4,
-      verified: 4,
-      releases: 3,
-      loadedAt: "2026-11-29T00:00:00Z",
-      custodyAccount: null,
-    },
-    counts: {
-      works: 0,
-      worksInCollection: 0,
-      worksComing: 0,
-      artists: 0,
-      acquisitions: 0,
-      decisions: 0,
-      texts: 4,
-      records: 4,
-    },
+    source: SOURCE,
+    counts: COUNTS,
     artists: [],
     acquisitions: [],
     policies: [],
@@ -103,13 +113,28 @@ function catalogue(texts: readonly CatalogueAboutText[]): Catalogue {
       texts.find((item) => item.slug === slug) ?? null,
     hrefForPath: () => null,
     hrefForSourceFile: () => null,
+    ...overrides,
   } as unknown as Catalogue;
 }
 
-function ready(texts: readonly CatalogueAboutText[] = aboutTexts) {
-  jest
-    .mocked(getCatalogue)
-    .mockResolvedValue({ status: "ready", catalogue: catalogue(texts) });
+function ready(
+  texts: readonly CatalogueAboutText[] = aboutTexts,
+  overrides: Readonly<Record<string, unknown>> = {}
+) {
+  jest.mocked(getCatalogue).mockResolvedValue({
+    status: "ready",
+    catalogue: catalogue(texts, overrides),
+  });
+}
+
+/** Each link's words and address, in page order. */
+function linksIn(element: HTMLElement): [string | null, string | null][] {
+  return within(element)
+    .getAllByRole("link")
+    .map((link): [string | null, string | null] => [
+      link.textContent,
+      link.getAttribute("href"),
+    ]);
 }
 
 beforeEach(() => ready());
@@ -233,11 +258,103 @@ describe("About page", () => {
     ]);
     const quote = screen.getByText(/most democratic one/u).closest("figure");
     expect(quote).toHaveTextContent("punk6529");
+    // The draft's words are not the About statement, so no line names it.
+    expect(screen.queryByText(/From the About statement/u)).toBeNull();
+  });
+
+  it("names what each count counts and links it to its page", async () => {
+    render(await MuseumAboutPage());
+    const today = sectionOf("The Collection today");
+    expect(today).toHaveTextContent(
+      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record."
+    );
+    // With nothing coming, there is nothing to define.
+    expect(today).not.toHaveTextContent("A work is coming");
+    expect(linksIn(today)).toEqual([
+      ["0 works in the Collection", "/museum/network/collection"],
+      ["0 coming", "/museum/network/collection?coming=1"],
+      ["0 artists", "/museum/network/artists"],
+      ["0 acquisitions", "/museum/network/acquisitions"],
+      ["0 decisions", "/museum/network/decisions"],
+    ]);
+  });
+
+  it("links where to take part and where to check, leaving out what the records lack", async () => {
+    render(await MuseumAboutPage());
+    const takePart = sectionOf("Take part");
+    const wave = within(takePart).getByRole("link", {
+      name: "The 6529 Network Museum Wave",
+    });
+    expect(wave).toHaveAttribute(
+      "href",
+      "/waves/5f207393-5418-4a75-8738-e40edb44a94d"
+    );
     expect(
-      screen.getByText(
-        "0 works in the Collection and 0 coming, by 0 artists, from 0 acquisitions and 0 decisions."
-      )
-    ).toBeInTheDocument();
+      within(takePart).getByRole("link", { name: "The rights guides" })
+    ).toHaveAttribute("href", "/museum/network/essays");
+    expect(
+      within(takePart).getByRole("link", { name: "The Collection" })
+    ).toHaveAttribute("href", "/museum/network/collection");
+    // No policy is on record, so there is no Policies section to open.
+    expect(
+      within(takePart).queryByRole("link", { name: "The Museum's policies" })
+    ).toBeNull();
+
+    // No registry address is on record, so only Verify is linked.
+    const check = sectionOf("Check it yourself");
+    expect(linksIn(check)).toEqual([
+      ["Verify on the home page", "/museum/network#museum-home-provenance"],
+    ]);
+    expect(check).toHaveTextContent(
+      "The verify-release script in the 6529 Provenance toolkit"
+    );
+  });
+
+  it("says what coming means, links the policies and the registry, and sets the policies one per line", async () => {
+    ready(aboutTexts, {
+      source: { ...SOURCE, registryAddress: REGISTRY },
+      counts: { ...COUNTS, worksInCollection: 3, worksComing: 2 },
+      policies: [
+        { title: "Gifts Policy", href: "/museum/network/policies/gifts" },
+        {
+          title: "Collecting Scope",
+          href: "/museum/network/policies/collecting-scope",
+        },
+      ],
+    });
+    render(await MuseumAboutPage());
+    expect(sectionOf("The Collection today")).toHaveTextContent(
+      "3 works in the Collection and 2 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record. A work is coming to the Collection when a decision has approved it and the Museum has not yet accessioned it."
+    );
+
+    expect(
+      within(sectionOf("Take part")).getByRole("link", {
+        name: "The Museum's policies",
+      })
+    ).toHaveAttribute("href", "/museum/network/decisions#policies");
+
+    expect(linksIn(sectionOf("Check it yourself"))).toEqual([
+      ["Verify on the home page", "/museum/network#museum-home-provenance"],
+      [
+        "The registry contract on Sepolia Etherscan",
+        `https://sepolia.etherscan.io/address/${REGISTRY}`,
+      ],
+    ]);
+
+    // Two or more titles of one kind are a list of their own, one per line.
+    const policiesLine = within(sectionOf("How the Museum works"))
+      .getAllByRole("listitem")
+      .find((item) => item.textContent?.startsWith("Policies."));
+    const titles = within(policiesLine as HTMLElement).getByRole("list");
+    expect(linksIn(titles)).toEqual([
+      ["Collecting Scope", "/museum/network/policies/collecting-scope"],
+      ["Gifts Policy", "/museum/network/policies/gifts"],
+    ]);
+    expect(
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("href")?.includes("github.com"))
+    ).toEqual([]);
   });
 
   it("links each kind of text under How the Museum works", async () => {
@@ -313,6 +430,14 @@ const STATEMENT = [
   "",
   "- **Gift.** Statement words on gifts.",
   "",
+  "## Take part",
+  "",
+  "- **Vote.** Statement words on voting.",
+  "",
+  "## Check it yourself",
+  "",
+  "Statement words on checking.",
+  "",
   "## How the Museum works",
   "",
   "- **Founding note.** Statement words on the founding note.",
@@ -360,6 +485,8 @@ describe("About page from the About statement", () => {
       "Any front door",
       "The Collection today",
       "How works come in",
+      "Take part",
+      "Check it yourself",
       "How the Museum works",
       "Corrections and contact",
     ]);
@@ -388,11 +515,51 @@ describe("About page from the About statement", () => {
     );
 
     expect(sectionOf("The Collection today")).toHaveTextContent(
-      "0 works in the Collection and 0 coming, by 0 artists, from 0 acquisitions and 0 decisions."
+      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record."
     );
     expect(sectionOf("How works come in")).toHaveTextContent(
       "Gift. Statement words on gifts."
     );
+
+    // The links follow the statement's words in Take part and Check it yourself.
+    const takePart = sectionOf("Take part");
+    expect(takePart).toHaveTextContent("Vote. Statement words on voting.");
+    expect(
+      within(takePart).getByRole("link", { name: "The rights guides" })
+    ).toHaveAttribute("href", "/museum/network/essays");
+    const check = sectionOf("Check it yourself");
+    expect(check).toHaveTextContent("Statement words on checking.");
+    expect(
+      within(check).getByRole("link", { name: "Verify on the home page" })
+    ).toHaveAttribute("href", "/museum/network#museum-home-provenance");
+    expect(
+      within(sectionOf("How works come in")).queryByRole("link")
+    ).toBeNull();
+  });
+
+  it("names the statement, its date and its record before the rule", async () => {
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    const source = screen.getByText(/From the About statement/u);
+    expect(source).toHaveTextContent(
+      "From the About statement “The museum of the network”, 29 November 2026, on 6529 Provenance."
+    );
+    expect(within(source).getByRole("link")).toHaveAttribute(
+      "href",
+      "/museum/network/about/the-museum-of-the-network"
+    );
+    expect(source.closest("section")).toBeNull();
+    // After the quote, before the practical layer.
+    const quote = screen
+      .getByText("Statement invitation, with its own words.")
+      .closest("figure") as HTMLElement;
+    const today = sectionOf("The Collection today");
+    expect(
+      quote.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      source.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it("follows each line of How the Museum works with its links, and leaves the statement itself out", async () => {
