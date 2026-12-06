@@ -157,7 +157,7 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
     screen.getByRole("button", { name: "Download the release record" })
   ).toBeInTheDocument();
   const explore = screen.getByRole("link", {
-    name: "Open the registry in the explorer",
+    name: "Open the registry in the registry explorer",
   });
   expect(explore.getAttribute("href")).toMatch(
     /^\/provenance\/explore\?chain=11155111&registry=0x/u

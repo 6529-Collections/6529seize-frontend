@@ -134,5 +134,5 @@
   "provenance.governance.profile.none": "This registry already holds every registration the Museum's registry holds.",
   "provenance.governance.profile.conflict": "These are left out, because this registry already holds them with values that differ from the Museum's registry: {literals}.",
   "provenance.governance.profile.error": "Reading the registrations failed: {reason}. Try again.",
-  "provenance.governance.registry.unsupported": "This page reads registries only on the networks it names, and chain {chainId} is not one of them. Build the owner Safe's transactions in the Safe app's Transaction Builder."
+  "provenance.governance.registry.unsupported": "This page reads registries only on the networks the deploy wizard names, and chain {chainId} is not one of them. Build the owner Safe's transactions in Safe{Wallet}'s Transaction Builder."
 }

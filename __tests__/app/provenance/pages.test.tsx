@@ -79,6 +79,6 @@ describe("/provenance/deploy", () => {
     expect(
       screen.getByText(/forge script script\/Deploy\.s\.sol --sig "predict/u)
     ).toBeInTheDocument();
-    expect(String(guideMetadata.description)).toContain("deploy wizard");
+    expect(String(guideMetadata.description)).toContain("from the wizard");
   });
 });
