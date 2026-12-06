@@ -10,7 +10,7 @@ import type {
   StandardKind,
 } from "@/lib/museum/catalogue/standardsExport";
 import type { StandardsInput } from "@/lib/museum/catalogue/types";
-import { FOCUS_RING, QUIET_BUTTON, TEXT_LINK } from "../styles";
+import { FOCUS_RING, QUIET_BUTTON, SCROLL_AREA, TEXT_LINK } from "../styles";
 
 const locale = DEFAULT_LOCALE;
 
@@ -301,7 +301,7 @@ function StandardDocumentView({
               aria-label={t(locale, "museum.catalogue.standards.codeLabel", {
                 document: name,
               })}
-              className={`tw-m-0 tw-max-h-[32rem] tw-max-w-full tw-overflow-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 tw-font-mono tw-text-[0.8125rem] tw-leading-6 tw-text-iron-200 ${FOCUS_RING}`}
+              className={`tw-m-0 tw-max-h-[32rem] tw-max-w-full tw-overflow-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 tw-font-mono tw-text-[0.8125rem] tw-leading-6 tw-text-iron-200 ${SCROLL_AREA} ${FOCUS_RING}`}
             >
               <code className="tw-bg-transparent tw-p-0 tw-text-[length:inherit] tw-text-iron-200">
                 {doc.text}

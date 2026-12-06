@@ -35,53 +35,70 @@ export function normalizeName(value: string): string {
     .trim();
 }
 
-interface HeroPreference {
-  readonly artist?: string;
-  readonly title?: string;
+/** The hero frame's proportions, width over height. */
+export const HERO_FRAME_RATIO = 3 / 2;
+/** The fewest pixels across the hero frame that keep a still sharp in it. */
+const HERO_MIN_WIDTH = 1600;
+
+/**
+ * The works the home page's hero shows: works in the Collection whose image
+ * is the work itself, a still (no video, HTML page or live generator plays
+ * in its place), of any shape, with enough pixels to fill the frame
+ * sharply. A square or portrait still sits centred on black in the same
+ * frame. Record order.
+ */
+export function heroWorks(works: readonly CatalogueWork[]): CatalogueWork[] {
+  return works.filter((work) => {
+    const { image } = work;
+    if (work.status !== "inCollection" || image === null) return false;
+    if (work.playable !== null || work.liveView !== null) return false;
+    const largest = image.derivatives.at(-1);
+    if (largest === undefined) return false;
+    // The width the frame shows it at: its own, or its height at the
+    // frame's proportions when it is narrower than the frame.
+    const filled = Math.min(largest.width, largest.height * HERO_FRAME_RATIO);
+    return filled >= HERO_MIN_WIDTH;
+  });
 }
 
-/** The works the owner wants first, in order; normalized names. */
-const HERO_PREFERENCES: readonly HeroPreference[] = [
-  { artist: "gregory crewdson" },
-  { artist: "sebastiao salgado" },
-  { title: "chromie squiggle #6529" },
-  { title: "century #31", artist: "casey reas" },
-];
-
-function matchesPreference(
-  work: CatalogueWork,
-  preference: HeroPreference
-): boolean {
-  if (
-    preference.title !== undefined &&
-    normalizeName(work.title) !== preference.title
-  ) {
-    return false;
-  }
-  if (
-    preference.artist !== undefined &&
-    !work.artists.some(
-      (artist) => normalizeName(artist.label) === preference.artist
-    )
-  ) {
-    return false;
-  }
-  return true;
+/** One key per acquisition; a work with none stands alone. */
+function acquisitionKey(work: CatalogueWork): string {
+  return work.acquisition?.href ?? `work:${work.id}`;
 }
 
 /**
- * The work that opens the home page: the first work with an image from the
- * preference list, else the first work in the Collection with an image.
+ * The order one visit shows the hero's works in, so each visit opens on a
+ * different work. Each next work comes from an acquisition drawn at random,
+ * every acquisition with works left equally likely, so a large gift does
+ * not crowd out the others; then from a work drawn at random within it.
+ * The acquisition just shown is passed over while another has works left.
+ * `random` returns a number in [0, 1), as `Math.random` does.
  */
-export function pickHeroWork(catalogue: {
-  readonly works: readonly CatalogueWork[];
-}): CatalogueWork | null {
-  const withImage = catalogue.works.filter((work) => work.image !== null);
-  for (const preference of HERO_PREFERENCES) {
-    const match = withImage.find((work) => matchesPreference(work, preference));
-    if (match !== undefined) return match;
+export function visitOrder(
+  works: readonly CatalogueWork[],
+  random: () => number
+): CatalogueWork[] {
+  const byAcquisition = new Map<string, CatalogueWork[]>();
+  for (const work of works) {
+    const key = acquisitionKey(work);
+    byAcquisition.set(key, [...(byAcquisition.get(key) ?? []), work]);
   }
-  return withImage.find((work) => work.status === "inCollection") ?? null;
+  const draw = (count: number) =>
+    Math.min(Math.floor(random() * count), count - 1);
+  const order: CatalogueWork[] = [];
+  let previous: string | null = null;
+  while (order.length < works.length) {
+    const left = [...byAcquisition].filter(([, list]) => list.length > 0);
+    const others = left.filter(([key]) => key !== previous);
+    const choices = others.length > 0 ? others : left;
+    const chosen = choices[draw(choices.length)];
+    if (chosen === undefined) break;
+    const [key, list] = chosen;
+    const [work] = list.splice(draw(list.length), 1);
+    if (work !== undefined) order.push(work);
+    previous = key;
+  }
+  return order;
 }
 
 /** The artists who lead the list, in this order, when the records hold them. */

@@ -12,6 +12,7 @@ import remarkGfm from "remark-gfm";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { isMuseumRepositoryUrl } from "@/lib/museum/catalogue/sourceFiles";
+import { SCROLL_AREA } from "@/components/museum/catalogue/styles";
 
 interface MuseumMarkdownProps {
   readonly children: string;
@@ -543,7 +544,7 @@ function MuseumMarkdownTable({ children }: { readonly children?: ReactNode }) {
           DEFAULT_LOCALE,
           "museum.network.markdown.scrollableTable"
         )}
-        className="tw-max-w-full tw-overflow-x-auto focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+        className={`tw-max-w-full tw-overflow-x-auto focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${SCROLL_AREA}`}
         role="region"
         tabIndex={0}
       >
@@ -600,14 +601,16 @@ const baseComponents: Components = {
     const isInline = !codeText.includes("\n");
     return (
       <code
-        className={`tw-rounded-md tw-bg-iron-900 tw-px-1.5 tw-py-0.5 tw-text-sm tw-text-iron-100 ${isInline ? "tw-inline-block tw-max-w-full tw-whitespace-normal tw-align-bottom sm:tw-overflow-x-auto sm:tw-whitespace-nowrap" : ""} ${className ?? ""}`}
+        className={`tw-rounded-md tw-bg-iron-900 tw-px-1.5 tw-py-0.5 tw-text-sm tw-text-iron-100 ${isInline ? "${SCROLL_AREA} tw-inline-block tw-max-w-full tw-whitespace-normal tw-align-bottom sm:tw-overflow-x-auto sm:tw-whitespace-nowrap" : ""} ${className ?? ""}`}
       >
         {isInline ? renderInlineCodeWithSafeBreaks(codeText) : children}
       </code>
     );
   },
   pre: ({ children }) => (
-    <pre className="tw-max-w-full tw-overflow-x-auto tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200">
+    <pre
+      className={`tw-max-w-full tw-overflow-x-auto tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 ${SCROLL_AREA}`}
+    >
       {children}
     </pre>
   ),
