@@ -30,7 +30,7 @@ import type {
 } from "./context";
 import { recordLinesFor } from "./events";
 import { mintFactOf } from "@/lib/museum/onchain/statements";
-import { playableOf } from "./media";
+import { animationOf, playableOf } from "./media";
 import {
   groupOfWork,
   memberWorks,
@@ -443,6 +443,8 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     liveView:
       playable !== null && generator === playable.src ? null : generator,
     playable,
+    // A work played as video or HTML is not also shown as an animated still.
+    animation: playable === null ? animationOf(view, record) : null,
     token,
     selectedUnminted: selectedUnmintedOf(record, token !== null),
     label,

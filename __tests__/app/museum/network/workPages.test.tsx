@@ -6,6 +6,7 @@ import type {
   CatalogueWork,
   RecordProof,
 } from "@/lib/museum/catalogue/types";
+import { maxPainCatalogueAnimation } from "@/__tests__/fixtures/museum-animation/maxPain";
 
 jest.mock("next/server", () => ({
   connection: jest.fn(async () => undefined),
@@ -223,6 +224,24 @@ const pinataBook = {
   },
 } as unknown as CatalogueWork;
 
+/** XCOPY's MAX PAIN: the still of a flashing animation, before and after its flash review. */
+const maxPain = {
+  ...keyWork,
+  id: "6529NM-W-0036",
+  href: "/museum/network/works/6529NM-W-0036",
+  title: "MAX PAIN #4188/7394",
+  status: "coming",
+  image: stillImage,
+  playable: null,
+  animation: maxPainCatalogueAnimation("provisional_pending_flash_review"),
+} as unknown as CatalogueWork;
+const maxPainConfirmed = {
+  ...maxPain,
+  id: "6529NM-W-9036",
+  href: "/museum/network/works/6529NM-W-9036",
+  animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
+} as unknown as CatalogueWork;
+
 /** An In Copyright gift whose rights record names the holder in its terms. */
 const bourdin = {
   ...video,
@@ -329,7 +348,9 @@ const catalogue = {
   series: [century],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
-    [...allWorks, bourdin].find((item) => item.id === id) ?? null,
+    [...allWorks, bourdin, maxPain, maxPainConfirmed].find(
+      (item) => item.id === id
+    ) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -365,6 +386,29 @@ describe("Work page", () => {
     expect(html).toContain('href="/museum/network/collection"');
     expect(html).toContain("Condition review, 2 August 2026");
     expect(html).toContain('"@type":"VisualArtwork"');
+  });
+
+  it("labels a flashing animation's still and offers Play only once its size limit is confirmed", async () => {
+    const held = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0036" }),
+      })
+    );
+    expect(held).toContain("Still from the animation, frame 1 of 8");
+    expect(held).not.toContain("Play flashing animation");
+    expect(held).not.toContain("Flashing imagery");
+    const confirmed = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9036" }),
+      })
+    );
+    expect(confirmed).toContain("Still from the animation, frame 1 of 8");
+    expect(confirmed).toContain("Play flashing animation");
+    expect(confirmed).toContain("Flashing imagery.");
+    // No element in the markup loads the animated file before Play.
+    expect(confirmed).not.toContain(
+      "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF"
+    );
   });
 
   it("leaves out what the records do not give", async () => {

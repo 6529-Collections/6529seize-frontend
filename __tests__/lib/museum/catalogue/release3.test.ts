@@ -738,6 +738,7 @@ beforeAll(async () => {
               displayStatus: "approved_for_contextual_museum_display",
               manifestPath:
                 "records/accessions/6529NM.2026.003/public/presentation-manifest.json",
+              animation: null,
             },
           },
         },

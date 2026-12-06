@@ -5,13 +5,15 @@ import {
   canonicalizeGatewayHostname,
 } from "@/lib/media/decentralized-media";
 import { isArweaveGatewayRuntimeHost } from "@/lib/media/arweave-gateways";
-import { asRecord, museumExt } from "@/lib/museum/onchain/fields";
+import { asRecord, bodyOf, museumExt } from "@/lib/museum/onchain/fields";
+import type { OnchainWorkAnimation } from "@/lib/museum/onchain/media";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import { workPresentationImage } from "@/lib/museum/onchain/works";
 import { entityKind, stringOf, type Rec } from "./recordFields";
 import { related } from "./recordViews";
 import { pinataIpfsTarget } from "./retainedHtml";
 import { ipfsUriHref } from "./sourceFiles";
-import type { CataloguePlayable } from "./types";
+import type { CatalogueAnimation, CataloguePlayable } from "./types";
 
 /*
  * Media the Museum plays or frames on a work page: Art Blocks generator
@@ -125,6 +127,13 @@ export function playableFromMedia(
   return null;
 }
 
+/** Digital objects that document a record. */
+function documentingObjects(view: OnchainMuseumView, record: Rec): Rec[] {
+  return related(view, record, "documents", "in").filter(
+    (item) => entityKind(item) === "digital_object"
+  );
+}
+
 /**
  * A work's playable media: the first digital object documenting it whose
  * media profile marks it as the token's source media (a video, or an HTML
@@ -134,12 +143,102 @@ export function playableOf(
   view: OnchainMuseumView,
   record: Rec
 ): CataloguePlayable | null {
-  const documenting = related(view, record, "documents", "in").filter(
-    (item) => entityKind(item) === "digital_object"
-  );
-  for (const item of documenting) {
+  for (const item of documentingObjects(view, record)) {
     const playable = playableFromMedia(mediaProfile(item));
     if (playable !== null) return playable;
   }
   return null;
+}
+
+function bareDigest(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return value
+    .trim()
+    .replace(/^(?:sha256:|0x)/u, "")
+    .toLowerCase();
+}
+
+/** The SHA-256 values a digital object states for its file: its fixity and its `body.media`. */
+function statedDigests(
+  item: Rec,
+  media: Record<string, unknown>
+): Set<string> {
+  const digests = new Set<string>();
+  const fixity = asRecord(media["fixity"]);
+  const fixed =
+    fixity?.["algorithm"] === "sha256" ? bareDigest(fixity["digest"]) : null;
+  if (fixed !== null) digests.add(fixed);
+  const files = bodyOf(item)["media"];
+  for (const file of Array.isArray(files) ? files : []) {
+    const digest = bareDigest(asRecord(asRecord(file)?.["content"])?.["sha256"]);
+    if (digest !== null) digests.add(digest);
+  }
+  return digests;
+}
+
+/**
+ * The media profile of the digital object documenting a work that is the
+ * animation's own file: the token's source media, a GIF marked to play,
+ * stating the SHA-256 the manifest gives.
+ */
+function animationMedia(
+  view: OnchainMuseumView,
+  record: Rec,
+  animation: OnchainWorkAnimation
+): Record<string, unknown> | null {
+  for (const item of documentingObjects(view, record)) {
+    const media = mediaProfile(item);
+    if (
+      media !== null &&
+      media["media_role"] === "token_linked_source_media" &&
+      media["media_type"] === animation.mediaType &&
+      flagged(media, "play") &&
+      statedDigests(item, media).has(animation.sha256)
+    ) {
+      return media;
+    }
+  }
+  return null;
+}
+
+/**
+ * A work whose still is the first frame of a flashing animation, as its
+ * presentation manifest states. The animation plays only when a digital
+ * object documenting the work is that same file (the token's GIF, marked to
+ * play, with the manifest's SHA-256), the manifest's rules are ones the
+ * player follows, and a flash review has confirmed the size limit. Until
+ * then the work shows the still, labelled as the animation's first frame.
+ */
+export function animationOf(
+  view: OnchainMuseumView,
+  record: Rec
+): CatalogueAnimation | null {
+  const image = workPresentationImage(view, record);
+  const animation = image?.animation ?? null;
+  if (image === null || animation === null) return null;
+  const { rules } = animation;
+  const media =
+    rules?.sizeConfirmed === true
+      ? animationMedia(view, record, animation)
+      : null;
+  if (rules === null || media === null) {
+    return { frameCount: animation.frameCount, playback: null };
+  }
+  return {
+    frameCount: animation.frameCount,
+    playback: {
+      file: {
+        width: animation.width,
+        height: animation.height,
+        cid: animation.cid,
+        sha256: animation.sha256,
+        byteSize: animation.byteSize,
+      },
+      mediaType: animation.mediaType,
+      altText: stringOf(media["accessibility_text"]) ?? image.altText,
+      warningText: rules.warningText,
+      playName: rules.playName,
+      maxCssPx: rules.maxCssWidthPx,
+    },
+  };
 }

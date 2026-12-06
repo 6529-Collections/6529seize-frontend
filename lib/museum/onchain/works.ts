@@ -321,6 +321,15 @@ export function creditLineOf(
   return null;
 }
 
+/** A work's verified presentation image, without the credit and context `workImage` adds. */
+export function workPresentationImage(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): OnchainWorkImage | null {
+  if (!isEntity(record, "work")) return null;
+  return findImage(view, record, documentingMedia(view, record));
+}
+
 export function workImage(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord

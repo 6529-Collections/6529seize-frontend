@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
+import { AnimatedArtwork } from "@/components/museum/catalogue/AnimatedArtwork";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
@@ -484,7 +485,9 @@ function StillBelow({
 /**
  * The work itself, first on its page: a video or HTML work played from its
  * source; a generative work running live, its still (when recorded) below it;
- * otherwise the verified still. Full screen sits under the left edge of each.
+ * the still of a flashing animation, which plays only on request under its
+ * record's rules; otherwise the verified still. Full screen sits under the
+ * left edge of each.
  */
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
@@ -527,6 +530,16 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
         />
         {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
+    );
+  }
+  if (work.animation && work.image !== null) {
+    return (
+      <AnimatedArtwork
+        image={work.image}
+        caption={caption}
+        copyright={work.copyright}
+        animation={work.animation}
+      />
     );
   }
   const liveView = safeHttpsUrl(work.liveView);

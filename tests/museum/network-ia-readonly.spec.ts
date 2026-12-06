@@ -67,6 +67,29 @@ const INDEX_ITEM_PREFIX: Partial<Record<MuseumNavigationLabel, string>> = {
   Essays: "/museum/network/essays/",
 };
 
+/**
+ * XCOPY's MAX PAIN #4188/7394: the still of a flashing GIF. Until a registry
+ * release records the animation's flash review, the page has no Play; once
+ * it does, Play must follow the work's display rules.
+ */
+const FLASHING_WORK = {
+  path: "/museum/network/works/6529NM-W-0036",
+  gifCid: "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF",
+  label: "Still from the animation, frame 1 of 8",
+  maxCssPx: 512,
+} as const;
+
+/** Every request the page makes for the animated file, by its content ID. */
+function gifRequests(page: Page): string[] {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(FLASHING_WORK.gifCid)) {
+      requests.push(request.url());
+    }
+  });
+  return requests;
+}
+
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
@@ -430,6 +453,74 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       "aria-label",
       label ?? ""
     );
+  });
+
+  test("shows a flashing animation's still first and fetches the GIF only on Play", async ({
+    page,
+  }) => {
+    const requests = gifRequests(page);
+    await openMuseumAcceptanceRoute(page, FLASHING_WORK.path);
+    await expect(
+      page.getByText(FLASHING_WORK.label, { exact: true })
+    ).toBeVisible();
+    const fullScreen = page.getByRole("button", {
+      name: "Full screen",
+      exact: true,
+    });
+    await expect(fullScreen).toBeVisible({ timeout: 60_000 });
+    expect(requests, "Nothing may load the GIF before Play").toEqual([]);
+
+    const play = page.getByRole("button", {
+      name: "Play flashing animation",
+      exact: true,
+    });
+    if ((await play.count()) === 0) {
+      // The record still holds the animation back: the still alone.
+      await expect(page.getByText(/^Flashing imagery\./u)).toHaveCount(0);
+      return;
+    }
+    // The warning is on the page, beside Play, before it is used.
+    const warningId = await play.getAttribute("aria-describedby");
+    expect(warningId).not.toBeNull();
+    await expect(page.locator(`[id="${warningId ?? ""}"]`)).toContainText(
+      "Flashing imagery."
+    );
+    await play.click();
+    const stage = page.locator("[data-animation-stage]");
+    await expect(stage).toBeVisible({ timeout: 90_000 });
+    const box = await stage.boundingBox();
+    expect(box?.width ?? 0).toBeLessThanOrEqual(FLASHING_WORK.maxCssPx);
+    expect(box?.height ?? 0).toBeLessThanOrEqual(FLASHING_WORK.maxCssPx);
+    await expect(fullScreen).toHaveCount(0);
+    expect(requests.length).toBeGreaterThan(0);
+    for (const url of requests) {
+      expect(new URL(url).pathname).toContain(`/ipfs/${FLASHING_WORK.gifCid}`);
+    }
+    await page
+      .getByRole("button", { name: "Stop the animation", exact: true })
+      .click();
+    await expect(stage).toHaveCount(0);
+    await expect(fullScreen).toBeVisible();
+    await expect(play).toBeFocused();
+  });
+
+  test("offers only the still of a flashing animation under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const requests = gifRequests(page);
+    await openMuseumAcceptanceRoute(page, FLASHING_WORK.path);
+    await expect(
+      page.getByText(FLASHING_WORK.label, { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Full screen", exact: true })
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.getByRole("button", { name: "Play flashing animation" })
+    ).toHaveCount(0);
+    await expect(page.getByText(/^Flashing imagery\./u)).toHaveCount(0);
+    expect(requests).toEqual([]);
   });
 
   test("opens a work from its card's image", async ({ page }) => {

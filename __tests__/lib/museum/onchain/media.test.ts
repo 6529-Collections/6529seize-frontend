@@ -13,6 +13,14 @@ import { canonicalizeJsonBytes } from "@/lib/museum/onchain/jcs";
 import { loadOnchainMedia } from "@/lib/museum/onchain/media";
 import { unixfsFileCidV1 } from "@/lib/provenance-core/cid";
 import type { RegistryRelease } from "@/lib/museum/onchain/registry";
+import {
+  maxPainAnimation,
+  maxPainAnimationReference,
+  maxPainConstraints,
+  maxPainSource,
+  MAX_PAIN_CID,
+  type SizeStatus,
+} from "@/__tests__/fixtures/museum-animation/maxPain";
 
 const encoder = new TextEncoder();
 const hex = (value: Hex) => value.slice(2);
@@ -336,5 +344,169 @@ describe("loadOnchainMedia", () => {
   it("reports no index when no release names one", async () => {
     const media = await loadOnchainMedia([release(1, "0x")], fetcher({}));
     expect(media.index.state).toBe("absent");
+  });
+});
+
+describe("loadOnchainMedia: a flashing animation", () => {
+  const posterPath = (width: number) =>
+    `media/accessions/6529NM.2026.004/6529NM-W-0036/abc/webp-v2-q82-m6-fixed-icc/${width}.webp`;
+  const animationManifestPath =
+    "records/accessions/6529NM.2026.004/public/presentation-manifest.json";
+
+  /** Loads a manifest holding one MAX PAIN item, changed as the case needs. */
+  async function animationOf(item: Record<string, unknown>) {
+    const manifestFile = file(
+      encoder.encode(
+        JSON.stringify({
+          record_type: "ACCESSION_MEDIA_PRESENTATION",
+          delivery: { status: "approved_for_contextual_museum_display" },
+          items: [
+            {
+              work_entity_id: "6529NM-W-0036",
+              media_reference_entity_id: "6529NM-MED-0061",
+              source: maxPainSource,
+              presentation: {
+                alt_text: "Still from a looping animation.",
+                derivatives: [
+                  {
+                    width: 640,
+                    height: 640,
+                    mime_type: "image/webp",
+                    sha256: `sha256:${image640.digest}`,
+                    repository_path: posterPath(640),
+                  },
+                ],
+              },
+              ...item,
+            },
+          ],
+        })
+      )
+    );
+    const index = indexOf({
+      [animationManifestPath]: {
+        sha256: manifestFile.digest,
+        bytes: manifestFile.bytes.length,
+        cid: cidToText(manifestFile.cid),
+      },
+      [posterPath(640)]: {
+        sha256: image640.digest,
+        bytes: image640.bytes.length,
+        cid: cidToText(image640.cid),
+      },
+    });
+    const media = await loadOnchainMedia(
+      [release(4, index.cid)],
+      fetcher({
+        [index.cid.toLowerCase()]: index.bytes,
+        [manifestFile.cid.toLowerCase()]: manifestFile.bytes,
+      })
+    );
+    const image = media.images["6529NM-W-0036"];
+    expect(image?.derivatives).toHaveLength(1);
+    return image?.animation;
+  }
+
+  const reference = (status: SizeStatus) => ({
+    animation_reference: maxPainAnimationReference(status),
+  });
+
+  it.each([
+    "provisional_pending_flash_review",
+    "confirmed_by_flash_review",
+  ] as const)(
+    "reads the GIF, its frame count and its rules (%s)",
+    async (status) => {
+      expect(await animationOf(reference(status))).toEqual(
+        maxPainAnimation(status)
+      );
+    }
+  );
+
+  it("names no animation for a still that is not a first-frame poster", async () => {
+    expect(await animationOf({})).toBeNull();
+    expect(
+      await animationOf({
+        ...reference("confirmed_by_flash_review"),
+        source: { ...maxPainSource, frame_policy: "full_image" },
+      })
+    ).toBeNull();
+    expect(
+      await animationOf({
+        ...reference("confirmed_by_flash_review"),
+        source: { ...maxPainSource, animation: { frame_count: 1 } },
+      })
+    ).toBeNull();
+  });
+
+  it("names no animation whose binding and address disagree, or that is not a GIF", async () => {
+    const confirmed = maxPainAnimationReference("confirmed_by_flash_review");
+    expect(
+      await animationOf({
+        animation_reference: {
+          ...confirmed,
+          binding: { kind: "ipfs_cidv0", cid: `${MAX_PAIN_CID.slice(0, -1)}H` },
+        },
+      })
+    ).toBeNull();
+    expect(
+      await animationOf({
+        animation_reference: { ...confirmed, mime_type: "video/mp4" },
+      })
+    ).toBeNull();
+    expect(
+      await animationOf({
+        animation_reference: { ...confirmed, sha256: "sha256:abc" },
+      })
+    ).toBeNull();
+  });
+
+  it.each([
+    ["autoplay", true],
+    ["initial_state", "animation"],
+    ["activation", "on_load"],
+    ["reduced_motion", "ignored"],
+    ["warning_required", false],
+    ["stop_control", "none"],
+    ["playback_source", "any"],
+    ["fullscreen_or_enlarged_animation", "permitted"],
+    ["css_size", "min(1024px, 100%)"],
+    ["max_css_width_px", "512"],
+    ["warning_text", " "],
+    ["play_control_accessible_name", null],
+  ])(
+    "gives no rules when %s is %p, so the animation is not played",
+    async (field, value) => {
+      const constraints = {
+        ...maxPainConstraints("confirmed_by_flash_review"),
+        [field]: value,
+      };
+      const animation = await animationOf({
+        animation_reference: maxPainAnimationReference(
+          "confirmed_by_flash_review",
+          constraints
+        ),
+      });
+      expect(animation?.frameCount).toBe(8);
+      expect(animation?.rules).toBeNull();
+    }
+  );
+
+  it("takes a lower size limit from the record", async () => {
+    const constraints = {
+      ...maxPainConstraints("confirmed_by_flash_review"),
+      css_size: "min(384px, 100%)",
+      max_css_width_px: 384,
+    };
+    const animation = await animationOf({
+      animation_reference: maxPainAnimationReference(
+        "confirmed_by_flash_review",
+        constraints
+      ),
+    });
+    expect(animation?.rules).toMatchObject({
+      maxCssWidthPx: 384,
+      sizeConfirmed: true,
+    });
   });
 });

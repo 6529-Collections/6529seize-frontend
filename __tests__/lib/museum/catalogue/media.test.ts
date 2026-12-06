@@ -2,12 +2,23 @@
  * @jest-environment node
  */
 import {
+  animationOf,
   isMuseumMediaHost,
   museumMediaUrl,
   playableFromMedia,
   playableOf,
 } from "@/lib/museum/catalogue/media";
+import type {
+  OnchainWorkAnimation,
+  OnchainWorkImage,
+} from "@/lib/museum/onchain/media";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import {
+  MAX_PAIN_ANIMATION_ALT,
+  MAX_PAIN_SHA256,
+  maxPainAnimation,
+  maxPainCatalogueAnimation,
+} from "@/__tests__/fixtures/museum-animation/maxPain";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import {
   isGeneratorPage,
@@ -231,5 +242,122 @@ describe("playableOf", () => {
       mediaType: "video/mp4",
     });
     expect(playableOf(viewOf(work, [still]), work)).toBeNull();
+  });
+});
+
+describe("animationOf", () => {
+  const work = record("6529NM-W-0036", "work");
+
+  /** The token's GIF as the media record on chain describes it. */
+  function gifRecord(
+    media: Record<string, unknown> = {},
+    body: Record<string, unknown> = {}
+  ): OnchainMuseumRecord {
+    const item = record("6529NM-MED-0060", "digital_object", {
+      profile: {
+        media: {
+          media_role: "token_linked_source_media",
+          media_type: "image/gif",
+          allowed_ui_affordances: ["play", "alt_text", "open_token_source"],
+          accessibility_text: MAX_PAIN_ANIMATION_ALT,
+          fixity: { algorithm: "sha256", digest: `sha256:${MAX_PAIN_SHA256}` },
+          ...media,
+        },
+      },
+    });
+    return { ...item, profile: { ...item.profile, body } } as OnchainMuseumRecord;
+  }
+
+  function still(animation: OnchainWorkAnimation | null): OnchainWorkImage {
+    return {
+      key: "6529NM-W-0036",
+      mediaEntityId: "6529NM-MED-0061",
+      altText: "Still from a looping animation.",
+      derivatives: [
+        { width: 640, height: 640, cid: "bafkreistill", sha256: "a", byteSize: 1 },
+      ],
+      rightsStatus: null,
+      rightsTerms: [],
+      displayStatus: "approved_for_contextual_museum_display",
+      manifestPath:
+        "records/accessions/6529NM.2026.004/public/presentation-manifest.json",
+      animation,
+    };
+  }
+
+  /** A view where the GIF's record documents the work and the manifest keys the still to it. */
+  function view(
+    animation: OnchainWorkAnimation | null,
+    documenting: readonly OnchainMuseumRecord[] = [gifRecord()]
+  ): OnchainMuseumView {
+    return {
+      ...viewOf(work, documenting),
+      snapshot: { media: { images: { "6529NM-W-0036": still(animation) } } },
+    } as unknown as OnchainMuseumView;
+  }
+
+  it("holds the animation back until a flash review confirms the size limit", () => {
+    expect(
+      animationOf(view(maxPainAnimation("provisional_pending_flash_review")), work)
+    ).toEqual(maxPainCatalogueAnimation("provisional_pending_flash_review"));
+  });
+
+  it("plays it once confirmed, from the bytes and rules the records give", () => {
+    expect(
+      animationOf(view(maxPainAnimation("confirmed_by_flash_review")), work)
+    ).toEqual(maxPainCatalogueAnimation("confirmed_by_flash_review"));
+  });
+
+  it("accepts the digest the media record gives in body.media", () => {
+    const fromBody = gifRecord(
+      { fixity: null },
+      { media: [{ content: { sha256: `0x${MAX_PAIN_SHA256}` } }] }
+    );
+    expect(
+      animationOf(
+        view(maxPainAnimation("confirmed_by_flash_review"), [fromBody]),
+        work
+      )?.playback?.file.sha256
+    ).toBe(MAX_PAIN_SHA256);
+  });
+
+  it.each([
+    ["no media record documents the work", []],
+    ["the media record names other bytes", [gifRecord({ fixity: { algorithm: "sha256", digest: `sha256:${"0".repeat(64)}` } })]],
+    ["the media record does not allow play", [gifRecord({ allowed_ui_affordances: ["alt_text"] })]],
+    ["the media record is not the token's source", [gifRecord({ media_role: "museum_generated_public_derivative" })]],
+    ["the media record is not a GIF", [gifRecord({ media_type: "video/mp4" })]],
+  ])("labels the still but plays nothing when %s", (_case, documenting) => {
+    expect(
+      animationOf(
+        view(maxPainAnimation("confirmed_by_flash_review"), documenting),
+        work
+      )
+    ).toEqual({ frameCount: 8, playback: null });
+  });
+
+  it("plays nothing when the manifest's rules are not ones the player follows", () => {
+    const animation = {
+      ...maxPainAnimation("confirmed_by_flash_review"),
+      rules: null,
+    };
+    expect(animationOf(view(animation), work)).toEqual({
+      frameCount: 8,
+      playback: null,
+    });
+  });
+
+  it("uses the still's alt text when the media record gives none", () => {
+    const silent = gifRecord({ accessibility_text: " " });
+    expect(
+      animationOf(
+        view(maxPainAnimation("confirmed_by_flash_review"), [silent]),
+        work
+      )?.playback?.altText
+    ).toBe("Still from a looping animation.");
+  });
+
+  it("gives nothing for a work whose still is no animation's frame", () => {
+    expect(animationOf(view(null), work)).toBeNull();
   });
 });

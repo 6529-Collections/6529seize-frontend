@@ -61,6 +61,24 @@ manifest is also served at `/museum/network/works/[workId]/manifest.json` (any
 origin may read it), and **Open in a IIIF viewer** opens it in the Theseus
 viewer. A part the records give nothing for is left out.
 
+Some works are flashing animations, such as XCOPY's *MAX PAIN #4188/7394*.
+When a work's presentation manifest says its still is the first frame of an
+animated GIF, the work page labels the still "Still from the animation, frame 1
+of 8", with the frame count from the manifest. The page offers the animation
+only when three things hold. The manifest's display rules are the ones the page
+follows, and its size limit has been confirmed by a flash review
+(`max_css_width_status` is `confirmed_by_flash_review`). A digital object
+documenting the work is the token's GIF, marked to play, with the manifest's
+SHA-256. The record's warning then sits beside **Play flashing animation**.
+**Play** fetches the GIF by its IPFS content ID and shows it only after its size
+and SHA-256 match the record. It plays inside the work's frame, no larger than
+the record's limit (512 CSS px on each side for *MAX PAIN*) or the frame's width,
+and **Full screen** is hidden while it plays. **Stop the animation**, or Escape,
+returns to the still. When the visitor's system asks for reduced motion, the
+page shows the still alone. Full screen, zoom, cards, the home slideshow, IIIF
+manifests and social images show the still. A new limit in the manifest reaches
+the page with the next registry release, without a deploy.
+
 The home page opens with a slideshow of works in the Collection whose image is
 a still of the work. A still of any shape is shown whole and centred in a fixed
 3:2 frame, and the rest of the frame is black. The still's largest size must be
