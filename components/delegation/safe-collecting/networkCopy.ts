@@ -1,9 +1,11 @@
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
-import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
+import "@/i18n/namespaces/nft-delegation-move";
+import "@/i18n/namespaces/safe-collecting-network";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.en-US.json";
 
 const NETWORK_KEYS: ReadonlySet<string> = new Set(
-  Object.keys(SAFE_COLLECTING_NETWORK_MESSAGES)
+  Object.keys(safeCollectingNetworkMessages)
 );
 
 /**
