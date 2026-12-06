@@ -37,11 +37,12 @@ jest.mock("@/hooks/device-signing/useLocalDeviceKeys", () => ({
 jest.mock("@/components/device-signing/signedMessagesNoticeStorage", () => ({
   useSignedMessagesNoticeState: () => ({ localGrantIds: mockLocalGrantIds }),
 }));
+let mockE2eeStatus = "ready";
 jest.mock("@/hooks/e2ee/useE2ee", () => ({
   useE2ee: () => ({
     devices: [],
     profileId: "profile-1",
-    status: "ready",
+    status: mockE2eeStatus,
     localDeviceKey: OWN_KEY,
   }),
 }));
@@ -72,6 +73,7 @@ describe("useAnnouncedDevices", () => {
     mockNewDevices = [];
     mockLocalKeys = { loaded: true, failed: false, publicKeys: [] };
     mockLocalGrantIds = undefined;
+    mockE2eeStatus = "ready";
   });
 
   it("never marks this browser's own old grant, even after it lost the key, but marks a new device", () => {
@@ -126,6 +128,22 @@ describe("useAnnouncedDevices", () => {
     expect(isNew(device(LAPTOP_KEY, "grant-other"))).toBe(false);
     // The server answers, so this browser's own list isn't consulted.
     expect(mockLegacyEnabled).toBe(false);
+  });
+
+  it("marks an encrypted-DMs device only where an alert shows its notice", () => {
+    // Encrypted messages aren't running here: the encrypted-DMs alert is
+    // off, and only a notice with a signing grant has an alert to answer.
+    mockE2eeStatus = "idle";
+    mockNotices = [
+      notice({ encrypted_dm_device_key: PHONE_KEY }),
+      notice({
+        encrypted_dm_device_key: LAPTOP_KEY,
+        signing_grant_id: "grant-laptop",
+      }),
+    ];
+    const { result } = renderHook(() => useAnnouncedDevices());
+    expect(result.current(device(PHONE_KEY))).toBe(false);
+    expect(result.current(device(LAPTOP_KEY, "grant-laptop"))).toBe(true);
   });
 
   it("falls back to this browser's own list where the server has no notices", () => {

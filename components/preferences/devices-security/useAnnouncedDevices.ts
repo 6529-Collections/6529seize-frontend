@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { canShowEncryptedDeviceNotices } from "@/components/e2ee/devices/encryptedDeviceNotices";
 import { useE2eeNewDevices } from "@/components/e2ee/devices/useE2eeNewDevices";
 import { useDeviceSecurityNotices } from "@/hooks/device-signing/useDeviceSecurityNotices";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
@@ -15,7 +16,10 @@ const NONE: ReadonlySet<string> = new Set();
  * pending device security notices, or, where the server has none, this
  * browser's own list of devices set up since it (the alert's fallback).
  * Like the alerts, it never marks this browser's own signing key or a grant
- * it remembers as its own, and marks no grant until it can tell.
+ * it remembers as its own, and marks no grant until it can tell. A notice
+ * marks its devices only where one of the alerts shows it: the encrypted
+ * DMs alert needs encrypted messages running here, the signing alert a
+ * signing grant.
  */
 export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
   const { devices, profileId, status, localDeviceKey } = useE2ee();
@@ -26,6 +30,7 @@ export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
     (status === "ready" || status === "device-limit") && notices === null
   );
   const own = localDeviceKey?.toLowerCase() ?? null;
+  const encryptedShown = canShowEncryptedDeviceNotices(status, localDeviceKey);
   const isOwnSigning = useOwnSigningNotice();
   const { deviceKeys, grantIds } = useMemo(() => {
     if (!notices) {
@@ -38,19 +43,19 @@ export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
     const grants = new Set<string>();
     for (const notice of notices) {
       const key = notice.encrypted_dm_device_key?.toLowerCase() ?? null;
-      if (key !== null && key !== own) {
-        keys.add(key);
-      }
-      if (
+      const signingShown =
         notice.signing_grant_id !== null &&
         isOwnSigning !== null &&
-        !isOwnSigning(notice)
-      ) {
+        !isOwnSigning(notice);
+      if (key !== null && key !== own && (encryptedShown || signingShown)) {
+        keys.add(key);
+      }
+      if (signingShown && notice.signing_grant_id !== null) {
         grants.add(notice.signing_grant_id);
       }
     }
     return { deviceKeys: keys, grantIds: grants };
-  }, [isOwnSigning, newDevices, notices, own]);
+  }, [encryptedShown, isOwnSigning, newDevices, notices, own]);
   return (device) =>
     (device.encryptedDevice !== null &&
       deviceKeys.has(device.encryptedDevice.deviceKey.toLowerCase())) ||
