@@ -20,6 +20,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { isSafeInlineImageMime } from "@/lib/e2ee/media";
 import type { E2eeAttachment, E2eeEngine } from "@/lib/e2ee/types";
 import { attachmentDisplayName } from "../e2eeFormat";
@@ -288,7 +289,7 @@ function DownloadableFile({
           type="button"
           onClick={() => void download("share")}
           disabled={pending}
-          aria-label={t(locale, "media.shareNamed", { name })}
+          aria-label={t(locale, "saveToDevice.shareNamed", { name })}
           size={36}
           variant="ghost"
         >

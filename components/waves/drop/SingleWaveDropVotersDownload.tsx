@@ -7,6 +7,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import { ArrowDownTrayIcon, ShareIcon } from "@heroicons/react/24/outline";
@@ -147,11 +148,11 @@ export function SingleWaveDropVotersDownload({
         disabled={isInProgress}
         variant="tertiary"
         size={null}
-        aria-label={t(locale, "waves.voteInsights.shareAllVoters")}
+        aria-label={t(locale, "saveToDevice.shareAllVoters")}
         className={BUTTON_CLASS}
       >
         <span className="tw-hidden sm:tw-inline">
-          {t(locale, "media.share")}
+          {t(locale, "saveToDevice.share")}
         </span>
         <ShareIcon className="tw-size-4 sm:tw-hidden" aria-hidden="true" />
       </Button>

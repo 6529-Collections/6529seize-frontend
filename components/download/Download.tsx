@@ -7,6 +7,7 @@ import useDownloader from "@/hooks/useDownloader";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import {
   faDownload,
   faXmarkCircle,
@@ -303,7 +304,7 @@ export default function Download(props: Readonly<Props>) {
     labels = {
       ...webLabels,
       download: t(locale, "media.download"),
-      downloadFile: t(locale, "media.downloadNamed", { name: filename }),
+      downloadFile: t(locale, "saveToDevice.downloadNamed", { name: filename }),
     };
   } else if (isCapacitor) {
     // The phone apps hand the file to the system share panel. The accessible
@@ -390,8 +391,8 @@ export default function Download(props: Readonly<Props>) {
       />
       {canSaveToDevice && (
         <ShareButton
-          label={t(locale, "media.share")}
-          name={t(locale, "media.shareNamed", { name: filename })}
+          label={t(locale, "saveToDevice.share")}
+          name={t(locale, "saveToDevice.shareNamed", { name: filename })}
           alwaysShowText={props.alwaysShowText}
           variant={variant}
           isBusy={isInProgress}

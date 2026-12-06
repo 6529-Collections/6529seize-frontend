@@ -13,6 +13,7 @@ import clsx from "clsx";
 import frameStyles from "./SeizeVideoFrame.module.css";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { useVideoProgress } from "./useVideoProgress";
 import { useVideoPlaybackMemory } from "./useVideoPlaybackMemory";
 import { useVideoSizing } from "./useVideoSizing";
@@ -605,7 +606,7 @@ export default function SeizeVideoPlayer({
       player: t(locale, "media.video.player"),
       playPreview: t(locale, "media.video.playPreview"),
       seek: t(locale, "media.video.seek"),
-      share: t(locale, "media.shareMedia"),
+      share: t(locale, "saveToDevice.shareMedia"),
       unmute: t(locale, "media.video.unmute"),
       unsupported: t(locale, "media.video.unsupported"),
     }),

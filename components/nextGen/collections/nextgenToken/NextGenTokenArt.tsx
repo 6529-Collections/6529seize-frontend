@@ -24,6 +24,7 @@ import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { isShareCancelError } from "@/utils/error";
 import Lightbulb from "./Lightbulb";
 import {
@@ -106,9 +107,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           options: t(locale, "nextgen.token.downloadImageOptions"),
         };
   const shareLabels = {
-    button: t(locale, "nextgen.token.shareImage"),
-    tooltip: t(locale, "media.share"),
-    options: t(locale, "nextgen.token.shareImageOptions"),
+    button: t(locale, "saveToDevice.shareTokenImage"),
+    tooltip: t(locale, "saveToDevice.share"),
+    options: t(locale, "saveToDevice.shareTokenImageOptions"),
   };
   const [mode, setMode] = useState<Mode>(Mode.IMAGE);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);

@@ -42,6 +42,7 @@ import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
   ChevronDownIcon,
@@ -733,7 +734,7 @@ export default function SubscriptionsReportComponent() {
                       className="tw-self-start"
                     >
                       <ShareIcon className="tw-size-4" aria-hidden="true" />
-                      {t(locale, "media.share")}
+                      {t(locale, "saveToDevice.share")}
                     </Button>
                   )}
                 </div>

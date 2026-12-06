@@ -3,6 +3,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { Spinner } from "../dotLoader/DotLoader";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
 import { faDownload, faShareNodes } from "@fortawesome/free-solid-svg-icons";
@@ -76,7 +77,7 @@ export default function DownloadUrlWidget(props: Readonly<Props>) {
         disabled={isInProgress}
       >
         <FontAwesomeIcon icon={faShareNodes} />
-        {props.sharePreview ?? t(locale, "media.share")}
+        {props.sharePreview ?? t(locale, "saveToDevice.share")}
       </button>
     </>
   );

@@ -9,6 +9,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { useCallback, useSyncExternalStore } from "react";
 
 const subscribeToHydration = () => () => undefined;
@@ -28,15 +29,15 @@ export function getSaveToDeviceMessage(
     return t(
       locale,
       outcome.result.collection === "downloads"
-        ? "media.savedToDownloads"
-        : "media.savedToGallery"
+        ? "saveToDevice.savedToDownloads"
+        : "saveToDevice.savedToGallery"
     );
   }
   return t(
     locale,
     isSaveToDeviceDenied(outcome.error)
-      ? "media.saveToDeviceDenied"
-      : "media.saveToDeviceFailed"
+      ? "saveToDevice.denied"
+      : "saveToDevice.failed"
   );
 }
 

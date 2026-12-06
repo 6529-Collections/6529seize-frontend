@@ -298,22 +298,24 @@ export const FR_FR_MESSAGES = {
   "media.download": "Télécharger",
   "media.downloading": "Téléchargement en cours",
   "media.saveOrShareMedia": "Enregistrer ou partager le média",
-  "media.share": "Partager",
-  "media.shareNamed": "Partager {name}",
-  "media.shareMedia": "Partager le média",
-  "media.downloadNamed": "Télécharger {name}",
-  "media.savedToGallery": "Enregistré dans votre galerie.",
-  "media.savedToDownloads": "Enregistré dans le dossier Téléchargements.",
-  "media.saveToDeviceFailed":
+  "saveToDevice.share": "Partager",
+  "saveToDevice.shareNamed": "Partager {name}",
+  "saveToDevice.shareMedia": "Partager le média",
+  "saveToDevice.downloadNamed": "Télécharger {name}",
+  "saveToDevice.savedToGallery": "Enregistré dans votre galerie.",
+  "saveToDevice.savedToDownloads":
+    "Enregistré dans le dossier Téléchargements.",
+  "saveToDevice.failed":
     "Impossible d’enregistrer sur votre téléphone. Réessayez ou utilisez Partager.",
-  "media.saveToDeviceDenied":
+  "saveToDevice.denied":
     "Impossible d’enregistrer sans accès au stockage. Autorisez-le dans les réglages de votre téléphone, puis réessayez.",
-  "leaderboard.sharePage": "Partager la page",
-  "leaderboard.shareAllPages": "Partager toutes les pages",
-  "nextgen.token.shareResolution": "Partager l’image {resolution}",
-  "nextgen.token.shareImage": "Partager l’image du jeton",
-  "nextgen.token.shareImageOptions": "Options de partage de l’image du jeton",
-  "waves.voteInsights.shareAllVoters": "Partager tous les votants en CSV",
+  "saveToDevice.sharePage": "Partager la page",
+  "saveToDevice.shareAllPages": "Partager toutes les pages",
+  "saveToDevice.shareResolution": "Partager l’image {resolution}",
+  "saveToDevice.shareTokenImage": "Partager l’image du jeton",
+  "saveToDevice.shareTokenImageOptions":
+    "Options de partage de l’image du jeton",
+  "saveToDevice.shareAllVoters": "Partager tous les votants en CSV",
   "leaderboard.downloadPage": "Télécharger la page",
   "leaderboard.downloadAllPages": "Télécharger toutes les pages",
   "nextgen.token.downloadResolution": "Télécharger l'image {resolution}",

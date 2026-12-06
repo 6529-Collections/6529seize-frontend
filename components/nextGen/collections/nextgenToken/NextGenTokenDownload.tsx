@@ -12,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import type { NextGenToken } from "@/entities/INextgen";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
@@ -260,7 +261,7 @@ function NextGenTokenDownloadButton(
         <>
           <button
             type="button"
-            aria-label={t(locale, "nextgen.token.shareResolution", {
+            aria-label={t(locale, "saveToDevice.shareResolution", {
               resolution: props.quality,
             })}
             data-tooltip-id={`share-${props.token.id}-${props.quality}`}
@@ -281,7 +282,7 @@ function NextGenTokenDownloadButton(
             delayShow={100}
             className={tooltipClassName}
           >
-            {t(locale, "media.share")}
+            {t(locale, "saveToDevice.share")}
           </Tooltip>
         </>
       )}

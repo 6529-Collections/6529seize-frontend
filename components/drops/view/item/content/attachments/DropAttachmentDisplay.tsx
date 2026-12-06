@@ -11,6 +11,7 @@ import {
   prepareBlobForDownload,
 } from "@/helpers/download-file-type.helpers";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { formatFileSizeLabel } from "@/lib/link-preview/filePreviewI18n";
 import {
   DocumentIcon,
@@ -315,7 +316,7 @@ export default function DropAttachmentDisplay({
                     ? "media.saveOrShare"
                     : "media.download"
                 )}
-                shareLabel={t(ATTACHMENT_LOCALE, "media.share")}
+                shareLabel={t(ATTACHMENT_LOCALE, "saveToDevice.share")}
                 buttonRef={moreButtonRef}
                 onToggle={handleToggleMoreMenu}
                 onToggleDetails={handleToggleDetails}

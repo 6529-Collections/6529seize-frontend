@@ -4,6 +4,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useFullScreenSupported } from "@/hooks/useFullScreenSupported";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
@@ -70,7 +71,7 @@ function useMediaActionLabels(
       isCapacitor && !hasShare
         ? t(locale, "media.saveOrShareMedia")
         : (labels?.download ?? t(locale, "media.video.download")),
-    share: t(locale, "media.shareMedia"),
+    share: t(locale, "saveToDevice.shareMedia"),
     downloading: labels?.downloading ?? t(locale, "media.video.downloading"),
     fullscreen: labels?.fullscreen ?? t(locale, "media.video.fullscreen"),
   };
