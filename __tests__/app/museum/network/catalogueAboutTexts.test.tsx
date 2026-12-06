@@ -402,10 +402,16 @@ describe("About page", () => {
       ["Collecting Scope", "/museum/network/policies/collecting-scope"],
       ["Gifts Policy", "/museum/network/policies/gifts"],
     ]);
+    // No link on the page goes to GitHub: compare each link's host.
+    const onGithub = (href: string | null) => {
+      if (href === null) return false;
+      const host = new URL(href, "https://6529.io").hostname;
+      return host === "github.com" || host.endsWith(".github.com");
+    };
     expect(
       screen
         .getAllByRole("link")
-        .filter((link) => link.getAttribute("href")?.includes("github.com"))
+        .filter((link) => onGithub(link.getAttribute("href")))
     ).toEqual([]);
   });
 
