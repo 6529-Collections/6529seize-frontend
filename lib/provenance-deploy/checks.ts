@@ -21,7 +21,7 @@ const SAFE_ABI = parseAbi([
   "function VERSION() view returns (string)",
 ]);
 
-const REGISTRY_ABI = parseAbi([
+export const REGISTRY_READ_ABI = parseAbi([
   "function owner() view returns (address)",
   "function pendingOwner() view returns (address)",
   "function supportsInterface(bytes4 interfaceId) view returns (bool)",
@@ -211,13 +211,38 @@ export async function inspectTarget(
   }
   const current = await client.readContract({
     address,
-    abi: REGISTRY_ABI,
+    abi: REGISTRY_READ_ABI,
     functionName: "owner",
     blockNumber,
   });
   return isAddressEqual(current, owner)
     ? { kind: "deployed" }
     : { kind: "taken", codeHash, owner: current };
+}
+
+/** The reads a deployment check makes: the code, and three view functions, at one block. */
+export interface RegistryReads {
+  code(blockNumber: bigint): Promise<Hex | undefined>;
+  call(
+    functionName: "owner" | "pendingOwner" | "supportsInterface",
+    args: readonly Hex[],
+    blockNumber: bigint
+  ): Promise<unknown>;
+}
+
+/** The reads through an RPC endpoint's client. */
+function clientReads(client: PublicClient, address: Address): RegistryReads {
+  return {
+    code: async (blockNumber) => client.getCode({ address, blockNumber }),
+    call: async (functionName, args, blockNumber) =>
+      client.readContract({
+        address,
+        abi: REGISTRY_READ_ABI,
+        functionName,
+        blockNumber,
+        ...(args.length === 0 ? {} : { args }),
+      } as never),
+  };
 }
 
 export interface DeploymentCheck {
@@ -244,7 +269,17 @@ export async function checkDeployment(
   owner: Address,
   blockNumber: bigint
 ): Promise<DeploymentCheck> {
-  const codeHash = await codeHashAt(client, address, blockNumber);
+  return checkDeploymentWith(clientReads(client, address), owner, blockNumber);
+}
+
+/** The same check through any reader, such as a wallet's provider. */
+export async function checkDeploymentWith(
+  reads: RegistryReads,
+  owner: Address,
+  blockNumber: bigint
+): Promise<DeploymentCheck> {
+  const code = await reads.code(blockNumber);
+  const codeHash = code === undefined || code === "0x" ? null : keccak256(code);
   const codeMatches =
     codeHash?.toLowerCase() === REGISTRY_RELEASE.runtimeCodeHash.toLowerCase();
   if (!codeMatches) {
@@ -260,23 +295,24 @@ export async function checkDeployment(
       ok: false,
     };
   }
-  const read = <T>(
-    functionName: "owner" | "pendingOwner" | "supportsInterface",
-    args?: readonly [Hex]
-  ) =>
-    client.readContract({
-      address,
-      abi: REGISTRY_ABI,
-      functionName,
-      blockNumber,
-      ...(args === undefined ? {} : { args }),
-    } as never) as Promise<T>;
   const [current, pending, erc165, registry, invalid] = await Promise.all([
-    read<Address>("owner"),
-    read<Address>("pendingOwner"),
-    read<boolean>("supportsInterface", [ERC165_ID]),
-    read<boolean>("supportsInterface", [REGISTRY_RELEASE.interfaceId]),
-    read<boolean>("supportsInterface", [INVALID_ID]),
+    reads.call("owner", [], blockNumber) as Promise<Address>,
+    reads.call("pendingOwner", [], blockNumber) as Promise<Address>,
+    reads.call(
+      "supportsInterface",
+      [ERC165_ID],
+      blockNumber
+    ) as Promise<boolean>,
+    reads.call(
+      "supportsInterface",
+      [REGISTRY_RELEASE.interfaceId],
+      blockNumber
+    ) as Promise<boolean>,
+    reads.call(
+      "supportsInterface",
+      [INVALID_ID],
+      blockNumber
+    ) as Promise<boolean>,
   ]);
   const ownerMatches = isAddressEqual(current, owner);
   const noPendingOwner = isAddressEqual(pending, zeroAddress);

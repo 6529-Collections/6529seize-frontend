@@ -1,9 +1,20 @@
 import "client-only";
-import { isHex, toHex, type Address, type Hex } from "viem";
+import {
+  decodeFunctionResult,
+  encodeFunctionData,
+  isHex,
+  toHex,
+  type Address,
+  type Hex,
+} from "viem";
 import type { Eip1193Provider } from "@/lib/provenance-core/governance";
 import type { NetworkPreset } from "@/lib/provenance-site/networks";
 import { CREATE2_DEPLOYER } from "./create2";
-import { WrongChainError } from "./checks";
+import {
+  REGISTRY_READ_ABI,
+  WrongChainError,
+  type RegistryReads,
+} from "./checks";
 
 const CHAIN_NOT_ADDED = 4902;
 
@@ -92,4 +103,41 @@ export async function sendDeployment(
   if (typeof hash !== "string" || !isHex(hash) || hash.length !== 66)
     throw new Error("The wallet did not return a transaction hash.");
   return hash;
+}
+
+/**
+ * Reads a registry through the wallet's own provider, a second source beside the page's endpoint.
+ * Each read is one request with no retry, so a wallet that cannot answer is reported at once.
+ */
+export function walletReads(
+  provider: Eip1193Provider,
+  address: Address
+): RegistryReads {
+  return {
+    code: async (blockNumber) => {
+      const code = await provider.request({
+        method: "eth_getCode",
+        params: [address, toHex(blockNumber)],
+      });
+      return typeof code === "string" && isHex(code) ? code : undefined;
+    },
+    call: async (functionName, args, blockNumber) => {
+      const data = encodeFunctionData({
+        abi: REGISTRY_READ_ABI,
+        functionName,
+        args,
+      } as never);
+      const result = await provider.request({
+        method: "eth_call",
+        params: [{ to: address, data }, toHex(blockNumber)],
+      });
+      if (typeof result !== "string" || !isHex(result))
+        throw new Error("The wallet returned no call result.");
+      return decodeFunctionResult({
+        abi: REGISTRY_READ_ABI,
+        functionName,
+        data: result,
+      } as never);
+    },
+  };
 }

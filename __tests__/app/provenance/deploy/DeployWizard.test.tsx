@@ -144,7 +144,7 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
   expect(sent?.data.endsWith(WALLET.slice(2).toLowerCase())).toBe(true);
 
   expect(
-    // The read through the wallet fails here; viem retries it once before the page falls back.
+    // The read through the wallet fails here, and the page falls back to the endpoint.
     await screen.findByText(
       /Your wallet did not read the registry/u,
       undefined,

@@ -1,8 +1,6 @@
 import "client-only";
 import "@/i18n/namespaces/provenance-wizard";
 import {
-  createPublicClient,
-  custom,
   isAddress,
   isAddressEqual,
   keccak256,
@@ -18,6 +16,7 @@ import { isUserRejection } from "@/lib/provenance-governance/wallet";
 import { REGISTRY_RELEASE } from "@/lib/provenance-deploy/build";
 import {
   checkDeployment,
+  checkDeploymentWith,
   checkNetwork,
   checksAgree,
   inspectOwner,
@@ -43,6 +42,7 @@ import {
   sendDeployment,
   switchWalletChain,
   walletChainId,
+  walletReads,
 } from "@/lib/provenance-deploy/wallet";
 import type { LoadedCode } from "./BuildStep";
 import { RECEIPT_TIMEOUT_MINUTES, type SendState } from "./DeployStep";
@@ -351,16 +351,18 @@ export async function deployRegistry(
 async function readThroughWallet(
   provider: Eip1193Provider | null,
   chainId: number,
-  read: (client: PublicClient) => ReturnType<typeof checkDeployment>
+  registry: Address,
+  owner: Address,
+  blockNumber: bigint
 ): Promise<ResultValue["wallet"]> {
   if (provider === null) return null;
   try {
     if ((await walletChainId(provider)) !== chainId) return null;
-    // One retry: a wallet that cannot answer a read is reported, not waited on.
-    const walletClient = createPublicClient({
-      transport: custom(provider, { retryCount: 1 }),
-    });
-    return await read(walletClient as PublicClient);
+    return await checkDeploymentWith(
+      walletReads(provider, registry),
+      owner,
+      blockNumber
+    );
   } catch {
     return null;
   }
@@ -377,10 +379,19 @@ export async function readResult(input: {
 }): Promise<ResultValue> {
   const block =
     input.blockNumber ?? (await input.client.getBlockNumber({ cacheTime: 0 }));
-  const read = (client: PublicClient) =>
-    checkDeployment(client, input.registry, input.owner, block);
-  const rpc = await read(input.client);
-  const wallet = await readThroughWallet(input.provider, input.chainId, read);
+  const rpc = await checkDeployment(
+    input.client,
+    input.registry,
+    input.owner,
+    block
+  );
+  const wallet = await readThroughWallet(
+    input.provider,
+    input.chainId,
+    input.registry,
+    input.owner,
+    block
+  );
   return { rpc, wallet };
 }
 

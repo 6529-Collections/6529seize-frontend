@@ -1,7 +1,6 @@
 import "client-only";
 import type { Address, Hex, PublicClient } from "viem";
 import { provenanceRegistryAbi } from "@/lib/provenance-core/abi/provenanceRegistry";
-import { readBlockNumber } from "@/lib/provenance-core/client";
 import { isSupportedChainId } from "@/lib/provenance-core/config/chains";
 import { canonicalizationAliasesFor } from "@/lib/provenance-core/config/registries";
 import {
@@ -32,7 +31,10 @@ import {
   verifyBytes,
   type CanonicalizationKind,
 } from "@/lib/provenance-core/verify";
-import { makeClient } from "@/lib/provenance-governance/browserClient";
+import {
+  makeClient,
+  readBlockNumber,
+} from "@/lib/provenance-governance/browserClient";
 import { presetFor } from "./networks";
 
 /** Records per page of the explorer's record list. */
