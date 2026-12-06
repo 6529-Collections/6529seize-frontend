@@ -139,7 +139,8 @@ function shownSize(playback: CataloguePlayback | null): number {
  * plays, its size. Both share one grid cell, so the slot keeps the taller
  * one's height and the controls below never move on Play or Stop. When the
  * records offer the animation, a second line, shown by CSS alone under
- * reduced motion, says why it is not offered there.
+ * reduced motion, says why it is not offered there; the playing label then
+ * takes no room.
  */
 function StillLabels({
   frameCount,
@@ -165,7 +166,10 @@ function StillLabels({
         {playback === null ? null : (
           <span
             aria-hidden={playing ? undefined : true}
-            className={playing ? cell : `${cell} tw-invisible`}
+            // Under reduced motion nothing plays, so it holds no height.
+            className={
+              playing ? cell : `${cell} tw-invisible motion-reduce:tw-hidden`
+            }
           >
             {t(locale, "museum.catalogue.work.animation.playing", {
               size: shownSize(playback),

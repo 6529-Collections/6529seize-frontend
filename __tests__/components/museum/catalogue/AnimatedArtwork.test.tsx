@@ -260,6 +260,10 @@ describe("AnimatedArtwork", () => {
       "motion-reduce:tw-block"
     );
     expect(screen.getByText(REDUCED).className).toContain("tw-hidden");
+    // The playing label, which cannot show here, reserves no height.
+    expect(screen.getByText(PLAYING).className).toContain(
+      "motion-reduce:tw-hidden"
+    );
     expect(
       screen.queryByRole("button", { name: "Play flashing animation" })
     ).toBeNull();
