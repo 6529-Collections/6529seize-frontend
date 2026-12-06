@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -49,8 +50,8 @@ export function MuseumFooter({
                   : "museum.catalogue.shell.footer.testnet"
               )}
             </p>
-            {source.registryAddress === null ? null : (
-              <p className="tw-m-0">
+            <p className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-1">
+              {source.registryAddress === null ? null : (
                 <a
                   href={sepoliaAddressUrl(source.registryAddress)}
                   rel="noreferrer"
@@ -58,8 +59,11 @@ export function MuseumFooter({
                 >
                   {t(locale, "museum.catalogue.shell.footer.registryLink")}
                 </a>
-              </p>
-            )}
+              )}
+              <Link href="/provenance" prefetch={false} className={TEXT_LINK}>
+                {t(locale, "museum.catalogue.shell.footer.provenanceLink")}
+              </Link>
+            </p>
           </>
         )}
       </div>

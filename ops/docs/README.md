@@ -51,6 +51,8 @@ March 19, 2026.
 - Open NextGen collection, token, mint, and admin routes:
   [NextGen](nextgen/README.md)
 - Download datasets and exports: [Open Data](open-data/README.md)
+- Read a provenance registry, or deploy one for a museum, a collection or an
+  artist catalogue: [6529 Provenance](provenance/README.md)
 - Check app shell navigation and mobile handoff:
   [Navigation](navigation/README.md)
 - Use direct utility routes under `/tools/*`, including the secondary `/tools`

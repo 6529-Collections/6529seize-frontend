@@ -5,6 +5,7 @@ import {
   ComputerDesktopIcon,
   CpuChipIcon,
   DevicePhoneMobileIcon,
+  DocumentCheckIcon,
   ServerStackIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -137,6 +138,21 @@ export default function AppsPage() {
               icon={CpuChipIcon}
               title={t(APPS_LOCALE, "apps.ai.title")}
               description={t(APPS_LOCALE, "apps.ai.description")}
+              linked
+            />
+          </Link>
+
+          <Link
+            href="/provenance"
+            aria-labelledby="6529-provenance-heading"
+            aria-describedby="6529-provenance-description"
+            className="tw-block tw-rounded-xl tw-no-underline tw-transition-colors hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-4 focus-visible:tw-outline-primary-400"
+          >
+            <AppPanel
+              id="6529-provenance"
+              icon={DocumentCheckIcon}
+              title={t(APPS_LOCALE, "apps.provenance.title")}
+              description={t(APPS_LOCALE, "apps.provenance.description")}
               linked
             />
           </Link>

@@ -227,6 +227,9 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
     aboutRouteItem("memes-accounting", "/meme-accounting", "memesAccounting"),
     aboutRouteItem("memes-gas", "/meme-gas", "memesGas"),
     aboutRouteItem("api", "/tools/api", "api"),
+    aboutRouteItem("provenance", "/provenance", "provenance", {
+      activePathPrefixes: ["/provenance/"],
+    }),
     aboutRouteItem("emma", "/emma", "emma"),
     aboutRouteItem("block-finder", "/tools/block-finder", "blockFinder"),
     aboutRouteItem("time-zones", "/tools/time-zones", "timeZones"),

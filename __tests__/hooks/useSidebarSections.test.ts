@@ -180,6 +180,11 @@ describe("useSidebarSections", () => {
       { name: "Memes Accounting", href: "/meme-accounting" },
       { name: "Memes Gas", href: "/meme-gas" },
       { name: "API", href: "/tools/api" },
+      {
+        name: "6529 Provenance",
+        href: "/provenance",
+        activePathPrefixes: ["/provenance/"],
+      },
       { name: "EMMA", href: "/emma" },
       { name: "Block Finder", href: "/tools/block-finder" },
       { name: "World Time Zones", href: "/tools/time-zones" },
