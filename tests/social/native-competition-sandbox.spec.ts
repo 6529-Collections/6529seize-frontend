@@ -38,7 +38,11 @@ import {
   monitorRememberedLeaderboard,
   retainDesktopWaveSidebar,
 } from "../support/waveNavigationContinuity";
-import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  test as sandboxTest,
+} from "../testHelpers";
 import {
   dismissNextDevTools,
   expectNoUnsafeSandboxMutations,
@@ -47,6 +51,13 @@ import {
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
+import { withFailureState } from "../support/failureState";
+
+// A failed test attaches the page state and console tail it ended with.
+const test = sandboxTest.extend({
+  page: async ({ page }, use, testInfo) =>
+    withFailureState(page, use, testInfo),
+});
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const ACCESS_WAVE = "00000000-0000-4000-8000-000000000566";
