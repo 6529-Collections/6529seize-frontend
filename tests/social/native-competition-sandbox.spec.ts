@@ -2019,8 +2019,9 @@ async function openAppearanceDraft(
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
   // A shard's first test here opens the wave's Decisions or Chat on a fresh
-  // dev server; compile both before it starts.
-  test.use({ devRoutes: [ROOT, `/waves/${WAVE}`] });
+  // dev server, and the curation actions test opens a profile's Curations;
+  // compile them before the tests.
+  test.use({ devRoutes: [ROOT, `/waves/${WAVE}`, "/playwright/curations"] });
 
   const permissionLayouts = [
     { canSubmit: true, hasMine: true, version: "both" },
