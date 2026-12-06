@@ -1,6 +1,6 @@
 "use client";
 
-import { showAppToast } from "@/components/utils/toast/AppToast";
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import {
   canSaveToDeviceInNativeApp,
   isSaveToDeviceDenied,
@@ -11,6 +11,18 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { useCallback, useSyncExternalStore } from "react";
+
+/**
+ * The root's AppToastContainer shows a toast for this window event. Asking
+ * this way keeps the toast library, which the root already loads, out of the
+ * download surfaces' bundles; importing it here moved shared code into new
+ * root chunks.
+ */
+const APP_TOAST_EVENT = "6529:app-toast";
+
+function requestAppToast(toast: AppToastInput): void {
+  globalThis.dispatchEvent(new CustomEvent(APP_TOAST_EVENT, { detail: toast }));
+}
 
 const subscribeToHydration = () => () => undefined;
 const getHydratedSnapshot = () => true;
@@ -62,13 +74,13 @@ export default function useNativeSaveToDevice() {
     async (save: () => Promise<MediaSaveResult>): Promise<boolean> => {
       try {
         const result = await save();
-        showAppToast({
+        requestAppToast({
           type: "success",
           title: getSaveToDeviceMessage(locale, { result }),
         });
         return true;
       } catch (error) {
-        showAppToast({
+        requestAppToast({
           type: "error",
           title: getSaveToDeviceMessage(locale, { error }),
         });

@@ -10,7 +10,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { isValidElement } from "react";
+import { isValidElement, useEffect } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Slide, toast, ToastContainer } from "react-toastify";
 import type {
@@ -220,15 +220,33 @@ export const showAppToasts = ({
   messages.forEach((message) => showAppToast({ message, type }));
 };
 
+/**
+ * Code outside the root bundle asks for a toast with this window event, so it
+ * does not import the toast library (see hooks/useNativeSaveToDevice.ts).
+ */
+const APP_TOAST_EVENT = "6529:app-toast";
+
+const showRequestedToast = (event: Event) => {
+  showAppToast((event as CustomEvent<AppToastInput>).detail);
+};
+
 export const AppToastContainer = (
   props: Readonly<Partial<ToastContainerProps>>
-) => (
-  <ToastContainer
-    {...props}
-    className={clsx(css("toastContainer"), props.className)}
-    closeButton={<AppToastCloseButton />}
-    limit={props.limit ?? 5}
-    newestOnTop={props.newestOnTop ?? true}
-    style={{ zIndex: 1000010, ...props.style }}
-  />
-);
+) => {
+  useEffect(() => {
+    globalThis.addEventListener(APP_TOAST_EVENT, showRequestedToast);
+    return () =>
+      globalThis.removeEventListener(APP_TOAST_EVENT, showRequestedToast);
+  }, []);
+
+  return (
+    <ToastContainer
+      {...props}
+      className={clsx(css("toastContainer"), props.className)}
+      closeButton={<AppToastCloseButton />}
+      limit={props.limit ?? 5}
+      newestOnTop={props.newestOnTop ?? true}
+      style={{ zIndex: 1000010, ...props.style }}
+    />
+  );
+};

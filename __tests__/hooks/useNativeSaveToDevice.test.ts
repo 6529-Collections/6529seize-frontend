@@ -4,15 +4,22 @@ import useNativeSaveToDevice, {
   getSaveToDeviceMessage,
 } from "@/hooks/useNativeSaveToDevice";
 
+// The hook asks the root's toast container for a toast with a window event.
 const mockShowAppToast = jest.fn();
+const onToastRequest = (event: Event) =>
+  mockShowAppToast((event as CustomEvent<unknown>).detail);
 jest.mock("@capacitor/core", () => ({
   ...jest.requireActual("@capacitor/core"),
   Capacitor: { isNativePlatform: jest.fn(), isPluginAvailable: jest.fn() },
   registerPlugin: jest.fn(),
 }));
-jest.mock("@/components/utils/toast/AppToast", () => ({
-  showAppToast: (...args: unknown[]) => mockShowAppToast(...args),
-}));
+beforeAll(() => {
+  globalThis.addEventListener("6529:app-toast", onToastRequest);
+});
+
+afterAll(() => {
+  globalThis.removeEventListener("6529:app-toast", onToastRequest);
+});
 
 beforeEach(() => {
   jest.clearAllMocks();

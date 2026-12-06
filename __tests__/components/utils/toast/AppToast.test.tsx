@@ -1,8 +1,9 @@
 import {
+  AppToastContainer,
   AppToastContent,
   showAppToast,
 } from "@/components/utils/toast/AppToast";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
 
@@ -80,5 +81,26 @@ describe("AppToast", () => {
         type: "success",
       })
     );
+  });
+
+  it("shows toasts that code outside the root asks for with a window event", () => {
+    const { unmount } = render(<AppToastContainer />);
+
+    act(() => {
+      globalThis.dispatchEvent(
+        new CustomEvent("6529:app-toast", {
+          detail: { type: "success", title: "Saved to Downloads." },
+        })
+      );
+    });
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    unmount();
+    globalThis.dispatchEvent(
+      new CustomEvent("6529:app-toast", {
+        detail: { type: "success", title: "Saved to Downloads." },
+      })
+    );
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 });

@@ -58,9 +58,15 @@ jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
     saveFetchedBlobToDeviceInNativeAppMock(...args),
 }));
 
-jest.mock("@/components/utils/toast/AppToast", () => ({
-  showAppToast: (...args: unknown[]) => showAppToastMock(...args),
-}));
+// Device saves ask the root's toast container for a toast with a window event.
+const onToastRequest = (event: Event) =>
+  showAppToastMock((event as CustomEvent<unknown>).detail);
+beforeAll(() => {
+  globalThis.addEventListener("6529:app-toast", onToastRequest);
+});
+afterAll(() => {
+  globalThis.removeEventListener("6529:app-toast", onToastRequest);
+});
 
 const { Capacitor } = require("@capacitor/core");
 
