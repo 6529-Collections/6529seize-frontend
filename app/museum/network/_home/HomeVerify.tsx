@@ -120,7 +120,11 @@ function failureName(failure: VerifyFailure): string {
 }
 
 /** The records that did not verify, with their reasons; the first few by name. */
-function FailureList({ failed }: { readonly failed: readonly VerifyFailure[] }) {
+function FailureList({
+  failed,
+}: {
+  readonly failed: readonly VerifyFailure[];
+}) {
   const listed = failed.slice(0, LISTED_FAILURES);
   const more = failed.length - listed.length;
   return (

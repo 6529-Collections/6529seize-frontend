@@ -110,9 +110,7 @@ describe("HomeProvenance", () => {
       <HomeProvenance
         source={source}
         statements={[deedStatement]}
-        acquisitions={[
-          acquisition("gift", "6529NM.2026.002", [deedStatement]),
-        ]}
+        acquisitions={[acquisition("gift", "6529NM.2026.002", [deedStatement])]}
       />
     );
     const line = screen.getByText(
@@ -121,7 +119,7 @@ describe("HomeProvenance", () => {
         element.textContent?.startsWith("The deed of gift") === true
     );
     expect(line.textContent).toBe(
-      "The deed of gift is signed by the Ethereum address 0x6DAA…dAD1, and anyone can check the signature."
+      "The deed of gift names the Ethereum address 0x6DAA…dAD1 as its signer, and anyone can check the signature."
     );
     expect(screen.getByTitle(DONOR)).toBeInTheDocument();
     expect(

@@ -43,9 +43,7 @@ function proof(overrides: Partial<Proof>): Proof {
 describe("versionText", () => {
   it("names the version the page shows, the newest not deleted", () => {
     expect(versionText({ versionCount: 1, version: 1 })).toBe("Version 1");
-    expect(versionText({ versionCount: 2, version: 2 })).toBe(
-      "Version 2 of 2"
-    );
+    expect(versionText({ versionCount: 2, version: 2 })).toBe("Version 2 of 2");
     // Version 2 was deleted, so the page holds version 1.
     expect(versionText({ versionCount: 2, version: 1 })).toBe(
       "Version 1 of 2; version 2 was deleted"

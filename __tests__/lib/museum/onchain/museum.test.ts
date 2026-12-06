@@ -299,7 +299,8 @@ describe("buildOnchainMuseum with profile records", () => {
   });
 
   it("reports a CID whose multihash names other bytes as a mismatch", async () => {
-    const cid = `0x01551b20${keccak256(toBytes("other bytes")).slice(2)}` as Hex;
+    const cid =
+      `0x01551b20${keccak256(toBytes("other bytes")).slice(2)}` as Hex;
     const record = await underCid(cid);
     expect(record).toMatchObject({
       state: "mismatch",

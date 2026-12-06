@@ -83,7 +83,9 @@ describe("HomeVerify", () => {
 
   it("names the first ten failed records and counts the rest", async () => {
     mockVerify.mockResolvedValue(
-      result(Array.from({ length: 12 }, (_, index) => failure(index, "unavailable")))
+      result(
+        Array.from({ length: 12 }, (_, index) => failure(index, "unavailable"))
+      )
     );
     await runVerify();
     const items = within(
@@ -93,7 +95,7 @@ describe("HomeVerify", () => {
     expect(items[0]).toHaveTextContent(
       "Record 0: its contents could not be fetched"
     );
-    expect(items[10]).toHaveTextContent("2 more records failed the check.");
+    expect(items[10]).toHaveTextContent("2 more failed the check.");
   });
 
   it("reports a registry the Museum does not name as a failure", async () => {

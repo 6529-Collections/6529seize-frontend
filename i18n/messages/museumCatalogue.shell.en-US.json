@@ -108,7 +108,7 @@
   "museum.catalogue.shell.statement.failed": "The signature could not be checked.",
   "museum.catalogue.shell.statement.sources": "Sources",
   "museum.catalogue.shell.statement.alsoPublished": "Also published at",
-  "museum.catalogue.shell.statement.deedSignedBy": "The deed of gift is signed by the Ethereum address {address}, and anyone can {link}.",
+  "museum.catalogue.shell.statement.deedSignedBy": "The deed of gift names the Ethereum address {address} as its signer, and anyone can {link}.",
   "museum.catalogue.shell.live.frameTitle": "{caption}, running live",
   "museum.catalogue.shell.live.play": "Play {caption}",
   "museum.catalogue.shell.live.playLabel": "Play",

@@ -362,8 +362,9 @@ describe("withdrawn records", () => {
     expect(collectionOf(view, withdrawn)).toBeNull();
     expect(liveGeneratorOf(view, withdrawn)).toBeNull();
     const standing = record("6529NM-W-0991");
-    expect(creatorsOf(view, standing).map((item) => item.profile?.localId))
-      .toEqual(["6529NM-ART-0991"]);
+    expect(
+      creatorsOf(view, standing).map((item) => item.profile?.localId)
+    ).toEqual(["6529NM-ART-0991"]);
     expect(collectionOf(view, standing)?.profile?.localId).toBe(
       "6529NM-C-0001"
     );
@@ -371,9 +372,9 @@ describe("withdrawn records", () => {
 
   it("leave the work page without the artist, and the agent without a page", () => {
     expect(workOf("6529NM-W-0990").artists).toEqual([]);
-    expect(workOf("6529NM-W-0991").artists.map((link) => link.label)).toEqual(
-      ["Ada Standing"]
-    );
+    expect(workOf("6529NM-W-0991").artists.map((link) => link.label)).toEqual([
+      "Ada Standing",
+    ]);
     expect(
       catalogue.artists.some((artist) => artist.name === "Ada Withdrawn")
     ).toBe(false);
@@ -421,8 +422,7 @@ describe("rights line", () => {
       return item;
     });
     expect(
-      buildCatalogue(viewOf(swapped)).workById("6529NM-W-0991")?.rights
-        ?.licence
+      buildCatalogue(viewOf(swapped)).workById("6529NM-W-0991")?.rights?.licence
     ).toBe("Newer licence");
   });
 });

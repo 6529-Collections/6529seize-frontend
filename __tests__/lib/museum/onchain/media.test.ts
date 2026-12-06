@@ -338,11 +338,7 @@ describe("loadOnchainMedia", () => {
     const second = indexOf({ "docs/essay.md": entry(essayRevised) });
     const broken = rawCidFromSha256(sha256(encoder.encode("missing")));
     const media = await loadOnchainMedia(
-      [
-        release(1, first.cid),
-        release(2, broken),
-        release(3, second.cid),
-      ],
+      [release(1, first.cid), release(2, broken), release(3, second.cid)],
       fetcher({
         [first.cid.toLowerCase()]: first.bytes,
         [second.cid.toLowerCase()]: second.bytes,
@@ -357,8 +353,10 @@ describe("loadOnchainMedia", () => {
   });
 
   it("reads an index over 1 MiB stored as a UnixFS file under a dag-pb root", async () => {
-    const files: Record<string, { sha256: string; bytes: number; cid: string }> =
-      {};
+    const files: Record<
+      string,
+      { sha256: string; bytes: number; cid: string }
+    > = {};
     for (let n = 0; n < 7500; n += 1) {
       const item = file(encoder.encode(`file ${n}`));
       files[`records/large/file-${String(n).padStart(5, "0")}.json`] = {

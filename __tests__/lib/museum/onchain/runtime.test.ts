@@ -68,9 +68,7 @@ afterEach(() => {
 describe("getOnchainMuseum", () => {
   it("drops the last snapshot once the address fails a pin, and keeps it after a passing failure", async () => {
     const good = snapshotOf(false);
-    jest
-      .mocked(readRegistrySnapshot)
-      .mockResolvedValue({} as RegistrySnapshot);
+    jest.mocked(readRegistrySnapshot).mockResolvedValue({} as RegistrySnapshot);
     jest.mocked(buildOnchainMuseum).mockResolvedValue(good);
     expect(await getOnchainMuseum()).toEqual({
       status: "ready",
@@ -109,9 +107,7 @@ describe("getOnchainMuseum", () => {
 
     // Once the pins hold again, a frozen registry's successor reaches the footer.
     now += 31 * 1000;
-    jest
-      .mocked(readRegistrySnapshot)
-      .mockResolvedValue({} as RegistrySnapshot);
+    jest.mocked(readRegistrySnapshot).mockResolvedValue({} as RegistrySnapshot);
     jest.mocked(buildOnchainMuseum).mockResolvedValue(snapshotOf(true));
     expect(await getRegistrySuccessor()).toBe(SUCCESSOR);
   });

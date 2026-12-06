@@ -31,7 +31,10 @@ describe("MuseumFooter", () => {
       screen.getByRole("link", {
         name: "The registry contract on Sepolia Etherscan",
       })
-    ).toHaveAttribute("href", `https://sepolia.etherscan.io/address/${REGISTRY}`);
+    ).toHaveAttribute(
+      "href",
+      `https://sepolia.etherscan.io/address/${REGISTRY}`
+    );
     expect(screen.queryByText(/frozen/u)).toBeNull();
   });
 

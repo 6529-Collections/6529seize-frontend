@@ -119,13 +119,13 @@ describe("checkCid", () => {
   });
 
   it("leaves a dag-pb CID from other import settings, or another hash, unchecked", () => {
-    expect(
-      checkCid(`0x01701220${sha256(bytes).slice(2)}` as Hex, bytes)
-    ).toBe("unchecked");
+    expect(checkCid(`0x01701220${sha256(bytes).slice(2)}` as Hex, bytes)).toBe(
+      "unchecked"
+    );
     // blake2b-256 (0xb220), which the toolkit does not compute.
-    expect(
-      checkCid(`0x0155a0e40220${"11".repeat(32)}` as Hex, bytes)
-    ).toBe("unchecked");
+    expect(checkCid(`0x0155a0e40220${"11".repeat(32)}` as Hex, bytes)).toBe(
+      "unchecked"
+    );
   });
 });
 

@@ -170,10 +170,7 @@ function joinByIdentifiers(
  * two records, so two people with the same name get two pages. A
  * superseded record that reaches no current record has no group.
  */
-function agentGroups(
-  context: BaseContext,
-  current: readonly Rec[]
-): Rec[][] {
+function agentGroups(context: BaseContext, current: readonly Rec[]): Rec[][] {
   const superseded = context.superseded.filter((record) => {
     const kind = entityKind(record);
     return kind === "agent" || kind === "group";
