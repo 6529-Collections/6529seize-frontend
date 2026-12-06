@@ -343,6 +343,22 @@ function recordedChangeOf(value: unknown): ReportedChange | null {
   };
 }
 
+/**
+ * The Safe a reading names: `body.result.safe.address`, else the address
+ * in `body.target` (a CAIP-10 account such as `eip155:1:0x…`).
+ */
+function readingSafeOf(
+  body: Record<string, unknown>,
+  result: Record<string, unknown> | null
+): string | null {
+  const address = asRecord(result?.["safe"])?.["address"];
+  if (typeof address === "string") return address;
+  const target = body["target"];
+  return typeof target === "string"
+    ? (/:(0x[0-9a-fA-F]{40})$/u.exec(target)?.[1] ?? null)
+    : null;
+}
+
 /** A listed reading of `safe`: the day its local ID names and its last change. */
 function signersReadingOf(
   record: OnchainMuseumRecord,
@@ -357,13 +373,10 @@ function signersReadingOf(
   )
     return null;
   const day = SIGNERS_READING.exec(profile.localId)?.[1];
-  const result = asRecord(bodyOf(record)["result"]);
-  const address = asRecord(result?.["safe"])?.["address"];
-  if (
-    day === undefined ||
-    typeof address !== "string" ||
-    address.toLowerCase() !== safe.toLowerCase()
-  )
+  const body = bodyOf(record);
+  const result = asRecord(body["result"]);
+  const address = readingSafeOf(body, result);
+  if (day === undefined || address?.toLowerCase() !== safe.toLowerCase())
     return null;
   const change = recordedChangeOf(result?.["last_change"]);
   return change === null ? null : { day, change };
@@ -373,7 +386,8 @@ function signersReadingOf(
  * The last change of the Safe's signers or threshold that the Museum's
  * newest custody reading of it records. A reading is a PRV_OBSERVATION of
  * kind `chain_state` with local ID `6529NM-SAFE-SIGNERS-<yyyymmdd>`, whose
- * `body.result.safe.address` is `safe` (in any case); the latest day
+ * `body.result.safe.address`, or else `body.target`, is `safe` (in any
+ * case); the latest day
  * counts. Null when no listed reading of the Safe gives a well-formed
  * `last_change`.
  */

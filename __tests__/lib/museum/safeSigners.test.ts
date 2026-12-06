@@ -374,6 +374,34 @@ describe("recordedSignerChange", () => {
     expect(recordedSignerChange([otherSafe] as never, SAFE)).toBeNull();
   });
 
+  it("finds the Safe in body.target when the result does not name it", () => {
+    const targeted = reading(
+      "6529NM-SAFE-SIGNERS-20261206",
+      SAFE,
+      {
+        block: 25_095_608,
+        time: "2026-05-14T19:56:35Z",
+        transaction: hash("a"),
+      },
+      {
+        body: {
+          target: `eip155:1:${SAFE}`,
+          result: {
+            last_change: {
+              block: 25_095_608,
+              time: "2026-05-14T19:56:35Z",
+              transaction: hash("a"),
+            },
+          },
+        },
+      }
+    );
+    expect(recordedSignerChange([targeted] as never, SAFE)?.block).toBe(
+      "25095608"
+    );
+    expect(recordedSignerChange([targeted] as never, OTHER_SAFE)).toBeNull();
+  });
+
   it("passes over withdrawn readings, other records and malformed changes", () => {
     const records = [
       reading(
