@@ -148,7 +148,9 @@ describe("TDHConsolidationPage on the 6529 Network", () => {
       screen.getByRole("heading", { level: 3, name: "Add each wallet" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/your other wallets can't remove it yet/)
+      screen.getByText(
+        /^Lost or hacked wallet: your other wallets can't remove it yet\./
+      )
     ).toBeInTheDocument();
     expect(
       screen.queryByText("What happens if I sign in the wrong order?")

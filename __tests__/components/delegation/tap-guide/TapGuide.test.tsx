@@ -197,9 +197,16 @@ describe("TapGuide on the 6529 Network", () => {
     expect(
       screen.getByRole("link", { name: /Open your identity/ })
     ).toHaveAttribute("href", "/network/identity");
-    expect(
-      screen.getByRole("link", { name: /Open Delegations on the 6529 Network/ })
-    ).toHaveAttribute("href", "/safe-collecting#chain-delegations");
+    const delegationLinks = screen.getAllByRole("link", {
+      name: /Open Delegations on the 6529 Network/,
+    });
+    expect(delegationLinks).toHaveLength(2);
+    for (const link of delegationLinks) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/safe-collecting#chain-delegations"
+      );
+    }
     expect(
       screen.queryByRole("heading", { name: "Appoint a Delegation Manager" })
     ).toBeNull();
