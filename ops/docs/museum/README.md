@@ -71,8 +71,8 @@ look-back fails, the line comes from the Museum's custody record. That record
 is a PRV_OBSERVATION of kind `chain_state` with local ID
 `6529NM-SAFE-SIGNERS-<yyyymmdd>`. Its `body.result.safe.address` names the
 Safe, in any letter case, and `body.result.last_change` gives the block, time
-and transaction. A reading without `body.result.safe` names the Safe by the
-address in `body.target`, a CAIP-10 account. Each new reading gets a new local
+and transaction. A reading without `body.result.safe.address` names the Safe by
+the address in `body.target`, a CAIP-10 account. Each new reading gets a new local
 ID. Of the readings not withdrawn or superseded, the one whose local ID carries
 the latest date counts. A change after that reading stays unseen while the
 look-back fails. One that falls before the look-back's span stays unseen until
