@@ -46,6 +46,9 @@ of the Safe that the Museum's records name, and how many must agree. It reads
 them from Ethereum at the latest block, with each signer's ENS name and, where
 the wallet has one, its identity on the 6529 chain through `gateway.6529.io`.
 When the gateway does not answer, the list shows addresses and ENS names only.
+The browser reads Ethereum through 6529's own RPC, `rpc1.6529.io`. It then looks back through the Safe's last 128,000 blocks, about 18 days, for
+the newest change of signers or threshold, and gives its date, block and
+transaction. When no change falls in that span, the line is left out.
 "How the Museum works" gives one line each to the founding note, the policies,
 the statements and the standards; the standards are listed on a page of their
 own.

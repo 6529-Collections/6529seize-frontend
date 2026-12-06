@@ -1,5 +1,7 @@
+import { toEventSelector } from "viem";
 import {
   profileDocFields,
+  readLastSignerChange,
   readSafeSigners,
   readSignerIdentity,
 } from "@/lib/museum/safeSigners";
@@ -138,5 +140,57 @@ describe("readSafeSigners", () => {
     await expect(
       readSafeSigners(reader as never, SAFE, gateway)
     ).rejects.toThrow("rpc");
+  });
+});
+
+describe("readLastSignerChange", () => {
+  const added = toEventSelector("AddedOwner(address)");
+  const executed = toEventSelector("ExecutionSuccess(bytes32,uint256)");
+  const log = (block: bigint, topic: string, hash: string) => ({
+    blockNumber: block,
+    transactionHash: hash,
+    topics: [topic],
+  });
+
+  it("finds the newest change, reading windows back from the latest block", async () => {
+    const getLogs = jest.fn(
+      async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) =>
+        [
+          log(9_500n, executed, "0xexec"),
+          log(7_000n, added, "0xolder"),
+          log(7_100n, added, "0xnewer"),
+        ].filter(
+          (item) => item.blockNumber >= fromBlock && item.blockNumber <= toBlock
+        )
+    );
+    const getBlock = jest.fn(async () => ({ timestamp: 1_796_500_000n }));
+    const change = await readLastSignerChange(
+      { getLogs, getBlock } as never,
+      SAFE,
+      10_000n
+    );
+    expect(change).toEqual({
+      block: 7_100n,
+      transactionHash: "0xnewer",
+      timestamp: 1_796_500_000n,
+    });
+    expect(getLogs.mock.calls[0]?.[0]).toMatchObject({
+      address: SAFE,
+      fromBlock: 8_001n,
+      toBlock: 10_000n,
+    });
+    expect(getBlock).toHaveBeenCalledWith({ blockNumber: 7_100n });
+  });
+
+  it("gives null when no change falls within the blocks it reads", async () => {
+    const getLogs = jest.fn(async () => [log(4_000n, executed, "0xexec")]);
+    const change = await readLastSignerChange(
+      { getLogs, getBlock: jest.fn() } as never,
+      SAFE,
+      5_000n
+    );
+    expect(change).toBeNull();
+    // Three windows reach block 0; it reads no further.
+    expect(getLogs).toHaveBeenCalledTimes(3);
   });
 });

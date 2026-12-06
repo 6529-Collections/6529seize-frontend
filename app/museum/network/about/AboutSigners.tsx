@@ -5,16 +5,22 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createPublicClient, http, type Address } from "viem";
 import { mainnet } from "viem/chains";
-import { ethereumAddressUrl } from "@/components/museum/catalogue/explorer";
+import {
+  ethereumAddressUrl,
+  ethereumTransactionUrl,
+} from "@/components/museum/catalogue/explorer";
+import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   MAINNET_RPC_URL,
+  readLastSignerChange,
   readSafeSigners,
   type SafeSigner,
   type SafeSigners,
+  type SignerChange,
 } from "@/lib/museum/safeSigners";
 
 const locale = DEFAULT_LOCALE;
@@ -22,8 +28,38 @@ const RPC_TIMEOUT_MS = 15_000;
 
 type ReadState =
   | { readonly kind: "reading" }
-  | { readonly kind: "read"; readonly result: SafeSigners }
+  | {
+      readonly kind: "read";
+      readonly result: SafeSigners;
+      /** The last change of signers or threshold, once found; null when none was. */
+      readonly change: SignerChange | null;
+    }
   | { readonly kind: "failed" };
+
+/** "Signers last changed on 4 December 2026, block 26,560,123", with the transaction. */
+function LastChange({ change }: Readonly<{ change: SignerChange }>) {
+  const date = museumDate(
+    new Date(Number(change.timestamp) * 1000).toISOString().slice(0, 10)
+  );
+  if (date === null) return null;
+  return (
+    <p className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-text-xs tw-leading-5 tw-text-iron-400">
+      <span>
+        {t(locale, "museum.catalogue.about.page.signers.changed", {
+          date,
+          block: formatInteger(locale, Number(change.block)),
+        })}
+      </span>
+      <a
+        href={ethereumTransactionUrl(change.transactionHash)}
+        rel="noreferrer"
+        className={TEXT_LINK}
+      >
+        {t(locale, "museum.catalogue.about.page.signers.changeLink")}
+      </a>
+    </p>
+  );
+}
 
 /** An https picture, or an ipfs one through the Museum's gateway. */
 function pictureUrl(picture: string): string | null {
@@ -112,7 +148,16 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
     });
     readSafeSigners(client, safe)
       .then((result) => {
-        if (!cancelled) setState({ kind: "read", result });
+        if (cancelled) return;
+        setState({ kind: "read", result, change: null });
+        // The history is read after the list shows; a failure leaves the
+        // line out rather than showing a date nobody checked.
+        readLastSignerChange(client, safe, result.block)
+          .then((change) => {
+            if (!cancelled && change !== null)
+              setState({ kind: "read", result, change });
+          })
+          .catch(() => undefined);
       })
       .catch(() => {
         if (!cancelled) setState({ kind: "failed" });
@@ -172,6 +217,7 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
               {t(locale, "museum.catalogue.about.page.signers.safe")}
             </a>
           </p>
+          {state.change === null ? null : <LastChange change={state.change} />}
           {state.result.identitiesRead ? null : (
             <p className="tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-400">
               {t(locale, "museum.catalogue.about.page.signers.noIdentities")}

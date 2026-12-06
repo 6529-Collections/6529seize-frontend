@@ -1,4 +1,11 @@
-import { getAddress, parseAbi, type Address, type PublicClient } from "viem";
+import {
+  getAddress,
+  parseAbi,
+  toEventSelector,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from "viem";
 
 /*
  * Who can act for the Museum: the signers of the Safe that holds its works,
@@ -8,8 +15,8 @@ import { getAddress, parseAbi, type Address, type PublicClient } from "viem";
  * threshold from the chain.
  */
 
-/** The Ethereum RPC the browser reads; the same provider the Museum uses for Sepolia. */
-export const MAINNET_RPC_URL = "https://ethereum-rpc.publicnode.com";
+/** 6529's own Ethereum RPC, which the browser reads for the Safe and its history. */
+export const MAINNET_RPC_URL = "https://rpc1.6529.io";
 /** The 6529 chain's public gateway, read until a visitor can choose their own. */
 export const IDENTITY_GATEWAY = "https://gateway.6529.io";
 
@@ -186,4 +193,77 @@ export async function readSafeSigners(
       identity: identities[index]?.identity ?? null,
     })),
   };
+}
+
+/** The widest block range the RPC answers a log query for. */
+const LOG_WINDOW = 2_000n;
+/**
+ * How far back the browser looks for the last change: 64 windows, about
+ * 128,000 blocks or 18 days. An older change is left to the Museum's
+ * custody record; until it exists the page leaves the line out.
+ */
+const MAX_WINDOWS = 64;
+const PARALLEL_WINDOWS = 4;
+
+/** Events by which a Safe's signers or threshold change, or are first set. */
+const SIGNER_EVENTS: ReadonlySet<Hex> = new Set([
+  toEventSelector("AddedOwner(address)"),
+  toEventSelector("RemovedOwner(address)"),
+  toEventSelector("ChangedThreshold(uint256)"),
+  toEventSelector("SafeSetup(address,address[],uint256,address,address)"),
+]);
+
+export interface SignerChange {
+  readonly block: bigint;
+  readonly transactionHash: Hex;
+  /** The block's time, in seconds since 1970. */
+  readonly timestamp: bigint;
+}
+
+type LogReader = Pick<PublicClient, "getLogs" | "getBlock">;
+
+/**
+ * The Safe's last change of signers or threshold: the newest owner or
+ * threshold event in the recent blocks before `latest`, read window by
+ * window back from it. Null when none falls within the windows read.
+ */
+export async function readLastSignerChange(
+  client: LogReader,
+  safe: Address,
+  latest: bigint
+): Promise<SignerChange | null> {
+  for (let start = 0; start < MAX_WINDOWS; start += PARALLEL_WINDOWS) {
+    const windows = Array.from(
+      { length: Math.min(PARALLEL_WINDOWS, MAX_WINDOWS - start) },
+      (_, offset) => {
+        const toBlock = latest - BigInt(start + offset) * LOG_WINDOW;
+        const fromBlock = toBlock - LOG_WINDOW + 1n;
+        return { fromBlock: fromBlock < 0n ? 0n : fromBlock, toBlock };
+      }
+    ).filter((window) => window.toBlock >= 0n);
+    if (windows.length === 0) return null;
+    const results = await Promise.all(
+      windows.map((window) => client.getLogs({ address: safe, ...window }))
+    );
+    // Windows run newest first; the first one with a change holds the last.
+    for (const logs of results) {
+      const changes = logs.filter(
+        (log) =>
+          log.topics[0] !== undefined &&
+          SIGNER_EVENTS.has(log.topics[0]) &&
+          log.blockNumber !== null &&
+          log.transactionHash !== null
+      );
+      const last = changes.at(-1);
+      if (last?.blockNumber != null && last.transactionHash != null) {
+        const block = await client.getBlock({ blockNumber: last.blockNumber });
+        return {
+          block: last.blockNumber,
+          transactionHash: last.transactionHash,
+          timestamp: block.timestamp,
+        };
+      }
+    }
+  }
+  return null;
 }
