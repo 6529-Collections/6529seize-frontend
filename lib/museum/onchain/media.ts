@@ -87,6 +87,8 @@ export interface OnchainWorkImage {
   readonly manifestPath: string;
   /** The animation the stills are the first frame of, when the manifest names one. */
   readonly animation: OnchainWorkAnimation | null;
+  /** How a visitor uses the work's live view, as the manifest words it. */
+  readonly liveViewInstructions: string | null;
 }
 
 export interface OnchainManifestState {
@@ -338,6 +340,16 @@ function rulesOf(constraints: unknown): OnchainAnimationRules | null {
   };
 }
 
+/** The manifest item's `live_view` field that tells a visitor how to use the live work. */
+const LIVE_VIEW_INSTRUCTIONS = "instructions";
+
+/** How a visitor uses a work's live view, from the item's `live_view` block. */
+function liveViewInstructionsOf(item: Record<string, unknown>): string | null {
+  const liveView = item["live_view"];
+  if (!isRecord(liveView)) return null;
+  return text(liveView[LIVE_VIEW_INSTRUCTIONS])?.trim() ?? null;
+}
+
 /** The content ID an IPFS address or a binding names, when it is one. */
 function cidOf(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -425,6 +437,7 @@ function imagesOf(
       displayStatus: status,
       manifestPath: path,
       animation: animationOf(item),
+      liveViewInstructions: liveViewInstructionsOf(item),
     });
   }
   return images;

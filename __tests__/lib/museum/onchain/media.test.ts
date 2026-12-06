@@ -21,6 +21,10 @@ import {
   MAX_PAIN_CID,
   type SizeStatus,
 } from "@/__tests__/fixtures/museum-animation/maxPain";
+import {
+  SQUIGGLE_HOW_TO,
+  squiggleLiveView,
+} from "@/__tests__/fixtures/museum-live-view";
 
 const encoder = new TextEncoder();
 const hex = (value: Hex) => value.slice(2);
@@ -406,6 +410,68 @@ describe("loadOnchainMedia: a flashing animation", () => {
     expect(image?.derivatives).toHaveLength(1);
     return image?.animation;
   }
+
+  /** The same manifest item, read for its live view's instructions. */
+  async function instructionsOf(item: Record<string, unknown>) {
+    const manifestFile = file(
+      encoder.encode(
+        JSON.stringify({
+          record_type: "ACCESSION_MEDIA_PRESENTATION",
+          delivery: { status: "approved_for_contextual_museum_display" },
+          items: [
+            {
+              work_entity_id: "6529NM-W-0060",
+              presentation: {
+                alt_text: "A squiggle on white.",
+                derivatives: [
+                  {
+                    width: 640,
+                    height: 640,
+                    mime_type: "image/webp",
+                    sha256: `sha256:${image640.digest}`,
+                    repository_path: posterPath(640),
+                  },
+                ],
+              },
+              ...item,
+            },
+          ],
+        })
+      )
+    );
+    const index = indexOf({
+      [animationManifestPath]: {
+        sha256: manifestFile.digest,
+        bytes: manifestFile.bytes.length,
+        cid: cidToText(manifestFile.cid),
+      },
+      [posterPath(640)]: {
+        sha256: image640.digest,
+        bytes: image640.bytes.length,
+        cid: cidToText(image640.cid),
+      },
+    });
+    const media = await loadOnchainMedia(
+      [release(4, index.cid)],
+      fetcher({
+        [index.cid.toLowerCase()]: index.bytes,
+        [manifestFile.cid.toLowerCase()]: manifestFile.bytes,
+      })
+    );
+    return media.images["6529NM-W-0060"]?.liveViewInstructions;
+  }
+
+  it("reads how a visitor uses a live work from the item's live_view", async () => {
+    expect(await instructionsOf({ live_view: squiggleLiveView() })).toBe(
+      SQUIGGLE_HOW_TO
+    );
+    expect(await instructionsOf({})).toBeNull();
+    expect(
+      await instructionsOf({ live_view: squiggleLiveView("  ") })
+    ).toBeNull();
+    expect(await instructionsOf({ live_view: squiggleLiveView(42) })).toBeNull();
+    expect(await instructionsOf({ live_view: SQUIGGLE_HOW_TO })).toBeNull();
+  });
 
   const reference = (status: SizeStatus) => ({
     animation_reference: maxPainAnimationReference(status),

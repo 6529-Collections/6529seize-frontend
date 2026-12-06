@@ -56,6 +56,7 @@ function image(key: string, sha256: string): OnchainWorkImage {
     manifestPath:
       "records/programs/6529NM-AP-01/public/presentation-manifest.json",
     animation: null,
+    liveViewInstructions: null,
   };
 }
 

@@ -187,6 +187,8 @@ export interface CatalogueWork {
   readonly playable: CataloguePlayable | null;
   /** The flashing animation the still is the first frame of; played only on the work page. */
   readonly animation: CatalogueAnimation | null;
+  /** How a visitor uses the live work, from its presentation manifest; shown under it. */
+  readonly liveInstructions: string | null;
   /**
    * True when the work's own record states that an acquisition program
    * selected it and that it is not yet minted (its mint is pending, or no

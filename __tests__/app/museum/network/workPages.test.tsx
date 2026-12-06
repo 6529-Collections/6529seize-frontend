@@ -7,6 +7,7 @@ import type {
   RecordProof,
 } from "@/lib/museum/catalogue/types";
 import { maxPainCatalogueAnimation } from "@/__tests__/fixtures/museum-animation/maxPain";
+import { SQUIGGLE_HOW_TO } from "@/__tests__/fixtures/museum-live-view";
 
 jest.mock("next/server", () => ({
   connection: jest.fn(async () => undefined),
@@ -242,6 +243,16 @@ const maxPainConfirmed = {
   animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
 } as unknown as CatalogueWork;
 
+/** A live generator whose manifest says how to use it, with its still. */
+const squiggle = {
+  ...century31,
+  id: "6529NM-W-0060",
+  href: "/museum/network/works/6529NM-W-0060",
+  title: "Chromie Squiggle #6529",
+  image: stillImage,
+  liveInstructions: SQUIGGLE_HOW_TO,
+} as unknown as CatalogueWork;
+
 /** An In Copyright gift whose rights record names the holder in its terms. */
 const bourdin = {
   ...video,
@@ -348,7 +359,7 @@ const catalogue = {
   series: [century],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
-    [...allWorks, bourdin, maxPain, maxPainConfirmed].find(
+    [...allWorks, bourdin, maxPain, maxPainConfirmed, squiggle].find(
       (item) => item.id === id
     ) ?? null,
   standardsFor: () => null,
@@ -408,6 +419,29 @@ describe("Work page", () => {
     // No element in the markup loads the animated file before Play.
     expect(confirmed).not.toContain(
       "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF"
+    );
+  });
+
+  it("tells the visitor how to use a live work when its record says, between the work and its still", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0060" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    const line = html.indexOf(SQUIGGLE_HOW_TO);
+    const still = html.indexOf("Still from the generator");
+    expect(frame).toBeGreaterThan(-1);
+    expect(line).toBeGreaterThan(frame);
+    expect(still).toBeGreaterThan(line);
+    // A live work whose record gives no line has none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain(
+      "aria-describedby"
     );
   });
 

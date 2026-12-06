@@ -739,6 +739,7 @@ beforeAll(async () => {
               manifestPath:
                 "records/accessions/6529NM.2026.003/public/presentation-manifest.json",
               animation: null,
+              liveViewInstructions: null,
             },
           },
         },

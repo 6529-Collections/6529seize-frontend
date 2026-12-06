@@ -112,7 +112,7 @@ describe("AnimatedArtwork", () => {
     expect(container.querySelector("[data-animation-stage]")).toBeNull();
   });
 
-  it("plays only verified bytes, at most 512 px, with Full screen hidden, and Stop returns to the still", () => {
+  it("plays only verified bytes, no larger than the record's 480 px, with Full screen hidden, and Stop returns to the still", () => {
     const { container, rerender } = show("confirmed_by_flash_review");
     fireEvent.click(
       screen.getByRole("button", { name: "Play flashing animation" })
@@ -139,14 +139,14 @@ describe("AnimatedArtwork", () => {
       />
     );
     const stage = screen.getByRole("img", { name: MAX_PAIN_ANIMATION_ALT });
-    expect(stage.style.width).toBe("min(512px, 100%)");
-    expect(stage.style.maxHeight).toBe("min(512px, 100%)");
+    expect(stage.style.width).toBe("min(480px, 100%)");
+    expect(stage.style.maxHeight).toBe("min(480px, 100%)");
     expect(stage.style.backgroundImage).toContain("blob:gif");
     expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(
       screen.getByText(
-        "The animation, shown no larger than 512 pixels on each side"
+        "The animation, shown no larger than 480 pixels on each side"
       )
     ).toBeTruthy();
     // The warning stays beside the control while it plays.
@@ -161,6 +161,47 @@ describe("AnimatedArtwork", () => {
       screen.getByRole("button", { name: "Play flashing animation" })
     );
   });
+
+  it.each([
+    [320, 4000, 4000, "min(320px, 100%)", "min(320px, 100%)", 320],
+    // A file smaller than the limit is never enlarged past its own pixels.
+    [480, 300, 200, "min(300px, 100%)", "min(200px, 100%)", 300],
+  ])(
+    "sizes the frame from the record: limit %i px, file %i x %i",
+    (maxCssPx, width, height, cssWidth, cssHeight, label) => {
+      mockGifState = { kind: "verified", url: "blob:gif", width };
+      const confirmed = maxPainCatalogueAnimation("confirmed_by_flash_review");
+      const playback = confirmed.playback;
+      if (playback === null) throw new Error("the fixture is confirmed");
+      render(
+        <AnimatedArtwork
+          image={still}
+          caption={caption}
+          copyright={null}
+          animation={{
+            ...confirmed,
+            playback: {
+              ...playback,
+              maxCssPx,
+              file: { ...playback.file, width, height },
+            },
+          }}
+        />
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Play flashing animation" })
+      );
+      const stage = screen.getByRole("img", { name: MAX_PAIN_ANIMATION_ALT });
+      expect(stage.style.width).toBe(cssWidth);
+      expect(stage.style.maxHeight).toBe(cssHeight);
+      expect(stage.style.aspectRatio).toBe(`${width} / ${height}`);
+      expect(
+        screen.getByText(
+          `The animation, shown no larger than ${label} pixels on each side`
+        )
+      ).toBeTruthy();
+    }
+  );
 
   it("stops on Escape", () => {
     mockGifState = { kind: "verified", url: "blob:gif", width: 4000 };

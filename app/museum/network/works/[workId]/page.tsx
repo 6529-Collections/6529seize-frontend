@@ -527,6 +527,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
           caption={caption}
           kind={generator ? "generator" : "html"}
           aspectRatio={work.image?.aspectRatio ?? null}
+          instructions={work.liveInstructions}
         />
         {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
@@ -547,7 +548,11 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   if (liveFrame !== null) {
     return (
       <>
-        <LiveWork src={liveFrame} caption={caption} />
+        <LiveWork
+          src={liveFrame}
+          caption={caption}
+          instructions={work.liveInstructions}
+        />
         <StillBelow work={work} caption={caption} />
       </>
     );

@@ -72,12 +72,19 @@ documenting the work is the token's GIF, marked to play, with the manifest's
 SHA-256. The record's warning then sits beside **Play flashing animation**.
 **Play** fetches the GIF by its IPFS content ID and shows it only after its size
 and SHA-256 match the record. It plays inside the work's frame, no larger than
-the record's limit (512 CSS px on each side for *MAX PAIN*) or the frame's width,
-and **Full screen** is hidden while it plays. **Stop the animation**, or Escape,
+the limit the manifest sets in CSS pixels on each side (`max_css_width_px`) or
+the frame's width, and **Full screen** is hidden while it plays. **Stop the animation**, or Escape,
 returns to the still. When the visitor's system asks for reduced motion, the
 page shows the still alone. Full screen, zoom, cards, the home slideshow, IIIF
 manifests and social images show the still. A new limit in the manifest reaches
 the page with the next registry release, without a deploy.
+
+A work that runs live, such as a generator, shows the live work first, then
+**Full screen** and the link to the page it runs from. When the work's
+presentation manifest says how to use it (`live_view.instructions`), that text
+follows on the next line, and screen readers read it as the frame's
+description. A work whose manifest says nothing shows no such line. The still,
+when recorded, stays below.
 
 The home page opens with a slideshow of works in the Collection whose image is
 a still of the work. A still of any shape is shown whole and centred in a fixed

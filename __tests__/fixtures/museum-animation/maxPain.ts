@@ -5,7 +5,9 @@ import type { CatalogueAnimation } from "@/lib/museum/catalogue/types";
  * XCOPY's MAX PAIN #4188/7394, as lot 6529NM.2026.004's presentation
  * manifest gives its animation: the token's GIF, its first-frame posters
  * and the display rules, with the size limit before and after the flash
- * review. Copied from the manifest, not invented.
+ * review. The provisional state is the manifest as published, capped at
+ * 512 CSS px; the independent flash review lowered the cap to 480 px, which
+ * the confirmed state carries.
  */
 
 export const MAX_PAIN_CID = "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF";
@@ -21,6 +23,11 @@ export type SizeStatus =
   | "provisional_pending_flash_review"
   | "confirmed_by_flash_review";
 
+/** The size limit in CSS pixels: 512 before the flash review, 480 after. */
+export function maxPainCap(status: SizeStatus): number {
+  return status === "confirmed_by_flash_review" ? 480 : 512;
+}
+
 /** The manifest's `display_constraints`, with the size limit's status. */
 export function maxPainConstraints(
   status: SizeStatus
@@ -35,8 +42,8 @@ export function maxPainConstraints(
     play_control_accessible_name: "Play flashing animation",
     stop_control: "visible_keyboard_operable_stop_returns_to_poster",
     playback_source: "sha256_verified_bytes_only",
-    css_size: "min(512px, 100%)",
-    max_css_width_px: 512,
+    css_size: `min(${maxPainCap(status)}px, 100%)`,
+    max_css_width_px: maxPainCap(status),
     max_css_width_status: status,
     fullscreen_or_enlarged_animation: "not_permitted",
     basis: "Museum technical measurement of the composited frames.",
@@ -98,7 +105,7 @@ export function maxPainAnimation(status: SizeStatus): OnchainWorkAnimation {
     rules: {
       warningText: MAX_PAIN_WARNING,
       playName: "Play flashing animation",
-      maxCssWidthPx: 512,
+      maxCssWidthPx: maxPainCap(status),
       sizeConfirmed: status === "confirmed_by_flash_review",
     },
   };
@@ -124,7 +131,7 @@ export function maxPainCatalogueAnimation(
             altText: MAX_PAIN_ANIMATION_ALT,
             warningText: MAX_PAIN_WARNING,
             playName: "Play flashing animation",
-            maxCssPx: 512,
+            maxCssPx: maxPainCap(status),
           }
         : null,
   };

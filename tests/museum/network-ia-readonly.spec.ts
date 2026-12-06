@@ -76,7 +76,10 @@ const FLASHING_WORK = {
   path: "/museum/network/works/6529NM-W-0036",
   gifCid: "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF",
   label: "Still from the animation, frame 1 of 8",
-  maxCssPx: 512,
+  /** The label while it plays, with the size limit the record sets. */
+  playingLabel: /^The animation, shown no larger than (\d+) pixels on each side$/u,
+  /** The display record's outer limit; a larger size needs a new flash review. */
+  reviewedCeilingPx: 512,
 } as const;
 
 /** Every request the page makes for the animated file, by its content ID. */
@@ -488,9 +491,17 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await play.click();
     const stage = page.locator("[data-animation-stage]");
     await expect(stage).toBeVisible({ timeout: 90_000 });
+    // The limit shown is the record's; the frame holds to it.
+    const playingLabel = page.getByText(FLASHING_WORK.playingLabel);
+    await expect(playingLabel).toBeVisible();
+    const limit = Number(
+      FLASHING_WORK.playingLabel.exec((await playingLabel.textContent()) ?? "")?.[1]
+    );
+    expect(limit).toBeGreaterThan(0);
+    expect(limit).toBeLessThanOrEqual(FLASHING_WORK.reviewedCeilingPx);
     const box = await stage.boundingBox();
-    expect(box?.width ?? 0).toBeLessThanOrEqual(FLASHING_WORK.maxCssPx);
-    expect(box?.height ?? 0).toBeLessThanOrEqual(FLASHING_WORK.maxCssPx);
+    expect(box?.width ?? Infinity).toBeLessThanOrEqual(limit);
+    expect(box?.height ?? Infinity).toBeLessThanOrEqual(limit);
     await expect(fullScreen).toHaveCount(0);
     expect(requests.length).toBeGreaterThan(0);
     for (const url of requests) {

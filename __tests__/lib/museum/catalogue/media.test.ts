@@ -282,6 +282,7 @@ describe("animationOf", () => {
       manifestPath:
         "records/accessions/6529NM.2026.004/public/presentation-manifest.json",
       animation,
+      liveViewInstructions: null,
     };
   }
 

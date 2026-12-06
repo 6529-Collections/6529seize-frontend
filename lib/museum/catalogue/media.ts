@@ -201,6 +201,14 @@ function animationMedia(
   return null;
 }
 
+/** How a visitor uses a work's live view, as its presentation manifest words it. */
+export function liveInstructionsOf(
+  view: OnchainMuseumView,
+  record: Rec
+): string | null {
+  return workPresentationImage(view, record)?.liveViewInstructions ?? null;
+}
+
 /**
  * A work whose still is the first frame of a flashing animation, as its
  * presentation manifest states. The animation plays only when a digital
