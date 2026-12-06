@@ -1,10 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Address } from "viem";
 
-import CommonBorderedRadioButton from "@/components/utils/radio/CommonBorderedRadioButton";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -32,6 +32,14 @@ import { EMPTY_DRAFT, WorkForm } from "./WorkForm";
 import { WorkPreview } from "./WorkPreview";
 
 type Door = "stream" | "independent";
+
+/**
+ * Loaded on demand, so the shared radio card stays out of the root layout's
+ * first-load JavaScript: pages every visitor loads reach it only lazily.
+ */
+const CommonBorderedRadioButton = dynamic(() => import("@/components/utils/radio/CommonBorderedRadioButton"), {
+  ssr: false,
+});
 
 function reviewLine(draft: Draft, locale: SupportedLocale): string {
   const cap = parseCap(draft.cap) ?? 0;
@@ -89,7 +97,7 @@ function Doors({
             nativeSelection
             multiline
             disabled={door.disabled}
-            onChange={onChange}
+            onChange={(id: string) => onChange(id as Door)}
           >
             <span className="tw-block tw-text-base tw-font-semibold tw-text-iron-50">{door.title}</span>
             <span className="tw-mt-1 tw-block tw-text-sm tw-font-normal tw-text-iron-400">{door.help}</span>
