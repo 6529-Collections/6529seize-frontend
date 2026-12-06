@@ -115,18 +115,30 @@ function verifiedBlob(
   return check;
 }
 
+/** Drops a settled check, so its bytes can be freed once no view shows them. */
+function releaseCheck(cid: string, check: Promise<CheckResult>): void {
+  if (checks.get(cid) === check) checks.delete(cid);
+}
+
 /**
  * The verified image for a frame: waits until the frame is near the
  * viewport (unless `eager`), picks the smallest derivative that covers its
  * rendered width (or `minWidth`, when larger), and returns an object URL
  * only after the bytes pass the check. `retry` asks the gateways again.
+ * With `release`, the check is dropped when the frame goes, for a view
+ * that passes through many images (the home page's slideshow); a later
+ * view of the same image asks the gateways again.
  */
 export function useVerifiedImage(
   derivatives: readonly OnchainImageDerivative[],
   frame: RefObject<HTMLElement | null>,
-  options: { readonly eager?: boolean; readonly minWidth?: number } = {}
+  options: {
+    readonly eager?: boolean;
+    readonly minWidth?: number;
+    readonly release?: boolean;
+  } = {}
 ): { readonly state: VerifiedImageState; readonly retry: () => void } {
-  const { eager = false, minWidth = 0 } = options;
+  const { eager = false, minWidth = 0, release = false } = options;
   const [state, setState] = useState<VerifiedImageState>({ kind: "pending" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
@@ -139,6 +151,7 @@ export function useVerifiedImage(
     if (element === null) return undefined;
     let cancelled = false;
     let objectUrl: string | null = null;
+    let started: { cid: string; check: Promise<CheckResult> } | null = null;
     const start = () => {
       const width = Math.max(element.clientWidth || 640, minWidth);
       const derivative = pickDerivative(
@@ -150,7 +163,9 @@ export function useVerifiedImage(
         setState({ kind: "unavailable" });
         return;
       }
-      verifiedBlob(derivative)
+      const check = verifiedBlob(derivative);
+      started = { cid: derivative.cid, check };
+      check
         .then((result) => {
           if (cancelled) return;
           if (result.kind !== "verified") {
@@ -187,8 +202,11 @@ export function useVerifiedImage(
       cancelled = true;
       observer?.disconnect();
       if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
+      if (release && started !== null) {
+        releaseCheck(started.cid, started.check);
+      }
     };
-  }, [derivatives, eager, frame, minWidth, attempt]);
+  }, [derivatives, eager, frame, minWidth, release, attempt]);
 
   return { state, retry };
 }

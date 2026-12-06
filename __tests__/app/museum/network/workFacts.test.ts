@@ -353,4 +353,16 @@ describe("caption dates", () => {
     expect(captionDate({ title: "Work 21975", date: "1975" })).toBe("1975");
     expect(captionDate({ title: "Work", date: null })).toBeNull();
   });
+
+  it("adds no date when the title already ends with its year", () => {
+    expect(
+      captionDate({ title: "Truro, Massachusetts, 1976", date: "12 July 1976" })
+    ).toBeNull();
+    expect(
+      captionDate({ title: "Truro, Massachusetts", date: "12 July 1976" })
+    ).toBe("12 July 1976");
+    expect(captionDate({ title: "Work 21976", date: "12 July 1976" })).toBe(
+      "12 July 1976"
+    );
+  });
 });
