@@ -225,8 +225,12 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     return headers;
   }, []);
 
-  const { download: downloadAirdropsCsv, error: airdropsDownloadError } =
-    useDownloader();
+  const {
+    download: downloadAirdropsCsv,
+    share: shareAirdropsCsv,
+    canSaveToDevice: canSaveAirdropsToDevice,
+    error: airdropsDownloadError,
+  } = useDownloader();
   const photosViewerRequestIdRef = useRef(0);
   const airdropsViewerRequestIdRef = useRef(0);
 
@@ -528,8 +532,10 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     [refreshOverview, setToast]
   );
 
+  // Runs a download or, in apps that save to the device, a share.
   const handleDownloadAirdrops = useCallback(
     async (
+      deliver: typeof downloadAirdropsCsv,
       contract: string,
       tokenId: string,
       phase: DistributionAirdropsPhase
@@ -539,7 +545,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         [phase]: true,
       }));
       try {
-        await downloadAirdropsCsv(
+        await deliver(
           apiUrl(`/api/distributions/${contract}/${tokenId}/${phase}-airdrops`),
           `${phase}_airdrops_${tokenId}.csv`,
           undefined,
@@ -554,7 +560,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }));
       }
     },
-    [buildAirdropsDownloadHeaders, downloadAirdropsCsv]
+    [buildAirdropsDownloadHeaders]
   );
 
   const handleShowViewAirdrops = useCallback(
@@ -715,7 +721,21 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         handleShowPhotos(contract, confirmedTokenId, mode)
       }
       onDownloadAirdrops={(phase) =>
-        handleDownloadAirdrops(contract, confirmedTokenId, phase)
+        handleDownloadAirdrops(
+          downloadAirdropsCsv,
+          contract,
+          confirmedTokenId,
+          phase
+        )
+      }
+      canShareAirdrops={canSaveAirdropsToDevice}
+      onShareAirdrops={(phase) =>
+        handleDownloadAirdrops(
+          shareAirdropsCsv,
+          contract,
+          confirmedTokenId,
+          phase
+        )
       }
       processingControl={processingControl}
       preparationStatus={getPreparationStatus(
