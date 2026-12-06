@@ -344,21 +344,32 @@ const MAX_DEVICE_LABEL_LENGTH = 48;
 const UNSAFE_LABEL_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
 
 /**
+ * First strong isolate and pop directional isolate: a device name between
+ * them keeps its own direction, so a right-to-left name cannot pull the
+ * sentence's punctuation or wallet into its run.
+ */
+const FIRST_STRONG_ISOLATE = String.fromCodePoint(0x2068);
+const POP_DIRECTIONAL_ISOLATE = String.fromCodePoint(0x2069);
+
+/**
  * A device name from the server's device directory, as a notice may show
- * it: without unsafe characters, on one line, at most 48 characters.
+ * it: without unsafe characters, on one line, at most 48 characters (code
+ * points, so a cut never splits an emoji).
  */
 export function cleanNoticeDeviceLabel(label: string): string {
-  return label
+  const cleaned = label
     .replaceAll(UNSAFE_LABEL_CHARS, " ")
     .replaceAll(/\s+/gu, " ")
-    .trim()
-    .slice(0, MAX_DEVICE_LABEL_LENGTH)
     .trim();
+  return Array.from(cleaned).slice(0, MAX_DEVICE_LABEL_LENGTH).join("").trim();
 }
 
 type NoticeDevices = NonNullable<NonNullable<E2eeMessage["notice"]>["devices"]>;
 
-/** "Chrome on Windows and 6529 app on iPhone" for a device notice. */
+/**
+ * "Chrome on Windows and 6529 app on iPhone" for a device notice. Each
+ * device name is isolated from the text around it.
+ */
 function formatNoticeDevices(
   locale: SupportedLocale,
   devices: NoticeDevices
@@ -368,7 +379,7 @@ function formatNoticeDevices(
     devices.map((device) => {
       const label = cleanNoticeDeviceLabel(device.label);
       if (label.length > 0) {
-        return label;
+        return `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`;
       }
       const platformKey = NOTICE_PLATFORM_KEYS[device.platform];
       return t(locale, platformKey ?? "e2ee.notice.unnamedDevice");

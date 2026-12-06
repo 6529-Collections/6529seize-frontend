@@ -21,8 +21,8 @@ import {
   memberRefs,
   touchActivity,
 } from "./groups";
-import { noticeDeviceInfo } from "./notice-devices";
-import { credentialWallets, deriveCommitNotices } from "./notices";
+import { deriveNamedCommitNotices } from "./notice-devices";
+import { credentialWallets } from "./notices";
 import type { GroupRuntime } from "./store";
 
 /** Own commits: persist before submit, merge on 200, discard on 409 (8.7). */
@@ -116,7 +116,7 @@ export async function finalizeOwnCommit(
   const membersBefore = memberRefs(record);
   const added = await leafRefs(ctx, input.pending.added);
   const removed = await leafRefs(ctx, input.pending.removed);
-  const notices = deriveCommitNotices({
+  const notices = await deriveNamedCommitNotices(ctx, {
     committerProfileId: ctx.profileId,
     membersBefore,
     added,
@@ -127,7 +127,6 @@ export async function finalizeOwnCommit(
     creation:
       input.pending.epoch === 0 && metadataBefore.created_by === ctx.profileId,
     addedWallets: credentialWallets(input.pending.added),
-    deviceInfo: await noticeDeviceInfo(ctx, [...added, ...removed]),
   });
   record.pendingCommit = null;
   touchActivity(

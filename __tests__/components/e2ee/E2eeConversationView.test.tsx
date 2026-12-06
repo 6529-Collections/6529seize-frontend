@@ -893,6 +893,9 @@ describe("E2eeConversationView", () => {
         devices: [{ label: "6529 app on iPhone", platform: "phone" }],
       },
     });
+    const FSI = String.fromCodePoint(0x2068);
+    const PDI = String.fromCodePoint(0x2069);
+    const iso = (label: string) => `${FSI}${label}${PDI}`;
     const liveRegionText = () =>
       [...document.querySelectorAll('[aria-live="polite"]')]
         .map((region) => region.textContent ?? "")
@@ -902,10 +905,12 @@ describe("E2eeConversationView", () => {
       renderView(conversation(), [...timeline, ownAdded, aliceRemoved]);
       const log = screen.getByRole("list", { name: "Messages" });
       const own = within(log).getByText(
-        "You added a new device: Chrome on Windows"
+        `You added a new device: ${iso("Chrome on Windows")}`
       );
       expect(
-        within(log).getByText("alice removed a device: 6529 app on iPhone")
+        within(log).getByText(
+          `alice removed a device: ${iso("6529 app on iPhone")}`
+        )
       ).toBeInTheDocument();
       const row = own.closest("li");
       expect(row?.querySelector("time")).toHaveAttribute(
@@ -943,7 +948,7 @@ describe("E2eeConversationView", () => {
         })
       );
       expect(liveRegionText()).toContain(
-        "You added a new device: Chrome on Windows"
+        `You added a new device: ${iso("Chrome on Windows")}`
       );
       expect(liveRegionText()).toContain("New message from alice");
       expect(liveRegionText()).not.toContain("removed a device");

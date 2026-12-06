@@ -274,6 +274,10 @@ describe("format helpers", () => {
       });
     const text = (notice: E2eeMessage) =>
       getNoticeText("en-US", notice, members, SELF_ID);
+    // Each device name sits between isolates so its direction stays its own.
+    const FSI = String.fromCodePoint(0x2068);
+    const PDI = String.fromCodePoint(0x2069);
+    const iso = (label: string) => `${FSI}${label}${PDI}`;
 
     it("names one added device, and you for your own", () => {
       expect(
@@ -283,7 +287,7 @@ describe("format helpers", () => {
             devices: [{ label: "Chrome on Windows", platform: "web" }],
           })
         )
-      ).toBe("alice added a new device: Chrome on Windows");
+      ).toBe(`alice added a new device: ${iso("Chrome on Windows")}`);
       expect(
         text(
           deviceNotice({
@@ -293,7 +297,7 @@ describe("format helpers", () => {
             devices: [{ label: "6529 app on iPhone", platform: "phone" }],
           })
         )
-      ).toBe("You added a new device: 6529 app on iPhone");
+      ).toBe(`You added a new device: ${iso("6529 app on iPhone")}`);
     });
 
     it("counts and lists several devices, with the signing wallet", () => {
@@ -309,7 +313,7 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        "alice added 2 new devices: Chrome on Windows and Safari on Mac. Wallet 0x1111…1111 signed them"
+        `alice added 2 new devices: ${iso("Chrome on Windows")} and ${iso("Safari on Mac")}. Wallet 0x1111…1111 signed them`
       );
       expect(
         text(
@@ -320,7 +324,7 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        "alice added a new device: Chrome on Windows. Wallet 0x1111…1111 signed it"
+        `alice added a new device: ${iso("Chrome on Windows")}. Wallet 0x1111…1111 signed it`
       );
     });
 
@@ -336,7 +340,7 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        "alice added a new device: Firefox on Linux. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for bob on this device"
+        `alice added a new device: ${iso("Firefox on Linux")}. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for bob on this device`
       );
       expect(
         text(
@@ -348,7 +352,7 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        "alice added a new device that isn’t verified for you on this device: Firefox on Linux"
+        `alice added a new device that isn’t verified for you on this device: ${iso("Firefox on Linux")}`
       );
     });
 
@@ -360,7 +364,7 @@ describe("format helpers", () => {
             devices: [{ label: "Chrome on Windows", platform: "web" }],
           })
         )
-      ).toBe("alice removed a device: Chrome on Windows");
+      ).toBe(`alice removed a device: ${iso("Chrome on Windows")}`);
       expect(
         text(
           deviceNotice({
@@ -373,7 +377,9 @@ describe("format helpers", () => {
             ],
           })
         )
-      ).toBe("You removed 2 devices: Chrome on Windows and 6529 Desktop");
+      ).toBe(
+        `You removed 2 devices: ${iso("Chrome on Windows")} and 6529 Desktop`
+      );
     });
 
     it("falls back to the platform, then to an unnamed device", () => {
@@ -408,7 +414,27 @@ describe("format helpers", () => {
             devices: [{ label: `Evil${rlo}swodniW`, platform: "web" }],
           })
         )
-      ).toBe("alice added a new device: Evil swodniW");
+      ).toBe(`alice added a new device: ${iso("Evil swodniW")}`);
+    });
+
+    it("cuts long names by code point and isolates right-to-left names", () => {
+      const smile = String.fromCodePoint(0x1f600);
+      // 47 letters and an emoji fill the 48 characters; nothing is split.
+      expect(cleanNoticeDeviceLabel(`${"a".repeat(47)}${smile}xyz`)).toBe(
+        `${"a".repeat(47)}${smile}`
+      );
+      const hebrew = String.fromCodePoint(0x5d3, 0x5e4, 0x5d3, 0x5e4, 0x5df);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            detail: wallet,
+            devices: [{ label: hebrew, platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso(hebrew)}. Wallet 0x1111…1111 signed it`
+      );
     });
 
     it("tells device notices apart from other notices and messages", () => {

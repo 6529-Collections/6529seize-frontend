@@ -59,7 +59,12 @@ const principalsOf = (members: readonly MemberRef[]): Map<string, number> => {
   return counts;
 };
 
-function membersAfter(change: CommitChange): MemberRef[] {
+type RosterChange = Pick<
+  CommitChange,
+  "membersBefore" | "added" | "removed" | "creation"
+>;
+
+function membersAfter(change: RosterChange): MemberRef[] {
   const removedKeys = new Set(change.removed.map((member) => member.deviceKey));
   return [
     ...change.membersBefore.filter(
@@ -139,6 +144,21 @@ function byOwner(
   return out;
 }
 
+/** The wallets that signed a group's devices, comma separated. */
+function signingWallets(
+  change: CommitChange,
+  group: readonly MemberRef[]
+): { detail?: string } {
+  const wallets = new Set<string>();
+  for (const member of group) {
+    const wallet = change.addedWallets?.get(member.deviceKey);
+    if (wallet) {
+      wallets.add(wallet);
+    }
+  }
+  return wallets.size > 0 ? { detail: [...wallets].join(",") } : {};
+}
+
 /**
  * "device_added" notices for new devices of existing members, one per
  * owner, naming each device (D258). Devices not verified for their owner
@@ -148,32 +168,25 @@ function addedDeviceNotices(
   change: CommitChange,
   before: Map<string, number>
 ): StoredNotice[] {
+  const isUnverified = (member: MemberRef) =>
+    change.unverifiedAdds?.has(member.deviceKey) === true;
   const notices: StoredNotice[] = [];
   for (const [owner, members] of byOwner(change.added, before)) {
-    const isUnverified = (member: MemberRef) =>
-      change.unverifiedAdds?.has(member.deviceKey) === true;
-    const verified = members.filter((member) => !isUnverified(member));
-    const unverified = members.filter(isUnverified);
-    for (const group of [verified, unverified]) {
-      if (group.length === 0) {
-        continue;
+    const groups: [MemberRef[], boolean][] = [
+      [members.filter((member) => !isUnverified(member)), false],
+      [members.filter(isUnverified), true],
+    ];
+    for (const [group, unverified] of groups) {
+      if (group.length > 0) {
+        notices.push({
+          type: "device_added",
+          actorProfileId: change.committerProfileId,
+          targetProfileIds: [owner],
+          ...signingWallets(change, group),
+          ...(unverified ? { unverified: true } : {}),
+          ...describeDevices(change, group),
+        });
       }
-      const wallets = new Set<string>();
-      for (const member of group) {
-        const wallet = change.addedWallets?.get(member.deviceKey);
-        if (wallet) {
-          wallets.add(wallet);
-        }
-      }
-      notices.push({
-        type: "device_added",
-        actorProfileId: change.committerProfileId,
-        targetProfileIds: [owner],
-        // The signing wallets, comma separated (shown with the notice).
-        ...(wallets.size > 0 ? { detail: [...wallets].join(",") } : {}),
-        ...(group === unverified ? { unverified: true } : {}),
-        ...describeDevices(change, group),
-      });
     }
   }
   return notices;
@@ -241,6 +254,29 @@ function metadataNotices(change: CommitChange): StoredNotice[] {
     });
   }
   return notices;
+}
+
+/**
+ * The device keys that the commit's device notices will name: added devices
+ * of members already in the chat and removed devices of members who stay.
+ * None on the creation commit. Only these need a directory lookup.
+ */
+export function noticeDeviceKeys(change: RosterChange): string[] {
+  if (change.creation) {
+    return [];
+  }
+  const before = principalsOf(change.membersBefore);
+  const after = principalsOf(membersAfter(change));
+  const keys = new Set<string>();
+  for (const members of [
+    ...byOwner(change.added, before).values(),
+    ...byOwner(change.removed, after).values(),
+  ]) {
+    for (const member of members) {
+      keys.add(member.deviceKey);
+    }
+  }
+  return [...keys];
 }
 
 export function deriveCommitNotices(change: CommitChange): StoredNotice[] {
