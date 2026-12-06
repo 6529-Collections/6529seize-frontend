@@ -498,6 +498,37 @@ describe("useSecurityDevices", () => {
       expect(engine.revokeDevice).not.toHaveBeenCalled();
     });
 
+    it("groups the rows by the fresh list until the engine's list names that device", async () => {
+      mockGrants = [grant("posts", { device_key: OWN_KEY })];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockStoredKey = "e1";
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [engineDevice("e1", { isThisDevice: true })],
+      };
+      const fresh = [
+        apiDevice("e1", { grant_id: "unrelated" }),
+        apiDevice("e2", { grant_id: "posts", label: "Chrome on Mac" }),
+      ];
+      mockFetchQuery.mockResolvedValue(fresh);
+      const { result, rerender } = renderHook(() => useSecurityDevices());
+      await expect(
+        result.current.revoke(result.current.thisDevice!)
+      ).rejects.toBeInstanceOf(DeviceChangedError);
+      // The engine's list doesn't name e2 yet: the API list (the fresh read)
+      // is shown, so the posts grant goes with e2, not this browser.
+      mockApiQuery = { ...mockApiQuery, isSuccess: true, data: fresh };
+      await act(async () => {
+        rerender();
+      });
+      expect(mockApiQueryEnabled).toBe(true);
+      expect(result.current.thisDevice?.grant?.id).not.toBe("posts");
+      expect(result.current.thisDevice?.sharedSignedPosts?.sharedWith).toBe(
+        "Chrome on Mac"
+      );
+    });
+
     it("revokes a posts-only grant once a fresh list confirms no encrypted device uses it", async () => {
       mockGrants = [grant("a")];
       mockApiQuery = { ...mockApiQuery, isSuccess: true, data: [] };

@@ -117,6 +117,21 @@ function useRevokedUnsigned(engineDevices: readonly E2eeDeviceInfo[]) {
   };
 }
 
+/**
+ * Devices a fresh read found using a grant the shown list thought free. The
+ * API list stays authoritative until the engine's own list (reloaded every
+ * few minutes) names each of them, so the rows regroup at once.
+ */
+function useFoundLinked(engineDevices: readonly E2eeDeviceInfo[]) {
+  const [found, setFound] = useState<ReadonlySet<string>>(NO_KEYS);
+  return {
+    showsFound: [...found].every((key) =>
+      engineDevices.some((device) => device.deviceKey.toLowerCase() === key)
+    ),
+    markFound: (key: string) => setFound((keys) => new Set([...keys, key])),
+  };
+}
+
 /** The profile's encrypted-DMs devices from `e2ee/me`, while the engine's list isn't shown. */
 function useApiDevices(
   profileId: string | null,
@@ -188,15 +203,15 @@ interface RevokeContext {
   /** After any successful revoke: refresh the lists. */
   readonly afterRevoke: (unsignedDeviceKey: string | null) => void;
   /**
-   * Whether an active encrypted device other than `ownDeviceKey` uses
-   * `grantId`, read fresh from the server.
+   * An active encrypted device other than `ownDeviceKey` that uses
+   * `grantId`, read fresh from the server (null when none does).
    */
   readonly linkedElsewhere: (
     grantId: string,
     ownDeviceKey: string | null
-  ) => Promise<boolean>;
-  /** Reloads the lists after a check found them out of step. */
-  readonly refresh: () => void;
+  ) => Promise<string | null>;
+  /** Shows the fresh lists after a check found `linkedKey` on that grant. */
+  readonly refresh: (linkedKey: string) => void;
 }
 
 /**
@@ -211,8 +226,9 @@ async function revokeUnlinkedGrant(
   grant: ApiDeviceGrant,
   ownDeviceKey: string | null
 ): Promise<void> {
-  if (await ctx.linkedElsewhere(grant.id, ownDeviceKey)) {
-    ctx.refresh();
+  const linked = await ctx.linkedElsewhere(grant.id, ownDeviceKey);
+  if (linked !== null) {
+    ctx.refresh(linked);
     throw new DeviceChangedError();
   }
   if (!(await ctx.revokeGrant(grant))) {
@@ -439,7 +455,9 @@ export function useSecurityDevices(): SecurityDevicesState {
   // combined device never shows as signed posts only.
   const engineDevices = e2ee.devices;
   const { showsRevoked, markRevoked } = useRevokedUnsigned(engineDevices);
-  const engineListed = engineReady && engineDevices.length > 0 && showsRevoked;
+  const { showsFound, markFound } = useFoundLinked(engineDevices);
+  const engineListed =
+    engineReady && engineDevices.length > 0 && showsRevoked && showsFound;
   const encryptionEnabled = isE2eeEnabled() && profileId !== null;
   const apiDevicesQuery = useApiDevices(
     profileId,
@@ -522,7 +540,7 @@ export function useSecurityDevices(): SecurityDevicesState {
         },
         linkedElsewhere: async (grantId, ownDeviceKey) => {
           if (!encryptionEnabled) {
-            return false;
+            return null;
           }
           const fresh = await queryClient.fetchQuery({
             queryKey: ownE2eeDevicesQueryKey(profileId, listAddress),
@@ -530,18 +548,20 @@ export function useSecurityDevices(): SecurityDevicesState {
             staleTime: 0,
           });
           const own = ownDeviceKey?.toLowerCase() ?? null;
-          return fresh.some(
+          const linked = fresh.find(
             (item) =>
               item.revoked_at === null &&
               item.grant_id === grantId &&
               item.device_key.toLowerCase() !== own
           );
+          return linked ? linked.device_key.toLowerCase() : null;
         },
-        refresh: () => {
+        refresh: (linkedKey) => {
+          // The fresh API list (already in the query cache) groups the rows
+          // until the engine's own list names that device.
+          markFound(linkedKey);
           void grantsQuery.refetch();
-          if (encryptionEnabled) {
-            void apiDevicesQuery.refetch();
-          }
+          void apiDevicesQuery.refetch();
         },
       },
       device
