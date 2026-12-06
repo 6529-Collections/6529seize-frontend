@@ -95,10 +95,17 @@ function rowState(
     };
   }
   if (sent && tx?.status === "failed") {
+    // A block the node says isn't final: the refusal may not stand, and
+    // its fee isn't certain until it is.
     return {
-      text: t(locale, "chainIdentity.wallets.startedRefused", {
-        reason: refusedReason(locale, tx),
-      }),
+      text:
+        tx.final === false
+          ? t(locale, "chainIdentity.requests.refusedBecause", {
+              reason: refusedReason(locale, tx),
+            })
+          : t(locale, "chainIdentity.wallets.startedRefused", {
+              reason: refusedReason(locale, tx),
+            }),
       actions: "dismiss",
     };
   }
@@ -179,18 +186,25 @@ export default function ChainStartedJoin({
     enabled: status === "SUBMITTED" && !joined,
     refetchInterval: (query) => {
       const data = query.state.data;
-      // Final, refused, or gone from the network after the join expired.
+      // Final, refused in a final block, or gone from the network after the
+      // join expired. A refusal in a block not final may not stand.
       const settled =
         data?.status === "final" ||
-        data?.status === "failed" ||
+        (data?.status === "failed" && data.final !== false) ||
         (data === null && join.expiresAtMs <= Date.now());
       return settled ? false : TX_POLL_MS;
     },
   });
   const txStatus = tx.data?.status;
 
+  // Done once a block holds the join: the identity read at the head has
+  // the wallet from then, and its row goes. Its block is final in a few
+  // minutes; nothing here waits for that.
   useEffect(() => {
-    if (txStatus === "final" && !refreshed.current) {
+    if (
+      (txStatus === "final" || txStatus === "in_block") &&
+      !refreshed.current
+    ) {
       refreshed.current = true;
       onChanged();
     }

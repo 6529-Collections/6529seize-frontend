@@ -102,6 +102,35 @@ it("follows a sent join on the chain and refreshes the identity once when it is 
   expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
 });
 
+it("refreshes the identity once a block holds the join, before its block is final", async () => {
+  relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  gateway["getTx"]!.mockResolvedValue({
+    status: "in_block",
+    final: false,
+    height: 9,
+  });
+  const { onChanged } = renderRow();
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+});
+
+it("gives a refusal in a block not final yet its reason alone, with no fee sentence", async () => {
+  relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  gateway["getTx"]!.mockResolvedValue({
+    status: "failed",
+    final: false,
+    height: 9,
+    result: { code: 0x2101, name: "ADDRESS_BOUND", detail: 1 },
+  });
+  const { onChanged } = renderRow();
+  expect(
+    await screen.findByText(
+      "The 6529 Network refused the join. That wallet already belongs to an identity."
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/fee was still charged/)).not.toBeInTheDocument();
+  expect(onChanged).not.toHaveBeenCalled();
+});
+
 it("says the fee was charged when the chain ran the join and it failed", async () => {
   relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
   gateway["getTx"]!.mockResolvedValue({
