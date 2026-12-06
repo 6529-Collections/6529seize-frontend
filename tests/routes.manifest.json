@@ -1859,9 +1859,25 @@
     "/preferences": {
       "classification": "auth"
     },
+    "/provenance": {
+      "classification": "crawlable",
+      "family": "info"
+    },
+    "/provenance/deploy": {
+      "classification": "crawlable",
+      "family": "info"
+    },
+    "/provenance/deploy/wizard": {
+      "classification": "crawlable",
+      "family": "tools"
+    },
+    "/provenance/explore": {
+      "classification": "crawlable",
+      "family": "tools"
+    },
     "/provenance/governance": {
       "classification": "exempt",
-      "exemptReason": "Unlinked noindex tool for signers of the Sepolia test provenance registries' owner Safe; covered by the manual provenance-governance pack and Jest, not route sampling."
+      "exemptReason": "Noindex tool for signers of a provenance registry's owner Safe, linked from the deploy guide and wizard; covered by the manual provenance-governance pack and Jest, not route sampling."
     },
     "/provenance/terms/[[...path]]": {
       "classification": "fixture",
