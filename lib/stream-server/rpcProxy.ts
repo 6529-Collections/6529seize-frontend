@@ -124,7 +124,7 @@ async function listedByRegistry(target: string): Promise<boolean> {
 }
 
 /** Whether a contract call or log scan may read this address. */
-export async function isStreamTarget(address: unknown): Promise<boolean> {
+async function isStreamTarget(address: unknown): Promise<boolean> {
   if (typeof address !== "string" || !isAddress(address, { strict: false })) return false;
   const target = address.toLowerCase();
   if (instanceTargets().has(target)) return true;
@@ -145,6 +145,10 @@ function multicallTargets(data: unknown): readonly Address[] | null {
 }
 
 async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
+  // [call, block tag] only: a third parameter (a state override) could replace a
+  // Stream contract's code with the caller's own and run it on our RPC.
+  if (params.length > 2) return "A call takes only { to, data } and a block tag; state overrides are refused.";
+  if (params.length === 2 && typeof params[1] !== "string") return "A call's block must be a tag or a block number.";
   const raw: unknown = params[0];
   if (typeof raw !== "object" || raw === null) return "A call needs { to, data }.";
   const call = raw as { readonly to?: unknown; readonly data?: unknown; readonly input?: unknown };

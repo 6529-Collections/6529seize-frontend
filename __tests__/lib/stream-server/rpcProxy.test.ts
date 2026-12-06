@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 jest.mock("server-only", () => ({}), { virtual: true });
 
 const STREAM = "0x1111111111111111111111111111111111111111";
@@ -139,6 +142,19 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     );
     await expect(refuseStreamRpcRequest(request("eth_estimateGas", [{ to: STRANGER }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
+    );
+  });
+
+  it("refuses a state override or any parameter after the block tag", async () => {
+    const override = { [STREAM]: { code: "0x6000" } };
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, "latest", override]))).resolves.toBe(
+      "A call takes only { to, data } and a block tag; state overrides are refused."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_estimateGas", [{ to: STREAM }, "latest", override]))).resolves.toBe(
+      "A call takes only { to, data } and a block tag; state overrides are refused."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, override]))).resolves.toBe(
+      "A call's block must be a tag or a block number."
     );
   });
 
