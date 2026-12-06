@@ -17,7 +17,7 @@
   "safeCollectingNetwork.benefits.hot.body": "Connectez-vous, votez, publiez et mintez depuis un portefeuille qui ne contient rien. S’il est un jour compromis, retirez-le de votre identité avec sa propre clé.",
   "safeCollectingNetwork.benefits.mint.body": "Une délégation pour votre identité permet à votre portefeuille social d’utiliser les NFT de votre coffre pour les listes d’accès et les réclamations, sans que le coffre se connecte.",
   "safeCollectingNetwork.benefits.profile.title": "Une identité, n’importe quel portefeuille",
-  "safeCollectingNetwork.benefits.profile.body": "Chaque portefeuille de votre identité vous connecte en votre nom, pour que votre coffre n’ait jamais à le faire.",
+  "safeCollectingNetwork.benefits.profile.body": "Chaque portefeuille de votre identité vous connecte en votre nom : après sa seule visite pour la rejoindre, votre coffre n’a plus jamais à le faire.",
   "safeCollectingNetwork.yourSetup.description": "Ce que 6529 voit des portefeuilles de votre identité.",
   "safeCollectingNetwork.yourSetup.check.combined.todo": "Ajoutez vos autres portefeuilles à votre identité pour qu’ils comptent comme un seul collectionneur.",
   "safeCollectingNetwork.yourSetup.check.combined.action": "Ajouter des portefeuilles",

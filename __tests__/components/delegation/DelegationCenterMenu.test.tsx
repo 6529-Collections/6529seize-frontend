@@ -478,6 +478,7 @@ describe("DelegationCenterMenu on the 6529 Network", () => {
 
   afterEach(() => {
     mockNetwork = false;
+    mockShowMoveNotice = false;
   });
 
   it.each([
@@ -516,6 +517,26 @@ describe("DelegationCenterMenu on the 6529 Network", () => {
     ).toHaveTextContent(
       "The Wallet Checker shows records on the NFTDelegation contract."
     );
+  });
+
+  it("keeps a FAQ article's notice under its header without the contract-tools box", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockShowMoveNotice = true;
+    render(
+      <Menu
+        {...props}
+        section={DelegationCenterSection.HTML}
+        path={["faq", "register-delegation"]}
+      />
+    );
+    expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+    expect(screen.getByTestId("delegation-html")).toContainElement(
+      screen.getByTestId("move-notice")
+    );
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
   });
 
   it("leaves guide pages unlabelled", async () => {

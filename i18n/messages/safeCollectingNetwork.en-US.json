@@ -17,7 +17,7 @@
   "safeCollectingNetwork.benefits.hot.body": "Sign in, vote, post and mint from a wallet that holds nothing. If it is ever compromised, sign it out of your identity with its own key.",
   "safeCollectingNetwork.benefits.mint.body": "A delegation for your identity lets your social wallet use what your vault holds for allowlists and claims, without the vault connecting.",
   "safeCollectingNetwork.benefits.profile.title": "One identity, any wallet",
-  "safeCollectingNetwork.benefits.profile.body": "Every wallet in your identity signs in as you, so your vault never has to.",
+  "safeCollectingNetwork.benefits.profile.body": "Every wallet in your identity signs in as you, so after its one visit to join, your vault never has to.",
   "safeCollectingNetwork.yourSetup.description": "What 6529 sees for your identity's wallets.",
   "safeCollectingNetwork.yourSetup.check.combined.todo": "Add your other wallets to your identity so they count as one collector.",
   "safeCollectingNetwork.yourSetup.check.combined.action": "Add wallets",

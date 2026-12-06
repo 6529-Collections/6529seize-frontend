@@ -17,7 +17,7 @@
   "safeCollectingNetwork.benefits.hot.body": "Melde dich an, stimme ab, veröffentliche Beiträge und minte mit einer Wallet, die nichts enthält. Wird sie je kompromittiert, entferne sie mit ihrem eigenen Schlüssel aus deiner Identität.",
   "safeCollectingNetwork.benefits.mint.body": "Eine Delegation für deine Identität erlaubt deiner Social-Wallet, die Bestände deines Tresors für Allowlists und Claims zu nutzen, ohne dass sich der Tresor verbindet.",
   "safeCollectingNetwork.benefits.profile.title": "Eine Identität, jede Wallet",
-  "safeCollectingNetwork.benefits.profile.body": "Jede Wallet deiner Identität kann sich als du anmelden, damit dein Tresor das nie tun muss.",
+  "safeCollectingNetwork.benefits.profile.body": "Jede Wallet deiner Identität kann sich als du anmelden, daher muss sich dein Tresor nach seinem einen Besuch zum Beitreten nie wieder anmelden.",
   "safeCollectingNetwork.yourSetup.description": "Was 6529 über die Wallets deiner Identität sieht.",
   "safeCollectingNetwork.yourSetup.check.combined.todo": "Füge deine anderen Wallets deiner Identität hinzu, damit sie als ein Sammler zählen.",
   "safeCollectingNetwork.yourSetup.check.combined.action": "Wallets hinzufügen",
