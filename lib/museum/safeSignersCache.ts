@@ -23,7 +23,7 @@ interface Inflight {
 let entry: Entry | null = null;
 let inflight: Inflight | null = null;
 
-export interface CachedSigners {
+interface CachedSigners {
   readonly report: SignersReport;
   /** True when the latest read failed and this is the last good answer. */
   readonly stale: boolean;

@@ -52,7 +52,7 @@ export interface SafeSigner {
   readonly identity: SignerIdentity | null;
 }
 
-export interface SafeSigners {
+interface SafeSigners {
   readonly threshold: number;
   readonly signers: readonly SafeSigner[];
   /** The block the signers and threshold were read at. */
@@ -224,7 +224,7 @@ const SIGNER_EVENTS: ReadonlySet<Hex> = new Set([
   toEventSelector("ChangedThreshold(uint256)"),
 ]);
 
-export interface SignerChange {
+interface SignerChange {
   readonly block: bigint;
   readonly transactionHash: Hex;
   /** The block's time, in seconds since 1970. */
