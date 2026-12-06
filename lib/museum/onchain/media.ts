@@ -138,9 +138,13 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   for (const entry of entries) {
     const cid = cidFromText(entry.cid);
     const rawDigest = cid === null ? null : sha256FromRawCid(cid);
+    // A CID that does not decode names no bytes, so its entry is withheld. A
+    // decodable CID that is not raw (UnixFS dag-pb, used for files over
+    // 1 MiB) is kept: such files are only linked as sources, never shown,
+    // and the link fetches them from IPFS by that CID.
     if (
-      rawDigest !== null &&
-      rawDigest.slice(2).toLowerCase() !== entry.sha256
+      cid === null ||
+      (rawDigest !== null && rawDigest.slice(2).toLowerCase() !== entry.sha256)
     ) {
       cidMismatches.push(entry.path);
     } else {

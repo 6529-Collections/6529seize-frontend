@@ -173,6 +173,7 @@ export function sourceOf(view: OnchainMuseumView): CatalogueSource {
     chainId: REGISTRY_CHAIN_ID,
     registryAddress: hexOf(registry["registry"]),
     blockNumber: numberOf(registry["blockNumber"]),
+    blockHash: hexOf(registry["blockHash"]),
     blockTimestamp: numberOf(registry["blockTimestamp"]),
     records: snapshot.records.length,
     verified: snapshot.counts.verified,

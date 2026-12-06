@@ -4,12 +4,15 @@ import type { CatalogueSource } from "@/lib/museum/catalogue/types";
 
 const REGISTRY = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
 const SUCCESSOR = "0x1111111111111111111111111111111111111111";
+const BLOCK_HASH =
+  "0x0656169ed644949663fa665203803921da8c50f2b11c3e2b484baa11ed35fad1";
 
 const source: CatalogueSource = {
   source: "chain",
   chainId: 11155111,
   registryAddress: REGISTRY,
   blockNumber: 9_000_000,
+  blockHash: BLOCK_HASH,
   blockTimestamp: null,
   records: 3476,
   verified: 3476,
@@ -38,8 +41,25 @@ describe("MuseumFooter", () => {
     expect(screen.queryByText(/frozen/u)).toBeNull();
   });
 
+  it("shows the block's hash shortened, in full to assistive technology, linked to the block", () => {
+    render(<MuseumFooter source={source} />);
+    const link = screen.getByRole("link", { name: BLOCK_HASH });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://sepolia.etherscan.io/block/9000000"
+    );
+    expect(link).toHaveAttribute("title", BLOCK_HASH);
+    expect(link).toHaveTextContent("0x0656…fad1");
+    expect(link.closest("p")).toHaveTextContent("Block hash 0x0656…fad1");
+  });
+
+  it("shows no block hash when the source has none", () => {
+    render(<MuseumFooter source={{ ...source, blockHash: null }} />);
+    expect(screen.queryByText(/Block hash/u)).toBeNull();
+  });
+
   it("names the successor a frozen registry's owner declared, with its explorer link", () => {
-    render(<MuseumFooter source={source} successor={SUCCESSOR} />);
+    render(<MuseumFooter source={source} freeze={{ successor: SUCCESSOR }} />);
     const link = screen.getByRole("link", { name: SUCCESSOR });
     expect(link).toHaveAttribute(
       "href",
@@ -48,6 +68,14 @@ describe("MuseumFooter", () => {
     expect(link.closest("p")).toHaveTextContent(
       `The registry is frozen, so no new records can be published to it. Its owner has named the contract at ${SUCCESSOR} as its successor.`
     );
+  });
+
+  it("says a frozen registry that names no successor is frozen", () => {
+    render(<MuseumFooter source={source} freeze={{ successor: null }} />);
+    expect(
+      screen.getByText("The registry is frozen and takes no new records.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/successor/u)).toBeNull();
   });
 
   it("says when the pages come from a saved copy", () => {

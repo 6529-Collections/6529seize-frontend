@@ -22,6 +22,7 @@ const source: CatalogueSource = {
   chainId: 11155111,
   registryAddress: null,
   blockNumber: null,
+  blockHash: null,
   blockTimestamp: null,
   records: 600,
   verified: 600,

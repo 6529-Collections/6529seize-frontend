@@ -43,7 +43,11 @@ export function cidToText(cid: Hex): string {
   return output;
 }
 
-/** The bytes of a multibase base32 CIDv1 (`b...`), or null if it is not one. */
+/**
+ * The bytes of a multibase base32 CIDv1 (`b...`), or null if it is not one.
+ * Only the canonical form decodes: the bits left over after the last whole
+ * byte must be zero, so each CID has one text form.
+ */
 export function cidFromText(text: string): Hex | null {
   if (!text.startsWith("b") || text.length < 2) return null;
   let buffer = 0;
@@ -60,5 +64,6 @@ export function cidFromText(text: string): Hex | null {
     }
     buffer &= (1 << bits) - 1;
   }
+  if (buffer !== 0) return null;
   return bytesToHex(Uint8Array.from(bytes));
 }

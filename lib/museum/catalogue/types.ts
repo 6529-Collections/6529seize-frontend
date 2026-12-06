@@ -505,6 +505,8 @@ export interface CatalogueSource {
   readonly chainId: number;
   readonly registryAddress: Hex | null;
   readonly blockNumber: number | null;
+  /** The hash of that block; null for a saved fixture. */
+  readonly blockHash: Hex | null;
   readonly blockTimestamp: number | null;
   readonly records: number;
   readonly verified: number;

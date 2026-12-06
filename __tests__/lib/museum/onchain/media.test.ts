@@ -305,6 +305,30 @@ describe("loadOnchainMedia", () => {
     expect(media.images).toEqual({});
   });
 
+  it("refuses an index with an entry whose CID does not decode", async () => {
+    const forged = indexOf({
+      [manifestPath]: {
+        sha256: manifest.digest,
+        bytes: manifest.bytes.length,
+        cid: cidToText(manifest.cid),
+      },
+      [imagePath(640)]: {
+        sha256: image640.digest,
+        bytes: image640.bytes.length,
+        cid: cidToText(image640.cid).toUpperCase(),
+      },
+    });
+    const media = await loadOnchainMedia(
+      [release(3, forged.cid)],
+      fetcher({
+        [forged.cid.toLowerCase()]: forged.bytes,
+        [manifest.cid.toLowerCase()]: manifest.bytes,
+      })
+    );
+    expect(media.index.state).toBe("mismatch");
+    expect(media.images).toEqual({});
+  });
+
   it("refuses an index that is not in RFC 8785 form", async () => {
     const pretty = file(
       encoder.encode(
