@@ -89,14 +89,14 @@ the reason for each.
 The site reads the registry only while the contract at its address runs the
 registry code the Museum names, declares the registry interface and has the
 Museum's owner. Otherwise the pages show the Museum as unavailable, and Verify
-checks no record. The network, the registry and its explorer are set in one
-place, `lib/museum/onchain/constants.ts`. When the registry is frozen and names
-a successor, the footer says so and links the successor. Still images are
-checked against the file index of the latest sealed release before they are
-shown; a work's **Record** says when its video or HTML work plays without that
-check, and marks a release that is still open. An organization page lists the
-works its records link, or else, under a heading that says so, the works whose
-copyright or credit line names it.
+checks no record. `lib/museum/onchain/constants.ts` alone sets the network, the
+registry and its explorer. When the registry is frozen and names a successor,
+the footer says so and links the successor. Still images are checked against
+the file index of the latest sealed release before they are shown. A work's
+**Record** says when its video or HTML work plays without that check, and marks
+a release that is still open. An organization page lists the works its records
+link, or else, under a heading that says so, the works whose copyright or
+credit line names it.
 
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`
