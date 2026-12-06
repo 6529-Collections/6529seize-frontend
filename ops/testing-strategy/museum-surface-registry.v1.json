@@ -280,6 +280,10 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/about/aboutStatement.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/aboutTexts.ts",
       "surface_ids": ["museum.about.proposition"]
     },

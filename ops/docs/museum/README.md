@@ -42,6 +42,19 @@ from the registry), how works come in, taking part, using the images, checking
 the records, how the Museum works, and corrections. The counts and "How the
 Museum works" need the registry, and are left out when it cannot be read.
 
+The page's words come from the About statement in the records,
+`docs/the-museum-of-the-network.md`, found by that path or by its slug,
+`the-museum-of-the-network`. The page reads its title, opening and sections
+from the Markdown. The quote that ends the idea becomes the pull quote, and
+the sections after the `---` rule form the practical layer. The live parts go
+where the draft in the site's messages has them: the signers after the words of
+"Held for the network, forever", the counts first in the practical layer, and
+the links in "How the Museum works". The statement needs a title, the rule,
+"Held for the network, forever" above the rule and "How the Museum works"
+below it, with no words between the rule and the next heading. Otherwise, or
+when the registry cannot be read or has not filed the statement under About,
+the page shows that draft.
+
 Under "Held for the network, forever", the page shows the signers of the Safe
 that the Museum's records name, and how many must agree. The server reads them
 from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`, and
@@ -54,7 +67,17 @@ read, a line under the list says so. The server also looks back through the
 128,000 blocks up to the block it read, about 18 days, in windows of 2,000
 blocks. A line gives the date, block and transaction of the newest event that
 set the signers or the threshold. When no such event falls in that span, or the
-look-back fails, the line is left out.
+look-back fails, the line comes from the Museum's custody record. That record
+is a PRV_OBSERVATION of kind `chain_state` with local ID
+`6529NM-SAFE-SIGNERS-<yyyymmdd>`. Its `body.result.safe.address` names the
+Safe, in any letter case, and `body.result.last_change` gives the block, time
+and transaction. A reading without `body.result.safe.address` names the Safe by
+the address in `body.target`, a CAIP-10 account. Each new reading gets a new local
+ID. Of the readings not withdrawn or superseded, the one whose local ID carries
+the latest date counts. A change after that reading stays unseen while the
+look-back fails. One that falls before the look-back's span stays unseen until
+a later reading records it. Meanwhile the line gives the reading's older
+change. Without such a record, the line is left out.
 
 Each server process keeps its last good answer in memory and runs one read at
 a time. It starts a read only when a request comes and ten minutes have passed
@@ -75,8 +98,9 @@ browser's fetch fails or takes more than 20 seconds, when the registry cannot be
 read, and when the records name no single custody account on Ethereum mainnet.
 
 "How the Museum works" gives one line each to the founding note, the policies,
-the statements and the standards; the standards are listed on a page of their
-own.
+the statements and the standards, each followed by its links; the standards
+are listed on a page of their own. The About statement is the page itself, so
+it is not linked there.
 
 A page shows only what the records establish. A policy text gets a page only
 when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its standards

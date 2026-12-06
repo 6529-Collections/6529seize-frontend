@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
 import { isAddress, type Address } from "viem";
+import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
@@ -12,11 +13,22 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import type { Catalogue } from "@/lib/museum/catalogue/types";
+import type { Catalogue, CatalogueLink } from "@/lib/museum/catalogue/types";
 import { ReadingPage, RichMessage } from "../_reading/ReadingParts";
+import { textLinkResolver, type TextLinkResolver } from "../_reading/textLinks";
 import { AboutSigners } from "./AboutSigners";
 import { collectionToday } from "./aboutFigures";
-import { howTheMuseumWorks } from "./aboutTexts";
+import {
+  HELD_SECTION,
+  statementLayout,
+  WORKS_SECTION,
+  type StatementLayout,
+} from "./aboutStatement";
+import {
+  aboutStatement,
+  howTheMuseumWorks,
+  statementWorks,
+} from "./aboutTexts";
 
 const locale = DEFAULT_LOCALE;
 
@@ -31,14 +43,45 @@ export const metadata: Metadata = museumMetadata({
   path: museumRoutes.about,
 });
 
+const TITLE =
+  "tw-m-0 tw-break-words tw-text-4xl tw-font-semibold tw-leading-[1.05] tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-6xl";
 const LEAD =
   "tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-100 sm:tw-text-2xl sm:tw-leading-10";
 const PROSE = "tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-200";
 const SMALL_PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
+const QUOTE =
+  "tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-50 sm:tw-text-2xl sm:tw-leading-10";
 const IDEA_HEADING =
   "tw-m-0 tw-mb-4 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl";
 const PRACTICAL_HEADING =
   "tw-m-0 tw-mb-3 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50";
+const WORKS_LIST = "tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5";
+
+/* The statement's Markdown in the same type as the draft's words. */
+const LEAD_MARKDOWN =
+  "[&_p]:tw-text-xl [&_p]:tw-leading-9 [&_p]:tw-text-iron-100 sm:[&_p]:tw-text-2xl sm:[&_p]:tw-leading-10";
+const IDEA_MARKDOWN = "[&_p]:tw-text-lg [&_p]:tw-leading-8";
+const QUOTE_MARKDOWN =
+  "[&_p]:tw-text-xl [&_p]:tw-leading-9 [&_p]:tw-text-iron-50 sm:[&_p]:tw-text-2xl sm:[&_p]:tw-leading-10";
+const PRACTICAL_MARKDOWN =
+  "[&_li]:tw-text-iron-300 [&_p]:tw-text-iron-300 [&_strong]:tw-font-semibold [&_strong]:tw-text-iron-100";
+const INLINE_MARKDOWN = "tw-inline [&_p]:tw-inline [&_p]:tw-text-iron-300";
+
+/** A section of the idea: its heading, then what it holds. */
+function IdeaFrame({
+  id,
+  heading,
+  children,
+}: Readonly<{ id: string; heading: string; children: ReactNode }>) {
+  return (
+    <section aria-labelledby={id} className="tw-mt-14 tw-max-w-3xl">
+      <h2 id={id} className={IDEA_HEADING}>
+        {heading}
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 /** One section of the idea: a heading and its paragraphs, then anything it holds. */
 function IdeaSection({
@@ -53,10 +96,7 @@ function IdeaSection({
   children?: ReactNode;
 }>) {
   return (
-    <section aria-labelledby={id} className="tw-mt-14 tw-max-w-3xl">
-      <h2 id={id} className={IDEA_HEADING}>
-        {t(locale, heading)}
-      </h2>
+    <IdeaFrame id={id} heading={t(locale, heading)}>
       <div className="tw-space-y-5">
         {paragraphs.map((key) => (
           <p key={key} className={PROSE}>
@@ -65,39 +105,65 @@ function IdeaSection({
         ))}
       </div>
       {children}
-    </section>
+    </IdeaFrame>
   );
 }
 
-/** One section of the practical layer, in smaller type. */
-function PracticalSection({
+/** A section of the practical layer, in smaller type. */
+function PracticalFrame({
   id,
   heading,
   children,
-}: Readonly<{ id: string; heading: MessageKey; children: ReactNode }>) {
+}: Readonly<{ id: string; heading: string; children: ReactNode }>) {
   return (
     <section aria-labelledby={id} className="tw-mt-10 tw-max-w-3xl">
       <h2 id={id} className={PRACTICAL_HEADING}>
-        {t(locale, heading)}
+        {heading}
       </h2>
       {children}
     </section>
   );
 }
 
+function PracticalSection({
+  id,
+  heading,
+  children,
+}: Readonly<{ id: string; heading: MessageKey; children: ReactNode }>) {
+  return (
+    <PracticalFrame id={id} heading={t(locale, heading)}>
+      {children}
+    </PracticalFrame>
+  );
+}
+
+/** The practical layer, under a rule. */
+function PracticalLayer({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
+      {children}
+    </div>
+  );
+}
+
 /** "**Term.** Body", the bold term and the sentence after it. */
+function TermRow({
+  term,
+  children,
+}: Readonly<{ term: string; children: ReactNode }>) {
+  return (
+    <li className={SMALL_PROSE}>
+      <strong className="tw-font-semibold tw-text-iron-100">{term}</strong>{" "}
+      {children}
+    </li>
+  );
+}
+
 function TermItem({
   term,
   children,
 }: Readonly<{ term: MessageKey; children: ReactNode }>) {
-  return (
-    <li className={SMALL_PROSE}>
-      <strong className="tw-font-semibold tw-text-iron-100">
-        {t(locale, term)}
-      </strong>{" "}
-      {children}
-    </li>
-  );
+  return <TermRow term={t(locale, term)}>{children}</TermRow>;
 }
 
 const WAYS: readonly { term: MessageKey; body: MessageKey }[] = [
@@ -135,6 +201,10 @@ function SignersUnavailable() {
       </a>
     </div>
   );
+}
+
+function Signers({ safe }: Readonly<{ safe: Address | null }>) {
+  return safe === null ? <SignersUnavailable /> : <AboutSigners safe={safe} />;
 }
 
 function WaveLink() {
@@ -189,54 +259,70 @@ function CollectionToday({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
   );
 }
 
-function HowTheMuseumWorks({
-  groups,
-}: Readonly<{ groups: ReturnType<typeof howTheMuseumWorks> }>) {
+type WorksGroups = ReturnType<typeof howTheMuseumWorks>;
+
+function WorksLinks({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
   return (
-    <ul className="tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5">
+    <>
+      {links.map((link, index) => (
+        <Fragment key={link.href}>
+          {index === 0 ? null : " · "}
+          <Link href={link.href} prefetch={false} className={LIST_LINK}>
+            {link.label}
+          </Link>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+function WorksGroupItem({ group }: Readonly<{ group: WorksGroups[number] }>) {
+  return (
+    <TermItem term={group.term}>
+      {t(locale, group.body)} <WorksLinks links={group.links} />
+    </TermItem>
+  );
+}
+
+function HowTheMuseumWorks({ groups }: Readonly<{ groups: WorksGroups }>) {
+  return (
+    <ul className={WORKS_LIST}>
       {groups.map((group) => (
-        <TermItem key={group.key} term={group.term}>
-          {t(locale, group.body)}{" "}
-          {group.links.map((link, index) => (
-            <Fragment key={link.href}>
-              {index === 0 ? null : " · "}
-              <Link href={link.href} prefetch={false} className={LIST_LINK}>
-                {link.label}
-              </Link>
-            </Fragment>
-          ))}
-        </TermItem>
+        <WorksGroupItem key={group.key} group={group} />
       ))}
     </ul>
   );
 }
 
-export default async function MuseumAboutPage() {
-  await connection();
-  const state = await getCatalogue();
-  const catalogue = state.status === "ready" ? state.catalogue : null;
-  const custody = catalogue?.source.custodyAccount ?? null;
-  const safe: Address | null =
-    custody !== null && isAddress(custody) ? custody : null;
+/** The invitation, as a pull quote, signed when it is. */
+function InvitationFigure({
+  by,
+  children,
+}: Readonly<{ by: string | null; children: ReactNode }>) {
+  return (
+    <figure className="tw-m-0 tw-mt-16 tw-max-w-3xl tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-6 sm:tw-pl-8">
+      <blockquote className="tw-m-0">{children}</blockquote>
+      {by === null ? null : (
+        <figcaption className="tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
+          <span aria-hidden="true">— </span>
+          {by}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/** The page in its draft words, while the records hold no About statement. */
+function DraftAbout({
+  catalogue,
+  safe,
+}: Readonly<{ catalogue: Catalogue | null; safe: Address | null }>) {
   // The section is left out when the records file no text it can link.
   const worksGroups = catalogue === null ? [] : howTheMuseumWorks(catalogue);
-
   return (
-    <ReadingPage>
-      <Breadcrumbs
-        items={[
-          {
-            label: t(locale, "museum.catalogue.shell.name"),
-            href: museumRoutes.home,
-          },
-          {
-            label: t(locale, "museum.catalogue.about.title"),
-            href: museumRoutes.about,
-          },
-        ]}
-      />
+    <>
       <header className="tw-max-w-3xl">
-        <h1 className="tw-m-0 tw-break-words tw-text-4xl tw-font-semibold tw-leading-[1.05] tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-6xl">
+        <h1 className={TITLE}>
           {t(locale, "museum.catalogue.about.page.title")}
         </h1>
         <p className={`${LEAD} tw-mt-6`}>
@@ -278,7 +364,7 @@ export default async function MuseumAboutPage() {
           "museum.catalogue.about.page.held.p2",
         ]}
       >
-        {safe === null ? <SignersUnavailable /> : <AboutSigners safe={safe} />}
+        <Signers safe={safe} />
       </IdeaSection>
       <IdeaSection
         id="kept"
@@ -294,19 +380,15 @@ export default async function MuseumAboutPage() {
         paragraphs={["museum.catalogue.about.page.doors.p1"]}
       />
 
-      <figure className="tw-m-0 tw-mt-16 tw-max-w-3xl tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-6 sm:tw-pl-8">
-        <blockquote className="tw-m-0">
-          <p className="tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-50 sm:tw-text-2xl sm:tw-leading-10">
-            {t(locale, "museum.catalogue.about.page.invitation")}
-          </p>
-        </blockquote>
-        <figcaption className="tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          <span aria-hidden="true">— </span>
-          {t(locale, "museum.catalogue.about.page.invitationBy")}
-        </figcaption>
-      </figure>
+      <InvitationFigure
+        by={t(locale, "museum.catalogue.about.page.invitationBy")}
+      >
+        <p className={QUOTE}>
+          {t(locale, "museum.catalogue.about.page.invitation")}
+        </p>
+      </InvitationFigure>
 
-      <div className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
+      <PracticalLayer>
         {catalogue === null ? null : (
           <PracticalSection
             id="the-collection-today"
@@ -375,7 +457,214 @@ export default async function MuseumAboutPage() {
             />
           </p>
         </PracticalSection>
+      </PracticalLayer>
+    </>
+  );
+}
+
+/** How the statement's links resolve: through the catalogue, from its path. */
+interface Reading {
+  readonly resolveLink: TextLinkResolver;
+  readonly sourcePath: string | undefined;
+}
+
+/** Part of the statement, its verified words, in the type `className` gives. */
+function StatementText({
+  markdown,
+  className,
+  reading,
+}: Readonly<{ markdown: string; className: string; reading: Reading }>) {
+  if (markdown === "") return null;
+  return (
+    <MuseumMarkdown
+      sourcePath={reading.sourcePath}
+      resolveLink={reading.resolveLink}
+      className={`tw-break-words ${className}`}
+    >
+      {markdown}
+    </MuseumMarkdown>
+  );
+}
+
+function StatementHeader({
+  layout,
+  reading,
+}: Readonly<{ layout: StatementLayout; reading: Reading }>) {
+  return (
+    <header className="tw-max-w-3xl">
+      <h1 className={TITLE}>{layout.title}</h1>
+      <StatementText
+        markdown={layout.lead}
+        className={`${LEAD_MARKDOWN} tw-mt-6`}
+        reading={reading}
+      />
+      {layout.leadClose === null ? null : (
+        <StatementText
+          markdown={layout.leadClose}
+          className={`${LEAD_MARKDOWN} tw-mt-5 [&_p]:tw-font-semibold`}
+          reading={reading}
+        />
+      )}
+    </header>
+  );
+}
+
+/**
+ * "How the Museum works" in the statement's words, each line followed by
+ * the links of the kind of text it names. When the section is not such a
+ * list, its words come first and the lines of links after them.
+ */
+function StatementWorks({
+  markdown,
+  groups,
+  reading,
+}: Readonly<{ markdown: string; groups: WorksGroups; reading: Reading }>) {
+  const works = statementWorks(markdown, groups);
+  if (works === null) {
+    return (
+      <div className="tw-space-y-4">
+        <StatementText
+          markdown={markdown}
+          className={PRACTICAL_MARKDOWN}
+          reading={reading}
+        />
+        {groups.length === 0 ? null : <HowTheMuseumWorks groups={groups} />}
       </div>
+    );
+  }
+  return (
+    <ul className={WORKS_LIST}>
+      {works.lines.map((line) => (
+        <TermRow key={line.term} term={line.term}>
+          <StatementText
+            markdown={line.markdown}
+            className={INLINE_MARKDOWN}
+            reading={reading}
+          />{" "}
+          <WorksLinks links={line.links} />
+        </TermRow>
+      ))}
+      {works.rest.map((group) => (
+        <WorksGroupItem key={group.key} group={group} />
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The page in the words of the About statement the records hold, with the
+ * live parts where the draft has them: the signers after the section on
+ * custody, the counts first in the practical layer, and the links to the
+ * Museum's texts in "How the Museum works".
+ */
+function StatementAbout({
+  catalogue,
+  layout,
+  reading,
+  safe,
+}: Readonly<{
+  catalogue: Catalogue;
+  layout: StatementLayout;
+  reading: Reading;
+  safe: Address | null;
+}>) {
+  const groups = howTheMuseumWorks(catalogue);
+  return (
+    <>
+      <StatementHeader layout={layout} reading={reading} />
+      {layout.idea.map((section) => (
+        <IdeaFrame key={section.id} id={section.id} heading={section.heading}>
+          <StatementText
+            markdown={section.markdown}
+            className={IDEA_MARKDOWN}
+            reading={reading}
+          />
+          {section.id === HELD_SECTION ? <Signers safe={safe} /> : null}
+        </IdeaFrame>
+      ))}
+      {layout.invitation === null ? null : (
+        <InvitationFigure by={layout.invitation.by}>
+          <StatementText
+            markdown={layout.invitation.markdown}
+            className={QUOTE_MARKDOWN}
+            reading={reading}
+          />
+        </InvitationFigure>
+      )}
+      <PracticalLayer>
+        <PracticalSection
+          id="the-collection-today"
+          heading="museum.catalogue.about.page.today.heading"
+        >
+          <CollectionToday catalogue={catalogue} />
+        </PracticalSection>
+        {layout.practical.map((section) => (
+          <PracticalFrame
+            key={section.id}
+            id={section.id}
+            heading={section.heading}
+          >
+            {section.id === WORKS_SECTION ? (
+              <StatementWorks
+                markdown={section.markdown}
+                groups={groups}
+                reading={reading}
+              />
+            ) : (
+              <StatementText
+                markdown={section.markdown}
+                className={PRACTICAL_MARKDOWN}
+                reading={reading}
+              />
+            )}
+          </PracticalFrame>
+        ))}
+      </PracticalLayer>
+    </>
+  );
+}
+
+/** The About statement and its layout, when the records hold one the page can use. */
+function statementOf(catalogue: Catalogue) {
+  const text = aboutStatement(catalogue.aboutTexts);
+  if (text === null) return null;
+  const layout = statementLayout(text.text.markdown);
+  if (layout === null) return null;
+  const reading: Reading = {
+    resolveLink: textLinkResolver(catalogue, museumRoutes.about),
+    sourcePath: text.text.path ?? undefined,
+  };
+  return { catalogue, layout, reading };
+}
+
+export default async function MuseumAboutPage() {
+  await connection();
+  const state = await getCatalogue();
+  const catalogue = state.status === "ready" ? state.catalogue : null;
+  const custody = catalogue?.source.custodyAccount ?? null;
+  const safe: Address | null =
+    custody !== null && isAddress(custody) ? custody : null;
+  const statement = catalogue === null ? null : statementOf(catalogue);
+
+  return (
+    <ReadingPage>
+      <Breadcrumbs
+        items={[
+          {
+            label: t(locale, "museum.catalogue.shell.name"),
+            href: museumRoutes.home,
+          },
+          {
+            label: t(locale, "museum.catalogue.about.title"),
+            href: museumRoutes.about,
+          },
+        ]}
+      />
+      {statement === null ? (
+        <DraftAbout catalogue={catalogue} safe={safe} />
+      ) : (
+        <StatementAbout {...statement} safe={safe} />
+      )}
     </ReadingPage>
   );
 }

@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { toEventSelector } from "viem";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 
 jest.mock("next/server", () => ({ connection: jest.fn(async () => {}) }));
@@ -8,11 +9,52 @@ jest.mock("@/lib/museum/catalogue/runtime.server", () => ({
   getCatalogue: jest.fn(),
 }));
 jest.mock("@/lib/museum/safeSigners", () => ({
+  ...jest.requireActual<object>("@/lib/museum/safeSigners"),
   mainnetClient: jest.fn(() => ({})),
   readSignersReport: jest.fn(),
 }));
 
 const SAFE = "0xbECfa2bA5a782D11E1a0e821E8F2e30b6684178c";
+const OTHER_SAFE = "0x3333333333333333333333333333333333333333";
+const SIGNER = "0x1111111111111111111111111111111111111111";
+const hash = (digit: string) => `0x${digit.repeat(64)}`;
+
+/** A made-up custody reading of a Safe, as the records keep one. */
+function reading(
+  localId: string,
+  safe: string,
+  lastChange: { block: number; time: string; transaction: string }
+) {
+  return {
+    subjectId: hash("0"),
+    recordType: "PRV_OBSERVATION",
+    profile: {
+      recordType: "PRV_OBSERVATION",
+      kind: "chain_state",
+      localId,
+      status: "active",
+      body: { result: { safe: { address: safe }, last_change: lastChange } },
+    },
+  };
+}
+
+const readings = [
+  reading("6529NM-SAFE-SIGNERS-20261206", SAFE, {
+    block: 25_095_608,
+    time: "2026-05-14T19:56:35Z",
+    transaction: hash("a"),
+  }),
+  reading("6529NM-SAFE-SIGNERS-20261220", SAFE.toLowerCase(), {
+    block: 26_600_000,
+    time: "2026-12-19T08:00:00Z",
+    transaction: hash("b"),
+  }),
+  reading("6529NM-SAFE-SIGNERS-20261231", OTHER_SAFE, {
+    block: 26_700_000,
+    time: "2026-12-30T08:00:00Z",
+    transaction: hash("c"),
+  }),
+];
 
 const report: SignersReport = {
   safe: SAFE,
@@ -30,14 +72,17 @@ const report: SignersReport = {
 };
 
 /** A fresh route and cache for each test, with its mocks. */
-function load(custody: string | null = SAFE) {
+function load(custody: string | null = SAFE, records: unknown[] = []) {
   jest.resetModules();
   const runtime = jest.requireMock<{ getCatalogue: jest.Mock }>(
     "@/lib/museum/catalogue/runtime.server"
   );
   runtime.getCatalogue.mockResolvedValue({
     status: "ready",
-    catalogue: { source: { custodyAccount: custody } },
+    catalogue: {
+      source: { custodyAccount: custody },
+      view: { snapshot: { records } },
+    },
   });
   const signers = jest.requireMock<{ readSignersReport: jest.Mock }>(
     "@/lib/museum/safeSigners"
@@ -47,6 +92,29 @@ function load(custody: string | null = SAFE) {
     typeof import("@/app/museum/network/about/signers.json/route")
   >("@/app/museum/network/about/signers.json/route");
   return { GET: route.GET, read: signers.readSignersReport };
+}
+
+/**
+ * The real report reader over a made-up Ethereum: one signer, and the
+ * given logs in every window the look-back reads.
+ */
+function readFromChain(logs: readonly unknown[]) {
+  const signers = jest.requireMock<{
+    mainnetClient: jest.Mock;
+    readSignersReport: jest.Mock;
+  }>("@/lib/museum/safeSigners");
+  const actual = jest.requireActual<typeof import("@/lib/museum/safeSigners")>(
+    "@/lib/museum/safeSigners"
+  );
+  signers.mainnetClient.mockReturnValue({
+    getBlockNumber: async () => 26_800_000n,
+    readContract: async ({ functionName }: { functionName: string }) =>
+      functionName === "getOwners" ? [SIGNER] : 1n,
+    getEnsName: async () => null,
+    getLogs: async () => logs,
+    getBlock: async () => ({ timestamp: 1_796_500_000n }),
+  });
+  signers.readSignersReport.mockImplementation(actual.readSignersReport);
 }
 
 describe("the About page's signers answer", () => {
@@ -152,5 +220,55 @@ describe("the About page's signers answer", () => {
     const response = await GET();
     expect(response.status).toBe(503);
     expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("the last change from the Museum's custody record", () => {
+  let gateway: jest.SpyInstance;
+  beforeEach(() => {
+    // No signer has a 6529 identity.
+    gateway = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}", { status: 404 }));
+  });
+  afterEach(() => {
+    gateway.mockRestore();
+  });
+
+  it("gives the change the newest reading of this Safe records when the look-back finds none", async () => {
+    const { GET } = load(SAFE, readings);
+    readFromChain([]);
+    const body = (await (await GET()).json()) as { report: SignersReport };
+    // The reading of another Safe is newer, and is not this Safe's.
+    expect(body.report.change).toEqual({
+      block: "26600000",
+      transactionHash: hash("b"),
+      timestamp: "1797667200",
+    });
+    expect(body.report.threshold).toBe(1);
+  });
+
+  it("prefers the change the look-back finds", async () => {
+    const { GET } = load(SAFE, readings);
+    readFromChain([
+      {
+        blockNumber: 26_799_000n,
+        transactionHash: hash("d"),
+        topics: [toEventSelector("AddedOwner(address)")],
+      },
+    ]);
+    const body = (await (await GET()).json()) as { report: SignersReport };
+    expect(body.report.change).toEqual({
+      block: "26799000",
+      transactionHash: hash("d"),
+      timestamp: "1796500000",
+    });
+  });
+
+  it("leaves the change out when no reading names this Safe", async () => {
+    const { GET } = load(SAFE, [readings[2]]);
+    readFromChain([]);
+    const body = (await (await GET()).json()) as { report: SignersReport };
+    expect(body.report.change).toBeNull();
   });
 });

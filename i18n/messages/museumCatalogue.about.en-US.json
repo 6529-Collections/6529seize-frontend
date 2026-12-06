@@ -57,7 +57,7 @@
   "museum.catalogue.about.page.images.heading": "Using the images",
   "museum.catalogue.about.page.images.p1": "The Museum shows every work it holds. Rights decide reuse and credit: each work's page states its rights, and works under CC0 are free to use. The rights guides explain the rest.",
   "museum.catalogue.about.page.check.heading": "Check it yourself",
-  "museum.catalogue.about.page.check.p1": "Every page here is drawn from the registry, and your browser checks each record against its hash before showing it. The Verify button on the home page checks them all again, and the verify script checks a whole release from the chain and IPFS alone.",
+  "museum.catalogue.about.page.check.p1": "Every record here is checked by 6529.io's server against its hash on chain, and each still image of a work is checked in your browser against the hash the Museum published for it before it shows. The Verify button on the home page reads the registry again in your browser and checks every record. The 6529 Provenance toolkit's verify-release script checks a whole release from the chain and IPFS alone.",
   "museum.catalogue.about.page.works.heading": "How the Museum works",
   "museum.catalogue.about.page.works.foundingNote.term": "Founding note.",
   "museum.catalogue.about.page.works.foundingNote.body": "Why the Museum exists and the principles it keeps.",

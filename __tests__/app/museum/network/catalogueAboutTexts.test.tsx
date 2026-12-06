@@ -283,6 +283,163 @@ describe("About page", () => {
   });
 });
 
+/** A made-up About statement with the headings the page places its live parts by. */
+const STATEMENT = [
+  "# The museum of the network",
+  "",
+  "Opening words of the statement.",
+  "",
+  "Closing line of the opening.",
+  "",
+  "## Art of the network",
+  "",
+  "Statement words on art.",
+  "",
+  "## Held for the network, forever",
+  "",
+  "Statement words on custody.",
+  "",
+  "## Any front door",
+  "",
+  "Statement words on doors.",
+  "",
+  "> Statement invitation, with its own words.",
+  ">",
+  "> Test Signer",
+  "",
+  "---",
+  "",
+  "## How works come in",
+  "",
+  "- **Gift.** Statement words on gifts.",
+  "",
+  "## How the Museum works",
+  "",
+  "- **Founding note.** Statement words on the founding note.",
+  "- **Statements.** Statement words on statements.",
+  "- **Standards.** Statement words on standards.",
+  "",
+  "## Corrections and contact",
+  "",
+  "Statement words on corrections.",
+  "",
+].join("\n");
+
+function statement(markdown: string = STATEMENT): CatalogueAboutText {
+  const text = aboutText(
+    "the-museum-of-the-network",
+    "The museum of the network",
+    "institutionalStatement"
+  );
+  return { ...text, text: { ...text.text, markdown } };
+}
+
+function sectionOf(name: string): HTMLElement {
+  return screen
+    .getByRole("heading", { level: 2, name })
+    .closest("section") as HTMLElement;
+}
+
+describe("About page from the About statement", () => {
+  it("shows the statement's words, with the live parts where the draft has them", async () => {
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "The museum of the network",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      "Art of the network",
+      "Held for the network, forever",
+      "Any front door",
+      "The Collection today",
+      "How works come in",
+      "How the Museum works",
+      "Corrections and contact",
+    ]);
+    const header = screen.getByRole("banner");
+    expect(header).toHaveTextContent("Opening words of the statement.");
+    expect(header).toHaveTextContent("Closing line of the opening.");
+    expect(screen.queryByText(/The list below reads its signers/u)).toBeNull();
+
+    // The signers box follows the words of the section on custody.
+    const held = sectionOf("Held for the network, forever");
+    const words = within(held).getByText("Statement words on custody.");
+    const box = within(held).getByText(
+      "The signers could not be read from Ethereum."
+    );
+    expect(
+      words.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    // The closing quote is the pull quote, signed, and out of its section.
+    const quote = screen
+      .getByText("Statement invitation, with its own words.")
+      .closest("figure") as HTMLElement;
+    expect(quote.querySelector("figcaption")).toHaveTextContent("Test Signer");
+    expect(sectionOf("Any front door")).not.toHaveTextContent(
+      "Statement invitation"
+    );
+
+    expect(sectionOf("The Collection today")).toHaveTextContent(
+      "0 works in the Collection and 0 coming, by 0 artists, from 0 acquisitions and 0 decisions."
+    );
+    expect(sectionOf("How works come in")).toHaveTextContent(
+      "Gift. Statement words on gifts."
+    );
+  });
+
+  it("follows each line of How the Museum works with its links, and leaves the statement itself out", async () => {
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    const section = sectionOf("How the Museum works");
+    expect(
+      within(section)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.replaceAll(/\s+/gu, " ").trim())
+    ).toEqual([
+      "Founding note. Statement words on the founding note. Founding and Operating Principles",
+      "Statements. Statement words on statements. The Open Museum",
+      "Standards. Statement words on standards. All standards",
+    ]);
+    expect(
+      within(section)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"))
+    ).toEqual([
+      "/museum/network/about/founding-and-operating-principles",
+      "/museum/network/about/open-museum",
+      "/museum/network/about/standards",
+    ]);
+  });
+
+  it("keeps the draft when the statement lacks the section on custody", async () => {
+    ready([
+      ...aboutTexts,
+      statement(
+        STATEMENT.replace(
+          "## Held for the network, forever",
+          "## Another heading"
+        )
+      ),
+    ]);
+    render(await MuseumAboutPage());
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Paid for by the network" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Statement words on custody.")).toBeNull();
+    expect(
+      screen.getByText(/most democratic one/u).closest("figure")
+    ).not.toBeNull();
+  });
+});
+
 describe("Standards page", () => {
   it("lists the standards A to Z under About", async () => {
     render(await MuseumStandardsPage());

@@ -8,6 +8,9 @@ import {
 } from "viem";
 import { mainnet } from "viem/chains";
 import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
+import { isListed } from "@/lib/museum/catalogue/recordFields";
+import { asRecord, bodyOf, familyOf } from "@/lib/museum/onchain/fields";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 
 /*
  * Who can act for the Museum: the signers of the Safe that holds its works,
@@ -224,7 +227,8 @@ const LOG_WINDOW = 2_000n;
 /**
  * How far back the server looks for the last change: 64 windows, about
  * 128,000 blocks or 18 days. An older change is left to the Museum's
- * custody record; until it exists the page leaves the line out.
+ * custody record (see recordedSignerChange); without one the page leaves
+ * the line out.
  */
 const MAX_WINDOWS = 64;
 const PARALLEL_WINDOWS = 4;
@@ -288,6 +292,14 @@ export async function readLastSignerChange(
   return null;
 }
 
+/** A change of signers or threshold in the report: decimal strings. */
+interface ReportedChange {
+  readonly block: string;
+  readonly transactionHash: Hex;
+  /** Seconds since 1970. */
+  readonly timestamp: string;
+}
+
 /**
  * What the About page shows of the Safe, as one answer the server caches
  * and the browser fetches: plain JSON, with block numbers and times as
@@ -301,23 +313,110 @@ export interface SignersReport {
   /** False when the gateway did not answer, so no identity could be read. */
   readonly identitiesRead: boolean;
   readonly signers: readonly SafeSigner[];
-  /** The last change of signers or threshold in the blocks read; null when none. */
-  readonly change: {
-    readonly block: string;
-    readonly transactionHash: Hex;
-    /** Seconds since 1970. */
-    readonly timestamp: string;
-  } | null;
+  /**
+   * The last change of signers or threshold: from the look-back, else from
+   * the Museum's custody record; null when neither gives one.
+   */
+  readonly change: ReportedChange | null;
+}
+
+/** Local IDs of the Museum's readings of its Safe, by the day of the reading. */
+const SIGNERS_READING = /^6529NM-SAFE-SIGNERS-(\d{8})$/u;
+const TRANSACTION_HASH = /^0x[0-9a-fA-F]{64}$/u;
+
+/** A reading's `last_change` ({block, time, transaction}); null when malformed. */
+function recordedChangeOf(value: unknown): ReportedChange | null {
+  const change = asRecord(value);
+  const block = change?.["block"];
+  const transaction = change?.["transaction"];
+  const time = change?.["time"];
+  if (typeof block !== "number" || !Number.isSafeInteger(block) || block < 0)
+    return null;
+  if (typeof transaction !== "string" || !TRANSACTION_HASH.test(transaction))
+    return null;
+  const millis = typeof time === "string" ? Date.parse(time) : Number.NaN;
+  if (Number.isNaN(millis)) return null;
+  return {
+    block: block.toString(),
+    transactionHash: transaction as Hex,
+    timestamp: Math.floor(millis / 1000).toString(),
+  };
 }
 
 /**
- * The signers, the threshold and the last change, read once. A failed
- * look-back leaves the change out; a failed read of the Safe throws.
+ * The Safe a reading names: `body.result.safe.address`, else the address
+ * in `body.target` (a CAIP-10 account such as `eip155:1:0x…`).
+ */
+function readingSafeOf(
+  body: Record<string, unknown>,
+  result: Record<string, unknown> | null
+): string | null {
+  const address = asRecord(result?.["safe"])?.["address"];
+  if (typeof address === "string") return address;
+  const target = body["target"];
+  return typeof target === "string"
+    ? (/:(0x[0-9a-fA-F]{40})$/u.exec(target)?.[1] ?? null)
+    : null;
+}
+
+/** A listed reading of `safe`: the day its local ID names and its last change. */
+function signersReadingOf(
+  record: OnchainMuseumRecord,
+  safe: Address
+): { readonly day: string; readonly change: ReportedChange } | null {
+  const { profile } = record;
+  if (
+    profile === null ||
+    familyOf(record) !== "PRV_OBSERVATION" ||
+    profile.kind !== "chain_state" ||
+    !isListed(record)
+  )
+    return null;
+  const day = SIGNERS_READING.exec(profile.localId)?.[1];
+  const body = bodyOf(record);
+  const result = asRecord(body["result"]);
+  const address = readingSafeOf(body, result);
+  if (day === undefined || address?.toLowerCase() !== safe.toLowerCase())
+    return null;
+  const change = recordedChangeOf(result?.["last_change"]);
+  return change === null ? null : { day, change };
+}
+
+/**
+ * The last change of the Safe's signers or threshold that the Museum's
+ * newest custody reading of it records. A reading is a PRV_OBSERVATION of
+ * kind `chain_state` with local ID `6529NM-SAFE-SIGNERS-<yyyymmdd>`, whose
+ * `body.result.safe.address`, or else `body.target`, is `safe` (in any
+ * case); the latest day
+ * counts. Null when no listed reading of the Safe gives a well-formed
+ * `last_change`.
+ */
+export function recordedSignerChange(
+  records: readonly OnchainMuseumRecord[],
+  safe: Address
+): ReportedChange | null {
+  let newest: { readonly day: string; readonly change: ReportedChange } | null =
+    null;
+  for (const record of records) {
+    const reading = signersReadingOf(record, safe);
+    if (reading !== null && (newest === null || reading.day > newest.day))
+      newest = reading;
+  }
+  return newest?.change ?? null;
+}
+
+/**
+ * The signers, the threshold and the last change, read once. When the
+ * look-back finds no change or fails, the change is `recorded`, the one the
+ * Museum's custody record gives. A change after that reading and before
+ * the look-back's span is not seen until a later reading records it. A
+ * failed read of the Safe throws.
  */
 export async function readSignersReport(
   client: SafeReader & LogReader,
   safe: Address,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  recorded: ReportedChange | null = null
 ): Promise<SignersReport> {
   const result = await readSafeSigners(client, safe, fetcher);
   const change = await readLastSignerChange(client, safe, result.block).catch(
@@ -331,7 +430,7 @@ export async function readSignersReport(
     signers: result.signers,
     change:
       change === null
-        ? null
+        ? recorded
         : {
             block: change.block.toString(),
             transactionHash: change.transactionHash,
