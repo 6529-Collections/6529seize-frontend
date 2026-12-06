@@ -187,6 +187,37 @@ interface RevokeContext {
   readonly revokeGrant: (grant: ApiDeviceGrant) => Promise<boolean>;
   /** After any successful revoke: refresh the lists. */
   readonly afterRevoke: (unsignedDeviceKey: string | null) => void;
+  /**
+   * Whether an active encrypted device other than `ownDeviceKey` uses
+   * `grantId`, read fresh from the server.
+   */
+  readonly linkedElsewhere: (
+    grantId: string,
+    ownDeviceKey: string | null
+  ) => Promise<boolean>;
+  /** Reloads the lists after a check found them out of step. */
+  readonly refresh: () => void;
+}
+
+/**
+ * Revokes a grant the lists show as not tied to another device's encrypted
+ * DMs. The grant list and the encrypted-device list are separate reads that
+ * can be out of step, and revoking a grant also ends the encrypted device
+ * that uses it; so a fresh read must confirm no other device uses it.
+ * Otherwise the lists reload and nothing is revoked.
+ */
+async function revokeUnlinkedGrant(
+  ctx: RevokeContext,
+  grant: ApiDeviceGrant,
+  ownDeviceKey: string | null
+): Promise<void> {
+  if (await ctx.linkedElsewhere(grant.id, ownDeviceKey)) {
+    ctx.refresh();
+    throw new DeviceChangedError();
+  }
+  if (!(await ctx.revokeGrant(grant))) {
+    throw new Error("Device grant revoke failed");
+  }
 }
 
 /**
@@ -209,13 +240,8 @@ async function revokeSecurityDevice(
   const separate = hasSeparateGrant(device);
   if (encrypted && dmsActive && ctx.engine && ctx.engineCanAct) {
     // The grant first: if it fails, nothing is revoked or deleted yet.
-    if (
-      separate &&
-      postsActive &&
-      device.grant &&
-      !(await ctx.revokeGrant(device.grant))
-    ) {
-      throw new Error("Device grant revoke failed");
+    if (separate && postsActive && device.grant) {
+      await revokeUnlinkedGrant(ctx, device.grant, encrypted.deviceKey);
     }
     await ctx.engine.revokeDevice(encrypted.deviceKey);
     ctx.afterRevoke(null);
@@ -224,8 +250,13 @@ async function revokeSecurityDevice(
   if (!device.grant || !postsActive || (separate && dmsActive)) {
     throw new DeviceActionUnavailableError();
   }
-  if (!(await ctx.revokeGrant(device.grant))) {
-    throw new Error("Device grant revoke failed");
+  if (encrypted?.grantId === device.grant.id) {
+    // Its own encrypted device's grant: revoking it ends both, as shown.
+    if (!(await ctx.revokeGrant(device.grant))) {
+      throw new Error("Device grant revoke failed");
+    }
+  } else {
+    await revokeUnlinkedGrant(ctx, device.grant, encrypted?.deviceKey ?? null);
   }
   ctx.afterRevoke(
     dmsActive && encrypted ? encrypted.deviceKey.toLowerCase() : null
@@ -487,6 +518,29 @@ export function useSecurityDevices(): SecurityDevicesState {
             // the revoked device as on.
             void apiDevicesQuery.refetch();
             void refreshStoredKey();
+          }
+        },
+        linkedElsewhere: async (grantId, ownDeviceKey) => {
+          if (!encryptionEnabled) {
+            return false;
+          }
+          const fresh = await queryClient.fetchQuery({
+            queryKey: ownE2eeDevicesQueryKey(profileId, listAddress),
+            queryFn: ({ signal }) => fetchOwnE2eeDevices(profileId, signal),
+            staleTime: 0,
+          });
+          const own = ownDeviceKey?.toLowerCase() ?? null;
+          return fresh.some(
+            (item) =>
+              item.revoked_at === null &&
+              item.grant_id === grantId &&
+              item.device_key.toLowerCase() !== own
+          );
+        },
+        refresh: () => {
+          void grantsQuery.refetch();
+          if (encryptionEnabled) {
+            void apiDevicesQuery.refetch();
           }
         },
       },

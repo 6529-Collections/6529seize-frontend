@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import {
   DeviceActionUnavailableError,
+  DeviceChangedError,
   useSecurityDevices,
 } from "@/components/preferences/devices-security/useSecurityDevices";
 import type { ApiDeviceGrant } from "@/generated/models/ApiDeviceGrant";
@@ -71,8 +72,13 @@ jest.mock("@tanstack/react-query", () => ({
     mockApiQueryEnabled = options.enabled;
     return mockApiQuery;
   },
-  useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }),
+  useQueryClient: () => ({
+    invalidateQueries: mockInvalidateQueries,
+    fetchQuery: (options: { staleTime?: number }) => mockFetchQuery(options),
+  }),
 }));
+/** GET e2ee/me read fresh before a grant revoke (the "fresh" list). */
+const mockFetchQuery = jest.fn();
 const mockApiPost = jest.fn();
 jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: jest.fn(),
@@ -158,6 +164,7 @@ describe("useSecurityDevices", () => {
     };
     mockE2ee = { engine: null, status: "idle", devices: [] };
     mockRevokeGrant.mockResolvedValue(true);
+    mockFetchQuery.mockResolvedValue([]);
   });
 
   it("uses the engine's devices once it runs, and skips the API list", () => {
@@ -461,6 +468,59 @@ describe("useSecurityDevices", () => {
       await act(() => result.current.revoke(device!));
       expect(order).toEqual(["grant", "engine"]);
       expect(engine.revokeDevice).toHaveBeenCalledWith("e1");
+    });
+
+    it("revokes nothing when a fresh list shows another device's encrypted DMs use that grant", async () => {
+      // The lists are separate reads: the encrypted device "e2" that uses
+      // the signed-posts grant isn't in the engine's list yet, so the grant
+      // looks like this browser's own posts-only key.
+      mockGrants = [grant("posts", { device_key: OWN_KEY })];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [engineDevice("e1", { isThisDevice: true })],
+      };
+      mockFetchQuery.mockResolvedValue([
+        apiDevice("e1", { grant_id: "unrelated" }),
+        apiDevice("e2", { grant_id: "posts" }),
+      ]);
+      const { result } = renderHook(() => useSecurityDevices());
+      const device = result.current.thisDevice;
+      expect(device?.signedPosts?.status).toBe("active");
+      await expect(result.current.revoke(device!)).rejects.toBeInstanceOf(
+        DeviceChangedError
+      );
+      expect(mockFetchQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ staleTime: 0 })
+      );
+      expect(mockRevokeGrant).not.toHaveBeenCalled();
+      expect(engine.revokeDevice).not.toHaveBeenCalled();
+    });
+
+    it("revokes a posts-only grant once a fresh list confirms no encrypted device uses it", async () => {
+      mockGrants = [grant("a")];
+      mockApiQuery = { ...mockApiQuery, isSuccess: true, data: [] };
+      mockFetchQuery.mockResolvedValue([
+        apiDevice("0xold", { grant_id: "a", revoked_at: NOW - DAY }),
+      ]);
+      const { result } = renderHook(() => useSecurityDevices());
+      const [device] = result.current.otherDevices;
+      await act(() => result.current.revoke(device!));
+      expect(mockRevokeGrant).toHaveBeenCalledWith(mockGrants[0]);
+    });
+
+    it("leaves a posts-only row alone when a fresh list shows it is another device's", async () => {
+      mockGrants = [grant("a")];
+      mockApiQuery = { ...mockApiQuery, isSuccess: true, data: [] };
+      mockFetchQuery.mockResolvedValue([apiDevice("0xe2", { grant_id: "a" })]);
+      const { result } = renderHook(() => useSecurityDevices());
+      const [device] = result.current.otherDevices;
+      await expect(result.current.revoke(device!)).rejects.toBeInstanceOf(
+        DeviceChangedError
+      );
+      expect(mockRevokeGrant).not.toHaveBeenCalled();
+      expect(mockApiQuery["refetch"]).toHaveBeenCalled();
     });
 
     it("stops before the encrypted device when the separate grant's revoke fails", async () => {
