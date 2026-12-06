@@ -178,7 +178,7 @@ interface ShownSale {
 
 function phaseOf(sale: SaleSummary, now: number): StreamSaleCard["phase"] {
   if (sale.state === AUCTION_STATE.ACTIVE && Number(sale.endTime) > now) return "live";
-  if (sale.state === AUCTION_STATE.SETTLED && !isZeroAddress(sale.bidder)) return "sold";
+  if (sale.state === AUCTION_STATE.SETTLED) return isZeroAddress(sale.bidder) ? "unsold" : "sold";
   return "ended";
 }
 

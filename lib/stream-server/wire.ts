@@ -27,7 +27,8 @@ export interface StreamSaleCard {
   /** Our art URL, or null when the work has no on-chain image. */
   readonly art: string | null;
   /** Where the sale stands: live, ended with a winning bid (waiting to be finished), or sold. */
-  readonly phase: "live" | "ended" | "sold";
+  /** live: on sale; ended: bidding over, not finished; sold: finished with a buyer; unsold: finished with no bid. */
+  readonly phase: "live" | "ended" | "sold" | "unsold";
   /** Unix seconds. */
   readonly endTime: string;
   /** The standing bid in wei, or null when nobody has bid. */

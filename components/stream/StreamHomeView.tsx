@@ -32,6 +32,7 @@ function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) 
   let label = t(locale, "stream.status.wonLabel");
   if (live) label = t(locale, "streamSepolia.featured.liveLabel");
   else if (sale.phase === "sold") label = t(locale, "streamSepolia.featured.soldLabel");
+  else if (sale.phase === "unsold") label = t(locale, "stream.status.unsoldLabel");
   return (
     <section
       aria-labelledby="stream-hero-title"
