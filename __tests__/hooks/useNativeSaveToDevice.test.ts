@@ -6,6 +6,7 @@ import useNativeSaveToDevice, {
 
 const mockShowAppToast = jest.fn();
 jest.mock("@capacitor/core", () => ({
+  ...jest.requireActual("@capacitor/core"),
   Capacitor: { isNativePlatform: jest.fn(), isPluginAvailable: jest.fn() },
   registerPlugin: jest.fn(),
 }));
