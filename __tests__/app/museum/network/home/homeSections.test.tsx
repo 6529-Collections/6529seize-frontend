@@ -169,7 +169,7 @@ describe("HomePaths voted line", () => {
     const facts = screen.getByRole("region", { name: "Gift" });
     expect(
       within(facts).getByText(
-        "The 6529 Network voted on 4 of these 5 acquisitions and approved 1 in advance."
+        "The 6529 Network voted on 4 of these 5 acquisitions and approved 1 more in advance."
       )
     ).toBeInTheDocument();
     expect(within(facts).queryByText(/voted on each/u)).toBeNull();
@@ -184,6 +184,30 @@ describe("HomePaths voted line", () => {
       )
     ).toBeInTheDocument();
     expect(within(facts).queryByText(/acquisitions and approved/u)).toBeNull();
+  });
+
+  it("says approved in advance, not voted on, when that is all the Network did", () => {
+    const approved = Array.from({ length: 2 }, (_, index) =>
+      acquisition(`advance-${index}`, "gift", [], {
+        decisions: [preapproval],
+        authorityDecisions: [preapproval],
+      })
+    );
+    render(
+      <HomePaths
+        catalogue={catalogue({
+          decisions: [preapproval],
+          acquisitions: approved,
+        })}
+      />
+    );
+    const facts = screen.getByRole("region", { name: "Gift" });
+    expect(
+      within(facts).getByText(
+        "The 6529 Network approved each of these 2 acquisitions in advance."
+      )
+    ).toBeInTheDocument();
+    expect(within(facts).queryByText(/voted on/u)).toBeNull();
   });
 });
 
