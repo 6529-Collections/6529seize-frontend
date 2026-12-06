@@ -43,8 +43,10 @@ export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
     const grants = new Set<string>();
     for (const notice of notices) {
       const key = notice.encrypted_dm_device_key?.toLowerCase() ?? null;
+      // As SigningDeviceNotices shows it: a grant and its device key.
       const signingShown =
         notice.signing_grant_id !== null &&
+        notice.signing_device_key !== null &&
         isOwnSigning !== null &&
         !isOwnSigning(notice);
       if (key !== null && key !== own && (encryptedShown || signingShown)) {

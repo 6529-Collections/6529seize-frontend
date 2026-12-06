@@ -116,7 +116,7 @@ describe("useAnnouncedDevices", () => {
   it("marks the devices the server's pending notices name", () => {
     mockNotices = [
       notice({ encrypted_dm_device_key: PHONE_KEY.toUpperCase() }),
-      notice({ signing_grant_id: "grant-laptop" }),
+      notice({ signing_grant_id: "grant-laptop", signing_device_key: "0xlaptop" }),
       notice({ encrypted_dm_device_key: OWN_KEY }),
     ];
     const { result } = renderHook(() => useAnnouncedDevices());
@@ -139,11 +139,18 @@ describe("useAnnouncedDevices", () => {
       notice({
         encrypted_dm_device_key: LAPTOP_KEY,
         signing_grant_id: "grant-laptop",
+        signing_device_key: "0xlaptop",
       }),
     ];
     const { result } = renderHook(() => useAnnouncedDevices());
     expect(result.current(device(PHONE_KEY))).toBe(false);
     expect(result.current(device(LAPTOP_KEY, "grant-laptop"))).toBe(true);
+  });
+
+  it("marks no grant whose notice the signing alert can't show (no device key)", () => {
+    mockNotices = [notice({ signing_grant_id: "grant-keyless" })];
+    const { result } = renderHook(() => useAnnouncedDevices());
+    expect(result.current(device(null, "grant-keyless"))).toBe(false);
   });
 
   it("falls back to this browser's own list where the server has no notices", () => {
