@@ -3,8 +3,7 @@
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { createPublicClient, http, type Address } from "viem";
-import { mainnet } from "viem/chains";
+import type { Address } from "viem";
 import {
   ethereumAddressUrl,
   ethereumTransactionUrl,
@@ -14,13 +13,10 @@ import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import {
-  MAINNET_RPC_URL,
-  readLastSignerChange,
-  readSafeSigners,
-  type SafeSigner,
-  type SafeSigners,
-  type SignerChange,
+import type {
+  SafeSigner,
+  SafeSigners,
+  SignerChange,
 } from "@/lib/museum/safeSigners";
 
 const locale = DEFAULT_LOCALE;
@@ -142,26 +138,27 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
 
   useEffect(() => {
     let cancelled = false;
-    const client = createPublicClient({
-      chain: mainnet,
-      transport: http(MAINNET_RPC_URL, { timeout: RPC_TIMEOUT_MS }),
+    // The reader and viem load only now, after the page has loaded, so the
+    // page's first load carries none of them.
+    const read = async () => {
+      const reader = await import("@/lib/museum/safeSigners");
+      const client = reader.mainnetClient(RPC_TIMEOUT_MS);
+      const result = await reader.readSafeSigners(client, safe);
+      if (cancelled) return;
+      setState({ kind: "read", result, change: null });
+      // The history is read after the list shows; a failure leaves the
+      // line out rather than showing a date nobody checked.
+      reader
+        .readLastSignerChange(client, safe, result.block)
+        .then((change) => {
+          if (!cancelled && change !== null)
+            setState({ kind: "read", result, change });
+        })
+        .catch(() => undefined);
+    };
+    read().catch(() => {
+      if (!cancelled) setState({ kind: "failed" });
     });
-    readSafeSigners(client, safe)
-      .then((result) => {
-        if (cancelled) return;
-        setState({ kind: "read", result, change: null });
-        // The history is read after the list shows; a failure leaves the
-        // line out rather than showing a date nobody checked.
-        readLastSignerChange(client, safe, result.block)
-          .then((change) => {
-            if (!cancelled && change !== null)
-              setState({ kind: "read", result, change });
-          })
-          .catch(() => undefined);
-      })
-      .catch(() => {
-        if (!cancelled) setState({ kind: "failed" });
-      });
     return () => {
       cancelled = true;
     };

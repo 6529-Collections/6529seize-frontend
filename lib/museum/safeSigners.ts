@@ -1,11 +1,14 @@
 import {
+  createPublicClient,
   getAddress,
+  http,
   parseAbi,
   toEventSelector,
   type Address,
   type Hex,
   type PublicClient,
 } from "viem";
+import { mainnet } from "viem/chains";
 
 /*
  * Who can act for the Museum: the signers of the Safe that holds its works,
@@ -16,7 +19,15 @@ import {
  */
 
 /** 6529's own Ethereum RPC, which the browser reads for the Safe and its history. */
-export const MAINNET_RPC_URL = "https://rpc1.6529.io";
+const MAINNET_RPC_URL = "https://rpc1.6529.io";
+
+/** A reader of Ethereum mainnet through 6529's RPC, for the browser. */
+export function mainnetClient(timeoutMs: number): PublicClient {
+  return createPublicClient({
+    chain: mainnet,
+    transport: http(MAINNET_RPC_URL, { timeout: timeoutMs }),
+  });
+}
 /** The 6529 chain's public gateway, read until a visitor can choose their own. */
 const IDENTITY_GATEWAY = "https://gateway.6529.io";
 
