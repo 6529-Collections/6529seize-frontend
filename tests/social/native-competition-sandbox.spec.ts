@@ -13585,6 +13585,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           ? `${ROOT}/alpha?drop=${entryDropId("alpha")}`
           : `${ROOT}/alpha`
       );
+      // The page first renders inside the app layout's loading fallback, and
+      // everything under it remounts once the layout resolves, which closes
+      // an open voting sheet. Vote only inside the resolved phone layout.
+      await expect(page.locator("[data-phone-navigation-stack]")).toBeAttached({
+        timeout: 30000,
+      });
       const leaderboardCard = page
         .getByRole("main")
         .locator('[data-competition-entry="entry-alpha"]');
