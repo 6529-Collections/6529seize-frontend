@@ -36,6 +36,13 @@ import { useSyncEncryptedPush } from "./useSyncEncryptedPush";
 const ACTION_LINK_CLASS =
   "tw-inline-flex tw-h-9 tw-items-center tw-gap-1.5 tw-rounded-lg tw-border tw-border-solid tw-px-3 tw-text-xs tw-font-semibold tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
 
+/**
+ * The phone header's actions are icons; this one keeps a short label so the
+ * way to devices and backup is easy to find. Same height and colours.
+ */
+const PHONE_LABELLED_ACTION_CLASS =
+  "tw-flex tw-h-10 tw-shrink-0 tw-items-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-2 tw-text-sm tw-font-semibold tw-text-iron-300 tw-no-underline desktop-hover:hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+
 function DevicesLink({ phone }: { readonly phone: boolean }) {
   const locale = useBrowserLocale();
   return (
@@ -44,7 +51,7 @@ function DevicesLink({ phone }: { readonly phone: boolean }) {
       aria-label={t(locale, "e2ee.devices.open")}
       className={
         phone
-          ? E2EE_PHONE_HEADER_ACTION_CLASS
+          ? PHONE_LABELLED_ACTION_CLASS
           : `${ACTION_LINK_CLASS} tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-bg-white/10`
       }
     >
@@ -52,10 +59,12 @@ function DevicesLink({ phone }: { readonly phone: boolean }) {
         aria-hidden="true"
         className={phone ? "tw-size-5" : "tw-size-4"}
       />
-      {!phone && (
+      {/* A short label on narrow screens and phones (no icon-only entry to
+          backup), the full one from sm; the accessible name contains both. */}
+      {phone ? (
+        <span>{t(locale, "e2ee.action.devicesShort")}</span>
+      ) : (
         <>
-          {/* A short label on narrow screens (no icon-only entry to backup),
-              the full one from sm; the accessible name contains both. */}
           <span className="sm:tw-hidden">
             {t(locale, "e2ee.action.devicesShort")}
           </span>
