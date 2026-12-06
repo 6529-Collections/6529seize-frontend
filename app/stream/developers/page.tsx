@@ -10,12 +10,15 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream";
+import { groupStreamContracts, type StreamContractGroup } from "@/lib/stream/contractGroups";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { STREAM_TOOLS_BASE } from "@/lib/stream/paths";
 
 const LINK =
   "tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400";
 const CELL = "tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07]";
+/** Contract, address, links: one column on a phone, three from the sm breakpoint. */
+const ROW_GRID = "sm:tw-grid-cols-[minmax(0,2fr)_minmax(0,3fr)_7rem]";
 const CONTRACTS_REPO = "https://github.com/6529-Collections/6529-stream";
 const SDK_REPO = "https://github.com/6529-Collections/6529-stream-sdk";
 const SDK_NPM = "https://www.npmjs.com/package/@6529-collections/stream-sdk";
@@ -32,6 +35,30 @@ const TOOLS: readonly (readonly [string, MessageKey, MessageKey])[] = [
 
 function sourcifyUrl(address: string): string {
   return `https://sourcify.dev/#/lookup/${address}`;
+}
+
+const GROUP_TITLE: Readonly<Record<StreamContractGroup, readonly [MessageKey, MessageKey]>> = {
+  permanent: ["stream.dev.group.permanent", "stream.dev.group.permanentHelp"],
+  governance: ["stream.dev.group.governance", "stream.dev.group.governanceHelp"],
+  modules: ["stream.dev.group.modules", "stream.dev.group.modulesHelp"],
+  sales: ["stream.dev.group.sales", "stream.dev.group.salesHelp"],
+  independent: ["stream.dev.group.independent", "stream.dev.group.independentHelp"],
+  supporting: ["stream.dev.group.supporting", "stream.dev.group.supportingHelp"],
+};
+
+/** A contract name with break points between its words, so it wraps on a phone without splitting a word. */
+function Breakable({ name }: { readonly name: string }) {
+  const parts = name.split(/(?<=[a-z0-9])(?=[A-Z(])/);
+  return (
+    <>
+      {parts.map((part, index) => (
+        <span key={`${index}-${part}`}>
+          {index > 0 ? <wbr /> : null}
+          {part}
+        </span>
+      ))}
+    </>
+  );
 }
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -52,9 +79,8 @@ export default function StreamDevelopersPage() {
   if (publicEnv.STREAM_ENABLED !== true) notFound();
   const locale = DEFAULT_LOCALE;
   const instance = getStreamInstance();
-  const contracts = Object.entries(instance.sdk.addresses).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string" && /^0x[0-9a-fA-F]{40}$/.test(entry[1])
-  );
+  const groups = groupStreamContracts(instance.sdk.addresses);
+  const abiBase = `${CONTRACTS_REPO}/blob/${instance.sourceCommit}/abi`;
   return (
     <article className="tw-max-w-3xl">
       <nav aria-label={t(locale, "stream.nav.label")} className="tw-mb-4 tw-text-sm">
@@ -100,38 +126,47 @@ export default function StreamDevelopersPage() {
           {t(locale, "stream.dev.contractsIntro", { block: instance.startBlock.toString() })}
         </p>
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "stream.dev.instanceNote", { instance: instance.name })}</p>
-        <table className="tw-mt-3 tw-w-full tw-border-collapse tw-text-sm">
-          <thead>
-            <tr className="tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
-              <th scope="col" className={`${CELL} tw-pb-2 tw-pr-3`}>
-                {t(locale, "stream.dev.colContract")}
-              </th>
-              <th scope="col" className={`${CELL} tw-pb-2 tw-pr-3`}>
-                {t(locale, "stream.dev.colAddress")}
-              </th>
-              <th scope="col" className={`${CELL} tw-pb-2`}>
-                {t(locale, "stream.dev.colSource")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {contracts.map(([name, address]) => (
-              <tr key={name} className="tw-text-iron-200">
-                <td className={`${CELL} tw-break-all tw-py-2 tw-pr-3 tw-font-mono tw-text-xs`}>{name}</td>
-                <td className={`${CELL} tw-py-2 tw-pr-3`}>
-                  <a href={sepoliaAddressUrl(address)} className={`${LINK} tw-break-all tw-font-mono tw-text-xs`} target="_blank" rel="noreferrer">
-                    {address}
+        {groups.map(([group, rows]) => (
+          <div key={group} className="tw-mt-6">
+            <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">{t(locale, GROUP_TITLE[group][0])}</h3>
+            <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, GROUP_TITLE[group][1])}</p>
+            <div
+              aria-hidden="true"
+              className={`${CELL} tw-mt-2 tw-hidden tw-gap-3 tw-pb-2 tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500 sm:tw-grid ${ROW_GRID}`}
+            >
+              <span>{t(locale, "stream.dev.colContract")}</span>
+              <span>{t(locale, "stream.dev.colAddress")}</span>
+              <span>{t(locale, "stream.dev.colSource")}</span>
+            </div>
+            <ul className="tw-m-0 tw-list-none tw-p-0 tw-text-sm">
+              {rows.map((row) => (
+                <li key={row.key} className={`${CELL} tw-grid tw-gap-1 tw-py-2.5 tw-text-iron-200 sm:tw-gap-3 ${ROW_GRID}`}>
+                  <span className="tw-min-w-0 tw-break-words">
+                    <span className="tw-font-medium tw-text-iron-100">
+                      <Breakable name={row.name} />
+                    </span>{" "}
+                    <span className="tw-block tw-font-mono tw-text-xs tw-text-iron-500">
+                      <Breakable name={row.key} />
+                    </span>
+                  </span>
+                  <a href={sepoliaAddressUrl(row.address)} className={`${LINK} tw-min-w-0 tw-break-all tw-font-mono tw-text-xs`} target="_blank" rel="noreferrer">
+                    {row.address}
                   </a>
-                </td>
-                <td className={`${CELL} tw-py-2`}>
-                  <a href={sourcifyUrl(address)} className={`${LINK} tw-text-xs`} target="_blank" rel="noreferrer">
-                    {t(locale, "stream.dev.sourcify")}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <span className="tw-flex tw-gap-4 tw-text-xs sm:tw-gap-3">
+                    <a href={sourcifyUrl(row.address)} className={LINK} target="_blank" rel="noreferrer">
+                      {t(locale, "stream.dev.sourcify")}
+                    </a>
+                    {row.abi ? (
+                      <a href={`${abiBase}/${row.abi}.json`} className={LINK} target="_blank" rel="noreferrer">
+                        {t(locale, "stream.dev.abi")}
+                      </a>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </Section>
 
       <Section title={t(locale, "stream.dev.toolsTitle")}>
