@@ -82,6 +82,8 @@ function viemErrorName(error: BaseError, described: ReturnType<typeof describeEr
 type WriteContract = (parameters: never) => Promise<Hex>;
 
 const SLOW_AFTER_MS = 90_000;
+/** After a failed receipt read, the next one waits this long. */
+const RECEIPT_RETRY_MS = 3_000;
 
 /**
  * Simulates (so a refusal shows before the wallet opens), sends through the
@@ -116,8 +118,13 @@ export async function sendStreamTx(args: {
     try {
       receipt = await client.waitForTransactionReceipt({ hash, timeout: SLOW_AFTER_MS });
     } catch (error) {
-      if (!(error instanceof WaitForTransactionReceiptTimeoutError)) throw new StreamTxError("failed", hash);
-      onState({ phase: "slow", hash });
+      if (error instanceof WaitForTransactionReceiptTimeoutError) {
+        onState({ phase: "slow", hash });
+      } else {
+        // A read that fails (a rate-limited RPC, a dropped connection) says
+        // nothing about the transaction: wait a moment and ask again.
+        await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
+      }
     }
   }
   if (receipt.status !== "success") {
