@@ -323,6 +323,8 @@ export interface CatalogueDecision {
   readonly wave: CatalogueLink | null;
   /** What was decided, in the decision record's own words (`body.text`). */
   readonly statement: string | null;
+  /** The one-line summary its Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+  readonly summary: string | null;
   /** The works a selection names, each to its page; empty for other decisions. */
   readonly works: readonly CatalogueLink[];
   /** Proposal text as decided; its home is this page. */

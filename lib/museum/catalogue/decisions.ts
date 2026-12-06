@@ -325,15 +325,44 @@ export function decisionId(draft: DecisionDraft): string {
 /**
  * When it was decided: a Network vote's decision time (the observation's,
  * else a Wave decision record's own effective time), never the time the
- * result was read; a Museum decision's effective time.
+ * result was read; a Museum decision's date as its Museum record states it.
  */
 export function decisionDate(draft: Unnamed): string | null {
   const own =
     familyOf(draft.record) === "PRV_DECISION"
       ? isoDate(draft.record.profile?.effectiveAt ?? null)
       : null;
-  if (draft.decidedBy === "museum") return own;
+  if (draft.decidedBy === "museum") return statedDate(draft) ?? own;
   return draft.observation?.date ?? own;
+}
+
+/** The one-line summary a Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+function recordSummary(record: Rec): string | null {
+  const value = museumExt(record)?.["summary"];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/**
+ * A Museum decision's date as its Museum record states it: an accession's
+ * `accession` event, else the record's `effective_at`. The registry
+ * record's own effective time is that of its newest version, which a later
+ * amendment can move (an accession of 23 August re-versioned on 29
+ * November).
+ */
+function statedDate(draft: Unnamed): string | null {
+  const ext = museumExt(draft.record);
+  if (ext === null) return null;
+  const events = Array.isArray(ext["events"]) ? ext["events"] : [];
+  const accession =
+    draft.type === "accession"
+      ? events
+          .map((event) => asRecord(event))
+          .find((event) => event?.["event_type"] === "accession")
+      : undefined;
+  return (
+    isoDate(stringOf(accession?.["occurred_at"])) ??
+    isoDate(stringOf(ext["effective_at"]))
+  );
 }
 
 /** The Wave drop a Network decision was voted in. */
@@ -509,6 +538,7 @@ function decisionOf(
         : null,
     wave: wave === null ? null : { label: id, href: wave },
     statement: bodyText(draft.record, "text"),
+    summary: recordSummary(draft.record),
     works: named,
     text,
     acquisitions: draft.groups

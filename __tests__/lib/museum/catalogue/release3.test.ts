@@ -570,10 +570,23 @@ function scaffold(): Payload[] {
       }
     ),
     // The accession of lot .001, shaped like the example's accession of .006.
+    // Re-versioned later, like the real one: the registry's effective time
+    // is the newest version's; the Museum record keeps the accession's date.
     edited("6529NM-ACC-2026-006", (source) => ({
       ...source,
       subject: { ns: NS, local_id: "6529NM-ACC-2026-001" },
-      effective_at: "2026-08-02T06:30:00Z",
+      effective_at: "2026-11-29T21:25:57Z",
+      ext: {
+        [NS]: {
+          ...(((source["ext"] as Payload | undefined)?.[NS] as
+            | Payload
+            | undefined) ?? {}),
+          effective_at: "2026-08-02T06:30:00Z",
+          events: [
+            { event_type: "accession", occurred_at: "2026-08-02T06:30:00Z" },
+          ],
+        },
+      },
       about: [
         { ref: ref("6529NM.2026.001"), role: "primary" },
         { ref: ref("6529NM.2026.001.01"), role: "object" },
@@ -932,6 +945,8 @@ describe("release 3", () => {
       decidedBy: "museum",
       outcome: null,
     });
+    // An accession re-versioned later is dated by its accession event.
+    expect(decision("6529nm-acc-2026-001").date).toBe("2026-08-02T06:30:00Z");
     // A Museum decision that declined takes a word and names no act; one
     // that acted takes no word.
     expect(decision("6529nm-2026-097-gaa-01")).toMatchObject({

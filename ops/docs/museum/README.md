@@ -149,20 +149,27 @@ The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's
 browser.
 
-**Essays** has three sections. **Essays on the Collection** lists the texts on
-why works are in the Collection or coming to it; one kept on an acquisition or
-series page links to its place there. **Guides** holds the rights guides and
+**Essays** has three sections, linked from under the page title. **Essays on
+the Collection** lists essays on works in the Collection or coming to it, and
+stories of how works were given to the Museum or bought for it. A text kept on
+an acquisition or series page links to its place there. Each entry says its
+kind: "Acquisition story" for a `gift-and-acquisition.md`,
+`community-funded-acquisition.md` or `acquisition-narrative.md` text, listed
+without a leading "Acquisition narrative:" in its title, and "Essay" for any
+other. It also names the page it is part of when its title does not already
+name that page, apart from "a", "an", "the" and "of". **Guides** holds the rights guides and
 _The Collection in Museum Standards_. **Research** comes last: _A field of
-practice_, then a disclosure that holds the studies of other institutions,
-titled "Study: <institution>", and the other research texts, today _Adjacent
-practice_. A text's section is the one its record names (`essay_section`).
-Without one, the path decides. The Collection's essay paths go to **Essays on
-the Collection**, the rights guides to **Guides**, and other texts under
-`institutional-practice/` to **Research**; every other text goes to **Guides**.
-A text kept on an acquisition or series page is listed only when it belongs to
-**Essays on the Collection**. Each entry shows the record's one-line summary,
-or else the first sentence of the text's first prose paragraph, cut at 200
-characters.
+practice_ and the other research texts, today _Adjacent practice_, then a
+closed disclosure, "Show the 27 studies", that holds only the studies of other
+institutions, titled "Study: <institution>". A text's section is the one its
+record names (`essay_section`). Without one, the path decides. The
+Collection's essay paths go to **Essays on the Collection**, the rights guides
+to **Guides**, and other texts under `institutional-practice/` to
+**Research**; every other text goes to **Guides**. A text kept on an
+acquisition or series page is listed only when it belongs to **Essays on the
+Collection**. Each entry shows the record's one-line summary, or else the first
+sentence of the text's first prose paragraph, cut at 200 characters. No entry
+shows a date.
 
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`
