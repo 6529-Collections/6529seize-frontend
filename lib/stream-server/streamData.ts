@@ -103,12 +103,16 @@ function readSales(): Promise<SalesSnapshot> {
   });
 }
 
-function readRawMeta(token: Address, tokenId: bigint): Promise<WorkMeta> {
-  return metaMemo(workKey(token, tokenId), () => readWorkMeta(token, tokenId));
+/**
+ * A work's metadata, cached per sale state: the owner changes when a sale is
+ * finished, so a new state reads fresh instead of showing the auction contract.
+ */
+function readRawMeta(token: Address, tokenId: bigint, saleState = ""): Promise<WorkMeta> {
+  return metaMemo(`${workKey(token, tokenId)}:${saleState}`, () => readWorkMeta(token, tokenId));
 }
 
-async function readMeta(token: Address, tokenId: bigint): Promise<WorkMetaJson> {
-  const meta = await readRawMeta(token, tokenId);
+async function readMeta(token: Address, tokenId: bigint, saleState = ""): Promise<WorkMetaJson> {
+  const meta = await readRawMeta(token, tokenId, saleState);
   return {
     name: meta.name,
     description: meta.description,
@@ -267,7 +271,7 @@ async function buildWork(token: Address, tokenIdText: string): Promise<WorkBody 
   // No sale was ever started for this token: there is no work to show.
   if (oneOfOne.auction.state === AUCTION_STATE.NONE && oneOfOne.firstStartTx === null) return null;
   const [meta, opened, art, bidTimes] = await Promise.all([
-    readMeta(token, tokenId),
+    readMeta(token, tokenId, String(oneOfOne.auction.state)),
     readEdition(token, tokenId),
     hasArt(token, tokenId, oneOfOne.firstStartTx, curated),
     readBidTimes(oneOfOne.bids.map((bid) => bid.blockNumber)),

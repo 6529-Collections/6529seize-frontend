@@ -66,6 +66,14 @@ export function errorNameOf(error: unknown): string {
 /** The error name of a viem error that reached the wallet or the chain. */
 function viemErrorName(error: BaseError, described: ReturnType<typeof describeError>): string {
   if (described.userRejected) return "rejected";
+  // Viem names it when the RPC says so; reth-style RPCs answer "EVM error: OutOfFunds".
+  const text = `${error.message} ${error.details}`;
+  if (
+    error.walk((cause) => (cause as Error).name === "InsufficientFundsError") ||
+    /insufficient funds|OutOfFunds|exceeds (the )?balance/i.test(text)
+  ) {
+    return "insufficientFunds";
+  }
   if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
     return "chain";
   }
@@ -110,7 +118,13 @@ export async function sendStreamTx(args: {
     value: request.value,
   };
   onState({ phase: "wallet" });
-  await client.simulateContract(call as never);
+  try {
+    await client.simulateContract(call as never);
+  } catch (error) {
+    // A refused simulation sends nothing: say why if the error names it, else that nothing was sent.
+    const name = errorNameOf(error);
+    throw new StreamTxError(name === "failed" ? "notSent" : name);
+  }
   const hash = await args.writeContractAsync({ ...call, chainId: STREAM_CHAIN.id } as never);
   onState({ phase: "pending", hash });
   let receipt: TransactionReceipt | null = null;
