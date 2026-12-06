@@ -128,6 +128,7 @@ function SlideLayer({
     >
       {state.kind === "verified" ? (
         // A verified blob URL: next/image cannot load object URLs.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={state.url}
           alt={shown ? slide.image.altText : ""}
