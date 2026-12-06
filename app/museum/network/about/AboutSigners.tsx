@@ -120,9 +120,9 @@ function SignerRow({ signer }: Readonly<{ signer: SafeSigner }>) {
 
 /**
  * The signers of the Safe that holds the Museum's works, and how many must
- * agree, read from Ethereum in the visitor's browser at the latest block;
- * each signer with its ENS name and, where it has one, its identity on the
- * 6529 chain. The page names the Safe from the Museum's records.
+ * agree, read from Ethereum on the server and fetched here as one cached
+ * answer; each signer with its ENS name and, where it has one, its identity
+ * on the 6529 chain. The page names the Safe from the Museum's records.
  */
 export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
   const [state, setState] = useState<ReadState>({ kind: "reading" });

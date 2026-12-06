@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import { toEventSelector } from "viem";
 import {
   profileDocFields,
@@ -117,6 +120,16 @@ describe("readSignerIdentity", () => {
       displayName: "Signer One",
       picture: null,
     });
+  });
+
+  it("gives each gateway request a time limit", async () => {
+    const calls = (gateway as unknown as jest.Mock).mock.calls;
+    const before = calls.length;
+    await readSignerIdentity(A, gateway);
+    expect(calls.length - before).toBe(2);
+    for (const call of calls.slice(before)) {
+      expect(call[1]).toMatchObject({ signal: expect.any(AbortSignal) });
+    }
   });
 
   it("gives null for a wallet no identity has", async () => {

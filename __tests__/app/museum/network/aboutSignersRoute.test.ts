@@ -29,6 +29,9 @@ const report: SignersReport = {
   change: null,
 };
 
+/** Lets a read that finished in the background settle. */
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
 /** A fresh route and cache for each test, with its mocks. */
 function load(custody: string | null = SAFE) {
   jest.resetModules();
@@ -68,13 +71,43 @@ describe("the About page's signers answer", () => {
     expect(read.mock.calls[0]?.[1]).toBe(SAFE);
   });
 
-  it("keeps the last good answer when a later read fails", async () => {
+  it("serves the last answer at once while a new read runs", async () => {
+    const { GET, read } = load();
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    read.mockResolvedValueOnce(report);
+    await GET();
+    now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+    let finish: (value: SignersReport) => void = () => undefined;
+    read.mockReturnValueOnce(
+      new Promise<SignersReport>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const during = await GET();
+    await expect(during.json()).resolves.toMatchObject({
+      stale: false,
+      report: { block: "10000" },
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    finish({ ...report, block: "10050" });
+    await flush();
+    const after = await GET();
+    await expect(after.json()).resolves.toMatchObject({
+      report: { block: "10050" },
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it("keeps the last good answer when a later read fails, and waits ten minutes to read again", async () => {
     const { GET, read } = load();
     const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
     read.mockResolvedValueOnce(report);
     await GET();
     now.mockReturnValue(1_000_000 + 11 * 60 * 1000);
     read.mockRejectedValueOnce(new Error("rpc down"));
+    await GET();
+    await flush();
     const later = await GET();
     expect(later.status).toBe(200);
     await expect(later.json()).resolves.toMatchObject({
@@ -82,16 +115,30 @@ describe("the About page's signers answer", () => {
       stale: true,
       report,
     });
+    expect(read).toHaveBeenCalledTimes(2);
+    now.mockReturnValue(1_000_000 + 21 * 60 * 1000);
+    read.mockResolvedValueOnce(report);
+    await GET();
+    expect(read).toHaveBeenCalledTimes(3);
     now.mockRestore();
   });
 
-  it("says the signers are unavailable when no read has worked", async () => {
+  it("says the signers are unavailable when no read has worked, and reads again only after ten minutes", async () => {
     const { GET, read } = load();
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
     read.mockRejectedValue(new Error("rpc down"));
     const response = await GET();
     expect(response.status).toBe(503);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     await expect(response.json()).resolves.toEqual({ status: "unavailable" });
+    now.mockReturnValue(1_000_000 + 9 * 60 * 1000);
+    expect((await GET()).status).toBe(503);
+    expect(read).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+    read.mockResolvedValueOnce(report);
+    expect((await GET()).status).toBe(200);
+    expect(read).toHaveBeenCalledTimes(2);
+    now.mockRestore();
   });
 
   it("reads nothing when the records name no Safe", async () => {

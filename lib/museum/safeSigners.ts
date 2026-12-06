@@ -12,13 +12,13 @@ import { mainnet } from "viem/chains";
 
 /*
  * Who can act for the Museum: the signers of the Safe that holds its works,
- * read from Ethereum in the visitor's browser, with each signer's identity
- * on the 6529 chain where it has one. Nothing here is fixed in code: the
+ * read from Ethereum on the server, with each signer's identity on the 6529
+ * chain where it has one. Nothing here is fixed in code: the
  * Safe's address comes from the Museum's records, and its signers and
  * threshold from the chain.
  */
 
-/** 6529's own Ethereum RPC, which the browser reads for the Safe and its history. */
+/** 6529's own Ethereum RPC, which the server reads for the Safe and its history. */
 const MAINNET_RPC_URL = "https://rpc1.6529.io";
 
 /** A reader of Ethereum mainnet through 6529's RPC. */
@@ -28,8 +28,10 @@ export function mainnetClient(timeoutMs: number): PublicClient {
     transport: http(MAINNET_RPC_URL, { timeout: timeoutMs }),
   });
 }
-/** The 6529 chain's public gateway, read until a visitor can choose their own. */
+/** The 6529 chain's public gateway. */
 const IDENTITY_GATEWAY = "https://gateway.6529.io";
+/** How long one gateway request may take, so a hung request cannot hold up a read. */
+const GATEWAY_TIMEOUT_MS = 10_000;
 
 const SAFE_ABI = parseAbi([
   "function getOwners() view returns (address[])",
@@ -127,7 +129,11 @@ export async function readSignerIdentity(
 ): Promise<SignerIdentity | null> {
   const response = await fetcher(
     `${gateway}/v1/identities/by-wallet/${address.toLowerCase()}`,
-    { credentials: "omit", referrerPolicy: "no-referrer" }
+    {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
+    }
   );
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`gateway ${response.status}`);
@@ -142,6 +148,7 @@ export async function readSignerIdentity(
     const doc = await fetcher(`${gateway}/v1/docs/${cid}`, {
       credentials: "omit",
       referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
     }).catch(() => null);
     if (doc?.ok)
       fields = profileDocFields(new Uint8Array(await doc.arrayBuffer()));
@@ -210,7 +217,7 @@ export async function readSafeSigners(
 /** The widest block range the RPC answers a log query for. */
 const LOG_WINDOW = 2_000n;
 /**
- * How far back the browser looks for the last change: 64 windows, about
+ * How far back the server looks for the last change: 64 windows, about
  * 128,000 blocks or 18 days. An older change is left to the Museum's
  * custody record; until it exists the page leaves the line out.
  */
@@ -235,7 +242,7 @@ type LogReader = Pick<PublicClient, "getLogs" | "getBlock">;
 
 /**
  * The Safe's last change of signers or threshold: the newest owner or
- * threshold event in the recent blocks before `latest`, read window by
+ * threshold event in the recent blocks up to `latest`, read window by
  * window back from it. Its setup is no change. Null when none falls
  * within the windows read.
  */

@@ -7,9 +7,11 @@ import { cachedSignersReport } from "@/lib/museum/safeSignersCache";
 /*
  * The signers of the Safe that the Museum's records name, with each
  * signer's ENS name and 6529-chain identity and the last change of signers
- * or threshold: read on the server through 6529's RPC and gateway, at most
- * once every ten minutes, and served to the About page as one answer. The
- * Safe comes from the records; the route takes no address from the caller.
+ * or threshold, served to the About page as one answer. The server reads
+ * them through 6529's RPC and gateway, starting a read at most once every
+ * ten minutes in each server process, whether the last one succeeded or
+ * failed (see safeSignersCache.ts). The Safe comes from the records; the
+ * route takes no address from the caller.
  */
 
 const RPC_TIMEOUT_MS = 15_000;
