@@ -70,8 +70,8 @@ function subscribeNever(): () => void {
 
 /**
  * True in a browser under automation. The show then starts stopped, as
- * under reduced motion, so browser checks see the page settled; Play still
- * starts it.
+ * under reduced motion, so its timer does not change the work during
+ * browser checks; Play still starts it.
  */
 function automatedBrowser(): boolean {
   return navigator.webdriver;
