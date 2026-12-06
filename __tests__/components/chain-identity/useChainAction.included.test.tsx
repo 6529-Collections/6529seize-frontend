@@ -252,7 +252,9 @@ describe("useChainAction: done once a block holds the change", () => {
     expect(screen.queryByText(/^Done/)).not.toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
     // Followed until its block is final: the refusal may not stand.
-    await waitFor(() => expect(followWrite).toHaveBeenCalledWith(draft, status));
+    await waitFor(() =>
+      expect(followWrite).toHaveBeenCalledWith(draft, status)
+    );
   });
 
   it("says the fee was charged once a final block keeps the refusal", async () => {

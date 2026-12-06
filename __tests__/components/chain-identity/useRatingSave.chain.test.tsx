@@ -88,7 +88,8 @@ it("says done once a block holds the rating, and refreshes 6529.io's REP once it
   // rating, so it waits.
   expect(onProfileRepModify).not.toHaveBeenCalled();
   expect(scheduleIndexRefresh).toHaveBeenCalledTimes(1);
-  const refresh = (scheduleIndexRefresh as jest.Mock).mock.calls[0][0] as () => Promise<unknown>;
+  const refresh = (scheduleIndexRefresh as jest.Mock).mock
+    .calls[0][0] as () => Promise<unknown>;
   await act(async () => {
     await refresh();
   });

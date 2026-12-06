@@ -1,13 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import {
-  draftOperation,
-  submitAndAwait,
-} from "@/lib/chain-identity/operation";
+import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import {
   forgetSessionKey,
   forgetSessionKeyIf,

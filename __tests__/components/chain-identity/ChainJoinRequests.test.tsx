@@ -176,9 +176,15 @@ it("says the join is done once a block holds it, final in a few minutes, and fol
 it("says the chain refused a join in a block not final yet, with no fee sentence and no done", async () => {
   relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
   (awaitFinal as jest.Mock).mockRejectedValueOnce(
-    new ChainOperationError("failed", "refused", "IDENTITY_FULL", {}, {
-      status: { status: "failed", final: false, height: 12 },
-    })
+    new ChainOperationError(
+      "failed",
+      "refused",
+      "IDENTITY_FULL",
+      {},
+      {
+        status: { status: "failed", final: false, height: 12 },
+      }
+    )
   );
   renderRequests();
   fireEvent.click(

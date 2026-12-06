@@ -438,15 +438,15 @@ function JoinRequestCard({
           !ended &&
           action.state.kind !== "done" &&
           action.state.kind !== "unkept" && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={action.busy || declining}
-            onClick={() => void decline()}
-          >
-            {t(locale, "chainIdentity.requests.decline")}
-          </Button>
-        )}
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={action.busy || declining}
+              onClick={() => void decline()}
+            >
+              {t(locale, "chainIdentity.requests.decline")}
+            </Button>
+          )}
       </div>
       <ChainActionStatus
         state={action.state}

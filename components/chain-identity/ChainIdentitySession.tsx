@@ -102,8 +102,7 @@ export default function ChainIdentitySession({
         // lives only in this page, and a page closed before the block is
         // final would lose it with its grant paid for. It signs only what
         // the chain takes at its head, which holds the grant from then on.
-        afterIncluded: (draft) =>
-          keepSessionKey(principalId, next, draft.txId),
+        afterIncluded: (draft) => keepSessionKey(principalId, next, draft.txId),
         // A final block that refused the grant after all (its first block
         // wasn't kept): the key it would have allowed goes.
         afterFinal: (_draft, outcome) =>
