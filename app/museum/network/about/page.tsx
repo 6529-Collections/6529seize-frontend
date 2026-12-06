@@ -191,9 +191,9 @@ function CollectionToday({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
   );
 }
 
-function HowTheMuseumWorks({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
-  const groups = howTheMuseumWorks(catalogue);
-  if (groups.length === 0) return null;
+function HowTheMuseumWorks({
+  groups,
+}: Readonly<{ groups: ReturnType<typeof howTheMuseumWorks> }>) {
   return (
     <ul className="tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5">
       {groups.map((group) => (
@@ -220,6 +220,8 @@ export default async function MuseumAboutPage() {
   const custody = catalogue?.source.custodyAccount ?? null;
   const safe: Address | null =
     custody !== null && isAddress(custody) ? custody : null;
+  // The section is left out when the records file no text it can link.
+  const worksGroups = catalogue === null ? [] : howTheMuseumWorks(catalogue);
 
   return (
     <ReadingPage>
@@ -349,12 +351,12 @@ export default async function MuseumAboutPage() {
             {t(locale, "museum.catalogue.about.page.check.p1")}
           </p>
         </PracticalSection>
-        {catalogue === null ? null : (
+        {worksGroups.length === 0 ? null : (
           <PracticalSection
             id="how-the-museum-works"
             heading="museum.catalogue.about.page.works.heading"
           >
-            <HowTheMuseumWorks catalogue={catalogue} />
+            <HowTheMuseumWorks groups={worksGroups} />
           </PracticalSection>
         )}
         <PracticalSection
