@@ -75,9 +75,7 @@ export default function ChainDelegations() {
   const locale = useBrowserLocale();
   // Links such as /safe-collecting#chain-delegations can arrive before this
   // lazily loaded panel mounts, so it scrolls to itself once it is here.
-  useScrollToHashOnMount("chain-delegations", {
-    focusId: "chain-delegations-heading",
-  });
+  useScrollToHashOnMount("chain-delegations");
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
