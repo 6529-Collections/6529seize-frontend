@@ -94,7 +94,7 @@ const OPERATION_CANCELED = getAbiItem({ abi: accessManagerAbi, name: "OperationC
 const ROLE_GRANTED = getAbiItem({ abi: accessManagerAbi, name: "RoleGranted" });
 
 /** The instance this view's governance table belongs to. */
-export const NETWORK_VIEW_INSTANCE = "r10";
+export const NETWORK_VIEW_INSTANCE = "r11";
 
 type InstanceAddresses = ReturnType<typeof getStreamInstance>["addresses"];
 
