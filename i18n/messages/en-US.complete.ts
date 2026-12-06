@@ -6,12 +6,15 @@ import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
+import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
+import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
+import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
@@ -39,12 +42,15 @@ export const EN_US_MESSAGES = {
   ...CHAIN_IDENTITY_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
+  ...E2EE_BACKUP_SETUP_MESSAGES,
   ...EMMA_MESSAGES,
+  ...ENTRY_EDIT_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
   ...NETWORK_TDH_MESSAGES,
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
+  ...NFT_DELEGATION_MOVE_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,

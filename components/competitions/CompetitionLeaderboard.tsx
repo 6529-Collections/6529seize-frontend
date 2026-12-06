@@ -1,5 +1,6 @@
 "use client";
 import { isCompetitionSubmissionHistory } from "@/helpers/competition-lifecycle.helpers";
+import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
@@ -145,6 +146,7 @@ function CompetitionLeaderboardEntry({
         {...props}
         artFocused={viewMode === "grid_content_only"}
         activeSort={sort}
+        wave={presentation}
       />
     );
   else
@@ -405,12 +407,15 @@ export default function CompetitionLeaderboard({
       className="tw-space-y-4"
       ref={providedScrollContainer ? undefined : localScrollContainer}
     >
-      {isMainStage ? (
-        renderLeaderboard(<CompetitionMySubmissions />)
-      ) : (
-        <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
-      )}
-      {content}
+      {/* Edit forms live above the rows: a save can move its entry. */}
+      <EntryEditFormOwner>
+        {isMainStage ? (
+          renderLeaderboard(<CompetitionMySubmissions />)
+        ) : (
+          <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
+        )}
+        {content}
+      </EntryEditFormOwner>
     </div>
   );
 }

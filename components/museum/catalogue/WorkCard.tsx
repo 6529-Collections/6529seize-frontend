@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
+import { captionDate } from "./captionDate";
 import { cardLiveUrl } from "./liveFrame";
 import { LiveThumbnail } from "./LiveThumbnail";
 import { PathLine } from "./PathLine";
@@ -34,7 +36,7 @@ function artistNames(work: CaptionWork): string | null {
 
 /** "Artist, Title, date" as plain text, for accessible names. */
 export function workCaptionText(work: CaptionWork): string {
-  return [artistNames(work), work.title, work.date]
+  return [artistNames(work), work.title, captionDate(work)]
     .filter((part): part is string => part !== null && part !== "")
     .join(", ");
 }
@@ -42,22 +44,37 @@ export function workCaptionText(work: CaptionWork): string {
 /** The caption: Artist, *Title*, date (the date only when the records set it). */
 function WorkCaption({ work }: Readonly<{ work: CaptionWork }>) {
   const artists = artistNames(work);
+  const date = captionDate(work);
   return (
     <>
       {artists === null ? null : `${artists}, `}
       <i>{work.title}</i>
-      {work.date === null || work.date === "" ? null : `, ${work.date}`}
+      {date === null ? null : `, ${date}`}
     </>
   );
 }
 
-/** A blank frame of the card's ratio, for a work the records give no image. */
-function BlankThumbnail() {
+/**
+ * In the image's place, for a work whose records publish no image and no
+ * running version: a plain sentence saying so, worded the same on the card
+ * and on the work page.
+ */
+export function NoImage({ size }: Readonly<{ size: "card" | "hero" }>) {
+  const card = size === "card";
   return (
     <div
-      aria-hidden="true"
-      className="tw-aspect-square tw-w-full tw-bg-iron-950"
-    />
+      className={
+        card
+          ? "tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-bg-iron-950 tw-p-3 sm:tw-p-5"
+          : "tw-mx-auto tw-flex tw-aspect-[4/3] tw-w-full tw-max-w-2xl tw-items-center tw-justify-center tw-rounded-sm tw-bg-iron-950 tw-p-8 tw-ring-1 tw-ring-iron-800"
+      }
+    >
+      <p
+        className={`tw-m-0 tw-max-w-xs tw-text-center tw-text-iron-400 ${card ? "tw-text-xs tw-leading-5 sm:tw-text-sm sm:tw-leading-6" : "tw-text-base tw-leading-7"}`}
+      >
+        {t(DEFAULT_LOCALE, "museum.catalogue.shell.noImage")}
+      </p>
+    </div>
   );
 }
 
@@ -92,7 +109,7 @@ export function WorkThumbnail({
   if (live !== null) {
     return <LiveThumbnail src={live} caption={workCaptionText(work)} />;
   }
-  return <BlankThumbnail />;
+  return <NoImage size="card" />;
 }
 
 /**

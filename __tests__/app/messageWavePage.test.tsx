@@ -7,6 +7,11 @@ import {
 } from "@/app/waves/waves-page.shared";
 
 const mockFetchServerWaveFeedSeed = jest.fn();
+let mockE2eeEnabled = false;
+
+jest.mock("@/config/e2eeEnv", () => ({
+  isE2eeEnabled: () => mockE2eeEnabled,
+}));
 
 jest.mock("next/navigation", () => ({
   redirect: jest.fn(),
@@ -40,8 +45,42 @@ jest.mock("@/components/waves/WaveServerFeedSeed", () => ({
 describe("Message wave page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockE2eeEnabled = false;
     mockFetchServerWaveFeedSeed.mockReturnValue(new Promise(() => {}));
   });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["2026-12-01T00:00:00.000Z", 0],
+    ["2026-11-30T23:59:00.000Z", 1],
+  ])(
+    "seeds a DM's drops only before unencrypted DMs close (now: %s)",
+    async (now, seeds) => {
+      mockE2eeEnabled = true;
+      jest.spyOn(Date, "now").mockReturnValue(Date.parse(now));
+      (fetchWaveContext as jest.Mock).mockResolvedValue({
+        wave: { id: "dm-123" },
+        headers: { "x-safe-server-context": "present" },
+      });
+      (isApiWaveDirectMessage as jest.Mock).mockReturnValue(true);
+
+      render(
+        await MessageWavePage({
+          params: Promise.resolve({ wave: "dm-123" }),
+          searchParams: Promise.resolve({}),
+        } as any)
+      );
+
+      expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledTimes(seeds);
+      expect(screen.queryAllByTestId("wave-server-feed-seed")).toHaveLength(
+        seeds
+      );
+      expect(screen.getByTestId("messages-page-client")).toBeInTheDocument();
+    }
+  );
 
   it("redirects non-DM waves to the waves route", async () => {
     (redirect as jest.Mock).mockImplementation(() => {

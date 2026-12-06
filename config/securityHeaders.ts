@@ -127,6 +127,13 @@ interface SecurityHeaderOptions {
   readonly allowWasmUnsafeEval?: boolean | undefined;
   readonly webSocketEndpoint?: string | undefined;
   /**
+   * The 6529 Network gateway this build reads and writes through
+   * (NEXT_PUBLIC_CHAIN_GATEWAY_URL). Its origin is listed the way the API
+   * endpoint's is: an https one always (`https:` already covers it), a
+   * plain-http one only on a local address under local tooling.
+   */
+  readonly chainGatewayEndpoint?: string | undefined;
+  /**
    * This build's user-upload CDN (NEXT_PUBLIC_CLOUDFRONT_DOMAIN). Staging
    * serves uploads from its own host; prod uses the prod CloudFront CDN, which
    * the static lists already allow.
@@ -159,6 +166,10 @@ export function createSecurityHeaders(
     options.webSocketEndpoint,
     options.allowInsecureLocalhostConnectSrc
   );
+  const configuredChainGatewaySource = getConfiguredConnectSource(
+    options.chainGatewayEndpoint,
+    options.allowInsecureLocalhostConnectSrc
+  );
   const configuredUserMediaSource = getConfiguredConnectSource(
     options.userMediaEndpoint
   );
@@ -179,6 +190,7 @@ export function createSecurityHeaders(
     "blob:",
     configuredApiSource,
     configuredWebSocketSource,
+    configuredChainGatewaySource,
     // Wallet/RPC providers, presigned uploads, analytics, and user media probes
     // can resolve to many origins; keep this broad but HTTPS/WSS-only.
     "https:",

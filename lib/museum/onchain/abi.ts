@@ -2,7 +2,7 @@ import { parseAbi } from "viem";
 
 /**
  * The read functions of `IProvenanceRegistry` (contract release
- * `v1.0.0-beta.1`, the interface of tag `v1.0.0-rc.4`) this route uses. Struct
+ * `v1.0.0-beta.3`, the interface of tag `v1.0.0-rc.4`) this route uses. Struct
  * layouts match the interface field for field; from `v1.0.0-rc.3` on, a
  * release records the account that sealed it (`sealedBy`).
  */

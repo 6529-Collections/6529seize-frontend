@@ -7,7 +7,10 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
 import { getWavesOnChainRefusedMessage } from "@/utils/6529-network-message";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
@@ -101,7 +104,12 @@ export function chainWavesErrorMessage(
   if (reason === null) {
     return null;
   }
-  return error instanceof ChainOperationError && error.reason === "failed"
+  // The fee a refusal in a block took is certain once that block is final:
+  // a node that says it isn't yet gets the reason alone; one that doesn't
+  // say keeps today's fee-paid sentence.
+  return error instanceof ChainOperationError &&
+    error.reason === "failed" &&
+    !isRefusedNotFinal(error)
     ? t(locale, "chainIdentity.action.failedCharged", { reason })
     : reason;
 }

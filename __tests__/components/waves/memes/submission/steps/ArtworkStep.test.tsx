@@ -104,11 +104,12 @@ const createProps = (
   mediaSource: "upload" as const,
   setMediaSource: () => {},
   externalHash: "",
-  externalProvider: "ipfs",
+  externalProvider: "ipfs" as const,
   externalConstructedUrl: "",
   externalPreviewUrl: "",
   externalMimeType: "text/html" as InteractiveMediaMimeType,
   externalError: null as string | null,
+  externalValidationStatus: "idle" as const,
   isExternalMediaValid: false,
   onExternalHashChange: () => {},
   onExternalProviderChange: () => {},
@@ -134,6 +135,20 @@ describe("ArtworkStep", () => {
     render(<ArtworkStep {...createProps()} />);
     const contentContainer = screen.getByTestId("artwork-step-content");
     expect(contentContainer).toHaveClass("tw-overflow-y-auto");
+  });
+
+  it("opens with an agreement note above the media, inside the step's scroll area", () => {
+    render(
+      <ArtworkStep
+        {...createProps({ agreementNote: <p>Agreed when submitting.</p> })}
+      />
+    );
+    const note = screen.getByText("Agreed when submitting.");
+    expect(screen.getByTestId("artwork-step-content")).toContainElement(note);
+    expect(
+      note.compareDocumentPosition(screen.getByTestId("file")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it("keeps Continue actionable and surfaces missing artwork", () => {
