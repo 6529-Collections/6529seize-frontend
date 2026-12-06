@@ -292,6 +292,10 @@ async function openAboutEditor(page: Page) {
 }
 
 test.describe("Profile editing @auth @medium @local-only", () => {
+  // The first test opens a profile's Curations on a fresh dev server; compile
+  // that route and the profile before it starts.
+  test.use({ devRoutes: ["/playwright/curations", "/playwright"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
