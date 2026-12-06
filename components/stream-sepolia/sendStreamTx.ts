@@ -93,6 +93,23 @@ const SLOW_AFTER_MS = 90_000;
 const RECEIPT_RETRY_MS = 3_000;
 
 /**
+ * Waits for a sent transaction's receipt without giving up: after a while it
+ * reports "slow" and keeps waiting. A read that fails (a rate-limited RPC, a
+ * dropped connection) says nothing about the transaction, so it asks again.
+ */
+async function waitForReceipt(hash: Hex, onState: (state: TxState) => void): Promise<TransactionReceipt> {
+  const client = getStreamClient();
+  for (;;) {
+    try {
+      return await client.waitForTransactionReceipt({ hash, timeout: SLOW_AFTER_MS });
+    } catch (error) {
+      if (error instanceof WaitForTransactionReceiptTimeoutError) onState({ phase: "slow", hash });
+      else await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
+    }
+  }
+}
+
+/**
  * Simulates (so a refusal shows before the wallet opens), sends through the
  * wallet, then waits for the block without giving up: after a while it reports
  * "slow" and keeps waiting, because a transaction that is late is not failed.
@@ -126,20 +143,7 @@ export async function sendStreamTx(args: {
   }
   const hash = await args.writeContractAsync({ ...call, chainId: STREAM_CHAIN.id } as never);
   onState({ phase: "pending", hash });
-  let receipt: TransactionReceipt | null = null;
-  while (!receipt) {
-    try {
-      receipt = await client.waitForTransactionReceipt({ hash, timeout: SLOW_AFTER_MS });
-    } catch (error) {
-      if (error instanceof WaitForTransactionReceiptTimeoutError) {
-        onState({ phase: "slow", hash });
-      } else {
-        // A read that fails (a rate-limited RPC, a dropped connection) says
-        // nothing about the transaction: wait a moment and ask again.
-        await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
-      }
-    }
-  }
+  const receipt = await waitForReceipt(hash, onState);
   if (receipt.status !== "success") {
     let name = "failed";
     try {
