@@ -32,7 +32,23 @@ header on wide screens, and a **Search** link at the end of the menu below
 | Essay                                | `/museum/network/essays/[slug]`        |
 | About                                | `/museum/network/about`                |
 | About text (founding note, standard) | `/museum/network/about/[slug]`         |
+| Standards                            | `/museum/network/about/standards`      |
 | Search                               | `/museum/network/search`               |
+
+**About** opens on the idea of the Museum, the museum of the network, in seven
+short sections. The invitation to take part follows as a pull quote. Below it,
+in smaller type, comes the practical layer: the Collection today (live counts
+from the registry), how works come in, taking part, using the images, checking
+the records, how the Museum works, and corrections.
+
+Under "Held for the network, forever", the visitor's browser reads the signers
+of the Safe that the Museum's records name, and how many must agree. It reads
+them from Ethereum at the latest block, with each signer's ENS name and, where
+the wallet has one, its identity on the 6529 chain through `gateway.6529.io`.
+When the gateway does not answer, the list shows addresses and ENS names only.
+"How the Museum works" gives one line each to the founding note, the policies,
+the statements and the standards; the standards are listed on a page of their
+own.
 
 A page shows only what the records establish. A policy text gets a page only
 when a decision of the Network adopts it. The Museum's founding note,

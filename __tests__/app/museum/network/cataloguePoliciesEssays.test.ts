@@ -1,4 +1,4 @@
-import { aboutFigures } from "@/app/museum/network/about/aboutFigures";
+import { collectionToday } from "@/app/museum/network/about/aboutFigures";
 import {
   essayDescription,
   essayExcerpt,
@@ -183,7 +183,7 @@ describe("essays", () => {
 });
 
 describe("about figures", () => {
-  it("counts what the home page counts, and only what the records hold", () => {
+  it("counts what the home page counts", () => {
     const counts = {
       works: 29,
       worksInCollection: 13,
@@ -197,7 +197,7 @@ describe("about figures", () => {
     const held = work("held");
     const picked = work("picked", { status: null });
     expect(
-      aboutFigures({
+      collectionToday({
         counts,
         artists: [
           artist("Casey Reas", [], { works: [held] }),
@@ -210,11 +210,12 @@ describe("about figures", () => {
           }),
         ],
       })
-    ).toEqual([
-      { label: "museum.catalogue.about.count.inCollection", value: 13 },
-      { label: "museum.catalogue.about.count.artists", value: 1 },
-      { label: "museum.catalogue.about.count.acquisitions", value: 1 },
-      { label: "museum.catalogue.about.count.decisions", value: 6 },
-    ]);
+    ).toEqual({
+      works: 13,
+      coming: 0,
+      artists: 1,
+      acquisitions: 1,
+      decisions: 6,
+    });
   });
 });
