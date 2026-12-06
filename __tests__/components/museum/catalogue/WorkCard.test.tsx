@@ -43,8 +43,9 @@ const work = {
 describe("WorkCard", () => {
   it("lays the work's link over the whole card, image included", () => {
     render(<WorkCard work={work} />);
+    // The italic title makes its own text run in the computed name.
     const link = screen.getByRole("link", {
-      name: "Vera Molnár, Themes and Variations #210, 2023",
+      name: /^Vera Molnár, Themes and Variations #210 ?, 2023$/u,
     });
     expect(link).toHaveAttribute("href", work.href);
     // The layer exists only with content, and sits above the thumbnail.
