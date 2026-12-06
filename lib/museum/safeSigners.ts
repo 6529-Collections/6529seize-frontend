@@ -146,9 +146,10 @@ export async function readSignerIdentity(
     if (doc?.ok)
       fields = profileDocFields(new Uint8Array(await doc.arrayBuffer()));
   }
+  const displayName = fields["displayName"]?.trim() ?? "";
   return {
     handle,
-    displayName: fields["displayName"]?.trim() || null,
+    displayName: displayName === "" ? null : displayName,
     picture: pictureOf(fields),
   };
 }
@@ -259,14 +260,10 @@ export async function readLastSignerChange(
     // Windows run newest first; the first one with a change holds the last.
     for (const logs of results) {
       const changes = logs.filter(
-        (log) =>
-          log.topics[0] !== undefined &&
-          SIGNER_EVENTS.has(log.topics[0]) &&
-          log.blockNumber !== null &&
-          log.transactionHash !== null
+        (log) => log.topics[0] !== undefined && SIGNER_EVENTS.has(log.topics[0])
       );
       const last = changes.at(-1);
-      if (last?.blockNumber != null && last.transactionHash != null) {
+      if (last !== undefined) {
         const block = await client.getBlock({ blockNumber: last.blockNumber });
         return {
           block: last.blockNumber,

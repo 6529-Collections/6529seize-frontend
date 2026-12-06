@@ -73,7 +73,9 @@ function SignerRow({ signer }: Readonly<{ signer: SafeSigner }>) {
   return (
     <li className="tw-flex tw-min-w-0 tw-items-start tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-3">
       {picture === null ? null : (
-        // A profile picture the signer's 6529 identity names.
+        // A profile picture the signer's 6529 identity names, from an
+        // address the identity gives: next/image allows only listed hosts.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={picture}
           alt=""
