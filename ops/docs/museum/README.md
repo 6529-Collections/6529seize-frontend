@@ -59,9 +59,27 @@ explanation and a summary; its full document opens in a disclosure, written in
 the browser from the verified records, with **Copy** and **Download**. A work's
 manifest is also served at `/museum/network/works/[workId]/manifest.json` (any
 origin may read it), and **Open in a IIIF viewer** opens it in the Theseus
-viewer. A part the records give nothing for is left out. The home page explains how the registry becomes the
-Museum; **Verify** checks each record's contents against the digest stored on
-chain, in the visitor's browser.
+viewer. A part the records give nothing for is left out.
+
+The home page opens with a slideshow of works in the Collection whose image is
+a landscape still. It takes images 1.2 to 1.8 times as wide as they are tall
+and at least 1600 px wide at their largest size. Works shown as video, as an
+HTML page or running live are left out. Each visit starts on a work drawn at
+random. The next work fades in after about eight seconds, once its image has
+passed the same SHA-256 check as every Museum image; only the next image is
+fetched ahead. The caption changes with the image. Three icon buttons,
+**Previous**, **Pause** (**Play** while the show is stopped) and **Next**, sit
+under the frame with **Full screen**. The show pauses while the pointer is over
+it and stops when keyboard focus enters it. When the visitor's system asks for
+reduced motion, the show starts stopped and the works change without the fade;
+**Previous** and **Next** still move it, and **Play** starts it. In a browser
+under automation, where `navigator.webdriver` is true, the show also starts
+stopped, so its timer does not change the work until a browser check presses
+**Play**. The frame and the caption keep one size, so nothing below them moves.
+
+The home page explains how the registry becomes the Museum; **Verify** checks
+each record's contents against the digest stored on chain, in the visitor's
+browser.
 
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`
