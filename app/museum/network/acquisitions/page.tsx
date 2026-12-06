@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
-import { WorkThumbnail } from "@/components/museum/catalogue/WorkCard";
+import { WorkThumbnailLink } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -80,7 +80,7 @@ function AcquisitionCard({
               key={work.id}
               className="tw-min-w-0 tw-overflow-hidden tw-rounded-sm tw-bg-iron-950"
             >
-              <WorkThumbnail work={work} />
+              <WorkThumbnailLink work={work} />
             </li>
           ))}
         </ul>

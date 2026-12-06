@@ -26,9 +26,9 @@ interface ArtworkViewerProps {
 /** The hero never grows taller than this share of the viewport. */
 const HERO_MAX_VIEWPORT_HEIGHT = 0.82;
 
-/** A small outlined button, for the card's compact Try again. */
+/** A small outlined button, for the card's compact Try again, above the card's link. */
 const SMALL_BUTTON =
-  "tw-relative tw-z-10 tw-inline-flex tw-min-h-8 tw-items-center tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-black/60 tw-px-2 tw-text-xs tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+  "tw-relative tw-z-20 tw-inline-flex tw-min-h-8 tw-items-center tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-black/60 tw-px-2 tw-text-xs tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
 
 /**
  * What the frame says when the image is not shown: that it could not be
