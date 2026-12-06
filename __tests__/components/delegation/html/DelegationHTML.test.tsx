@@ -129,6 +129,69 @@ test("keeps FAQ context and article hierarchy on child pages", async () => {
   );
 });
 
+test("shows a FAQ article's notice after its back link and title", async () => {
+  mockLoadDelegationArticleHtml.mockResolvedValue({
+    article: {
+      title: "Child Article",
+      summary: "A test article.",
+      group: "Reference",
+      path: "html/child.html",
+      sourceUrl: "",
+      sourceUri: null,
+      sha256: "hash",
+    },
+    html: "<p>child content</p>",
+    url: "/delegation-content/test/html/child.html",
+  });
+
+  render(<DelegationHTML path="child" faqArticleNotice={<p>Move notice</p>} />);
+
+  const backLink = screen.getByRole("link", { name: "All FAQ topics" });
+  const title = screen.getByRole("heading", {
+    level: 1,
+    name: "Child Article",
+  });
+  const notice = screen.getByText("Move notice");
+  // The back link and title come first, so a phone shows them on its first
+  // screen; the notice follows them.
+  expect(
+    backLink.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(
+    title.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  await waitFor(() =>
+    expect(screen.getByText("child content")).toBeInTheDocument()
+  );
+});
+
+test("leaves the FAQ article notice out of other articles", async () => {
+  mockLoadDelegationArticleHtml.mockResolvedValue({
+    article: {
+      title: "Hello World",
+      summary: "A test article.",
+      group: "Reference",
+      path: "html/page.html",
+      sourceUrl: "",
+      sourceUri: null,
+      sha256: "hash",
+    },
+    html: "<p>content</p>",
+    url: "/delegation-content/test/html/page.html",
+  });
+
+  render(
+    <DelegationHTML
+      path="page"
+      title="Hello World"
+      faqArticleNotice={<p>Move notice</p>}
+    />
+  );
+
+  expect(screen.queryByText("Move notice")).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText("content")).toBeInTheDocument());
+});
+
 test("keeps the FAQ section title aligned inside the article shell", async () => {
   mockLoadDelegationArticleHtml.mockResolvedValue({
     article: {
