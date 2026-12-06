@@ -93,6 +93,22 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe("heroSlide", () => {
+  it("carries only the derivatives the frame can ask for", () => {
+    const slide = heroSlide(work("w1", { image: heroImage("w1") }));
+    expect(slide?.image.derivatives.map((item) => item.width)).toEqual([
+      1280, 2400,
+    ]);
+  });
+
+  it("keeps the largest derivative of an image with none that wide", () => {
+    const image = heroImage("w1");
+    const small = { ...image, derivatives: image.derivatives.slice(0, 1) };
+    const slide = heroSlide(work("w1", { image: small }));
+    expect(slide?.image.derivatives.map((item) => item.width)).toEqual([640]);
+  });
+});
+
 describe("HeroSlideshow", () => {
   it("opens on the visit's first work and fetches only the next image ahead", () => {
     render(<HeroSlideshow slides={slides(4)} />);

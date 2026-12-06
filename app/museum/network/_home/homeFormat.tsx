@@ -86,9 +86,21 @@ export interface HeroSlide {
   readonly image: CatalogueImage;
 }
 
+/**
+ * The narrowest derivative a slide carries: the hero frame is at least
+ * 358 px wide on a phone at twice or three times its pixel density, so it
+ * never asks for a smaller one, and the page carries less for every slide.
+ */
+const SLIDE_MIN_DERIVATIVE_WIDTH = 1000;
+
 /** The slide for a work with an image; null for a work without one. */
 export function heroSlide(work: CatalogueWork): HeroSlide | null {
   if (work.image === null) return null;
+  const wide = work.image.derivatives.filter(
+    (derivative) => derivative.width >= SLIDE_MIN_DERIVATIVE_WIDTH
+  );
+  // An image with none that wide keeps its largest.
+  const derivatives = wide.length > 0 ? wide : work.image.derivatives.slice(-1);
   return {
     id: work.id,
     href: work.href,
@@ -99,7 +111,7 @@ export function heroSlide(work: CatalogueWork): HeroSlide | null {
     creditLine: work.creditLine,
     copyright: work.copyright,
     caption: captionText(work),
-    image: work.image,
+    image: { ...work.image, derivatives },
   };
 }
 
