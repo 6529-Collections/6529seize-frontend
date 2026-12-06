@@ -238,6 +238,32 @@ describe("forwardStreamRpc", () => {
     });
   });
 
+  it("never relays an upstream URL, such as a keyed RPC URL, in an error", async () => {
+    const keyed = "https://eth-sepolia.example-rpc.io/v2/SECRETKEY123";
+    mockRequest.mockRejectedValueOnce(
+      Object.assign(new Error(`HTTP request failed. URL: ${keyed}`), {
+        code: -32603,
+        details: `rate limited at ${keyed}?apikey=SECRET2`,
+        data: `see ${keyed}`,
+      })
+    );
+    const answer = await forwardStreamRpc(request("eth_blockNumber", []));
+    const text = JSON.stringify(answer);
+    expect(text).not.toContain("SECRETKEY123");
+    expect(text).not.toContain("SECRET2");
+    expect(text).not.toContain("example-rpc.io");
+    expect(answer).toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: -32603, message: "rate limited at [rpc]", data: "see [rpc]" },
+    });
+  });
+
+  it("keeps hex revert data as it is", async () => {
+    mockRequest.mockRejectedValueOnce(Object.assign(new Error("x"), { code: 3, details: "execution reverted", data: "0xdeadbeef" }));
+    await expect(forwardStreamRpc(request("eth_call", [{ to: STREAM }]))).resolves.toMatchObject({ error: { data: "0xdeadbeef" } });
+  });
+
   it("does not relay an answer over the size cap", async () => {
     mockRequest.mockResolvedValueOnce("x".repeat(MAX_RESPONSE_BYTES + 1));
     await expect(forwardStreamRpc(request("eth_getLogs", [{}]))).resolves.toEqual({

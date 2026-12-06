@@ -269,6 +269,15 @@ export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise
 const receipts = new Map<string, unknown>();
 const MAX_RECEIPTS = 500;
 
+/**
+ * Removes any http(s) URL from text relayed to the browser: viem error text
+ * can carry the upstream RPC URL, and a keyed URL (STREAM_RPC_URL) holds its
+ * key in the path or query.
+ */
+function withoutUrls(text: string): string {
+  return text.replace(/https?:\/\/[^\s"'<>]+/gi, "[rpc]");
+}
+
 function errorOf(error: unknown): { readonly code: number; readonly message: string } {
   const { code, details, shortMessage, message } = error as {
     code?: unknown;
@@ -282,7 +291,7 @@ function errorOf(error: unknown): { readonly code: number; readonly message: str
   if (typeof details === "string" && details.length > 0) text = details;
   else if (typeof shortMessage === "string") text = shortMessage;
   else if (typeof message === "string") text = message;
-  return { code: typeof code === "number" ? code : -32603, message: text.slice(0, 300) };
+  return { code: typeof code === "number" ? code : -32603, message: withoutUrls(text).slice(0, 300) };
 }
 
 export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Record<string, unknown>> {
@@ -310,7 +319,9 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
     // Reverts and RPC errors go back as JSON-RPC errors, so viem in the
     // browser decodes them as it would from any RPC.
     const failure = errorOf(error);
-    const data = (error as { cause?: { data?: unknown } }).cause?.data ?? (error as { data?: unknown }).data;
+    const raw = (error as { cause?: { data?: unknown } }).cause?.data ?? (error as { data?: unknown }).data;
+    // Revert data is hex; any other string is text and is cleaned like the message.
+    const data = typeof raw === "string" && !/^0x[0-9a-fA-F]*$/.test(raw) ? withoutUrls(raw) : raw;
     return { jsonrpc: "2.0", id: request.id, error: data === undefined ? failure : { ...failure, data } };
   }
 }
