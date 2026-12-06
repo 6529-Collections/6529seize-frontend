@@ -497,6 +497,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.faq.test.audit": "The contracts have not been audited. A new test instance can replace this one, and works made here do not move to mainnet.",
   "streamSepolia.faq.liveTerms": "Sale terms on this instance (live)",
   "streamSepolia.facts.title": "On-chain facts",
+  "streamSepolia.facts.forDevelopers": "For developers: where this was read",
   "streamSepolia.facts.intro": "What the chain holds about this work, read from the contracts each time the page loads.",
   "streamSepolia.facts.readFrom": "Read from {contract} ({reads}) at {address}",
   "streamSepolia.facts.source": "Source",

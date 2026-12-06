@@ -153,6 +153,7 @@ function AllFacts({ work }: { readonly work: StreamWork }) {
             firstStartTx={work.oneOfOne.firstStartTx}
             curated={work.work.curated}
             editionsToken={work.edition?.editionsToken ?? null}
+            embedded
           />
         </div>
       ) : null}
