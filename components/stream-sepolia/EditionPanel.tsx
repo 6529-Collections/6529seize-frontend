@@ -193,7 +193,7 @@ function Book({
     return (
       <section aria-labelledby="stream-ed-book" className={CARD}>
         <h3 id="stream-ed-book" className={LABEL}>{t(locale, "streamSepolia.ed.bids")}</h3>
-        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-500">{t(locale, "streamSepolia.ed.bidsEmpty")}</p>
+        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-500">{t(locale, isFinal(detail) ? "streamSepolia.ed.bidsNone" : "streamSepolia.ed.bidsEmpty")}</p>
       </section>
     );
   }

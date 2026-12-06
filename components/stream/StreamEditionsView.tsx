@@ -41,26 +41,27 @@ function editionStatus(entry: StreamEditionCard, now: number, locale: SupportedL
       };
     }
     case "closed":
-      return { amount: t(locale, "stream.editions.closed"), left: null };
+      return { amount: t(locale, result ? "stream.editions.closed" : "stream.editions.closedNoBids"), left: null };
     case "finished":
       return { amount: result ?? t(locale, "stream.editions.noneSold"), left: null };
     case "void":
       return { amount: t(locale, "stream.editions.noneSold"), left: null };
     case "notOpened":
-      // An edition sale opens beside a live 1/1; once the 1/1 is over, none was held.
-      return { amount: t(locale, entry.work.phase === "live" ? "stream.editions.notOpened" : "stream.editions.neverOpened"), left: null };
+      return { amount: t(locale, "stream.editions.notOpened"), left: null };
   }
 }
 
 function EditionsGrid({ data }: { readonly data: StreamEditionsResponse }) {
   const locale = useBrowserLocale();
   const now = useNow();
-  if (data.editions.length === 0) {
+  // An edition sale opens beside a live 1/1; a work whose 1/1 is over without one had none, so it is not listed.
+  const shown = data.editions.filter((entry) => entry.state !== "notOpened" || entry.work.phase === "live");
+  if (shown.length === 0) {
     return <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "stream.editions.empty")}</p>;
   }
   return (
     <ul className={`tw-m-0 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
-      {data.editions.map((entry) => (
+      {shown.map((entry) => (
         <StreamSaleCard
           key={`${entry.work.token}:${entry.work.tokenId}`}
           sale={entry.work}

@@ -33,7 +33,7 @@ export function saleStatus(sale: SaleCard, now: number, locale: SupportedLocale)
   }
   // No bid: a 6529 Stream work goes to the museum vault; an Independent work stays with its sale contract.
   if (sale.phase === "unsold") {
-    return { amount: t(locale, sale.curated ? "stream.status.museum" : "stream.status.unsold"), left: null };
+    return { amount: t(locale, sale.curated ? "stream.status.museum" : "stream.status.unsoldAgain"), left: null };
   }
   return {
     amount: t(locale, sale.phase === "sold" ? "stream.status.sold" : "stream.status.won", { amount }),
