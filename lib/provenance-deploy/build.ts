@@ -9,7 +9,7 @@ import snapshotPin from "@/lib/provenance-core/abi/pin.json";
  * code itself is in `ProvenanceRegistry.creation.json`, built from a clean clone of the tag; the
  * wizard hashes it in the browser and refuses to deploy unless the hash is `creationCodeHash`.
  */
-export interface RegistryRelease {
+interface RegistryRelease {
   readonly repository: string;
   readonly tag: string;
   readonly commit: Hex;

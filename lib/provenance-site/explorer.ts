@@ -51,7 +51,7 @@ export const MAX_HISTORY = 500;
 const VERSION_PAGE = 50;
 
 /** `count` cut to `max`, and to 0 for a count that is not a whole number. */
-export function capped(count: number, max: number): number {
+function capped(count: number, max: number): number {
   if (!Number.isSafeInteger(count) || count <= 0) return 0;
   return Math.min(count, max);
 }

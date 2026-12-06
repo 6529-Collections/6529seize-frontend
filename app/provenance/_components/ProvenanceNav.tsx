@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-site";
 
-export type ProvenanceSection = "overview" | "explore" | "deploy";
+type ProvenanceSection = "overview" | "explore" | "deploy";
 
 const ITEMS: readonly {
   readonly id: ProvenanceSection;

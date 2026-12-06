@@ -53,7 +53,7 @@ import type { ResultValue } from "./ResultStep";
 const RECEIPT_TIMEOUT_MS = RECEIPT_TIMEOUT_MINUTES * 60_000;
 
 /** Why a check failed, in words for the visitor; a wrong chain names both chains. */
-export function failure(error: unknown, key: MessageKey): string {
+function failure(error: unknown, key: MessageKey): string {
   if (error instanceof WrongChainError)
     return tr("provenance.wizard.network.wrongChain", {
       actual: error.actual,
@@ -221,7 +221,7 @@ export function gates(input: GateInput): Gates {
   };
 }
 
-export interface DeployInput {
+interface DeployInput {
   readonly client: PublicClient;
   readonly provider: Eip1193Provider;
   readonly network: ChosenNetwork;

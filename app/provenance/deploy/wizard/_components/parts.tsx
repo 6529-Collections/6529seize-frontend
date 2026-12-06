@@ -97,7 +97,7 @@ export function StepCard({
   );
 }
 
-export type Tone = "notice" | "caution" | "stop" | "success";
+type Tone = "notice" | "caution" | "stop" | "success";
 
 const TONE_CLASS: Record<Tone, string> = {
   notice: NOTICE,
@@ -148,7 +148,7 @@ export function ValueRow({
   );
 }
 
-export function CopyButton({
+function CopyButton({
   text,
   label,
 }: Readonly<{ text: string; label?: string }>) {

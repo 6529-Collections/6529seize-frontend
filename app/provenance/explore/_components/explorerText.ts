@@ -11,7 +11,7 @@ import { cidToString } from "@/lib/provenance-core/cid";
 import { ALGORITHMS } from "@/lib/provenance-core/verify";
 import type { CheckReason, CheckStatus } from "@/lib/provenance-site/explorer";
 
-export const locale = DEFAULT_LOCALE;
+const locale = DEFAULT_LOCALE;
 
 export function tr(
   key: MessageKey,

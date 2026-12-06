@@ -12,7 +12,7 @@ export const DEFAULT_EXPLORER_REGISTRY: Address =
 /** The query parameters a link to the explorer can carry, such as the deploy wizard's. */
 export type ExplorerParam = "chain" | "registry" | "rpc";
 
-export interface ExplorerTarget {
+interface ExplorerTarget {
   readonly chainId: number;
   /** The endpoint reads go through. */
   readonly rpcUrl: string;

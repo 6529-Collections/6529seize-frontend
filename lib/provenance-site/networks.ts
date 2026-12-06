@@ -106,7 +106,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
  * The chains the contract's deploy script accepts `PROVENANCE_TEST_NETWORK` on: Sepolia, Hoodi and
  * a local Anvil node. The wizard relaxes the same checks there, and only there.
  */
-export const TEST_CHAIN_IDS: ReadonlySet<number> = new Set([
+const TEST_CHAIN_IDS: ReadonlySet<number> = new Set([
   11155111, 560048, 31337,
 ]);
 

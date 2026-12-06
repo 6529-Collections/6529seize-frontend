@@ -47,12 +47,29 @@ const INPUT: RecordInput = {
   writtenAt: new Date("2026-12-06T12:00:00Z"),
 };
 
+/** The fields these tests read from a release record. */
+interface RecordShape {
+  readonly $comment: string;
+  readonly chainId: number;
+  readonly registry: string;
+  readonly contract: Readonly<Record<string, unknown>>;
+  readonly owner: { readonly kind: string };
+  readonly deployment: {
+    readonly block: number | null;
+    readonly gasUsed: number | null;
+    readonly secondCheck: {
+      readonly stepThreeMet: boolean;
+      readonly statement: string;
+    };
+  };
+}
+
 describe("releaseRecord", () => {
   it("keeps the fields of the contract repository's release records", () => {
-    const record = releaseRecord(INPUT) as Record<string, any>;
-    expect(record["chainId"]).toBe(11155111);
-    expect(record["registry"]).toBe(INPUT.registry);
-    expect(record["contract"]).toEqual({
+    const record = releaseRecord(INPUT) as unknown as RecordShape;
+    expect(record.chainId).toBe(11155111);
+    expect(record.registry).toBe(INPUT.registry);
+    expect(record.contract).toEqual({
       release: "v1.0.0-beta.3",
       repository: "6529-Collections/6529-provenance",
       tagCommit: "943a3e7bc147556fdbb7798870a70083d8d857b6",
@@ -64,14 +81,14 @@ describe("releaseRecord", () => {
       creationBytes: 24014,
       interfaceId: "0xbaf53c64",
     });
-    expect(record["deployment"].block).toBe(12_271_232);
-    expect(record["deployment"].gasUsed).toBe(37_015_619);
-    expect(record["deployment"].secondCheck).toEqual({
+    expect(record.deployment.block).toBe(12_271_232);
+    expect(record.deployment.gasUsed).toBe(37_015_619);
+    expect(record.deployment.secondCheck).toEqual({
       stepThreeMet: false,
       statement: "No second person recomputed the values.",
     });
-    expect(record["owner"].kind).toBe("Safe");
-    expect(record["$comment"]).toContain("2026-12-06");
+    expect(record.owner.kind).toBe("Safe");
+    expect(record.$comment).toContain("2026-12-06");
   });
 
   it("writes two-space JSON with a final newline", () => {
