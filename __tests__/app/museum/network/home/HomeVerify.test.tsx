@@ -24,8 +24,12 @@ function failure(index: number, reason: VerifyFailure["reason"]) {
   };
 }
 
-function result(failed: readonly VerifyFailure[]): VerifyResult {
+function result(
+  failed: readonly VerifyFailure[],
+  declaration: VerifyResult["declaration"] = "verified"
+): VerifyResult {
   return {
+    declaration,
     verified: 3476 - failed.length,
     total: 3476,
     failed,
@@ -97,6 +101,41 @@ describe("HomeVerify", () => {
     );
     expect(items[10]).toHaveTextContent("2 more failed the check.");
   });
+
+  it.each<[VerifyResult["declaration"], string]>([
+    [
+      "missing",
+      "Verify found no registry declaration, so no record counts as verified.",
+    ],
+    [
+      "mismatch",
+      "The registry declaration did not pass the check, so no record counts as verified.",
+    ],
+    [
+      "multiple",
+      "Verify found more than one registry declaration, so no record counts as verified.",
+    ],
+  ])(
+    "states a %s registry declaration as the result, with the records it leaves unverified",
+    async (declaration, sentence) => {
+      mockVerify.mockResolvedValue(
+        result([failure(1, "declaration"), failure(2, "digest")], declaration)
+      );
+      await runVerify();
+      expect(statusLine(sentence)).toHaveClass("tw-text-error");
+      const list = screen.getByRole("list", {
+        name: "Records that failed the check",
+      });
+      expect(
+        within(list)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent)
+      ).toEqual([
+        "Record 1: its contents match the digest, but the check accepts no registry declaration",
+        "Record 2: its contents do not match the digest stored on chain",
+      ]);
+    }
+  );
 
   it("reports a registry the Museum does not name as a failure", async () => {
     mockVerify.mockRejectedValue(

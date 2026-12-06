@@ -42,8 +42,18 @@ const REASON: Readonly<Record<VerifyFailureReason, MessageKey>> = {
   arweave: "museum.catalogue.home.verifyReason.arweave",
   unsupported: "museum.catalogue.home.verifyReason.unsupported",
   record: "museum.catalogue.home.verifyReason.record",
+  declaration: "museum.catalogue.home.verifyReason.declaration",
   textMismatch: "museum.catalogue.home.verifyReason.textMismatch",
   textUnchecked: "museum.catalogue.home.verifyReason.textUnchecked",
+};
+
+/** The result's sentence when the registry has no declaration that verified. */
+const DECLARATION: Readonly<
+  Record<Exclude<VerifyResult["declaration"], "verified">, MessageKey>
+> = {
+  missing: "museum.catalogue.home.verifyDeclaration.missing",
+  mismatch: "museum.catalogue.home.verifyDeclaration.mismatch",
+  multiple: "museum.catalogue.home.verifyDeclaration.multiple",
 };
 
 const BUTTON =
@@ -51,8 +61,15 @@ const BUTTON =
 const PRIMARY = `${BUTTON} tw-border-primary-500 tw-bg-primary-600 tw-text-white hover:tw-border-primary-400 hover:tw-bg-primary-500`;
 const SECONDARY = `${BUTTON} tw-border-iron-600 tw-bg-transparent tw-text-iron-100 hover:tw-border-iron-400`;
 
-/** The verification result as one sentence; a partial result says how many failed. */
+/**
+ * The verification result as one sentence. A registry without a declaration
+ * that verified says why no record counts; a partial result says how many
+ * failed.
+ */
 function verifyResultText(result: VerifyResult): string {
+  if (result.declaration !== "verified") {
+    return t(locale, DECLARATION[result.declaration]);
+  }
   if (result.failed.length > 0) {
     return t(locale, "museum.catalogue.home.verifyPartial", {
       failed: formatInteger(locale, result.failed.length),
@@ -105,11 +122,17 @@ function statusText(state: VerifyState): string {
   }
 }
 
-/** A passing result reads bright; a partial result or a refused registry reads as a failure. */
+/**
+ * A passing result reads bright; a partial result, a registry without a
+ * declaration that verified, or a refused registry reads as a failure.
+ */
 function statusTone(state: VerifyState): string {
   if (state.kind === "untrusted") return "tw-text-error";
   if (state.kind !== "done") return "tw-text-iron-300";
-  return state.result.failed.length > 0 ? "tw-text-error" : "tw-text-iron-50";
+  const { declaration, failed } = state.result;
+  return declaration !== "verified" || failed.length > 0
+    ? "tw-text-error"
+    : "tw-text-iron-50";
 }
 
 /** A record as the failure list names it: its label, else its shortened ID. */
@@ -167,9 +190,10 @@ function progressValue(progress: VerifyProgress): {
 /**
  * Verify: reads the registry from the visitor's browser and checks every
  * record against its on-chain digest. A contract that is not the registry the
- * Museum names, or a record that fails, is reported as a failure, with the
- * failed records and their reasons. It runs only on request, can be stopped,
- * and never holds up the page.
+ * Museum names, a registry without a declaration that verified, or a record
+ * that fails, is reported as a failure, with the failed records and their
+ * reasons. It runs only on request, can be stopped, and never holds up the
+ * page.
  */
 export function HomeVerify() {
   const [state, setState] = useState<VerifyState>({ kind: "idle" });
@@ -214,6 +238,8 @@ export function HomeVerify() {
         setAnnouncement(verifyResultText(result));
       } catch (error) {
         if (isAbortError(error)) {
+          // A run that a newer one replaced leaves the newer run's state alone.
+          if (controller.current !== abort) return;
           const { done, total } = lastProgress.current;
           const stopped: VerifyState =
             total === 0 ? { kind: "idle" } : { kind: "stopped", done, total };

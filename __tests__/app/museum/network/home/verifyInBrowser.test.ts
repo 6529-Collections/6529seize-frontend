@@ -12,6 +12,7 @@ import {
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 import type {
   buildOnchainMuseum,
+  OnchainDeclaration,
   OnchainMuseumRecord,
 } from "@/lib/museum/onchain/museum";
 import {
@@ -20,7 +21,7 @@ import {
 } from "@/lib/museum/onchain/registry";
 
 type Build = typeof buildOnchainMuseum;
-type Read = () => Promise<RegistrySnapshot>;
+type Read = (signal?: AbortSignal) => Promise<RegistrySnapshot>;
 type Outcome = Pick<OnchainMuseumRecord, "state" | "check">;
 
 const DELETED = "deleted";
@@ -49,9 +50,13 @@ function registry(cids: readonly (Hex | typeof DELETED)[]): RegistrySnapshot {
 
 /**
  * A build that fetches each payload CID once, then gives each subject the
- * outcome listed for it: verified unless `outcomes` says otherwise.
+ * outcome listed for it: verified unless `outcomes` says otherwise. The
+ * registry declaration verifies unless `declaration` says otherwise.
  */
-function fakeBuild(outcomes: Readonly<Record<number, Outcome>> = {}): Build {
+function fakeBuild(
+  outcomes: Readonly<Record<number, Outcome>> = {},
+  declaration: OnchainDeclaration["state"] = "verified"
+): Build {
   return (async (snapshot: RegistrySnapshot, fetchCid: CidFetcher) => {
     for (const subject of snapshot.subjects) {
       if (subject.version.cid !== "0x") await fetchCid(subject.version.cid);
@@ -64,6 +69,7 @@ function fakeBuild(outcomes: Readonly<Record<number, Outcome>> = {}): Build {
         : (outcomes[index] ?? { state: "verified", check: null })),
     }));
     return {
+      declaration: { state: declaration },
       counts: {
         verified: records.filter((record) => record.state === "verified")
           .length,
@@ -91,6 +97,7 @@ describe("verifyInBrowser", () => {
     });
     // The deleted subject is not counted; the live version with no CID is, and fails.
     expect(result).toEqual({
+      declaration: "verified",
       verified: 2,
       total: 3,
       failed: [
@@ -125,6 +132,42 @@ describe("verifyInBrowser", () => {
       "digest",
       "cidUnchecked",
     ]);
+  });
+
+  it("gives the declaration's state and the records it leaves unverified", async () => {
+    const withheld: Outcome = { state: "nonconforming", check: "declaration" };
+    const result = await verifyInBrowser({
+      signal: new AbortController().signal,
+      onProgress: () => undefined,
+      readRegistry: (async () => registry([cid(1), cid(2)])) as Read,
+      build: fakeBuild({ 0: withheld, 1: withheld }, "missing"),
+      fetchImpl: okFetch,
+    });
+    expect(result).toMatchObject({
+      declaration: "missing",
+      verified: 0,
+      total: 2,
+    });
+    expect(result.failed.map((failure) => failure.reason)).toEqual([
+      "declaration",
+      "declaration",
+    ]);
+  });
+
+  it("reads the registry with the run's signal, so Stop ends its requests", async () => {
+    const controller = new AbortController();
+    const signals: (AbortSignal | undefined)[] = [];
+    await verifyInBrowser({
+      signal: controller.signal,
+      onProgress: () => undefined,
+      readRegistry: (async (signal) => {
+        signals.push(signal);
+        return registry([cid(1)]);
+      }) as Read,
+      build: fakeBuild(),
+      fetchImpl: okFetch,
+    });
+    expect(signals).toEqual([controller.signal]);
   });
 
   it("passes a registry the Museum does not name through as a trust failure", async () => {
@@ -198,6 +241,7 @@ describe("failureReason", () => {
     [{ state: "unsupported", check: null }, "unsupported"],
     [{ state: "nonconforming", check: "subject_id" }, "record"],
     [{ state: "nonconforming", check: "namespace" }, "record"],
+    [{ state: "nonconforming", check: "declaration" }, "declaration"],
     [{ state: "mismatch", check: "text_mismatch" }, "textMismatch"],
     [{ state: "unavailable", check: "text_unavailable" }, "textUnchecked"],
     [{ state: "unsupported", check: "text_reference" }, "textUnchecked"],

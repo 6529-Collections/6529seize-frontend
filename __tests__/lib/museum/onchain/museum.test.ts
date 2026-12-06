@@ -11,7 +11,10 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
-import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
+import {
+  buildOnchainMuseum,
+  type OnchainMuseumSnapshot,
+} from "@/lib/museum/onchain/museum";
 import { profileSubjectId } from "@/lib/museum/onchain/profile";
 import type {
   RegistrySnapshot,
@@ -213,6 +216,107 @@ describe("buildOnchainMuseum with profile records", () => {
     expect(record).toMatchObject({
       state: "nonconforming",
       check: "declaration",
+    });
+    // The other records count only under a declaration that verified.
+    expect(museum.counts.verified).toBe(0);
+  });
+
+  /** Every record, by state and check. */
+  function outcomes(museum: OnchainMuseumSnapshot) {
+    return museum.records.map(({ state, check }) => ({ state, check }));
+  }
+
+  /** The records other than the declaration, all withheld for it. */
+  function expectAllWithheld(museum: OnchainMuseumSnapshot) {
+    const declarationId = fixtureRecord("declaration").subjectId.toLowerCase();
+    const others = museum.records.filter(
+      (record) => record.subjectId.toLowerCase() !== declarationId
+    );
+    expect(others).toHaveLength(profileFixture.records.length - 1);
+    for (const record of others) {
+      expect(record).toMatchObject({
+        state: "nonconforming",
+        check: "declaration",
+        content: null,
+        profile: null,
+      });
+    }
+    expect(museum.counts.verified).toBe(0);
+  }
+
+  it("shows no record when the registry holds no declaration", async () => {
+    const base = registry();
+    const declaration = subjectOf(base, "declaration");
+    const museum = await build({
+      ...base,
+      subjects: base.subjects.filter((subject) => subject !== declaration),
+    });
+    expect(museum.declaration).toMatchObject({
+      state: "missing",
+      subjectId: null,
+    });
+    expect(outcomes(museum)).toEqual(
+      museum.records.map(() => ({
+        state: "nonconforming",
+        check: "declaration",
+      }))
+    );
+    expect(museum.counts.verified).toBe(0);
+  });
+
+  it("counts a deleted declaration as missing", async () => {
+    const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
+      ...subject,
+      deleted: true,
+      version: { ...subject.version, deleted: true, deletionId: 1 },
+    }));
+    const { museum, record } = await recordOf(snapshot, "declaration");
+    expect(museum.declaration.state).toBe("missing");
+    expect(record.state).toBe("deleted");
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the declaration's payload cannot be fetched", async () => {
+    const store = fixtureStore();
+    store.delete(fixtureRecord("declaration").rawCid.toLowerCase());
+    const { museum, record } = await recordOf(registry(), "declaration", store);
+    expect(museum.declaration).toMatchObject({
+      state: "mismatch",
+      subjectId: fixtureRecord("declaration").subjectId,
+    });
+    expect(record.state).toBe("unavailable");
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the registry holds two declarations", async () => {
+    const base = registry();
+    const declaration = subjectOf(base, "declaration");
+    // A second PRV_REGISTRY subject, here under another namespace's subject ID.
+    const second: RegistrySubject = {
+      ...declaration,
+      subjectId: profileSubjectId("another", "PRV_REGISTRY", "declaration"),
+    };
+    const museum = await build({
+      ...base,
+      subjects: [...base.subjects, second],
+    });
+    expect(museum.declaration).toMatchObject({
+      state: "multiple",
+      subjectId: null,
+      ns: null,
+    });
+    const first = museum.records.find(
+      (record) => record.subjectId === declaration.subjectId
+    );
+    expect(first).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    expectAllWithheld({
+      ...museum,
+      records: museum.records.filter(
+        (record) => record.subjectId !== second.subjectId
+      ),
     });
   });
 

@@ -2,6 +2,7 @@ import type { Hex } from "viem";
 import { createCidFetcher, type CidFetcher } from "@/lib/museum/onchain/ipfs";
 import {
   buildOnchainMuseum,
+  type OnchainDeclaration,
   type OnchainMuseumRecord,
 } from "@/lib/museum/onchain/museum";
 import { readBrowserRegistrySnapshot } from "@/lib/museum/onchain/browserClient";
@@ -16,7 +17,9 @@ import {
  * `ONCHAIN_MUSEUM_NETWORK` names, refuse a contract whose code, interfaces or
  * owner differ from the registry the Museum names, fetch each payload by the
  * CID its version names, check its bytes against the digest the chain
- * records, then check the texts the documents name.
+ * records, then check the texts the documents name. A registry without one
+ * declaration that verifies leaves no record verified, and the result gives
+ * the declaration's state.
  */
 
 export type VerifyProgress =
@@ -33,6 +36,7 @@ export type VerifyFailureReason =
   | "arweave"
   | "unsupported"
   | "record"
+  | "declaration"
   | "textMismatch"
   | "textUnchecked";
 
@@ -44,6 +48,11 @@ export interface VerifyFailure {
 }
 
 export interface VerifyResult {
+  /**
+   * The registry declaration's state. Any state but `verified` leaves no
+   * record verified.
+   */
+  readonly declaration: OnchainDeclaration["state"];
   readonly verified: number;
   /** Records with a live version: a subject its owner deleted is not counted. */
   readonly total: number;
@@ -58,6 +67,7 @@ export function failureReason(
   record: Pick<OnchainMuseumRecord, "state" | "check">
 ): VerifyFailureReason {
   const { state, check } = record;
+  if (check === "declaration") return "declaration";
   if (check === "text_mismatch") return "textMismatch";
   if (check?.startsWith("text_")) return "textUnchecked";
   if (check === "cid_mismatch") return "cidMismatch";
@@ -150,7 +160,8 @@ export async function verifyInBrowser(
   } = options;
   const startedAt = now();
   onProgress({ phase: "registry" });
-  const registry = await untilAborted(readRegistry(), signal);
+  // The signal stops the registry's RPC requests as well as the wait for them.
+  const registry = await untilAborted(readRegistry(signal), signal);
 
   // A subject whose owner deleted every version has nothing left to check.
   const live = registry.subjects.filter((subject) => !subject.version.deleted);
@@ -194,6 +205,7 @@ export async function verifyInBrowser(
     (record) => record.state !== "deleted"
   );
   return {
+    declaration: snapshot.declaration.state,
     verified: snapshot.counts.verified,
     total: checked.length,
     failed: checked
