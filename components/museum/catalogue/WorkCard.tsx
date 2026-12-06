@@ -93,7 +93,7 @@ export function NoImage({ size }: Readonly<{ size: "card" | "hero" }>) {
  * Card links carry the work's name, so the frame is hidden from assistive
  * technology.
  */
-export function WorkThumbnail({
+function WorkThumbnail({
   work,
   priority = false,
 }: Readonly<{

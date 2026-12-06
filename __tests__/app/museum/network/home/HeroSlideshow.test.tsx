@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { VerifiedImageState } from "@/components/museum/catalogue/verifiedImage";
-import {
-  DWELL_MS,
-  HeroSlideshow,
-} from "@/app/museum/network/_home/HeroSlideshow";
+import { HeroSlideshow } from "@/app/museum/network/_home/HeroSlideshow";
 import {
   heroSlide,
   type HeroSlide,
 } from "@/app/museum/network/_home/homeFormat";
 import { heroImage, work } from "./fixture";
+
+/** How long a work stays: about eight seconds, as the show's own constant. */
+const DWELL_MS = 8000;
 
 /** The CIDs each mounted image asked for, in order. */
 const mockRequested: string[] = [];
@@ -224,7 +224,7 @@ describe("HeroSlideshow", () => {
     render(<HeroSlideshow slides={slides(1)} />);
     expect(shownTitle()).toBe("Title 1");
     expect(
-      screen.queryByRole("button", { name: /slideshow|work$/u })
+      screen.queryByRole("button", { name: /(?:slideshow|work)$/u })
     ).toBeNull();
     expect(mockRequested).toEqual([cid(1)]);
   });

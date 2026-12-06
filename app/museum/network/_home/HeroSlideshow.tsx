@@ -42,7 +42,7 @@ import {
 } from "./heroShow";
 
 /** How long each work stays before the next one fades in. */
-export const DWELL_MS = 8000;
+const DWELL_MS = 8000;
 /** The frame never grows taller than this share of the viewport. */
 const MAX_VIEWPORT_HEIGHT = 0.82;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
