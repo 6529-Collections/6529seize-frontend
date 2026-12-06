@@ -21,11 +21,15 @@ export const STATIONS = 7;
 export const FOCUS =
   "focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black";
 export const LINK = `tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-4 hover:tw-text-primary-200 ${FOCUS} focus-visible:tw-rounded-sm`;
+/** A work's caption: it keeps the caption's colour and carries a thin accent underline. */
+const CAPTION_LINK = `tw-text-iron-200 tw-underline tw-decoration-primary-300/50 tw-decoration-1 tw-underline-offset-4 hover:tw-text-primary-200 ${FOCUS} focus-visible:tw-rounded-sm`;
 export const MONO = "tw-font-mono tw-text-[0.8125rem] tw-tabular-nums";
 export const LABEL = "tw-text-sm tw-text-iron-400";
 export const SMALL_CAPS =
   "tw-text-xs tw-font-medium tw-uppercase tw-tracking-[0.08em] tw-text-iron-400";
-export const LINE_BUTTON = `tw-inline-flex tw-min-h-11 tw-items-center tw-justify-center tw-gap-2 tw-rounded-none tw-border tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white ${FOCUS}`;
+/** A plain button drawn as a line box; LINE_BUTTON adds its resting colours. */
+export const LINE_BUTTON_BASE = `tw-inline-flex tw-min-h-11 tw-items-center tw-justify-center tw-gap-2 tw-rounded-none tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-text-sm tw-font-medium ${FOCUS}`;
+export const LINE_BUTTON = `${LINE_BUTTON_BASE} tw-border-iron-700 tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white`;
 export const ICON_BUTTON = `tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-none tw-border tw-border-solid tw-p-0 ${FOCUS}`;
 export const FADE_IN = "tw-animate-fadeIn motion-reduce:tw-animate-none";
 
@@ -90,7 +94,7 @@ export function LoopImage({
 export function Caption({ story }: Readonly<{ story: LoopStory }>) {
   return (
     <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-      <Link href={story.href} className={`${LINK} tw-text-iron-200`}>
+      <Link href={story.href} className={CAPTION_LINK}>
         {story.artists === "" ? null : <>{story.artists}, </>}
         <i>{story.title}</i>
         {story.date === null ? null : <>, {story.date}</>}

@@ -16,6 +16,7 @@ import {
   etherText,
   FOCUS,
   LINE_BUTTON,
+  LINE_BUTTON_BASE,
   locale,
   LoopImage,
   MONO,
@@ -568,7 +569,11 @@ export function DoorsVisual({
           type="button"
           aria-pressed={off}
           onClick={onToggle}
-          className={`${LINE_BUTTON} ${off ? "tw-text-primary-200 tw-border-primary-400" : ""}`}
+          className={
+            off
+              ? `${LINE_BUTTON_BASE} tw-text-primary-200 tw-border-primary-400 hover:tw-text-white`
+              : LINE_BUTTON
+          }
         >
           {t(
             locale,
