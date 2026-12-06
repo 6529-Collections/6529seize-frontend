@@ -237,7 +237,7 @@ describe("done once a block holds the rating", () => {
     expect(followWrite).toHaveBeenCalledWith(
       expect.objectContaining({ txId: `0x${"77".repeat(32)}` }),
       status,
-      { wallet: WALLET }
+      {}
     );
   });
 
@@ -256,9 +256,7 @@ describe("done once a block holds the rating", () => {
     });
     (submitAndAwait as jest.Mock).mockRejectedValueOnce(refusal);
     await expect(rate()).rejects.toBe(refusal);
-    expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {
-      wallet: WALLET,
-    });
+    expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {});
     expect(followWrite).not.toHaveBeenCalled();
   });
 });

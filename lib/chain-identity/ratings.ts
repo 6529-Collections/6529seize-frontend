@@ -288,7 +288,10 @@ export async function writeChainRating(
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }
   const sig = await signer.sign(draft);
-  const about = { wallet: raterWallet };
+  // No wallet on the record: the notices that name a followed write by its
+  // type would call a REP or NIC rating "Your wave REP". It is followed so
+  // 6529.io's REP and NIC refresh waits for its block to be final.
+  const about = {};
   let status: ChainTxStatus;
   try {
     status = await submitAndAwait(
