@@ -58,7 +58,12 @@ type ChainWavesWrite = "vote" | "ballot" | "rating" | "entry" | "withdrawal";
 const BY_WRITE: Readonly<
   Record<ChainWavesWrite, Readonly<Record<string, string>>>
 > = {
-  vote: { NOT_ELIGIBLE: "You can't vote in this decision." },
+  vote: {
+    NOT_ELIGIBLE: "You can't vote in this decision.",
+    // VOTE_SET check 11: the vote it replaces moved on (another tab or
+    // device voted) since the page read it.
+    STALE_VERSION: "Your vote changed since this page read it. Try again.",
+  },
   ballot: { NOT_ELIGIBLE: "You can't answer this poll." },
   rating: { NOT_ELIGIBLE: "You can't rate this wave." },
   entry: {

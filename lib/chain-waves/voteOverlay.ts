@@ -5,6 +5,7 @@ import {
   pendingVotes,
   setVoteStages,
   voteStagesOf,
+  walletKey,
   type RecentVote,
 } from "./heldWrites";
 import {
@@ -19,14 +20,93 @@ import { withViewerVote } from "./optimistic";
  * 6529.io's index reads only final blocks, so a refetch before then (a
  * window coming back into focus, a socket update, a reload) brings back
  * the vote as it was; each vote followed in this browser is put back over
- * it, and once final kept a little longer, until the index has read it.
+ * it, and once final kept, in every tab and across reloads, until a list
+ * 6529.io sends shows it.
  */
 
-/** How long a final vote is kept over the lists: the index reads each minute. */
-const RECENT_MS = 2 * 60 * 1000;
+/**
+ * The longest a final vote is kept when no list shows it: finality trails
+ * the head by minutes and the index reads final blocks about once a minute,
+ * so this only stops a vote no list ever loads from staying for good.
+ */
+const KEPT_MS = 60 * 60 * 1000;
+
+/** The final votes kept, shared by this browser's tabs and kept on reload. */
+const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
+
+/** A final vote kept until 6529.io's lists show it: one per transaction. */
+interface KeptVote extends RecentVote {
+  readonly txId: string;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isKeptVote = (value: unknown): value is KeptVote =>
+  isRecord(value) &&
+  typeof value["txId"] === "string" &&
+  typeof value["dropId"] === "string" &&
+  typeof value["amount"] === "number" &&
+  typeof value["seenAt"] === "number" &&
+  typeof value["until"] === "number" &&
+  (value["wallet"] === null || typeof value["wallet"] === "string");
+
+/**
+ * The kept votes in storage still within their time; `fallback` when
+ * storage can't be read.
+ */
+function readKept(nowMs: number, fallback: readonly KeptVote[]): KeptVote[] {
+  try {
+    const parsed: unknown = JSON.parse(
+      globalThis.localStorage.getItem(KEPT_KEY) ?? "[]"
+    );
+    return (Array.isArray(parsed) ? parsed : [])
+      .filter(isKeptVote)
+      .filter((vote) => vote.until > nowMs);
+  } catch {
+    return fallback.filter((vote) => vote.until > nowMs);
+  }
+}
+
+function writeKept(votes: readonly KeptVote[]): void {
+  try {
+    if (votes.length === 0) {
+      globalThis.localStorage.removeItem(KEPT_KEY);
+    } else {
+      globalThis.localStorage.setItem(KEPT_KEY, JSON.stringify(votes));
+    }
+  } catch {
+    // Blocked storage: this tab keeps its own until it closes.
+  }
+}
+
+/**
+ * The viewer's vote each drop in `value` shows, by drop id, from data
+ * 6529.io just sent: what its index has read.
+ */
+function indexedVotes(value: unknown, out: Map<string, number>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      indexedVotes(item, out);
+    }
+    return;
+  }
+  if (!isRecord(value)) {
+    return;
+  }
+  for (const item of Object.values(value)) {
+    indexedVotes(item, out);
+  }
+  const id = value["id"];
+  const context = value["context_profile_context"];
+  if (
+    typeof id === "string" &&
+    isRecord(context) &&
+    typeof context["rating"] === "number"
+  ) {
+    out.set(id, context["rating"]);
+  }
+}
 
 /**
  * The vote to put on a cached copy of a drop, or undefined when it needs
@@ -122,8 +202,10 @@ const isCachedDropQuery = (queryKey: readonly unknown[]): boolean =>
 /**
  * Starts keeping `viewer`'s votes (the connected wallet's) over
  * `queryClient`'s cached drops: at once, whenever cached drops load, and
- * whenever the followed writes change. With no viewer (no wallet, or a
- * proxy) nothing is kept. Returns the stop.
+ * whenever the followed writes change. A vote whose block is final stays
+ * until a list 6529.io sends shows the viewer's vote on that drop at that
+ * amount, or KEPT_MS after final; a vote the chain refused is never kept.
+ * With no viewer (no wallet, or a proxy) nothing is kept. Returns the stop.
  */
 export function startVoteOverlay(
   queryClient: QueryClient,
@@ -132,23 +214,40 @@ export function startVoteOverlay(
   if (viewer === null) {
     return () => undefined;
   }
-  let recent: RecentVote[] = [];
+  // This tab's copy, for when storage is blocked.
+  let kept: KeptVote[] = readKept(Date.now(), []);
+  // Queries 6529.io answered since the last run, before the overlay.
+  const fresh = new Set<string>();
   let queued = false;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     queued = false;
     const nowMs = Date.now();
-    recent = recent.filter((vote) => vote.until > nowMs);
-    const records = followedInBlock();
-    applyPendingVotes(
-      queryClient,
-      pendingVotes(records, recent, nowMs, viewer)
+    const stored = readKept(nowMs, kept);
+    const indexed = new Map<string, number>();
+    for (const queryHash of fresh) {
+      indexedVotes(
+        queryClient.getQueryCache().get(queryHash)?.state.data,
+        indexed
+      );
+    }
+    fresh.clear();
+    // The viewer's votes a fresh list shows at their amount are read.
+    kept = stored.filter(
+      (vote) =>
+        walletKey(vote.wallet) !== walletKey(viewer) ||
+        indexed.get(vote.dropId) !== vote.amount
     );
-    setVoteStages(voteStagesOf(records, recent, nowMs, viewer));
+    if (kept.length !== stored.length) {
+      writeKept(kept);
+    }
+    const records = followedInBlock();
+    applyPendingVotes(queryClient, pendingVotes(records, kept, nowMs, viewer));
+    setVoteStages(voteStagesOf(records, kept, nowMs, viewer));
     // A final vote's detail goes when it is no longer kept.
     clearTimeout(expiry);
-    if (recent.length > 0) {
-      const next = Math.min(...recent.map((vote) => vote.until));
+    if (kept.length > 0) {
+      const next = Math.min(...kept.map((vote) => vote.until));
       expiry = setTimeout(run, Math.max(0, next - nowMs));
     }
   };
@@ -165,13 +264,24 @@ export function startVoteOverlay(
       record.scope !== null &&
       record.amount !== null
     ) {
-      recent.push({
-        dropId: record.scope,
-        amount: record.amount,
-        seenAt: record.seenAt,
-        until: Date.now() + RECENT_MS,
-        wallet: record.wallet,
-      });
+      // Every tab hears the move: each adds it once, by transaction.
+      const nowMs = Date.now();
+      const stored = readKept(nowMs, kept);
+      if (!stored.some((vote) => vote.txId === record.txId)) {
+        kept = [
+          ...stored,
+          {
+            txId: record.txId,
+            dropId: record.scope,
+            amount: record.amount,
+            seenAt: record.seenAt,
+            until: nowMs + KEPT_MS,
+            wallet: record.wallet,
+          },
+        ];
+        writeKept(kept);
+      }
+      queue();
     }
   });
   const stopChanges = subscribeInBlockChanges(queue);
@@ -181,6 +291,10 @@ export function startVoteOverlay(
       event.action.type === "success" &&
       isCachedDropQuery(event.query.queryKey as readonly unknown[])
     ) {
+      // A list 6529.io sent, not the overlay's own write.
+      if (event.action.manual !== true) {
+        fresh.add(event.query.queryHash);
+      }
       queue();
     }
   });

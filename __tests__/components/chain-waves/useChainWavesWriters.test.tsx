@@ -29,6 +29,10 @@ jest.mock("@/lib/chain-waves/writers", () => ({
   writeChainPollBallot: jest.fn(),
   writeChainWaveRating: jest.fn(),
 }));
+const mockProgress = { stage: jest.fn(), done: jest.fn(), stop: jest.fn() };
+jest.mock("@/components/chain-waves/chainVoteProgress", () => ({
+  startChainVoteProgress: () => mockProgress,
+}));
 
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
   <WagmiContext.Provider value={{} as never}>{children}</WagmiContext.Provider>
@@ -73,10 +77,47 @@ it("says the fee before the wallet signs a vote, a ballot or wave REP in place o
 });
 
 it("says nothing extra when the key or the wallet signs as usual", async () => {
-  (writeChainVote as jest.Mock).mockResolvedValue(undefined);
+  (writeChainVote as jest.Mock).mockResolvedValue("sent");
   const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
   await result.current?.vote({ dropId: "d1", amount: 3 });
   expect(mockSetToast).not.toHaveBeenCalled();
+});
+
+it("follows a vote with its progress toast: its stages, then in or already the vote", async () => {
+  (writeChainVote as jest.Mock).mockImplementation(
+    async (
+      _config: unknown,
+      _wallet: unknown,
+      input: { readonly onStage?: (stage: string) => void }
+    ) => {
+      input.onStage?.("wallet");
+      input.onStage?.("sending");
+      return "sent";
+    }
+  );
+  const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+  await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
+    "sent"
+  );
+  expect(mockProgress.stage.mock.calls).toEqual([["wallet"], ["sending"]]);
+  expect(mockProgress.done).toHaveBeenCalledWith("sent", "d1");
+
+  (writeChainVote as jest.Mock).mockResolvedValue("unchanged");
+  await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
+    "unchanged"
+  );
+  expect(mockProgress.done).toHaveBeenLastCalledWith("unchanged", "d1");
+  expect(mockProgress.stop).not.toHaveBeenCalled();
+});
+
+it("stops the progress toast when a vote fails, and passes the failure on", async () => {
+  (writeChainVote as jest.Mock).mockRejectedValue(new Error("refused"));
+  const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+  await expect(
+    result.current?.vote({ dropId: "d1", amount: 3 })
+  ).rejects.toThrow("refused");
+  expect(mockProgress.stop).toHaveBeenCalledTimes(1);
+  expect(mockProgress.done).not.toHaveBeenCalled();
 });
 
 it.each([

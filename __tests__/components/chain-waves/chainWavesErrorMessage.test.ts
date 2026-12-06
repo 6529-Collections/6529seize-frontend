@@ -19,10 +19,7 @@ describe("chainWavesErrorMessage", () => {
   it.each([
     ["OVER_CREDIT", "You don't have enough voting credit for this vote."],
     ["VOTING_CLOSED", "Voting is closed in this decision."],
-    [
-      "STALE_VERSION",
-      "This changed on the 6529 Network since you opened it. Try again.",
-    ],
+    ["STALE_VERSION", "Your vote changed since this page read it. Try again."],
     ["POLL_CLOSED", "This poll is closed."],
     ["DECISION_NOT_OPEN", "This decision isn't open."],
     ["ENTRY_NOT_IN_DECISION", "This entry isn't in this decision."],
@@ -34,6 +31,16 @@ describe("chainWavesErrorMessage", () => {
       );
     }
   );
+
+  it("says a stale ballot, wave REP change or entry changed since it was opened", () => {
+    for (const write of ["ballot", "rating", "entry"] as const) {
+      expect(
+        chainWavesErrorMessage("en-US", refused("STALE_VERSION"), write)
+      ).toBe(
+        `${CHARGED} This changed on the 6529 Network since you opened it. Try again.`
+      );
+    }
+  });
 
   it("says the fee only once the refusing block is final, when the node says", () => {
     const withStatus = (final: boolean | undefined) =>

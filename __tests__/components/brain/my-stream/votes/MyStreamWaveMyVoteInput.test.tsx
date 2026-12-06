@@ -479,8 +479,9 @@ describe("MyStreamWaveMyVoteInput", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("says a vote on the 6529 Network is done, with the note until final", async () => {
-    mockChainWriters = { vote: jest.fn().mockResolvedValue(undefined) };
+  it("leaves saying a vote on the 6529 Network is in to the vote's own toast", async () => {
+    const vote = jest.fn().mockResolvedValue("sent");
+    mockChainWriters = { vote };
     try {
       render(<MyStreamWaveMyVoteInput drop={drop} />, { wrapper });
       fireEvent.change(screen.getByRole("textbox"), {
@@ -488,12 +489,13 @@ describe("MyStreamWaveMyVoteInput", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Save vote" }));
       await waitFor(() =>
-        expect(auth.setToast).toHaveBeenCalledWith({
-          title: "Vote updated.",
-          description: "Final in a few minutes.",
-          type: "success",
-        })
+        expect(vote).toHaveBeenCalledWith({ dropId: drop.id, amount: 5 })
       );
+      // The mutation's success runs after the vote resolves.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(auth.setToast).not.toHaveBeenCalled();
     } finally {
       mockChainWriters = null;
     }

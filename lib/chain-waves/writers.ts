@@ -59,6 +59,85 @@ type OnWalletFee = {
   readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
 };
 
+/** Where a vote on its way is: at the wallet, or sent to the 6529 Network. */
+export type ChainVoteStage = "wallet" | "sending";
+
+/**
+ * What a vote did: "sent" once a block holds it, or "unchanged" when the
+ * amount already was the vote, so nothing was sent.
+ */
+export type ChainVoteResult = "sent" | "unchanged";
+
+/**
+ * `signing` reporting its stage: a wallet's signature says the wallet is
+ * asked while its prompt is open, and every signature says the write is
+ * being sent once it is signed. The wallet that signs in place of the
+ * session key above its fee cap reports the same.
+ */
+function stagedSigning(
+  signing: ChainSigning,
+  onStage: ((stage: ChainVoteStage) => void) | undefined
+): ChainSigning {
+  if (onStage === undefined) {
+    return signing;
+  }
+  const wallet = signing.actor.kind === "wallet";
+  return {
+    actor: signing.actor,
+    signer: {
+      keyType: signing.signer.keyType,
+      sign: async (draft) => {
+        if (wallet) {
+          onStage("wallet");
+        }
+        const signature = await signing.signer.sign(draft);
+        onStage("sending");
+        return signature;
+      },
+    },
+    walletInstead:
+      signing.walletInstead === undefined
+        ? undefined
+        : stagedSigning(signing.walletInstead, onStage),
+  };
+}
+
+/**
+ * The vote this browser followed into a block on the drop, signed by
+ * `wallet` and not refused, when it is newer than `headVersion`: a head
+ * read from a node that hasn't taken that block yet misses it. A vote
+ * taken back to 0 is left to the head read. Null with none, or when the
+ * follower can't load.
+ */
+async function heldVote(
+  dropId: string,
+  wallet: Hex,
+  headVersion: number
+): Promise<{ readonly amount: bigint; readonly version: number } | null> {
+  try {
+    const { followedInBlock } = await import("./inBlockWatch");
+    let newest: { amount: bigint; version: number } | null = null;
+    for (const record of followedInBlock()) {
+      if (
+        record.primaryType === "VoteSet" &&
+        record.scope === dropId &&
+        record.wallet === lower(wallet) &&
+        record.phase === "in_block" &&
+        record.resultName === null &&
+        record.amount !== null &&
+        record.amount !== 0 &&
+        record.height > headVersion &&
+        (newest === null || record.height > newest.version)
+      ) {
+        newest = { amount: BigInt(record.amount), version: record.height };
+      }
+    }
+    return newest;
+  } catch {
+    return null;
+  }
+}
+
 const asBigInt = (value: unknown): bigint | null => {
   if (typeof value === "number" && Number.isSafeInteger(value)) {
     return BigInt(value);
@@ -139,14 +218,21 @@ function assertVoteTakeable(
 
 /**
  * Sets the connected wallet's identity's vote on the entry a drop is to
- * `amount` (absolute, as 6529.io's vote is).
+ * `amount` (absolute, as 6529.io's vote is: a new vote replaces the old
+ * one, it doesn't add to it). `onStage` hears the wallet asked and the
+ * vote sent. Resolves "sent" once a block holds it, or "unchanged" when
+ * `amount` already is the vote.
  */
 export async function writeChainVote(
   config: Config,
   wallet: Hex,
-  input: { readonly dropId: string; readonly amount: bigint } & OnWalletFee,
+  input: {
+    readonly dropId: string;
+    readonly amount: bigint;
+    readonly onStage?: ((stage: ChainVoteStage) => void) | undefined;
+  } & OnWalletFee,
   signal?: AbortSignal
-): Promise<void> {
+): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
   const entry = await resolveEntry(input.dropId, signal);
   const decision = await wavesGateway.getDecision(entry.decisionId, signal);
@@ -171,16 +257,22 @@ export async function writeChainVote(
   const prior = votes?.votes.find(
     (vote) => lower(vote.entryId) === lower(entry.entryId)
   );
+  // The chain takes a vote only against the version it replaces (VOTE_SET
+  // check 11): a vote this browser saw a block take that the head read
+  // missed is the one replaced.
+  const headVersion = prior?.updatedHeight ?? 0;
+  const held = await heldVote(input.dropId, wallet, headVersion);
+  const current = held?.amount ?? asBigInt(prior?.value) ?? 0n;
   // A vote equal to the current one changes nothing: the chain writes
   // nothing for it but still charges the fee, so nothing is sent.
-  if ((asBigInt(prior?.value) ?? 0n) === input.amount) {
-    return;
+  if (current === input.amount) {
+    return "unchanged";
   }
   assertVoteTakeable(
     decision,
     entry,
     input.amount,
-    prior !== undefined,
+    held !== null || prior !== undefined,
     Date.now()
   );
   const signing = await sessionOrWalletSigning(
@@ -196,15 +288,16 @@ export async function writeChainVote(
         expectedConfigVersion: decision.configVersion,
         entryId: entry.entryId,
         amount: input.amount,
-        priorVoteVersion: prior?.updatedHeight ?? 0,
+        priorVoteVersion: held?.version ?? headVersion,
         budgetScope,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee,
     // The drop and the vote, to show it until 6529.io's list has it.
     { scope: input.dropId, amount: Number(input.amount) }
   );
+  return "sent";
 }
 
 /**

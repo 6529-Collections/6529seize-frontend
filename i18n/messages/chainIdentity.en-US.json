@@ -314,5 +314,10 @@
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
   "chainIdentity.waves.inBlock.resubmit.inBlockText": "Your original stays until the new version is final. You can withdraw it here then.",
   "chainIdentity.waves.inBlock.resubmit.failedHeading": "The new version didn't go in.",
-  "chainIdentity.waves.inBlock.resubmit.failedText": "Your original stays."
+  "chainIdentity.waves.inBlock.resubmit.failedText": "Your original stays.",
+  "chainIdentity.waves.vote.stage.wallet": "Waiting for your wallet.",
+  "chainIdentity.waves.vote.stage.sending": "Sending to the 6529 Network.",
+  "chainIdentity.waves.vote.in": "Your vote is in.",
+  "chainIdentity.waves.vote.already": "That's already your vote.",
+  "chainIdentity.waves.vote.again": "Voting again changes your vote. It doesn't add to it."
 }

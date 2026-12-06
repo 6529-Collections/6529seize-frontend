@@ -31,6 +31,8 @@ const DROP_KEY = [QueryKey.DROP, { drop_id: "d1" }];
 /** The connected wallet, as records keep it. */
 const VIEWER = "0xaaaa";
 const LIST_KEY = [QueryKey.DROPS, { waveId: "w1" }];
+/** Where the final votes kept over the lists are stored. */
+const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
 
 /** The drop as 6529.io's index has it: the viewer's old vote of 3. */
 const indexed = (): ApiDrop =>
@@ -72,6 +74,7 @@ describe("the viewer's votes over 6529.io's lists", () => {
     mockFollowed = [];
     mockChangeListeners.clear();
     mockMoveListeners.clear();
+    localStorage.clear();
   });
 
   it("puts a vote over every cached copy of its drop, and only once", () => {
@@ -150,7 +153,29 @@ describe("the viewer's votes over 6529.io's lists", () => {
     ).toBe(5);
   });
 
-  it("puts a followed vote back after a refetch, and keeps a final one a while", async () => {
+  /** What 6529.io's index sends for the drop: the viewer's vote at `rating`. */
+  const fetchDrop = (rating: number) =>
+    client.fetchQuery({
+      queryKey: DROP_KEY,
+      queryFn: async () => ({
+        ...indexed(),
+        context_profile_context: { rating, min_rating: 0, max_rating: 50 },
+      }),
+      staleTime: 0,
+    });
+
+  /** The follower says the vote's block is final. */
+  const finalize = (extra: Partial<InBlockRecord> = {}) => {
+    mockFollowed = [];
+    for (const listener of mockMoveListeners) {
+      listener(vote({ phase: "final", ...extra }), "in_block", true);
+    }
+  };
+
+  const keptCount = (): number =>
+    (JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]") as unknown[]).length;
+
+  it("puts a followed vote back after a refetch, and keeps a final one until a list 6529.io sends shows it", async () => {
     const now = jest.spyOn(Date, "now");
     try {
       now.mockReturnValue(1_000_000);
@@ -165,16 +190,21 @@ describe("the viewer's votes over 6529.io's lists", () => {
       expect(shownVote(client)).toBe(5);
 
       // Final: no longer followed, kept until the index has read it.
-      mockFollowed = [];
-      for (const listener of mockMoveListeners) {
-        listener(vote({ phase: "final" }), "in_block", true);
-      }
+      finalize();
       client.setQueryData(DROP_KEY, indexed());
       await settle();
       expect(shownVote(client)).toBe(5);
 
-      // Two minutes on, the index's copy stands.
-      now.mockReturnValue(1_000_000 + 2 * 60 * 1000 + 1);
+      // Ten minutes on, the index still has the old vote: still kept.
+      now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+      await fetchDrop(3);
+      await settle();
+      expect(shownVote(client)).toBe(5);
+
+      // A list with the vote: the index has it, and it is no longer kept.
+      await fetchDrop(5);
+      await settle();
+      expect(keptCount()).toBe(0);
       client.setQueryData(DROP_KEY, indexed());
       await settle();
       expect(shownVote(client)).toBe(3);
@@ -182,6 +212,62 @@ describe("the viewer's votes over 6529.io's lists", () => {
     } finally {
       now.mockRestore();
     }
+  });
+
+  it("keeps a final vote across a reload and in every tab, and for an hour at most", async () => {
+    const now = jest.spyOn(Date, "now");
+    try {
+      now.mockReturnValue(1_000_000);
+      const first = startVoteOverlay(client, VIEWER);
+      finalize();
+      // Another tab hears the same move: the vote is kept once.
+      finalize();
+      await settle();
+      first();
+      expect(keptCount()).toBe(1);
+
+      // A reload: a new page, the index's copy, the vote kept.
+      client.setQueryData(DROP_KEY, indexed());
+      const second = startVoteOverlay(client, VIEWER);
+      await settle();
+      expect(shownVote(client)).toBe(5);
+      second();
+
+      // An hour after final, no list having shown it: no longer kept.
+      now.mockReturnValue(1_000_000 + 60 * 60 * 1000 + 1);
+      client.setQueryData(DROP_KEY, indexed());
+      const third = startVoteOverlay(client, VIEWER);
+      await settle();
+      expect(shownVote(client)).toBe(3);
+      third();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("drops only the viewer's kept votes by the viewer's lists, and never keeps a refusal", async () => {
+    const stop = startVoteOverlay(client, VIEWER);
+    // Another wallet's final vote of 5, and the viewer's list showing 5.
+    finalize({ wallet: "0xbbbb" });
+    await settle();
+    await fetchDrop(5);
+    await settle();
+    expect(keptCount()).toBe(1);
+    stop();
+    localStorage.clear();
+
+    // A refusal never reaches "final": nothing is kept for it.
+    const again = startVoteOverlay(client, VIEWER);
+    for (const listener of mockMoveListeners) {
+      listener(
+        vote({ phase: "failed", resultName: "STALE_VERSION" }),
+        "in_block",
+        true
+      );
+    }
+    await settle();
+    expect(keptCount()).toBe(0);
+    again();
   });
 
   it("keeps only the viewer's votes, and none with no viewer", async () => {
