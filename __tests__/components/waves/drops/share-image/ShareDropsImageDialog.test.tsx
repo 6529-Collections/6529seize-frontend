@@ -285,4 +285,23 @@ describe("ShareDropsImageDialog", () => {
       )
     );
   });
+
+  it("shows a failed save to the phone in the error colour", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    jest
+      .mocked(saveFetchedBlobToDeviceInNativeApp)
+      .mockRejectedValueOnce(new Error("IO"));
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Download image" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Couldn’t save to your phone. Try again, or use Share."
+      )
+    );
+    expect(screen.getByRole("status")).toHaveClass("tw-text-error");
+  });
 });

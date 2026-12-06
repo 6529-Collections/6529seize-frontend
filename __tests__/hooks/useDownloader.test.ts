@@ -251,6 +251,7 @@ describe("useDownloader", () => {
       type: "success",
       title: "Saved to Downloads.",
     });
+    expect(result.current.percentage).toBe(100);
 
     await act(async () => {
       await result.current.share("/file.csv", "file.csv");
@@ -289,6 +290,8 @@ describe("useDownloader", () => {
         "Couldn’t save without storage access. Allow it in your phone’s settings, then try again.",
     });
     expect(result.current.error).toBeNull();
+    // A failed save is not a completed download.
+    expect(result.current.percentage).toBe(0);
   });
 
   it("exposes download errors in Capacitor", async () => {

@@ -233,8 +233,12 @@ export default function useDownloader(
 
         const blob = await response.blob();
         setSize(blob.size);
-        setPercentage(100);
-        await deliver(blob, filename);
+        // Complete only once the file was handed over. A device save that
+        // failed returns false and has already said so in a toast.
+        const delivered = await deliver(blob, filename);
+        if (delivered !== false) {
+          setPercentage(100);
+        }
       } catch (downloadError) {
         const errorMessage = await getDownloadErrorMessage(downloadError);
         if (isMountedRef.current) {

@@ -32,8 +32,12 @@ jest.mock("@/hooks/useNativeSaveToDevice", () => ({
   default: () => ({
     canSaveToDevice: mockCanSaveToDevice,
     saveWithFeedback: async (save: () => Promise<unknown>) => {
-      await save();
-      return true;
+      try {
+        await save();
+        return true;
+      } catch {
+        return false;
+      }
     },
   }),
 }));
@@ -226,6 +230,34 @@ describe("Download", () => {
         expect(mockSave).toHaveBeenCalledWith(blob, "art.png")
       );
       expect(mockShare).not.toHaveBeenCalled();
+    });
+
+    it("does not show the download as complete when saving fails", async () => {
+      mockSave.mockRejectedValue(new Error("IO"));
+      render(<Download href="/file" name="art" extension="png" />);
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download art.png" })
+      );
+
+      await waitFor(() => expect(mockSave).toHaveBeenCalled());
+      expect(
+        await screen.findByRole("button", { name: "Download art.png" })
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Complete")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Download complete")
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the download as complete after a save", async () => {
+      render(<Download href="/file" name="art" extension="png" />);
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download art.png" })
+      );
+
+      expect(await screen.findByText("Complete")).toBeInTheDocument();
     });
 
     it("opens the share panel from Share", async () => {

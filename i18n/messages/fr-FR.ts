@@ -303,7 +303,7 @@ export const FR_FR_MESSAGES = {
   "media.shareMedia": "Partager le média",
   "media.downloadNamed": "Télécharger {name}",
   "media.savedToGallery": "Enregistré dans votre galerie.",
-  "media.savedToDownloads": "Enregistré dans Téléchargements.",
+  "media.savedToDownloads": "Enregistré dans le dossier Téléchargements.",
   "media.saveToDeviceFailed":
     "Impossible d’enregistrer sur votre téléphone. Réessayez ou utilisez Partager.",
   "media.saveToDeviceDenied":

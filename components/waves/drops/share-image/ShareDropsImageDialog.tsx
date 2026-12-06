@@ -250,6 +250,11 @@ export default function ShareDropsImageDialog({
     return "";
   })();
   const isWorking = exporter.status === "working";
+  const saveFailed =
+    lastAction === "image" &&
+    exporter.status === "saved" &&
+    exporter.saveOutcome !== null &&
+    "error" in exporter.saveOutcome;
   const title =
     drops.length === 1
       ? t(locale, "shareImage.dialog.subtitleOne", { wave: wave.name })
@@ -562,7 +567,11 @@ export default function ShareDropsImageDialog({
               : t(locale, "shareImage.copyImage")}
           </button>
         )}
-        <output className="tw-m-0 tw-block tw-w-full tw-text-xs tw-text-iron-300 empty:tw-hidden">
+        <output
+          className={`tw-m-0 tw-block tw-w-full tw-text-xs empty:tw-hidden ${
+            saveFailed ? "tw-text-error" : "tw-text-iron-300"
+          }`}
+        >
           {statusText}
         </output>
       </footer>

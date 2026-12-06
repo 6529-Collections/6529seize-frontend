@@ -225,8 +225,12 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     return headers;
   }, []);
 
-  const { download: downloadAirdropsCsv, error: airdropsDownloadError } =
-    useDownloader();
+  const {
+    download: downloadAirdropsCsv,
+    share: shareAirdropsCsv,
+    canSaveToDevice: canSaveAirdropsToDevice,
+    error: airdropsDownloadError,
+  } = useDownloader();
   const photosViewerRequestIdRef = useRef(0);
   const airdropsViewerRequestIdRef = useRef(0);
 
@@ -532,14 +536,18 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     async (
       contract: string,
       tokenId: string,
-      phase: DistributionAirdropsPhase
+      phase: DistributionAirdropsPhase,
+      // Apps that save to the device also offer the share panel.
+      action: "download" | "share" = "download"
     ) => {
       setDownloadingAirdropsPhases((current) => ({
         ...current,
         [phase]: true,
       }));
+      const deliver =
+        action === "share" ? shareAirdropsCsv : downloadAirdropsCsv;
       try {
-        await downloadAirdropsCsv(
+        await deliver(
           apiUrl(`/api/distributions/${contract}/${tokenId}/${phase}-airdrops`),
           `${phase}_airdrops_${tokenId}.csv`,
           undefined,
@@ -554,7 +562,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }));
       }
     },
-    [buildAirdropsDownloadHeaders, downloadAirdropsCsv]
+    [buildAirdropsDownloadHeaders, downloadAirdropsCsv, shareAirdropsCsv]
   );
 
   const handleShowViewAirdrops = useCallback(
@@ -716,6 +724,12 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       }
       onDownloadAirdrops={(phase) =>
         handleDownloadAirdrops(contract, confirmedTokenId, phase)
+      }
+      onShareAirdrops={
+        canSaveAirdropsToDevice
+          ? (phase) =>
+              handleDownloadAirdrops(contract, confirmedTokenId, phase, "share")
+          : undefined
       }
       processingControl={processingControl}
       preparationStatus={getPreparationStatus(

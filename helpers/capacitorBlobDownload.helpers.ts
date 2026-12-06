@@ -11,7 +11,8 @@ import {
  * Files handed to the native share sheet, or saved to the device, live only
  * in this folder of the app cache while that happens, so they can be found
  * and removed again without touching anything else the app keeps in its
- * cache.
+ * cache. The app's MediaSave plugin copies files only from this folder, so
+ * keep its name in step with the plugin's SHARE_FOLDER.
  */
 const SHARE_CACHE_FOLDER = "share-temp";
 /** Anything older than this was left behind by an interrupted share. */

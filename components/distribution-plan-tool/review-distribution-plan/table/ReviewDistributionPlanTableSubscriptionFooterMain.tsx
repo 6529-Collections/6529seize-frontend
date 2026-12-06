@@ -273,6 +273,7 @@ export function SubscriptionFooterMain({
   onShowViewAirdrops,
   onShowPhotos,
   onDownloadAirdrops,
+  onShareAirdrops,
   processingControl,
   preparationStatus,
   showManualFinalize,
@@ -318,6 +319,8 @@ export function SubscriptionFooterMain({
   onShowViewAirdrops: (phase: DistributionAirdropsPhase) => void;
   onShowPhotos: (mode: "upload" | "view") => void;
   onDownloadAirdrops: (phase: DistributionAirdropsPhase) => void;
+  /** Phone apps that save the CSV to the device also offer Share. */
+  onShareAirdrops?: ((phase: DistributionAirdropsPhase) => void) | undefined;
   processingControl?: ReactElement | undefined;
   preparationStatus?: string | undefined;
   showManualFinalize: boolean;
@@ -389,6 +392,7 @@ export function SubscriptionFooterMain({
           onView={() => onShowViewAirdrops(phase)}
           onUpload={() => onShowUploadAirdrops(phase)}
           onDownload={() => onDownloadAirdrops(phase)}
+          onShare={onShareAirdrops ? () => onShareAirdrops(phase) : undefined}
         />
       ))}
       <PreparationSection

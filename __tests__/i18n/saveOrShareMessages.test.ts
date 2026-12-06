@@ -145,6 +145,11 @@ describe("download and share copy", () => {
           asset: "Artist Airdrops",
         }).startsWith(tooltip)
       ).toBe(true);
+      expect(
+        t(locale, "emma.review.shareAsset", {
+          asset: "Artist Airdrops",
+        }).startsWith(t(locale, "emma.review.share"))
+      ).toBe(true);
     }
   );
 });

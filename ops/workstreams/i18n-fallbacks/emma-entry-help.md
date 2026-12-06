@@ -7,7 +7,8 @@
   locale switcher on these surfaces. Existing plan/editor controls remain English,
   including the review airdrop rows' CSV action names and tooltips
   (`Download {asset} CSV` and `Download CSV`; in the phone apps
-  `Save or share {asset} CSV` and `Save or share`). Name and tooltip share the
+  `Save or share {asset} CSV` and `Save or share`; in apps that save to the
+  phone, also `Share {asset} CSV` and `Share`). Name and tooltip share the
   EMMA namespace, so they fall back to English together.
 - User impact: all routes remain readable in English; translations are pending.
 - Owner: frontend localization maintainers. Follow-up: add reviewed translations
