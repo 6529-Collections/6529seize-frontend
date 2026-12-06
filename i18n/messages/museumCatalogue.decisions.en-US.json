@@ -138,6 +138,9 @@
   "museum.catalogue.decisions.type.correction": "Correction",
   "museum.catalogue.decisions.action.correction": "to correct the records of {subject}",
   "museum.catalogue.decisions.museumAction.correction": "corrected the records of {subject}",
+  "museum.catalogue.decisions.type.amendment": "Amendment",
+  "museum.catalogue.decisions.action.amendment": "to amend the records of {subject}",
+  "museum.catalogue.decisions.museumAction.amendment": "amended the records of {subject}",
   "museum.catalogue.decisions.statement": "The decision",
   "museum.catalogue.decisions.nameDated": "{name}, {date}"
 }

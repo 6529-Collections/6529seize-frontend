@@ -299,7 +299,8 @@ export interface CatalogueDecision {
     | "grantAward"
     | "governance"
     | "approval"
-    | "correction";
+    | "correction"
+    | "amendment";
   /**
    * Who decided: the Network in a Wave vote (`GOV-<serial>`, TDH-weighted
    * voting, or a Wave observation), or the Museum itself (formal acceptance,

@@ -221,6 +221,7 @@
   "museum.catalogue.standards.hideShort": "Hide",
   "museum.catalogue.shell.noImage": "No image of this work is available yet.",
   "museum.catalogue.shell.decisionName.correction": "Correction: {title}",
+  "museum.catalogue.shell.decisionName.amendment": "Amendment: {title}",
   "museum.catalogue.shell.decisionUntitled.dated": "Decision of {date}",
   "museum.catalogue.shell.decisionUntitled.undated": "Undated decision",
   "museum.catalogue.shell.nav.search": "Search"

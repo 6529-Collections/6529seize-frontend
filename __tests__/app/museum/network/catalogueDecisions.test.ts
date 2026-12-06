@@ -384,6 +384,19 @@ describe("decision names", () => {
     expect(decisionTypeWord("correction")).toBe("Correction");
   });
 
+  it("names an amendment by its kind", () => {
+    expect(
+      decisionName(
+        decision({
+          id: "14",
+          type: "amendment",
+          title: "A Gift of Themes and Variations #210",
+        })
+      )
+    ).toBe("Amendment: A Gift of Themes and Variations #210");
+    expect(decisionTypeWord("amendment")).toBe("Amendment");
+  });
+
   it("shows a title the decision's record gives itself as is, the kind only where a sentence needs it", () => {
     const titled = decision({
       id: "1276093",
