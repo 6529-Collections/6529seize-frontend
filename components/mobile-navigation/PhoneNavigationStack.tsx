@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -110,7 +111,12 @@ function ListPage({
           <AppHeader />
         </div>
         <main>
-          <ListContent screen={screen} />
+          {/* The list layouts load lazily with no loading state of their own.
+              Hold only this screen while one loads, so a slow chunk never
+              suspends the app layout and remounts the page on top of it. */}
+          <Suspense fallback={null}>
+            <ListContent screen={screen} />
+          </Suspense>
         </main>
       </div>
       <BottomNavigation
