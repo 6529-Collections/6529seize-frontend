@@ -7,7 +7,7 @@ import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { formatInteger, formatList } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 import type { LoopStory, LoopTally } from "../loopModel";
@@ -103,11 +103,7 @@ function Ballot({
             4,
             Math.round(largest * Math.sqrt(voter.weight / max))
           );
-          let tone = voter.against ? "tw-bg-iron-400" : "tw-bg-primary-300";
-          // A vote the Wave counted at nothing is a ring, still one voter.
-          if (voter.weight === 0) {
-            tone = "tw-border tw-border-solid tw-border-iron-500";
-          }
+          const tone = voter.against ? "tw-bg-iron-400" : "tw-bg-primary-300";
           return (
             <span
               // Voters are anonymous dots, in order of weight.
@@ -137,6 +133,13 @@ function Ballot({
       ))}
     </div>
   );
+}
+
+function ballotCaption(tally: LoopTally | null): MessageKey {
+  if (tally === null) return "museum.catalogue.home.loop.ballot.dots";
+  return tally.anyAgainst
+    ? "museum.catalogue.home.loop.ballot.weightedAgainst"
+    : "museum.catalogue.home.loop.ballot.weighted";
 }
 
 export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
@@ -171,15 +174,7 @@ export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
           )}
         </p>
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-          {t(
-            locale,
-            decision.tally === null
-              ? "museum.catalogue.home.loop.ballot.dots"
-              : "museum.catalogue.home.loop.ballot.weighted"
-          )}
-          {decision.tally?.anyAgainst === true
-            ? ` ${t(locale, "museum.catalogue.home.loop.ballot.against")}`
-            : null}
+          {t(locale, ballotCaption(decision.tally))}
         </p>
       </div>
     </div>

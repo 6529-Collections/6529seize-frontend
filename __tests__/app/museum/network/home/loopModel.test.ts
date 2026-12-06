@@ -424,6 +424,7 @@ describe("tallyOf", () => {
       observation("1336667", {
         for: 400,
         against: 50,
+        vote_total: 349,
         voters: [
           { handle: "b", direction: "for", counted: 100, cast: 120 },
           { handle: "a", direction: "for", counted: 300, cast: 300 },
@@ -438,10 +439,28 @@ describe("tallyOf", () => {
         { weight: 300, against: false },
         { weight: 100, against: false },
         { weight: 50, against: true },
-        { weight: 0, against: false },
       ],
-      total: 450,
+      total: null,
       anyAgainst: true,
+    });
+  });
+
+  it("gives the Wave's own total when no one voted against", () => {
+    const records = [
+      observation("1336667", {
+        for: 97358432,
+        against: 0,
+        vote_total: 97358417,
+        voters: [
+          { handle: "a", direction: "for", counted: 97358432, cast: 1 },
+          { handle: "b", direction: "withdrawn", counted: 0, cast: 0 },
+        ],
+      }),
+    ];
+    expect(tallyOf(catalogueOf([], [], records), { id: "1336667" })).toEqual({
+      voters: [{ weight: 97358432, against: false }],
+      total: 97358417,
+      anyAgainst: false,
     });
   });
 

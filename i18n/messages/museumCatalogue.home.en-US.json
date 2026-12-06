@@ -134,7 +134,7 @@
   "museum.catalogue.home.loop.token.owner": "Held by",
   "museum.catalogue.home.loop.ballot.dots": "One dot for each voter",
   "museum.catalogue.home.loop.ballot.weighted": "One dot for each voter, sized by TDH",
-  "museum.catalogue.home.loop.ballot.against": "Grey dots are votes against.",
+  "museum.catalogue.home.loop.ballot.weightedAgainst": "One dot for each voter, sized by TDH; votes against are grey.",
   "museum.catalogue.home.loop.funds.from": "From",
   "museum.catalogue.home.loop.funds.to": "To",
   "museum.catalogue.home.loop.funds.donor": "The donor",

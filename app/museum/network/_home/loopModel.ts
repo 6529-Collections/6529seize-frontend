@@ -48,7 +48,10 @@ export interface LoopVoter {
 export interface LoopTally {
   /** Largest weight first. */
   readonly voters: readonly LoopVoter[];
-  /** The TDH counted for and against, together. */
+  /**
+   * The Wave's own stored total (TDH) when no one voted against; null
+   * otherwise, and the line then gives the count alone.
+   */
   readonly total: number | null;
   /** True when any voter voted against. */
   readonly anyAgainst: boolean;
@@ -215,21 +218,21 @@ export function tallyOf(
     const serial = result["wave_serial"];
     const named = typeof serial === "number" ? String(serial) : serial;
     if (named !== decision.id) continue;
-    // A withdrawn vote was set back to nothing before the count: no dot.
-    const voters = list
-      .filter((entry) => asRecord(entry)?.["direction"] !== "withdrawn")
-      .map(voterOf);
+    const voters = list.map(voterOf);
     if (voters.some((voter) => voter === null)) return null;
+    // A vote the Wave counted at nothing (withdrawn, or cast too late to
+    // weigh) is not a voter in its count: no dot.
     const counted = voters.filter(
-      (voter): voter is LoopVoter => voter !== null
+      (voter): voter is LoopVoter => voter !== null && voter.weight > 0
     );
-    const forTdh = numberIn(result["for"]);
     const againstTdh = numberIn(result["against"]);
-    const sum = counted.reduce((total, voter) => total + voter.weight, 0);
+    const anyAgainst =
+      counted.some((voter) => voter.against) ||
+      (againstTdh !== null && againstTdh > 0);
     return {
       voters: counted.sort((left, right) => right.weight - left.weight),
-      total: forTdh !== null && againstTdh !== null ? forTdh + againstTdh : sum,
-      anyAgainst: counted.some((voter) => voter.against),
+      total: anyAgainst ? null : numberIn(result["vote_total"]),
+      anyAgainst,
     };
   }
   return null;
