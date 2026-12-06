@@ -18,24 +18,32 @@ type AppToastRequest = {
 
 const REQUEST_KEYS = ["title", "type"];
 
-function isAppToastRequest(value: unknown): value is AppToastRequest {
+/**
+ * The checked request, or null. Each field is read once and the values
+ * checked are the values returned: a getter or a Proxy could answer a
+ * second read differently.
+ */
+function toAppToastRequest(value: unknown): AppToastRequest | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
+    return null;
   }
   const keys = Object.keys(value).sort();
   if (
     keys.length !== REQUEST_KEYS.length ||
     keys.some((key, index) => key !== REQUEST_KEYS[index])
   ) {
-    return false;
+    return null;
   }
   const { type, title } = value as Record<string, unknown>;
-  return (
+  if (
     (type === "success" || type === "error") &&
     typeof title === "string" &&
     title.trim() !== "" &&
     title.length <= MAX_APP_TOAST_TITLE_LENGTH
-  );
+  ) {
+    return { type, title };
+  }
+  return null;
 }
 
 /**
@@ -49,10 +57,7 @@ export function readAppToastRequest(event: Event): AppToastRequest | null {
       return null;
     }
     const detail: unknown = event.detail;
-    if (!isAppToastRequest(detail)) {
-      return null;
-    }
-    return { type: detail.type, title: detail.title };
+    return toAppToastRequest(detail);
   } catch {
     // A detail whose getters throw is not a request.
     return null;

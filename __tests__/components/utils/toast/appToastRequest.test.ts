@@ -83,6 +83,28 @@ describe("readAppToastRequest", () => {
     expect(() => readAppToastRequest(withDetail(hostile))).not.toThrow();
     expect(readAppToastRequest(withDetail(hostile))).toBeNull();
   });
+
+  it("returns the values it checked when a getter changes its answer", () => {
+    let titleReads = 0;
+    let typeReads = 0;
+    const shifty = {};
+    Object.defineProperty(shifty, "type", {
+      enumerable: true,
+      get: () => (typeReads++ === 0 ? "success" : "info"),
+    });
+    Object.defineProperty(shifty, "title", {
+      enumerable: true,
+      get: () =>
+        titleReads++ === 0
+          ? "Saved"
+          : { $$typeof: Symbol.for("react.element"), props: {} },
+    });
+    const request = readAppToastRequest(withDetail(shifty));
+    expect(request).toEqual({ type: "success", title: "Saved" });
+    expect(typeof request?.title).toBe("string");
+    expect(titleReads).toBe(1);
+    expect(typeReads).toBe(1);
+  });
 });
 
 describe("requestAppToast", () => {
