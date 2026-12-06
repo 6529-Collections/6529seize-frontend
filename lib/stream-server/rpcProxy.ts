@@ -9,6 +9,7 @@ import {
   type Hex,
 } from "viem";
 
+import { getStreamRpcUrl } from "@/config/streamRpcEnv";
 import { independentRegistryAbi } from "@/lib/stream/abis";
 import { allStreamInstances } from "@/lib/stream/instances";
 
@@ -269,13 +270,43 @@ export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise
 const receipts = new Map<string, unknown>();
 const MAX_RECEIPTS = 500;
 
+/** Path segments and query values at least this long may be keys. */
+const SECRET_PIECE_MIN = 9;
+
 /**
- * Removes any http(s) URL from text relayed to the browser: viem error text
- * can carry the upstream RPC URL, and a keyed URL (STREAM_RPC_URL) holds its
- * key in the path or query.
+ * The configured RPC URL's pieces that could identify or unlock it: its host,
+ * and every path segment or query value longer than 8 characters. Some
+ * providers echo the key alone ("invalid api key …") or the host without a
+ * scheme, so these are removed wherever they appear.
+ */
+function secretPiecesOf(url: string): readonly string[] {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return [];
+  }
+  const pieces = [parsed.host, ...parsed.pathname.split("/"), ...[...parsed.searchParams.values()]];
+  return pieces.filter((piece, index) => (index === 0 ? piece.length > 0 : piece.length >= SECRET_PIECE_MIN));
+}
+
+let secretPieces: readonly string[] | null = null;
+
+function upstreamSecrets(): readonly string[] {
+  // Longest first, so a piece that contains another is removed whole.
+  secretPieces ??= [...secretPiecesOf(getStreamRpcUrl())].sort((a, b) => b.length - a.length);
+  return secretPieces;
+}
+
+/**
+ * Text relayed to the browser, without any URL (http, https, ws, wss) and
+ * without any piece of the configured RPC URL: viem error text can carry the
+ * upstream URL, and a keyed STREAM_RPC_URL holds its key in the path or query.
  */
 function withoutUrls(text: string): string {
-  return text.replace(/https?:\/\/[^\s"'<>]+/gi, "[rpc]");
+  let clean = text.replace(/(?:https?|wss?):\/\/[^\s"'<>]+/gi, "[rpc]");
+  for (const piece of upstreamSecrets()) clean = clean.split(piece).join("[rpc]");
+  return clean;
 }
 
 function errorOf(error: unknown): { readonly code: number; readonly message: string } {
@@ -320,8 +351,8 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
     // browser decodes them as it would from any RPC.
     const failure = errorOf(error);
     const raw = (error as { cause?: { data?: unknown } }).cause?.data ?? (error as { data?: unknown }).data;
-    // Revert data is hex; any other string is text and is cleaned like the message.
-    const data = typeof raw === "string" && !/^0x[0-9a-fA-F]*$/.test(raw) ? withoutUrls(raw) : raw;
+    // Only revert data (a hex string) is relayed; text, objects and arrays could carry the URL.
+    const data = typeof raw === "string" && /^0x[0-9a-fA-F]*$/.test(raw) ? raw : undefined;
     return { jsonrpc: "2.0", id: request.id, error: data === undefined ? failure : { ...failure, data } };
   }
 }

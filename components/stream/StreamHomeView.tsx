@@ -32,6 +32,7 @@ function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) 
   let label = t(locale, "stream.status.wonLabel");
   if (live) label = t(locale, "streamSepolia.featured.liveLabel");
   else if (sale.phase === "sold") label = t(locale, "streamSepolia.featured.soldLabel");
+  else if (sale.phase === "unsold") label = t(locale, "stream.status.unsoldLabel");
   return (
     <section
       aria-labelledby="stream-hero-title"
@@ -72,11 +73,14 @@ function Shelf({
   id,
   title,
   intro,
+  more,
   sales,
   now,
 }: {
   readonly id: string;
   readonly title: string;
+  /** Links beside the title, such as "All works". */
+  readonly more?: readonly { readonly href: string; readonly label: string }[] | undefined;
   /** One line under the title, saying what the row holds. */
   readonly intro?: string | undefined;
   readonly sales: readonly SaleCard[];
@@ -87,9 +91,24 @@ function Shelf({
   const single = sales.length === 1;
   return (
     <section aria-labelledby={id} className="tw-mt-12">
-      <h2 id={id} className="tw-m-0 tw-mb-4 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-100">
-        {title}
-      </h2>
+      <div className="tw-mb-4 tw-flex tw-items-baseline tw-justify-between tw-gap-4">
+        <h2 id={id} className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-100">
+          {title}
+        </h2>
+        {more ? (
+          <span className="tw-flex tw-gap-4">
+            {more.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </span>
+        ) : null}
+      </div>
       {intro ? <p className="tw-m-0 tw-mb-4 tw-mt-[-0.5rem] tw-max-w-2xl tw-text-sm tw-text-iron-400">{intro}</p> : null}
       <ul className={`tw-m-0 tw-list-none tw-p-0 ${single ? "tw-grid tw-max-w-3xl tw-grid-cols-1" : THE_MEMES_GRID_CLASS_NAME}`}>
         {sales.map((sale) => (
@@ -121,7 +140,16 @@ function HomeBody({ home }: { readonly home: StreamHomeResponse }) {
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "stream.home.empty")}</p>
       )}
       <Shelf id="stream-up-next" title={t(locale, "stream.home.upNext")} sales={home.upNext} now={now} />
-      <Shelf id="stream-recent" title={t(locale, "stream.home.recent")} sales={home.recent.filter((sale) => sale.curated)} now={now} />
+      <Shelf
+        id="stream-recent"
+        title={t(locale, "stream.home.recent")}
+        more={[
+          { href: "/stream/works", label: t(locale, "stream.home.allWorks") },
+          { href: "/stream/editions", label: t(locale, "stream.home.allEditions") },
+        ]}
+        sales={home.recent.filter((sale) => sale.curated)}
+        now={now}
+      />
       <Shelf
         id="stream-independent"
         title={t(locale, "streamSepolia.product.independent")}

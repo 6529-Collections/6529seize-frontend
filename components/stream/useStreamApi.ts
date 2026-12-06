@@ -5,7 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { EditionDetail, OneOfOneDetail } from "@/lib/stream/reads";
 import { AUCTION_STATE } from "@/lib/stream/state";
-import type { Json, StreamHomeResponse, StreamWorkResponse } from "@/lib/stream-server/wire";
+import type {
+  Json,
+  StreamEditionsResponse,
+  StreamHomeResponse,
+  StreamWorkResponse,
+  StreamWorksResponse,
+} from "@/lib/stream-server/wire";
 
 /**
  * The /stream pages read 6529 Stream only through the site's API, which caches
@@ -46,6 +52,34 @@ function retryDelay(attempt: number): number {
 
 function failedWithoutData(state: { readonly status: string; readonly data: unknown }): boolean {
   return state.status === "error" && state.data === undefined;
+}
+
+/** /stream/editions: every work with editions, newest first. */
+export function useStreamEditions() {
+  return useQuery({
+    queryKey: [...KEY, "editions"],
+    queryFn: () => getJson<StreamEditionsResponse>("/api/stream/editions"),
+    refetchInterval: (query) => {
+      if (failedWithoutData(query.state)) return FAILED_POLL_MS;
+      return query.state.data?.editions.some((entry) => entry.state === "open") ? LIVE_POLL_MS : QUIET_POLL_MS;
+    },
+    retry: retryUnlessMissing,
+    retryDelay,
+  });
+}
+
+/** /stream/works: every work once, newest first. */
+export function useStreamWorks() {
+  return useQuery({
+    queryKey: [...KEY, "works"],
+    queryFn: () => getJson<StreamWorksResponse>("/api/stream/works"),
+    refetchInterval: (query) => {
+      if (failedWithoutData(query.state)) return FAILED_POLL_MS;
+      return query.state.data?.works.some((work) => work.phase === "live") ? LIVE_POLL_MS : QUIET_POLL_MS;
+    },
+    retry: retryUnlessMissing,
+    retryDelay,
+  });
 }
 
 export function useStreamHome() {

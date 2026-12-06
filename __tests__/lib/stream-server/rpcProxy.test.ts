@@ -23,6 +23,10 @@ jest.mock("@/lib/stream-server/client", () => ({
   }),
 }));
 
+// A fake keyed RPC URL, as STREAM_RPC_URL could hold: the key is a path segment and a query value.
+const KEYED_RPC_URL = "https://eth-sepolia.example-rpc.io/v2/SECRETKEY123?apikey=SECRETQUERY99";
+jest.mock("@/config/streamRpcEnv", () => ({ getStreamRpcUrl: () => KEYED_RPC_URL }));
+
 jest.mock("@/lib/stream/instances", () => ({
   allStreamInstances: () => [
     {
@@ -238,25 +242,52 @@ describe("forwardStreamRpc", () => {
     });
   });
 
+  const leakCheck = (answer: Record<string, unknown>) => {
+    const text = JSON.stringify(answer);
+    for (const secret of ["SECRETKEY123", "SECRETQUERY99", "example-rpc.io"]) expect(text).not.toContain(secret);
+  };
+
   it("never relays an upstream URL, such as a keyed RPC URL, in an error", async () => {
-    const keyed = "https://eth-sepolia.example-rpc.io/v2/SECRETKEY123";
     mockRequest.mockRejectedValueOnce(
-      Object.assign(new Error(`HTTP request failed. URL: ${keyed}`), {
+      Object.assign(new Error(`HTTP request failed. URL: ${KEYED_RPC_URL}`), {
         code: -32603,
-        details: `rate limited at ${keyed}?apikey=SECRET2`,
-        data: `see ${keyed}`,
+        details: `rate limited at ${KEYED_RPC_URL}`,
+        data: `see ${KEYED_RPC_URL}`,
       })
     );
     const answer = await forwardStreamRpc(request("eth_blockNumber", []));
-    const text = JSON.stringify(answer);
-    expect(text).not.toContain("SECRETKEY123");
-    expect(text).not.toContain("SECRET2");
-    expect(text).not.toContain("example-rpc.io");
-    expect(answer).toEqual({
+    leakCheck(answer);
+    // Text data is dropped: only hex revert data is relayed.
+    expect(answer).toEqual({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "rate limited at [rpc]" } });
+  });
+
+  it("removes the configured URL's key and host when they appear on their own", async () => {
+    mockRequest.mockRejectedValueOnce(
+      Object.assign(new Error("x"), { code: -32000, details: "invalid api key SECRETKEY123 for eth-sepolia.example-rpc.io (SECRETQUERY99)" })
+    );
+    const answer = await forwardStreamRpc(request("eth_blockNumber", []));
+    leakCheck(answer);
+    expect(answer).toEqual({ jsonrpc: "2.0", id: 1, error: { code: -32000, message: "invalid api key [rpc] for [rpc] ([rpc])" } });
+  });
+
+  it("removes ws:// and wss:// URLs too", async () => {
+    mockRequest.mockRejectedValueOnce(
+      Object.assign(new Error("x"), { code: -32603, details: "socket closed: wss://other.example/ws/abc and ws://plain.example/x" })
+    );
+    await expect(forwardStreamRpc(request("eth_blockNumber", []))).resolves.toEqual({
       jsonrpc: "2.0",
       id: 1,
-      error: { code: -32603, message: "rate limited at [rpc]", data: "see [rpc]" },
+      error: { code: -32603, message: "socket closed: [rpc] and [rpc]" },
     });
+  });
+
+  it("drops error data that is not hex, such as objects carrying the URL", async () => {
+    mockRequest.mockRejectedValueOnce(
+      Object.assign(new Error("x"), { code: -32603, details: "failed", data: { url: KEYED_RPC_URL, list: [KEYED_RPC_URL] } })
+    );
+    const answer = await forwardStreamRpc(request("eth_blockNumber", []));
+    leakCheck(answer);
+    expect(answer).toEqual({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "failed" } });
   });
 
   it("keeps hex revert data as it is", async () => {
