@@ -63,17 +63,16 @@ export function errorNameOf(error: unknown): string {
   return "notSent";
 }
 
+/** Viem names it when the RPC says so; reth-style RPCs answer "EVM error: OutOfFunds". */
+function isInsufficientFunds(error: BaseError): boolean {
+  if (error.walk((cause) => (cause as Error).name === "InsufficientFundsError")) return true;
+  return /insufficient funds|OutOfFunds|exceeds (the )?balance/i.test(`${error.message} ${error.details}`);
+}
+
 /** The error name of a viem error that reached the wallet or the chain. */
 function viemErrorName(error: BaseError, described: ReturnType<typeof describeError>): string {
   if (described.userRejected) return "rejected";
-  // Viem names it when the RPC says so; reth-style RPCs answer "EVM error: OutOfFunds".
-  const text = `${error.message} ${error.details}`;
-  if (
-    error.walk((cause) => (cause as Error).name === "InsufficientFundsError") ||
-    /insufficient funds|OutOfFunds|exceeds (the )?balance/i.test(text)
-  ) {
-    return "insufficientFunds";
-  }
+  if (isInsufficientFunds(error)) return "insufficientFunds";
   if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
     return "chain";
   }
