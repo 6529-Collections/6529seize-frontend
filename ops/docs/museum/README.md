@@ -48,13 +48,14 @@ them from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`.
 For each signer it reads the primary ENS name, where there is one, and the
 identity on the 6529 chain through `gateway.6529.io`: handle, display name and
 picture. A signer whose identity cannot be read shows its ENS name and address
-only. When no identity can be read, a line under the list says so. When the
-registry cannot be read, or the records name no single custody account on
-Ethereum mainnet, the box shows "The signers could not be read from Ethereum."
-and **Try again**. The browser then looks back through the Safe's last 128,000
-blocks, about 18 days, for the newest change of signers or threshold, and gives
-its date, block and transaction. When no change falls in that span, the line is
-left out.
+only. When no identity can be read, a line under the list says so. Once the
+list shows, the browser looks back through the 128,000 blocks before the block
+it read, about 18 days, in windows of 2,000 blocks on the same RPC. A line then
+gives the date, block and transaction of the newest event that set the signers
+or the threshold. When no such event falls in that span, or the look-back
+fails, the line is left out. When the registry cannot be read, or the records
+name no single custody account on Ethereum mainnet, the box shows "The signers
+could not be read from Ethereum." and **Try again**.
 
 "How the Museum works" gives one line each to the founding note, the policies,
 the statements and the standards; the standards are listed on a page of their

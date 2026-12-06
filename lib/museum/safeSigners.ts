@@ -205,12 +205,11 @@ const LOG_WINDOW = 2_000n;
 const MAX_WINDOWS = 64;
 const PARALLEL_WINDOWS = 4;
 
-/** Events by which a Safe's signers or threshold change, or are first set. */
+/** Events by which a Safe's signers or threshold change after it is set up. */
 const SIGNER_EVENTS: ReadonlySet<Hex> = new Set([
   toEventSelector("AddedOwner(address)"),
   toEventSelector("RemovedOwner(address)"),
   toEventSelector("ChangedThreshold(uint256)"),
-  toEventSelector("SafeSetup(address,address[],uint256,address,address)"),
 ]);
 
 export interface SignerChange {
@@ -225,7 +224,8 @@ type LogReader = Pick<PublicClient, "getLogs" | "getBlock">;
 /**
  * The Safe's last change of signers or threshold: the newest owner or
  * threshold event in the recent blocks before `latest`, read window by
- * window back from it. Null when none falls within the windows read.
+ * window back from it. Its setup is no change. Null when none falls
+ * within the windows read.
  */
 export async function readLastSignerChange(
   client: LogReader,

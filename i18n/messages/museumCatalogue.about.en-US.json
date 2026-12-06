@@ -21,7 +21,7 @@
   "museum.catalogue.about.page.signers.list": "Signers of the Museum's Safe",
   "museum.catalogue.about.page.signers.block": "Read from Ethereum at block {block}",
   "museum.catalogue.about.page.signers.safe": "The Safe on Etherscan",
-  "museum.catalogue.about.page.signers.changed": "Signers last changed on {date}, block {block}",
+  "museum.catalogue.about.page.signers.changed": "Signers or threshold last changed on {date}, block {block}",
   "museum.catalogue.about.page.signers.changeLink": "The change on Etherscan",
   "museum.catalogue.about.page.signers.noIdentities": "The signers' 6529 profiles could not be read from the 6529 chain.",
   "museum.catalogue.about.page.kept.heading": "Kept on the network",
