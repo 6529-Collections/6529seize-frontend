@@ -64,12 +64,14 @@ Museum; **Verify** checks each record's contents against the digest stored on
 chain, in the visitor's browser.
 
 **Essays** has three sections, linked from under the page title. **Essays on
-the Collection** lists the essays on works in the Collection or coming to it,
-and the stories of how each was given, bought or selected; one kept on an
-acquisition or series page links to its place there. Each entry says its kind,
-"Essay" or "Acquisition story" (a gift-and-acquisition, community-funded
-acquisition or acquisition-narrative text), and the page it is part of when its
-title does not already name that page. **Guides** holds the rights guides and
+the Collection** lists essays on works in the Collection or coming to it, and
+stories of how works were given to the Museum or bought for it. A text kept on
+an acquisition or series page links to its place there. Each entry says its
+kind: "Acquisition story" for a `gift-and-acquisition.md`,
+`community-funded-acquisition.md` or `acquisition-narrative.md` text, listed
+without a leading "Acquisition narrative:" in its title, and "Essay" for any
+other. It also names the page it is part of when its title does not already
+name that page, apart from "a", "an", "the" and "of". **Guides** holds the rights guides and
 _The Collection in Museum Standards_. **Research** comes last: _A field of
 practice_ and the other research texts, today _Adjacent practice_, then a
 closed disclosure, "Show the 27 studies", that holds only the studies of other

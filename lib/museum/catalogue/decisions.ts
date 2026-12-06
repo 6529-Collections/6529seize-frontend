@@ -336,6 +336,12 @@ export function decisionDate(draft: Unnamed): string | null {
   return draft.observation?.date ?? own;
 }
 
+/** The one-line summary a Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+function recordSummary(record: Rec): string | null {
+  const value = museumExt(record)?.["summary"];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
 /**
  * A Museum decision's date as its Museum record states it: an accession's
  * `accession` event, else the record's `effective_at`. The registry
@@ -532,6 +538,7 @@ function decisionOf(
         : null,
     wave: wave === null ? null : { label: id, href: wave },
     statement: bodyText(draft.record, "text"),
+    summary: recordSummary(draft.record),
     works: named,
     text,
     acquisitions: draft.groups

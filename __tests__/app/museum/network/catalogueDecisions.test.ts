@@ -39,6 +39,7 @@ function decision(
     voters: 45,
     wave: null,
     statement: null,
+    summary: null,
     works: [],
     text: null,
     acquisitions: [],

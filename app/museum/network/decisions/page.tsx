@@ -176,9 +176,13 @@ function rowSummary(decision: CatalogueDecision): string | null {
   ) {
     return null;
   }
-  return decision.statement === null
-    ? null
-    : markdownExcerpt(decision.statement, 220);
+  // The record's own summary first; else the opening of its statement.
+  return (
+    decision.summary ??
+    (decision.statement === null
+      ? null
+      : markdownExcerpt(decision.statement, 220))
+  );
 }
 
 /**

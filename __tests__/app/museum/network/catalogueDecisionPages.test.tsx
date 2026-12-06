@@ -44,6 +44,7 @@ function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
     voters: 45,
     wave: { label: "1", href: "https://6529.io/waves/abc" },
     statement: null,
+    summary: null,
     works: [],
     text: {
       title: "Proposal",
@@ -256,7 +257,12 @@ describe("decisions index", () => {
 });
 
 describe("corrections and decisions nothing titles", () => {
-  const correction = (id: string, date: string, statement: string) =>
+  const correction = (
+    id: string,
+    date: string,
+    statement: string,
+    summary: string | null = null
+  ) =>
     decision({
       id,
       href: `/museum/network/decisions/${id}`,
@@ -270,6 +276,7 @@ describe("corrections and decisions nothing titles", () => {
       wave: null,
       text: null,
       statement,
+      summary,
     });
   const extra = [
     correction(
@@ -280,7 +287,8 @@ describe("corrections and decisions nothing titles", () => {
     correction(
       "c-2",
       "2026-11-29T16:03:36Z",
-      "The deed is added to each work's title record."
+      "The deed is added to each work's title record.",
+      "Each work's title record now names the deed."
     ),
     decision({
       id: "1052156",
@@ -362,6 +370,22 @@ describe("corrections and decisions nothing titles", () => {
       screen.getByRole("heading", { level: 1, name: "Decision of 5 June 2026" })
     ).toBeInTheDocument();
     expect(screen.queryByText(/1052156/u)).toBeNull();
+  });
+
+  it("leads a row with the summary its record gives, not its statement", async () => {
+    render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
+    const rows = screen
+      .getAllByRole("link", { name: "Correction: Casey Reas gift" })
+      .map((link) => link.closest("li") as HTMLElement);
+    expect(rows[1]).toHaveTextContent(
+      "Each work's title record now names the deed."
+    );
+    expect(rows[1]).not.toHaveTextContent(
+      "The deed is added to each work's title record."
+    );
+    expect(rows[0]).toHaveTextContent(
+      "The field now carries the hash of the file's bytes."
+    );
   });
 
   it("tells same-named decisions apart by their dates and says what an untitled one decided", async () => {

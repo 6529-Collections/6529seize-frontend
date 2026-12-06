@@ -71,7 +71,7 @@ export function essayDescription(essay: CatalogueEssay): string {
 
 /**
  * What a text on the Collection is: an essay on the works, or the story of
- * how a work or group of works was given, bought or selected.
+ * how works were given to the Museum or bought for it.
  */
 export type EssayKind = "essay" | "acquisition";
 
@@ -94,7 +94,7 @@ export interface EssayEntry {
 }
 
 interface EssaySections {
-  /** Essays on works in the Collection, and how each came to it. */
+  /** Essays on works in the Collection, and stories of how works were given or bought. */
   readonly collection: readonly EssayEntry[];
   /** The rights guides and the Collection in museum standards. */
   readonly guides: readonly EssayEntry[];
