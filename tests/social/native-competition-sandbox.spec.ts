@@ -13587,10 +13587,18 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       // The page first renders inside the app layout's loading fallback, and
       // everything under it remounts once the layout resolves, which closes
-      // an open voting sheet. Vote only inside the resolved phone layout.
-      await expect(page.locator("[data-phone-navigation-stack]")).toBeAttached({
-        timeout: 30000,
-      });
+      // an open voting sheet. Vote only inside the resolved phone layout. The
+      // stack is layout state with no accessible role, so read it directly.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () =>
+                document.querySelector("[data-phone-navigation-stack]") !== null
+            ),
+          { timeout: 30000 }
+        )
+        .toBe(true);
       const leaderboardCard = page
         .getByRole("main")
         .locator('[data-competition-entry="entry-alpha"]');
@@ -13610,11 +13618,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       // behind it through its leaderboard card for either voting entry point.
       // The layout can remount while the sheet opens and closes, so find its
       // container from the current card on every read instead of holding one.
-      // The open sheet hides the page from assistive tech, so a role locator
-      // finds nothing then; find the card by CSS instead.
-      const backgroundCard = page.locator(
-        'main [data-competition-entry="entry-alpha"]'
-      );
+      // The open sheet hides the page from assistive tech, so include hidden
+      // elements when finding the card's main.
+      const backgroundCard = page
+        .getByRole("main", { includeHidden: true })
+        .locator('[data-competition-entry="entry-alpha"]');
       const findBackground = () =>
         backgroundCard.evaluateHandle((element) => {
           let parent = element.parentElement;
