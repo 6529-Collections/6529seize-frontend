@@ -509,7 +509,12 @@ describe("useSecurityDevices", () => {
       };
       const fresh = [
         apiDevice("e1", { grant_id: "unrelated" }),
-        apiDevice("e2", { grant_id: "posts", label: "Chrome on Mac" }),
+        // A combined sign-in grant: its message ties e2 to the posts grant.
+        apiDevice("e2", {
+          grant_id: "posts",
+          grant_message: "6529.io wants you to sign in",
+          label: "Chrome on Mac",
+        }),
       ];
       mockFetchQuery.mockResolvedValue(fresh);
       const { result, rerender } = renderHook(() => useSecurityDevices());
