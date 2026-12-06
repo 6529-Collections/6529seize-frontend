@@ -10,6 +10,22 @@ jest.mock("@/hooks/useConsolidationPolicy", () => ({
 import TDHConsolidationPage from "@/app/network/tdh/consolidation/page.client";
 import { generateMetadata } from "@/app/network/tdh/consolidation/page";
 import { render, screen } from "@testing-library/react";
+import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
+
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        NEXT_PUBLIC_IDENTITY_FREEZE_AT: (
+          globalThis as { __identityFreezeAt?: string }
+        ).__identityFreezeAt,
+      };
+    },
+  };
+});
 
 jest.mock("@/components/about/AboutContentsDropdown", () => ({
   AboutContentsDropdown: () => <div data-testid="contents-dropdown" />,
@@ -78,5 +94,27 @@ describe("TDHConsolidationPage (collector's guide)", () => {
     const metadata = generateMetadata();
     expect(metadata.title).toContain("Combine your wallets");
     expect(JSON.stringify(metadata)).toContain("/network/tdh/consolidation");
+  });
+
+  describe("after 6529 moved off NFTDelegation", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      setIdentityFreezeAt("2026-11-29T00:00:00Z");
+      jest.setSystemTime(Date.parse("2026-12-05T12:00:00Z"));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      setIdentityFreezeAt(undefined);
+    });
+
+    it("shows the NFTDelegation notice above the guide", () => {
+      render(<TDHConsolidationPage />);
+      expect(
+        screen.getByRole("region", {
+          name: "NFTDelegation and the 6529 Network",
+        })
+      ).toHaveTextContent("6529 has moved off NFTDelegation.");
+    });
   });
 });

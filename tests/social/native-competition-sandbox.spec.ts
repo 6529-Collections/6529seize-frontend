@@ -38,7 +38,11 @@ import {
   monitorRememberedLeaderboard,
   retainDesktopWaveSidebar,
 } from "../support/waveNavigationContinuity";
-import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  test as sandboxTest,
+} from "../testHelpers";
 import {
   dismissNextDevTools,
   expectNoUnsafeSandboxMutations,
@@ -47,6 +51,13 @@ import {
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
+import { withFailureState } from "../support/failureState";
+
+// A failed test attaches the page state and console tail it ended with.
+const test = sandboxTest.extend({
+  page: async ({ page }, use, testInfo) =>
+    withFailureState(page, use, testInfo),
+});
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const ACCESS_WAVE = "00000000-0000-4000-8000-000000000566";
@@ -141,20 +152,31 @@ async function expectCompactVoteMediaLayout(row: Locator) {
 }
 
 async function toolbarButtonSpacing(button: Locator) {
-  return button.evaluate((element) => {
-    const outer = getComputedStyle(element);
-    const inner = getComputedStyle(element.firstElementChild!);
-    return {
-      height: outer.height,
-      padding: outer.padding,
-      contentHeight: inner.height,
-      contentPadding: inner.padding,
-      contentBorder: inner.borderWidth,
-      fontSize: inner.fontSize,
-      lineHeight: inner.lineHeight,
-      fontWeight: inner.fontWeight,
-    };
-  });
+  const read = () =>
+    button.evaluate((element) => {
+      const outer = getComputedStyle(element);
+      const inner = getComputedStyle(element.firstElementChild!);
+      return {
+        height: outer.height,
+        padding: outer.padding,
+        contentHeight: inner.height,
+        contentPadding: inner.padding,
+        contentBorder: inner.borderWidth,
+        fontSize: inner.fontSize,
+        lineHeight: inner.lineHeight,
+        fontWeight: inner.fontWeight,
+      };
+    });
+  // A re-render can replace the button while it is read, which leaves every
+  // computed value empty. Read the fresh button again until the values exist.
+  let spacing = await read();
+  await expect
+    .poll(async () => {
+      spacing = await read();
+      return spacing.height;
+    })
+    .not.toBe("");
+  return spacing;
 }
 
 async function expectNumericVoteAppearance(input: Locator) {
@@ -2007,6 +2029,11 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
+  // A shard's first test here opens the wave's Decisions or Chat on a fresh
+  // dev server, and the curation actions test opens a profile's Curations;
+  // compile them before the tests.
+  test.use({ devRoutes: [ROOT, `/waves/${WAVE}`, "/playwright/curations"] });
+
   const permissionLayouts = [
     { canSubmit: true, hasMine: true, version: "both" },
     { canSubmit: true, hasMine: false, version: "create only" },

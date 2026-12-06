@@ -7,7 +7,7 @@ import { devices, type Locator, type Page } from "@playwright/test";
 import {
   expect,
   expectNoHorizontalOverflow,
-  test,
+  test as sandboxTest,
   waitForRouteReady,
 } from "../testHelpers";
 import {
@@ -20,6 +20,13 @@ import {
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { longPressMessage } from "../support/longPressMessage";
 import { expectUrlState } from "../support/urlState";
+import { withFailureState } from "../support/failureState";
+
+// A failed test attaches the page state and console tail it ended with.
+const test = sandboxTest.extend({
+  page: async ({ page }, use, testInfo) =>
+    withFailureState(page, use, testInfo),
+});
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const DM = "00000000-0000-4000-8000-000000000532";

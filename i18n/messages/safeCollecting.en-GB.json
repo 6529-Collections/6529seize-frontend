@@ -5,6 +5,7 @@
   "safeCollecting.lead": "Keep your NFTs in a vault that never connects to anything, and use 6529 from a hot wallet. Your TDH, delegations, airdrops and subscriptions keep working for you, as if every wallet were one.",
   "safeCollecting.leadNoSubscriptions": "Keep your NFTs in a vault that never connects to anything, and use 6529 from a hot wallet. Your TDH, delegations and airdrops keep working for you, as if every wallet were one.",
   "safeCollecting.trust": "Built on NFTDelegation, an open-source contract. Nothing on this page can move your NFTs.",
+  "safeCollecting.trustMoved": "Your delegations and consolidations live on the 6529 Network. Nothing on this page can move your NFTs.",
   "safeCollecting.cta": "Set up your wallets",
   "safeCollecting.checkWallet": "Check a wallet",
   "safeCollecting.figure.label": "Your vault, transaction wallet, social wallet and an old wallet work together as one collector",

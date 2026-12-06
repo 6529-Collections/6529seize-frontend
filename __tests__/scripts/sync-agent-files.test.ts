@@ -271,7 +271,7 @@ describe("sync-agent-files", () => {
       consolidationRecords.forEach((consolidationRecord) => {
         expect(consolidationRecord?.facts).toEqual(
           expect.arrayContaining([
-            "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to this consolidation flow when the goal is for 6529 to treat wallets together for supported metrics.",
+            "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to consolidation when the goal is for 6529 to treat wallets together for supported metrics. Since the switch-on on 30 November 2026 that means adding the wallet to your identity at /network/identity, not the Register Consolidation form.",
           ])
         );
         expect(consolidationRecord?.aliases).toEqual(

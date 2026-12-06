@@ -6,6 +6,7 @@
  */
 import type { E2eeApiClient } from "@/lib/e2ee/api";
 import { base64ToBytes } from "@/lib/e2ee/bytes";
+import type * as BytesModule from "@/lib/e2ee/bytes";
 import type { ConversationPinRank } from "@/lib/e2ee/conversation-pins";
 import type { EngineContext } from "@/lib/e2ee/engine/context";
 import { createConversation } from "@/lib/e2ee/engine/membership";
@@ -26,6 +27,24 @@ import {
 } from "./support/harness";
 
 jest.setTimeout(240_000);
+
+// One test needs a self group whose handle sorts first. randomHex passes
+// through unless that test queues the next group handle.
+let mockNextGroupHandle: `0x${string}` | undefined;
+jest.mock("@/lib/e2ee/bytes", () => {
+  const actual = jest.requireActual<typeof BytesModule>("@/lib/e2ee/bytes");
+  return {
+    ...actual,
+    randomHex: (length: number) => {
+      const next = mockNextGroupHandle;
+      if (length === 32 && next !== undefined) {
+        mockNextGroupHandle = undefined;
+        return next;
+      }
+      return actual.randomHex(length);
+    },
+  };
+});
 
 interface FakeGroup {
   g: string;
@@ -636,24 +655,19 @@ describe("E2EE engine: read-state sync (D175, P60)", () => {
     const phoneKey = phone.engine.getThisDevice()?.deviceKey ?? "";
     const laptopKey = laptop.engine.getThisDevice()?.deviceKey ?? "";
     // The phone's KeyPackages read as from a client without self groups,
-    // so a self group the laptop makes now holds only the laptop. Make one
-    // until its handle sorts first and it becomes the canonical group.
+    // so a self group the laptop makes now holds only the laptop. Give it
+    // a handle that sorts first, so it becomes the canonical group.
     const capable = jest
       .spyOn(MlsClient.prototype, "supportsSelfGroups")
       .mockReturnValue(false);
-    let canonical = "";
-    for (
-      let tries = 0;
-      tries < 60 && !(canonical && canonical < old.g);
-      tries += 1
-    ) {
-      canonical = await createConversation(
-        contextOf(laptop),
-        { profileIds: [], kind: "self" },
-        () => {}
-      );
-      await settle(world);
-    }
+    mockNextGroupHandle = `0x${"0".repeat(64)}`;
+    const canonical = await createConversation(
+      contextOf(laptop),
+      { profileIds: [], kind: "self" },
+      () => {}
+    );
+    await settle(world);
+    expect(mockNextGroupHandle).toBeUndefined();
     expect(canonical < old.g).toBe(true);
     // The phone is not in the canonical group, so the laptop stays in the
     // old one, and its read still reaches the phone.
@@ -673,9 +687,8 @@ describe("E2EE engine: read-state sync (D175, P60)", () => {
     expect(phone.engine.getConversation(g)?.pinned).toBe(true);
 
     // Once the phone updates (replacing its last-resort KeyPackage), it is
-    // added, at the first pass after the making of all those groups leaves
-    // room in the hour's self-group claim budget; then both leave the old
-    // group.
+    // added at the first pass that has room in the hour's self-group claim
+    // budget; then both leave the old group.
     capable.mockRestore();
     await updateClient(world, alice, phone);
     world.clock.advance(71 * 60_000);

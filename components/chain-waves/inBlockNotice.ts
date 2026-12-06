@@ -1,0 +1,100 @@
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatDate } from "@/i18n/format";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  isRefusedInBlock,
+  type InBlockPhase,
+  type InBlockRecord,
+} from "@/lib/chain-waves/inBlock";
+import {
+  inBlockWords,
+  type InBlockWrite,
+} from "@/lib/chain-waves/inBlockWords";
+import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
+
+const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
+
+/** Which write a record is, by its typed-data type. */
+const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
+  VoteSet: "vote",
+  PollBallotSet: "ballot",
+  RatingSet: "rating",
+  SubmissionCreate: "entry",
+  SubmissionWithdraw: "withdrawal",
+};
+
+/**
+ * What to tell the sender when a write a block took moves on, or null
+ * when nothing is said: a write that was done and is now final already
+ * shows as done, and a refusal in a block not final isn't done, nor yet a
+ * failure. Each notice names its write, since it shows on any page.
+ * `wasRefused`: it left a refusal in a block not final, which didn't stand
+ * (the sender was told of the refusal, so it says the write is done).
+ */
+export function inBlockNotice(
+  locale: SupportedLocale,
+  record: InBlockRecord,
+  previous: InBlockPhase,
+  nowMs: number,
+  wasRefused = false
+): AppToastInput | null {
+  const words = inBlockWords(locale);
+  const write = WRITE_OF[record.primaryType] ?? null;
+  const name = words.write(write);
+  switch (record.phase) {
+    case "waiting":
+      return {
+        type: "warning",
+        title: words.titled(name, words.waiting),
+        description:
+          nowMs < record.expiresAt
+            ? words.notKeptUntil(
+                formatDate(locale, record.expiresAt, EXPIRY_TIME)
+              )
+            : words.notKept,
+      };
+    case "lapsed":
+      return {
+        type: "warning",
+        title: name,
+        description: words.notKeptLapsed,
+      };
+    case "in_block":
+      // Back in a block after one that wasn't kept, or taken OK after a
+      // refusal that didn't stand; nothing for a block that refused it.
+      if (isRefusedInBlock(record)) {
+        return null;
+      }
+      return previous === "waiting" || wasRefused
+        ? {
+            type: "success",
+            title: words.titled(name, words.done),
+            description: words.note,
+          }
+        : null;
+    case "final":
+      // Final straight from waiting (a hidden tab, a sleep, a reload), or
+      // from a refusal that didn't stand: the last word wasn't done, so it
+      // says it is done.
+      return previous === "waiting" || wasRefused
+        ? { type: "success", title: words.titled(name, words.done) }
+        : null;
+    case "failed": {
+      const reason = chainWavesErrorMessage(
+        locale,
+        new ChainOperationError(
+          "failed",
+          "The 6529 Network refused this change.",
+          record.resultName
+        ),
+        write ?? "vote"
+      );
+      return {
+        type: "error",
+        title: words.titled(name, words.failed),
+        ...(reason === null ? {} : { description: reason }),
+      };
+    }
+  }
+}

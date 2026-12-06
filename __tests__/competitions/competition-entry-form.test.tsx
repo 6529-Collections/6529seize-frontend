@@ -49,11 +49,13 @@ jest.mock("@tanstack/react-query", () => ({
     invalidateQueries: jest.fn().mockResolvedValue(undefined),
   }),
 }));
+const mockSetToast = jest.fn();
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     connectedProfile: { id: "author" },
     activeProfileProxy: null,
     requestAuth: async () => ({ success: true }),
+    setToast: mockSetToast,
   }),
 }));
 jest.mock("@/contexts/CompetitionContext", () => ({
@@ -88,6 +90,16 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   useChainEntrySubmit: () =>
     mockChainEntriesActive ? mockChainEntrySubmit : null,
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
+}));
+const mockWhenIndexHasRead = jest.fn();
+const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
+jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
+  useHeldChainEntry: (waveId: unknown) => mockHeldEntry(waveId),
+}));
+jest.mock("@/lib/chain-waves/optimistic", () => ({
+  ...jest.requireActual("@/lib/chain-waves/optimistic"),
+  whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
+    mockWhenIndexHasRead(txId, onPhase),
 }));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
@@ -297,6 +309,8 @@ describe("on the 6529 Network", () => {
   beforeEach(() => {
     mockChainEntriesActive = true;
     mockChainEntrySubmit.mockReset().mockResolvedValue({ entryId: "0xentry" });
+    mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
+    mockHeldEntry.mockReset().mockReturnValue(null);
     jest.mocked(createCompetitionEntry).mockClear();
   });
 
@@ -320,6 +334,150 @@ describe("on the 6529 Network", () => {
       onStage: expect.any(Function),
     });
     expect(createCompetitionEntry).not.toHaveBeenCalled();
+    // Done once a block holds it, with the note until its block is final.
+    expect(mockSetToast).toHaveBeenCalledWith({
+      title: "Done",
+      description: "Final in a few minutes. It shows up here once it's final.",
+      type: "success",
+    });
+  });
+
+  it("holds a form opened anew while an entry in the wave isn't final", () => {
+    mockHeldEntry.mockImplementation((waveId) =>
+      waveId === "wave" ? { phase: "in_block" } : null
+    );
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    expect(
+      screen.getByRole("button", { name: "Submit an entry" })
+    ).toBeDisabled();
+  });
+
+  it("holds the form at Done until 6529.io has likely listed the entry", async () => {
+    const TX = `0x${"7e".repeat(32)}`;
+    let listed!: (phase: string | null) => void;
+    mockWhenIndexHasRead.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          listed = resolve;
+        })
+    );
+    mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+    const onClose = jest.fn();
+    render(<CompetitionEntryForm onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    expect(mockWhenIndexHasRead).toHaveBeenCalledWith(TX, expect.any(Function));
+    expect(onClose).not.toHaveBeenCalled();
+    // The line follows the entry back to waiting for a block.
+    const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+      phase: string
+    ) => void;
+    act(() => onPhase("waiting"));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Waiting for a block."
+    );
+    act(() => onPhase("in_block"));
+    // Nothing more is sent meanwhile; the form can still be closed.
+    expect(
+      screen.getByRole("button", { name: "Submit an entry" })
+    ).toBeDisabled();
+    await act(async () => listed("final"));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("stops saying done and holding when a block not final refuses the entry", async () => {
+    const TX = `0x${"7e".repeat(32)}`;
+    mockWhenIndexHasRead.mockImplementationOnce(() => new Promise(() => {}));
+    mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+      phase: string,
+      refused: boolean
+    ) => void;
+    act(() => onPhase("in_block", true));
+    expect(
+      screen.queryByText("Done. Final in a few minutes.")
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Submit an entry" })
+      ).toBeEnabled()
+    );
+    // If the refusal doesn't stand, the form says done again.
+    act(() => onPhase("in_block", false));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+  });
+
+  it("refreshes the lists once the entry is listed, even after the form was closed", async () => {
+    const { invalidateChainEntryQueries } = jest.requireMock(
+      "@/components/chain-waves/useChainEntryWriters"
+    );
+    let listed!: (phase: string | null) => void;
+    mockWhenIndexHasRead.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          listed = resolve;
+        })
+    );
+    mockChainEntrySubmit.mockResolvedValue({
+      entryId: "0xentry",
+      txId: `0x${"7e".repeat(32)}`,
+    });
+    const onClose = jest.fn();
+    const { unmount } = render(<CompetitionEntryForm onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    // Closed at Done.
+    unmount();
+    const before = invalidateChainEntryQueries.mock.calls.length;
+    await act(async () => listed("final"));
+    await waitFor(() =>
+      expect(invalidateChainEntryQueries.mock.calls.length).toBe(before + 1)
+    );
+    expect(invalidateChainEntryQueries).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "wave"
+    );
+    // Nothing navigates from a form already closed.
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps the form when an entry's block wasn't kept and its time passed", async () => {
+    let listed!: (phase: string | null) => void;
+    mockWhenIndexHasRead.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          listed = resolve;
+        })
+    );
+    mockChainEntrySubmit.mockResolvedValue({
+      entryId: "0xentry",
+      txId: `0x${"7e".repeat(32)}`,
+    });
+    const onClose = jest.fn();
+    render(<CompetitionEntryForm onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    await act(async () => listed("lapsed"));
+    await waitFor(() =>
+      expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    );
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("says where the entry stands, and says it is sending only once it is", async () => {

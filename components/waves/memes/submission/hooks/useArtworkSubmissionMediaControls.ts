@@ -12,7 +12,7 @@ import type {
   FormState,
   MediaSource,
 } from "./artworkSubmissionFormState";
-import { buildExternalMediaState } from "./artworkSubmissionFormState";
+import { buildExternalMediaState } from "./artworkExternalMediaState";
 
 interface UseArtworkSubmissionMediaControlsParams {
   readonly state: FormState;
