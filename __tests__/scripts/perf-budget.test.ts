@@ -372,6 +372,71 @@ describe("first-load JavaScript budget", () => {
     }
   });
 
+  it("lists a target's files with their sizes, largest first", () => {
+    const root = createBuild();
+    const budgetPath = path.join(root, "budget.json");
+    const reportPath = path.join(root, "report.json");
+    const check = (extra: string[]) => {
+      const writes: string[] = [];
+      run(["--budget", budgetPath, "--report", reportPath, ...extra], {
+        cwd: root,
+        stdout: { write: (text: string) => void writes.push(text) },
+        env: {},
+      });
+      return writes.join("");
+    };
+    const rows = (output: string) =>
+      output
+        .split("\n")
+        .filter((line) => line.startsWith("| `static/chunks/"))
+        .map((line) => {
+          const [file, brotli] = line.split(" | ");
+          return {
+            file: file!.slice(3, -1),
+            brotli: Number.parseFloat(brotli!),
+          };
+        });
+    try {
+      fs.writeFileSync(budgetPath, JSON.stringify(BASE_BUDGET));
+      run(["--update", "--budget", budgetPath], {
+        cwd: root,
+        stdout: { write: () => undefined },
+        env: {},
+      });
+
+      // The root layout by default: its two files, largest first.
+      const rootList = check([]);
+      expect(rootList).toContain("### Root layout files");
+      expect(rootList).toMatch(/2 files, [\d.]+ KiB brotli, largest first\./);
+      const rootRows = rows(rootList);
+      expect(rootRows.map((row) => row.file).sort()).toEqual([
+        "static/chunks/layout.js",
+        "static/chunks/runtime.js",
+      ]);
+      expect(rootRows[0]!.brotli).toBeGreaterThanOrEqual(rootRows[1]!.brotli);
+
+      // Another target on request, and none at all.
+      expect(rows(check(["--list-files", "home"]))).toHaveLength(3);
+      expect(check(["--list-files", "none"])).not.toContain(" files\n");
+      expect(() => check(["--list-files", "nope"])).toThrow(
+        "--list-files names an unknown target nope"
+      );
+
+      // The JSON report keeps its schema.
+      const report = JSON.parse(fs.readFileSync(reportPath, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      expect(Object.keys(report)).toEqual([
+        "schema_version",
+        "targets",
+        "files",
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("rejects unknown arguments", () => {
     expect(parseArgs(["--", "--update"]).update).toBe(true);
     expect(() => parseArgs(["--json"])).toThrow("unknown argument --json");
