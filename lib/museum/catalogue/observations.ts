@@ -91,6 +91,7 @@ const WALLET = /^0x[0-9a-fA-F]{40}$/u;
 const DIRECTIONS = new Map<string, CatalogueVote["direction"]>([
   ["for", "for"],
   ["against", "against"],
+  ["withdrawn", "withdrawn"],
 ]);
 
 /** A key the object holds itself, never one it inherits. */
@@ -150,6 +151,7 @@ function voteOf(value: unknown): CatalogueVote | null {
     known === undefined ||
     counted === null ||
     cast === null ||
+    (known === "withdrawn" && (counted !== 0 || cast !== 0)) ||
     (handle === null && !walletOk)
   ) {
     return null;

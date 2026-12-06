@@ -113,6 +113,19 @@ describe("vote tally", () => {
     });
   });
 
+  it("reads a vote set back to 0 before the time lock as withdrawn", () => {
+    const payload = tally(KEYS_AND_GATES);
+    const last = votersOf(payload).at(-1)!;
+    Object.assign(last, { direction: "withdrawn", counted: 0, cast: 0 });
+    const read = tallyOf(recordOf(payload))?.vote;
+    expect(read?.votes.at(-1)).toMatchObject({
+      direction: "withdrawn",
+      counted: 0,
+      cast: 0,
+    });
+    expect(read?.tdhFor).toBe(18_739_373);
+  });
+
   it("sorts the votes by TDH counted, largest first", () => {
     const payload = tally(MAX_PAIN);
     votersOf(payload).reverse();
@@ -162,6 +175,12 @@ describe("vote tally", () => {
       "a vote neither for nor against",
       (payload: Payload) => {
         votersOf(payload)[0]!["direction"] = "abstain";
+      },
+    ],
+    [
+      "a withdrawn vote that still counts",
+      (payload: Payload) => {
+        votersOf(payload)[0]!["direction"] = "withdrawn";
       },
     ],
     [

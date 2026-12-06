@@ -296,9 +296,9 @@ function timeLockText(milliseconds: number): string {
   });
 }
 
-/** For or against; a vote set back to 0 before the decision is withdrawn. */
+/** For, against, or withdrawn: a vote set back to 0 before the time lock began. */
 function directionText(vote: CatalogueVote): string {
-  if (vote.counted === 0 && vote.cast === 0) {
+  if (vote.direction === "withdrawn") {
     return t(locale, "museum.catalogue.decisions.vote.withdrawn");
   }
   return t(

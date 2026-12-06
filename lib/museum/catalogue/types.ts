@@ -344,7 +344,8 @@ export interface CatalogueVote {
   readonly handle: string | null;
   /** The profile's primary wallet when the Wave was read. */
   readonly wallet: string | null;
-  readonly direction: "for" | "against";
+  /** `withdrawn`: the vote was set back to 0 before the time lock began, so it counts 0. */
+  readonly direction: "for" | "against" | "withdrawn";
   /** Whole TDH the Wave counted for the vote at its decision. */
   readonly counted: number;
   /** TDH of the vote as last set before the decision; 0 for a withdrawn vote. */

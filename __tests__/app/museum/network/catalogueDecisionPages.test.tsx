@@ -272,7 +272,7 @@ describe("the vote, voter by voter", () => {
           profileId: "b",
           handle: "GelatoGenesis",
           wallet: null,
-          direction: "against",
+          direction: "withdrawn",
           counted: 0,
           cast: 0,
           lastVotedAt: "2026-06-02T14:02:03.000Z",
