@@ -117,7 +117,7 @@ export const publicEnvSchema = z.object({
     .transform((value) => value === "true" || value === true)
     .optional(),
   // 6529 Stream's pages, API routes and Collections entry, and Sepolia in the
-  // wallet stack for them. On in staging; production waits for the owner.
+  // wallet stack for them. On in staging and production (production-build-artifact.yml).
   STREAM_ENABLED: z
     .union([z.enum(["true", "false"]), z.boolean()])
     .transform((value) => value === "true" || value === true)

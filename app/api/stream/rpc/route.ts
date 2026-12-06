@@ -39,7 +39,7 @@ function refused(id: string | number | null, message: string) {
  * lib/stream-server/rpcProxy.ts says what is relayed and what is refused.
  */
 export async function POST(request: NextRequest) {
-  // Only where 6529 Stream is switched on (staging); 404 elsewhere.
+  // Only where STREAM_ENABLED is on; 404 elsewhere.
   if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   const limited = enforceRateLimit(request);
   if (limited) return limited;

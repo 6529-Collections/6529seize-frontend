@@ -31,7 +31,7 @@ export async function GET(
     }>;
   }
 ) {
-  // Only where 6529 Stream is switched on (staging); 404 elsewhere.
+  // Only where STREAM_ENABLED is on; 404 elsewhere.
   if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   const { token, tokenId } = await params;
   const parsed = parseWorkParams(token, tokenId);

@@ -9,7 +9,7 @@ import type { StreamHomeResponse } from "@/lib/stream-server/wire";
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  // Only where 6529 Stream is switched on (staging); 404 elsewhere.
+  // Only where STREAM_ENABLED is on; 404 elsewhere.
   if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   return streamRead("home", readHome, ({ chainTime, readAt, ...body }) => {
     const response: StreamHomeResponse = {
