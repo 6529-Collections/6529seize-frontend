@@ -62,13 +62,14 @@ origin may read it), and **Open in a IIIF viewer** opens it in the Theseus
 viewer. A part the records give nothing for is left out.
 
 The home page opens with a slideshow of works in the Collection whose image is
-a still of the work. A still of any shape is shown whole in a fixed 3:2 frame:
-a square or portrait one sits centred on black. Its largest size must fill at
-least 1600 px across the frame. Works shown as video, as an HTML page or running
-live are left out. Each next work comes from an acquisition drawn at random,
+a still of the work. A still of any shape is shown whole and centred in a fixed
+3:2 frame, and the rest of the frame is black. The still's largest size must be
+at least 1600 px wide and 1067 px tall. Works shown as video, as an HTML page or
+running live are left out. The order of works is drawn for each visit, and the
+show starts on the first. Each work comes from an acquisition drawn at random,
 every acquisition with works left equally likely, and is then drawn at random
-within it. The draw skips the acquisition of the work on show while another has
-works left. Each visit starts on the first work of that draw. The next work fades in after about eight seconds, once its image has
+within it. The draw skips the acquisition of the last work drawn while another
+has works left. The next work fades in after about eight seconds, once its image has
 passed the same SHA-256 check as every Museum image; only the next image is
 fetched ahead. The caption changes with the image. Three icon buttons,
 **Previous**, **Pause** (**Play** while the show is stopped) and **Next**, sit
