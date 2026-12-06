@@ -27,6 +27,10 @@ const E2eeConversationList = dynamic(
   { ssr: false }
 );
 
+/**
+ * Chats the sidebar previews: in the collapsed rail, on a phone, and while
+ * the unencrypted DM list still follows.
+ */
 const SIDEBAR_LIMIT = 8;
 const HEADING_CLASS =
   "tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400";
@@ -125,6 +129,10 @@ function ExpandedSection({
   const headingId = useId();
   // No plaintext list follows once unencrypted DMs are closed.
   const legacyDmsClosed = useLegacyDmClosed();
+  // Then the side pane is the whole messages list: every chat, and no link
+  // to "all" of them. A phone keeps the preview and the link into the
+  // encrypted inbox, whose header holds its actions.
+  const showAll = legacyDmsClosed && !phone;
   const padding = variant === "app" && !phone ? "tw-px-2" : "tw-px-4";
   const inset = variant === "web" && !phone ? "tw-px-1" : "";
   return (
@@ -150,16 +158,18 @@ function ExpandedSection({
               conversations={data.conversations}
               selfProfileId={data.profileId}
               activeGroup={data.activeGroup}
-              limit={SIDEBAR_LIMIT}
+              limit={showAll ? undefined : SIDEBAR_LIMIT}
               phone={phone}
               label={t(locale, "e2ee.list.label")}
               fromMessages={data.onMessages}
             />
           </div>
         ) : null}
-        <div className={inset}>
-          <EntryLink data={data} phone={phone} />
-        </div>
+        {showAll && data.hasList ? null : (
+          <div className={inset}>
+            <EntryLink data={data} phone={phone} />
+          </div>
+        )}
       </section>
       {/* Labels the existing plaintext DM list that follows this section. */}
       {legacyDmsClosed ? null : (
