@@ -44,6 +44,17 @@ const still: CatalogueImage = {
 };
 const caption = "XCOPY, MAX PAIN #4188/7394, 2022";
 const LABEL = "Still from the animation, frame 1 of 8";
+const PLAYING = "The animation, shown no larger than 448 pixels on each side";
+const REDUCED =
+  "The animation is not offered while this device is set to reduce motion.";
+
+/** The label a sighted visitor sees: the other shares its cell, hidden. */
+function shownLabel(): string | undefined {
+  return Array.from(document.querySelectorAll("p.tw-grid > span"))
+    .filter((span) => !span.classList.contains("tw-invisible"))
+    .map((span) => span.textContent ?? "")
+    .at(0);
+}
 
 function show(
   status: "provisional_pending_flash_review" | "confirmed_by_flash_review"
@@ -92,12 +103,17 @@ describe("AnimatedArtwork", () => {
       screen.queryByRole("button", { name: "Play flashing animation" })
     ).toBeNull();
     expect(screen.queryByText(/Flashing imagery/u)).toBeNull();
+    // No playing label and no reduced-motion line while it is held back.
+    expect(screen.queryByText(/shown no larger than/u)).toBeNull();
+    expect(screen.queryByText(REDUCED)).toBeNull();
     expect(gifRequested()).toBe(false);
   });
 
   it("puts the warning beside Play before it is used, and fetches nothing yet", () => {
     const { container } = show("confirmed_by_flash_review");
-    expect(screen.getByText(LABEL)).toBeTruthy();
+    expect(shownLabel()).toBe(LABEL);
+    // The playing label holds its height in the same cell, hidden from all.
+    expect(screen.getByText(PLAYING).getAttribute("aria-hidden")).toBe("true");
     const play = screen.getByRole("button", {
       name: "Play flashing animation",
     });
@@ -144,11 +160,9 @@ describe("AnimatedArtwork", () => {
     expect(stage.style.backgroundImage).toContain("blob:gif");
     expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
-    expect(
-      screen.getByText(
-        "The animation, shown no larger than 448 pixels on each side"
-      )
-    ).toBeTruthy();
+    expect(shownLabel()).toBe(PLAYING);
+    expect(screen.getByText(LABEL).getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(PLAYING).hasAttribute("aria-hidden")).toBe(false);
     // The warning stays beside the control while it plays.
     expect(screen.getByText(/flickers continuously/u)).toBeTruthy();
 
@@ -156,7 +170,7 @@ describe("AnimatedArtwork", () => {
     expect(container.querySelector("[data-animation-stage]")).toBeNull();
     expect(screen.getByRole("img", { name: still.altText })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
-    expect(screen.getByText(LABEL)).toBeTruthy();
+    expect(shownLabel()).toBe(LABEL);
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Play flashing animation" })
     );
@@ -195,11 +209,9 @@ describe("AnimatedArtwork", () => {
       expect(stage.style.width).toBe(cssWidth);
       expect(stage.style.maxHeight).toBe(cssHeight);
       expect(stage.style.aspectRatio).toBe(`${width} / ${height}`);
-      expect(
-        screen.getByText(
-          `The animation, shown no larger than ${label} pixels on each side`
-        )
-      ).toBeTruthy();
+      expect(shownLabel()).toBe(
+        `The animation, shown no larger than ${label} pixels on each side`
+      );
     }
   );
 
@@ -239,10 +251,15 @@ describe("AnimatedArtwork", () => {
     }
   );
 
-  it("offers no animation under reduced motion: the still and its label only", () => {
+  it("offers no animation under reduced motion: the still, its label and the reason", () => {
     setReducedMotion(true);
     show("confirmed_by_flash_review");
-    expect(screen.getByText(LABEL)).toBeTruthy();
+    expect(shownLabel()).toBe(LABEL);
+    // Shown by the motion-reduce rule, so it holds before the page reads the setting.
+    expect(screen.getByText(REDUCED).className).toContain(
+      "motion-reduce:tw-block"
+    );
+    expect(screen.getByText(REDUCED).className).toContain("tw-hidden");
     expect(
       screen.queryByRole("button", { name: "Play flashing animation" })
     ).toBeNull();

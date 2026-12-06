@@ -75,7 +75,8 @@ and SHA-256 match the record. It plays inside the work's frame, no larger than
 the limit the manifest sets in CSS pixels on each side (`max_css_width_px`) or
 the frame's width, and **Full screen** is hidden while it plays. **Stop the animation**, or Escape,
 returns to the still. When the visitor's system asks for reduced motion, the
-page shows the still alone. Full screen, zoom, cards, the home slideshow, IIIF
+page shows the still alone, with a line saying the animation is not offered
+while the device is set to reduce motion. Full screen, zoom, cards, the home slideshow, IIIF
 manifests and social images show the still. A new limit in the manifest reaches
 the page with the next registry release, without a deploy.
 

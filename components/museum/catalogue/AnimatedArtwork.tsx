@@ -72,9 +72,9 @@ function phaseOf(requested: boolean, state: VerifiedImageState): Phase {
 }
 
 /** Focuses a control as it appears, once the visitor has used one. */
-function useFocusOnAppear(
-  acted: { readonly current: boolean }
-): (element: HTMLButtonElement | null) => void {
+function useFocusOnAppear(acted: {
+  readonly current: boolean;
+}): (element: HTMLButtonElement | null) => void {
   return useCallback(
     (element: HTMLButtonElement | null) => {
       if (element !== null && acted.current) element.focus();
@@ -84,10 +84,11 @@ function useFocusOnAppear(
 }
 
 /**
- * The verified animation in the hero frame, centred: no larger than its
- * size limit on each side or the frame's width, never larger than its own
- * pixels, and letterboxed, never cropped. It is a background image, so the
- * browser offers no "open image" or drag that would show it larger.
+ * The verified animation in the hero frame, centred on the page's black:
+ * no larger than its size limit on each side or the frame's width, never
+ * larger than its own pixels, and letterboxed, never cropped. It is a
+ * background image, so the browser offers no "open image" or drag that
+ * would show it larger.
  */
 function AnimationStage({
   url,
@@ -97,7 +98,7 @@ function AnimationStage({
   const width = Math.min(maxCssPx, file.width);
   const height = Math.min(maxCssPx, file.height);
   return (
-    <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center">
+    <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-black">
       <div
         role="img"
         aria-label={playback.altText}
@@ -131,6 +132,54 @@ function shownSize(playback: CataloguePlayback | null): number {
   if (playback === null) return 0;
   const { file, maxCssPx } = playback;
   return Math.min(maxCssPx, Math.max(file.width, file.height));
+}
+
+/**
+ * The line under the frame: the still's label, or while the animation
+ * plays, its size. Both share one grid cell, so the slot keeps the taller
+ * one's height and the controls below never move on Play or Stop. When the
+ * records offer the animation, a second line, shown by CSS alone under
+ * reduced motion, says why it is not offered there.
+ */
+function StillLabels({
+  frameCount,
+  playback,
+  playing,
+}: Readonly<{
+  frameCount: number;
+  playback: CataloguePlayback | null;
+  playing: boolean;
+}>) {
+  const cell = "tw-col-start-1 tw-row-start-1";
+  return (
+    <>
+      <p className="tw-m-0 tw-mt-1 tw-grid tw-text-sm tw-leading-6 tw-text-iron-400">
+        <span
+          aria-hidden={playing ? true : undefined}
+          className={playing ? `${cell} tw-invisible` : cell}
+        >
+          {t(locale, "museum.catalogue.work.animation.still", {
+            count: frameCount,
+          })}
+        </span>
+        {playback === null ? null : (
+          <span
+            aria-hidden={playing ? undefined : true}
+            className={playing ? cell : `${cell} tw-invisible`}
+          >
+            {t(locale, "museum.catalogue.work.animation.playing", {
+              size: shownSize(playback),
+            })}
+          </span>
+        )}
+      </p>
+      {playback === null ? null : (
+        <p className="tw-m-0 tw-hidden tw-text-sm tw-leading-6 tw-text-iron-400 motion-reduce:tw-block">
+          {t(locale, "museum.catalogue.work.animation.reducedMotion")}
+        </p>
+      )}
+    </>
+  );
 }
 
 function statusText(phase: Phase): string {
@@ -230,15 +279,11 @@ export function AnimatedArtwork({
       priority
       stage={stage}
     >
-      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-        {stage === null
-          ? t(locale, "museum.catalogue.work.animation.still", {
-              count: animation.frameCount,
-            })
-          : t(locale, "museum.catalogue.work.animation.playing", {
-              size: shownSize(playback),
-            })}
-      </p>
+      <StillLabels
+        frameCount={animation.frameCount}
+        playback={playback}
+        playing={stage !== null}
+      />
       {offered ? (
         <div className="tw-mt-5 tw-max-w-2xl motion-reduce:tw-hidden">
           <p

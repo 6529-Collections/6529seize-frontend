@@ -76,36 +76,38 @@ export function LiveWork({
           className="tw-absolute tw-inset-0 tw-h-full tw-w-full tw-border-0"
         />
       </div>
-      <figcaption className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2 tw-text-sm tw-leading-6">
-        <button type="button" onClick={fullScreen} className={QUIET_BUTTON}>
-          <ArrowsPointingOutIcon aria-hidden="true" className="tw-size-4" />
-          {t(locale, "museum.catalogue.shell.live.fullScreen")}
-        </button>
-        <a
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={TEXT_LINK}
-        >
-          {kind === "html"
-            ? t(locale, "museum.catalogue.work.viewer.htmlPage")
-            : t(locale, "museum.catalogue.shell.live.open")}
-          <span className="tw-sr-only">
-            {` ${t(locale, "museum.catalogue.shell.newTab")}`}
-          </span>
-        </a>
-        {failed ? (
-          <span role="status" className="tw-text-iron-400">
-            {t(locale, "museum.catalogue.shell.live.fullScreenUnavailable")}
-          </span>
-        ) : null}
+      <figcaption className="tw-mt-3 tw-text-sm tw-leading-6">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2">
+          <button type="button" onClick={fullScreen} className={QUIET_BUTTON}>
+            <ArrowsPointingOutIcon aria-hidden="true" className="tw-size-4" />
+            {t(locale, "museum.catalogue.shell.live.fullScreen")}
+          </button>
+          <a
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={TEXT_LINK}
+          >
+            {kind === "html"
+              ? t(locale, "museum.catalogue.work.viewer.htmlPage")
+              : t(locale, "museum.catalogue.shell.live.open")}
+            <span className="tw-sr-only">
+              {` ${t(locale, "museum.catalogue.shell.newTab")}`}
+            </span>
+          </a>
+          {failed ? (
+            <span role="status" className="tw-text-iron-400">
+              {t(locale, "museum.catalogue.shell.live.fullScreenUnavailable")}
+            </span>
+          ) : null}
+        </div>
         {instructions === null ? null : (
-          <span
+          <p
             id={instructionsId}
-            className="tw-block tw-w-full tw-max-w-2xl tw-text-iron-300"
+            className="tw-m-0 tw-mt-3 tw-max-w-2xl tw-text-iron-300"
           >
             {instructions}
-          </span>
+          </p>
         )}
       </figcaption>
     </figure>
