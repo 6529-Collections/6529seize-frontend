@@ -35,6 +35,7 @@ describe("the governance table (the SDK's sepolia-r10 table at r11's addresses)"
     const r10ByAddress = new Map(Object.entries(sepoliaR10.addresses).map(([key, address]) => [address.toLowerCase(), key]));
     governance.functions.forEach((entry, index) => {
       const before = sepoliaR10.governance.functions[index];
+      if (!before) throw new Error(`r10's table has no function ${index}`);
       expect({ ...entry, address: undefined }).toEqual({ ...before, address: undefined });
       const key = r10ByAddress.get(before.address.toLowerCase()) as keyof typeof sepoliaR10.addresses;
       expect(isAddressEqual(entry.address, getStreamInstance().addresses[key] as Address)).toBe(true);
