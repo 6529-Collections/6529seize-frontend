@@ -30,6 +30,12 @@ jest.mock("next/image", () => ({
   default: () => null,
 }));
 
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
+}));
+
 const VAULT = `0x${"a".repeat(40)}`;
 const SOCIAL = `0x${"c".repeat(40)}`;
 
@@ -40,7 +46,43 @@ function renderHub() {
 beforeEach(() => {
   mockVisibility.hideNftPurchasing = false;
   mockSetupState = { kind: "disconnected" };
+  mockNetwork = false;
 });
+
+function readySetup(): SafeCollectingSetupState {
+  return {
+    kind: "ready",
+    connectedWallet: SOCIAL,
+    primaryWallet: VAULT,
+    wallets: [
+      {
+        wallet: VAULT,
+        display: "vault.eth",
+        tdh: 1234.4,
+        managedBy: [{ wallet: SOCIAL, display: "social.eth" }],
+        manages: [],
+        mintsFor: [],
+        airdropsTo: [],
+        airdropsFrom: [],
+      },
+      {
+        wallet: SOCIAL,
+        display: "social.eth",
+        tdh: 0,
+        managedBy: [],
+        manages: [{ wallet: VAULT, display: "vault.eth" }],
+        mintsFor: [],
+        airdropsTo: [],
+        airdropsFrom: [],
+      },
+    ],
+    checklist: {
+      combined: false,
+      managedWallets: [{ wallet: VAULT, display: "vault.eth" }],
+      mintDelegators: [],
+    },
+  };
+}
 
 describe("SafeCollecting", () => {
   it("leads with the promise, the setup button and the four roles", () => {
@@ -194,5 +236,104 @@ describe("SafeCollecting", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "Manage by Collection" })
     ).toBeInTheDocument();
+  });
+});
+
+describe("SafeCollecting on the 6529 Network", () => {
+  beforeEach(() => {
+    mockNetwork = true;
+  });
+
+  it("sets wallets up through the identity and its delegations", () => {
+    renderHub();
+
+    expect(
+      screen.getByText(/a new SAFE vault can't join your identity for now/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Create your identity from your social wallet",
+      })
+    ).toBeVisible();
+    const setup = screen
+      .getByRole("heading", { level: 2, name: "Set it up" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(setup).getByRole("link", { name: "Add wallets" })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      within(setup).getAllByRole("link", {
+        name: "Open Delegations on the 6529 Network",
+      })[0]
+    ).toHaveAttribute("href", "/safe-collecting#chain-delegations");
+    expect(
+      within(setup).queryByRole("link", { name: "Appoint a manager" })
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Already collecting" }));
+    expect(
+      screen.getByRole("heading", { name: "Check your identity" })
+    ).toBeVisible();
+  });
+
+  it("lists identity tasks and cautions, and labels the contract tools", () => {
+    renderHub();
+
+    const tasks = screen
+      .getByRole("heading", { level: 2, name: "Common tasks" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(tasks).getByRole("link", {
+        name: /Remove a wallet from your identity/,
+      })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      within(tasks).queryByRole("link", { name: /Appoint a manager/ })
+    ).toBeNull();
+    expect(
+      within(tasks).getByText(/can't yet remove a lost or hacked wallet/)
+    ).toBeInTheDocument();
+
+    const tools = screen
+      .getByRole("heading", { level: 2, name: "All tools" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(tools).getByRole("region", {
+        name: "NFTDelegation contract tools",
+      })
+    ).toHaveTextContent("That no longer counts for 6529");
+  });
+
+  it("shows the identity's wallets without NFTDelegation delegation lines", () => {
+    mockSetupState = readySetup();
+    renderHub();
+
+    const setupPanel = screen
+      .getByRole("heading", { level: 2, name: "Your setup" })
+      .closest("section") as HTMLElement;
+    expect(within(setupPanel).getByText("vault.eth")).toBeInTheDocument();
+    expect(within(setupPanel).queryByText("Managed by social.eth")).toBeNull();
+    expect(
+      within(setupPanel).getByRole("link", { name: "Add wallets" })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      within(setupPanel).queryByRole("link", { name: "Appoint a manager" })
+    ).toBeNull();
+    expect(
+      within(setupPanel).getByText(
+        "Your delegations are listed above, in Delegations on the 6529 Network."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the NFTDelegation wording without the chain flows", () => {
+    mockNetwork = false;
+    renderHub();
+    expect(
+      screen.getByRole("heading", { name: "From your vault, sign once" })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
   });
 });

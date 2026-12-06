@@ -35,6 +35,12 @@ jest.mock("@/contexts/TitleContext", () => ({
   useSetTitle: jest.fn(),
 }));
 
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
+}));
+
 describe("TDHConsolidationPage (collector's guide)", () => {
   it("leads with the benefit and the guided setup", () => {
     render(<TDHConsolidationPage />);
@@ -116,5 +122,36 @@ describe("TDHConsolidationPage (collector's guide)", () => {
         })
       ).toHaveTextContent("6529 has moved off NFTDelegation.");
     });
+  });
+});
+
+describe("TDHConsolidationPage on the 6529 Network", () => {
+  beforeEach(() => {
+    mockNetwork = true;
+  });
+
+  afterEach(() => {
+    mockNetwork = false;
+  });
+
+  it("adds wallets to the identity instead of the guided setup", () => {
+    render(<TDHConsolidationPage />);
+    for (const link of screen.getAllByRole("link", {
+      name: /Add wallets to your identity/,
+    })) {
+      expect(link).toHaveAttribute("href", "/network/identity");
+    }
+    expect(
+      screen.queryByRole("link", { name: /Start guided setup/ })
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Add each wallet" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/your other wallets can't remove it yet/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("What happens if I sign in the wrong order?")
+    ).toBeNull();
   });
 });

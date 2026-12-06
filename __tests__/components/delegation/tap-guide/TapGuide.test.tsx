@@ -23,6 +23,12 @@ jest.mock("@/hooks/useConsolidationPolicy", () => ({
   }),
 }));
 
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
+}));
+
 describe("TapGuide", () => {
   beforeEach(() => {
     mockHideNftPurchasing = false;
@@ -172,4 +178,52 @@ test("does not display an invented wallet maximum when backend limits are missin
   expect(
     screen.queryByText(/You can combine up to 4 wallets/)
   ).not.toBeInTheDocument();
+});
+
+describe("TapGuide on the 6529 Network", () => {
+  beforeEach(() => {
+    mockHideNftPurchasing = false;
+    mockPolicy = policy;
+    mockLimits = limits;
+    mockNetwork = true;
+  });
+
+  afterEach(() => {
+    mockNetwork = false;
+  });
+
+  it("joins wallets into an identity instead of appointing a manager", () => {
+    render(<TapGuide />);
+    expect(
+      screen.getByRole("link", { name: /Open your identity/ })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      screen.getByRole("link", { name: /Open Delegations on the 6529 Network/ })
+    ).toHaveAttribute("href", "/safe-collecting#chain-delegations");
+    expect(
+      screen.queryByRole("heading", { name: "Appoint a Delegation Manager" })
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        "Never connect it to any site or app. The one exception is a single signature to join your identity on 6529."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "On the 6529 Network it joins your identity like any other wallet: both wallets sign."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("explains SAFE vaults and the contract tools in the fine print", () => {
+    render(<TapGuide />);
+    expect(
+      screen.getByText(/a new SAFE vault can't join your identity for now/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Delegation Managers, locks and the guided consolidation builder are NFTDelegation contract tools/
+      )
+    ).toBeInTheDocument();
+  });
 });

@@ -6,9 +6,11 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { formatAddress } from "@/helpers/addressFormatting";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/safe-collecting-network";
 import { DelegationCenterSection } from "@/types/enums";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import type {
@@ -16,6 +18,8 @@ import type {
   SetupWalletFacts,
 } from "./safe-collecting-setup";
 import { SC_HEADING_3, SC_PANEL, SC_TEXT } from "./SafeCollectingSection";
+import { NETWORK_IDENTITY_HREF } from "./network-links";
+import { safeCollectingCopy } from "./networkCopy";
 import {
   useSafeCollectingSetup,
   type SafeCollectingSetupState,
@@ -101,6 +105,9 @@ function ReadySetup({
   readonly locale: SupportedLocale;
   readonly state: ReadyState;
 }) {
+  // Once identities live on the 6529 Network, the delegations that count are
+  // there. The rows below come from NFTDelegation, so they are left out.
+  const network = useChainIdentityActive();
   return (
     <div className="tw-space-y-6">
       <div>
@@ -115,11 +122,12 @@ function ReadySetup({
               wallet={wallet}
               isConnected={wallet.wallet === state.connectedWallet}
               isPrimary={wallet.wallet === state.primaryWallet}
+              network={network}
             />
           ))}
         </ul>
       </div>
-      <Checklist locale={locale} state={state} />
+      <Checklist locale={locale} state={state} network={network} />
     </div>
   );
 }
@@ -129,34 +137,38 @@ function WalletRow({
   wallet,
   isConnected,
   isPrimary,
+  network,
 }: {
   readonly locale: SupportedLocale;
   readonly wallet: SetupWalletFacts;
   readonly isConnected: boolean;
   readonly isPrimary: boolean;
+  readonly network: boolean;
 }) {
-  const facts = [
-    wallet.managedBy.length > 0 &&
-      t(locale, "safeCollecting.yourSetup.managedBy", {
-        wallets: names(locale, wallet.managedBy),
-      }),
-    wallet.manages.length > 0 &&
-      t(locale, "safeCollecting.yourSetup.manages", {
-        wallets: names(locale, wallet.manages),
-      }),
-    wallet.mintsFor.length > 0 &&
-      t(locale, "safeCollecting.yourSetup.mintsFor", {
-        wallets: names(locale, wallet.mintsFor),
-      }),
-    wallet.airdropsTo.length > 0 &&
-      t(locale, "safeCollecting.yourSetup.airdropsTo", {
-        wallets: names(locale, wallet.airdropsTo),
-      }),
-    wallet.airdropsFrom.length > 0 &&
-      t(locale, "safeCollecting.yourSetup.airdropsFrom", {
-        wallets: names(locale, wallet.airdropsFrom),
-      }),
-  ].filter((fact): fact is string => typeof fact === "string");
+  const facts = network
+    ? []
+    : [
+        wallet.managedBy.length > 0 &&
+          t(locale, "safeCollecting.yourSetup.managedBy", {
+            wallets: names(locale, wallet.managedBy),
+          }),
+        wallet.manages.length > 0 &&
+          t(locale, "safeCollecting.yourSetup.manages", {
+            wallets: names(locale, wallet.manages),
+          }),
+        wallet.mintsFor.length > 0 &&
+          t(locale, "safeCollecting.yourSetup.mintsFor", {
+            wallets: names(locale, wallet.mintsFor),
+          }),
+        wallet.airdropsTo.length > 0 &&
+          t(locale, "safeCollecting.yourSetup.airdropsTo", {
+            wallets: names(locale, wallet.airdropsTo),
+          }),
+        wallet.airdropsFrom.length > 0 &&
+          t(locale, "safeCollecting.yourSetup.airdropsFrom", {
+            wallets: names(locale, wallet.airdropsFrom),
+          }),
+      ].filter((fact): fact is string => typeof fact === "string");
 
   return (
     <li className="tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-5 tw-py-4 last:tw-border-b-0">
@@ -201,25 +213,33 @@ function WalletRow({
 function Checklist({
   locale,
   state,
+  network,
 }: {
   readonly locale: SupportedLocale;
   readonly state: ReadyState;
+  readonly network: boolean;
 }) {
   const { checklist } = state;
-  const items = [
-    {
-      key: "combined",
-      done: checklist.combined,
-      text: checklist.combined
-        ? t(locale, "safeCollecting.yourSetup.check.combined.done", {
-            count: formatInteger(locale, state.wallets.length),
-          })
-        : t(locale, "safeCollecting.yourSetup.check.combined.todo"),
-      action: t(locale, "safeCollecting.yourSetup.check.combined.action"),
-      href: getSafeCollectingSectionPath(
-        DelegationCenterSection.BUILD_CONSOLIDATION
-      ),
-    },
+  const combined = {
+    key: "combined",
+    done: checklist.combined,
+    text: checklist.combined
+      ? t(locale, "safeCollecting.yourSetup.check.combined.done", {
+          count: formatInteger(locale, state.wallets.length),
+        })
+      : safeCollectingCopy(locale, network, "yourSetup.check.combined.todo"),
+    action: safeCollectingCopy(
+      locale,
+      network,
+      "yourSetup.check.combined.action"
+    ),
+    href: network
+      ? NETWORK_IDENTITY_HREF
+      : getSafeCollectingSectionPath(
+          DelegationCenterSection.BUILD_CONSOLIDATION
+        ),
+  };
+  const nftDelegationItems = [
     {
       key: "manager",
       done: checklist.managedWallets.length > 0,
@@ -247,6 +267,7 @@ function Checklist({
       href: `${getSafeCollectingSectionPath(DelegationCenterSection.REGISTER_DELEGATION)}?use_case=2`,
     },
   ];
+  const items = network ? [combined] : [combined, ...nftDelegationItems];
 
   return (
     <div>
@@ -286,6 +307,11 @@ function Checklist({
           </li>
         ))}
       </ul>
+      {network && (
+        <p className={`${SC_TEXT} tw-mt-3 tw-text-iron-400`}>
+          {t(locale, "safeCollectingNetwork.yourSetup.delegations")}
+        </p>
+      )}
     </div>
   );
 }
