@@ -13602,17 +13602,30 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           : leaderboardCard;
       // Single detail is portaled outside the wave layout. Measure the wave
       // behind it through its leaderboard card for either voting entry point.
-      const background = await leaderboardCard.evaluateHandle((element) => {
-        let parent = element.parentElement;
-        while (
-          parent &&
-          !parent.style.height.includes("--layout-viewport-height")
-        ) {
-          parent = parent.parentElement;
+      // The layout can remount while the sheet opens and closes, so find its
+      // container from the current card on every read instead of holding one.
+      const findBackground = () =>
+        leaderboardCard.evaluateHandle((element) => {
+          let parent = element.parentElement;
+          while (
+            parent &&
+            !parent.style.height.includes("--layout-viewport-height")
+          ) {
+            parent = parent.parentElement;
+          }
+          if (!parent) throw new Error("Wave layout container missing");
+          return parent;
+        });
+      const readBackgroundHeight = async () => {
+        const background = await findBackground();
+        try {
+          return await background.evaluate(
+            (element) => element.getBoundingClientRect().height
+          );
+        } finally {
+          await background.dispose();
         }
-        if (!parent) throw new Error("Wave layout container missing");
-        return parent;
-      });
+      };
       await voteSource
         .getByRole("button", { name: "Vote", exact: true })
         .click();
@@ -13626,9 +13639,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expectVoteHeight(dialog, closedVoteHeight);
       const input = dialog.getByRole("spinbutton", { name: "Your vote" });
       await input.fill("25");
-      const backgroundHeight = await background.evaluate(
-        (element) => element.getBoundingClientRect().height
-      );
+      const backgroundHeight = await readBackgroundHeight();
       const emitKeyboard = (eventName: string, keyboardHeight = 0) =>
         emitNativeKeyboard(page, eventName, keyboardHeight);
       const hideKeyboard = async () => {
@@ -13643,11 +13654,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "keyboardWillShow"
         );
       });
-      const sampleMotion = (
+      const sampleMotion = async (
         eventName: "keyboardWillShow" | "keyboardWillHide",
         keyboardHeight = 300
-      ) =>
-        dialog.evaluate(
+      ) => {
+        const background = await findBackground();
+        return dialog.evaluate(
           async (element, { eventName, background, keyboardHeight }) => {
             const panel = element.querySelector<HTMLElement>(
               ".mobile-wrapper-dialog"
@@ -13744,6 +13756,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           },
           { eventName, background, keyboardHeight }
         );
+      };
       const expectAlignedMotion = (
         motion: Awaited<ReturnType<typeof sampleMotion>>
       ) => {
@@ -13788,11 +13801,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         contentType: "application/json",
       });
       expectAlignedMotion(motion);
-      expect(
-        await background.evaluate(
-          (element) => element.getBoundingClientRect().height
-        )
-      ).toBeCloseTo(backgroundHeight, 0);
+      expect(await readBackgroundHeight()).toBeCloseTo(backgroundHeight, 0);
       await expect(input).toBeFocused();
       await emitKeyboard("keyboardDidShow", 300);
       await dialog.getByRole("switch", { name: "Explain vote" }).check();
@@ -13858,11 +13867,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await emitKeyboard("keyboardDidShow", 400);
       await dialog.getByRole("button", { name: /^Close(?: modal)?$/ }).click();
       await expect(dialog).toHaveCount(0);
-      expect(
-        await background.evaluate(
-          (element) => element.getBoundingClientRect().height
-        )
-      ).toBeCloseTo(backgroundHeight, 0);
+      expect(await readBackgroundHeight()).toBeCloseTo(backgroundHeight, 0);
       await emitKeyboard("keyboardWillHide");
       await expect(page.locator("html")).toHaveCSS(
         "--native-keyboard-inset-bottom",
@@ -13878,11 +13883,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       await emitKeyboard("keyboardWillShow", 300);
       await expect
-        .poll(() =>
-          background.evaluate(
-            (element) => element.getBoundingClientRect().height
-          )
-        )
+        .poll(() => readBackgroundHeight())
         .toBeLessThan(backgroundHeight - 200);
       await hideKeyboard();
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -13908,7 +13909,6 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await dialog.getByRole("button", { name: /^Close(?: modal)?$/ }).click();
       await hideKeyboard();
-      await background.dispose();
     });
   }
 
