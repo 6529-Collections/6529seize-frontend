@@ -578,13 +578,12 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
       await expect(thisDeviceCard(page)).toHaveCount(1);
       await expectNoHorizontalOverflow(page);
 
-      // The inbox keeps a labelled entry to Devices & security on phones.
+      // The inbox keeps an entry to Devices & security on phones: the phone
+      // header's icon action, named for screen readers.
       await gotoPath(page, ENCRYPTED_ROUTE);
       await expect(
         page.getByRole("link", { name: e2eeMessage("e2ee.devices.open") })
-      ).toContainText(e2eeMessage("e2ee.action.devicesShort"), {
-        timeout: FIRST_LOAD_TIMEOUT_MS,
-      });
+      ).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
       await expectNoHorizontalOverflow(page);
     });
   });
