@@ -49,7 +49,7 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
     <li className="tw-flex tw-flex-col tw-gap-3">
       <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
         {preview.data?.image ? (
-          // Art is a data URL read from the chain; next/image cannot optimise it.
+          // Art is a data URL read from the chain; next/image cannot optimize it.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview.data.image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
         ) : null}

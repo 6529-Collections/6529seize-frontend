@@ -1,31 +1,27 @@
 /**
- * The contract ABIs the pages call, from the current instance (r10). Each
- * instance has a generated folder (`generated/<instance>/`, written by
- * scripts/stream/sync-stream-abis.cjs); older instances keep only their
- * addresses there. r9 is read with these ABIs: every function and event the
- * pages use has the same signature on r9 and r10 (checked when r10 was
- * synced). r10 changed names that are signed or hashed, which live in each
- * instance's `naming`, not in the ABIs.
+ * The contract ABIs the pages call, from the Stream SDK (r10's ABIs, each
+ * imported from its own subpath so a page bundles only the contracts it uses).
+ * r9 is read with these ABIs too: every function and event the pages call has
+ * the same signature at r9's source commit. The names that differ between the
+ * two are signed or hashed strings, which each instance's protocol holds.
  */
-export { accountsAbi } from "./generated/r10/Accounts";
-export { contentStoreAbi } from "./generated/r10/ContentStore";
-export { economicsAbi } from "./generated/r10/EconomicsResolver";
-export { englishAuctionAbi } from "./generated/r10/EnglishAuction";
-export { independentEditionAuctionAbi } from "./generated/r10/IndependentEditionAuction";
-export { independentDeployerAbi } from "./generated/r10/IndependentStreamDeployer";
-export { independentRegistryAbi } from "./generated/r10/IndependentStreamRegistry";
-export { saleStarterAbi } from "./generated/r10/SaleStarter";
-export { splitLedgerAbi } from "./generated/r10/SplitLedger";
-export { streamAbi } from "./generated/r10/Stream6529";
-export { streamEditionsAbi } from "./generated/r10/StreamEditions6529";
-export { workFactsAbi } from "./generated/r10/StreamWorkFacts6529";
-export { editionAuctionAbi } from "./generated/r10/UniformEditionAuction";
-export { packageRegistryAbi } from "./generated/r10/PackageRegistry";
-export { openGateAbi } from "./generated/r10/SepoliaOpenGate";
-export { assetAllowlistAbi } from "./generated/r10/AssetAllowlist";
-export { revenueEscrowAbi } from "./generated/r10/RevenueEscrow";
-export { workRulesAbi } from "./generated/r10/WorkRules";
-export { accessManagerAbi } from "./generated/r10/StreamAccessManager";
-export { consolidationAdapterAbi } from "./generated/r10/ConsolidationAdapter";
-export { governedVaultAbi } from "./generated/r10/GovernedVault";
-export { streamDirectoryAbi } from "./generated/r10/StreamDirectory6529";
+export { accountsAbi } from "@6529-collections/stream-sdk/abis/Accounts";
+export { contentStoreAbi } from "@6529-collections/stream-sdk/abis/ContentStore";
+export { economicsResolverAbi as economicsAbi } from "@6529-collections/stream-sdk/abis/EconomicsResolver";
+export { englishAuctionAbi } from "@6529-collections/stream-sdk/abis/EnglishAuction";
+export { independentEditionAuctionAbi } from "@6529-collections/stream-sdk/abis/IndependentEditionAuction";
+export { independentStreamDeployerAbi as independentDeployerAbi } from "@6529-collections/stream-sdk/abis/IndependentStreamDeployer";
+export { independentStreamRegistryAbi as independentRegistryAbi } from "@6529-collections/stream-sdk/abis/IndependentStreamRegistry";
+export { saleStarterAbi } from "@6529-collections/stream-sdk/abis/SaleStarter";
+export { splitLedgerAbi } from "@6529-collections/stream-sdk/abis/SplitLedger";
+export { stream6529Abi as streamAbi } from "@6529-collections/stream-sdk/abis/Stream6529";
+export { streamEditions6529Abi as streamEditionsAbi } from "@6529-collections/stream-sdk/abis/StreamEditions6529";
+export { streamWorkFacts6529Abi as workFactsAbi } from "@6529-collections/stream-sdk/abis/StreamWorkFacts6529";
+export { uniformEditionAuctionAbi as editionAuctionAbi } from "@6529-collections/stream-sdk/abis/UniformEditionAuction";
+export { packageRegistryAbi } from "@6529-collections/stream-sdk/abis/PackageRegistry";
+export { sepoliaOpenGateAbi as openGateAbi } from "@6529-collections/stream-sdk/abis/SepoliaOpenGate";
+export { revenueEscrowAbi } from "@6529-collections/stream-sdk/abis/RevenueEscrow";
+export { workRulesAbi } from "@6529-collections/stream-sdk/abis/WorkRules";
+export { accessManagerAbi } from "@6529-collections/stream-sdk/abis/AccessManager";
+export { consolidationAdapterAbi } from "@6529-collections/stream-sdk/abis/ConsolidationAdapter";
+export { streamDirectory6529Abi as streamDirectoryAbi } from "@6529-collections/stream-sdk/abis/StreamDirectory6529";

@@ -26,7 +26,7 @@ export type StoredFiles = { readonly media: StoredFile; readonly record: StoredF
 /** One work of a draft: the main one, or one of the more works in its package. */
 type DraftWork = { readonly media: NonNullable<Draft["media"]>; readonly title: string; readonly description: string };
 
-/** The licence text (another licence than CC0) and the small preview, as files, when the draft asks for them. */
+/** The license text (a license other than CC0) and the small preview, as files, when the draft asks for them. */
 async function extraFiles(draft: Draft, media: DraftWork["media"]): Promise<WorkExtras> {
   const spdxId = draft.license === "other" ? parseSpdxId(draft.spdxId) : null;
   const license = spdxId
@@ -37,7 +37,7 @@ async function extraFiles(draft: Draft, media: DraftWork["media"]): Promise<Work
   return { license, preview, previewSkipped: draft.preview && !small };
 }
 
-/** A work's art, JSON record and extra files; the licence and preview choice are the draft's. */
+/** A work's art, JSON record and extra files; the license and preview choice are the draft's. */
 async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promise<StoredFiles> {
   const [media, record, extras] = await Promise.all([
     toStoredFile(work.media.bytes, work.media.mimeType),
@@ -67,7 +67,7 @@ function draftWorks(draft: Draft): DraftWork[] | null {
 /**
  * The art and its JSON record as content-store files, prepared once per run.
  * Preparing hashes the bytes in the browser; if that fails the page says so
- * and offers a retry instead of waiting for ever.
+ * and offers a retry instead of waiting forever.
  */
 export function useStoredFiles(
   draft: Draft,
@@ -164,7 +164,7 @@ export function RunHeader({
             total +
             estimateCreateGas({
               mediaBytes: work.media.bytes.length,
-              // The licence text and preview are stored like the record.
+              // The license text and preview are stored like the record.
               recordBytes:
                 work.record.bytes.length +
                 (work.extras.license?.text.bytes.length ?? 0) +
@@ -198,7 +198,7 @@ export function RunHeader({
 }
 
 /**
- * The steps that store a run's extra files (another licence's text, the
+ * The steps that store a run's extra files (another license's text, the
  * preview), placed after the record. None when the work has neither.
  */
 export function extraFileSteps<Context extends { readonly extras?: WorkExtras | undefined }>(

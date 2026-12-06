@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
@@ -71,10 +71,15 @@ function SourceLine({ source }: { readonly source: FactSource }) {
   }
   return (
     <span className="tw-block">
-      {t(locale, "streamSepolia.facts.readFrom", { contract: source.contract, reads: source.reads })}{" "}
-      <a href={sepoliaAddressUrl(source.address)} target="_blank" rel="noreferrer" className={LINK}>
-        {shortAddress(source.address)}
-      </a>
+      {tRich(locale, "streamSepolia.facts.readFrom", {
+        contract: source.contract,
+        reads: source.reads,
+        address: (
+          <a key="address" href={sepoliaAddressUrl(source.address)} target="_blank" rel="noreferrer" className={LINK}>
+            {shortAddress(source.address)}
+          </a>
+        ),
+      })}
       {" · "}
       <a href={source.url} target="_blank" rel="noreferrer" className={LINK}>
         {t(locale, "streamSepolia.facts.source")}
@@ -161,7 +166,10 @@ function FileDetails({ file }: { readonly file: WorkPageFacts["files"][number] }
   );
 }
 
-/** The permanent facts the chain holds about a work: identity, files, record, licence and money. */
+/**
+ * The facts the chain holds about a work: identity, files, record, license and money.
+ * Until the artist makes the record final, its title and description can still change.
+ */
 export function WorkFacts({
   token,
   tokenId,
@@ -249,12 +257,15 @@ export function WorkFacts({
               {data.split.payees.map((payee) => (
                 <Row key={payee.index} term={t(locale, "streamSepolia.facts.payee")}>
                   <span className="tw-block">
-                    {t(locale, "streamSepolia.facts.payeeValue", { percent: percent(payee.percent, locale) })}{" "}
-                    {payee.kind === "address" && payee.account ? (
-                      <StreamIdentity address={payee.account} />
-                    ) : (
-                      t(locale, "streamSepolia.facts.paidThroughAccount")
-                    )}
+                    {tRich(locale, "streamSepolia.facts.payeeValue", {
+                      percent: percent(payee.percent, locale),
+                      payee:
+                        payee.kind === "address" && payee.account ? (
+                          <StreamIdentity key="payee" address={payee.account} />
+                        ) : (
+                          t(locale, "streamSepolia.facts.paidThroughAccount")
+                        ),
+                    })}
                   </span>
                   {payee.kind === "artist" ? (
                     <span className="tw-block tw-text-xs tw-text-iron-500">

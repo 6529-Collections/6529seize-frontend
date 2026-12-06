@@ -8,6 +8,7 @@ import CommonBorderedRadioButton from "@/components/utils/radio/CommonBorderedRa
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import { formatList } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { draftReady, parseCap, type Draft } from "@/lib/stream/createDraft";
@@ -41,13 +42,11 @@ function reviewLine(draft: Draft, locale: SupportedLocale): string {
     : t(locale, "streamSepolia.create.reviewOne");
   if (draft.moreWorks.length === 0) return kind;
   // A package of several works: name the others; each is sold the same way.
-  const others = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
-    draft.moreWorks.map((work) => work.title.trim())
-  );
+  const others = formatList(locale, draft.moreWorks.map((work) => work.title.trim()), { style: "long", type: "conjunction" });
   return `${kind} ${t(locale, "streamSepolia.create.reviewPackage", { count: formatCount(draft.moreWorks.length + 1, locale), others })}`;
 }
 
-/** The two things this page does, 6529 Stream first. */
+/** The two ways to create a work, 6529 Stream first. */
 function Doors({
   value,
   onChange,

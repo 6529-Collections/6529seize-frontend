@@ -6,7 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { CURRENCY_ETH } from "@/lib/stream/item";
+import { CURRENCY_ETH } from "@6529-collections/stream-sdk";
 
 import { formatEth } from "./format";
 import { streamTx } from "@/lib/stream/streamTx";

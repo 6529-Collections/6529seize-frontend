@@ -15,7 +15,7 @@ export interface Draft {
   readonly royalty: string;
   readonly editions: boolean;
   readonly cap: string;
-  /** "cc0" (the default) or "other": another licence, named by its SPDX ID, with its text. */
+  /** "cc0" (the default) or "other": another license, named by its SPDX ID, with its text. */
   readonly license: "cc0" | "other";
   readonly spdxId: string;
   readonly licenseText: string;
@@ -47,11 +47,11 @@ export function collaboratorsReady(collaborators: readonly CollaboratorDraft[]):
   return total < 100_000;
 }
 
-/** A licence text is stored as one file; this keeps it to a few transactions. */
+/** A license text is stored as one file; at this size it fills at most two content-store chunks of 24,575 bytes. */
 export const MAX_LICENSE_TEXT_BYTES = 24_576;
 
 /**
- * An SPDX ID the contracts accept for another licence: 1 to 64 characters of
+ * An SPDX ID the contracts accept for another license: 1 to 64 characters of
  * letters, digits, ".", "+" and "-" (SpdxId.sol). CC0 is chosen with the CC0
  * option instead (the contracts tie it to their own CC0 text).
  */
@@ -70,7 +70,7 @@ export function parseSpdxId(value: string): string | null {
   return id;
 }
 
-/** Whether the licence part of the form is complete: CC0, or a valid SPDX ID with its text. */
+/** Whether the license part of the form is complete: CC0, or a valid SPDX ID with its text. */
 export function licenseReady(draft: Pick<Draft, "license" | "spdxId" | "licenseText">): boolean {
   if (draft.license === "cc0") return true;
   const bytes = new TextEncoder().encode(draft.licenseText.trim()).length;

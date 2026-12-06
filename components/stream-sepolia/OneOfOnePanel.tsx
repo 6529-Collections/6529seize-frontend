@@ -1,5 +1,6 @@
 "use client";
 
+import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import { englishAuctionAbi } from "@/lib/stream/abis";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { getStreamInstance } from "@/lib/stream/instances";
 import type { OneOfOneDetail } from "@/lib/stream/reads";
 import { isZeroAddress, oneOfOneView, sameAddress, type OneOfOneView } from "@/lib/stream/state";
 
-import { formatClock, formatDuration, formatEth, sepoliaTxUrl } from "./format";
+import { formatClock, formatDuration, formatEth, formatSpan, sepoliaTxUrl } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
 import { streamTx } from "@/lib/stream/streamTx";
 
@@ -44,7 +45,7 @@ function Figure({ label, value }: { readonly label: string; readonly value: stri
 /**
  * The big figures: a live bid and countdown, a winning bid, or the sold price.
  * Null when there is no such figure (no bids, unsold, paused): then the state
- * leads in plain words at normal size instead of a non-event in large type.
+ * leads in plain words at base size instead of a non-event in large type.
  */
 function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale) {
   const bid = formatEth(detail.auction.bid, locale);
@@ -82,7 +83,7 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
 function noBuyerText(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale): string | null {
   const unsold = view.screen.startsWith("unsold_");
   if (view.halted && unsold) return t(locale, "streamSepolia.one.status.halted");
-  // From r9 on, a rescued sale ends cancelled.
+  // From the `r9` instance on, a rescued sale ends on the `cancelled` screen.
   if ((unsold || view.screen === "cancelled") && detail.closedHow) {
     return t(locale, detail.closedHow === "rescued" ? "streamSepolia.one.status.rescued" : "streamSepolia.one.status.refused");
   }
@@ -98,19 +99,19 @@ function StatusLine({
 }: {
   readonly view: OneOfOneView;
   readonly detail: OneOfOneDetail;
-  /** No big figure above: the state itself leads, a little larger. */
+  /** When there is no big figure above, the state leads at base size in semibold; otherwise it is small text. */
   readonly lead?: boolean;
 }) {
   const locale = useBrowserLocale();
   const end = formatClock(detail.auction.endTime, locale);
-  const window = Math.round(detail.extensionWindow / 60);
+  const extension = formatSpan(detail.extensionWindow, locale);
   let text: string | null;
   switch (view.screen) {
     case "live":
-      text = t(locale, "streamSepolia.one.status.live", { end, minutes: window });
+      text = t(locale, "streamSepolia.one.status.live", { end, window: extension });
       break;
     case "closing":
-      text = t(locale, "streamSepolia.one.status.closing", { minutes: window });
+      text = t(locale, "streamSepolia.one.status.closing", { end, window: extension });
       break;
     case "ending":
       text = t(locale, "streamSepolia.one.status.ending");
@@ -336,7 +337,13 @@ function Actions({
   );
 }
 
-function BidHistory({ detail }: { readonly detail: OneOfOneDetail }) {
+function BidHistory({
+  detail,
+  bidTimes,
+}: {
+  readonly detail: OneOfOneDetail;
+  readonly bidTimes?: Readonly<Record<string, number>> | undefined;
+}) {
   const locale = useBrowserLocale();
   if (detail.bids.length === 0) return null;
   return (
@@ -350,7 +357,14 @@ function BidHistory({ detail }: { readonly detail: OneOfOneDetail }) {
             key={bid.transactionHash}
             className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-py-2.5 tw-text-sm"
           >
-            <StreamIdentity address={bid.bidder} />
+            <span className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3">
+              <StreamIdentity address={bid.bidder} />
+              {bidTimes?.[bid.transactionHash] === undefined ? null : (
+                <span className="tw-text-xs tw-tabular-nums tw-text-iron-500">
+                  {formatClock(bidTimes[bid.transactionHash]!, locale)}
+                </span>
+              )}
+            </span>
             <a
               href={sepoliaTxUrl(bid.transactionHash)}
               target="_blank"
@@ -370,10 +384,13 @@ export function OneOfOnePanel({
   detail,
   independent,
   owner,
+  bidTimes,
 }: {
   readonly detail: OneOfOneDetail;
   readonly independent: boolean;
   readonly owner: Address | null;
+  /** Each bid's block time (Unix seconds) by transaction hash, shown in the bid history when given. */
+  readonly bidTimes?: Readonly<Record<string, number>> | undefined;
 }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -395,7 +412,7 @@ export function OneOfOnePanel({
     viewer: wallet.address,
   });
   const top = headline(view, detail, locale);
-  // While the work waits to be claimed the auction holds it; the buyer is the owner that matters.
+  // While the work waits to be claimed the auction holds it, so the owner line names the buyer from the settlement.
   const shownOwner =
     !isZeroAddress(detail.pendingDelivery) && detail.settlement ? detail.settlement.buyer : owner;
   return (
@@ -432,10 +449,14 @@ export function OneOfOnePanel({
         ) : null}
       </div>
       <div className="tw-mt-5 tw-flex tw-flex-col tw-gap-4">
-        {view.canBid ? <BidBox detail={detail} /> : null}
+        {view.canBid ? (
+          <NftPurchasingGate>
+            <BidBox detail={detail} />
+          </NftPurchasingGate>
+        ) : null}
         <Actions view={view} detail={detail} owner={owner} />
       </div>
-      <BidHistory detail={detail} />
+      <BidHistory detail={detail} bidTimes={bidTimes} />
     </section>
   );
 }

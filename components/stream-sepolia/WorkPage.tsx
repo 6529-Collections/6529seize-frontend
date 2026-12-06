@@ -1,16 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Fragment, useEffect } from "react";
 import { isAddress, type Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { isListedIndependent } from "@/lib/stream/independent";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { ITEM_KIND } from "@/lib/stream/item";
+import { ITEM_KIND } from "@6529-collections/stream-sdk";
 import { AUCTION_STATE, sameAddress } from "@/lib/stream/state";
 
 import { EditionPanel, OpenEdition } from "./EditionPanel";
@@ -101,6 +102,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
 
   return (
     <div>
+      <DocumentTitle text={t(locale, "streamSepolia.meta.workNamed", { title })} />
       <div className="tw-grid tw-gap-8 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10">
         <WorkArt
           token={token}
@@ -119,14 +121,19 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
               {title}
             </h1>
             <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
-              {t(locale, "streamSepolia.work.by")}{" "}
-              {meta.data.artistName ? (
-                <>
-                  <span className="tw-font-semibold tw-text-iron-100">{meta.data.artistName}</span>
-                  <span className="tw-text-xs tw-text-iron-500"> {t(locale, "streamSepolia.work.nameInRecord")} · </span>
-                </>
-              ) : null}
-              <StreamIdentity address={artist} />
+              {tRich(locale, "streamSepolia.work.by", {
+                artist: (
+                  <Fragment key="artist">
+                    {meta.data.artistName ? (
+                      <>
+                        <span className="tw-font-semibold tw-text-iron-100">{meta.data.artistName}</span>
+                        <span className="tw-text-xs tw-text-iron-500"> {t(locale, "streamSepolia.work.nameInRecord")} · </span>
+                      </>
+                    ) : null}
+                    <StreamIdentity address={artist} />
+                  </Fragment>
+                ),
+              })}
             </p>
             {meta.data.description ? (
               <p className="tw-m-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-300">{meta.data.description}</p>
@@ -155,4 +162,16 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
       ) : null}
     </div>
   );
+}
+
+/**
+ * The browser title once the work is read: its title and the site's. The server's
+ * metadata cannot name the work without reading the chain, so it gives a generic
+ * title until this runs.
+ */
+function DocumentTitle({ text }: { readonly text: string }) {
+  useEffect(() => {
+    document.title = text;
+  }, [text]);
+  return null;
 }

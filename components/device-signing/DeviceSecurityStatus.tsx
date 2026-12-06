@@ -5,6 +5,8 @@ import {
   ShieldExclamationIcon,
 } from "@heroicons/react/24/solid";
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import { useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import {
@@ -14,9 +16,9 @@ import {
 import { useLocalDeviceKeys } from "@/hooks/device-signing/useLocalDeviceKeys";
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
 import { useSignedMessagesAccount } from "@/hooks/device-signing/useSignedMessagesAccount";
+import { useE2eeContext } from "@/components/e2ee/E2eeContext";
 import { useE2ee, type E2eeUiStatus } from "@/hooks/e2ee/useE2ee";
-import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
-import type { E2eeBackupPhase } from "@/lib/e2ee/backup/manager-types";
+import type { E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatRelativeTime } from "@/i18n/format";
@@ -78,7 +80,16 @@ function getProofStatus(
   return status === "expired" ? "expired" : "on";
 }
 
+// Loaded where the line shows, not with every page (the sign-out prompt's
+// note shares the module).
+const BackupStatusNote = dynamic(
+  () => import("@/components/e2ee/backup/BackupStatusNote"),
+  { ssr: false }
+);
+
 type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
+
+const noSubscription = () => () => undefined;
 
 /**
  * The status line's backup state. It only matters where encrypted DMs are
@@ -92,15 +103,19 @@ type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
  */
 export function getBackupLineState(
   encrypted: string,
-  backupPhase: E2eeBackupPhase | undefined,
-  firstUploadPending = false
+  snapshot: Pick<
+    E2eeBackupSnapshot,
+    "phase" | "uploading" | "backupCreatedAt"
+  > | null
 ): BackupLineState | null {
   if (encrypted !== "on") {
     return null;
   }
-  switch (backupPhase) {
+  switch (snapshot?.phase) {
     case "on":
-      return firstUploadPending ? "off" : "on";
+      return snapshot.uploading && snapshot.backupCreatedAt === null
+        ? "off"
+        : "on";
     case "off":
       return "off";
     case "available":
@@ -118,7 +133,7 @@ export function useDeviceSecurityState() {
   const remote = useDeviceGrants(address);
   const now = useMinuteClock();
   const encryption = useE2ee();
-  const { snapshot: backupSnapshot } = useE2eeBackup();
+  const { backup: backupManager } = useE2eeContext();
   const grant =
     remote.data?.find((item) => item.id === local.grant?.id) ?? null;
   const matchesLocalKey =
@@ -155,15 +170,11 @@ export function useDeviceSecurityState() {
       : null;
   const canEnableEncryption =
     encryption.status === "idle" || encryption.status === "needs-enrollment";
-  // A generation not yet activated, with no earlier backup active on the
-  // server: the first upload hasn't finished, so nothing is backed up yet.
-  const firstUploadPending =
-    backupSnapshot?.uploading === true &&
-    backupSnapshot.backupCreatedAt === null;
-  const backup = getBackupLineState(
-    encrypted,
-    backupSnapshot?.phase,
-    firstUploadPending
+  // Re-renders when the line changes, not on every backup progress update.
+  const backup = useSyncExternalStore<BackupLineState | null>(
+    backupManager ? backupManager.subscribe : noSubscription,
+    () => getBackupLineState(encrypted, backupManager?.getSnapshot() ?? null),
+    () => getBackupLineState(encrypted, null)
   );
   return {
     proof,
@@ -232,14 +243,7 @@ export function DeviceSecurityDetails({
         {formatExpiry(encryptionRenewal)}
       </span>
       {backup === null || backup === "unknown" ? null : (
-        <span>
-          {tRich(locale, "e2ee.deviceStatus.backupLine", {
-            status:
-              backup === "elsewhere"
-                ? t(locale, "e2ee.deviceStatus.backupElsewhere")
-                : formatStatus(backup),
-          })}
-        </span>
+        <BackupStatusNote line={backup} />
       )}
     </span>
   );

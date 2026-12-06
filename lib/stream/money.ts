@@ -1,75 +1,29 @@
+import {
+  CURRENCY_ETH,
+  DENOMINATOR,
+  ZERO_HASH,
+  type Payee,
+  type Split,
+  type SplitPayee,
+} from "@6529-collections/stream-sdk";
 import { BaseError, ContractFunctionRevertedError, getAbiItem, isAddressEqual, zeroAddress, type Address } from "viem";
 
 import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
-import { getStreamClient } from "./client";
-import { HistoryUnavailableError, unlessHistory } from "./history";
+import { getStreamClient } from "./clientSource";
+import { isHistoryUnavailable, unlessHistory } from "./history";
 import { getStreamInstance } from "./instances";
-import { CURRENCY_ETH, itemHashOf, ZERO_HASH, type PackageItem } from "./item";
+import { itemHashOf } from "./item";
 import { listSales, readStartItem, scanLogs } from "./reads";
 
-/**
- * Money reads for a work and a wallet, in the shape and with the names of the
- * 6529 Stream SDK (`readRoyalty`, `readSplit`, `readRoyaltyVault`, `readEscrow`
- * in 6529-stream-sdk `src/reads/`). A thin adapter: when the site installs the
- * SDK, these become re-exports with the site's client and instance passed in.
- */
-
-/** Shares are out of 100,000. */
-const DENOMINATOR = 100_000;
-
-type Payee = PackageItem["payees"][number];
+export { canRelease, type Split } from "@6529-collections/stream-sdk";
 
 /**
- * One payee of a split wallet, with what it can take out now. Same names and
- * meaning as the SDK's `SplitPayee`.
+ * Money reads for a work and a wallet, in the SDK's shapes (`SplitPayee`,
+ * `Split`). The reads go through the site's shared client and log cache:
+ * the SDK's `readSplit` also derives the vault locally and refuses a ledger
+ * that disagrees, and its `readRoyaltyVault` and `readEscrow` answer other
+ * shapes than the money panels show.
  */
-export interface SplitPayee {
-  readonly index: number;
-  /** "artist": named by an artist ID, paid at that account's payout address; "address": one fixed address. */
-  readonly kind: "artist" | "address";
-  /** The artist ID for an "artist" payee; zero for an "address" payee. */
-  readonly artistId: bigint;
-  /** The fixed address of an "address" payee; null for an "artist" payee (the item holds the zero address there). */
-  readonly account: Address | null;
-  /** The payee exactly as the item lists it, for building release calls; never for display. */
-  readonly listed: Payee;
-  readonly share: number;
-  readonly percent: number;
-  /** Where the money goes now: the payout address (null if the account does not exist yet) or the fixed address. */
-  readonly paidTo: Address | null;
-  /**
-   * Why an "artist" payee is paid to nobody right now, or null: "changing" while the
-   * account has a change waiting that moves its payout address (Accounts.payoutAddress
-   * answers zero until it is applied or cancelled), "frozen" while the account is frozen.
-   * Its share waits in the vault; nothing is lost.
-   */
-  readonly paused: "changing" | "frozen" | null;
-  /** For a paused payee, the payout address on record (paid again once the pause ends). */
-  readonly heldFor: Address | null;
-  /** Who can send the plain release: only the payout address, or anyone (an "address" payee). */
-  readonly releasableBy: "payoutAddress" | "anyone";
-  /** ETH this payee can release now. */
-  readonly releasable: bigint;
-  /** ETH this payee has released so far. */
-  readonly released: bigint;
-}
-
-/**
- * Whether `viewer` can send the plain release for this payee: for an "artist"
- * payee only the wallet that is its payout address (the artist's other wallets
- * need a signed authorization); for an "address" payee anyone, and the money
- * still goes only to that address.
- */
-export function canRelease(payee: Pick<SplitPayee, "releasableBy" | "paidTo">, viewer: Address | null | undefined): boolean {
-  if (!viewer || !payee.paidTo) return false;
-  return payee.releasableBy === "anyone" || isAddressEqual(viewer, payee.paidTo);
-}
-
-export interface Split {
-  /** The vault's address. ETH sent to it is held even before its wallet contract exists. */
-  readonly wallet: Address;
-  readonly payees: readonly SplitPayee[];
-}
 
 /** Who a payee is paid to now: the artist account's payout address (null if none yet), or its fixed address. */
 export async function payoutOf(payee: Payee): Promise<Address | null> {
@@ -111,6 +65,7 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
         account: artist ? null : payee.account,
         listed: payee,
         paidTo,
+        payoutAddress: paidTo,
         releasableBy: artist ? "payoutAddress" : "anyone",
         share: payee.share,
         percent: (payee.share / DENOMINATOR) * 100,
@@ -141,8 +96,8 @@ function isRevertError(error: unknown): boolean {
 async function payoutPause(artistId: bigint): Promise<{ paused: SplitPayee["paused"]; heldFor: Address | null }> {
   const client = getStreamClient();
   const accounts = { address: getStreamInstance().addresses.accounts, abi: accountsAbi } as const;
-  // artist() reverts (UnknownArtist) for an ID with no account yet: that payee is simply not paid
-  // yet. A read that fails for another reason throws, so the page retries instead of guessing.
+  // artist() reverts (UnknownArtist) for an ID with no account yet: that payee is not paid yet.
+  // A read that fails for another reason throws, so the page retries instead of guessing.
   const artist = await client
     .readContract({ ...accounts, functionName: "artist", args: [artistId] })
     .catch((error: unknown) => (isRevertError(error) ? null : Promise.reject(error)));
@@ -218,7 +173,6 @@ export async function readRoyaltyVault(token: Address, tokenId: bigint): Promise
 /** What the revenue escrow holds for a wallet in ETH: payments that could not be delivered. */
 export async function readEscrow(wallet: Address): Promise<{ readonly owed: bigint; readonly expirableNow: bigint } | null> {
   const escrow = getStreamInstance().addresses.revenueEscrow;
-  if (!escrow) return null;
   const client = getStreamClient();
   const block = await client.getBlock({ blockTag: "latest" });
   const [owed, expirableNow] = await Promise.all([
@@ -337,7 +291,7 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
   const shares = settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
   const failures = settled.flatMap((result) => (result.status === "rejected" ? [result.reason as unknown] : []));
   // A history failure is never a silently missing vault: the page says the provider cannot serve it.
-  const history = failures.find((reason) => reason instanceof HistoryUnavailableError);
+  const history = failures.find(isHistoryUnavailable);
   if (history) throw history;
   if (shares.length === 0 && failures.length > 0) throw failures[0];
   return shares.flat();

@@ -1,16 +1,23 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { t } from "@/i18n/messages";
 import { Spinner } from "../dotLoader/DotLoader";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 
 interface Props {
   preview: string;
+  /** Label in the phone apps, which hand the file to the share panel. */
+  nativePreview?: string | undefined;
   url: string;
   name: string;
 }
 
 export default function DownloadUrlWidget(props: Readonly<Props>) {
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   const apiAuth = getStagingAuth();
   const headers: Record<string, string> = {};
   if (apiAuth) {
@@ -22,6 +29,9 @@ export default function DownloadUrlWidget(props: Readonly<Props>) {
     headers["Authorization"] = `Bearer ${allowlistAuth}`;
   }
   const { download, isInProgress } = useDownloader({ headers });
+  const label = isCapacitor
+    ? (props.nativePreview ?? t(locale, "media.saveOrShare"))
+    : props.preview;
 
   async function startDownload() {
     if (!isInProgress) {
@@ -38,7 +48,7 @@ export default function DownloadUrlWidget(props: Readonly<Props>) {
       disabled={isInProgress}
     >
       {isInProgress ? <Spinner /> : <FontAwesomeIcon icon={faDownload} />}
-      {isInProgress ? `Downloading` : props.preview}
+      {isInProgress ? t(locale, "media.downloading") : label}
     </button>
   );
 }

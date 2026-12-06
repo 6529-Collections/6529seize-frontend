@@ -3,8 +3,9 @@
   "profile": "museum",
   "run_id": "2026-12-04-museum-beta3-registry",
   "candidate": {
-    "commit": "e7e77449dd3fd2447c4352e95d5c6d6cdce35d23",
-    "build": "production"
+    "commit": "825a0dbb2db8d8f063b6dc8fb0f494bfea884f1d",
+    "build": "production",
+    "deployment": "https://staging.6529.io at ff75327805d26186209eade8519cf603f2a17d39 (Web Deploy STAGING run 47513319703): a production build by CI of 825a0dbb merged with the staged state of PR #5098, not a local build"
   },
   "scope": {
     "routes": [

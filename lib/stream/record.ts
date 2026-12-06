@@ -1,8 +1,7 @@
 import type { Address, Hex } from "viem";
 
 import { accountsAbi, streamAbi, workFactsAbi, workRulesAbi } from "./abis";
-import { getStreamClient } from "./client";
-import { CreateRunError } from "./createErrors";
+import { getStreamClient } from "./clientSource";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
 import { streamTx, type StreamTxRequest as TxRequest } from "./streamTx";
@@ -28,7 +27,7 @@ export interface RecordState {
   readonly parsed: {
     readonly name: string;
     readonly description: string;
-    /** The whole record as stored, so an edit keeps the fields this page does not show. */
+    /** The whole record as stored, so an edit keeps the fields the editor does not show. */
     readonly raw: Readonly<Record<string, unknown>>;
   } | null;
   /** WorkRules.workStateHash when this was read: an edit is sent against it, so a change made since makes it fail. */
@@ -36,9 +35,7 @@ export interface RecordState {
 }
 
 function workRules(): Address {
-  const address = getStreamInstance().addresses.workRules;
-  if (!address) throw new CreateRunError("failed", "this instance has no records module");
-  return address;
+  return getStreamInstance().addresses.workRules;
 }
 
 function parseRecord(bytes: Uint8Array): RecordState["parsed"] {
@@ -68,7 +65,7 @@ export async function readRecordState(token: Address, tokenId: bigint, viewer: A
     : false;
   const [file, current] = await Promise.all([
     readVerifiedFile({ fileId: facts.recordFileId, maxBytes: BigInt(MAX_RECORD_BYTES) }).catch(() => null),
-    instance.addresses.workRules ? stateHash(token, tokenId).catch(() => null) : Promise.resolve(null),
+    stateHash(token, tokenId).catch(() => null),
   ]);
   return {
     finalized: facts.finalized,
@@ -86,7 +83,7 @@ async function stateHash(token: Address, tokenId: bigint): Promise<Hex> {
 /**
  * Replaces the record with a stored file, sent against the state hash the
  * artist saw when the edit began (`expectedStateHash`), so a change made since
- * (another edit, a licence or royalty change) makes it fail instead of being
+ * (another edit, a license or royalty change) makes it fail instead of being
  * overwritten.
  */
 export function setRecord(args: {

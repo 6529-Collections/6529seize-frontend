@@ -1,6 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { useFullScreenSupported } from "@/hooks/useFullScreenSupported";
+import { t } from "@/i18n/messages";
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
@@ -22,13 +25,6 @@ type MediaActionLabels = {
   readonly downloading?: string | undefined;
   readonly fullscreen?: string | undefined;
 };
-
-const DEFAULT_MEDIA_ACTION_LABELS = {
-  close: "Close media",
-  download: "Download media",
-  downloading: "Downloading media",
-  fullscreen: "Full screen",
-} satisfies Required<MediaActionLabels>;
 
 function ToolbarButton({
   label,
@@ -57,12 +53,19 @@ function ToolbarButton({
   );
 }
 
-function getMediaActionLabels(labels?: MediaActionLabels) {
+function useMediaActionLabels(labels?: MediaActionLabels) {
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   return {
-    close: labels?.close ?? DEFAULT_MEDIA_ACTION_LABELS.close,
-    download: labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download,
-    downloading: labels?.downloading ?? DEFAULT_MEDIA_ACTION_LABELS.downloading,
-    fullscreen: labels?.fullscreen ?? DEFAULT_MEDIA_ACTION_LABELS.fullscreen,
+    close: labels?.close ?? t(locale, "media.close"),
+    // Every media download in the phone apps opens the system share panel
+    // (see downloadMediaUrl), so the control says what it does there and,
+    // like "Download media", what it saves.
+    download: isCapacitor
+      ? t(locale, "media.saveOrShareMedia")
+      : (labels?.download ?? t(locale, "media.video.download")),
+    downloading: labels?.downloading ?? t(locale, "media.video.downloading"),
+    fullscreen: labels?.fullscreen ?? t(locale, "media.video.fullscreen"),
   };
 }
 
@@ -101,7 +104,7 @@ export function InlineMediaActions({
   readonly style?: React.CSSProperties | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels);
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     (variant === "image" || variant === "html") &&
@@ -175,7 +178,7 @@ export function ExpandedMediaToolbar({
   readonly labels?: MediaActionLabels | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels);
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     Boolean(onFullscreen) &&

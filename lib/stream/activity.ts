@@ -9,7 +9,7 @@ import {
 import { getAbiItem, type Address } from "viem";
 
 import { artistIdFor } from "./accounts";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import {
   AUCTION_OPENED,
@@ -37,7 +37,7 @@ export interface IndependentContract {
   readonly token: Address;
   readonly editions: boolean;
   readonly name: string;
-  /** IndependentStreamRegistry listing status: 0 not listed, 1 listed. */
+  /** IndependentStreamRegistry listing status (IIndependentStreamRegistry.Status): 0 none, 1 active, 2 delisted. */
   readonly status: number;
   /** For a 1/1 contract, its listed editions partner; for editions, its 1/1 contract. */
   readonly partner: Address | null;
@@ -97,7 +97,7 @@ export interface MyEditionBid {
   readonly saleId: bigint;
   readonly bidId: bigint;
   readonly quantity: number;
-  /** The price each the bid stands at now (after any raise). */
+  /** The bid's price for each unit now, after any raise. */
   readonly priceEach: bigint;
   /** What the bid gets: from the claim when claimed, else the contract's live or final answer. */
   readonly unitsWon: bigint | null;

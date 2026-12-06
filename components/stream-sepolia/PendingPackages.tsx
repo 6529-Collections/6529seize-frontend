@@ -7,7 +7,7 @@ import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import { packageRegistryAbi } from "@/lib/stream/abis";
@@ -59,11 +59,13 @@ function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"]
   if (now.data?.paused) {
     paused = t(locale, now.data.paused === "changing" ? "streamSepolia.money.pausedChanging" : "streamSepolia.money.pausedFrozen");
   }
+  const noAccount = now.data ? t(locale, "streamSepolia.facts.noAccountYet") : "";
   return (
     <li className="tw-text-iron-300">
-      {formatShare((payee.share / 100_000) * 100, locale)} {t(locale, "streamSepolia.pending.to")}{" "}
-      {owner ? <StreamIdentity address={owner} /> : null}
-      {now.data && !owner ? t(locale, "streamSepolia.facts.noAccountYet") : null}
+      {tRich(locale, "streamSepolia.pending.to", {
+        share: formatShare((payee.share / 100_000) * 100, locale),
+        payee: owner ? <StreamIdentity key="payee" address={owner} /> : noAccount,
+      })}
       {payee.artistId === 0n ? null : (
         <span className="tw-text-xs tw-text-iron-500"> ({t(locale, "streamSepolia.pending.viaAccount")})</span>
       )}
@@ -72,8 +74,10 @@ function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"]
   );
 }
 
-/** The work's picture, title, lead artist and split, so a party sees what it accepts. */
-/** What a party is shown before signing: a package (with who accepted) or an Independent start (consents). */
+/**
+ * What a party is shown before signing: the work's picture, title, lead artist and split, and
+ * either a package (with who accepted) or an Independent start (with its consents).
+ */
 type Summarized = Pick<PendingPackage, "item" | "media" | "itemHash"> & { readonly parties?: PendingPackage["parties"] | undefined };
 
 function PackageSummary({ pkg }: { readonly pkg: Summarized }) {
@@ -88,7 +92,7 @@ function PackageSummary({ pkg }: { readonly pkg: Summarized }) {
     <div className="tw-grid tw-gap-4 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
       <div className="tw-flex tw-aspect-square tw-w-32 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
         {preview.data?.image ? (
-          // Art read from the chain and checked against its hash; next/image cannot optimise a data URL.
+          // Art read from the chain and checked against its hash; next/image cannot optimize a data URL.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview.data.image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
         ) : null}

@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import type { E2eeBackupManager, RestoreResult } from "@/lib/e2ee/backup";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { getBackupErrorKey } from "./e2eeBackupErrors";

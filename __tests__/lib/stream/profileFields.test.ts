@@ -1,13 +1,13 @@
 /**
  * @jest-environment node
  */
+import { testProfile } from "@6529-collections/stream-sdk/testing";
 import { getAddress, type Hex } from "viem";
 
 import { profileFieldsOf } from "@/lib/stream/accounts";
-import { profileDocHashOf, profileIdOf } from "@/lib/stream/independent";
 
 const mockClient = { readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({ getStreamClient: () => mockClient, STREAM_CHAIN: { id: 11_155_111 } }));
+jest.mock("@/lib/stream/clientSource", () => ({ getStreamClient: () => mockClient, STREAM_CHAIN: { id: 11_155_111 } }));
 jest.mock("@/lib/stream/instances", () => ({
   getStreamInstance: () => ({ addresses: { accounts: "0x1111111111111111111111111111111111111111" } }),
 }));
@@ -37,6 +37,6 @@ describe("profileFieldsOf (listing and acceptance profile)", () => {
 
   it("sends the new account's profile when there is none", async () => {
     chain(0n);
-    await expect(profileFieldsOf(WALLET)).resolves.toEqual({ profileId: profileIdOf(WALLET), profileDocHash: profileDocHashOf(WALLET) });
+    await expect(profileFieldsOf(WALLET)).resolves.toEqual(testProfile(WALLET));
   });
 });

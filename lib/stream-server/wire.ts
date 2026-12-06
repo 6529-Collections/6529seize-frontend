@@ -1,0 +1,78 @@
+import type { EditionDetail, OneOfOneDetail } from "@/lib/stream/reads";
+
+/**
+ * The JSON the /api/stream routes answer, shared by the route handlers and the
+ * /stream pages. Types only: nothing here runs, so the browser may import it.
+ * Every bigint travels as a decimal string.
+ */
+export type Json<T> = T extends bigint
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly Json<U>[]
+    : T extends object
+      ? { readonly [K in keyof T]: Json<T[K]> }
+      : T;
+
+/** One work on the home page. */
+export interface StreamSaleCard {
+  readonly token: string;
+  readonly tokenId: string;
+  /** A curated 6529 Stream work (else an Independent Stream work). */
+  readonly curated: boolean;
+  readonly title: string | null;
+  /** The artist account's root wallet; the page resolves it to a 6529 profile. */
+  readonly artist: string;
+  /** The name the artist typed into the record, if any (not verified). */
+  readonly artistName: string | null;
+  /** Our art URL, or null when the work has no on-chain image. */
+  readonly art: string | null;
+  /** Where the sale stands: live, ended with a winning bid (waiting to be finished), or sold. */
+  readonly phase: "live" | "ended" | "sold";
+  /** Unix seconds. */
+  readonly endTime: string;
+  /** The standing bid in wei, or null when nobody has bid. */
+  readonly bid: string | null;
+  readonly bidder: string | null;
+  /** The cleared edition sale: copies sold and the price each. */
+  readonly edition: { readonly count: string; readonly price: string } | null;
+}
+
+export interface StreamHomeResponse {
+  /** The contract instance the server reads (lib/stream/instances.ts). */
+  readonly instance: string;
+  /** Chain time in Unix seconds when the response was sent. */
+  readonly chainNow: number;
+  /** The work shown large: the live sale with the highest bid, else the most recent sale. */
+  readonly featured: StreamSaleCard | null;
+  /** Other live sales, ending soonest first. */
+  readonly upNext: readonly StreamSaleCard[];
+  /** Sold works and ended sales with a winning bid, newest first. */
+  readonly recent: readonly StreamSaleCard[];
+}
+
+export interface StreamWorkResponse {
+  readonly instance: string;
+  readonly chainNow: number;
+  readonly work: {
+    readonly token: string;
+    readonly tokenId: string;
+    readonly curated: boolean;
+    readonly title: string | null;
+    readonly description: string | null;
+    readonly artist: string;
+    readonly artistName: string | null;
+    readonly owner: string | null;
+    readonly kind: number;
+    readonly art: string | null;
+  };
+  /** The 1/1 auction, its latest run's bids (newest first) and settlement. */
+  readonly oneOfOne: Json<OneOfOneDetail>;
+  /** Block time (Unix seconds) of each bid, by transaction hash. */
+  readonly bidTimes: Readonly<Record<string, number>>;
+  /** The edition sale, once it has opened; else null. */
+  readonly edition: Json<EditionDetail> | null;
+  /** The sale ended and nobody has finished it yet: anyone may settle it. */
+  readonly endedUnsettled: boolean;
+  /** Nothing about this work will change on its own: the page stops polling. */
+  readonly finished: boolean;
+}

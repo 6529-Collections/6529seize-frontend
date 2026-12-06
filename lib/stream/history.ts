@@ -1,3 +1,4 @@
+import { HistoryUnavailableError as SdkHistoryUnavailableError, isStreamSdkError } from "@6529-collections/stream-sdk";
 import { BaseError } from "viem";
 
 /**
@@ -5,34 +6,27 @@ import { BaseError } from "viem";
  * prune history (EIP-4444) and answer a request for older logs with error
  * 4444, "pruned history unavailable"; a public endpoint can be a mix of nodes,
  * so the same request works one time and fails the next. Reads that scan
- * events need logs back to the instance's start block. Same name and code as
- * the SDK's `HistoryUnavailableError` (`HISTORY_UNAVAILABLE`).
+ * events need logs back to the instance's start block.
  *
- * The pages show this as "the data provider cannot serve the history this page
- * needs", never as an empty list: no bids, no payees or nothing owed would be
- * a wrong answer.
+ * The SDK's `HistoryUnavailableError` (code `HISTORY_UNAVAILABLE`), with the
+ * `errorName` the error lines (TxStatus, StepRunner) look up. The pages show it
+ * as "the data provider cannot serve the history needed", never as an
+ * empty list: no bids, no payees or nothing owed would be a wrong answer.
  */
-export class HistoryUnavailableError extends Error {
-  readonly code = "HISTORY_UNAVAILABLE";
-  /** For the pages' error lines (TxStatus, StepRunner). */
+export class HistoryUnavailableError extends SdkHistoryUnavailableError {
   readonly errorName = "historyUnavailable";
-  /** The block range refused, when known. */
-  readonly fromBlock: bigint | null;
-  readonly toBlock: bigint | null;
-  constructor(fromBlock: bigint | null, toBlock: bigint | null, options?: ErrorOptions) {
-    super(
-      fromBlock !== null && toBlock !== null
-        ? `The RPC provider does not serve logs for blocks ${fromBlock} to ${toBlock}: it has pruned that history.`
-        : "The RPC provider does not serve the old transaction this read needs: it has pruned that history.",
-      options
-    );
-    this.name = "HistoryUnavailableError";
-    this.fromBlock = fromBlock;
-    this.toBlock = toBlock;
-  }
 }
 
-/** Whether a provider's error says it has pruned the history asked for (EIP-4444: code 4444). */
+/** Whether an error is a history failure, thrown here or by any SDK read. */
+export function isHistoryUnavailable(error: unknown): error is SdkHistoryUnavailableError {
+  return isStreamSdkError(error, "HISTORY_UNAVAILABLE");
+}
+
+/**
+ * Whether a provider's error says it has pruned the history asked for
+ * (EIP-4444: code 4444). The SDK applies the same test inside its log scans
+ * but does not export it; readStartItem needs it for transactions.
+ */
 export function isPrunedHistory(error: unknown): boolean {
   if (!(error instanceof BaseError)) return false;
   if (error.walk((cause) => (cause as { code?: unknown } | null)?.code === 4444) !== null) return true;
@@ -46,7 +40,7 @@ export function isPrunedHistory(error: unknown): boolean {
  */
 export function unlessHistory<T>(fallback: T): (error: unknown) => T {
   return (error) => {
-    if (error instanceof HistoryUnavailableError) throw error;
+    if (isHistoryUnavailable(error)) throw error;
     return fallback;
   };
 }
@@ -54,14 +48,14 @@ export function unlessHistory<T>(fallback: T): (error: unknown) => T {
 const listeners = new Set<() => void>();
 let seen = false;
 
-/** Records that a read on this page failed for lack of history, for the page's notice. */
+/** Records that a read failed for lack of history, for the notice the layout shows. */
 export function noteHistoryUnavailable(): void {
   if (seen) return;
   seen = true;
   for (const listener of listeners) listener();
 }
 
-/** Whether a read on this page has failed for lack of history (since the page loaded). */
+/** Whether a read has failed for lack of history since the page loaded. */
 export function historyUnavailableSeen(): boolean {
   return seen;
 }

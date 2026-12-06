@@ -22,6 +22,10 @@ import {
   RESPONSE_TIMEOUT_MS,
 } from "../support/routeReadiness";
 import { MEMES_MINT_TITLE_PATTERN } from "../support/mintTitle";
+import {
+  downloadControlName,
+  NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME,
+} from "../support/surfaceSimulation";
 import { readMintMetadataGeometry } from "./mintMetadataGeometry";
 
 async function gotoReady(page: Page, path: string) {
@@ -1432,7 +1436,7 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
     await page.screenshot({ path: info.outputPath("gradient-desktop.png") });
   });
 
-  test("renders The Memes card detail shell", async ({ page }) => {
+  test("renders The Memes card detail shell", async ({ page }, testInfo) => {
     await gotoReady(page, "/the-memes/1");
 
     await expect(page).toHaveTitle("6529Seizing | The Memes #1");
@@ -1463,7 +1467,13 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
       page.getByRole("button", { name: "Open in new tab" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Download media" })
+      page.getByRole("button", {
+        name: downloadControlName(
+          testInfo.project.name,
+          "Download media",
+          NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+        ),
+      })
     ).toBeVisible();
   });
 

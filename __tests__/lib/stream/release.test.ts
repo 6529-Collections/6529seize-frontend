@@ -1,21 +1,21 @@
 /**
  * @jest-environment node
  */
+import { vaultAddressOf } from "@6529-collections/stream-sdk";
 import { decodeAbiParameters, encodeAbiParameters, getAddress, hashTypedData, toHex, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { getStreamInstance } from "@/lib/stream/instances";
+import { getStreamInstance, streamProtocol } from "@/lib/stream/instances";
 import {
   findMyReleases,
   findSignedReleases,
   releaseAuthorizationTypedData,
   signReleaseAuthorization,
-  vaultAddressOf,
   type ReleaseAuthorization,
 } from "@/lib/stream/release";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn(), getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -57,7 +57,7 @@ const AUTHORIZATION_PARAM = {
 
 function vault(list: readonly (typeof payees)[number][] = payees): Address {
   const instance = getStreamInstance();
-  return vaultAddressOf(instance.addresses.splitLedger, instance.naming.vaultInitCodeHash!, list);
+  return vaultAddressOf(instance.addresses.splitLedger, streamProtocol().vaultInitCodeHash, list);
 }
 
 async function signed(overrides: Partial<ReleaseAuthorization> = {}, signer = artist, list: readonly (typeof payees)[number][] = payees) {
@@ -112,7 +112,7 @@ function chain(files: Hex[], options: { payout?: Address; used?: bigint[]; relea
   });
 }
 
-/** The releases found, without the cut flag. */
+/** The releases the read finds, without the `cut` flag (whether older files were left unread). */
 const signedReleases = async (list: Parameters<typeof findSignedReleases>[0]) => (await findSignedReleases(list)).releases;
 const myReleases = async (viewer: Address) => (await findMyReleases(viewer)).releases;
 
@@ -169,7 +169,7 @@ describe("findSignedReleases", () => {
   it("drops a release whose vault does not follow from the payees it lists", async () => {
     const release = await signed();
     const otherPayees = [{ artistId: ARTIST_ID, account: zeroAddress, share: 100_000 }] as const;
-    // The signature is for this vault, but the file names other payees: their vault is another.
+    // The signature is for this vault, but the file names other payees, and those payees have a different vault.
     chain([encodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], [otherPayees, release.authorization as never, release.signature])]);
     await expect(signedReleases(otherPayees)).resolves.toEqual([]);
   });
@@ -267,7 +267,8 @@ describe("findSignedReleases: many files", () => {
   it("junk files stored after a genuine release do not hide it, and the list says when older files were left unread", async () => {
     const release = await signed();
     const junk = await signed({ wallet: getAddress("0x2222222222222222222222222222222222222222") });
-    // 1,100 junk files after the genuine one: the read budget runs out before it.
+    // 1,100 junk files are stored after the genuine one. The read goes newest first, so its
+    // budget runs out before it reaches the genuine file.
     chain([file(release), ...Array.from({ length: 1_100 }, () => file(junk))]);
     const result = await findSignedReleases(payees);
     expect(result.cut).toBe(true);

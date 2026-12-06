@@ -6,13 +6,13 @@ import { keccak256, parseEther, toBytes, type Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { economicsAbi, splitLedgerAbi } from "@/lib/stream/abis";
 import { getStreamClient } from "@/lib/stream/client";
-import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@/lib/stream/item";
+import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@6529-collections/stream-sdk";
 import { canRelease, readEditionHolders, readRoyalty, readRoyaltyVault, type Split } from "@/lib/stream/money";
 import { findSignedReleases, releaseSignedRequest, signReleaseAuthorization, type ReleaseHolder } from "@/lib/stream/release";
 import { streamTx } from "@/lib/stream/streamTx";
@@ -156,7 +156,7 @@ export function MoneyOwed({ token, tokenId, split }: { readonly token: Address; 
           const owner = payee.paidTo ?? payee.heldFor;
           const yours = !!viewer && !!payee.paidTo && payee.paidTo.toLowerCase() === viewer.toLowerCase();
           return (
-            <Row key={payee.index} term={t(locale, "streamSepolia.facts.payeeValue", { percent: pct(payee.percent, locale) })}>
+            <Row key={payee.index} term={t(locale, "streamSepolia.money.payeeShare", { percent: pct(payee.percent, locale) })}>
               <span className="tw-block">
                 {owner ? <StreamIdentity address={owner} /> : t(locale, "streamSepolia.facts.noAccountYet")}
               </span>
@@ -208,11 +208,15 @@ function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[] }) {
       {releases.data.releases.map((release) => (
         <Row key={`${release.authorization.account}-${release.authorization.nonce}`} term={t(locale, "streamSepolia.money.signedRelease")}>
           <span className="tw-block">
-            {t(locale, "streamSepolia.money.signedReleaseValue", { amount: formatEth(release.releasable, locale) })}{" "}
-            <StreamIdentity address={release.authorization.recipient} />
+            {tRich(locale, "streamSepolia.money.signedReleaseValue", {
+              amount: formatEth(release.releasable, locale),
+              recipient: <StreamIdentity key="recipient" address={release.authorization.recipient} />,
+            })}
           </span>
           <span className="tw-block tw-text-xs tw-text-iron-400">
-            {t(locale, "streamSepolia.money.signedBy")} <StreamIdentity address={release.authorization.account} />
+            {tRich(locale, "streamSepolia.money.signedBy", {
+              signer: <StreamIdentity key="signer" address={release.authorization.account} />,
+            })}
           </span>
           <span className="tw-mt-2 tw-block">
             <WalletGate reason={t(locale, "streamSepolia.one.connectToAct")}>

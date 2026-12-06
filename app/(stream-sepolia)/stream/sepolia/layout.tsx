@@ -5,6 +5,7 @@ import { HistoryNotice } from "@/components/stream-sepolia/HistoryNotice";
 import { InstanceNotice, InstanceSwitch } from "@/components/stream-sepolia/InstanceSwitch";
 import { RefundBanner } from "@/components/stream-sepolia/RefundBanner";
 import { TxResultBar } from "@/components/stream-sepolia/TxResultBar";
+import { StreamClients } from "@/components/stream-sepolia/StreamClients";
 import { StreamNav } from "@/components/stream-sepolia/StreamNav";
 import { publicEnv } from "@/config/env";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -16,11 +17,12 @@ import "@/i18n/namespaces/stream-sepolia";
  * stack includes Sepolia (staging and local testing), never in production.
  */
 export default function StreamSepoliaLayout({ children }: { readonly children: ReactNode }) {
-  if (publicEnv.DROP_FORGE_TESTNET !== true) {
+  if (publicEnv.STREAM_ENABLED !== true) {
     notFound();
   }
   return (
     <main className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-pb-16 tw-text-iron-100">
+      <StreamClients />
       <div
         role="note"
         className="tw-border-0 tw-border-b tw-border-solid tw-border-amber-400/20 tw-bg-amber-400/[0.06] tw-px-4 tw-py-2 tw-text-center tw-text-[13px] tw-text-amber-200"

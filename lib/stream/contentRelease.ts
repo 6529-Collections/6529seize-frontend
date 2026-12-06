@@ -1,7 +1,8 @@
+import { readContentState, type PackageItem } from "@6529-collections/stream-sdk";
 import type { Address, Hex } from "viem";
 
 import { packageRegistryAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 
@@ -13,8 +14,12 @@ import { getStreamInstance } from "./instances";
  * never as the burned item (`isBarred`). Without such a release the image
  * stays used.
  *
+ * curatedPreflight applies it before the run's item exists (before the shared
+ * collection is created), so it reads the views itself; once the item is known,
+ * mintedTokenFromItem applies the same rule through the SDK.
+ *
  * Call this only when the token `tokenOfContent` names could not be read as a
- * live work: `releasedTo` is zero unless the release names that very token,
+ * live work: `releasedTo` is zero unless the release names that same token,
  * and only a burned token can be released, so a live token never passes.
  * Resolves when this run may mint; throws a CreateRunError otherwise.
  */
@@ -49,4 +54,32 @@ export async function assertContentReleased(args: {
     throw new CreateRunError("contentReserved", "this burned work's image was released to another artist");
   }
   if (barred) throw new CreateRunError("itemBarred", "this is the burned work's own item, which never mints again");
+}
+
+/**
+ * The token already minted from this item on `token`, or 0 when the item may
+ * mint now, from the SDK's `readContentState`. A token minted from the same
+ * image but another item is a different work, and a burned work's image mints
+ * again only under the rule above; both throw a CreateRunError.
+ */
+export async function mintedTokenFromItem(args: {
+  readonly token: Address;
+  readonly item: PackageItem;
+  /** The lead artist's ID (an Independent contract's artist). */
+  readonly artistId: bigint;
+}): Promise<bigint> {
+  const state = await readContentState(getStreamClient(), getStreamInstance().sdk, args);
+  if (state.status === "unused") return 0n;
+  if (state.status === "live") {
+    if (!state.sameItem) throw new CreateRunError("contentMinted", "this image is already another work in this contract");
+    return state.tokenId ?? 0n;
+  }
+  if (state.releasedTo === 0n) {
+    throw new CreateRunError("contentMinted", "this image is already a work, or a burned work's image not released to mint again");
+  }
+  if (state.releasedTo !== args.artistId) {
+    throw new CreateRunError("contentReserved", "this burned work's image was released to another artist");
+  }
+  if (state.barred) throw new CreateRunError("itemBarred", "this is the burned work's own item, which never mints again");
+  return 0n;
 }

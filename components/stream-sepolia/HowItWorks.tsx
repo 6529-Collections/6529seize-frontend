@@ -17,10 +17,10 @@ import { useEditionCloseOffset } from "./useStreamData";
 import { SaleTermsList } from "./WorkPreview";
 
 /**
- * "How it works": the facts come from the contracts session's FAQ draft
- * (written from the Stream docs, the glossary and the contracts). Promises,
- * the built-from diagram and the sale strips come first; the rest is short
- * expandable questions. Sale terms are read live from the auction contract.
+ * "How it works": the facts come from the Stream docs, the glossary and the
+ * contracts. The promises, the diagram of the core and its replaceable modules,
+ * and the sale strips come first; the remaining questions are short and
+ * expandable. Sale terms are read live from the auction contract.
  */
 
 const LIVE_TERMS_ID = "faq-live-terms";
@@ -42,7 +42,10 @@ const PROMISES: readonly { readonly title: MessageKey; readonly text: MessageKey
   { title: "streamSepolia.how.promise.money", text: "streamSepolia.how.promise.moneyText" },
 ];
 
-/** The three promises of the permanent core, as large statements. */
+/**
+ * The three rules the core contracts enforce, as large statements.
+ * The core contracts are deployed once and have no upgrade path.
+ */
 function Promises() {
   const locale = useBrowserLocale();
   return (

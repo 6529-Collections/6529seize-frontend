@@ -1,16 +1,15 @@
 import { packageRegistryAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { toStoredFile, type StoredFile } from "./content";
 import { storeFile, type CreateIo } from "./create";
 import { CreateRunError } from "./createErrors";
 import { artistIdFor } from "./accounts";
-import { itemProblems } from "./collaborators";
 import { curatedDraftOf, ensurePrepared, type CuratedWorkContext } from "./curatedCreate";
 import { getStreamInstance } from "./instances";
 import type { Address, Hex } from "viem";
 import { buildItem, encodeStreamMint, itemHashOf, mediaListOf, type MediaFile, type PackageItem } from "./item";
 import { encodePackageFile, PACKAGE_FILE_MIME } from "./packageFile";
-import { packageTree } from "./packageTree";
+import { itemProblems, packageTree } from "@6529-collections/stream-sdk";
 
 /**
  * A curated work with collaborators: the public package file each

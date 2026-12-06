@@ -65,7 +65,9 @@ describe("public package policy", () => {
       path.join(repositoryRoot, "pnpm-workspace.yaml"),
       "utf8"
     );
-    expect(workspace).not.toContain("minimumReleaseAgeExclude");
+    expect(workspace).toMatch(
+      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/\*"\r?\n/m
+    );
     expect(lockfile).not.toContain("@6529-collections/release-request");
     expect(npmrc).not.toContain("_authToken");
     expect(npmrc).not.toContain("npm.pkg.github.com");
@@ -296,11 +298,29 @@ describe("public package policy", () => {
         `# minimumReleaseAge: 10080\n${workspace.replace("minimumReleaseAge: 10080", "minimumReleaseAge: 0")}`
       )
     ).toThrow("must keep the seven-day package age rule");
+    const withoutExclude = workspace.replace(
+      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/\*"\r?\n/m,
+      ""
+    );
+    expect(() => policy.validateWorkspace(withoutExclude)).not.toThrow();
     expect(() =>
       policy.validateWorkspace(
-        `${workspace}\nminimumReleaseAgeExclude:\n  - unreviewed-package\n`
+        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - unreviewed-package\n`
       )
-    ).toThrow("setting is not allowed: minimumReleaseAgeExclude");
+    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/*");
+    expect(() =>
+      policy.validateWorkspace(
+        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/*"\n  - "@other/*"\n`
+      )
+    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/*");
+    expect(() =>
+      policy.validateWorkspace(`${withoutExclude}\nminimumReleaseAgeExclude:\n`)
+    ).toThrow("must list @6529-collections/* exactly once");
+    expect(() =>
+      policy.validateWorkspace(
+        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/*"\n  - '@6529-collections/*'\n`
+      )
+    ).toThrow("must list @6529-collections/* exactly once");
     expect(() =>
       policy.validateWorkspace(`${workspace}\nregistry: https://example.com\n`)
     ).toThrow("setting is not allowed: registry");

@@ -4,6 +4,7 @@ import {
   getBackupLineState,
   getShieldTone,
 } from "@/components/device-signing/DeviceSecurityStatus";
+import type { E2eeBackupPhase } from "@/lib/e2ee/backup/manager-types";
 
 const details = {
   proof: "on" as const,
@@ -13,23 +14,23 @@ const details = {
 };
 
 describe("security status backup line", () => {
-  it("says when encrypted backup is off", () => {
+  it("says when encrypted backup is off", async () => {
     render(<DeviceSecurityDetails {...details} backup="off" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: off"
     );
   });
 
-  it("says when it is on", () => {
+  it("says when it is on", async () => {
     render(<DeviceSecurityDetails {...details} backup="on" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: on"
     );
   });
 
-  it("says when a backup exists but this browser isn't in it", () => {
+  it("says when a backup exists but this browser isn't in it", async () => {
     render(<DeviceSecurityDetails {...details} backup="elsewhere" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: not restored here"
     );
   });
@@ -45,12 +46,17 @@ describe("security status backup line", () => {
 });
 
 describe("getBackupLineState", () => {
+  const snapshot = (
+    phase: E2eeBackupPhase,
+    uploading = false,
+    backupCreatedAt: number | null = 1
+  ) => ({ phase, uploading, backupCreatedAt });
+
   it("reads off while a first backup's upload is pending, on for a replacement", () => {
     // No backup is active on the server until the first upload finishes.
-    expect(getBackupLineState("on", "on", true)).toBe("off");
-    expect(getBackupLineState("on", "on", false)).toBe("on");
+    expect(getBackupLineState("on", snapshot("on", true, null))).toBe("off");
+    expect(getBackupLineState("on", snapshot("on", true, 1))).toBe("on");
   });
-
 
   it.each([
     ["on", "on", "on"],
@@ -58,15 +64,19 @@ describe("getBackupLineState", () => {
     ["on", "available", "elsewhere"],
     ["on", "loading", "unknown"],
     ["on", "error", "unknown"],
-    ["on", undefined, "unknown"],
     ["off", "off", null],
     ["expired", "on", null],
   ] as const)(
     "encrypted DMs %s, backup %s → %s",
     (encrypted, phase, expected) => {
-      expect(getBackupLineState(encrypted, phase)).toBe(expected);
+      expect(getBackupLineState(encrypted, snapshot(phase))).toBe(expected);
     }
   );
+
+  it("is unknown until backup has loaded", () => {
+    expect(getBackupLineState("on", null)).toBe("unknown");
+    expect(getBackupLineState("off", null)).toBeNull();
+  });
 });
 
 describe("getShieldTone", () => {

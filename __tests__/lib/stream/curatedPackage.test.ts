@@ -7,10 +7,10 @@ import { toStoredFile } from "@/lib/stream/content";
 import type { CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
 import { encodeStreamMint, itemHashOf } from "@/lib/stream/item";
-import { isPackageItem } from "@/lib/stream/packageTree";
+import { isPackageItem } from "@6529-collections/stream-sdk";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

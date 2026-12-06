@@ -1,3 +1,4 @@
+import { isPackageItem, packageTree, vaultAddressOf } from "@6529-collections/stream-sdk";
 import { decodeAbiParameters, getAbiItem, hashTypedData, keccak256, recoverTypedDataAddress, toBytes, type Address, type Hex } from "viem";
 
 import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
@@ -5,25 +6,25 @@ import { workFactsAbi } from "@/lib/stream/abis";
 import { identityChangeTypedData } from "@/lib/stream/accountChange";
 import { consentTypedData } from "@/lib/stream/independent";
 import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
-import { getStreamInstance } from "@/lib/stream/instances";
-import { isPackageItem, packageTree } from "@/lib/stream/packageTree";
-import { releaseAuthorizationTypedData, vaultAddressOf, type ReleaseAuthorization } from "@/lib/stream/release";
+import { getStreamInstance, streamProtocol } from "@/lib/stream/instances";
+import { releaseAuthorizationTypedData, type ReleaseAuthorization } from "@/lib/stream/release";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
 // The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
-// the vectors come from 6529-stream's SdkVectors.t.sol at r10's source commit.
+// the vectors come from 6529-stream-sdk's SdkVectors.t.sol, run against the 6529-stream contracts
+// at r10's source commit.
 const open = getAbiItem({ abi: workFactsAbi, name: "open" });
 const ITEM = open.inputs[2];
 const MEDIA = open.inputs[3];
 
 describe("r10 names and hashes", () => {
   it("uses r10's hash labels and signing domain names", () => {
-    const naming = getStreamInstance().naming;
+    const protocol = streamProtocol();
     expect(getStreamInstance().name).toBe("r10");
-    expect(keccak256(toBytes(naming.packageItemPrefix))).toBe(vectors.constants.PACKAGE_ITEM_DOMAIN);
-    expect(keccak256(toBytes(naming.mediaPrefix))).toBe(vectors.constants.MEDIA_DOMAIN);
-    expect(naming.packageRegistryDomain).toBe(vectors.domains.packageRegistry);
-    expect(naming.artistRegistryDomain).toBe(vectors.domains.accounts);
+    expect(keccak256(toBytes(protocol.labels.packageItem))).toBe(vectors.constants.PACKAGE_ITEM_DOMAIN);
+    expect(keccak256(toBytes(protocol.labels.media))).toBe(vectors.constants.MEDIA_DOMAIN);
+    expect(protocol.domainNames.packageRegistry).toBe(vectors.domains.packageRegistry);
+    expect(protocol.domainNames.accounts).toBe(vectors.domains.accounts);
   });
 
   it.each(vectors.items.map((entry, index) => [index, entry] as const))("hashes item %i as the contract does", (_index, entry) => {
@@ -62,7 +63,7 @@ describe("r10 names and hashes", () => {
   });
 
   it("uses r10's vault init code hash", () => {
-    expect(getStreamInstance().naming.vaultInitCodeHash).toBe(vectors.vaults.initCodeHash);
+    expect(streamProtocol().vaultInitCodeHash).toBe(vectors.vaults.initCodeHash);
   });
 
   it("builds a payee's signed release as the ledger does", async () => {

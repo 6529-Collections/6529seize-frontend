@@ -1,4 +1,5 @@
-import { BaseError, ContractFunctionRevertedError, recoverTypedDataAddress, type Address, type Hex } from "viem";
+import { ecdsaSignatureProblem, recoverTypedDataSigner } from "@6529-collections/stream-sdk";
+import { BaseError, ContractFunctionRevertedError, type Address, type Hex, type TypedDataDefinition } from "viem";
 
 /**
  * An error of a create run with a name the page turns into a plain sentence
@@ -24,7 +25,7 @@ export function assertRunWallet(runWallet: string, account: string): void {
 }
 
 /** Error names that mean the send never reached a contract decision (the wallet or the transport). */
-// historyUnavailable: the RPC provider has pruned the history a step needs, the same for every step.
+// `historyUnavailable` means the RPC provider has pruned the history a step needs. It is never a contract refusal.
 const NOT_A_REFUSAL = new Set(["rejected", "chain", "failed", "notSent", "historyUnavailable"]);
 
 /** Whether the contract refused the call (a revert, simulated or mined), as opposed to a rejection or transport failure. */
@@ -50,56 +51,20 @@ export async function sendWithKeptSignature<T>(send: () => Promise<T>, drop: () 
   }
 }
 
-/** secp256k1 order / 2: the contract refuses a signature whose s is above it. */
-const HALF_ORDER: bigint = BigInt("0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0");
-
-const LOW_255_BITS: bigint = (1n << 255n) - 1n;
-
 /**
- * A signature in a form the contracts accept (`SignatureVerifier.isValidECDSA`),
- * as the equivalent 65-byte `r || s || v` for recovering it here; null for any
- * other form. Accepted: 65 bytes `r || s || v` with v 27 or 28, or 64 bytes
- * ERC-2098 `r || vs` (the top bit of vs is v - 27, the rest is s); low s in
- * both. viem also recovers v 0/1 and high s, which the contracts refuse, so a
- * copy rewritten that way must not count; viem cannot recover a 64-byte one,
- * hence the 65-byte form. The original bytes are what is stored and sent.
+ * A signature is kept only if it recovers to the run's wallet (a contract
+ * wallet's or another account's would never verify). Its form must be one the
+ * contracts accept from a plain wallet (the SDK's `ecdsaSignatureProblem`: 65
+ * bytes with v 27 or 28, or the 64-byte ERC-2098 form, low s in both), and the
+ * SDK's `recoverTypedDataSigner` recovers either form.
  */
-export function contractSignatureForm(signature: Hex): Hex | null {
-  if (/^0x[0-9a-fA-F]{130}$/.test(signature)) {
-    const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
-    const v: number = Number.parseInt(signature.slice(130, 132), 16);
-    const knownV: boolean = v === 27 || v === 28;
-    const lowS: boolean = s <= HALF_ORDER;
-    if (knownV && lowS) return signature;
-    return null;
+export async function assertSignedBy(typedData: TypedDataDefinition & { readonly signature: Hex }, account: Address): Promise<void> {
+  const { signature, ...message } = typedData;
+  if (ecdsaSignatureProblem(signature) !== null) {
+    throw new CreateRunError("badSignature", "the wallet returned a signature form the contracts refuse");
   }
-  if (/^0x[0-9a-fA-F]{128}$/.test(signature)) {
-    const vs: bigint = BigInt(`0x${signature.slice(66, 130)}`);
-    const s: bigint = vs & LOW_255_BITS;
-    if (s > HALF_ORDER) return null;
-    const v = 27 + Number(vs >> 255n);
-    return `${signature.slice(0, 66)}${s.toString(16).padStart(64, "0")}${v.toString(16)}` as Hex;
-  }
-  return null;
-}
-
-/** Whether a signature has a form the contracts accept (see contractSignatureForm). */
-export function isContractSignature(signature: Hex): boolean {
-  return contractSignatureForm(signature) !== null;
-}
-
-/** A signature is kept only if it recovers to the run's wallet (a contract wallet's or another account's would never verify). */
-export async function assertSignedBy(
-  typedData: Parameters<typeof recoverTypedDataAddress>[0],
-  account: Address
-): Promise<void> {
-  let recoverable = typedData;
-  if (typeof typedData.signature === "string") {
-    const form = contractSignatureForm(typedData.signature);
-    if (!form) throw new CreateRunError("badSignature", "the wallet returned a signature form the contracts refuse");
-    recoverable = { ...typedData, signature: form };
-  }
-  const signer = await recoverTypedDataAddress(recoverable);
+  const signer = await recoverTypedDataSigner(message as TypedDataDefinition, signature);
+  if (!signer) throw new CreateRunError("badSignature", "the signature recovers to no wallet");
   if (signer.toLowerCase() !== account.toLowerCase()) {
     throw new CreateRunError("wrongSigner", `signed by ${signer}, not ${account}`);
   }

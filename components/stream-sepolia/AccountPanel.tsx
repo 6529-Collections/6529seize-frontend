@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -41,7 +41,10 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   );
 }
 
-/** Which line explains a pending change: contested, a replacement, or an own change due or not. */
+/**
+ * Picks the line that explains a pending change: contested, a replacement, or the
+ * account's own change (due or not yet due).
+ */
 function pendingHint(pending: NonNullable<ArtistAccount["pending"]>, due: boolean): MessageKey {
   if (pending.kind === "replacement") {
     return pending.contestedAt === 0 ? "streamSepolia.account.replacementHint" : "streamSepolia.account.contestedHint";
@@ -67,7 +70,7 @@ function PendingActions({
   const now = useNow();
   const replacement = pending.kind === "replacement";
   const contested = replacement && pending.contestedAt !== 0;
-  // cancelChange refuses while the account is frozen, and a contest after the notice has ended.
+  // cancelChange refuses while the account is frozen, and refuses a contest after the notice has ended.
   const frozen = account.frozenUntil > now;
   const canCancel = account.viewerCanCancel && !contested && !frozen && !(replacement && due);
   const applyLabel = due
@@ -139,6 +142,7 @@ function PendingChange({ account }: { readonly account: ArtistAccount }) {
 
 /** A wallet of the account sets a new payout address: signed now, applied after the wait. */
 function ChangePayout({ account }: { readonly account: ArtistAccount }) {
+  const uid = useId();
   const locale = useBrowserLocale();
   const [typed, setTyped] = useState("");
   const [context] = useState<IdentityChangeHolder>(() => ({}));
@@ -157,21 +161,21 @@ function ChangePayout({ account }: { readonly account: ArtistAccount }) {
     : [];
   return (
     <div className="tw-mt-4">
-      <label htmlFor="stream-account-payout" className={FIELD_LABEL}>
+      <label htmlFor={`${uid}-payout`} className={FIELD_LABEL}>
         {t(locale, "streamSepolia.account.newPayout")}
       </label>
       <input
-        id="stream-account-payout"
+        id={`${uid}-payout`}
         className={darkInputClassName}
         inputMode="text"
         autoComplete="off"
         spellCheck={false}
         placeholder="0x…"
         value={typed}
-        aria-describedby="stream-account-payout-hint"
+        aria-describedby={`${uid}-payout-hint`}
         onChange={(event) => setTyped(event.target.value)}
       />
-      <p id="stream-account-payout-hint" className={HINT}>
+      <p id={`${uid}-payout-hint`} className={HINT}>
         {t(locale, "streamSepolia.account.newPayoutHelp")}
       </p>
       {payout ? (
@@ -185,6 +189,7 @@ function ChangePayout({ account }: { readonly account: ArtistAccount }) {
 
 /** Whether a wallet counts as one of the account's: the root, or a wallet consolidated with it on 6529. */
 function CheckWallet({ artistId }: { readonly artistId: bigint }) {
+  const uid = useId();
   const locale = useBrowserLocale();
   const [typed, setTyped] = useState("");
   const trimmed = typed.trim();
@@ -200,20 +205,20 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
   }
   return (
     <div className="tw-mt-4">
-      <label htmlFor="stream-account-check" className={FIELD_LABEL}>
+      <label htmlFor={`${uid}-check`} className={FIELD_LABEL}>
         {t(locale, "streamSepolia.account.checkWallet")}
       </label>
       <input
-        id="stream-account-check"
+        id={`${uid}-check`}
         className={darkInputClassName}
         autoComplete="off"
         spellCheck={false}
         placeholder="0x…"
         value={typed}
-        aria-describedby="stream-account-check-hint"
+        aria-describedby={`${uid}-check-hint`}
         onChange={(event) => setTyped(event.target.value)}
       />
-      <p id="stream-account-check-hint" className={HINT}>
+      <p id={`${uid}-check-hint`} className={HINT}>
         {t(locale, "streamSepolia.account.checkWalletHelp")}
       </p>
       {answer ? (
@@ -260,6 +265,7 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
  * counts as one of its wallets; otherwise the page says so.
  */
 function OtherAccount({ viewer }: { readonly viewer: Address }) {
+  const uid = useId();
   const locale = useBrowserLocale();
   const [typed, setTyped] = useState("");
   const trimmed = typed.trim();
@@ -278,20 +284,20 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
       <h2 id="stream-other-account" className={LABEL}>
         {t(locale, "streamSepolia.account.otherTitle")}
       </h2>
-      <label htmlFor="stream-account-root" className={`${FIELD_LABEL} tw-mt-3`}>
+      <label htmlFor={`${uid}-root`} className={`${FIELD_LABEL} tw-mt-3`}>
         {t(locale, "streamSepolia.account.otherRoot")}
       </label>
       <input
-        id="stream-account-root"
+        id={`${uid}-root`}
         className={darkInputClassName}
         autoComplete="off"
         spellCheck={false}
         placeholder="0x…"
         value={typed}
-        aria-describedby="stream-account-root-hint"
+        aria-describedby={`${uid}-root-hint`}
         onChange={(event) => setTyped(event.target.value)}
       />
-      <p id="stream-account-root-hint" className={HINT}>
+      <p id={`${uid}-root-hint`} className={HINT}>
         {t(locale, "streamSepolia.account.otherRootHelp")}
       </p>
       {notice ? (
@@ -309,10 +315,11 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
 }
 
 function AccountCard({ account: data }: { readonly account: ArtistAccount }) {
+  const uid = useId();
   const locale = useBrowserLocale();
   return (
-    <section aria-labelledby="stream-account" className={CARD}>
-      <h2 id="stream-account" className={LABEL}>
+    <section aria-labelledby={`${uid}-title`} className={CARD}>
+      <h2 id={`${uid}-title`} className={LABEL}>
         {t(locale, "streamSepolia.account.title")}
       </h2>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.account.intro")}</p>

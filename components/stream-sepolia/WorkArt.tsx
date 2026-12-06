@@ -9,7 +9,7 @@ import "@/i18n/namespaces/stream-sepolia";
 
 import { useWorkArt } from "./useStreamData";
 
-/** A work's picture, read from the chain. The art is the page, so it gets the space. */
+/** A work's picture, read from the chain. The art is the subject of the page, so it gets the most space. */
 export function WorkArt({
   token,
   tokenId,
@@ -55,7 +55,7 @@ export function WorkArt({
     );
   }
   if (!large) {
-    // A card without on-chain art: a quiet blank tile (the title is printed right under it).
+    // A card without on-chain art: a blank tile (the title is printed under it).
     return <div aria-hidden="true" className="tw-aspect-square tw-w-full tw-rounded-lg tw-bg-iron-950" />;
   }
   return (

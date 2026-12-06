@@ -20,7 +20,8 @@ describe("clearingCandidates", () => {
   });
 
   it("picks the count that raises the most", () => {
-    // 1 at step 9, 1 at step 5: 1 x 154 = 154 vs 2 x 127 = 254.
+    // One unit is bid at step 9 and one at step 5. The total is 1 x 154 = 154 at step 9
+    // and 2 x 127 = 254 at step 5.
     const units = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1];
     const result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates.map((c) => c.count)).toEqual([1, 2]);
@@ -28,11 +29,13 @@ describe("clearingCandidates", () => {
   });
 
   it("prefers a larger count within the margin of the best revenue", () => {
-    // 10 at step 9 (1540) vs 11 at step 0 (1100): 1100 < 90% of 1540, so 10 wins.
+    // 10 units at step 9 total 1540, and 11 units at step 0 total 1100. 1100 is below 90%
+    // of 1540, so the 10 units win.
     let units = [1, 0, 0, 0, 0, 0, 0, 0, 0, 10];
     let result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates[result.pick]?.count).toBe(10);
-    // 10 at step 1 (1050) vs 11 at step 0 (1100): 11 is the best and wins.
+    // 10 units at step 1 total 1050, and 11 units at step 0 total 1100. The 11 units give
+    // the best total and win.
     units = [1, 10];
     result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates[result.pick]?.count).toBe(11);
@@ -41,7 +44,8 @@ describe("clearingCandidates", () => {
   it("stops at the cap", () => {
     const units = [5, 0, 3, 0, 4];
     const result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 6, marginShare: 10_000 });
-    // Step 4: 4 copies; step 2: min(7, 6) = 6; step 0 is not scanned (6 units above reach the cap).
+    // Step 4 gives 4 copies and step 2 gives min(7, 6) = 6. The scan stops before step 0,
+    // because the 7 units above it already reach the cap of 6.
     expect(result.candidates.map((c) => [c.step, c.count])).toEqual([
       [4, 4],
       [2, 6],
@@ -93,9 +97,10 @@ describe("parseTypedEth", () => {
 
 describe("raiseTargetStep", () => {
   it("moves the bid instead of counting it twice", () => {
-    // Bids: 1 at step 9 (others), 1 at step 0 (mine). Clearing picks step 0 with 2 units
-    // only if 2 x 100 >= 0.9 x best; best is 154 (1 at step 9) vs 200 (2 at step 0) -> 2 at step 0.
-    // Mine is already in; a raise target from step 0 for my 1 unit should be step 1 at most.
+    // Bids: others hold 1 unit at step 9, and mine is 1 unit at step 0. Clearing picks 2 units at
+    // step 0 only if 2 x 100 >= 0.9 x the best total. The totals are 154 for 1 unit at step 9 and 200
+    // for 2 units at step 0, so clearing picks 2 units at step 0. Mine is already in, so the raise
+    // target for my 1 unit at step 0 is step 1 at most.
     const target = raiseTargetStep({
       prices: PRICES,
       unitsByStep: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
@@ -108,7 +113,8 @@ describe("raiseTargetStep", () => {
   });
 
   it("finds the step that gets an out bid in", () => {
-    // Others: 10 at step 9 (1540). Mine: 1 at step 0. Out today (11 x 100 = 1100 < 0.9 x 1540).
+    // Others hold 10 units at step 9 (1540). Mine is 1 unit at step 0, which does not clear
+    // at these bids (11 x 100 = 1100 < 0.9 x 1540).
     const target = raiseTargetStep({
       prices: PRICES,
       unitsByStep: [1, 0, 0, 0, 0, 0, 0, 0, 0, 10],
@@ -117,7 +123,7 @@ describe("raiseTargetStep", () => {
       fromStep: 0,
       quantity: 1,
     });
-    // At step 9 it joins the 10 there: 11 x 154 wins.
+    // At step 9 my unit joins the 10 there, and 11 x 154 wins.
     expect(target).not.toBeNull();
     expect(target!).toBeGreaterThan(0);
   });

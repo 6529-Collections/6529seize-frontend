@@ -1,24 +1,8 @@
+import { AUCTION_STATE, EDITION_STATUS } from "@6529-collections/stream-sdk";
 import type { Address } from "viem";
 
-/** EnglishAuction.AuctionState. */
-export const AUCTION_STATE = {
-  NONE: 0,
-  ACTIVE: 1,
-  PAUSED: 2,
-  ENDED: 3,
-  SETTLED: 4,
-  CANCELLED: 5,
-} as const;
-
-/** IUniformEditionAuction.AuctionStatus. */
-export const EDITION_STATUS = {
-  NONE: 0,
-  OPEN: 1,
-  CLOSED: 2,
-  SETTLING: 3,
-  SETTLED: 4,
-  VOID: 5,
-} as const;
+/** EnglishAuction.AuctionState and IUniformEditionAuction.AuctionStatus, from the SDK. */
+export { AUCTION_STATE, EDITION_STATUS };
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 

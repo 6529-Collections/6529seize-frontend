@@ -1,10 +1,11 @@
 /**
  * @jest-environment node
  */
+import { isEcdsaSignature as isContractSignature, recoverTypedDataSigner } from "@6529-collections/stream-sdk";
 import { encodeAbiParameters, getAddress, hexToBytes, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { assertSignedBy, contractSignatureForm, isContractSignature } from "@/lib/stream/createErrors";
+import { assertSignedBy } from "@/lib/stream/createErrors";
 import { consentTypedData } from "@/lib/stream/independent";
 import { signIndependentConsent } from "@/lib/stream/independentConsent";
 import {
@@ -19,7 +20,7 @@ import { buildItem, itemHashOf, mediaListOf } from "@/lib/stream/item";
 import { encodeStartFile, findConsentRequests, START_FILE_MIME } from "@/lib/stream/startFile";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -86,7 +87,7 @@ beforeEach(() => {
   mockStoreFile.mockReset();
 });
 
-describe("isContractSignature", () => {
+describe("isContractSignature (the SDK's isEcdsaSignature)", () => {
   it("accepts 65 bytes only with v 27/28 and low s, and no other length but 64", async () => {
     const good = await signConsent(first);
     expect(isContractSignature(good)).toBe(true);
@@ -98,9 +99,12 @@ describe("isContractSignature", () => {
 
   it("accepts the 64-byte ERC-2098 form with low s, as SignatureVerifier does", async () => {
     const good = await signConsent(first);
-    expect(contractSignatureForm(compact(good))).toBe(good);
+    // The compact form recovers to the same signer as the 65-byte form.
+    const typedData = consentTypedData(independentConsentWhat(itemHash, RATE), TOKEN);
+    await expect(recoverTypedDataSigner(typedData, compact(good))).resolves.toBe(first.address);
+    await expect(recoverTypedDataSigner(typedData, good)).resolves.toBe(first.address);
     expect(isContractSignature(compact(good))).toBe(true);
-    // vs with s just above half the order (top bit clear, so v 27): the contracts refuse it.
+    // vs with s just above half the order. The top bit is clear, so v is 27. The contracts refuse it.
     const highS: bigint = SECP256K1_ORDER / 2n + 1n;
     expect(isContractSignature(`${good.slice(0, 66)}${highS.toString(16).padStart(64, "0")}` as Hex)).toBe(false);
   });

@@ -49,7 +49,7 @@ export function SaleTermsList({ editions }: { readonly editions: boolean }) {
 
 const RINGS = [0.92, 0.74, 0.56, 0.38, 0.2];
 
-/** Until a file is picked: a quiet abstract placeholder in the frame the work will fill. */
+/** Until a file is picked: an abstract placeholder in the frame the work will fill. */
 function PlaceholderArt({ caption }: { readonly caption: string }) {
   return (
     <div className="tw-relative tw-h-full tw-w-full">
@@ -98,7 +98,7 @@ export function WorkPreview({
     <aside className={`${CARD} tw-flex tw-flex-col tw-gap-4`} aria-label={t(locale, "streamSepolia.preview.label")}>
       <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
         {image ? (
-          // The picked file, before it is stored; next/image cannot optimise a data URL.
+          // The picked file, before it is stored; next/image cannot optimize a data URL.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
         ) : (

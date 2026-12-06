@@ -4,6 +4,8 @@ import { sepolia } from "viem/chains";
 
 import { CW_PROJECT_ID } from "@/constants/constants";
 
+import { registerStreamClients } from "./clientSource";
+
 /**
  * Public Sepolia RPCs for reading 6529 Stream state. The first two serve
  * `eth_getLogs` across the whole instance range (publicnode only sometimes);
@@ -11,9 +13,9 @@ import { CW_PROJECT_ID } from "@/constants/constants";
  * Requests are sent one per HTTP call (viem's default): the Tenderly gateway
  * can hang on batched JSON-RPC arrays. Contract reads issued within 50 ms of
  * each other (every card on a page) go out as one Multicall3 eth_call.
- * These are shared public endpoints: a rate-limited (429) or failed call moves
- * to the next RPC at once, and the whole set is retried with growing pauses
- * (1 s, 2 s, 4 s) instead of hammering the same endpoint.
+ * These are shared public endpoints. A rate-limited (429) or failed call moves
+ * to the next RPC at once, so no endpoint gets repeated calls in a row. When
+ * every RPC fails, the whole set is retried after pauses of 1 s, 2 s and 4 s.
  */
 const RPC_TIMEOUT_MS = 15_000;
 const transportOf = (urls: readonly string[]) =>
@@ -33,7 +35,7 @@ const SEPOLIA_READ_RPCS = [
 
 let client: PublicClient | null = null;
 
-export function getStreamClient(): PublicClient {
+function browserReadClient(): PublicClient {
   client ??= createPublicClient({
     chain: sepolia,
     batch: { multicall: { wait: 50 } },
@@ -45,7 +47,7 @@ export function getStreamClient(): PublicClient {
 let logClient: PublicClient | null = null;
 
 /** Log scans need an RPC that keeps the instance's history; the fallback does not. */
-export function getStreamLogClient(): PublicClient {
+function browserLogClient(): PublicClient {
   logClient ??= createPublicClient({
     chain: sepolia,
     transport: transportOf(SEPOLIA_LOG_RPCS),
@@ -53,4 +55,6 @@ export function getStreamLogClient(): PublicClient {
   return logClient;
 }
 
-export const STREAM_CHAIN = sepolia;
+registerStreamClients({ read: browserReadClient, logs: browserLogClient });
+
+export { getStreamClient, STREAM_CHAIN } from "./clientSource";

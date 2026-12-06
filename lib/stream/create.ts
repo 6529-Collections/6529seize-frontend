@@ -1,31 +1,23 @@
-import { accountsAbi, contentStoreAbi, englishAuctionAbi, independentDeployerAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
+import { accountsAbi, englishAuctionAbi, independentDeployerAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
 import {
-  BaseError,
-  bytesToHex,
-  ContractFunctionRevertedError,
-  encodeAbiParameters,
-  getAddress,
-  keccak256,
-  parseEventLogs,
-  type Address,
-  type Hex,
-  type TransactionReceipt,
-} from "viem";
+  ENCODING,
+  INDEPENDENT_FORM,
+  itemProblems,
+  manifestId,
+  saleId as saleIdOf,
+  storeFile as sdkStoreFile,
+  walletProof,
+} from "@6529-collections/stream-sdk";
+import { getAddress, parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
 
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
-import { assertContentReleased } from "./contentRelease";
+import { mintedTokenFromItem } from "./contentRelease";
 import { artistIdFor, profileFieldsOf } from "./accounts";
-import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
+import { splitDraft, type Collaborator } from "./collaborators";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
-import { getStreamClient } from "./client";
-import { ENCODING_IDENTITY, toStoredFile, type StoredFile } from "./content";
-import {
-  consentTypedData,
-  FORM,
-  listingSubject,
-  registrationTypedData,
-  walletProof,
-} from "./independent";
+import { getStreamClient } from "./clientSource";
+import { toStoredFile, type StoredFile } from "./content";
+import { consentTypedData, listingSubject, registrationTypedData } from "./independent";
 import { gatherConsents } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
 import { encodeStartFile, START_FILE_MIME } from "./startFile";
@@ -39,7 +31,8 @@ import {
   type MediaFile,
   type PackageItem,
 } from "./item";
-import { editionSaleExists, saleIdOf } from "./reads";
+import { editionSaleExists } from "./reads";
+import { streamClientsFor } from "./sdkClients";
 import { sameAddress, ZERO_ADDRESS } from "./state";
 
 /** What a create step may send. Matches the UI's transaction request shape. */
@@ -48,7 +41,7 @@ export interface CreateIo {
   send(request: StreamTxRequest): Promise<TransactionReceipt>;
 }
 
-/** Optional files a work can carry besides its art and record: another licence's text, a preview. */
+/** Optional files a work can carry besides its art and record: another license's text, a preview. */
 export interface WorkExtras {
   readonly license?: { readonly spdxId: string; readonly text: StoredFile } | null | undefined;
   readonly preview?: StoredFile | null | undefined;
@@ -56,7 +49,7 @@ export interface WorkExtras {
   readonly previewSkipped?: boolean | undefined;
 }
 
-/** The licence and preview parts of an item draft, from a run's extra files. */
+/** The license and preview parts of an item draft, from a run's extra files. */
 export function extrasDraft(extras: WorkExtras | undefined) {
   return {
     license: extras?.license ? { spdxId: extras.license.spdxId, textFileId: fileIdOf(extras.license.text) } : undefined,
@@ -86,66 +79,29 @@ export interface IndependentWorkContext {
   tokenId?: bigint;
 }
 
-function manifestOf(file: StoredFile) {
-  return [file.chunkHashes, BigInt(file.bytes.length), ENCODING_IDENTITY, file.mimeType, file.sha256] as const;
+/**
+ * A stored file's ID: `ContentStore.manifestId` of its manifest (the SDK's
+ * `manifestId`), computed here so the ID that goes into a signed item never
+ * comes from an RPC.
+ */
+export function fileIdOf(file: Pick<StoredFile, "bytes" | "chunkHashes" | "mimeType" | "sha256">): Hex {
+  return manifestId({
+    chunkHashes: file.chunkHashes,
+    length: BigInt(file.bytes.length),
+    encoding: ENCODING.IDENTITY,
+    mimeType: file.mimeType,
+    sha256: file.sha256,
+  });
 }
 
 /**
- * A stored file's ID: `ContentStore.manifestId`, a pure hash of its manifest,
- * computed here so the ID that goes into a signed item never comes from an RPC.
+ * Writes a file's missing chunks and registers its manifest, with the SDK's
+ * `storeFile` sending each transaction through the site's sender. Returns its
+ * file ID and whether anything was sent.
  */
-export function fileIdOf(file: StoredFile): Hex {
-  return keccak256(
-    encodeAbiParameters(
-      [{ type: "bytes32[]" }, { type: "uint256" }, { type: "uint8" }, { type: "string" }, { type: "bytes32" }],
-      manifestOf(file)
-    )
-  );
-}
-
-/** Writes a file's missing chunks and registers its manifest. Returns its file ID and whether anything was sent. */
-export async function storeFile(
-  file: StoredFile,
-  io: CreateIo
-): Promise<{ fileId: Hex; sent: boolean }> {
-  const client = getStreamClient();
-  const store = getStreamInstance().addresses.contentStore;
-  let sent = false;
-  for (let index = 0; index < file.chunks.length; index++) {
-    const pointer = await client.readContract({
-      address: store,
-      abi: contentStoreAbi,
-      functionName: "chunkPointer",
-      args: [file.chunkHashes[index]!],
-    });
-    if (/^0x0{40}$/i.test(pointer)) {
-      const data = bytesToHex(file.chunks[index]!);
-      await io.send(streamTx({ address: store, abi: contentStoreAbi, functionName: "writeChunk", args: [data] }));
-      sent = true;
-    }
-  }
-  const manifest = manifestOf(file);
-  const fileId = fileIdOf(file);
-  const registered = await client
-    .readContract({ address: store, abi: contentStoreAbi, functionName: "fileInfo", args: [fileId] })
-    .then(() => true)
-    .catch((error: unknown) => {
-      // Only the store's own refusal means "not registered"; an RPC failure stops the step.
-      if (error instanceof BaseError && error.walk((cause) => cause instanceof ContractFunctionRevertedError)) {
-        return false;
-      }
-      throw error;
-    });
-  if (!registered) {
-    await io.send(streamTx({
-      address: store,
-      abi: contentStoreAbi,
-      functionName: "registerManifest",
-      args: manifest,
-    }));
-    sent = true;
-  }
-  return { fileId, sent };
+export async function storeFile(file: StoredFile, io: CreateIo): Promise<{ fileId: Hex; sent: boolean }> {
+  const { fileId, transactions } = await sdkStoreFile(streamClientsFor(io), getStreamInstance().sdk, file);
+  return { fileId, sent: transactions.length > 0 };
 }
 
 export function cc0TextFileId(): Promise<Hex> {
@@ -236,36 +192,14 @@ export function tokenIdFromStart(receipt: TransactionReceipt, token: Address): b
  * A token minted from the same image but another item is a different work:
  * that stops the run instead of being adopted. A burned work's image mints
  * again only once the network released it to this artist (and not as the
- * burned item): see assertContentReleased.
+ * burned item): see mintedTokenFromItem.
  */
 async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigint> {
-  const client = getStreamClient();
-  const minted = await client.readContract({
-    address: context.token,
-    abi: streamAbi,
-    functionName: "tokenOfContent",
-    args: [context.media.sha256],
+  return mintedTokenFromItem({
+    token: context.token,
+    item: context.item!,
+    artistId: context.artistId ?? (await artistIdFor(context.artist)),
   });
-  if (minted === 0n) return 0n;
-  const itemHash = itemHashOf(context.item!);
-  // itemHashOf reverts for a burned token.
-  const mintedItem = await client
-    .readContract({ address: context.token, abi: streamAbi, functionName: "itemHashOf", args: [minted] })
-    .catch(() => null);
-  if (mintedItem === null) {
-    await assertContentReleased({
-      registry: "independent",
-      token: context.token,
-      contentHash: context.media.sha256,
-      artistId: context.artistId ?? (await artistIdFor(context.artist)),
-      itemHash,
-    });
-    return 0n;
-  }
-  if (mintedItem !== itemHash) {
-    throw new CreateRunError("contentMinted", "this image is already another work in this contract");
-  }
-  return minted;
 }
 
 /**
@@ -481,7 +415,7 @@ async function listingSignatures(args: Parameters<typeof listIndependent>[0]) {
   }
   const { subject } = await listingSubject({
     token: args.token,
-    form: args.editions ? FORM.ERC1155 : FORM.ERC721,
+    form: args.editions ? INDEPENDENT_FORM.ERC1155 : INDEPENDENT_FORM.ERC721,
     partner: args.editions && args.partner ? args.partner : ZERO_ADDRESS,
     deadline,
   });

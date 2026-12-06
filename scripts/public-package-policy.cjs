@@ -21,6 +21,12 @@ const ALLOWED_WORKSPACE_KEYS = new Set([
   "minimumReleaseAge",
   "overrides",
 ]);
+// Optional, and limited to the org's own scope: these packages are published by
+// 6529-Collections' own release workflows with npm provenance, so the seven-day
+// age rule, which guards against a compromised third-party release, does not
+// apply to them. Every other package keeps the rule.
+const OPTIONAL_WORKSPACE_KEYS = new Set(["minimumReleaseAgeExclude"]);
+const ALLOWED_RELEASE_AGE_EXCLUDES = new Set(["@6529-collections/*"]);
 const SECURE_REPOSITORY_ROOT_ARGUMENT = "--seize-secure-repository-root";
 const SECURE_PNPM_BINARY_ARGUMENT = "--seize-secure-pnpm-binary";
 const ALLOWED_COMMANDS = new Set([
@@ -143,6 +149,34 @@ function validatePackageJson(text) {
   }
 }
 
+function validateReleaseAgeExcludes(text) {
+  const block = text.match(
+    /^minimumReleaseAgeExclude:[ \t]*(?:\r?\n|$)((?:(?:[ \t]+[^\r\n]*|[ \t]*)\r?\n?)*)/m
+  );
+  const entries = [];
+  for (const line of (block?.[1] ?? "").split(/\r?\n/)) {
+    const trimmedLine = line.trim();
+    if (trimmedLine === "" || trimmedLine.startsWith("#")) {
+      continue;
+    }
+    const entry = trimmedLine.match(
+      /^-\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'#]+))\s*$/
+    );
+    const value = entry?.[1] ?? entry?.[2] ?? entry?.[3];
+    if (value === undefined || !ALLOWED_RELEASE_AGE_EXCLUDES.has(value)) {
+      throw policyError(
+        "minimumReleaseAgeExclude may list only @6529-collections/*"
+      );
+    }
+    entries.push(value);
+  }
+  if (entries.length !== 1) {
+    throw policyError(
+      "minimumReleaseAgeExclude must list @6529-collections/* exactly once"
+    );
+  }
+}
+
 function validateWorkspace(text) {
   const topLevelKeys = new Set();
   for (const rawLine of text.split(/\r?\n/)) {
@@ -172,7 +206,7 @@ function validateWorkspace(text) {
     if (topLevelKeys.has(key)) {
       throw policyError(`duplicate pnpm-workspace.yaml setting: ${key}`);
     }
-    if (!ALLOWED_WORKSPACE_KEYS.has(key)) {
+    if (!ALLOWED_WORKSPACE_KEYS.has(key) && !OPTIONAL_WORKSPACE_KEYS.has(key)) {
       throw policyError(`pnpm-workspace.yaml setting is not allowed: ${key}`);
     }
     topLevelKeys.add(key);
@@ -186,6 +220,9 @@ function validateWorkspace(text) {
     throw policyError(
       "pnpm-workspace.yaml must keep the seven-day package age rule"
     );
+  }
+  if (topLevelKeys.has("minimumReleaseAgeExclude")) {
+    validateReleaseAgeExcludes(text);
   }
   const allowBuildsBlock = text.match(
     /^allowBuilds:\s*(?:\r?\n|$)((?:(?:[ \t]+[^\r\n]*|[ \t]*)\r?\n?)*)/m

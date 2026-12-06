@@ -146,7 +146,7 @@ function EditionsField({
   );
 }
 
-/** CC0 (the default) or another licence by SPDX ID with its text, which is stored as a file. */
+/** CC0 (the default) or another license by SPDX ID with its text, which is stored as a file. */
 function LicenseField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
   const locale = useBrowserLocale();
   const spdxValid = parseSpdxId(draft.spdxId) !== null;
@@ -491,7 +491,7 @@ export function WorkForm({
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
       {withRoyalty ? null : <MoreWorksField draft={draft} onChange={onChange} />}
       {/* On Independent Stream each collaborator signs a consent; offered where the instance takes them. */}
-      {draft.moreWorks.length === 0 && (!withRoyalty || getStreamInstance().naming.independentConsentLabel) ? (
+      {draft.moreWorks.length === 0 && (!withRoyalty || getStreamInstance().independentCollaborators) ? (
         <CollaboratorsField draft={draft} onChange={onChange} independent={withRoyalty} />
       ) : null}
       {draft.moreWorks.length > 0 ? null : (

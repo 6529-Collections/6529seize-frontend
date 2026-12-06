@@ -1,18 +1,19 @@
 /**
  * @jest-environment node
  */
+import { isContractRevert as isRevert } from "@6529-collections/stream-sdk";
 import { BaseError, ContractFunctionRevertedError, encodeErrorResult, type Hex } from "viem";
 
 import { packageRegistryAbi } from "@/lib/stream/abis";
 import { CreateRunError } from "@/lib/stream/createErrors";
 import { toStoredFile } from "@/lib/stream/content";
 import { fileIdOf } from "@/lib/stream/create";
-import { curatedPreflight, isRevert, nextMoveNonce, registerCuratedPackage, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { curatedPreflight, nextMoveNonce, registerCuratedPackage, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { buildItem, itemHashOf } from "@/lib/stream/item";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

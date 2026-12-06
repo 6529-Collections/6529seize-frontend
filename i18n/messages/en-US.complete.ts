@@ -8,6 +8,7 @@ import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
+import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { STREAM_NAMESPACE_MESSAGES } from "@/i18n/namespaces/stream";
@@ -17,6 +18,7 @@ import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-td
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
+import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
@@ -47,6 +49,7 @@ export const EN_US_MESSAGES = {
   ...DROP_FORGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
   ...EMMA_MESSAGES,
+  ...ENTRY_EDIT_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
@@ -55,6 +58,7 @@ export const EN_US_MESSAGES = {
   ...PROFILE_PROXY_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
+  ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
   ...STREAM_SEPOLIA_MONEY_MESSAGES,

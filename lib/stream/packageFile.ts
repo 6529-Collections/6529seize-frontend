@@ -1,7 +1,7 @@
 import { decodeAbiParameters, encodeAbiParameters, getAbiItem, hexToBytes, isAddressEqual, type Address, type Hex } from "viem";
 
 import { contentStoreAbi, packageRegistryAbi, streamAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import { decodeIndependentMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, oneItemPackageRoot, type MediaFile, type PackageItem } from "./item";
 import { scanLogs } from "./reads";
@@ -14,10 +14,11 @@ import { scanLogs } from "./reads";
  * checks it and offers "Review and accept"; the lead's page offers the start
  * once everyone has accepted.
  *
- * TEST-PAGE CONVENTION, NOT PROTOCOL (like the Independent start file). Every
- * stored file is untrusted: it is decoded defensively, its root is recomputed
- * from the item, the package must be approved on chain, and the image must not
- * be minted yet. Anything that fails is skipped.
+ * The file is a convention of these test pages, like the Independent start
+ * file, and is not part of the 6529 Stream protocol. Every stored file is
+ * untrusted: it is decoded defensively, its root is recomputed from the item,
+ * the package must be approved on chain, and the image must not be minted yet.
+ * Anything that fails is skipped.
  */
 export const PACKAGE_FILE_MIME = "application/vnd.6529.stream-package";
 
@@ -70,7 +71,7 @@ async function packagesWith(viewer: Address): Promise<PendingPackage[]> {
       return data ? decodePackageFile(data) : null;
     })
   );
-  // Every file is checked; duplicates are dropped only after (a junk file stored first must not hide the real one).
+  // Every file is checked before duplicates are dropped, so a junk file stored first cannot hide the real one.
   const mine = decoded.filter(
     (entry): entry is NonNullable<typeof entry> => !!entry && entry.item.parties.some((party) => isAddressEqual(party.account, viewer))
   );

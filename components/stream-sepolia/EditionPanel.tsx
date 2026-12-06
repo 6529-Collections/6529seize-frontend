@@ -1,5 +1,6 @@
 "use client";
 
+import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { editionAuctionAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
@@ -95,7 +96,7 @@ function Result({
           </p>
         </>
       ) : (
-        // Nothing to show large: the state in plain words at normal size.
+        // When there is no figure to show in large type, the state shows in plain words at normal size.
         <p className="tw-m-0 tw-mt-2 tw-text-base tw-font-semibold tw-text-iron-100">
           {live ? t(locale, "streamSepolia.ed.noBidsYet") : t(locale, "streamSepolia.ed.noneMade")}
         </p>
@@ -281,7 +282,8 @@ function WhyThisMany({ detail }: { readonly detail: EditionDetail }) {
         {candidates.map((candidate, index) => {
           const width = Number((candidate.revenue * 1000n) / bestRevenue) / 10;
           const picked = index === pick;
-          // Show why a shorter bar won: the top earner is marked when it was not chosen.
+          // Each bar shows a candidate's revenue as a share of the highest revenue. The top earner
+          // is marked when it was not chosen, so the reader sees why a shorter bar won.
           const mostRaised = !picked && candidate.revenue === bestRevenue;
           return (
             <li
@@ -639,7 +641,9 @@ export function EditionPanel({
             </div>
             {view.canBid ? (
               <div className="tw-order-3 lg:tw-order-none">
-                <BidComposer detail={detail} />
+                <NftPurchasingGate>
+                  <BidComposer detail={detail} />
+                </NftPurchasingGate>
               </div>
             ) : null}
             <div className="tw-order-4 empty:tw-hidden lg:tw-order-none">

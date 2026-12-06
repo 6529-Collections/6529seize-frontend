@@ -24,7 +24,7 @@ const MODULES_BELOW: readonly Module[] = [
   { title: "streamSepolia.how.built.module.listing", job: "streamSepolia.how.built.module.listingJob" },
 ];
 
-/** Replaceable modules: plain boxes in the core's visual language, with a dashed edge. */
+/** Replaceable modules: plain boxes styled like the core's, with a dashed edge. */
 function ModuleRow({ modules, label }: { readonly modules: readonly Module[]; readonly label: string }) {
   const locale = useBrowserLocale();
   return (
@@ -61,8 +61,9 @@ const CORE: readonly { readonly title: MessageKey; readonly text: MessageKey; re
 ];
 
 /**
- * The permanent core inside a dashed ring of replaceable modules. Plain HTML
- * lists, so the diagram reads the same to a screen reader as it looks.
+ * The core, deployed once with no upgrade path, inside a dashed ring of modules
+ * the network can replace. Plain HTML lists, so the diagram reads the same to a
+ * screen reader as it looks.
  */
 export function HowItWorksDiagram() {
   const locale = useBrowserLocale();

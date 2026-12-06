@@ -1,14 +1,31 @@
 /**
  * @jest-environment node
  */
-import { BaseError, getAbiItem, TransactionNotFoundError, type Hex } from "viem";
+import { BaseError, getAbiItem, numberToHex, TransactionNotFoundError, type Hex } from "viem";
 
 import { historyUnavailableSeen, HistoryUnavailableError, isPrunedHistory, unlessHistory } from "@/lib/stream/history";
 import { readStartItem, scanLogs } from "@/lib/stream/reads";
 import { contentStoreAbi } from "@/lib/stream/abis";
 
-const mockClient = { getBlockNumber: jest.fn(), getLogs: jest.fn(), getTransaction: jest.fn(), readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+const mockGetBlockNumber = jest.fn();
+const mockGetLogs = jest.fn();
+const mockClient = {
+  getBlockNumber: mockGetBlockNumber,
+  getLogs: mockGetLogs,
+  getTransaction: jest.fn(),
+  readContract: jest.fn(),
+  /**
+   * The JSON-RPC boundary the SDK's log scan reads through (viem's actions call
+   * `request`): the chain ID, then the head and the logs from the mocks above.
+   */
+  request: jest.fn(async ({ method }: { method: string }): Promise<unknown> => {
+    if (method === "eth_chainId") return numberToHex(11_155_111);
+    if (method === "eth_blockNumber") return numberToHex((await mockGetBlockNumber()) as bigint);
+    if (method === "eth_getLogs") return mockGetLogs();
+    throw new Error(`unexpected request ${method}`);
+  }),
+};
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -31,7 +48,7 @@ beforeEach(() => {
   mockClient.getBlockNumber.mockReset();
   mockClient.getLogs.mockReset();
   mockClient.getTransaction.mockReset();
-  // A head a little past the instance's start block: one scan window.
+  // A head 127 blocks past the r10 start block, so one 45,000-block scan window covers the range.
   mockClient.getBlockNumber.mockResolvedValue(12_230_400n);
 });
 

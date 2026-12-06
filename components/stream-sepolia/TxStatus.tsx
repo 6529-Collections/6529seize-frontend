@@ -91,7 +91,7 @@ export function TxStatus({
   doneText,
 }: {
   readonly state: TxState;
-  /** What happened, said after it lands (e.g. "You have the top bid at 0.05 ETH."). */
+  /** What happened, said after it lands, such as "You have the top bid at 0.05 ETH.". */
   readonly doneText?: string | undefined;
 }) {
   const locale = useBrowserLocale();

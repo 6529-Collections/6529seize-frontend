@@ -6,7 +6,7 @@ import { assertSignedBy, CreateRunError, isContractRefusal, sendWithKeptSignatur
 import { streamErrorName } from "@/lib/stream/errorNames";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => ({}),
   getStreamLogClient: () => ({}),
   STREAM_CHAIN: { id: 11_155_111 },

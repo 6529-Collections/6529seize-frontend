@@ -88,6 +88,14 @@ export async function fetchDropCompetitionContext(
       }),
     signal
   );
+  return checkedDropCompetitionContext(context, waveId, dropId);
+}
+
+export function checkedDropCompetitionContext(
+  context: ApiDropCompetitionContext,
+  waveId: string,
+  dropId: string
+): ApiDropCompetitionContext {
   if (context.competition === null && context.entry === null) return context;
   if (
     !context.competition ||

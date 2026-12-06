@@ -1,7 +1,7 @@
 import { hexToBytes, sha256, type Hex } from "viem";
 
 import { contentStoreAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 
 /** Stored as the bytes are (no gzip or base64). The pages only show such files. */

@@ -19,8 +19,15 @@ jest.mock("react-use-downloader", () => ({
   default: () => mockUseDownloader(),
 }));
 
+let mockIsCapacitor = false;
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+
 describe("Download", () => {
   beforeEach(() => {
+    mockIsCapacitor = false;
     mockDownload.mockClear();
     mockCancel.mockClear();
     mockUseDownloader.mockClear();
@@ -92,5 +99,56 @@ describe("Download", () => {
     expect(
       screen.getByRole("button", { name: "Custom cancel" })
     ).toBeInTheDocument();
+  });
+
+  it("keeps the download labels on the web", () => {
+    render(
+      <Download
+        href="/file"
+        name="test"
+        extension="txt"
+        variant="text"
+        alwaysShowText
+      />
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Download file" })
+    ).toHaveTextContent("Download");
+  });
+
+  it("says Save or share in the phone apps, which open the share panel", () => {
+    mockIsCapacitor = true;
+    render(
+      <Download
+        href="/file"
+        name="test"
+        extension="txt"
+        variant="text"
+        alwaysShowText
+        labels={{
+          download: "Custom download",
+          downloadFile: "Custom download file",
+        }}
+      />
+    );
+
+    // The name starts with the visible words and names the file.
+    expect(
+      screen.getByRole("button", { name: "Save or share test.txt" })
+    ).toHaveTextContent("Save or share");
+    expect(screen.queryByText("Custom download")).not.toBeInTheDocument();
+  });
+
+  it("names the icon-only button Save or share in the phone apps", () => {
+    mockIsCapacitor = true;
+    render(<Download href="/file" name="test" extension="txt" />);
+
+    expect(
+      screen.getByRole("button", { name: "Save or share test.txt" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Download file" })
+    ).not.toBeInTheDocument();
   });
 });

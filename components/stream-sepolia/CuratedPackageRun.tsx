@@ -52,9 +52,10 @@ const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
 };
 
 /**
- * Checks every work before anything is paid for: the gate, art minted
- * before, and (on r10) the registry's preview of each item. Two works with the
- * same art are refused here: only one of them could ever be minted.
+ * Checks every work before anything is paid for: the gate, whether the art
+ * was minted before, and, on the `r10` instance, the registry's preview of
+ * each item. Two works with the same art are refused here, because only one
+ * of them could be minted.
  */
 async function packagePreflight(works: readonly StoredFiles[], editionCap: number | null, account: Address) {
   const hashes = works.map((work) => work.media.sha256.toLowerCase());
@@ -127,7 +128,7 @@ function storeStep(id: string, index: number, label: string, help: string | unde
   };
 }
 
-/** Each work's files: art, record, and the licence text and preview when the draft asks for them. */
+/** Each work's files: art, record, and the license text and preview when the draft asks for them. */
 function fileSteps(works: readonly StoredFiles[], locale: SupportedLocale): Step<PackageRunContext>[] {
   return works.flatMap((work, index) => {
     const steps = [
@@ -281,8 +282,8 @@ function PackageSteps({
     const first = steps.find((step) => step.id === "edition-0");
     if (first) steps[steps.indexOf(first)] = { ...first, help: t(locale, "streamSepolia.create.step.editionHelpTimed", { offset: closeOffset }) };
   }
-  // Per work: files (chunks and registrations), start (sign + send), edition sale, details (two sends).
-  // Once: collection, package, acceptance (sign + send).
+  // Steps for each work: files (chunks and registrations), start (a signature, then a send), edition sale,
+  // details (two sends). Steps run once: collection, package, acceptance (a signature, then a send).
   const confirmations =
     works.reduce((total, work) => total + work.media.chunks.length + 3 + extraConfirmations(work.extras) + 2 + (draft.editions ? 1 : 0) + 2, 0) +
     (needsCollection ? 1 : 0) +

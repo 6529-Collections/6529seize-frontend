@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { historyUnavailableSeen, HistoryUnavailableError, onHistoryUnavailable } from "@/lib/stream/history";
+import { historyUnavailableSeen, isHistoryUnavailable, onHistoryUnavailable } from "@/lib/stream/history";
 
 /**
  * Shown on every Stream page once a read has failed because the RPC provider
@@ -25,15 +25,16 @@ export function HistoryNotice() {
 }
 
 /**
- * In place of a list or a choice that could not be read: never an empty list,
- * and never a choice made as if nothing were there (such as offering to deploy
- * a contract the wallet already has).
+ * Shown where a list or a choice could not be read. It stands in for the
+ * list, so an unread list is not shown as empty, and for the choice, so the
+ * page offers nothing it could not check (such as deploying a contract the
+ * wallet already has).
  */
 export function LoadFailed({ error, onRetry }: { readonly error: unknown; readonly onRetry: () => void }) {
   const locale = useBrowserLocale();
   return (
     <div role="alert" className="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-py-2 tw-text-sm tw-text-iron-300">
-      <span>{t(locale, error instanceof HistoryUnavailableError ? "streamSepolia.historyUnavailableShort" : "streamSepolia.loadError")}</span>
+      <span>{t(locale, isHistoryUnavailable(error) ? "streamSepolia.historyUnavailableShort" : "streamSepolia.loadError")}</span>
       <button
         type="button"
         onClick={onRetry}

@@ -4,7 +4,7 @@ import { buildItem, itemHashOf, mediaListOf, oneItemPackageRoot } from "@/lib/st
 import { encodePackageFile, findPendingPackages, PACKAGE_FILE_MIME } from "@/lib/stream/packageFile";
 
 const mockClient = { readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -57,7 +57,8 @@ function store(files: readonly { id: Hex; bytes: Uint8Array }[], accepted: Recor
 
 describe("findPendingPackages", () => {
   const real = { id: `0x${"aa".repeat(32)}` as Hex, bytes: encodePackageFile(root, item, media) };
-  // The same root with another picture: refused, and it must not hide the real file stored after it.
+  // A file with the same root and another picture is refused, and the refusal must not hide
+  // the real file stored after it.
   const junk = {
     id: `0x${"bb".repeat(32)}` as Hex,
     bytes: encodePackageFile(root, item, [{ ...media[0]!, fileId: `0x${"99".repeat(32)}` as Hex }]),

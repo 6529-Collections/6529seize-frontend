@@ -7,6 +7,8 @@ import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
 import { commonApiPost } from "@/services/api/common-api";
+import { getWalletAddress } from "@/services/auth/auth.utils";
+import { CompetitionEntryReadBackError } from "@/hooks/competitions/competitionEntryReadBackError";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -43,6 +45,10 @@ jest.mock("@/lib/chain-identity/active", () => ({
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
+  getStructuredApiErrorCode: jest.requireActual("@/services/api/common-api")
+    .getStructuredApiErrorCode,
+  getStructuredApiErrorStatus: jest.requireActual("@/services/api/common-api")
+    .getStructuredApiErrorStatus,
 }));
 const mockChainEntrySubmit = jest.fn();
 let mockChainEntriesActive = false;
@@ -617,5 +623,258 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
       jest.mocked(isChainIdentityActive).mockReturnValue(false);
       lookup.mockRestore();
     }
+  });
+});
+
+describe("editing an entry", () => {
+  const editTarget = { entryId: "entry-1", dropId: "drop-1" };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockChainEntriesActive = false;
+    mockNativeEntry.mockReset().mockResolvedValue({ id: "drop-1" });
+  });
+
+  it("replaces the entry's content without collaborator invitations and says it saved", async () => {
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        {
+          ...submissionData,
+          collaborators: [
+            { id: "B", handle: "artistB", display: "artistB", pfp: null },
+          ],
+          editTarget,
+        },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockNativeEntry).toHaveBeenCalledWith(
+      expect.not.objectContaining({ collaborator_ids: expect.anything() }),
+      editTarget,
+      {
+        onSigning: expect.any(Function),
+        onSigned: expect.any(Function),
+      }
+    );
+    expect(setToast).toHaveBeenCalledWith({
+      message: "Changes saved.",
+      type: "success",
+    });
+  });
+
+  it("explains the backend's refusal after the window closed", async () => {
+    mockNativeEntry.mockRejectedValue({
+      response: {
+        body: JSON.stringify({
+          error: "Refused",
+          code: "COMPETITION_ENTRY_EDIT_WINDOW_CLOSED",
+        }),
+      },
+    });
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't save your changes.",
+      description:
+        "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
+    }); // The form's own error line says the same, not the server's text.
+    expect(result.current.submissionError).toBe(
+      "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed."
+    );
+  });
+
+  it("sends no edit of an entry in a wave that moved to the 6529 Network", async () => {
+    mockChainEntriesActive = true;
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Couldn't save your changes." })
+    );
+    expect(result.current.submissionError).toBe(
+      "This wave moved to the 6529 Network, so its submissions can't be edited here."
+    );
+    expect(result.current.submissionErrorCode).toBe(
+      "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
+    mockChainEntriesActive = false;
+  });
+
+  it("says waiting for the wallet while it signs, then saving", async () => {
+    const phases: string[] = [];
+    mockNativeEntry.mockImplementation(
+      async (
+        _data: unknown,
+        _target: unknown,
+        signing: { onSigning: () => void; onSigned: () => void }
+      ) => {
+        signing.onSigning();
+        signing.onSigned();
+        return { id: "drop-1" };
+      }
+    );
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        {
+          ...submitOptions,
+          onPhaseChange: (phase: string) => phases.push(phase),
+        }
+      );
+    });
+    expect(phases).toEqual(["processing", "signing", "processing", "success"]);
+  });
+
+  it("says a declined signature saved nothing, without a toast", async () => {
+    mockNativeEntry.mockRejectedValue(
+      Object.assign(new Error("User rejected"), { code: 4001 })
+    );
+    const onError = jest.fn();
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        { ...submitOptions, onError }
+      );
+    });
+    expect(result.current.submissionPhase).toBe("idle");
+    expect(result.current.submissionError).toBe(
+      "Signature declined. Nothing was saved."
+    );
+    expect(result.current.submissionErrorCode).toBe("SIGNATURE_DECLINED");
+    expect(result.current.signingOutcome).toBe("cancelled");
+    expect(onError).not.toHaveBeenCalled();
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("says in the edit's words that the wallet couldn't sign, without a toast", async () => {
+    mockNativeEntry.mockRejectedValue(
+      new WalletSigningError(new Error("device locked"))
+    );
+    const onError = jest.fn();
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        { ...submitOptions, onError }
+      );
+    });
+    expect(result.current.submissionPhase).toBe("error");
+    // Not overwritten by the "may not have been saved" fallback.
+    expect(result.current.submissionError).toBe(
+      "Your wallet couldn't sign the edit. Nothing was saved."
+    );
+    expect(result.current.submissionErrorCode).toBeNull();
+    expect(result.current.signingOutcome).toBe("failed");
+    expect(setToast).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing was saved for a refusal without a known code", async () => {
+    mockNativeEntry.mockRejectedValue({
+      status: 400,
+      response: { body: JSON.stringify({ error: "Bad media" }) },
+    });
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.submissionError).toBe(
+      "Your changes weren't saved. Check the form and try again."
+    );
+  });
+
+  it("never says nothing was saved when the accepted edit couldn't be read back", async () => {
+    mockNativeEntry.mockRejectedValue(
+      new CompetitionEntryReadBackError({ status: 404 })
+    );
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.submissionError).toBe(
+      "Your changes may not have been saved. Select Save Changes to try again."
+    );
+  });
+
+  it("shows the localized wallet change in the form, not the internal error", async () => {
+    const { result, requestAuth } = setupHook();
+    // The wallet changes while the sign-in check runs.
+    requestAuth.mockImplementationOnce(async () => {
+      jest.mocked(getWalletAddress).mockReturnValue("0xdef");
+      return { success: true };
+    });
+    try {
+      await act(async () => {
+        await result.current.submitArtwork(
+          { ...submissionData, editTarget },
+          "0xabc",
+          false,
+          submitOptions
+        );
+      });
+      expect(mockNativeEntry).not.toHaveBeenCalled();
+      expect(result.current.submissionError).toBe("Wallet changed");
+    } finally {
+      jest.mocked(getWalletAddress).mockReturnValue("0xabc");
+    }
+  });
+
+  it("shows no server text for an unexpected failure", async () => {
+    mockNativeEntry.mockRejectedValue({
+      response: { body: JSON.stringify({ error: "Internal server error" }) },
+    });
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    const message =
+      "Your changes may not have been saved. Select Save Changes to try again.";
+    expect(result.current.submissionError).toBe(message);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't save your changes.",
+      description: message,
+    });
   });
 });

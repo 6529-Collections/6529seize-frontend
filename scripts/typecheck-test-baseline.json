@@ -3,7 +3,7 @@
   "config": "tsconfig.jest.json",
   "toolchain": {
     "typescript_version": "5.9.3",
-    "pnpm_lock_sha256": "a33248a59472fac7fd8975e431d4f106b3e74705bebc4c018d9d6910017b1816",
+    "pnpm_lock_sha256": "3a2a3d04796e2e2d68d81ee83bd02a07444143f362ee7709d8999a7b1295c32a",
     "jest_tsconfig_sha256": "feda509a89cdd90cbcd9da6eecae28759c34c7aaae3725593ec2b1c022017062",
     "base_tsconfig_sha256": "049510a5ad73e7a3e43522d914af5f38ecc0fdce1ab4c9667a4423608b78580f"
   },
@@ -640,7 +640,7 @@
     "__tests__/components/waves/memes/MemesArtSubmissionTraits.test.tsx": 1,
     "__tests__/components/waves/memes/submission/components/AllowlistBatchManager.test.tsx": 1,
     "__tests__/components/waves/memes/submission/hooks/useArtworkSubmissionForm.test.ts": 2,
-    "__tests__/components/waves/memes/submission/steps/ArtworkStep.test.tsx": 7,
+    "__tests__/components/waves/memes/submission/steps/ArtworkStep.test.tsx": 1,
     "__tests__/components/waves/memes/submission/ui/SubmissionProgress.test.tsx": 1,
     "__tests__/components/waves/memes/submission/utils/buildPreviewDrop.test.ts": 2,
     "__tests__/components/waves/memes/submission/utils/submissionMetadata.test.ts": 4,
