@@ -6,10 +6,8 @@ const RECORD_NAME_MAX = 40;
 
 // Control characters, and the bidirectional overrides and isolates that could
 // make a name appear to read differently from what the record holds.
-const HIDDEN = new RegExp(
-  "[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]",
-  "g"
-);
+const HIDDEN =
+  /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
 /**
  * The artist name a work's record declares, made safe to show on one line:
@@ -21,7 +19,11 @@ export function cleanRecordName(
   name: string | null | undefined
 ): string | null {
   if (!name) return null;
-  const flat = name.replace(/\s+/g, " ").replace(HIDDEN, "").replace(/ {2,}/g, " ").trim();
+  const flat = name
+    .replace(/\s+/g, " ")
+    .replace(HIDDEN, "")
+    .replace(/ {2,}/g, " ")
+    .trim();
   if (flat.length === 0) return null;
   const chars = Array.from(flat);
   return chars.length <= RECORD_NAME_MAX
