@@ -212,7 +212,7 @@ describe("TapGuide on the 6529 Network", () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        "Never connect it to any site or app. The one exception is a single signature to join your identity on 6529."
+        "Never connect it to any site or app. The one exception is a single visit to 6529.io to sign in and join your identity."
       )
     ).toBeInTheDocument();
     expect(
