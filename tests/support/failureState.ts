@@ -76,6 +76,10 @@ function readPageState(page: Page) {
       }));
     return {
       url: location.pathname + location.search,
+      // False on the phone app while the page is still in the app layout's
+      // loading fallback, which remounts the page once the layout resolves.
+      phoneNavigationStack:
+        document.querySelector("[data-phone-navigation-stack]") !== null,
       active: describe(document.activeElement),
       dialogs,
       overlay: overlay
