@@ -543,7 +543,7 @@ describe("a write a block took", () => {
       });
       await expect(
         writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
-      ).resolves.toBeUndefined();
+      ).resolves.toBe("sent");
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0]?.[0]).toContain(draft.txId);
       expect(warn.mock.calls[0]?.[0]).toContain("storage");
