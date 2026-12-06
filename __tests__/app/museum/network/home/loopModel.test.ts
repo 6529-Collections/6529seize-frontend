@@ -419,19 +419,28 @@ describe("credit lines", () => {
 });
 
 describe("tallyOf", () => {
-  it("reads one weight per voter from the vote's observation", () => {
+  it("reads one dot per voter from the decision's tally record", () => {
     const records = [
-      observation("1623969", {
-        votes: [
-          { voter: "a", tdh: 300 },
-          { voter: "b", tdh: "100" },
+      observation("1336667", {
+        for: 400,
+        against: 50,
+        voters: [
+          { handle: "b", direction: "for", counted: 100, cast: 120 },
+          { handle: "a", direction: "for", counted: 300, cast: 300 },
+          { handle: "c", direction: "against", counted: 50, cast: 50 },
+          { handle: "d", direction: "for", counted: 0, cast: 3 },
         ],
       }),
     ];
-    const catalogue = catalogueOf([], [], records);
-    expect(tallyOf(catalogue, { id: "1623969" })).toEqual({
-      voters: [{ weight: 300 }, { weight: 100 }],
-      total: 400,
+    expect(tallyOf(catalogueOf([], [], records), { id: "1336667" })).toEqual({
+      voters: [
+        { weight: 300, against: false },
+        { weight: 100, against: false },
+        { weight: 50, against: true },
+        { weight: 0, against: false },
+      ],
+      total: 450,
+      anyAgainst: true,
     });
   });
 
@@ -441,8 +450,10 @@ describe("tallyOf", () => {
     expect(tallyOf(catalogueOf([], [], records), { id: "other" })).toBeNull();
   });
 
-  it("gives nothing when an entry has no weight", () => {
-    const records = [observation("7", { votes: [{ voter: "a" }] })];
+  it("gives nothing when a voter has no counted weight", () => {
+    const records = [
+      observation("7", { voters: [{ handle: "a", direction: "for" }] }),
+    ];
     expect(tallyOf(catalogueOf([], [], records), { id: "7" })).toBeNull();
   });
 });

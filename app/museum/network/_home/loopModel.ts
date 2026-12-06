@@ -3,7 +3,6 @@ import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { asRecord, bodyOf, familyOf } from "@/lib/museum/onchain/fields";
-import { observationOf } from "@/lib/museum/catalogue/observations";
 import type {
   AcquisitionPath,
   Catalogue,
@@ -38,16 +37,21 @@ const STORIES_PER_WAY = 6;
 /** The narrowest derivative the loop asks for: its frame is at most about 900 px across. */
 const LOOP_MIN_DERIVATIVE_WIDTH = 640;
 
-/** One voter's weight on the ballot, when the registry records it. */
+/** One voter on the ballot, as the vote's tally record gives them. */
 export interface LoopVoter {
+  /** The TDH the Wave counted for the vote at its decision; it can be 0. */
   readonly weight: number;
+  readonly against: boolean;
 }
 
 /** A vote's tally as the registry records it: one entry per voter. */
 export interface LoopTally {
+  /** Largest weight first. */
   readonly voters: readonly LoopVoter[];
-  /** The sum of the weights (TDH), when every voter has one. */
+  /** The TDH counted for and against, together. */
   readonly total: number | null;
+  /** True when any voter voted against. */
+  readonly anyAgainst: boolean;
 }
 
 export interface LoopDecision {
@@ -182,40 +186,22 @@ function numberIn(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** Array fields that may hold one entry per voter. */
-const TALLY_LISTS = ["votes", "voters", "tallies", "ballots", "raters"];
-/** Fields that may hold a voter's weight. */
-const WEIGHT_FIELDS = ["tdh", "weight", "votes", "vote", "rating", "amount"];
-/** Fields that may hold the vote's total weight. */
-const TOTAL_FIELDS = ["total_tdh", "tdh_total", "total_votes", "total_weight"];
-
-function tallyFrom(container: Record<string, unknown>): LoopTally | null {
-  for (const key of TALLY_LISTS) {
-    const list = container[key];
-    if (!Array.isArray(list) || list.length === 0) continue;
-    const voters: LoopVoter[] = [];
-    for (const entry of list) {
-      const item = asRecord(entry);
-      if (item === null) return null;
-      const weight = WEIGHT_FIELDS.map((field) => numberIn(item[field])).find(
-        (value): value is number => value !== null
-      );
-      if (weight === undefined || weight < 0) return null;
-      voters.push({ weight });
-    }
-    const stated = TOTAL_FIELDS.map((field) => numberIn(container[field])).find(
-      (value): value is number => value !== null
-    );
-    const sum = voters.reduce((total, voter) => total + voter.weight, 0);
-    return { voters, total: stated ?? sum };
-  }
-  return null;
+/**
+ * One voter's line in a tally record's `voters`: `counted` is the weight
+ * the Wave counted at its decision, and `direction` the side.
+ */
+function voterOf(entry: unknown): LoopVoter | null {
+  const item = asRecord(entry);
+  const weight = numberIn(item?.["counted"]);
+  if (item === null || weight === null || weight < 0) return null;
+  return { weight, against: item["direction"] === "against" };
 }
 
 /**
- * A vote's per-voter tally, from the Wave observation of the decision, when
- * the registry holds one: one entry per voter, each with its weight. Null
- * until then; the ballot then shows the totals.
+ * A vote's per-voter tally, from the decision's tally record (a Wave
+ * observation, `<decision>.TALLY-01`, whose `result.voters` lists every
+ * voter), when the registry holds one. Null until then; the ballot then
+ * shows the totals.
  */
 export function tallyOf(
   catalogue: Pick<Catalogue, "view">,
@@ -223,12 +209,25 @@ export function tallyOf(
 ): LoopTally | null {
   for (const record of catalogue.view.snapshot.records) {
     if (familyOf(record) !== "PRV_OBSERVATION") continue;
-    const observation = observationOf(record);
-    if (observation?.serial !== decision.id) continue;
-    const body = bodyOf(record);
-    const result = asRecord(body["result"]) ?? {};
-    const tally = tallyFrom(result) ?? tallyFrom(body);
-    if (tally !== null) return tally;
+    const result = asRecord(bodyOf(record)["result"]);
+    const list = result?.["voters"];
+    if (result === null || !Array.isArray(list) || list.length === 0) continue;
+    const serial = result["wave_serial"];
+    const named = typeof serial === "number" ? String(serial) : serial;
+    if (named !== decision.id) continue;
+    const voters = list.map(voterOf);
+    if (voters.some((voter) => voter === null)) return null;
+    const counted = voters.filter(
+      (voter): voter is LoopVoter => voter !== null
+    );
+    const forTdh = numberIn(result["for"]);
+    const againstTdh = numberIn(result["against"]);
+    const sum = counted.reduce((total, voter) => total + voter.weight, 0);
+    return {
+      voters: counted.sort((left, right) => right.weight - left.weight),
+      total: forTdh !== null && againstTdh !== null ? forTdh + againstTdh : sum,
+      anyAgainst: counted.some((voter) => voter.against),
+    };
   }
   return null;
 }

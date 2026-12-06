@@ -100,15 +100,20 @@ function Ballot({
       >
         {sorted.map((voter, index) => {
           const size = Math.max(
-            3,
+            4,
             Math.round(largest * Math.sqrt(voter.weight / max))
           );
+          let tone = voter.against ? "tw-bg-iron-400" : "tw-bg-primary-300";
+          // A vote the Wave counted at nothing is a ring, still one voter.
+          if (voter.weight === 0) {
+            tone = "tw-border tw-border-solid tw-border-iron-500";
+          }
           return (
             <span
               // Voters are anonymous dots, in order of weight.
               key={index}
               style={{ width: size, height: size }}
-              className="tw-block tw-rounded-full tw-bg-primary-300"
+              className={`tw-block tw-shrink-0 tw-rounded-full ${tone}`}
             />
           );
         })}
@@ -172,6 +177,9 @@ export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
               ? "museum.catalogue.home.loop.ballot.dots"
               : "museum.catalogue.home.loop.ballot.weighted"
           )}
+          {decision.tally?.anyAgainst === true
+            ? ` ${t(locale, "museum.catalogue.home.loop.ballot.against")}`
+            : null}
         </p>
       </div>
     </div>
