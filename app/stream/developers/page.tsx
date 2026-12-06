@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { getAppMetadata } from "@/components/providers/metadata";
-import { sepoliaAddressUrl, shortAddress } from "@/components/stream-sepolia/format";
-import { STREAM_BASE } from "@/components/stream-sepolia/StreamNav";
+import { sepoliaAddressUrl } from "@/components/stream-sepolia/format";
 import { publicEnv } from "@/config/env";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { STREAM_TOOLS_BASE } from "@/lib/stream/paths";
 
 const LINK =
   "tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400";
@@ -99,6 +99,7 @@ export default function StreamDevelopersPage() {
         <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
           {t(locale, "stream.dev.contractsIntro", { block: instance.startBlock.toString() })}
         </p>
+        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "stream.dev.instanceNote", { instance: instance.name })}</p>
         <table className="tw-mt-3 tw-w-full tw-border-collapse tw-text-sm">
           <thead>
             <tr className="tw-text-left tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
@@ -118,8 +119,8 @@ export default function StreamDevelopersPage() {
               <tr key={name} className="tw-text-iron-200">
                 <td className={`${CELL} tw-break-all tw-py-2 tw-pr-3 tw-font-mono tw-text-xs`}>{name}</td>
                 <td className={`${CELL} tw-py-2 tw-pr-3`}>
-                  <a href={sepoliaAddressUrl(address)} className={`${LINK} tw-font-mono tw-text-xs`} target="_blank" rel="noreferrer" title={address}>
-                    {shortAddress(address)}
+                  <a href={sepoliaAddressUrl(address)} className={`${LINK} tw-break-all tw-font-mono tw-text-xs`} target="_blank" rel="noreferrer">
+                    {address}
                   </a>
                 </td>
                 <td className={`${CELL} tw-py-2`}>
@@ -138,7 +139,7 @@ export default function StreamDevelopersPage() {
         <ul className="tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0 tw-text-sm">
           {TOOLS.map(([path, label, help]) => (
             <li key={label}>
-              <Link href={`${STREAM_BASE}${path}`} className={LINK}>
+              <Link href={`${STREAM_TOOLS_BASE}${path}`} className={LINK}>
                 {t(locale, label)}
               </Link>
               <span className="tw-mt-0.5 tw-block tw-text-iron-400">{t(locale, help)}</span>

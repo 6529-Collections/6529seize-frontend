@@ -20,6 +20,7 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.dev.sdkSource": "its source",
   "stream.dev.contractsTitle": "Contracts on Sepolia ({instance})",
   "stream.dev.contractsIntro": "Deployed from block {block}. Each address links to Etherscan, and its verified source to Sourcify.",
+  "stream.dev.instanceNote": "{instance} is the current test deployment. Each redeploy of the test contracts gets a new instance number and new addresses; this page always shows the current one.",
   "stream.dev.colContract": "Contract",
   "stream.dev.colAddress": "Address",
   "stream.dev.colSource": "Verified source",
