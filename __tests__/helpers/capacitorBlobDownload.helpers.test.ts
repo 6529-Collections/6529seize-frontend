@@ -3,11 +3,14 @@ import { Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
 import {
+  downloadAndSaveToDeviceInNativeApp,
   downloadAndShareInNativeApp,
   removeStaleSharedFiles,
+  saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
   shareTextFileInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
+import { saveCachedFileToDevice } from "@/helpers/native-media-save.helpers";
 
 jest.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: jest.fn() },
@@ -25,6 +28,14 @@ jest.mock("@capacitor/filesystem", () => ({
   },
 }));
 jest.mock("@capacitor/share", () => ({ Share: { share: jest.fn() } }));
+jest.mock("@/helpers/native-media-save.helpers", () => ({
+  saveCachedFileToDevice: jest.fn(),
+}));
+
+const SAVED = {
+  uri: "content://media/external/downloads/1",
+  collection: "downloads",
+} as const;
 
 const MINUTE = 60_000;
 const ANDROID_RETENTION_MS = 2 * MINUTE;
@@ -60,6 +71,7 @@ beforeEach(() => {
   jest.mocked(Filesystem.mkdir).mockResolvedValue();
   jest.mocked(Filesystem.readdir).mockResolvedValue({ files: [] });
   jest.mocked(Share.share).mockResolvedValue({});
+  jest.mocked(saveCachedFileToDevice).mockResolvedValue(SAVED);
 });
 
 afterEach(() => {
@@ -275,3 +287,83 @@ async function waitForCalls(mock: jest.Mock, count: number): Promise<void> {
   }
   expect(mock.mock.calls).toHaveLength(count);
 }
+
+describe("saveFetchedBlobToDeviceInNativeApp", () => {
+  const blob = new Blob(["decrypted bytes"], { type: "text/plain" });
+  const expectedPath = () => `share-temp/${now}-my_file.txt`;
+
+  it("saves the cached copy and removes it straight away, even on Android", async () => {
+    jest.mocked(Capacitor.getPlatform).mockReturnValue("android");
+
+    await expect(
+      saveFetchedBlobToDeviceInNativeApp(blob, "my file.txt")
+    ).resolves.toEqual(SAVED);
+
+    expect(Filesystem.writeFile).toHaveBeenCalledWith(
+      expect.objectContaining({ directory: "CACHE", path: expectedPath() })
+    );
+    expect(saveCachedFileToDevice).toHaveBeenCalledWith({
+      uri: "file://x",
+      fileName: "my file.txt",
+      mimeType: "text/plain",
+    });
+    expect(Share.share).not.toHaveBeenCalled();
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: expectedPath() },
+    ]);
+  });
+
+  it("removes the cached copy when saving fails", async () => {
+    jest
+      .mocked(saveCachedFileToDevice)
+      .mockRejectedValue(
+        Object.assign(new Error("Denied"), { code: "DENIED" })
+      );
+
+    await expect(
+      saveFetchedBlobToDeviceInNativeApp(blob, "my file.txt")
+    ).rejects.toThrow("Denied");
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: expectedPath() },
+    ]);
+  });
+});
+
+describe("downloadAndSaveToDeviceInNativeApp", () => {
+  it("downloads to the cache, saves that file and removes it", async () => {
+    await expect(
+      downloadAndSaveToDeviceInNativeApp(
+        "https://example.com/clip.mp4",
+        "clip.mp4",
+        "application/octet-stream"
+      )
+    ).resolves.toEqual(SAVED);
+
+    const path = `share-temp/${now}-clip.mp4`;
+    expect(Filesystem.downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://example.com/clip.mp4",
+        directory: "CACHE",
+        path,
+      })
+    );
+    expect(saveCachedFileToDevice).toHaveBeenCalledWith({
+      uri: "file://shared",
+      fileName: "clip.mp4",
+      mimeType: "application/octet-stream",
+    });
+    expect(deletedPaths()).toEqual([{ directory: "CACHE", path }]);
+  });
+
+  it("does not try to save when the download fails", async () => {
+    jest
+      .mocked(Filesystem.downloadFile)
+      .mockRejectedValue(new Error("Offline"));
+
+    await expect(
+      downloadAndSaveToDeviceInNativeApp("https://example.com/a.png", "a.png")
+    ).rejects.toThrow("Offline");
+    expect(saveCachedFileToDevice).not.toHaveBeenCalled();
+    expect(Filesystem.deleteFile).toHaveBeenCalledTimes(1);
+  });
+});

@@ -71,7 +71,7 @@ function DropListItemContentMediaVideo({
     !disableAutoPlay &&
     canAutoPlayInCurrentEnvironment &&
     !savedPlayback?.userControlled;
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: "video",
@@ -203,6 +203,7 @@ function DropListItemContentMediaVideo({
         align={align}
         showFullscreen={showFullscreen}
         onDownload={downloadMedia}
+        onShare={shareMedia}
         onOpen={openMedia}
         openLabel={openLabel}
         isDownloading={isDownloading}
