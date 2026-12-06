@@ -21,7 +21,7 @@ import { mainnet } from "viem/chains";
 /** 6529's own Ethereum RPC, which the browser reads for the Safe and its history. */
 const MAINNET_RPC_URL = "https://rpc1.6529.io";
 
-/** A reader of Ethereum mainnet through 6529's RPC, for the browser. */
+/** A reader of Ethereum mainnet through 6529's RPC. */
 export function mainnetClient(timeoutMs: number): PublicClient {
   return createPublicClient({
     chain: mainnet,
@@ -274,4 +274,56 @@ export async function readLastSignerChange(
     }
   }
   return null;
+}
+
+/**
+ * What the About page shows of the Safe, as one answer the server caches
+ * and the browser fetches: plain JSON, with block numbers and times as
+ * decimal strings.
+ */
+export interface SignersReport {
+  readonly safe: Address;
+  readonly threshold: number;
+  /** The block the signers and threshold were read at. */
+  readonly block: string;
+  /** False when the gateway did not answer, so no identity could be read. */
+  readonly identitiesRead: boolean;
+  readonly signers: readonly SafeSigner[];
+  /** The last change of signers or threshold in the blocks read; null when none. */
+  readonly change: {
+    readonly block: string;
+    readonly transactionHash: Hex;
+    /** Seconds since 1970. */
+    readonly timestamp: string;
+  } | null;
+}
+
+/**
+ * The signers, the threshold and the last change, read once. A failed
+ * look-back leaves the change out; a failed read of the Safe throws.
+ */
+export async function readSignersReport(
+  client: SafeReader & LogReader,
+  safe: Address,
+  fetcher: typeof fetch = fetch
+): Promise<SignersReport> {
+  const result = await readSafeSigners(client, safe, fetcher);
+  const change = await readLastSignerChange(client, safe, result.block).catch(
+    () => null
+  );
+  return {
+    safe,
+    threshold: result.threshold,
+    block: result.block.toString(),
+    identitiesRead: result.identitiesRead,
+    signers: result.signers,
+    change:
+      change === null
+        ? null
+        : {
+            block: change.block.toString(),
+            transactionHash: change.transactionHash,
+            timestamp: change.timestamp.toString(),
+          },
+  };
 }

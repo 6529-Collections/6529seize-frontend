@@ -13,27 +13,21 @@ import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import type {
-  SafeSigner,
-  SafeSigners,
-  SignerChange,
-} from "@/lib/museum/safeSigners";
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import type { SafeSigner, SignersReport } from "@/lib/museum/safeSigners";
 
 const locale = DEFAULT_LOCALE;
-const RPC_TIMEOUT_MS = 15_000;
+const FETCH_TIMEOUT_MS = 20_000;
 
 type ReadState =
   | { readonly kind: "reading" }
-  | {
-      readonly kind: "read";
-      readonly result: SafeSigners;
-      /** The last change of signers or threshold, once found; null when none was. */
-      readonly change: SignerChange | null;
-    }
+  | { readonly kind: "read"; readonly report: SignersReport }
   | { readonly kind: "failed" };
 
 /** "Signers last changed on 4 December 2026, block 26,560,123", with the transaction. */
-function LastChange({ change }: Readonly<{ change: SignerChange }>) {
+function LastChange({
+  change,
+}: Readonly<{ change: NonNullable<SignersReport["change"]> }>) {
   const date = museumDate(
     new Date(Number(change.timestamp) * 1000).toISOString().slice(0, 10)
   );
@@ -140,31 +134,30 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
 
   useEffect(() => {
     let cancelled = false;
-    // The reader and viem load only now, after the page has loaded, so the
-    // page's first load carries none of them.
-    const read = async () => {
-      const reader = await import("@/lib/museum/safeSigners");
-      const client = reader.mainnetClient(RPC_TIMEOUT_MS);
-      const result = await reader.readSafeSigners(client, safe);
-      if (cancelled) return;
-      setState({ kind: "read", result, change: null });
-      // The history is read after the list shows; a failure leaves the
-      // line out rather than showing a date nobody checked.
-      reader
-        .readLastSignerChange(client, safe, result.block)
-        .then((change) => {
-          if (!cancelled && change !== null)
-            setState({ kind: "read", result, change });
-        })
-        .catch(() => undefined);
-    };
-    read().catch(() => {
-      if (!cancelled) setState({ kind: "failed" });
-    });
+    // One answer the server reads and caches; the browser reads nothing
+    // from Ethereum or the gateway itself.
+    fetch(museumRoutes.aboutSigners, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    })
+      .then(async (response) => {
+        const body = (await response.json()) as {
+          status?: string;
+          report?: SignersReport;
+        };
+        if (cancelled) return;
+        setState(
+          response.ok && body.status === "ready" && body.report !== undefined
+            ? { kind: "read", report: body.report }
+            : { kind: "failed" }
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setState({ kind: "failed" });
+      });
     return () => {
       cancelled = true;
     };
-  }, [safe, attempt]);
+  }, [attempt]);
 
   return (
     <div
@@ -190,22 +183,22 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
         <>
           <p className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50">
             {t(locale, "museum.catalogue.about.page.signers.summary", {
-              threshold: formatInteger(locale, state.result.threshold),
-              owners: formatInteger(locale, state.result.signers.length),
+              threshold: formatInteger(locale, state.report.threshold),
+              owners: formatInteger(locale, state.report.signers.length),
             })}
           </p>
           <ul
             aria-label={t(locale, "museum.catalogue.about.page.signers.list")}
             className="tw-m-0 tw-mt-3 tw-list-none tw-p-0"
           >
-            {state.result.signers.map((signer) => (
+            {state.report.signers.map((signer) => (
               <SignerRow key={signer.address} signer={signer} />
             ))}
           </ul>
           <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-text-xs tw-leading-5 tw-text-iron-400">
             <span>
               {t(locale, "museum.catalogue.about.page.signers.block", {
-                block: formatInteger(locale, Number(state.result.block)),
+                block: formatInteger(locale, Number(state.report.block)),
               })}
             </span>
             <a
@@ -216,8 +209,10 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
               {t(locale, "museum.catalogue.about.page.signers.safe")}
             </a>
           </p>
-          {state.change === null ? null : <LastChange change={state.change} />}
-          {state.result.identitiesRead ? null : (
+          {state.report.change === null ? null : (
+            <LastChange change={state.report.change} />
+          )}
+          {state.report.identitiesRead ? null : (
             <p className="tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-400">
               {t(locale, "museum.catalogue.about.page.signers.noIdentities")}
             </p>

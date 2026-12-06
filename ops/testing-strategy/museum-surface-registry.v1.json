@@ -276,6 +276,10 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/about/signers.json/route.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/acquisitions/_components/acquisitionData.ts",
       "surface_ids": ["museum.acquisition"]
     },

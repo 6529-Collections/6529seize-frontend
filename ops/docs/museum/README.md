@@ -42,20 +42,22 @@ from the registry), how works come in, taking part, using the images, checking
 the records, how the Museum works, and corrections. The counts and "How the
 Museum works" need the registry, and are left out when it cannot be read.
 
-Under "Held for the network, forever", the visitor's browser reads the signers
-of the Safe that the Museum's records name, and how many must agree. It reads
-them from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`.
-For each signer it reads the primary ENS name, where there is one, and the
-identity on the 6529 chain through `gateway.6529.io`: handle, display name and
-picture. A signer whose identity cannot be read shows its ENS name and address
-only. When no identity can be read, a line under the list says so. Once the
-list shows, the browser looks back through the 128,000 blocks before the block
-it read, about 18 days, in windows of 2,000 blocks on the same RPC. A line then
-gives the date, block and transaction of the newest event that set the signers
-or the threshold. When no such event falls in that span, or the look-back
-fails, the line is left out. When the registry cannot be read, or the records
-name no single custody account on Ethereum mainnet, the box shows "The signers
-could not be read from Ethereum." and **Try again**.
+Under "Held for the network, forever", the page shows the signers of the Safe
+that the Museum's records name, and how many must agree. The server reads them
+from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`, at
+most once every ten minutes; the visitor's browser fetches that one answer from
+`/museum/network/about/signers.json`. For each signer the server reads the
+primary ENS name, where there is one, and the identity on the 6529 chain through
+`gateway.6529.io`: handle, display name and picture. A signer whose identity
+cannot be read shows its ENS name and address only. When no identity can be
+read, a line under the list says so. The server also looks back through the
+128,000 blocks before the block it read, about 18 days, in windows of 2,000
+blocks. A line gives the date, block and transaction of the newest event that
+set the signers or the threshold. When no such event falls in that span,
+or the look-back fails, the line is left out. When a read fails, the last good
+answer stays. When there is none, or the records name no single custody account
+on Ethereum mainnet, the box shows "The signers could not be read from
+Ethereum." and **Try again**.
 
 "How the Museum works" gives one line each to the founding note, the policies,
 the statements and the standards; the standards are listed on a page of their

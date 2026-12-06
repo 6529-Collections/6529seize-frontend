@@ -4,21 +4,46 @@ import {
   readLastSignerChange,
   readSafeSigners,
   readSignerIdentity,
+  readSignersReport,
 } from "@/lib/museum/safeSigners";
 
-/** A signer's profile document as the gateway served it on 6 December 2026. */
-const PROFILE_DOC =
-  "00000012363532392e50726f66696c65446f632e7631fbdff827d9beedbde5fe433c7357a54c0df8c6b3f9650b3e1859ecbf0d1134f80000000100000000cab4c60f7c1283b1d698bfa3705579325687e3ee936502f992f92b30e9e877bc000000020000000e636c617373696669636174696f6e0000000950534555444f4e594d0000000b646973706c61794e616d65000000094e57535f6d6179626500000000";
-
-function bytes(hex: string): Uint8Array {
-  return Uint8Array.from(hex.match(/../gu) ?? [], (pair) =>
-    Number.parseInt(pair, 16)
-  );
+/** A made-up 6529 profile document in the gateway's layout. */
+function profileDoc(fields: Record<string, string>): Uint8Array {
+  const encoder = new TextEncoder();
+  const parts: number[] = [];
+  const u32 = (value: number) =>
+    parts.push(
+      (value >>> 24) & 0xff,
+      (value >>> 16) & 0xff,
+      (value >>> 8) & 0xff,
+      value & 0xff
+    );
+  const text = (value: string) => {
+    const bytes = encoder.encode(value);
+    u32(bytes.length);
+    parts.push(...bytes);
+  };
+  text("6529.ProfileDoc.v1");
+  parts.push(...new Array<number>(32).fill(1));
+  u32(1);
+  u32(0);
+  parts.push(...new Array<number>(32).fill(2));
+  u32(Object.keys(fields).length);
+  for (const [key, value] of Object.entries(fields)) {
+    text(key);
+    text(value);
+  }
+  u32(0);
+  return Uint8Array.from(parts);
 }
 
 const SAFE = "0xbECfa2bA5a782D11E1a0e821E8F2e30b6684178c";
-const A = "0x840710FFf13d70111323380BeBFA9dE5CEBf95Eb";
-const B = "0xf5D60f1Ad8B6d0343e0FCE3F4cCb0A74204A0e93";
+const A = "0x1111111111111111111111111111111111111111";
+const B = "0x2222222222222222222222222222222222222222";
+const DOC = profileDoc({
+  classification: "PSEUDONYM",
+  displayName: "Signer One",
+});
 
 function response(status: number, body: unknown): Response {
   return {
@@ -37,48 +62,59 @@ function response(status: number, body: unknown): Response {
 
 /** The gateway: an identity for A with its profile document, none for B. */
 const gateway = jest.fn(async (url: string) => {
-  if (url.endsWith(`/v1/identities/by-wallet/${A.toLowerCase()}`)) {
+  if (url.endsWith(`/v1/identities/by-wallet/${A}`)) {
     return response(200, {
-      data: { handle: "nws_maybe", profile: { docCid: "0x0155abcd" } },
+      data: { handle: "signer-one", profile: { docCid: "0x0155abcd" } },
     });
   }
-  if (url.endsWith("/v1/docs/0x0155abcd"))
-    return response(200, bytes(PROFILE_DOC));
+  if (url.endsWith("/v1/docs/0x0155abcd")) return response(200, DOC);
   return response(404, { error: { code: "not_found" } });
 }) as unknown as typeof fetch;
 
+const added = toEventSelector("AddedOwner(address)");
+const executed = toEventSelector("ExecutionSuccess(bytes32,uint256)");
+const log = (block: bigint, topic: string, hash: string) => ({
+  blockNumber: block,
+  transactionHash: hash,
+  topics: [topic],
+});
+
 function client(overrides: Partial<Record<string, unknown>> = {}) {
   return {
-    getBlockNumber: jest.fn(async () => 26_570_000n),
+    getBlockNumber: jest.fn(async () => 10_000n),
     readContract: jest.fn(async ({ functionName }: { functionName: string }) =>
-      functionName === "getOwners" ? [A.toLowerCase(), B.toLowerCase()] : 2n
+      functionName === "getOwners" ? [A, B] : 2n
     ),
     getEnsName: jest.fn(async ({ address }: { address: string }) =>
-      address === A ? "maybe.eth" : null
+      address === A ? "signer-one.eth" : null
     ),
+    getLogs: jest.fn(async () => []),
+    getBlock: jest.fn(async () => ({ timestamp: 1_796_500_000n })),
     ...overrides,
   };
 }
 
 describe("profileDocFields", () => {
   it("reads the fields of a 6529 profile document", () => {
-    expect(profileDocFields(bytes(PROFILE_DOC))).toEqual({
+    expect(profileDocFields(DOC)).toEqual({
       classification: "PSEUDONYM",
-      displayName: "NWS_maybe",
+      displayName: "Signer One",
     });
   });
 
   it("gives no fields for anything else", () => {
-    expect(profileDocFields(bytes("00000003616263"))).toEqual({});
-    expect(profileDocFields(bytes(PROFILE_DOC.slice(0, 120)))).toEqual({});
+    expect(profileDocFields(Uint8Array.from([0, 0, 0, 3, 97, 98, 99]))).toEqual(
+      {}
+    );
+    expect(profileDocFields(DOC.subarray(0, 60))).toEqual({});
   });
 });
 
 describe("readSignerIdentity", () => {
   it("gives the handle and the profile's display name", async () => {
     await expect(readSignerIdentity(A, gateway)).resolves.toEqual({
-      handle: "nws_maybe",
-      displayName: "NWS_maybe",
+      handle: "signer-one",
+      displayName: "Signer One",
       picture: null,
     });
   });
@@ -94,26 +130,23 @@ describe("readSafeSigners", () => {
     const result = await readSafeSigners(reader as never, SAFE, gateway);
     expect(result).toMatchObject({
       threshold: 2,
-      block: 26_570_000n,
+      block: 10_000n,
       identitiesRead: true,
     });
     expect(result.signers).toEqual([
       {
         address: A,
-        ens: "maybe.eth",
+        ens: "signer-one.eth",
         identity: {
-          handle: "nws_maybe",
-          displayName: "NWS_maybe",
+          handle: "signer-one",
+          displayName: "Signer One",
           picture: null,
         },
       },
       { address: B, ens: null, identity: null },
     ]);
     for (const call of reader.readContract.mock.calls) {
-      expect(call[0]).toMatchObject({
-        address: SAFE,
-        blockNumber: 26_570_000n,
-      });
+      expect(call[0]).toMatchObject({ address: SAFE, blockNumber: 10_000n });
     }
   });
 
@@ -126,7 +159,7 @@ describe("readSafeSigners", () => {
     expect(
       result.signers.map((signer) => [signer.ens, signer.identity])
     ).toEqual([
-      ["maybe.eth", null],
+      ["signer-one.eth", null],
       [null, null],
     ]);
   });
@@ -144,14 +177,6 @@ describe("readSafeSigners", () => {
 });
 
 describe("readLastSignerChange", () => {
-  const added = toEventSelector("AddedOwner(address)");
-  const executed = toEventSelector("ExecutionSuccess(bytes32,uint256)");
-  const log = (block: bigint, topic: string, hash: string) => ({
-    blockNumber: block,
-    transactionHash: hash,
-    topics: [topic],
-  });
-
   it("finds the newest change, reading windows back from the latest block", async () => {
     const getLogs = jest.fn(
       async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) =>
@@ -192,5 +217,37 @@ describe("readLastSignerChange", () => {
     expect(change).toBeNull();
     // Three windows reach block 0; it reads no further.
     expect(getLogs).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("readSignersReport", () => {
+  it("gives one plain answer, with the change when there is one", async () => {
+    const reader = client({
+      getLogs: jest.fn(async () => [log(9_000n, added, "0xchange")]),
+    });
+    const report = await readSignersReport(reader as never, SAFE, gateway);
+    expect(report).toMatchObject({
+      safe: SAFE,
+      threshold: 2,
+      block: "10000",
+      identitiesRead: true,
+      change: {
+        block: "9000",
+        transactionHash: "0xchange",
+        timestamp: "1796500000",
+      },
+    });
+    expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+  });
+
+  it("leaves the change out when the look-back fails", async () => {
+    const reader = client({
+      getLogs: jest.fn(async () => {
+        throw new Error("range");
+      }),
+    });
+    const report = await readSignersReport(reader as never, SAFE, gateway);
+    expect(report.change).toBeNull();
+    expect(report.signers).toHaveLength(2);
   });
 });
