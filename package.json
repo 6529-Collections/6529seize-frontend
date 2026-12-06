@@ -192,6 +192,7 @@
     "calendar:sync": "node scripts/require-6529-command.cjs && node scripts/memes-calendar.mjs sync"
   },
   "dependencies": {
+    "@6529-collections/stream-sdk": "0.2.0",
     "@adraffy/ens-normalize": "1.11.1",
     "@capacitor/app": "8.1.1",
     "@capacitor/barcode-scanner": "3.1.0",

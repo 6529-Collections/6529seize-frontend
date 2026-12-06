@@ -50,6 +50,9 @@ importers:
 
   .:
     dependencies:
+      '@6529-collections/stream-sdk':
+        specifier: 0.2.0
+        version: 0.2.0(viem@2.52.2(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))
       '@adraffy/ens-normalize':
         specifier: 1.11.1
         version: 1.11.1
@@ -536,6 +539,12 @@ importers:
         version: 2.9.0
 
 packages:
+
+  '@6529-collections/stream-sdk@0.2.0':
+    resolution: {integrity: sha512-FNVOUhKKLznIB1grlGqH7ojEdioopquO+sfyYl+i/pRfKEPvdp1axPd0kzyPzr7b6P1e1Akw2hM/uO65jE31lg==}
+    engines: {node: '>=22.13.0'}
+    peerDependencies:
+      viem: ^2.21.0
 
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
@@ -8929,6 +8938,10 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@6529-collections/stream-sdk@0.2.0(viem@2.52.2(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76))':
+    dependencies:
+      viem: 2.52.2(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.76)
 
   '@adobe/css-tools@4.4.4': {}
 

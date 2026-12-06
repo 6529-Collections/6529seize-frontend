@@ -1,0 +1,98 @@
+/**
+ * @jest-environment node
+ */
+import { BaseError, getAbiItem, numberToHex, TransactionNotFoundError, type Hex } from "viem";
+
+import { historyUnavailableSeen, HistoryUnavailableError, isPrunedHistory, unlessHistory } from "@/lib/stream/history";
+import { readStartItem, scanLogs } from "@/lib/stream/reads";
+import { contentStoreAbi } from "@/lib/stream/abis";
+
+const mockGetBlockNumber = jest.fn();
+const mockGetLogs = jest.fn();
+const mockClient = {
+  getBlockNumber: mockGetBlockNumber,
+  getLogs: mockGetLogs,
+  getTransaction: jest.fn(),
+  readContract: jest.fn(),
+  /**
+   * The JSON-RPC boundary the SDK's log scan reads through (viem's actions call
+   * `request`): the chain ID, then the head and the logs from the mocks above.
+   */
+  request: jest.fn(async ({ method }: { method: string }): Promise<unknown> => {
+    if (method === "eth_chainId") return numberToHex(11_155_111);
+    if (method === "eth_blockNumber") return numberToHex((await mockGetBlockNumber()) as bigint);
+    if (method === "eth_getLogs") return mockGetLogs();
+    throw new Error(`unexpected request ${method}`);
+  }),
+};
+jest.mock("@/lib/stream/clientSource", () => ({
+  getStreamClient: () => mockClient,
+  getStreamLogClient: () => mockClient,
+  STREAM_CHAIN: { id: 11_155_111 },
+}));
+
+/** What a pruned node answers (EIP-4444), as viem wraps it. */
+function pruned(): BaseError {
+  return new BaseError("RPC Request failed.", { cause: Object.assign(new Error("pruned history unavailable"), { code: 4444 }) });
+}
+
+const MANIFEST = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
+let address = 0;
+/** A fresh contract address per test: the log cache is per address. */
+function nextAddress(): `0x${string}` {
+  address += 1;
+  return `0x${address.toString(16).padStart(40, "0")}`;
+}
+
+beforeEach(() => {
+  mockClient.getBlockNumber.mockReset();
+  mockClient.getLogs.mockReset();
+  mockClient.getTransaction.mockReset();
+  // A head 127 blocks past the r11 start block, so one 45,000-block scan window covers the range.
+  mockClient.getBlockNumber.mockResolvedValue(12_282_163n);
+});
+
+describe("isPrunedHistory", () => {
+  it("recognises code 4444 anywhere in the cause chain, and the provider's wording", () => {
+    expect(isPrunedHistory(pruned())).toBe(true);
+    expect(isPrunedHistory(new BaseError("x", { details: "pruned history unavailable" }))).toBe(true);
+    expect(isPrunedHistory(new BaseError("rate limited"))).toBe(false);
+    expect(isPrunedHistory(new Error("pruned history unavailable"))).toBe(false);
+  });
+});
+
+describe("log scans on a provider that prunes history", () => {
+  it("asks again when only some nodes have pruned, and returns the logs", async () => {
+    mockClient.getLogs.mockRejectedValueOnce(pruned()).mockRejectedValueOnce(pruned()).mockResolvedValue([]);
+    await expect(scanLogs({ address: nextAddress(), event: MANIFEST })).resolves.toEqual([]);
+    expect(mockClient.getLogs).toHaveBeenCalledTimes(3);
+  });
+
+  it("throws HistoryUnavailableError (never an empty list) when the provider keeps refusing, and the page notice turns on", async () => {
+    mockClient.getLogs.mockRejectedValue(pruned());
+    const scan = scanLogs({ address: nextAddress(), event: MANIFEST });
+    await expect(scan).rejects.toBeInstanceOf(HistoryUnavailableError);
+    await expect(scan).rejects.toMatchObject({ code: "HISTORY_UNAVAILABLE", errorName: "historyUnavailable" });
+    expect(historyUnavailableSeen()).toBe(true);
+  });
+
+  it("passes other errors on as they are", async () => {
+    mockClient.getLogs.mockRejectedValue(new BaseError("rate limited"));
+    await expect(scanLogs({ address: nextAddress(), event: MANIFEST })).rejects.toThrow("rate limited");
+  });
+});
+
+describe("readStartItem on a provider that prunes history", () => {
+  it("treats a start transaction the provider cannot find as pruned history, not as no item", async () => {
+    mockClient.getTransaction.mockRejectedValue(new TransactionNotFoundError({ hash: `0x${"ab".repeat(32)}` as Hex }));
+    await expect(readStartItem(`0x${"ab".repeat(32)}`, true)).rejects.toBeInstanceOf(HistoryUnavailableError);
+    expect(mockClient.getTransaction).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("unlessHistory", () => {
+  it("passes a history failure on, and turns any other failure into the fallback", async () => {
+    await expect(Promise.reject(new HistoryUnavailableError(1n, 2n)).catch(unlessHistory([]))).rejects.toBeInstanceOf(HistoryUnavailableError);
+    await expect(Promise.reject(new Error("other")).catch(unlessHistory([]))).resolves.toEqual([]);
+  });
+});
