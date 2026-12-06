@@ -59,20 +59,20 @@ look-back fails, the line is left out.
 Each server process keeps its last good answer in memory and runs one read at
 a time. It starts a read only when a request comes and ten minutes have passed
 since the last read started, whether that read succeeded or failed. A request
-that comes while a read is running or due waits for it, so a good answer is
-never served more than ten minutes after its read started. A read fails only
-when the latest block, the signers or the threshold cannot be read; ENS names,
-identities and the look-back do not make it fail. A good answer is sent with
-`Cache-Control: public` and an `s-maxage` of the seconds left until it is ten
-minutes old. Its `max-age` is at most 60 seconds within that, so CloudFront and
-the browser do not keep it longer either. After a failed read the process
-serves its last good answer, marked `"stale": true` and sent with
-`Cache-Control: no-store`, until a later read succeeds. When no read in the
-process has succeeded, it answers 503 at once until the next read is due, and
-the box shows "The signers could not be read from Ethereum." and **Try again**.
-The box shows the same when the browser's fetch fails or takes more than 20
-seconds, when the registry cannot be read, and when the records name no single
-custody account on Ethereum mainnet.
+that comes while a read is running or due waits for it, so an answer from the
+latest read is never served more than ten minutes after that read started. A
+read fails only when the latest block, the signers or the threshold cannot be
+read; ENS names, identities and the look-back do not make it fail. An answer
+from the latest read is sent with `Cache-Control: public` and an `s-maxage` of
+the seconds left until it is ten minutes old. Its `max-age` is at most 60
+seconds within that, so CloudFront and the browser do not keep it longer
+either. After a failed read the process serves its last good answer, marked
+`"stale": true` and sent with `Cache-Control: no-store`, until a later read
+succeeds. When no read in the process has succeeded, it answers 503 at once
+while no read is running or due, and the box shows "The signers could not be
+read from Ethereum." and **Try again**. The box shows the same when the
+browser's fetch fails or takes more than 20 seconds, when the registry cannot be
+read, and when the records name no single custody account on Ethereum mainnet.
 
 "How the Museum works" gives one line each to the founding note, the policies,
 the statements and the standards; the standards are listed on a page of their
