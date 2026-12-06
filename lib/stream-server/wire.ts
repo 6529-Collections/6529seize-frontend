@@ -38,6 +38,14 @@ export interface StreamSaleCard {
   readonly edition: { readonly count: string; readonly price: string } | null;
 }
 
+/** /api/stream/works: every work once, as its latest sale, newest first. */
+export interface StreamWorksResponse {
+  readonly instance: string;
+  /** Chain time in Unix seconds when the response was sent. */
+  readonly chainNow: number;
+  readonly works: readonly StreamSaleCard[];
+}
+
 export interface StreamHomeResponse {
   /** The contract instance the server reads (lib/stream/instances.ts). */
   readonly instance: string;

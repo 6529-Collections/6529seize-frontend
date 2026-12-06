@@ -1960,6 +1960,10 @@
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
+    "/stream/works": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream works grid: it returns 404 unless the build enables 6529 Stream (staging, local), and shows live Sepolia sale states."
+    },
     "/stream/works/[token]/[tokenId]": {
       "classification": "exempt",
       "exemptReason": "6529 Stream work pages: they return 404 unless the build enables Sepolia (staging, local), and each one shows live Sepolia auction state for one token."

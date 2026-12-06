@@ -21,7 +21,7 @@ import { arrangeShelves, isTestWork, pickFeatured } from "@/lib/stream/showcase"
 import { AUCTION_STATE, EDITION_STATUS, isZeroAddress, sameAddress } from "@/lib/stream/state";
 
 import { memo } from "./memo";
-import type { Json, StreamHomeResponse, StreamSaleCard, StreamWorkResponse } from "./wire";
+import type { Json, StreamHomeResponse, StreamSaleCard, StreamWorkResponse, StreamWorksResponse } from "./wire";
 
 /**
  * The server's 6529 Stream reads for the /api/stream routes. Each response is
@@ -69,6 +69,7 @@ interface WorkMetaJson {
 }
 
 type HomeBody = Omit<StreamHomeResponse, "chainNow"> & Clocked;
+type WorksBody = Omit<StreamWorksResponse, "chainNow"> & Clocked;
 type WorkBody = Omit<StreamWorkResponse, "chainNow"> & Clocked;
 
 interface StreamArtFile {
@@ -210,9 +211,9 @@ const RECENT_SHOWN = 12;
 /** Works read at once while the home page fills a cold cache. */
 const WORKS_AT_ONCE = 6;
 
-async function buildHome(): Promise<HomeBody> {
+/** Every sale with its work's metadata and art, leaving out the instance's test works. */
+async function readShownSales(): Promise<{ readonly snapshot: SalesSnapshot; readonly shown: readonly ShownSale[] }> {
   const snapshot = await readSales();
-  const now = snapshot.chainTime;
   const entries = await mapLimited(snapshot.sales, WORKS_AT_ONCE, async (sale): Promise<ShownSale> => {
     const [meta, art] = await Promise.all([
       readMeta(sale.token, sale.tokenId),
@@ -221,6 +222,12 @@ async function buildHome(): Promise<HomeBody> {
     return { sale, meta, art };
   });
   const shown = entries.filter((entry) => !isTestWork({ name: entry.meta.name, hasArt: entry.art, artist: entry.meta.artist }));
+  return { snapshot, shown };
+}
+
+async function buildHome(): Promise<HomeBody> {
+  const { snapshot, shown } = await readShownSales();
+  const now = snapshot.chainTime;
   const bySale = new Map(shown.map((entry) => [entry.sale.saleId, entry]));
   const sales = shown.map((entry) => entry.sale);
   const shelves = arrangeShelves(sales, now);
@@ -240,6 +247,27 @@ async function buildHome(): Promise<HomeBody> {
 }
 
 export const readHome = unstable_cache(buildHome, [...CACHE_KEY, "home"], { revalidate: HOME_SECONDS });
+
+// ---- Works ----
+
+/**
+ * Every work once, as its latest sale, newest first: a live sale before a
+ * finished one, then by when the sale ended (or ends).
+ */
+async function buildWorks(): Promise<WorksBody> {
+  const { snapshot, shown } = await readShownSales();
+  const now = snapshot.chainTime;
+  const latest = new Map<string, ShownSale>();
+  for (const entry of shown) {
+    const key = workKey(entry.sale.token, entry.sale.tokenId);
+    const kept = latest.get(key);
+    if (!kept || entry.sale.endTime > kept.sale.endTime) latest.set(key, entry);
+  }
+  const works = [...latest.values()].sort((a, b) => Number(b.sale.endTime - a.sale.endTime)).map((entry) => cardOf(entry, now));
+  return { instance: getStreamInstance().name, chainTime: snapshot.chainTime, readAt: snapshot.readAt, works };
+}
+
+export const readWorks = unstable_cache(buildWorks, [...CACHE_KEY, "works"], { revalidate: HOME_SECONDS });
 
 // ---- Work ----
 
