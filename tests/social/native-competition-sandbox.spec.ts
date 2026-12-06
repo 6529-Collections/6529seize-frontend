@@ -2007,6 +2007,10 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
+  // A shard's first test here opens the wave's Decisions or Chat on a fresh
+  // dev server; compile both before it starts.
+  test.use({ devRoutes: [ROOT, `/waves/${WAVE}`] });
+
   const permissionLayouts = [
     { canSubmit: true, hasMine: true, version: "both" },
     { canSubmit: true, hasMine: false, version: "create only" },
