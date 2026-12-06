@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,7 @@ import { StreamNav } from "@/components/stream-sepolia/StreamNav";
 import { publicEnv } from "@/config/env";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/stream";
 import "@/i18n/namespaces/stream-sepolia";
 
 /**
@@ -32,6 +34,13 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
       <div className="tw-mx-auto tw-max-w-7xl tw-px-4 sm:tw-px-6 lg:tw-px-8">
         {/* The nav has its own full-width row, so it never competes with the eyebrow for space. */}
         <div className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-pt-6">
+          <Link
+            href="/stream/developers"
+            className="tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
+          >
+            <span aria-hidden="true">← </span>
+            {t(DEFAULT_LOCALE, "stream.dev.title")}
+          </Link>
           <p className="tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400">
             {t(DEFAULT_LOCALE, "streamSepolia.eyebrow")}
           </p>

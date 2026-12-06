@@ -1996,35 +1996,39 @@
       "classification": "exempt",
       "exemptReason": "6529 Stream explainer: it returns 404 unless the build enables 6529 Stream (staging, local)."
     },
+    "/stream/developers": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream developer page: it returns 404 unless the build enables 6529 Stream (staging, local), and lists the Sepolia test instance contracts."
+    },
     "/stream/editions": {
       "classification": "exempt",
       "exemptReason": "6529 Stream editions list: it returns 404 unless the build enables 6529 Stream (staging, local), and shows live Sepolia edition sale states."
     },
-    "/stream/sepolia": {
+    "/stream/developers/tools": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/contract": {
+    "/stream/developers/tools/contract": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/create": {
+    "/stream/developers/tools/create": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/how-it-works": {
+    "/stream/developers/tools/how-it-works": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/me": {
+    "/stream/developers/tools/me": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/network": {
+    "/stream/developers/tools/network": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },
-    "/stream/sepolia/work/[token]/[tokenId]": {
+    "/stream/developers/tools/work/[token]/[tokenId]": {
       "classification": "exempt",
       "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables Sepolia (staging, local) and render live Sepolia contract state."
     },

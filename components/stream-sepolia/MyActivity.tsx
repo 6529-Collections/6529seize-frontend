@@ -26,7 +26,7 @@ import { streamTx } from "@/lib/stream/streamTx";
 
 import { formatClock, formatCount, formatEth, formatShare, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
-import { workHref } from "./StreamNav";
+import { STREAM_BASE, workHref } from "./StreamNav";
 import { SignRelease } from "./WorkMoney";
 import { AccountPanel } from "./AccountPanel";
 import { TxAction } from "./TxAction";
@@ -303,7 +303,7 @@ function MyWaitingStarts({ viewer }: { readonly viewer: Address }) {
     <Section title={t(locale, "streamSepolia.me.waitingStarts")}>
       {mine.map((start) => (
         <li key={start.itemHash} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
-          <Link href="/stream/sepolia" className={LINK}>
+          <Link href={STREAM_BASE} className={LINK}>
             <StartTitle start={start} />
           </Link>
           <span className="tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.me.waitingStart")}</span>

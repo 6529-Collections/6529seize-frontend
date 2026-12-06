@@ -623,6 +623,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.promise.paidLine": "A contract nobody owns pays each payee its share. If someone marks a share as unclaimed and its payee has not taken it when the unclaimed period ends, it can go to the network. The period is 180 days at launch, a setting the network can change.",
   "streamSepolia.featured.liveLabel": "On sale now",
   "streamSepolia.featured.soldLabel": "Recently sold",
+  "streamSepolia.featured.latestLabel": "Latest sale",
   "streamSepolia.featured.bid": "Current bid {amount} ETH · {left} left",
   "streamSepolia.featured.noBid": "No bids yet · {left} left",
   "streamSepolia.featured.sold": "Sold for {amount} ETH",
