@@ -17,7 +17,7 @@ import {
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { fake6529Input, formatFake6529, parseFake6529 } from "./chainAmount";
 import ChainActionStatus from "./ChainActionStatus";
-import { chainErrorMessage } from "./chainErrorMessage";
+import { chainErrorMessage, moveToIdentityReason } from "./chainErrorMessage";
 import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
@@ -245,6 +245,7 @@ export default function ChainIdentityFees({
             note={moveNote}
             onConfirm={() => void move.confirm()}
             onCancel={move.cancel}
+            failureReason={(error) => moveToIdentityReason(locale, error)}
           />
         </div>
       )}

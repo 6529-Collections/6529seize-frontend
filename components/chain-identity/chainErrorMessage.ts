@@ -134,6 +134,9 @@ export function chainRefusalName(error: unknown): string | null {
 }
 
 const refusalDetail = (error: unknown): number | null => {
+  if (error instanceof ChainOperationError && error.resultDetail !== null) {
+    return error.resultDetail;
+  }
   const match = DETAIL.exec(messageOf(error));
   return match?.[1] === undefined ? null : Number(match[1]);
 };
@@ -177,6 +180,27 @@ const CREATE_HANDLE_DETAIL = 2 * 0x10000;
 export const isCreateHandleRefusal = (error: unknown): boolean =>
   chainRefusalName(error) === "FIELD_RULE" &&
   refusalDetail(error) === CREATE_HANDLE_DETAIL;
+
+/** BAD_ENUM on field 3: BALANCE_TRANSFER's receiving holder kind. */
+const TO_IDENTITY_DETAIL = 3 * 0x10000;
+
+/**
+ * Whether a move of $fake6529 to an identity was refused because, from the
+ * chain's seventh rule version, identities hold none.
+ */
+export const isMoveToIdentityRefusal = (error: unknown): boolean =>
+  chainRefusalName(error) === "BAD_ENUM" &&
+  refusalDetail(error) === TO_IDENTITY_DETAIL;
+
+/** A refused move's reason in plain words, or null for other refusals. */
+export function moveToIdentityReason(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  return isMoveToIdentityRefusal(error)
+    ? t(locale, "chainIdentity.fees.moveClosed")
+    : null;
+}
 
 /** Whether the refusal means the payer had too little $fake6529 for the fee. */
 export const isFeeShortfall = (error: unknown): boolean => {
@@ -284,13 +308,18 @@ function siteRefusalMessage(
 
 /**
  * What the page says after a change didn't go through: the reason, and
- * whether the fee was still paid (a change the chain ran and failed).
+ * whether the fee was still paid (a change the chain ran and failed). A
+ * change with its own words for the reason passes them as `ownReason`.
  */
 export function chainFailureText(
   locale: SupportedLocale,
-  error: unknown
+  error: unknown,
+  ownReason: string | null = null
 ): string {
-  const reason = chainErrorMessage(locale, error);
+  const reason =
+    ownReason !== null && ownReason !== ""
+      ? ownReason
+      : chainErrorMessage(locale, error);
   if (reason === null) {
     return t(locale, "chainIdentity.action.declined");
   }

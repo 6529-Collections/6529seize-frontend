@@ -200,7 +200,8 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5167" }],
-    undefined
+    undefined,
+    "included"
   );
 });
 
@@ -325,7 +326,8 @@ it("signs and sends once the identity covers the fee", async () => {
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5151" }],
-    undefined
+    undefined,
+    "included"
   );
 });
 

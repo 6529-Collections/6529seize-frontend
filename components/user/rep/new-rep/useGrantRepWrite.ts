@@ -5,7 +5,10 @@ import {
   chainRatingBlockedText,
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  chainRatingSavedToast,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -15,8 +18,8 @@ import { commonApiPost } from "@/services/api/common-api";
  * How the Grant Rep form saves a REP rating: on the 6529 Network once its
  * flows are on and the switch-on has passed, where the rating carries its
  * own signature, else through 6529.io's API after the site's sign-in. Also
- * the failure toast's text for each way, and the text for a rating the
- * 6529 Network won't take.
+ * the failure toast's text for each way, the text for a rating the 6529
+ * Network won't take, and the success toast's added line there.
  */
 export function useGrantRepWrite(profile: ApiIdentity) {
   const locale = useBrowserLocale();
@@ -49,5 +52,7 @@ export function useGrantRepWrite(profile: ApiIdentity) {
           },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),
+    // On the 6529 Network a saved rating is in a block, not yet final.
+    savedToast: chainWrite ? chainRatingSavedToast(locale) : {},
   };
 }

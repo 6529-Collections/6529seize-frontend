@@ -2,7 +2,10 @@
 
 import { AuthContext } from "@/components/auth/Auth";
 import { chainRatingFailureText } from "@/components/chain-identity/chainErrorMessage";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  chainRatingSavedToast,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -149,7 +152,11 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
       }
     }
     if (!isCurrentSession()) return false;
-    setToast({ message: t(locale, copy.updated, { matter }), type: "success" });
+    setToast({
+      message: t(locale, copy.updated, { matter }),
+      ...(chainWrite ? chainRatingSavedToast(locale) : {}),
+      type: "success",
+    });
     return true;
   };
   return { save, isSaving, error, clearError: () => setError(null) };

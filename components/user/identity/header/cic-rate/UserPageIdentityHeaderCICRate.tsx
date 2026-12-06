@@ -10,7 +10,10 @@ import {
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
 import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  chainRatingSavedToast,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -105,6 +108,7 @@ function UserPageIdentityHeaderCICRateForm({
     onSuccess: () => {
       setToast({
         message: t(locale, "user.rate.updated", { matter: "NIC" }),
+        ...(chainWrite ? chainRatingSavedToast(locale) : {}),
         type: "success",
       });
       void onProfileCICModify({
