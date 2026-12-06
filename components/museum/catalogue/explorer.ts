@@ -11,6 +11,11 @@ export function ethereumAddressUrl(address: string): string {
   return `${ETHERSCAN}/address/${address}`;
 }
 
+/** A transaction on Ethereum mainnet, on Etherscan. */
+export function ethereumTransactionUrl(hash: string): string {
+  return `${ETHERSCAN}/tx/${hash}`;
+}
+
 /** An address on the registry's network, such as the registry itself. */
 export function registryAddressUrl(address: string): string {
   return `${REGISTRY_EXPLORER}/address/${address}`;
