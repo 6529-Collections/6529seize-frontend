@@ -50,6 +50,16 @@ export interface SecurityDevice {
   readonly wallet: string | null;
   /** The wallet signature of its encrypted-DMs device couldn't be checked. */
   readonly unverified: boolean;
+  /**
+   * This browser only: signed posts it holds through a grant that belongs to
+   * another encrypted-DM device (sharedWith names it). The card shows them
+   * on, as the account status does, but revoking this browser leaves them:
+   * that grant's revoke would end the other device's encrypted DMs too.
+   */
+  readonly sharedSignedPosts?: {
+    readonly permission: DevicePermission;
+    readonly sharedWith: string;
+  } | null;
 }
 
 export interface ClassifiedDevices {
@@ -112,6 +122,15 @@ export const revokeScope = (device: SecurityDevice): string =>
     device.encryptedDevice?.deviceKey.toLowerCase() ?? "",
     device.encryptedDevice?.isThisDevice === true,
   ].join(":");
+
+/**
+ * This browser's signed posts granted apart from its encrypted DMs: one
+ * device made of two keys, so ending it takes two revokes.
+ */
+export const hasSeparateGrant = (device: SecurityDevice): boolean =>
+  device.grant !== null &&
+  device.encryptedDevice !== null &&
+  device.encryptedDevice.grantId !== device.grant.id;
 
 /** Whether either permission is still in force (not revoked or expired). */
 export const isDeviceActive = (device: SecurityDevice) =>
@@ -216,21 +235,69 @@ export function classifyDevices(input: ClassifyDevicesInput): ClassifiedDevices 
   const active = devices.filter(isDeviceActive);
   // This browser's encrypted device is the card; else the newest key it
   // holds (a newer posts-only key doesn't displace its encrypted device).
+  const mine = active
+    .filter((device) => device.isThisDevice)
+    .toSorted(
+      (a, b) => ownEncrypted(b) - ownEncrypted(a) || b.createdAt - a.createdAt
+    );
+  const pinned = mine[0] ?? null;
+  // Signed posts set up apart from encrypted DMs leave this browser a
+  // second, posts-only key: the card shows both permissions, and that key
+  // isn't listed as another device. That also applies when the encrypted
+  // device's own grant has no signed posts in force (none listed, or
+  // revoked or expired).
+  const ownPosts =
+    pinned !== null &&
+    pinned.encryptedDevice !== null &&
+    pinned.signedPosts?.status !== "active"
+      ? (mine.find(
+          (device) =>
+            device !== pinned &&
+            device.encryptedDevice === null &&
+            device.signedPosts?.status === "active"
+        ) ?? null)
+      : null;
   const thisDevice =
-    active
-      .filter((device) => device.isThisDevice)
-      .toSorted(
-        (a, b) => ownEncrypted(b) - ownEncrypted(a) || b.createdAt - a.createdAt
-      )[0] ?? null;
-  const rest = active.filter((device) => device !== thisDevice);
+    pinned && ownPosts
+      ? buildDevice(
+          ownPosts.grant,
+          pinned.encryptedDevice,
+          new Set(input.ownSigningKeys.map((key) => key.toLowerCase())),
+          input.now
+        )
+      : pinned;
+  // Signed posts this browser holds through a grant linked to another
+  // encrypted-DM device: shown on the card, revoked only from that row.
+  const sharedPosts =
+    thisDevice !== null && thisDevice.signedPosts?.status !== "active"
+      ? (mine.find(
+          (device) =>
+            device !== pinned &&
+            device !== ownPosts &&
+            device.encryptedDevice !== null &&
+            device.signedPosts?.status === "active"
+        ) ?? null)
+      : null;
+  const card =
+    thisDevice && sharedPosts?.signedPosts
+      ? {
+          ...thisDevice,
+          sharedSignedPosts: {
+            permission: sharedPosts.signedPosts,
+            sharedWith: sharedPosts.label,
+          },
+        }
+      : thisDevice;
+  const rest = active.filter(
+    (device) => device !== pinned && device !== ownPosts
+  );
   // Never a key this browser holds: revoking it could delete its chats.
   const isEarlierSetup = (device: SecurityDevice) =>
-    thisDevice !== null &&
+    card !== null &&
     !device.isThisDevice &&
-    device.label === thisDevice.label &&
-    device.createdAt < thisDevice.createdAt &&
-    (device.lastActiveAt === null ||
-      device.lastActiveAt <= thisDevice.createdAt);
+    device.label === card.label &&
+    device.createdAt < card.createdAt &&
+    (device.lastActiveAt === null || device.lastActiveAt <= card.createdAt);
   const ended = devices
     .filter((device) => !isDeviceActive(device))
     .toSorted((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
@@ -240,7 +307,7 @@ export function classifyDevices(input: ClassifyDevicesInput): ClassifiedDevices 
       input.now - device.endedAt <= DEVICE_HISTORY_WINDOW_MS
   );
   return {
-    thisDevice,
+    thisDevice: card,
     otherDevices: rest
       .filter((device) => !isEarlierSetup(device))
       .toSorted(byNewest),

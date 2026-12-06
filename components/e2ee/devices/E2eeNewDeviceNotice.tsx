@@ -16,6 +16,7 @@ import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { formatE2eeDateTime } from "../e2eeFormat";
 import { E2eeBanner } from "../ui/E2eeBanner";
 import { E2eeConfirmDialog } from "../ui/E2eeConfirmDialog";
+import { canShowEncryptedDeviceNotices } from "./encryptedDeviceNotices";
 import { useE2eeNewDevices } from "./useE2eeNewDevices";
 
 const PLATFORM_KEYS: Record<E2eeDeviceInfo["platform"], MessageKey> = {
@@ -45,8 +46,7 @@ function AuthenticatedE2eeDeviceNotice({
   const zone = useDisplayTimeZone();
   const { engine, devices, profileId, status, localDeviceKey } = useE2ee();
   const ownDeviceKey = localDeviceKey?.toLowerCase();
-  const canShowNotices =
-    (status === "ready" && !!ownDeviceKey) || status === "device-limit";
+  const canShowNotices = canShowEncryptedDeviceNotices(status, ownDeviceKey);
   const { notices, removeNotice } = useDeviceSecurityNotices(canShowNotices);
   const { newDevices, acknowledge } = useE2eeNewDevices(
     profileId,
