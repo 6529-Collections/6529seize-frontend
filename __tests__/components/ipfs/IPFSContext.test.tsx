@@ -23,6 +23,17 @@ describe("IPFS URL resolution", () => {
     );
   });
 
+  it("resolves a bare CID", () => {
+    expect(resolveIpfsUrlSync(CID)).toBe(`https://media.6529.io/ipfs/${CID}`);
+  });
+
+  it.each(["/local/avatar.png", "data:image/png;base64,AAAA", "ipfs://bad"])(
+    "returns a value it cannot resolve unchanged: %s",
+    (value) => {
+      expect(resolveIpfsUrlSync(value)).toBe(value);
+    }
+  );
+
   it("normalizes ipfs.io urls back to the 6529 resolver", () => {
     expect(resolveIpfsUrlSync(`https://ipfs.io/ipfs/${CID}`)).toBe(
       `https://media.6529.io/ipfs/${CID}`
