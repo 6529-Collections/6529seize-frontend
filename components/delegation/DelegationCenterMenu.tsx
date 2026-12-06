@@ -39,6 +39,7 @@ import {
   MEME_LAB_COLLECTION,
 } from "./delegation-constants";
 import DelegationHTML from "./html/DelegationHTML";
+import { isDelegationFaqChildArticle } from "./html/delegationContent";
 import SafeCollecting from "./safe-collecting/SafeCollecting";
 import TapGuide from "./tap-guide/TapGuide";
 import WalletCheckerComponent from "./walletChecker/WalletChecker";
@@ -136,6 +137,19 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
   });
   const showNavigation = !SECTIONS_WITHOUT_NAVIGATION.has(props.section);
   const chainIdentityActive = useChainIdentityActive();
+  const htmlPath = props.path?.[props.path.length - 1];
+  // On a phone, the notice and the menu above a FAQ article would push its
+  // back link and title off the first screen, so the article shows the
+  // notice under its header instead.
+  const noticeUnderFaqArticleHeader =
+    props.section === DelegationCenterSection.HTML &&
+    isDelegationFaqChildArticle(htmlPath);
+  const moveNotice = (
+    <NftDelegationMoveNotice
+      className="tw-mb-6"
+      fromNftDelegation={props.fromNftDelegation ?? false}
+    />
+  );
   const previousConnectedAddress = useRef(connectedAddress);
 
   useEffect(() => {
@@ -327,7 +341,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
       case DelegationCenterSection.HTML:
         return (
           <DelegationHTML
-            path={props.path && props.path[props.path?.length - 1]}
+            path={htmlPath}
+            faqArticleNotice={noticeUnderFaqArticleHeader ? moveNotice : null}
           />
         );
       case DelegationCenterSection.CHECKER:
@@ -381,10 +396,7 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
-      <NftDelegationMoveNotice
-        className="tw-mb-6"
-        fromNftDelegation={props.fromNftDelegation ?? false}
-      />
+      {!noticeUnderFaqArticleHeader && moveNotice}
       {chainIdentityActive &&
         NFT_DELEGATION_TOOL_SECTIONS.has(props.section) && (
           <NftDelegationContractToolsNote

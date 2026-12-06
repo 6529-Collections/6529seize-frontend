@@ -1,6 +1,6 @@
 import { DelegationCenterSection } from "@/types/enums";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { type ComponentProps } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -52,9 +52,18 @@ jest.mock(
     };
   }
 );
-jest.mock("@/components/delegation/html/DelegationHTML", () => () => (
-  <div data-testid="delegation-html" />
-));
+jest.mock(
+  "@/components/delegation/html/DelegationHTML",
+  () =>
+    ({ faqArticleNotice }: { faqArticleNotice?: ReactNode }) => (
+      <div data-testid="delegation-html">{faqArticleNotice}</div>
+    )
+);
+let mockShowMoveNotice = false;
+jest.mock(
+  "@/components/identity-move/NftDelegationMoveNotice",
+  () => () => (mockShowMoveNotice ? <div data-testid="move-notice" /> : null)
+);
 jest.mock("@/components/delegation/tap-guide/TapGuide", () => () => (
   <div data-testid="tap-guide" />
 ));
@@ -104,7 +113,46 @@ describe("DelegationCenterMenu links", () => {
     mockWalletPending = false;
     mockIsSafeWallet = false;
     mockIsConnected = true;
+    mockShowMoveNotice = false;
   });
+
+  it("shows the NFTDelegation notice under a FAQ article's header, not above the menu", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockShowMoveNotice = true;
+    render(
+      <Menu
+        {...props}
+        section={DelegationCenterSection.HTML}
+        path={["faq", "register-delegation"]}
+      />
+    );
+    const notice = screen.getByTestId("move-notice");
+    expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+    expect(screen.getByTestId("delegation-html")).toContainElement(notice);
+  });
+
+  it.each([
+    ["the Delegation Center", DelegationCenterSection.CENTER, []],
+    ["the FAQ index", DelegationCenterSection.FAQ, []],
+    [
+      "a top-level article",
+      DelegationCenterSection.HTML,
+      ["consolidation-use-cases"],
+    ],
+  ])(
+    "keeps the NFTDelegation notice at the top of %s",
+    async (_name, section, path) => {
+      const { default: Menu } =
+        await import("@/components/delegation/DelegationCenterMenu");
+      mockShowMoveNotice = true;
+      render(<Menu {...props} section={section} path={path} />);
+      expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+      const html = screen.queryByTestId("delegation-html");
+      if (html)
+        expect(html).not.toContainElement(screen.getByTestId("move-notice"));
+    }
+  );
 
   it.each([
     DelegationCenterSection.REGISTER_DELEGATION,
