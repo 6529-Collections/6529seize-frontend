@@ -13,6 +13,8 @@ function createStreamServerClient() {
     timeoutMs: STREAM_RPC_TIMEOUT_MS,
     retryCount: 2,
     retryDelay: 400,
+    // The public endpoints rate-limit bursts; a cold home read touches every sale.
+    multicallBatch: true,
   });
 }
 

@@ -26,6 +26,11 @@ type ServerPublicClientOptions<chain extends Chain> = {
   readonly retryCount?: number;
   readonly retryDelay?: number;
   readonly onFetchRequest?: HttpTransportConfig["onFetchRequest"];
+  /**
+   * Groups contract reads made in the same tick into Multicall3 calls, so a
+   * page that reads many contracts at once sends a few RPC requests, not dozens.
+   */
+  readonly multicallBatch?: boolean;
 };
 
 function toGatewayError(url: string, error: unknown): HttpRequestError {
@@ -134,10 +139,12 @@ export function createServerPublicClient<const chain extends Chain>({
   retryCount = 0,
   retryDelay,
   onFetchRequest,
+  multicallBatch = false,
 }: ServerPublicClientOptions<chain>): PublicClient<HttpTransport, chain> {
   return createPublicClient({
     chain,
     ccipRead: { request: requestCcipGateway },
+    ...(multicallBatch ? { batch: { multicall: true } } : {}),
     transport: http(rpcUrl, {
       retryCount,
       ...(retryDelay === undefined ? {} : { retryDelay }),
