@@ -359,7 +359,7 @@ export function cleanNoticeDeviceLabel(label: string): string {
 type NoticeDevices = NonNullable<NonNullable<E2eeMessage["notice"]>["devices"]>;
 
 /** "Chrome on Windows and 6529 app on iPhone" for a device notice. */
-export function formatNoticeDevices(
+function formatNoticeDevices(
   locale: SupportedLocale,
   devices: NoticeDevices
 ): string {
