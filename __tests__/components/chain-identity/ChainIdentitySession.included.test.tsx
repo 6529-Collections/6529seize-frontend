@@ -1,0 +1,193 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import type { Hex } from "viem";
+import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  draftOperation,
+  submitAndAwait,
+} from "@/lib/chain-identity/operation";
+import {
+  forgetSessionKey,
+  forgetSessionKeyIf,
+  keepSessionKey,
+  planSession,
+  sessionGrantOperation,
+  sessionRevokeOperation,
+} from "@/lib/chain-identity/session";
+import { writeOutcome } from "@/lib/chain-waves/followWrite";
+
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => false,
+}));
+jest.mock("@/lib/chain-identity/sessionKey", () => ({
+  ...jest.requireActual("@/lib/chain-identity/sessionKey"),
+  canHoldSessionKey: jest.fn().mockResolvedValue(true),
+}));
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getOps: jest.fn() },
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  draftOperation: jest.fn(),
+  submitAndAwait: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: () => ({ keyType: 1, sign: async () => "0x5151" }),
+}));
+jest.mock("@/lib/chain-identity/session", () => ({
+  ...jest.requireActual("@/lib/chain-identity/session"),
+  planSession: jest.fn(),
+  sessionGrantOperation: jest.fn(),
+  sessionRevokeOperation: jest.fn(),
+  keepSessionKey: jest.fn(async () => undefined),
+  forgetSessionKey: jest.fn(async () => undefined),
+  forgetSessionKeyIf: jest.fn(async () => undefined),
+}));
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  writeOutcome: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  subscribeInBlock: jest.fn(() => () => undefined),
+}));
+
+const PRINCIPAL: Hex = `0x${"aa".repeat(32)}`;
+const WALLET: Hex = `0x${"11".repeat(20)}`;
+const KEY_ID: Hex = `0x${"01".repeat(32)}`;
+const draft = {
+  txId: `0x${"77".repeat(32)}`,
+  unsigned: "0x02",
+  fee: { maxFee: "1000000000000" },
+};
+const plan = {
+  pair: { keyId: KEY_ID },
+  expiresAtMs: Date.UTC(2027, 0, 5),
+  feeBudget: 1_000_000_000_000n,
+  ops: [],
+};
+const storedKey = {
+  principalId: PRINCIPAL,
+  keyId: KEY_ID,
+  publicKeyHex: `0x${"02".repeat(32)}`,
+  keyPair: {} as CryptoKeyPair,
+  grantId: `0x${"03".repeat(32)}`,
+  expiresAtMs: Date.UTC(2027, 0, 5),
+} as const;
+/** Resolves where the followed grant or revoke ends. */
+let settle: (outcome: "final" | "failed" | "lapsed" | null) => void;
+
+const renderSession = (sessionKey: typeof storedKey | null) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const onChanged = jest.fn();
+  render(
+    <ChainIdentitySession
+      wallet={WALLET}
+      config={{} as never}
+      principalId={PRINCIPAL}
+      sessionKey={sessionKey}
+      onChanged={onChanged}
+    />,
+    { wrapper }
+  );
+  return onChanged;
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (chainGateway.getOps as jest.Mock).mockResolvedValue({
+    ruleVersion: 6,
+    currencyAsset: `0x${"00".repeat(32)}`,
+    ops: [],
+  });
+  (planSession as jest.Mock).mockResolvedValue(plan);
+  (sessionGrantOperation as jest.Mock).mockReturnValue({
+    request: {},
+    primaryType: "CapabilityGrant",
+  });
+  (sessionRevokeOperation as jest.Mock).mockResolvedValue({
+    request: {},
+    primaryType: "CapabilityRevoke",
+  });
+  (draftOperation as jest.Mock).mockResolvedValue(draft);
+  (submitAndAwait as jest.Mock).mockResolvedValue({
+    status: "in_block",
+    final: false,
+    height: 3,
+  });
+  (writeOutcome as jest.Mock).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        settle = resolve;
+      })
+  );
+});
+
+describe("ChainIdentitySession: done once a block holds the grant", () => {
+  it("keeps the key before it says done, so a page closed before final doesn't lose it", async () => {
+    const onChanged = renderSession(null);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Give this browser a key" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    expect(
+      await screen.findByText("Done. Final in a few minutes.")
+    ).toBeInTheDocument();
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      draft,
+      [{ role: 0, keyType: 1, sig: "0x5151" }],
+      undefined,
+      "included"
+    );
+    expect(keepSessionKey).toHaveBeenCalledWith(PRINCIPAL, plan, draft.txId);
+    expect(
+      (keepSessionKey as jest.Mock).mock.invocationCallOrder[0]
+    ).toBeLessThan(onChanged.mock.invocationCallOrder[0]!);
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalledWith(draft.txId));
+    await act(async () => {
+      settle("final");
+    });
+    expect(forgetSessionKeyIf).not.toHaveBeenCalled();
+  });
+
+  it("drops that key once a final block refuses the grant after all", async () => {
+    renderSession(null);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Give this browser a key" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    await screen.findByText("Done. Final in a few minutes.");
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+    expect(forgetSessionKeyIf).not.toHaveBeenCalled();
+    await act(async () => {
+      settle("failed");
+    });
+    expect(forgetSessionKeyIf).toHaveBeenCalledWith(PRINCIPAL, KEY_ID);
+  });
+
+  it("forgets the key as soon as a block holds the revoke", async () => {
+    const onChanged = renderSession(storedKey);
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    expect(
+      await screen.findByText("Done. Final in a few minutes.")
+    ).toBeInTheDocument();
+    expect(forgetSessionKey).toHaveBeenCalledWith(PRINCIPAL);
+    expect(
+      (forgetSessionKey as jest.Mock).mock.invocationCallOrder[0]
+    ).toBeLessThan(onChanged.mock.invocationCallOrder[0]!);
+  });
+});

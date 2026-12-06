@@ -155,9 +155,12 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
 
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   await waitFor(() =>
-    expect(submitAndAwait).toHaveBeenCalledWith(draft, [
-      { role: 0, keyType: 1, sig: "0x5151" },
-    ])
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      draft,
+      [{ role: 0, keyType: 1, sig: "0x5151" }],
+      undefined,
+      "included"
+    )
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
 });

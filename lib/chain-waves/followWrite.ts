@@ -1,9 +1,10 @@
+import type { Hex } from "viem";
 import type { ChainDraft, ChainTxStatus } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
-import type { InBlockAbout } from "./inBlock";
+import type { InBlockAbout, InBlockPhase } from "./inBlock";
 
 /** The draft's expiresAt (ms), or null when its header gives none. */
 function expiresAtOf(draft: ChainDraft): number | null {
@@ -73,4 +74,18 @@ export async function followRefusedNotFinal(
   }
   await followWrite(error.context.draft, error.context.status, about);
   return true;
+}
+
+/**
+ * Where a followed write ends (`inBlockOutcome`): "final", "failed" or
+ * "lapsed"; null when it isn't followed, stops being followed without an
+ * end, or the follower doesn't load.
+ */
+export async function writeOutcome(txId: Hex): Promise<InBlockPhase | null> {
+  try {
+    const { inBlockOutcome } = await import("./inBlockWatch");
+    return await inBlockOutcome(txId);
+  } catch {
+    return null;
+  }
 }

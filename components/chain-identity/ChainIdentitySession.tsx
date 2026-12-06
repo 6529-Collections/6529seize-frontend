@@ -17,6 +17,7 @@ import { draftOperation } from "@/lib/chain-identity/operation";
 import { moneyRulesOf } from "@/lib/chain-identity/feePayer";
 import {
   forgetSessionKey,
+  forgetSessionKeyIf,
   keepSessionKey,
   planSession,
   SESSION_LIFETIME_DAYS,
@@ -97,7 +98,18 @@ export default function ChainIdentitySession({
         draft: await draftOperation(operation.request, operation.primaryType),
         signer: walletSigner(config, wallet),
         payer: "identity",
-        afterFinal: (draft) => keepSessionKey(principalId, next, draft.txId),
+        // The key is kept as soon as a block holds its grant: until then it
+        // lives only in this page, and a page closed before the block is
+        // final would lose it with its grant paid for. It signs only what
+        // the chain takes at its head, which holds the grant from then on.
+        afterIncluded: (draft) =>
+          keepSessionKey(principalId, next, draft.txId),
+        // A final block that refused the grant after all (its first block
+        // wasn't kept): the key it would have allowed goes.
+        afterFinal: (_draft, outcome) =>
+          outcome === "failed"
+            ? forgetSessionKeyIf(principalId, next.pair.keyId)
+            : undefined,
       };
     });
   };
@@ -119,7 +131,11 @@ export default function ChainIdentitySession({
         draft: await draftOperation(operation.request, operation.primaryType),
         signer: walletSigner(config, wallet),
         payer: "identity",
-        afterFinal: () => forgetSessionKey(principalId),
+        // Forgotten as soon as a block holds the revoke, so the page shows
+        // the key off with the change done. Nothing waits for final: a
+        // revoke a final block refused leaves a grant no browser holds a
+        // key for, which ends at its expiry.
+        afterIncluded: () => forgetSessionKey(principalId),
       };
     });
   };

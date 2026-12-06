@@ -15,6 +15,7 @@ import "@/i18n/namespaces/chain-identity";
 import {
   chainGateway,
   type ChainDraft,
+  type ChainTxStatus,
   type ChainWalletMembership,
 } from "@/lib/chain-identity/gateway";
 import {
@@ -27,9 +28,11 @@ import {
 import {
   awaitFinal,
   ChainOperationError,
+  isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import ChainActionStatus from "./ChainActionStatus";
 import {
@@ -62,7 +65,10 @@ interface IdentityNames {
 /**
  * What the relay did with a complete join: refused it for good (`onEnded`),
  * couldn't reach the chain (`onUnsent`; the signatures are kept), or sent
- * it, and then the wait until the chain has run it.
+ * it, and then the wait until a block holds it with its result known. The
+ * join is done from then, with the status that says so: its block is
+ * final in a few minutes, and the identity reads at the head have the
+ * wallet already. Nothing about the join waits for final here.
  */
 async function settleRelayed(
   locale: SupportedLocale,
@@ -70,7 +76,7 @@ async function settleRelayed(
   names: IdentityNames,
   onEnded: () => void,
   onUnsent: () => void
-): Promise<void> {
+): Promise<ChainTxStatus> {
   if (op.status === "FAILED") {
     onEnded();
     // The relay words the chain's refusal itself: only its code is read
@@ -96,17 +102,22 @@ async function settleRelayed(
     );
   }
   try {
-    await awaitFinal(op.tx_id);
+    return await awaitFinal(op.tx_id, undefined, undefined, "included");
   } catch (error) {
     // The chain ran the join and it failed: say it from this wallet's side.
     if (error instanceof ChainOperationError && error.reason === "failed") {
       onEnded();
+      const reason = joinerReason(locale, error.resultName, names);
+      // A block the node says isn't final: the refusal may not stand, and
+      // who paid what isn't certain until it is.
       throw new ChainOperationError(
         "stated",
-        t(locale, "chainIdentity.requests.failedInBlock", {
-          identity: names.mid,
-          reason: joinerReason(locale, error.resultName, names),
-        })
+        isRefusedNotFinal(error)
+          ? t(locale, "chainIdentity.requests.refusedBecause", { reason })
+          : t(locale, "chainIdentity.requests.failedInBlock", {
+              identity: names.mid,
+              reason,
+            })
       );
     }
     throw error;
@@ -307,7 +318,7 @@ function JoinRequestCard({
             key_type: 1,
             sig: signature,
           });
-          await settleRelayed(
+          return settleRelayed(
             locale,
             relayed,
             names,
@@ -325,7 +336,7 @@ function JoinRequestCard({
     setResendText(null);
     try {
       const relayed = await chainRelay.retry(op.tx_id);
-      await settleRelayed(
+      const status = await settleRelayed(
         locale,
         relayed,
         names,
@@ -335,7 +346,11 @@ function JoinRequestCard({
       setUnsent(false);
       // The first try's error no longer stands.
       action.cancel();
-      setResendText(t(locale, "chainIdentity.action.done"));
+      setResendText(
+        status.status === "final" || status.final === true
+          ? t(locale, "chainIdentity.action.done")
+          : inBlockWords(locale).stageDone
+      );
       onChanged();
     } catch (error) {
       setResendText(chainFailureText(locale, error));
@@ -419,7 +434,10 @@ function JoinRequestCard({
             {t(locale, "chainIdentity.wallets.sendAgain")}
           </Button>
         )}
-        {!unsent && !ended && action.state.kind !== "done" && (
+        {!unsent &&
+          !ended &&
+          action.state.kind !== "done" &&
+          action.state.kind !== "unkept" && (
           <Button
             variant="secondary"
             size="sm"

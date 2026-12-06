@@ -176,6 +176,7 @@
   "chainIdentity.action.sending": "Waiting for the 6529 Network.",
   "chainIdentity.action.held": "Signed. Now the new wallet signs.",
   "chainIdentity.action.done": "Done.",
+  "chainIdentity.action.notKeptLapsed": "The block it was in wasn't kept, and its time to go into another block has passed. Reload the page to see whether the change went in before you try again.",
   "chainIdentity.action.failed": "Nothing changed. {reason}",
   "chainIdentity.action.failedCharged": "The change didn't go through, and its fee was still charged. {reason}",
   "chainIdentity.action.feeHint": "Get $fake6529 for fees.",

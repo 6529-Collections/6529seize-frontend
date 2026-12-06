@@ -159,3 +159,17 @@ export async function sessionRevokeOperation(
 /** Forgets this browser's key for the identity. */
 export const forgetSessionKey = (principalId: Hex): Promise<void> =>
   sessionKeyStore.remove(principalId);
+
+/**
+ * Forgets this browser's key for the identity only while it is still the
+ * key `keyId`: a key kept since stays.
+ */
+export async function forgetSessionKeyIf(
+  principalId: Hex,
+  keyId: Hex
+): Promise<void> {
+  const record = await sessionKeyStore.read(principalId);
+  if (record?.keyId.toLowerCase() === keyId.toLowerCase()) {
+    await sessionKeyStore.remove(principalId);
+  }
+}
