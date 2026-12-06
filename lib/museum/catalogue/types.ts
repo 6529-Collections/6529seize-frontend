@@ -352,11 +352,17 @@ export interface CatalogueEssay {
   readonly proof: RecordProof;
 }
 
-/** What a text filed under About is: the founding note, a statement, a standard. */
+/**
+ * What a text filed under About is: the founding note, a statement, a
+ * standard the Museum wrote, an outside standard it adopted, or a report
+ * that measures the records of one acquisition against the standards.
+ */
 export type AboutTextClass =
   | "foundingNote"
   | "institutionalStatement"
-  | "museumStandard";
+  | "museumStandard"
+  | "adoptedStandard"
+  | "report";
 
 /**
  * A text on how the Museum works, filed under About (`about_museum`): its
