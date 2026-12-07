@@ -5,7 +5,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import React from "react";
 import type { PhoneWaveTab } from "@/components/brain/my-stream/tabs/PhoneWaveTabs";
 
 jest.mock("next/navigation", () => ({
