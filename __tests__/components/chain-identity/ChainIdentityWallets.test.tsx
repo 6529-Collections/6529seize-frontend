@@ -19,6 +19,11 @@ import {
   joinDraft,
   JOINING_WALLET,
 } from "../../lib/chain-identity/joinFixture";
+import {
+  controlRead,
+  OTHER_WALLET,
+  waitingChange,
+} from "../../lib/chain-identity/controlFixture";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 // Rule version 6: an identity pays for the changes signed for it.
@@ -31,7 +36,11 @@ jest.mock("@/components/auth/authContext", () => ({
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { draft: jest.fn(), getWalletMembership: jest.fn() },
+  chainGateway: {
+    draft: jest.fn(),
+    getWalletMembership: jest.fn(),
+    getIdentityControl: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
@@ -79,6 +88,8 @@ function renderWallets(wallets: string[], rejoinWaitMs: number | null = DAY) {
 beforeEach(() => {
   jest.clearAllMocks();
   localStorage.clear();
+  // A gateway without the control read: the page works as before it.
+  gateway["getIdentityControl"]!.mockResolvedValue(null);
   (draftOperation as jest.Mock).mockResolvedValue({
     txId: "0x01",
     fee: { maxFee: "1000000000000" },
@@ -307,4 +318,159 @@ it("keeps the wallet being added fixed while the fee is shown", async () => {
     )
   ).toBeInTheDocument();
   expect(input).toBeDisabled();
+});
+
+describe("under the identity control rule", () => {
+  const typeFreeWallet = async () => {
+    gateway["getWalletMembership"]!.mockResolvedValue({
+      wallet: JOINING_WALLET,
+      principalId: null,
+      leftAt: null,
+    });
+    fireEvent.change(screen.getByLabelText("Wallet address"), {
+      target: { value: JOINING_WALLET },
+    });
+    await screen.findByText("That wallet can join.");
+  };
+
+  it("says on Add a wallet, before signing, the day the new wallet joins with two long-standing wallets", async () => {
+    jest.useFakeTimers({
+      now: Date.UTC(2026, 11, 7, 20, 30),
+      doNotFake: ["queueMicrotask"],
+    });
+    try {
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      gateway["draft"]!.mockResolvedValue(joinDraft());
+      (draftOperation as jest.Mock).mockImplementation(
+        jest.requireActual("@/lib/chain-identity/operation").draftOperation
+      );
+      renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+      expect(
+        await screen.findByText(
+          "Your identity has 2 long-standing wallets, so a wallet you add here waits 7 days after the join goes through. It joins after 00:00 UTC the day after that, on December 15, 2026 at the earliest. Until then, any long-standing wallet of your identity can cancel the join."
+        )
+      ).toBeInTheDocument();
+      expect(gateway["getIdentityControl"]).toHaveBeenCalledWith(
+        JOIN_PRINCIPAL,
+        expect.anything()
+      );
+      await typeFreeWallet();
+      fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
+      expect(
+        await screen.findByText(
+          "You sign first, with this wallet. Then 0x000000…0000bb signs. It joins your identity on December 15, 2026 at the earliest, after 00:00 UTC, unless a long-standing wallet cancels it first."
+        )
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("adds at once with one long-standing wallet, and says no wait", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "senior" },
+          { wallet: OTHER_WALLET, standing: "probation" },
+        ],
+        seniors: 1,
+        atOnceSigners: 1,
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    await typeFreeWallet();
+    expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
+    expect(screen.queryByText(/long-standing/)).not.toBeInTheDocument();
+  });
+
+  it("won't start a join from a wallet that isn't long-standing", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "probation" },
+          { wallet: OTHER_WALLET, standing: "senior" },
+        ],
+        seniors: 1,
+        atOnceSigners: 1,
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      await screen.findByText(
+        "This wallet is too new to start a change. Start it from one of your identity's long-standing wallets."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add wallet" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("won't start a third waiting change from this wallet", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        pending: [1, 2].map((n) =>
+          waitingChange({
+            changeId: `0x${String(n).padStart(64, "0")}`,
+            proposer: IDENTITY_WALLET,
+          })
+        ),
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      await screen.findByText(
+        "This wallet already has 2 changes waiting, the most one wallet can have. Add a wallet from another long-standing wallet, or once one of these changes has ended."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+  });
+
+  it("lists the identity's waiting changes from the control read", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ pending: [waitingChange()] })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      await screen.findByRole("heading", { name: "Waiting changes" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cancel change" })
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of the rule for an identity with signing rules", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        decides: false,
+        policyInForce: true,
+        pending: [waitingChange()],
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    await typeFreeWallet();
+    expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
+    expect(
+      screen.queryByText(/long-standing|too new|changes waiting/)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Waiting changes" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("starts nothing when the control read fails", async () => {
+    gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      await screen.findByText(
+        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. Reload the page to try again."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+  });
 });

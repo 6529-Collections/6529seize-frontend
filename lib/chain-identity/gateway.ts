@@ -234,6 +234,58 @@ export interface ChainDelegationRecord {
   readonly source: "imported" | "set";
 }
 
+/**
+ * A wallet's standing under the identity control rule (rule version 11):
+ * "senior" counts toward a majority and may start or cancel a waiting
+ * change; "probation" and "junior" may do neither yet.
+ */
+export type ChainControlStanding = "senior" | "probation" | "junior";
+
+/** A change of an identity's wallets that waits before it applies. */
+export interface ChainControlChange {
+  /** POLICY_CANCEL kind 4's `proposalId`. */
+  readonly changeId: Hex;
+  readonly kind: "join" | "remove" | "firstPolicy" | "unknown";
+  readonly proposer: Hex;
+  /** The wallet joining or removed; null for a first policy. */
+  readonly wallet: Hex | null;
+  /** A first policy's member count; null for the others. */
+  readonly policyMembers: number | null;
+  readonly dueMs: number;
+}
+
+/** A change that came due and didn't apply, kept until the next one. */
+export interface ChainLapsedControlChange extends ChainControlChange {
+  readonly lapsedMs: number;
+  /** The node's words; a page shows its own words for `reasonCode`. */
+  readonly reason: string;
+  readonly reasonCode: number;
+}
+
+/**
+ * `GET /v1/identities/{p}/control`: whether the identity control rule
+ * decides changes of the identity's wallets (no policy in force), each
+ * wallet's standing, how many senior signatures apply a change at once,
+ * and the identity's waiting and lapsed changes, oldest first.
+ */
+export interface ChainIdentityControl {
+  readonly principalId: Hex;
+  readonly controlRule: boolean;
+  readonly decides: boolean;
+  readonly policyInForce: boolean;
+  readonly tdhDay: number;
+  readonly wallets: readonly {
+    readonly wallet: Hex;
+    readonly standing: ChainControlStanding;
+  }[];
+  readonly seniors: number;
+  /** Null with no senior wallet: no count applies a change then. */
+  readonly atOnceSigners: number | null;
+  readonly memberChangeDelayMs: number;
+  readonly pending: readonly ChainControlChange[];
+  readonly lapsed: readonly ChainLapsedControlChange[];
+}
+
 interface ChainStateRecord {
   readonly key: Hex;
   readonly value: Hex | null;
@@ -415,6 +467,17 @@ export const chainGateway = {
     request<ChainIdentity | null>(
       "GET",
       `/v1/identities/by-wallet/${lower(wallet)}`,
+      { signal, nullOn404: true, query: { at: "head" } }
+    ),
+
+  /**
+   * The identity control rule's view of an identity, at the head; null where
+   * the gateway doesn't serve it.
+   */
+  getIdentityControl: (principalId: Hex, signal?: AbortSignal) =>
+    request<ChainIdentityControl | null>(
+      "GET",
+      `/v1/identities/${lower(principalId)}/control`,
       { signal, nullOn404: true, query: { at: "head" } }
     ),
 

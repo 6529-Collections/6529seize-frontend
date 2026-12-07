@@ -48,6 +48,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getHandle: jest.fn(),
     getDoc: jest.fn(),
     getWalletMembership: jest.fn(async () => ({ principalId: null })),
+    getIdentityControl: jest.fn(async () => null),
   },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({

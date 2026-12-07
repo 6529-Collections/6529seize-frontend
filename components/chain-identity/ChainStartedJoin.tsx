@@ -13,9 +13,11 @@ import "@/i18n/namespaces/chain-identity";
 import {
   chainGateway,
   type ChainIdentity,
+  type ChainIdentityControl,
   type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import { isFinalStatus } from "@/lib/chain-identity/chainTx";
+import { findChange, joinChangeId } from "@/lib/chain-identity/controlChanges";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   startedJoins,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import { appliesOnText, lapsedReasonText } from "./ChainWaitingChanges";
 import { chainErrorMessage } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
 import { useChainClock } from "./useChainClock";
@@ -53,6 +56,10 @@ interface RowInput {
   readonly lastError: string | null;
   /** The chain's answer once sent; null when it doesn't know the join. */
   readonly tx: ChainTxStatus | null | undefined;
+  /** The day the sent join applies, while it waits on the chain. */
+  readonly waitingOn: string | null;
+  /** Why the sent join didn't apply when it came due. */
+  readonly lapsedReason: string | null;
 }
 
 /** Why a sent join the chain ran didn't go through. */
@@ -111,6 +118,24 @@ function rowState(
       actions: "dismiss",
     };
   }
+  if (sent && input.lapsedReason !== null) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedLapsed", {
+        wallet: input.wallet,
+        reason: input.lapsedReason,
+      }),
+      actions: "dismiss",
+    };
+  }
+  if (sent && input.waitingOn !== null) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedWaiting", {
+        wallet: input.wallet,
+        date: input.waitingOn,
+      }),
+      actions: "dismiss",
+    };
+  }
   if (sent) {
     return {
       text: t(locale, "chainIdentity.wallets.startedSent", {
@@ -149,16 +174,21 @@ function rowState(
  * follows the transaction on the 6529 Network until it is final, and
  * refreshes the identity each time it moves. Done once a block holds it:
  * the identity read at the head has the wallet, and the row says it is
- * final in a few minutes. It goes once the block is final. It can always
- * be taken off this list.
+ * final in a few minutes. It goes once the block is final. A join the
+ * identity control rule holds (rule version 11) says the day it applies
+ * while the identity's control read lists it as waiting, or why it didn't
+ * apply. It can always be taken off this list.
  */
 export default function ChainStartedJoin({
   join,
   identity,
+  control = null,
   onChanged,
 }: {
   readonly join: StartedJoin;
   readonly identity: ChainIdentity;
+  /** The identity's control read, when there is one. */
+  readonly control?: ChainIdentityControl | null | undefined;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -271,6 +301,9 @@ export default function ChainStartedJoin({
       setBusy(false);
     }
   };
+  const changeId = control ? joinChangeId(join.txId) : null;
+  const waitingChange = control ? findChange(control.pending, changeId) : null;
+  const lapsedChange = control ? findChange(control.lapsed, changeId) : null;
   const { text, actions } = rowState(locale, {
     wallet,
     expired,
@@ -280,6 +313,12 @@ export default function ChainStartedJoin({
     allSigned: relay.data?.signers.every((entry) => entry.signed) ?? false,
     lastError: relay.data?.last_error ?? null,
     tx: tx.data,
+    waitingOn: waitingChange
+      ? appliesOnText(locale, waitingChange.dueMs)
+      : null,
+    lapsedReason: lapsedChange
+      ? lapsedReasonText(locale, lapsedChange.reasonCode)
+      : null,
   });
 
   return (

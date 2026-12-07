@@ -23,6 +23,12 @@ import {
   JOIN_PRINCIPAL,
   JOINING_WALLET,
 } from "../../lib/chain-identity/joinFixture";
+import {
+  controlRead,
+  lapsedChange,
+  waitingChange,
+} from "../../lib/chain-identity/controlFixture";
+import { joinChangeId } from "@/lib/chain-identity/controlChanges";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 jest.mock("@/components/auth/authContext", () => ({
@@ -362,3 +368,63 @@ it("keeps waiting while the network doesn't know a sent join that hasn't expired
       )
     ).toBeInTheDocument();
   }));
+
+describe("a sent join the identity control rule holds", () => {
+  const renderWith = (control: ReturnType<typeof controlRead>) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    return render(
+      <QueryClientProvider client={client}>
+        <ul>
+          <ChainStartedJoin
+            join={join}
+            identity={identity([IDENTITY_WALLET])}
+            control={control}
+            onChanged={jest.fn()}
+          />
+        </ul>
+      </QueryClientProvider>
+    );
+  };
+
+  beforeEach(() => {
+    relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+    gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
+  });
+
+  it("says the day it joins while the control read lists it as waiting", async () => {
+    renderWith(
+      controlRead({
+        pending: [waitingChange({ changeId: joinChangeId(op.tx_id)! })],
+      })
+    );
+    expect(
+      await screen.findByText(
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("says in words why it didn't apply", async () => {
+    renderWith(
+      controlRead({
+        lapsed: [lapsedChange({ changeId: joinChangeId(op.tx_id)! })],
+      })
+    );
+    expect(
+      await screen.findByText(
+        "The join of 0x000000…0000bb didn't apply. The wallet already belonged to an identity. Take it off this list to start again."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("keeps saying it waits for the network while the read doesn't list it", async () => {
+    renderWith(controlRead({ pending: [waitingChange()] }));
+    expect(
+      await screen.findByText(
+        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
+      )
+    ).toBeInTheDocument();
+  });
+});
