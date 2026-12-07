@@ -116,11 +116,13 @@ function evidenceLinks(model: AcquisitionRoomModel) {
     funding: link(model.fundingHref, t(locale, `${KEY}.link.funding`)),
     statements: link(model.statementsHref, t(locale, `${KEY}.link.statements`)),
     receipt: link(model.stepsHref, t(locale, `${KEY}.link.receipt`)),
-    work: { label: work.title, href: work.href },
+    // Named by kind, not by title: since release 11 the work and its
+    // acquisition record share the title "Chromie Squiggle #6529".
+    work: { label: t(locale, `${KEY}.link.work`), href: work.href },
     acquisition:
       acquisition === null
         ? null
-        : { label: acquisition.title, href: acquisition.href },
+        : link(acquisition.href, t(locale, `${KEY}.link.acquisitionRecord`)),
     accession:
       accessionDate === null
         ? null

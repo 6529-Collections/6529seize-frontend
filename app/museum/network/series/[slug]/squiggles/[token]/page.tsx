@@ -18,6 +18,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import { ipfsGatewayHref } from "@/lib/museum/catalogue/sourceFiles";
 import {
   squiggleRoutes,
   tokenFromSegment,
@@ -153,8 +154,10 @@ function holdingText(holding: TokenHolding): string {
 }
 
 /**
- * Under the title: the museums whose records list the token, from the Lore
- * room's table, and the rooms of the exhibition that name or show it.
+ * After the work and its facts: the museums whose records list the token,
+ * from the Lore room's table, and the rooms of the exhibition that name or
+ * show it. They follow the work so that on a phone the live Squiggle stays
+ * on the first screen under the title.
  */
 function TokenPlaces({
   holdings,
@@ -165,7 +168,7 @@ function TokenPlaces({
 }>) {
   if (holdings.length === 0 && mentions.length === 0) return null;
   return (
-    <div className="tw-mb-8 tw-flex tw-max-w-3xl tw-flex-col tw-gap-5">
+    <div className="tw-mt-12 tw-flex tw-max-w-3xl tw-flex-col tw-gap-5 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8">
       {holdings.length === 0 ? null : (
         <section aria-labelledby="squiggle-holdings">
           <h2 id="squiggle-holdings" className={EYEBROW}>
@@ -324,11 +327,6 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
         </p>
       ) : null}
 
-      <TokenPlaces
-        holdings={tokenHoldings(id)}
-        mentions={tokenMentions(state.set, allFacts, id)}
-      />
-
       <div className="tw-grid tw-min-w-0 tw-gap-10 lg:tw-grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <LiveSquiggle
           src={squiggleViewerUrl(id, token.hash)}
@@ -391,6 +389,22 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                 </span>
               </Row>
             </dl>
+            <p className="tw-m-0 tw-mt-3 tw-text-xs tw-leading-5 tw-text-iron-500">
+              <Rich
+                messageKey="museum.squiggle.token.mintSource"
+                params={{
+                  cid: (
+                    <a
+                      href={ipfsGatewayHref(state.cid)}
+                      className={`${TEXT_LINK} tw-break-all tw-font-mono`}
+                      rel="noopener noreferrer"
+                    >
+                      {state.cid}
+                    </a>
+                  ),
+                }}
+              />
+            </p>
           </section>
 
           <section aria-labelledby="squiggle-official">
@@ -472,6 +486,11 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
           </section>
         </div>
       </div>
+
+      <TokenPlaces
+        holdings={tokenHoldings(id)}
+        mentions={tokenMentions(state.set, allFacts, id)}
+      />
     </RoomShell>
   );
 }
