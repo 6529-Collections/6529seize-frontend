@@ -116,6 +116,12 @@ describe("P40 schema rules", () => {
       { maxEntriesPerAuthor: 0 },
       refused(FIELD_BOUND, 6, 20),
     ],
+    // The wire's u8 can't carry 256, but the rule reads the typed body.
+    [
+      "256 entries per author",
+      { maxEntriesPerAuthor: 256 },
+      refused(FIELD_BOUND, 6, 20),
+    ],
     ["secret ballots", { ballots: 2 }, refused(BAD_ENUM, 6, 22)],
     ["a threshold on RANK", { threshold: 1n }, refused(FIELD_RULE, 6, 23)],
     ["a hold", { holdMs: 1n }, refused(FIELD_RULE, 6, 24)],
@@ -141,6 +147,8 @@ describe("P40 schema rules", () => {
       refused(FIELD_RULE, 6, 19),
     ],
     ["a ten-year gap", { gaps: [3_650n * DAY_MS] }, null],
+    ["a gap of exactly 200 years", { gaps: [6_307_200_000_000n] }, null],
+    ["one entry per author", { maxEntriesPerAuthor: 1 }, null],
     ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
     [
       "RANK with no result time",
