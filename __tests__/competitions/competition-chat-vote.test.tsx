@@ -1230,7 +1230,7 @@ describe("a chain vote from a wallet with no identity on the 6529 Network", () =
   /** The vote stops where the chain writer looks up the wallet. */
   const voteWithoutIdentity = () => {
     jest.spyOn(chainGateway, "getIdentityByWallet").mockResolvedValue(null);
-    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => undefined);
+    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => "sent" as const);
   };
 
   beforeEach(() => {

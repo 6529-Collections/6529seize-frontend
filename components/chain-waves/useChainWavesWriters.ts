@@ -12,19 +12,26 @@ import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   writeChainPollBallot,
   writeChainVote,
   writeChainWaveRating,
+  type ChainVoteResult,
 } from "@/lib/chain-waves/writers";
 import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
+import type { ChainVoteProgress } from "./chainVoteProgress";
 
 interface ChainWavesWriters {
-  /** The viewer's absolute vote on the entry a drop is. */
+  /**
+   * The viewer's absolute vote on the entry a drop is: "sent" once a block
+   * holds it, "unchanged" when it already was the vote. A toast says where
+   * it is from the wallet to the block, and says the vote is in.
+   */
   readonly vote: (input: {
     readonly dropId: string;
     readonly amount: number;
-  }) => Promise<void>;
+  }) => Promise<ChainVoteResult>;
   /** The viewer's ballot in a drop's poll, by 6529.io option numbers. */
   readonly pollBallot: (input: {
     readonly pollId: string;
@@ -39,6 +46,27 @@ interface ChainWavesWriters {
 }
 
 const integer = (value: number): bigint => BigInt(Math.trunc(value));
+
+const NO_PROGRESS: ChainVoteProgress = {
+  stage: () => undefined,
+  done: () => undefined,
+  stop: () => undefined,
+};
+
+/**
+ * A vote's progress toast. Its words load with the first vote, not with
+ * the page; when they can't load the vote goes ahead without them.
+ */
+async function voteProgress(
+  locale: SupportedLocale
+): Promise<ChainVoteProgress> {
+  try {
+    const { startChainVoteProgress } = await import("./chainVoteProgress");
+    return startChainVoteProgress(locale);
+  } catch {
+    return NO_PROGRESS;
+  }
+}
 
 /**
  * Votes, poll ballots and wave REP on the 6529 Network once waves have moved
@@ -88,12 +116,29 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
       return wallet;
     };
     return {
-      vote: ({ dropId, amount }) =>
-        writeChainVote(config, connectedWallet(), {
-          dropId,
-          amount: integer(amount),
-          onWalletFee,
-        }),
+      vote: async ({ dropId, amount }) => {
+        const wallet = connectedWallet();
+        const progress = await voteProgress(locale);
+        let result: ChainVoteResult;
+        try {
+          result = await writeChainVote(config, wallet, {
+            dropId,
+            amount: integer(amount),
+            onWalletFee,
+            onStage: progress.stage,
+          });
+        } catch (error) {
+          progress.stop();
+          throw error;
+        }
+        // The vote is in: its toast never turns that into a failure.
+        try {
+          progress.done(result, dropId, Number(integer(amount)));
+        } catch {
+          // No toast.
+        }
+        return result;
+      },
       pollBallot: ({ pollId, optionNumbers }) =>
         writeChainPollBallot(config, connectedWallet(), {
           pollId,
