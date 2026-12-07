@@ -351,11 +351,12 @@ function describePqEnrolment(
   const profile = message["profile"];
   const root = message["rootKeyHash"];
   const control = message["controlKeyHash"];
+  const keyType = message["keyType"];
   if (
     typeof profile !== "string" ||
     profile === "" ||
-    // uint8 8, as a number or its decimal text.
-    String(message["keyType"]) !== String(PQ_KEY_TYPE) ||
+    // uint8 8: the number or exactly its decimal text (not "08" or [8]).
+    (keyType !== PQ_KEY_TYPE && keyType !== String(PQ_KEY_TYPE)) ||
     !isNonzeroBytes32(root) ||
     !isNonzeroBytes32(control) ||
     root === control ||

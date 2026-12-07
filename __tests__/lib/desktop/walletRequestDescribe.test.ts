@@ -754,6 +754,15 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
     ]);
   });
 
+  it("accepts the key type as the number 8 or exactly the text 8", async () => {
+    for (const keyType of [8, "8"]) {
+      const request = await tamper(enrolment(), (json) => {
+        json.message.keyType = keyType;
+      });
+      expect(describeWalletRequest(request, ORIGIN).ok).toBe(true);
+    }
+  });
+
   it("refuses an enrolment for another wallet", async () => {
     expect(
       describeWalletRequest(await typedRequest(enrolment(OTHER)), ORIGIN)
@@ -786,6 +795,11 @@ describe("describeWalletRequest: post-quantum enrolment (D258(b) F9)", () => {
       (json: any) => (json.message.rootKeyHash = ROOT.toUpperCase()),
     ],
     ["an empty profile", (json: any) => (json.message.profile = "")],
+    [
+      "a key type with a leading zero",
+      (json: any) => (json.message.keyType = "08"),
+    ],
+    ["a key type in an array", (json: any) => (json.message.keyType = [8])],
   ])("refuses %s", async (_name, change) => {
     const request = await tamper(enrolment(), change);
     expect(describeWalletRequest(request, ORIGIN)).toEqual({
