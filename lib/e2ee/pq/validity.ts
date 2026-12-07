@@ -190,15 +190,23 @@ interface Walk {
 const lower = (value: string): string => value.toLowerCase();
 
 /**
- * Signer revoked at or before `atMs`: it signs nothing from then on. A key
- * bound to a device the record does not list counts as revoked (contract
- * v1.5 section 13: a missing device is unknown, never trusted).
+ * @api Whether a key of K may sign at `atMs`. The root and an unbound
+ * control key always may. A device's key may until that device's
+ * revocation: revoked at or before `atMs`, it signs nothing from then on. A
+ * key bound to a device that `devices` (lower-case keys) does not list never
+ * may (contract v1.5 section 13: a missing device is unknown, never
+ * trusted). Exported for its test: no record the walk accepts binds a key to
+ * an unlisted device.
  */
-function isActiveAt(walk: Walk, entry: PqKeyEntry, atMs: number): boolean {
+export function isPqKeyActiveAt(
+  devices: ReadonlyMap<string, Pick<PqDeviceFacts, "revoked_at">>,
+  entry: Pick<PqKeyEntry, "deviceKey">,
+  atMs: number
+): boolean {
   if (entry.deviceKey === null) {
     return true;
   }
-  const device = walk.devices.get(entry.deviceKey);
+  const device = devices.get(entry.deviceKey);
   if (device === undefined) {
     return false;
   }
@@ -284,7 +292,9 @@ function checkSigner(walk: Walk, grant: ApiE2eePqGrant): PqGrantProblem | null {
   }
   const signer = walk.keys.get(signerHash);
   if (signer === undefined) return "unknown-signer";
-  if (!isActiveAt(walk, signer, grant.created_at)) return "signer-revoked";
+  if (!isPqKeyActiveAt(walk.devices, signer, grant.created_at)) {
+    return "signer-revoked";
+  }
   const unboundControl = signer.role === "control" && signer.deviceKey === null;
   return unboundControl && lower(grant.approval_key_hash) !== signerHash
     ? "control-key-unbound"

@@ -28,6 +28,7 @@ import { PqSigner } from "@/lib/e2ee/pq/signer";
 import {
   createPqVerifiedGrantCache,
   evaluatePqValidity,
+  isPqKeyActiveAt,
   slhDsaVerifierOf,
   verifyEnrolmentSignature,
   type PqDeviceFacts,
@@ -429,6 +430,33 @@ describe("validity: signers", () => {
       expect(result.grants.every((verdict) => verdict.valid)).toBe(true);
       expect([...result.approved].sort()).toEqual([D1, D2].sort());
     });
+  });
+});
+
+describe("isPqKeyActiveAt", () => {
+  // The walk's device map has lower-case keys, as does every bound entry.
+  const listed = new Map([
+    [D1.toLowerCase(), { revoked_at: null }],
+    [D2.toLowerCase(), { revoked_at: NOW }],
+  ]);
+  const keyOf = (deviceKey: string | null) => ({
+    deviceKey: deviceKey === null ? null : deviceKey.toLowerCase(),
+  });
+
+  it("lets the root and an unbound control key sign", () => {
+    expect(isPqKeyActiveAt(listed, keyOf(null), NOW)).toBe(true);
+    expect(isPqKeyActiveAt(new Map(), keyOf(null), NOW)).toBe(true);
+  });
+
+  it("lets a listed device's key sign until its revocation", () => {
+    expect(isPqKeyActiveAt(listed, keyOf(D1), NOW)).toBe(true);
+    expect(isPqKeyActiveAt(listed, keyOf(D2), NOW - 1)).toBe(true);
+    expect(isPqKeyActiveAt(listed, keyOf(D2), NOW)).toBe(false);
+  });
+
+  it("never lets the key of a device the record does not list sign", () => {
+    expect(isPqKeyActiveAt(listed, keyOf(D3), NOW)).toBe(false);
+    expect(isPqKeyActiveAt(listed, keyOf(D3), ISSUED_MS)).toBe(false);
   });
 });
 
