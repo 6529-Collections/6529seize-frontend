@@ -438,6 +438,7 @@ export function BackupSetupDialog({
   onClose,
   onRestore,
   onTurnOn,
+  onConfirmed,
   checkGroups,
 }: {
   readonly manager: E2eeBackupManager;
@@ -451,6 +452,12 @@ export function BackupSetupDialog({
    */
   readonly onRestore?: (() => void) | undefined;
   readonly onTurnOn?: (() => void) | undefined;
+  /**
+   * Hands the flow back once the new backup exists (its upload finished, or
+   * a queued run carries it on) instead of showing the done step: turning
+   * on post-quantum protection continues with the prepared code's secret.
+   */
+  readonly onConfirmed?: (() => void) | undefined;
   /** Fixed groups to check, for tests; random otherwise. */
   readonly checkGroups?: readonly [number, number];
 }) {
@@ -484,7 +491,12 @@ export function BackupSetupDialog({
     try {
       // Done only once the new backup is active and fully uploaded, not
       // while a queued run still has to finish it.
-      setUpload((await manager.confirmBackup(prepared)) ? "done" : "queued");
+      const uploaded = await manager.confirmBackup(prepared);
+      if (onConfirmed) {
+        onConfirmed();
+        return;
+      }
+      setUpload(uploaded ? "done" : "queued");
     } catch (error) {
       // A failed first upload of a created backup resolves false (above,
       // with the error in the snapshot). Rejected: nothing was created, so

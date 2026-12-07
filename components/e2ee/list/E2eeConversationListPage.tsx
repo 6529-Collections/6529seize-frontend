@@ -27,6 +27,10 @@ import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";
 import { E2eeRenewalBanner } from "../gate/E2eeRenewalBanner";
 import { BackupNudgeBanner } from "../backup/BackupNudgeBanner";
 import { E2eeRouteGate } from "../gate/E2eeRouteGate";
+import { E2eePqNudgeBanner } from "../pq/E2eePqNudgeBanner";
+import { E2eePqPendingDevicesBanner } from "../pq/E2eePqPendingDevicesBanner";
+import { E2eePqWaitingPanel } from "../pq/E2eePqWaitingPanel";
+import { isPqWaiting, useE2eePq } from "../pq/useE2eePq";
 import { E2eeBadge } from "../ui/E2eeBadge";
 import { E2EE_PHONE_HEADER_ACTION_CLASS } from "../ui/E2eePhoneHeader";
 import { E2eeCenteredMessage, E2eePageShell } from "../ui/E2eePageShell";
@@ -177,6 +181,38 @@ function EncryptedChats({ e2ee }: { readonly e2ee: UseE2eeResult }) {
   );
 }
 
+/**
+ * The ready inbox: notices and reminders, then the chats. While this device
+ * waits for post-quantum approval its code takes the chats' place, above
+ * any chats it already holds.
+ */
+function ReadyInbox({
+  e2ee,
+  phone,
+}: {
+  readonly e2ee: UseE2eeResult;
+  readonly phone: boolean;
+}) {
+  const pq = useE2eePq();
+  const waiting = isPqWaiting(pq);
+  const inset = phone ? "tw-mx-4" : "tw-mx-2";
+  return (
+    <div
+      className={`tw-flex tw-w-full tw-flex-col tw-gap-3 tw-py-4 ${phone ? "" : "tw-px-2 sm:tw-px-4"}`}
+    >
+      <E2eeNewDeviceNotice className={phone ? "tw-px-4" : "tw-px-2"} />
+      <E2eePqPendingDevicesBanner className={inset} />
+      <E2eeRenewalBanner className={inset} />
+      <BackupNudgeBanner className={inset} />
+      <E2eePqNudgeBanner className={inset} />
+      {waiting ? <E2eePqWaitingPanel view={pq} /> : null}
+      {waiting && e2ee.conversations.length === 0 ? null : (
+        <EncryptedChats e2ee={e2ee} />
+      )}
+    </div>
+  );
+}
+
 /** `/messages/encrypted`: the encrypted chats on this device. */
 export function E2eeConversationListPage() {
   const locale = useBrowserLocale();
@@ -246,16 +282,7 @@ export function E2eeConversationListPage() {
       }
     >
       <E2eeRouteGate phoneSetup={phone}>
-        {(e2ee) => (
-          <div
-            className={`tw-flex tw-w-full tw-flex-col tw-gap-3 tw-py-4 ${phone ? "" : "tw-px-2 sm:tw-px-4"}`}
-          >
-            <E2eeNewDeviceNotice className={phone ? "tw-px-4" : "tw-px-2"} />
-            <E2eeRenewalBanner className={phone ? "tw-mx-4" : "tw-mx-2"} />
-            <BackupNudgeBanner className={phone ? "tw-mx-4" : "tw-mx-2"} />
-            <EncryptedChats e2ee={e2ee} />
-          </div>
-        )}
+        {(e2ee) => <ReadyInbox e2ee={e2ee} phone={phone} />}
       </E2eeRouteGate>
     </E2eePageShell>
   );

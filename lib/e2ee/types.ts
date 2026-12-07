@@ -143,6 +143,12 @@ export interface E2eePqState {
   enrolmentId: string | null;
   /** When wallet-only devices stop being trusted (ms), or null. */
   cutoffAt: number | null;
+  /**
+   * This profile's record has been read and checked on this device. Until
+   * then `thisDevice.approved`, `thisDevice.canApprove` and
+   * `pendingOwnDevices` say nothing (an approved device reads as waiting).
+   */
+  checked: boolean;
   thisDevice: {
     /** Approved under the profile's enrolment. */
     approved: boolean;

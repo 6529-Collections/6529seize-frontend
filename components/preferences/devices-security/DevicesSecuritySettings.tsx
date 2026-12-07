@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { E2eeNewDeviceNotice } from "@/components/e2ee/devices/E2eeNewDeviceNotice";
+import { E2eePqCard } from "@/components/e2ee/pq/E2eePqCard";
 import { tCount } from "@/components/e2ee/e2eeFormat";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -71,9 +72,10 @@ function GroupHeading({
 }
 
 /**
- * Preferences → Devices & security: encrypted backup first, then every
- * device once (this browser pinned), earlier setups of this browser with a
- * reviewed clean-up, and ended permissions collapsed.
+ * Preferences → Devices & security: encrypted backup first, post-quantum
+ * protection where the server has it, then every device once (this browser
+ * pinned), earlier setups of this browser with a reviewed clean-up, and
+ * ended permissions collapsed.
  */
 export default function DevicesSecuritySettings() {
   const locale = useBrowserLocale();
@@ -127,6 +129,7 @@ export default function DevicesSecuritySettings() {
         onRemove={security.removeLeftoverLocalData}
       />
       <BackupCard />
+      <E2eePqCard />
       <section
         aria-labelledby={devicesTitleId}
         className="tw-flex tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 sm:tw-p-5"

@@ -13,6 +13,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import type { RevokeBlocker } from "./useSecurityDevices";
 
 const REASONS: Record<RevokeBlocker, MessageKey> = {
+  "pq-unapproved": "e2ee.pq.revoke.notApproved",
   loading: "devicesSecurity.blocked.loading",
   elsewhere: "devicesSecurity.blocked.elsewhere",
   failed: "devicesSecurity.blocked.failed",
@@ -24,7 +25,9 @@ const REASONS: Record<RevokeBlocker, MessageKey> = {
 
 /**
  * In place of Revoke on a device that holds encrypted DMs, while this
- * browser can't sign its revocation: why, and the one step that helps.
+ * browser can't sign its revocation (or, waiting for post-quantum approval
+ * itself, may not revoke an approved device): why, and the one step that
+ * helps.
  */
 export function RevokeBlockerNote({
   blocker,
@@ -39,7 +42,10 @@ export function RevokeBlockerNote({
   let action: { readonly label: string; readonly run: () => void } | null =
     null;
   if (blocker === "elsewhere") {
-    action = { label: t(locale, "e2ee.gate.elsewhere.action"), run: takeOverHere };
+    action = {
+      label: t(locale, "e2ee.gate.elsewhere.action"),
+      run: takeOverHere,
+    };
   } else if (blocker === "failed") {
     action = { label: t(locale, "e2ee.action.retry"), run: restart };
   } else if (

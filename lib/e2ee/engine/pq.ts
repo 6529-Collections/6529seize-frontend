@@ -749,6 +749,7 @@ const UNAVAILABLE_STATE: E2eePqState = {
   enrolled: false,
   enrolmentId: null,
   cutoffAt: null,
+  checked: false,
   thisDevice: { approved: false, canApprove: false, approvalCode: null },
   pendingOwnDevices: [],
   reauthorization: null,
@@ -808,6 +809,7 @@ function computePqState(ctx: EngineContext): E2eePqState {
     enrolled: enrolmentId !== null,
     enrolmentId,
     cutoffAt: cutoffOf(ctx, own),
+    checked: verdict !== null,
     thisDevice: {
       approved: approvedNow(verdict),
       canApprove: pinned && signerRole(ctx, own) === "bound",

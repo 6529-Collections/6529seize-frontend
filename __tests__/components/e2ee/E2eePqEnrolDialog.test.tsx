@@ -1,0 +1,336 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { E2eePqEnrolDialog } from "@/components/e2ee/pq/E2eePqEnrolDialog";
+import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
+import { BackupError } from "@/lib/e2ee/backup/errors";
+import { E2eeError } from "@/lib/e2ee/engine/errors";
+import type { E2eePqProgress } from "@/lib/e2ee/types";
+import {
+  contextFor,
+  createFakeE2eeEngine,
+  device,
+  E2eeTestProvider,
+  type FakeE2eeEngine,
+  pqState,
+} from "./fakeE2eeEngine";
+
+// The backup setup steps have their own tests: here they stand in with a
+// button that hands the flow back once the backup exists.
+jest.mock("@/components/e2ee/backup/BackupSetupDialog", () => ({
+  ...jest.requireActual("@/components/e2ee/backup/BackupSetupDialog"),
+  BackupSetupDialog: ({
+    onConfirmed,
+    onClose,
+  }: {
+    readonly onConfirmed?: () => void;
+    readonly onClose: () => void;
+  }) => (
+    <div role="dialog" aria-label="Backup setup">
+      <button type="button" onClick={onConfirmed}>
+        Backup created
+      </button>
+      <button type="button" onClick={onClose}>
+        Leave backup setup
+      </button>
+    </div>
+  ),
+}));
+
+const THIS_KEY = `0x${"11".repeat(32)}`;
+const PHONE_KEY = `0x${"22".repeat(32)}`;
+const OLD_KEY = `0x${"33".repeat(32)}`;
+const FAR = Date.UTC(2099, 0, 1);
+const CODE =
+  "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789-ABCD-EFGH-JKMN-PQRS-TVWX-YZ01";
+
+function backupManager(phase: E2eeBackupSnapshot["phase"]) {
+  const secret = new Uint8Array(32).fill(7);
+  const prepared = { code: CODE, secret: new Uint8Array(32).fill(9) };
+  const manager = {
+    getSnapshot: () => ({ phase }) as E2eeBackupSnapshot,
+    subscribe: () => () => undefined,
+    unlockRecoverySecret: jest.fn(async () => secret),
+    prepareBackup: jest.fn(async () => prepared),
+  };
+  return {
+    manager: manager as unknown as E2eeBackupManager & typeof manager,
+    secret,
+    prepared,
+  };
+}
+
+function engineWithDevices(): FakeE2eeEngine {
+  return createFakeE2eeEngine({
+    pq: pqState(),
+    devices: [
+      device({
+        deviceKey: THIS_KEY,
+        label: "Chrome on Windows",
+        isThisDevice: true,
+        expiresAt: FAR,
+      }),
+      device({
+        deviceKey: PHONE_KEY,
+        label: "6529 app on iPhone",
+        platform: "phone",
+        expiresAt: FAR,
+      }),
+      device({ deviceKey: OLD_KEY, label: "Old laptop", expiresAt: FAR }),
+    ],
+  });
+}
+
+function renderDialog(
+  engine: FakeE2eeEngine,
+  manager: E2eeBackupManager,
+  onClose = jest.fn()
+) {
+  render(
+    <E2eeTestProvider value={contextFor(engine, { backup: manager })}>
+      <E2eePqEnrolDialog engine={engine} onClose={onClose} />
+    </E2eeTestProvider>
+  );
+  return onClose;
+}
+
+async function reachDevices() {
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.change(await screen.findByLabelText("Recovery code"), {
+    target: { value: CODE },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Confirm your devices" });
+}
+
+describe("E2eePqEnrolDialog", () => {
+  it("explains it in two sentences and starts at step 1 of 4", () => {
+    const { manager } = backupManager("on");
+    renderDialog(engineWithDevices(), manager);
+    expect(
+      screen.getByRole("heading", { name: "Turn on post-quantum protection" })
+    ).toBeVisible();
+    expect(screen.getByText("Step 1 of 4")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Post-quantum keys protect your encrypted chats against future attacks on wallet keys."
+      )
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "After this, a new device joins your chats only when one of your devices, or your recovery code, approves it."
+      )
+    ).toBeVisible();
+  });
+
+  it("turns it on with the recovery code, keeps the checked devices and re-authorizes them", async () => {
+    const { manager, secret } = backupManager("on");
+    const engine = engineWithDevices();
+    let report: ((progress: E2eePqProgress) => void) | undefined;
+    let finish: (id: string) => void = () => undefined;
+    let sent: Uint8Array | null = null;
+    (engine.enrolPq as jest.Mock).mockImplementation(
+      (input: {
+        recoverySecret: Uint8Array;
+        onProgress?: (progress: E2eePqProgress) => void;
+      }) => {
+        sent = new Uint8Array(input.recoverySecret);
+        report = input.onProgress;
+        return new Promise<string>((resolve) => {
+          finish = resolve;
+        });
+      }
+    );
+    renderDialog(engine, manager);
+    await reachDevices();
+    expect(manager.unlockRecoverySecret).toHaveBeenCalledWith(CODE);
+
+    const thisDevice = screen.getByRole("checkbox", {
+      name: /Chrome on Windows/u,
+    });
+    expect(thisDevice).toBeChecked();
+    expect(thisDevice).toBeDisabled();
+    const old = screen.getByRole("checkbox", { name: /Old laptop/u });
+    expect(old).toBeChecked();
+    fireEvent.click(old);
+    expect(old).not.toBeChecked();
+    expect(
+      screen.getByText("1 device is revoked when you finish.")
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByRole("heading", { name: "Sign in your wallet" })
+    ).toBeVisible();
+    // The wallet prompt is open: the dialog can't be closed under it.
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(engine.enrolPq).toHaveBeenCalledWith(
+      expect.objectContaining({ keepDeviceKeys: [THIS_KEY, PHONE_KEY] })
+    );
+    expect(sent).toEqual(new Uint8Array(32).fill(7));
+
+    act(() => report?.({ done: 1, total: 2 }));
+    expect(
+      screen.getByRole("heading", { name: "Re-authorizing your devices" })
+    ).toBeVisible();
+    expect(
+      screen.getAllByText("Re-authorizing your devices (1 of 2)")[0]
+    ).toBeVisible();
+
+    await act(async () => finish(`0x${"e".repeat(64)}`));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Post-quantum protection is on",
+      })
+    ).toBeVisible();
+    expect(screen.getByText("Revoked 1 device.")).toBeVisible();
+    // The recovery secret is wiped once it is no longer needed.
+    expect(secret).toEqual(new Uint8Array(32));
+  });
+
+  it("keeps a refused recovery code on its step", async () => {
+    const { manager } = backupManager("on");
+    manager.unlockRecoverySecret.mockRejectedValueOnce(
+      new BackupError("E2EE_BACKUP_WRONG_CODE")
+    );
+    renderDialog(engineWithDevices(), manager);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(await screen.findByLabelText("Recovery code"), {
+      target: { value: CODE },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("That recovery code doesn’t open this backup.")
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Enter your recovery code" })
+    ).toBeVisible();
+  });
+
+  it("explains a declined wallet signature and tries again from the device list", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockRejectedValueOnce(
+      new E2eeError("E2EE_SIGNATURE_REJECTED")
+    );
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "You declined the signature in your wallet. Nothing changed."
+      )
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Post-quantum protection is on",
+      })
+    ).toBeVisible();
+    expect(engine.enrolPq).toHaveBeenCalledTimes(2);
+  });
+
+  it("explains a request 6529.io refused", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockRejectedValueOnce(
+      new E2eeError("E2EE_PQ_REFUSED", "device_not_active")
+    );
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText("6529.io refused the request. Try again.")
+    ).toBeVisible();
+  });
+
+  it("says when protection turned on but a later step failed", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(async () => {
+      engine.update({ pq: pqState({ enrolled: true }) });
+      throw new Error("network");
+    });
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "Not every step finished. Your devices finish re-authorizing in the background. Check Devices & security for any device you unchecked."
+      )
+    ).toBeVisible();
+  });
+
+  it("sets up encrypted backup first when it is off, then continues with its code", async () => {
+    const { manager, prepared } = backupManager("off");
+    const engine = engineWithDevices();
+    renderDialog(engine, manager);
+    expect(
+      screen.getByText(
+        "It needs encrypted backup, so you set that up first and keep its recovery code."
+      )
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Backup created" })
+    );
+    expect(manager.prepareBackup).toHaveBeenCalledTimes(1);
+    expect(manager.unlockRecoverySecret).not.toHaveBeenCalled();
+    await screen.findByRole("heading", { name: "Confirm your devices" });
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    await screen.findByRole("heading", {
+      name: "Post-quantum protection is on",
+    });
+    const [[input]] = (engine.enrolPq as jest.Mock).mock.calls as [
+      [{ recoverySecret: Uint8Array }],
+    ];
+    // The engine got a copy, wiped after the call; the backup's own secret
+    // is wiped once protection is on.
+    expect(input.recoverySecret).toEqual(new Uint8Array(32));
+    expect(prepared.secret).toEqual(new Uint8Array(32));
+  });
+
+  it("closes from backup setup without turning anything on", async () => {
+    const { manager } = backupManager("off");
+    const engine = engineWithDevices();
+    const onClose = renderDialog(engine, manager);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Leave backup setup" })
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(engine.enrolPq).not.toHaveBeenCalled();
+  });
+
+  it("wipes the recovery secret when it closes before turning on", async () => {
+    const { manager, secret } = backupManager("on");
+    const onClose = renderDialog(engineWithDevices(), manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(secret).toEqual(new Uint8Array(32));
+  });
+
+  it("waits for a backup it can't read yet", () => {
+    const { manager } = backupManager("loading");
+    renderDialog(engineWithDevices(), manager);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
+  it("says when the backup can't be checked", async () => {
+    const { manager } = backupManager("error");
+    renderDialog(engineWithDevices(), manager);
+    expect(
+      screen.getByText(
+        "Couldn’t check your encrypted backup. Try again in a moment."
+      )
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled()
+    );
+  });
+});
