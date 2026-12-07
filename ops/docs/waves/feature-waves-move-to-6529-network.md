@@ -215,17 +215,19 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   only while chat is on): open where 6529.io has none, and otherwise the
   group whose 6529 Network id the page derives from 6529.io's group id (an
   imported group's id carries its import id; a group made on the chain is
-  listed under its chain id). On a mismatch it says the two records don't
+  listed under its chain id), not pinned to a group version, which 6529.io
+  doesn't have. On a mismatch it says the two records don't
   match and signs nothing. It keeps every other field of
   the document as it is, stores the new document in the network's document
   store and reads the wave again. If another change landed in between, it
   stops and says so; nothing is signed. The groups and the document's other
   fields are signed as the 6529 Network gateway reports them. These checks
-  catch a group that isn't the one 6529.io names (open, set, or another
-  group), and, for a wave imported from 6529.io, another wave's document.
-  Still signed as reported: a made-up document with the right
+  catch a group that isn't the one 6529.io names (open, set, another group,
+  or a pinned one), and, for a wave imported from 6529.io, another wave's
+  document. Still signed as reported: a made-up document with the right
   `legacy_id`, the document of a wave made on the chain (it has no 6529.io
-  id to check), and a group reference's pinned version.
+  id to check), and the chat group of a wave whose chat is off (6529.io has
+  no row of it).
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.

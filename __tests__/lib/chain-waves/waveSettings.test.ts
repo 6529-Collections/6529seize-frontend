@@ -236,6 +236,14 @@ describe("writeChainWaveSettings", () => {
       "no admin group where 6529.io has one",
       { wave: { adminGroup: { groupId: ZERO, version: 0 } } },
     ],
+    [
+      "6529.io's admin group pinned to a version",
+      { wave: { adminGroup: { groupId: ADMIN_GROUP, version: 3 } } },
+    ],
+    [
+      "an open view group pinned to a version",
+      { wave: { readGroup: { groupId: ZERO, version: 1 } } },
+    ],
   ] as const)("refuses %s before storing or signing", async (_name, change) => {
     if ("wave" in change) {
       jest
@@ -272,13 +280,11 @@ describe("writeChainWaveSettings", () => {
   });
 
   it("takes a group made on the chain, which 6529.io lists under its chain id", async () => {
-    jest
-      .mocked(resolveWave)
-      .mockResolvedValue(
-        chainWave({
-          readGroup: { groupId: `0x${"7e".repeat(32)}`, version: 0 },
-        }) as never
-      );
+    jest.mocked(resolveWave).mockResolvedValue(
+      chainWave({
+        readGroup: { groupId: `0x${"7e".repeat(32)}`, version: 0 },
+      }) as never
+    );
     await writeChainWaveSettings(config, WALLET, {
       waveId: LEGACY,
       edit: { adminDropDeletionEnabled: true },

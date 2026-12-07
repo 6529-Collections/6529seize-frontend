@@ -226,9 +226,13 @@ const MISMATCH =
 /**
  * Whether the group the gateway reports is the one 6529.io names: open on
  * both sides, or set on both with the chain id derived from 6529.io's id
- * (`groupIds.ts`). Its pinned version isn't compared.
+ * (`groupIds.ts`); and not pinned to a version, which 6529.io has no row
+ * of and this site never writes.
  */
 function sameGroup(ref: ChainGroupRef, on6529io: string | null): boolean {
+  if (ref.version !== 0) {
+    return false;
+  }
   if (on6529io === null) {
     return ZERO_ID.test(ref.groupId);
   }
@@ -238,10 +242,11 @@ function sameGroup(ref: ChainGroupRef, on6529io: string | null): boolean {
 /**
  * Refuses a wave or document that doesn't match 6529.io's own wave: a group
  * that isn't the one 6529.io names (open where 6529.io has one set, the
- * reverse, or another group), and, for a wave imported from 6529.io,
- * another wave's document. The document's other fields are signed as the
- * gateway reports them: a made-up document with the right `legacy_id`
- * still passes, and a wave made on the chain has no `legacy_id` to check.
+ * reverse, another group, or a pinned one), and, for a wave imported from
+ * 6529.io, another wave's document. Signed as the gateway reports them: the
+ * document's other fields (a made-up document with the right `legacy_id`
+ * passes, and a wave made on the chain has no `legacy_id` to check), and
+ * the chat group while chat is off, which 6529.io has no row of.
  */
 function assertMatches(
   wave: ChainWaveHub,
