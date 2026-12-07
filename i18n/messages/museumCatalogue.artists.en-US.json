@@ -71,6 +71,8 @@
   "museum.catalogue.acquisitions.contributors": "Contributors",
   "museum.catalogue.acquisitions.price": "Price",
   "museum.catalogue.acquisitions.funders": "Funders",
+  "museum.catalogue.acquisitions.funderPaid": "{funder} ({amount} ETH)",
+  "museum.catalogue.acquisitions.fundingTotal": "Total funding",
   "museum.catalogue.acquisitions.eth": "{amount} ETH",
   "museum.catalogue.acquisitions.decisions": "Decisions",
   "museum.catalogue.acquisitions.record": "Record",

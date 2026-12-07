@@ -2,7 +2,9 @@ import {
   acquisitionDescription,
   acquisitionJsonLd,
   datedStep,
+  formatEthExact,
   formatEthFromWei,
+  fundingTotalWei,
   groupedSteps,
   hasFunding,
   orderedSteps,
@@ -364,14 +366,17 @@ describe("formatEthFromWei", () => {
   });
 });
 
+const emptyFunding: Funding = {
+  contributors: null,
+  totalWei: null,
+  priceWei: null,
+  funders: [],
+  fundedWei: null,
+  memeCard: null,
+};
+
 describe("hasFunding", () => {
-  const empty: Funding = {
-    contributors: null,
-    totalWei: null,
-    priceWei: null,
-    funders: [],
-    memeCard: null,
-  };
+  const empty = emptyFunding;
 
   it("is false for no record or an empty one", () => {
     expect(hasFunding(null)).toBe(false);
@@ -381,8 +386,48 @@ describe("hasFunding", () => {
   it("is true when any fact is recorded", () => {
     expect(hasFunding({ ...empty, contributors: 12 })).toBe(true);
     expect(
-      hasFunding({ ...empty, funders: [{ label: "A", href: "/a" }] })
+      hasFunding({
+        ...empty,
+        funders: [{ label: "A", href: "/a", amountWei: null }],
+      })
     ).toBe(true);
+    expect(
+      hasFunding({
+        ...empty,
+        funders: [{ label: "Donor", href: null, amountWei: HALF_ETH }],
+      })
+    ).toBe(true);
+  });
+});
+
+describe("fundingTotalWei", () => {
+  // Lot 6529NM.2026.006, Chromie Squiggle #6529: the Meme Card proceeds,
+  // the donor's 0.5 ETH gift, and a price of 3.01 ETH.
+  const squiggle: Funding = {
+    ...emptyFunding,
+    totalWei: "2513665000000000000",
+    priceWei: "3010000000000000000",
+    funders: [{ label: "Donor", href: null, amountWei: HALF_ETH }],
+    fundedWei: "3013665000000000000",
+  };
+
+  it("totals the proceeds and the funders' transfers, in full", () => {
+    const total = fundingTotalWei(squiggle);
+    expect(total).toBe("3013665000000000000");
+    expect(formatEthExact(locale, total)).toBe("3.013665");
+    expect(formatEthExact(locale, squiggle.totalWei)).toBe("2.513665");
+    expect(formatEthExact(locale, squiggle.priceWei)).toBe("3.01");
+  });
+
+  it("gives no total for a single amount, which its own row shows", () => {
+    expect(
+      fundingTotalWei({
+        ...squiggle,
+        funders: [{ label: "Donor", href: null, amountWei: null }],
+        fundedWei: "2513665000000000000",
+      })
+    ).toBeNull();
+    expect(fundingTotalWei(emptyFunding)).toBeNull();
   });
 });
 

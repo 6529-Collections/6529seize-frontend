@@ -1,4 +1,4 @@
-import type { Hex } from "viem";
+import { getAddress, type Hex } from "viem";
 import {
   asRecord,
   bodyOf,
@@ -24,6 +24,7 @@ import {
 import type {
   CatalogueLink,
   CatalogueRecordLine,
+  Funder,
   Funding,
   PathStep,
 } from "./types";
@@ -239,15 +240,52 @@ function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
   return "event";
 }
 
+/** A funder's name and page, as `Funder` holds them. */
+export type FunderName = Pick<Funder, "label" | "href">;
+
+/** An account a participant names, such as `eip155:1:0x…`. */
+const ACCOUNT = /^eip155:\d+:(0x[0-9a-fA-F]{40})$/u;
+
+/** Who paid in: the sender of ether into the Safe, or a participant whose role names funding. */
+function isFunder(record: Rec, item: Participant): boolean {
+  if (isMuseum(item.agent)) return false;
+  return (
+    FUNDER_ROLE.test(item.role) ||
+    (isEtherTransfer(record) &&
+      hasRole(record, "museum_safe") &&
+      !AGENT_ROLES.has(item.role))
+  );
+}
+
+/**
+ * A funder by the name the records give: its record's title and page, or,
+ * for an account with no record, the address. Null for anything else.
+ */
+function funderName(
+  view: OnchainMuseumView,
+  agent: unknown,
+  nameFor: (record: Rec) => FunderName
+): FunderName | null {
+  const record = view.recordForRef(agent);
+  if (record !== null) return nameFor(record);
+  const address =
+    typeof agent === "string" ? ACCOUNT.exec(agent.trim())?.[1] : undefined;
+  return address === undefined
+    ? null
+    : { label: getAddress(address.toLowerCase()), href: null };
+}
+
 /**
  * Funding from the events: the Meme Card proceeds paid into the Museum Safe
- * (total), the sales (price) and named funders with pages. Contributors are
- * counted only where a record states a count, which release 3 does not.
+ * (total), the sales (price), and every named funder, with a page or
+ * without, with what their ether transfers moved. `fundedWei` adds the
+ * proceeds and those transfers. Contributors are counted only where a record
+ * states a count, which release 3 does not.
  */
 export function fundingOf(
   view: OnchainMuseumView,
   events: readonly Rec[],
-  linkFor: (record: Rec) => CatalogueLink | null,
+  nameFor: (record: Rec) => FunderName,
   memeCard: CatalogueLink | null
 ): Funding | null {
   const unique = uniqueBy(events, (record) => record.subjectId);
@@ -261,25 +299,33 @@ export function fundingOf(
   const priceWei = sumWei(
     unique.filter((record) => record.profile?.kind === "sale")
   );
-  // Who paid in: the sender of ether into the Safe, or a participant whose role names funding.
-  const funders = uniqueBy(
-    unique
-      .flatMap((record) =>
-        participantsOf(record).filter(
-          (item) =>
-            FUNDER_ROLE.test(item.role) ||
-            (isEtherTransfer(record) &&
-              hasRole(record, "museum_safe") &&
-              !AGENT_ROLES.has(item.role))
-        )
-      )
-      .filter((item) => !isMuseum(item.agent))
-      .map((item) => view.recordForRef(item.agent))
-      .filter((record): record is Rec => record !== null)
-      .map(linkFor)
-      .filter((link): link is CatalogueLink => link !== null),
-    (link) => link.href
+  const funded = [...proceeds];
+  const byFunder = new Map<string, FunderName & { wei: bigint | null }>();
+  for (const record of unique) {
+    const names = participantsOf(record)
+      .filter((item) => isFunder(record, item))
+      .map((item) => funderName(view, item.agent, nameFor))
+      .filter((name): name is FunderName => name !== null);
+    if (names.length === 0) continue;
+    const wei = isEtherTransfer(record) ? eventWei(record) : null;
+    if (wei !== null) funded.push(record);
+    for (const name of names) {
+      const key = name.href ?? name.label;
+      const tally = byFunder.get(key) ?? { ...name, wei: null };
+      byFunder.set(key, {
+        ...tally,
+        wei: wei === null ? tally.wei : (tally.wei ?? 0n) + wei,
+      });
+    }
+  }
+  const funders: Funder[] = [...byFunder.values()].map(
+    ({ label, href, wei }) => ({
+      label,
+      href,
+      amountWei: wei === null ? null : wei.toString(),
+    })
   );
+  const fundedWei = sumWei(uniqueBy(funded, (record) => record.subjectId));
   if (
     totalWei === null &&
     priceWei === null &&
@@ -287,7 +333,14 @@ export function fundingOf(
     memeCard === null
   )
     return null;
-  return { contributors: null, totalWei, priceWei, funders, memeCard };
+  return {
+    contributors: null,
+    totalWei,
+    priceWei,
+    funders,
+    fundedWei,
+    memeCard,
+  };
 }
 
 /**

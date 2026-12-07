@@ -5,6 +5,7 @@
 // payloads (`__tests__/fixtures/museum-release3`) plus the few records that
 // connect them: the works, objects and lots the examples name, and two
 // curated acquisitions the examples imply (marked SCAFFOLD below).
+import { getAddress } from "viem";
 import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
@@ -1352,6 +1353,7 @@ describe("release 3", () => {
       totalWei: "2513665000000000000",
       priceWei: "3010000000000000000",
       funders: [],
+      fundedWei: "2513665000000000000",
       memeCard: null,
     });
     expect(acquisition("6529NM-CA-2026-001").funding).toBeNull();
@@ -1855,12 +1857,18 @@ function lotStatement(
   );
 }
 
+/** The donor of lot 6529NM.2026.006's gift of funds (SCAFFOLD account). */
+const LOT_DONOR = `0x${"d0".repeat(20)}`;
+/** The wallet that paid lot 6529NM.2026.006's price, as FUNDS.02 names it. */
+const PURCHASE_WALLET = "0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2";
+
 /**
- * Lot 6529NM.2026.006's two signed statements, with the registry's kinds
- * and dates: the donor's Statement of Gift (STMT-01), on a gift of funds
- * toward the price, and the purchasing agent's statement (STMT-02).
- * Neither moved title. The signers, their names and the texts are made up
- * (SCAFFOLD).
+ * Lot 6529NM.2026.006's two signed statements and its gift, with the
+ * registry's kinds, dates, amount and transaction: the donor's Statement of
+ * Gift (STMT-01), the purchasing agent's statement (STMT-02), and the
+ * donor's 0.5 ETH to the purchase wallet (FUNDS.03), whose only participants
+ * are accounts. Neither statement moved title. The signers, their names and
+ * the texts are made up (SCAFFOLD).
  */
 function squiggleLotScaffold(): Payload[] {
   return [
@@ -1868,7 +1876,7 @@ function squiggleLotScaffold(): Payload[] {
       "6529NM.2026.006.STMT-01",
       "Donor",
       "Statement of Gift",
-      `0x${"d0".repeat(20)}`,
+      LOT_DONOR,
       "2026-11-29T19:08:30Z"
     ),
     lotStatement(
@@ -1878,10 +1886,30 @@ function squiggleLotScaffold(): Payload[] {
       `0x${"a9".repeat(20)}`,
       "2026-12-05T14:45:48Z"
     ),
+    payload(
+      "PRV_EVENT",
+      "transfer",
+      "6529NM.2026.006.FUNDS.03",
+      {
+        objects: ["eip155:1/slip44:60"],
+        participants: [
+          { agent: `eip155:1:${LOT_DONOR}`, role: "contributor" },
+          { agent: `eip155:1:${PURCHASE_WALLET}`, role: "purchasing_agent" },
+        ],
+        summary: {
+          en: `0.5 ETH transferred from ${LOT_DONOR} to ${PURCHASE_WALLET} in transaction 0x4deea1ed758fb4f81b534d06d4962bbcd6625b634823388f1ff2a7464193b409, block 26207180: statement of gift toward lot 6529NM.2026.006, as the sender's signed statement 6529NM.2026.006.STMT-01 says.`,
+        },
+        when: "2026-10-16T19:25:47Z",
+      },
+      {
+        effective_at: "2026-10-16T19:25:47Z",
+        about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      }
+    ),
   ];
 }
 
-describe("release 3 with lot 6529NM.2026.006's signed statements", () => {
+describe("release 3 with lot 6529NM.2026.006's signed statements and gift", () => {
   let lot: Catalogue;
 
   beforeAll(async () => {
@@ -1918,6 +1946,24 @@ describe("release 3 with lot 6529NM.2026.006's signed statements", () => {
     expect(
       acquisition("6529NM-CA-2026-001", lot).steps.map((step) => step.step)
     ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("lists the donor's 0.5 ETH gift, and totals 3.013665 ETH against the 3.01 ETH price", () => {
+    expect(acquisition("6529NM-CA-2026-099", lot).funding).toEqual({
+      contributors: null,
+      totalWei: "2513665000000000000",
+      priceWei: "3010000000000000000",
+      // The donor's account has no record and no page: its address, unlinked.
+      funders: [
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "500000000000000000",
+        },
+      ],
+      fundedWei: "3013665000000000000",
+      memeCard: null,
+    });
   });
 });
 

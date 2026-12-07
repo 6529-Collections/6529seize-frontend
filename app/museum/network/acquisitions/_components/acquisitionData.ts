@@ -341,6 +341,27 @@ export function formatEthFromWei(
   );
 }
 
+/** An amount in wei as ETH in full, "2.513665", so funding rows add up as shown. */
+export function formatEthExact(
+  locale: SupportedLocale,
+  wei: string | null
+): string | null {
+  return formatEthFromWei(locale, wei, WEI_DIGITS);
+}
+
+/**
+ * What the funders paid in, when two or more amounts make it up: the Meme
+ * Card proceeds and each funder's transfers. Null for a single amount,
+ * which its own row already gives.
+ */
+export function fundingTotalWei(funding: Funding): string | null {
+  const amounts = [
+    funding.totalWei,
+    ...funding.funders.map((funder) => funder.amountWei),
+  ].filter((amount) => amount !== null);
+  return amounts.length > 1 ? funding.fundedWei : null;
+}
+
 /** Whether a funding record establishes anything to show. */
 export function hasFunding(funding: Funding | null): funding is Funding {
   return (

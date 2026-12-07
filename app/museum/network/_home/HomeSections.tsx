@@ -13,6 +13,7 @@ import type {
   CatalogueLink,
   CataloguePublicHolding,
   CatalogueWork,
+  Funder,
   Funding,
 } from "@/lib/museum/catalogue/types";
 import { HeroSlideshow } from "./HeroSlideshow";
@@ -341,7 +342,10 @@ function fundingValues(funding: Funding | null): FundingValues {
     contributors: funding?.contributors ?? null,
     raised: formatEther(funding?.totalWei ?? null),
     price: formatEther(funding?.priceWei ?? null),
-    funders: funding?.funders ?? [],
+    // The home page links its funders; the acquisition's page lists them all.
+    funders: (funding?.funders ?? []).filter(
+      (funder): funder is Funder & CatalogueLink => funder.href !== null
+    ),
     memeCard: funding?.memeCard ?? null,
   };
 }

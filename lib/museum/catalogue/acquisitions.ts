@@ -3,7 +3,13 @@ import { artistLink } from "./artists";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft } from "./context";
 import { decisionDate, decisionId } from "./decisions";
-import { eventSteps, eventsFor, fundingOf, recordLinesFor } from "./events";
+import {
+  eventSteps,
+  eventsFor,
+  fundingOf,
+  recordLinesFor,
+  type FunderName,
+} from "./events";
 import {
   acquisitionTitleOf,
   groupOfAbout,
@@ -373,16 +379,17 @@ function catalogueAcquisition(
   const primary =
     group.find((record) => oldRoute(record) !== null) ?? group[0]!;
   const path = pathOf(group, programTitlesFor(context, group));
-  const linkFor = (record: Rec): CatalogueLink | null => {
-    const href = context.subjectHref.get(context.currentOf(record).subjectId);
-    return href === undefined
-      ? null
-      : { label: titleOf(context.view, context.currentOf(record)), href };
+  const nameFor = (record: Rec): FunderName => {
+    const current = context.currentOf(record);
+    return {
+      label: titleOf(context.view, current),
+      href: context.subjectHref.get(current.subjectId) ?? null,
+    };
   };
   const funding: Funding | null = fundingOf(
     context.view,
     events,
-    linkFor,
+    nameFor,
     memeCardOf(context, drafts, path)
   );
   const recordSubjects = context.classified

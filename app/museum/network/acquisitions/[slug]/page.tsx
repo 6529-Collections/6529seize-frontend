@@ -25,6 +25,7 @@ import type {
   CatalogueSignedStatement,
   CatalogueSource,
   CatalogueWork,
+  Funder,
   Funding,
 } from "@/lib/museum/catalogue/types";
 import {
@@ -49,7 +50,9 @@ import {
   acquisitionDescription,
   acquisitionJsonLd,
   datedStep,
+  formatEthExact,
   formatEthFromWei,
+  fundingTotalWei,
   groupedSteps,
   hasFunding,
   PATH_KEYS,
@@ -222,6 +225,52 @@ function WorkLinks({
   );
 }
 
+/** An amount of ether in full, so the funding rows add up as shown. */
+function ethExact(wei: string | null): string | null {
+  const amount = formatEthExact(locale, wei);
+  return amount === null
+    ? null
+    : t(locale, "museum.catalogue.acquisitions.eth", { amount });
+}
+
+/**
+ * Every funder, linked to its page when it has one, else by the name the
+ * records give, with what it paid when a transfer records it.
+ */
+function FunderList({ funders }: Readonly<{ funders: readonly Funder[] }>) {
+  return (
+    <>
+      {funders.map((funder, index) => {
+        const name =
+          funder.href === null ? (
+            funder.label
+          ) : (
+            <CatalogueAnchor href={funder.href} className={TEXT_LINK}>
+              {funder.label}
+            </CatalogueAnchor>
+          );
+        const amount = formatEthExact(locale, funder.amountWei);
+        return (
+          <Fragment key={`${funder.href ?? ""}:${funder.label}`}>
+            {index === 0 ? null : ", "}
+            {amount === null ? (
+              name
+            ) : (
+              <RichMessage
+                messageKey="museum.catalogue.acquisitions.funderPaid"
+                params={{
+                  funder: name,
+                  amount: <span className="tw-tabular-nums">{amount}</span>,
+                }}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 function fundingFacts(
   acquisition: CatalogueAcquisition,
   funding: Funding
@@ -233,11 +282,24 @@ function fundingFacts(
       value: formatInteger(locale, funding.contributors),
     });
   }
-  // The total is the Meme Card's proceeds paid into the Museum Safe.
-  const total = eth(funding.totalWei);
-  if (total !== null) {
+  // The Meme Card's proceeds paid into the Museum Safe.
+  const proceeds = ethExact(funding.totalWei);
+  if (proceeds !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.memeCardProceeds"),
+      value: <span className="tw-tabular-nums">{proceeds}</span>,
+    });
+  }
+  if (funding.funders.length > 0) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.funders"),
+      value: <FunderList funders={funding.funders} />,
+    });
+  }
+  const total = ethExact(fundingTotalWei(funding));
+  if (total !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.fundingTotal"),
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
@@ -249,12 +311,6 @@ function fundingFacts(
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.notPaid"),
       value: <WorkLinks works={unpaid} />,
-    });
-  }
-  if (funding.funders.length > 0) {
-    facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.funders"),
-      value: <Links links={funding.funders} />,
     });
   }
   if (funding.memeCard !== null) {

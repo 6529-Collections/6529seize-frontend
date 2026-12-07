@@ -136,6 +136,16 @@ export interface PathStep {
   readonly amountWei: string | null;
 }
 
+/** One who paid toward an acquisition, as its records name them. */
+export interface Funder {
+  /** The funder's record title, or the account a transfer names. */
+  readonly label: string;
+  /** The funder's page; null when the funder has none. */
+  readonly href: string | null;
+  /** The ether the funder's transfers moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
+}
+
 export interface Funding {
   /** Number of people who paid or voted to fund, when recorded. */
   readonly contributors: number | null;
@@ -143,8 +153,14 @@ export interface Funding {
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
-  /** Named funders other than the contributors (e.g. a matching donor). */
-  readonly funders: readonly CatalogueLink[];
+  /** Named funders other than the contributors (e.g. a matching donor), with a page or without. */
+  readonly funders: readonly Funder[];
+  /**
+   * What came in toward the price, in wei, as a decimal string: the Meme
+   * Card proceeds and every funder's recorded transfer. Null when no amount
+   * is recorded.
+   */
+  readonly fundedWei: string | null;
   /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
   readonly memeCard: CatalogueLink | null;
 }
