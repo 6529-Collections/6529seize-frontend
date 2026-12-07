@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import {
+  noteHolder,
   readNote,
   sharedRead,
   stampRead,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/chain-waves/decisionNote";
 
 const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
+const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
 const DECISION: Hex = `0x${"d1".repeat(32)}`;
 const CREATE_TX: Hex = `0x${"c1".repeat(32)}`;
 const OTHER_TX: Hex = `0x${"c9".repeat(32)}`;
@@ -91,5 +93,58 @@ describe("the note and its shared read", () => {
   it("stamps nothing once the note is gone", () => {
     stampRead(DRAFT_KEY, CREATE_TX, "tab-a", "in_block", NOW);
     expect(localStorage.length).toBe(0);
+  });
+
+  it("leaves the note as it was when a read is stamped", () => {
+    writeNote(DRAFT_KEY, note);
+    const written = localStorage.getItem(NOTE_KEY);
+    stampRead(DRAFT_KEY, CREATE_TX, "tab-a", "in_block", NOW);
+    expect(localStorage.getItem(NOTE_KEY)).toBe(written);
+    expect(sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 1)).toEqual({
+      checked: "in_block",
+    });
+  });
+});
+
+describe("which tab may drop or replace the note", () => {
+  const note = { decisionId: DECISION, createTxId: CREATE_TX, expiresAt: NOW };
+  const newer = { decisionId: DECISION, createTxId: OTHER_TX, expiresAt: NOW };
+
+  it("drops a note only for the step 1 it holds", () => {
+    writeNote(DRAFT_KEY, note);
+    expect(writeNote(DRAFT_KEY, null, OTHER_TX)).toBe(false);
+    expect(readNote(DRAFT_KEY)).toEqual(note);
+    expect(writeNote(DRAFT_KEY, null, CREATE_TX)).toBe(true);
+    expect(readNote(DRAFT_KEY)).toBeNull();
+  });
+
+  it("leaves a newer note another tab wrote after this one read its own", () => {
+    writeNote(DRAFT_KEY, note);
+    const older = noteHolder(DRAFT_KEY);
+    expect(older.read()).toEqual(note);
+    writeNote(DRAFT_KEY, newer, CREATE_TX);
+
+    older.write(null);
+    expect(readNote(DRAFT_KEY)).toEqual(newer);
+  });
+
+  it("hears a note another tab writes for a step 1 it doesn't hold", () => {
+    const tab = noteHolder(DRAFT_KEY);
+    tab.read();
+    const seen = jest.fn();
+    const stop = tab.watch(seen);
+
+    writeNote(DRAFT_KEY, note);
+    window.dispatchEvent(new StorageEvent("storage", { key: "elsewhere" }));
+    expect(seen).not.toHaveBeenCalled();
+    window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    expect(seen).toHaveBeenCalledWith(note);
+    window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    expect(seen).toHaveBeenCalledTimes(1);
+
+    stop();
+    writeNote(DRAFT_KEY, newer, CREATE_TX);
+    window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    expect(seen).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,8 +6,8 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
  * from its copy (6529.io doesn't save a draft in a wave that moved). It is
  * written as soon as the wallet signs step 1, so a page closed before a
  * block holds it opens again without Publish. A tab that reads where step 1
- * stands stamps its read in the note, so other tabs take that read rather
- * than make their own.
+ * stands stamps its read under a key of its own, so other tabs take that
+ * read rather than make their own.
  */
 
 /** Where a step 1 stands, from its transaction (see `sentStepOne`). */
@@ -108,13 +108,14 @@ export const lostFrom = (expiresAt: number | null): number | null =>
   expiresAt === null ? null : expiresAt + PENDING_GRACE_MS;
 
 const noteKey = (draftKey: string): string => `chain-decision:${draftKey}`;
+/** A step 1's read stamp: under a key of its own, so a stamp never writes the note. */
+const readKey = (createTxId: Hex): string =>
+  `chain-decision-read:${createTxId}`;
 
-function readStored(
-  draftKey: string
-): Readonly<Record<string, unknown>> | null {
+function readStored(key: string): Readonly<Record<string, unknown>> | null {
   try {
     const value: unknown = JSON.parse(
-      globalThis.localStorage.getItem(noteKey(draftKey)) ?? "null"
+      globalThis.localStorage.getItem(key) ?? "null"
     );
     return typeof value === "object" && value !== null
       ? (value as Readonly<Record<string, unknown>>)
@@ -124,12 +125,12 @@ function readStored(
   }
 }
 
-function store(draftKey: string, value: object | null): void {
+function store(key: string, value: object | null): void {
   try {
     if (value === null) {
-      globalThis.localStorage.removeItem(noteKey(draftKey));
+      globalThis.localStorage.removeItem(key);
     } else {
-      globalThis.localStorage.setItem(noteKey(draftKey), JSON.stringify(value));
+      globalThis.localStorage.setItem(key, JSON.stringify(value));
     }
   } catch {
     // Storage that throws: nothing is noted.
@@ -137,18 +138,33 @@ function store(draftKey: string, value: object | null): void {
 }
 
 export function readNote(draftKey: string | undefined): StepOne | null {
-  return draftKey === undefined ? null : stepOneOf(readStored(draftKey));
+  return draftKey === undefined
+    ? null
+    : stepOneOf(readStored(noteKey(draftKey)));
 }
 
+/**
+ * Notes step 1 under the draft's key, or drops the note; true once done. A
+ * note of a step 1 other than `heldTxId` stays: a tab drops or replaces
+ * only the note it wrote or read, never a newer one another tab wrote.
+ */
 export function writeNote(
   draftKey: string | undefined,
-  note: StepOne | null
-): void {
+  note: StepOne | null,
+  heldTxId: Hex | null = null
+): boolean {
   if (draftKey === undefined) {
-    return;
+    return false;
+  }
+  const stored = readNote(draftKey);
+  if (stored !== null && stored.createTxId !== heldTxId) {
+    return false;
+  }
+  if (stored !== null && stored.createTxId !== note?.createTxId) {
+    store(readKey(stored.createTxId), null);
   }
   store(
-    draftKey,
+    noteKey(draftKey),
     note === null
       ? null
       : {
@@ -157,6 +173,58 @@ export function writeNote(
           expiresAt: note.expiresAt,
         }
   );
+  return true;
+}
+
+/** One tab's hold on the note of the step 1 it wrote or read. */
+export interface NoteHolder {
+  /** The note now; this tab then holds it. */
+  readonly read: () => StepOne | null;
+  /** `writeNote`, for the note this tab holds. */
+  readonly write: (note: StepOne | null) => void;
+  /**
+   * Calls `seen` when another tab notes a step 1 this one doesn't hold;
+   * returns what stops it.
+   */
+  readonly watch: (seen: (note: StepOne) => void) => () => void;
+}
+
+/**
+ * A tab's note for the draft. It writes a note where there is none, and
+ * drops or replaces only the note of the step 1 it holds; a `storage` event
+ * tells it of a note another tab writes.
+ */
+export function noteHolder(draftKey: string | undefined): NoteHolder {
+  let held: Hex | null = null;
+  return {
+    read: () => {
+      const note = readNote(draftKey);
+      held = note?.createTxId ?? null;
+      return note;
+    },
+    write: (note) => {
+      if (writeNote(draftKey, note, held)) {
+        held = note?.createTxId ?? null;
+      }
+    },
+    watch: (seen) => {
+      if (draftKey === undefined) {
+        return () => undefined;
+      }
+      const changed = (event: StorageEvent) => {
+        const note =
+          event.key === null || event.key === noteKey(draftKey)
+            ? readNote(draftKey)
+            : null;
+        if (note !== null && note.createTxId !== held) {
+          held = note.createTxId;
+          seen(note);
+        }
+      };
+      globalThis.addEventListener("storage", changed);
+      return () => globalThis.removeEventListener("storage", changed);
+    },
+  };
 }
 
 const TAB_ID = `${Date.now().toString(36)}-${Math.random()
@@ -174,7 +242,7 @@ export function newReader(): string {
  * Another reader's read of `createTxId`, made or begun less than `withinMs`
  * ago, which this one takes rather than reading again: N tabs make one
  * read. Its stage is null while that read runs. Null when no other reader
- * read this transaction that recently.
+ * read this transaction that recently, or the page keeps no note.
  */
 export function sharedRead(
   draftKey: string | undefined,
@@ -183,9 +251,10 @@ export function sharedRead(
   withinMs: number,
   nowMs: number = Date.now()
 ): { readonly checked: SentStage | null } | null {
-  const stored = draftKey === undefined ? null : readStored(draftKey);
+  const stored =
+    draftKey === undefined ? null : readStored(readKey(createTxId));
   if (
-    stored?.["createTxId"] !== createTxId ||
+    stored === null ||
     stored["reader"] === reader ||
     typeof stored["checkedAt"] !== "number"
   ) {
@@ -201,9 +270,9 @@ export function sharedRead(
 }
 
 /**
- * Stamps a read of `createTxId` in the note, as it begins (stage null) and
- * once it ends, for the other tabs. Nothing is stamped once the note is
- * gone or names another step 1.
+ * Stamps a read of `createTxId`, as it begins (stage null) and once it
+ * ends, for the other tabs, under the stamp's own key. Nothing is stamped
+ * once the note is gone or names another step 1.
  */
 export function stampRead(
   draftKey: string | undefined,
@@ -212,9 +281,8 @@ export function stampRead(
   checked: SentStage | null,
   nowMs: number = Date.now()
 ): void {
-  const stored = draftKey === undefined ? null : readStored(draftKey);
-  if (draftKey === undefined || stored?.["createTxId"] !== createTxId) {
+  if (readNote(draftKey)?.createTxId !== createTxId) {
     return;
   }
-  store(draftKey, { ...stored, reader, checkedAt: nowMs, checked });
+  store(readKey(createTxId), { reader, checkedAt: nowMs, checked });
 }

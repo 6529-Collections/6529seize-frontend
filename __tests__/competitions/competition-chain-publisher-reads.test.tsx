@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import type { Hex } from "viem";
@@ -67,6 +68,8 @@ const RECEIPT = {
   createTxId: CREATE_TX,
   waveId: WAVE_ID,
 };
+const OTHER_DECISION: Hex = `0x${"d9".repeat(32)}`;
+const OTHER_TX: Hex = `0x${"c9".repeat(32)}`;
 const OPEN = "Open the decision (step 2 of 2)";
 const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
 const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
@@ -537,5 +540,73 @@ describe("a noted draft that can't be opened any more", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
     noButton(OPEN);
     expect(note()).toBeNull();
+  });
+});
+
+describe("two tabs of the same draft in one browser", () => {
+  it("can't publish twice: Publish in the second tab reads the first tab's step 1", async () => {
+    stepOneTimesOut(soon());
+    const first = render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    const second = render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    fireEvent.click(
+      within(first.container).getByRole("button", { name: "Publish" })
+    );
+    expect(
+      await within(first.container).findByRole("button", { name: OPEN })
+    ).toBeInTheDocument();
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
+
+    fireEvent.click(
+      within(second.container).getByRole("button", { name: "Publish" })
+    );
+
+    await waitFor(() =>
+      expect(
+        within(second.container).queryByRole("button", { name: "Publish" })
+      ).not.toBeInTheDocument()
+    );
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(decisionNow).toHaveBeenCalledWith(DECISION);
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
+  });
+
+  it("offers no Publish once another tab notes a step 1 for the draft", async () => {
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+
+    noteStepOne({ expiresAt: soon() });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    });
+
+    await waitFor(() => noButton("Publish"));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("leaves a newer note alone when the step 1 it read can't land", async () => {
+    noteStepOne({ expiresAt: longAgo() });
+    const read = later<string>();
+    stepOneNow.mockReturnValueOnce(read.promise);
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+
+    // Meanwhile another tab sends a newer step 1 and notes it.
+    const newer = {
+      decisionId: OTHER_DECISION,
+      createTxId: OTHER_TX,
+      expiresAt: soon(),
+    };
+    localStorage.setItem(NOTE_KEY, JSON.stringify(newer));
+    await act(async () => {
+      read.settle("gone");
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+    expect(note()).toEqual(newer);
   });
 });
