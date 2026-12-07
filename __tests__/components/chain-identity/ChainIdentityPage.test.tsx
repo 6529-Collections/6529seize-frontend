@@ -291,6 +291,15 @@ it("offers no second create while the first may still go in, and offers it again
   expect(
     screen.queryByRole("heading", { name: "Create your identity" })
   ).not.toBeInTheDocument();
+  // Nor the join requests; the page says when they come back.
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
+  ).toBeInTheDocument();
   // Its time to go into a block passed: create is offered again.
   act(() => {
     for (const listener of [...mockListeners]) {
@@ -299,6 +308,56 @@ it("offers no second create while the first may still go in, and offers it again
   });
   expect(
     await screen.findByRole("heading", { name: "Create your identity" })
+  ).toBeInTheDocument();
+});
+
+it("offers no create or join request while a leave may still go in, and says why", async () => {
+  const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
+  // Two wallets, until a block holds the leave: read at the head, this
+  // wallet has no identity from then.
+  let left = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    left
+      ? null
+      : {
+          principalId: PRINCIPAL,
+          handle: "tester_one",
+          wallets: [WALLET, OTHER_WALLET],
+          profile: null,
+        }
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    left = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Leave this identity" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The wallets section goes once the identity reads without this wallet;
+  // the page says where the leave stands, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Wallets" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+  // Neither create nor the join requests while the leave may still go in.
+  expect(
+    screen.queryByRole("heading", { name: "Create your identity" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
   ).toBeInTheDocument();
 });
 

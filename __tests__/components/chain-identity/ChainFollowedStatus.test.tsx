@@ -100,6 +100,39 @@ describe("ChainFollowedStatus: the page shows a create or join after its section
     expect(onMove).toHaveBeenCalledTimes(2);
   });
 
+  it("asks for a reload, and tells the page, when a change waiting for a block is followed no more", async () => {
+    const onState = jest.fn();
+    render(
+      <ChainRuleVersionContext.Provider value={6}>
+        <ChainFollowedStatus txId={TX} onMove={jest.fn()} onState={onState} />
+      </ChainRuleVersionContext.Provider>
+    );
+    await waitFor(() => expect(listeners).toHaveLength(1));
+    move(record("waiting"));
+    expect(screen.getByText("Waiting for a block.")).toBeInTheDocument();
+    await act(async () => {
+      settle(null);
+    });
+    expect(
+      screen.getByText(
+        "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+      )
+    ).toBeInTheDocument();
+    // The page holds create and join no more.
+    expect(onState).toHaveBeenLastCalledWith({ kind: "unkept", lapsed: true });
+  });
+
+  it("stays done when a change in a block is followed no more", async () => {
+    show();
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalledWith(TX));
+    await act(async () => {
+      settle(null);
+    });
+    expect(
+      screen.getByText("Done. Final in a few minutes.")
+    ).toBeInTheDocument();
+  });
+
   it("stops listening once the page leaves", async () => {
     const { unmount } = show();
     await waitFor(() => expect(listeners).toHaveLength(1));

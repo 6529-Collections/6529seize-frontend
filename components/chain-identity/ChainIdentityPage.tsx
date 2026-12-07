@@ -283,6 +283,11 @@ export default function ChainIdentityPage() {
               onMove={changed}
               onState={setIncludedState}
             />
+            {holdCreateAndJoin && !current && (
+              <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+                {t(locale, "chainIdentity.action.createJoinAfterFinal")}
+              </p>
+            )}
           </div>
         )}
         {!current && !holdCreateAndJoin && (

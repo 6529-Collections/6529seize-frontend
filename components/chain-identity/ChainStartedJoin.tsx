@@ -15,6 +15,7 @@ import {
   type ChainIdentity,
   type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
+import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   startedJoins,
@@ -203,6 +204,16 @@ export default function ChainStartedJoin({
     },
   });
   const txStatus = tx.data?.status;
+  // Where the chain leaves it for good: final, refused in a final block,
+  // or no node knows it after it expired. Only then does the join go: a
+  // block not kept (back in the pool, not found, or refused in a block not
+  // final) leaves it followed, and the identity read again drops the wallet.
+  const settled =
+    tx.data !== undefined &&
+    (tx.data === null
+      ? join.expiresAtMs <= nowMs
+      : isFinalStatus(tx.data) ||
+        (tx.data.status === "failed" && tx.data.final !== false));
   // In a block, its result OK, not final yet: the wallet shows already.
   // Until the chain has answered, a join the identity shows counts as that.
   const inBlock =
@@ -225,19 +236,26 @@ export default function ChainStartedJoin({
   }, [txKey, onChanged]);
 
   useEffect(() => {
-    if (joined && !inBlock) {
+    if (joined && settled) {
       startedJoins.remove(join.txId);
     }
-  }, [joined, inBlock, join.txId]);
+  }, [joined, settled, join.txId]);
 
   if (joined) {
-    return inBlock ? (
+    if (settled) {
+      return null;
+    }
+    // Still shown by the identity: done until final, or waiting for a
+    // block while the identity hasn't been read again yet.
+    return (
       <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
         <p aria-live="polite" className="tw-m-0 tw-text-sm tw-text-iron-200">
-          {inBlockWords(locale).stageDone}
+          {inBlock
+            ? inBlockWords(locale).stageDone
+            : inBlockWords(locale).stageWaiting}
         </p>
       </li>
-    ) : null;
+    );
   }
 
   const wallet = shortHex(join.joiningWallet);

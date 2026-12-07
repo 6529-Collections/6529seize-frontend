@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import ChainActionStatus from "./ChainActionStatus";
-import { stateOf, type ChainActionState } from "./useChainAction";
+import { mayStillGoIn, stateOf, type ChainActionState } from "./useChainAction";
 
 const noop = () => undefined;
 
@@ -47,7 +47,9 @@ export default function ChainFollowedStatus({
     let stop: (() => void) | undefined;
     const key = txId.toLowerCase();
     // The line and the page hear each move together.
+    const last: { state: ChainActionState | null } = { state: null };
     const show = (next: ChainActionState) => {
+      last.state = next;
       setState(next);
       onStateRef.current?.(next);
     };
@@ -69,6 +71,18 @@ export default function ChainFollowedStatus({
       const outcome = await writeOutcome(txId);
       if (outcome === "final" && isOpen()) {
         show({ kind: "done", final: true });
+      }
+      // Followed no more without an end while it may still go in: the page
+      // can't tell, so it asks for a reload and offers create and join again.
+      const waiting = last.state;
+      if (
+        outcome === null &&
+        isOpen() &&
+        waiting !== null &&
+        waiting.kind !== "done" &&
+        mayStillGoIn(waiting)
+      ) {
+        show({ kind: "unkept", lapsed: true });
       }
     };
     follow().catch(() => undefined);

@@ -43,7 +43,7 @@ import {
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -149,9 +149,15 @@ export default function ChainIdentityWallets({
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
+  // Once a block holds a leave, this section goes as soon as the identity
+  // reads without the wallet, and the page shows where the leave stands.
+  const [leaveHandedOff, setLeaveHandedOff] = useState(false);
   const leave = useChainAction(
     (draft, final) => {
-      onIncluded?.(draft.txId, final);
+      if (onIncluded) {
+        setLeaveHandedOff(true);
+        onIncluded(draft.txId, final);
+      }
       onChanged();
     },
     { onMove: onChanged, wallet }
@@ -207,6 +213,7 @@ export default function ChainIdentityWallets({
   });
 
   const startLeave = () => {
+    setLeaveHandedOff(false);
     void leave.prepare(async () => {
       const operation = identityRemove(identity.principalId, wallet, wallet);
       return {
@@ -297,7 +304,7 @@ export default function ChainIdentityWallets({
         </p>
       )}
       <ChainActionStatus
-        state={leave.state}
+        state={shownBeforeHandOff(leave.state, leaveHandedOff)}
         note={leaveText}
         onConfirm={() => void leave.confirm()}
         onCancel={leave.cancel}
