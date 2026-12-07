@@ -35,7 +35,7 @@ grant, and the device key's Ed25519 signature of the drop.
 You need:
 
 - a profile, and its wallet in a keystore as in
-  [Authenticate a script](/authenticate-a-script): the script signs in with it,
+  [Authentication](/authentication): the script signs in with it,
 - Node.js 18 or later,
 - the ID of a wave your profile may post in, in `WAVE_ID`. When you read a wave
   signed in, `context_profile_context.can_chat` is `true` if your profile may
@@ -45,7 +45,7 @@ You need:
 ## How the script works
 
 1. It signs in as a native client, as in
-   [Authenticate a script](/authenticate-a-script).
+   [Authentication](/authentication).
 2. On its first run it makes an Ed25519 key pair and registers a grant for it:
    - It renders the grant's statement: what the device signs, until when,
      and the key's fingerprint. The API rebuilds the same sentence from the
@@ -499,5 +499,5 @@ curl -fsS -X POST "https://api.6529.io/api/device-grants/$GRANT_ID/revoke" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
-`ACCESS_TOKEN` comes from [Authenticate a script](/authenticate-a-script).
+`ACCESS_TOKEN` is the token you get when you [sign in](/authentication).
 Then delete `device-grant.json`; the next run registers a new key.

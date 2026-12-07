@@ -11,7 +11,7 @@ terms that appear in most of its requests and responses.
 An **identity** is one user of 6529. It is made of one Ethereum wallet, or
 several when the user has consolidated them. To act as an identity, you sign a
 message with one of its wallets; see
-[Authenticate a script](/authenticate-a-script).
+[Authentication](/authentication).
 
 A **profile** is the set of properties an identity has, such as its handle,
 bio and NIC statements. The two are not the same thing: every identity has
@@ -31,10 +31,10 @@ allowed to read a wave but not to post in it.
 A **drop** is one message in a wave. When you read drops, as the guides do,
 its `drop_type` says what kind of drop it is:
 
-| `drop_type`  | What it is                                 |
-| ------------ | ------------------------------------------ |
-| `CHAT`       | A chat message                             |
-| `SUBMISSION` | An entry in one of the wave's competitions |
+| `drop_type`  | What it is                              |
+| ------------ | --------------------------------------- |
+| `CHAT`       | A chat message                          |
+| `SUBMISSION` | An entry in one of the wave's decisions |
 
 An entry's `submission_context.status` is `WINNER` once it wins. Older
 endpoints, such as `POST /drops`, call an entry `PARTICIPATORY` and a winning
@@ -43,10 +43,10 @@ entry `WINNER`.
 [Find and read waves](/read-a-wave) shows how to find and read them, and
 [Post a signed chat drop](/post-a-signed-chat-drop) how to post a chat drop.
 
-A **competition** is how a wave chooses among its entries: identities vote
-on them, and the competition picks winners. 6529.io calls competitions
-decisions. [Explore wave competitions](/explore-competitions) shows how to read
-their entries, winners and votes.
+A **decision** is how a wave chooses among its entries: identities vote on
+them, and the decision picks winners. The API calls decisions competitions.
+[Explore wave decisions](/explore-decisions) shows how to read their entries,
+winners and votes.
 
 ## Waves on the 6529 Network
 

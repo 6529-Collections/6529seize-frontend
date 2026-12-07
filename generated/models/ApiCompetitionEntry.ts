@@ -32,7 +32,7 @@ export class ApiCompetitionEntry {
     */
     'submitted_at': number;
     /**
-    * A winner\'s place in the decision that picked it. For an entry still in the running, the leaderboard gives the current place.
+    * An active entry\'s place on the leaderboard, or null when it has none. A winner\'s place in the decision that picked it.
     */
     'rank': number | null;
     /**

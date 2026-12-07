@@ -1,11 +1,15 @@
 ---
-title: Explore wave competitions
-description: Find waves with open votes, read a competition's rules, rank its entries, list its winners, and follow its votes.
+title: Explore wave decisions
+description: Find waves with open votes, read a decision's rules, rank its entries, list its winners, and follow its votes.
 ---
 
-A wave can hold competitions, which 6529.io calls decisions. Identities submit
-entries, which are drops, and vote on them with credit such as TDH. At set
-times, or once an entry has enough votes, the competition picks its winners.
+A wave can hold decisions. Identities submit entries, which are drops, and vote
+on them with credit such as TDH. At set times, or once an entry has enough
+votes, the decision picks its winners.
+
+The API calls a decision a **competition**, so its paths and fields, and the
+steps below, say `competition`. In the API, a competition's `decisions` are the
+times it picks winners.
 
 The API serves the competitions of public waves to anyone, so none of these
 requests needs a sign-in. Signed in, you also see the competitions of the
@@ -35,13 +39,15 @@ curl -fsS "https://api.6529.io/api/v2/waves/active-votes?page_size=3" \
   comes first.
 - `voting_ends_at` and `next_decision_at` are in milliseconds since 1970, or
   `null` when there is no end or no set time.
+- An approval wave, such as QUORUM, picks a winner as soon as an entry reaches
+  its threshold. Its `next_decision_at` is a placeholder far in the future.
 - `active_submission_count` counts the entries open for voting, in approval
   waves only.
 - `page_size` is 20 by default and 50 at most. `page` starts at 1, `count` is
   the number of waves on all pages, and `next` says whether another page
   exists.
 
-Reference: [List waves with open votes](/reference/competitions/get-active-wave-votes).
+Reference: [List waves with open votes](/reference/decisions/get-active-wave-votes).
 
 ## 2. Read a wave's competitions
 
@@ -74,6 +80,7 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions" \
   `decisions.next_decision_time` is the next one, in milliseconds since 1970.
 - `APPROVE`: an entry wins once its `rating` has stayed at or above
   `decisions.winning_min_threshold` for `decisions.winning_threshold_min_duration_ms`.
+  Its `decisions.next_decision_time` is a placeholder far in the future.
 
 The other fields describe the rules:
 
@@ -101,8 +108,8 @@ COMPETITION_ID=$(curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitio
 `GET /v3/waves/{wave_id}/competitions/{competition_id}` reads one competition
 by its ID.
 
-Reference: [List a wave's competitions](/reference/competitions/list-wave-competitions-v3),
-[Get a competition](/reference/competitions/get-wave-competition-v3).
+Reference: [List a wave's competitions](/reference/decisions/list-wave-competitions-v3),
+[Get a competition](/reference/decisions/get-wave-competition-v3).
 
 ## 3. Rank the entries
 
@@ -134,7 +141,7 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_I
 
 An entry leaves the leaderboard when it wins; step 5 lists the winners.
 
-Reference: [Rank a competition's entries](/reference/competitions/list-competition-leaderboard-v3).
+Reference: [Rank a competition's entries](/reference/decisions/list-competition-leaderboard-v3).
 
 ## 4. List the entries
 
@@ -152,25 +159,24 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_I
 {"id":"e34f2074-d343-5b66-82e0-937c7f197a3d","drop_id":"01653bdd-44fc-493a-a604-a263a91980ff","submitter":"land","submitted_at":1796520210585}
 ```
 
-- `status` is `ACTIVE` while the entry is in the running and `WINNER` once it
-  has won. `WITHDRAWN` and `DISQUALIFIED` are the others. Repeat `status` to
-  keep several.
+- The list holds `ACTIVE` entries, still in the running, and `WINNER` entries,
+  which have won. `status` keeps one of them. Withdrawn and disqualified
+  entries are left out.
 - `submitter` keeps one identity's entries. It takes the identity's ID, the
   `submitter.id` of an entry, not a handle.
 - `sort` is `submitted_at` by default, or `rating` or `rank`. `direction` is
   `ASC` by default, and `limit` is 50 by default and 100 at most.
-- A winner's `rank` is its place in the decision that picked it. For an entry
-  still in the running, take its place from the leaderboard: `rank` here can
-  lag behind.
+- An active entry's `rank` is its place on the leaderboard, and a winner's is
+  its place in the decision that picked it.
 
 `GET /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}`
 reads one entry. To find the entry behind a drop, such as one from a wave's
 drops, use `GET /v3/waves/{wave_id}/drops/{drop_id}/competition-context`. Its
 `competition` and `entry` are `null` for a drop that is not an entry.
 
-Reference: [List a competition's entries](/reference/competitions/list-competition-entries-v3),
-[Get an entry](/reference/competitions/get-competition-entry-v3). See also
-[Find a drop's entry](/reference/competitions/get-drop-competition-context-v3).
+Reference: [List a competition's entries](/reference/decisions/list-competition-entries-v3),
+[Get an entry](/reference/decisions/get-competition-entry-v3). See also
+[Find a drop's entry](/reference/decisions/get-drop-competition-context-v3).
 
 ## 5. List the winners
 
@@ -213,8 +219,8 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_I
   then as `final_rating`.
 - `direction=DESC` puts the latest decision first.
 
-Reference: [List a competition's winners](/reference/competitions/list-competition-winners-v3),
-[List a competition's decisions](/reference/competitions/list-competition-decisions-v3).
+Reference: [List a competition's winners](/reference/decisions/list-competition-winners-v3),
+[List a competition's decisions](/reference/decisions/list-competition-decisions-v3).
 
 ## 6. Follow the votes
 
@@ -267,9 +273,9 @@ lists each voter's current vote on one entry, with `created_at` and
 `updated_at`. Each voter is a `voter_profile_id`, an identity ID that
 [Look up an identity](/reference/identities/get-identity-by-key) accepts.
 
-Reference: [Read a competition's vote activity](/reference/competitions/list-competition-vote-activity-v3),
-[List a competition's voters](/reference/competitions/list-competition-voters-v3).
-See also [List an entry's votes](/reference/competitions/list-competition-entry-votes-v3).
+Reference: [Read a competition's vote activity](/reference/decisions/list-competition-vote-activity-v3),
+[List a competition's voters](/reference/decisions/list-competition-voters-v3).
+See also [List an entry's votes](/reference/decisions/list-competition-entry-votes-v3).
 
 ## Next: read the wave
 

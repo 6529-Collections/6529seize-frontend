@@ -6487,9 +6487,9 @@ paths:
         - Competitions
       summary: List a competition's entries
       description: >-
-        Lists a competition's entries, oldest first by default. A winner's
-        `rank` is its place in the decision that picked it. For an entry still
-        in the running, the leaderboard gives the current place.
+        Lists a competition's active and winning entries, oldest first by
+        default. An active entry's `rank` is its place on the leaderboard, and a
+        winner's is its place in the decision that picked it.
       operationId: listCompetitionEntriesV3
       security:
         - bearerAuth: []
@@ -6519,7 +6519,7 @@ paths:
           in: query
           description: >-
             Keeps the entries with these statuses. Repeat the parameter to give
-            several.
+            several. The list holds `ACTIVE` and `WINNER` entries only.
           required: false
           explode: true
           schema:
@@ -27112,7 +27112,9 @@ components:
           nullable: true
           description: >-
             When the wave next picks winners, in milliseconds since 1970, or
-            null when there is no set time.
+            null when there is no set time. An approval wave picks a winner as
+            soon as an entry reaches its threshold, so its time is a placeholder
+            far in the future.
         active_submission_count:
           type: integer
           format: int64
@@ -34227,6 +34229,11 @@ components:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When a `RANK` competition next picks winners, in milliseconds since
+            1970, or null when there is none. An `APPROVE` competition picks a
+            winner as soon as an entry reaches its threshold, so its time is a
+            placeholder far in the future.
         winning_min_threshold:
           type: integer
           format: int64
@@ -34462,8 +34469,8 @@ components:
           format: int64
           nullable: true
           description: >-
-            A winner's place in the decision that picked it. For an entry still
-            in the running, the leaderboard gives the current place.
+            An active entry's place on the leaderboard, or null when it has
+            none. A winner's place in the decision that picked it.
         won_at:
           type: integer
           format: int64
