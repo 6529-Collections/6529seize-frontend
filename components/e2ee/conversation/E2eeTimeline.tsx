@@ -24,7 +24,7 @@ import {
   getE2eeDayLabel,
   getMemberName,
   getNoticeText,
-  isDeviceNotice,
+  isSecurityNotice,
 } from "../e2eeFormat";
 import { getScrollBehavior } from "../e2eeMotion";
 import { E2eeConversationIntro } from "./E2eeConversationIntro";
@@ -65,13 +65,20 @@ const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   return max;
 };
 
-/** Device notices read out at once; older ones stay in the timeline only. */
-const MAX_DEVICE_ANNOUNCEMENTS = 3;
+/** Security lines read out at once; older ones stay in the timeline only. */
+const MAX_SECURITY_ANNOUNCEMENTS = 3;
+
+/** Ids of the security lines in the timeline, in order. */
+const securityNoticeIds = (messages: readonly E2eeMessage[]): string[] =>
+  messages
+    .filter((message) => !message.pending && isSecurityNotice(message))
+    .map((message) => message.id);
 
 /**
- * What the polite live region reads for items sequenced after `afterSeq`:
- * each device added to or removed from the chat (D258), then "New message
- * from X" for the newest incoming message. Null when nothing new.
+ * What the polite live region reads for what arrived since the last check:
+ * each new security line (D258: a device added or removed, a person's
+ * post-quantum keys changing), then "New message from X" for the newest
+ * incoming message after `afterSeq`. Null when nothing new.
  */
 function getIncomingAnnouncement({
   locale,
@@ -79,30 +86,38 @@ function getIncomingAnnouncement({
   members,
   selfProfileId,
   afterSeq,
+  knownSecurityIds,
 }: {
   readonly locale: SupportedLocale;
   readonly messages: readonly E2eeMessage[];
   readonly members: E2eeConversation["members"];
   readonly selfProfileId: string | null;
   readonly afterSeq: number;
+  readonly knownSecurityIds: ReadonlySet<string>;
 }): string[] | null {
   let latest: E2eeMessage | null = null;
-  const deviceNotices = new Map<string, E2eeMessage>();
+  const security = new Map<string, E2eeMessage>();
   for (const message of messages) {
-    if (message.pending || message.seq <= afterSeq) {
+    if (message.pending) {
       continue;
     }
-    if (isDeviceNotice(message)) {
-      deviceNotices.set(message.id, message);
+    if (isSecurityNotice(message)) {
+      // A key-change line takes the chat's latest seq, so a new one can
+      // share the seq last considered; lines loaded with older history
+      // cannot.
+      if (message.seq >= afterSeq && !knownSecurityIds.has(message.id)) {
+        security.set(message.id, message);
+      }
     } else if (
       message.kind === "message" &&
+      message.seq > afterSeq &&
       message.senderProfileId !== selfProfileId
     ) {
       latest = message;
     }
   }
-  const texts = [...deviceNotices.values()]
-    .slice(-MAX_DEVICE_ANNOUNCEMENTS)
+  const texts = [...security.values()]
+    .slice(-MAX_SECURITY_ANNOUNCEMENTS)
     .map((notice) => getNoticeText(locale, notice, members, selfProfileId));
   if (latest) {
     texts.push(
@@ -122,6 +137,9 @@ function getIncomingAnnouncement({
 interface AnnouncementState {
   /** Highest sequenced message already considered; null before first load. */
   readonly seq: number | null;
+  /** The security lines already considered, and their ids joined. */
+  readonly securityIds: ReadonlySet<string>;
+  readonly securityKey: string;
   readonly texts: readonly string[];
 }
 
@@ -314,9 +332,13 @@ export function E2eeTimeline({
   );
   const [announcement, setAnnouncement] = useState<AnnouncementState>({
     seq: null,
+    securityIds: new Set(),
+    securityKey: "",
     texts: [],
   });
-  if (announcement.seq !== maxSeq) {
+  const securityIds = securityNoticeIds(messages);
+  const securityKey = securityIds.join(",");
+  if (announcement.seq !== maxSeq || announcement.securityKey !== securityKey) {
     const texts =
       announcement.seq === null
         ? null
@@ -328,8 +350,14 @@ export function E2eeTimeline({
             members,
             selfProfileId,
             afterSeq: announcement.seq,
+            knownSecurityIds: announcement.securityIds,
           });
-    setAnnouncement({ seq: maxSeq, texts: texts ?? announcement.texts });
+    setAnnouncement({
+      seq: maxSeq,
+      securityIds: new Set(securityIds),
+      securityKey,
+      texts: texts ?? announcement.texts,
+    });
   }
 
   const lastMessage = messages.at(-1);

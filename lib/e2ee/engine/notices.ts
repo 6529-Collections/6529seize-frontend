@@ -5,9 +5,14 @@ import type {
   StoredNoticeDevice,
 } from "../records";
 import type { GroupMetadata } from "../wasm-types";
+import { checkpoint, type EngineContext } from "./context";
 import type { MemberRef } from "./required-changes";
+import type { GroupRuntime } from "./store";
 
-/** Contract 8.6 timeline notices derived from a merged commit (pure). */
+/**
+ * Contract 8.6 timeline notices: those derived from a merged commit (pure),
+ * and the local lines for post-quantum key changes.
+ */
 
 export interface CommitChange {
   committerProfileId: string | null;
@@ -358,4 +363,83 @@ export function collapsibleSafetyNotice(
     return last.id;
   }
   return null;
+}
+
+/**
+ * A change in a person's post-quantum keys, as the device-approval module
+ * reports it (the same fields as its `PqKeyChange`). "enrolled": the first
+ * enrolment this device sees for the person; "replaced": the server's
+ * enrolment differs from the one pinned here. `at` is the enrolment's
+ * creation time on the server, in milliseconds.
+ */
+export interface KeyChangeForNotice {
+  profileId: string;
+  kind: "enrolled" | "replaced";
+  enrolmentId: string;
+  rootKeyHash: string;
+  at: number;
+}
+
+/** One line per chat, person and enrolment: a repeated call adds nothing. */
+const keyChangeNoticeId = (change: KeyChangeForNotice): string =>
+  `pq-keys-${change.kind}-${change.profileId}-${change.enrolmentId.toLowerCase()}`;
+
+/** Active chats (not the self group) that have the person as a member. */
+function groupsWithMember(
+  ctx: EngineContext,
+  profileId: string
+): GroupRuntime[] {
+  return [...ctx.store.groups.values()].filter(
+    (runtime) =>
+      runtime.record.status === "active" &&
+      runtime.record.metadata.kind !== "self" &&
+      runtime.record.members.some((member) => member.profileId === profileId)
+  );
+}
+
+/**
+ * "security_keys_changed" lines (D258): one local line in each active chat
+ * that has the person as a member. No commit carries post-quantum keys, so
+ * each device writes the line when it learns of the change. The line takes
+ * the chat's latest log seq, so it follows what is already there without
+ * moving read positions, and shows the enrolment's own time. Call it from
+ * the engine's serialized work, as other engine writes are.
+ */
+export async function recordPqKeyChangeNotices(
+  ctx: EngineContext,
+  change: KeyChangeForNotice
+): Promise<void> {
+  const id = keyChangeNoticeId(change);
+  const written: GroupRuntime[] = [];
+  for (const runtime of groupsWithMember(ctx, change.profileId)) {
+    const record = runtime.record;
+    if (
+      runtime.messages.has(id) ||
+      (await ctx.storage.getMessage(ctx.profileId, record.g, id)) !== null
+    ) {
+      continue;
+    }
+    const message: StoredMessage = {
+      ...noticeMessage({
+        g: record.g,
+        seq: Math.max(record.cursor, record.history?.maxSeq ?? 0),
+        index: 0,
+        serverTs: change.at,
+        notice: {
+          type: "security_keys_changed",
+          actorProfileId: change.profileId,
+          targetProfileIds: [change.profileId],
+          detail: change.kind,
+        },
+      }),
+      id,
+    };
+    runtime.messages.set(id, message);
+    runtime.dirty.add(id);
+    ctx.store.touch(record.g);
+    written.push(runtime);
+  }
+  if (written.length > 0) {
+    await checkpoint(ctx, { groups: written, skipWasm: true });
+  }
 }

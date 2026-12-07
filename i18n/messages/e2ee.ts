@@ -521,6 +521,12 @@ export const E2EE_MESSAGES = {
   "e2ee.notice.deviceRemovedNamed.other":
     "{name} removed {count} devices: {devices}",
   "e2ee.notice.unnamedDevice": "Unnamed device",
+  "e2ee.notice.securityKeysEnrolled":
+    "{name} turned on post-quantum security keys",
+  "e2ee.notice.securityKeysEnrolledYou":
+    "You turned on post-quantum security keys",
+  "e2ee.notice.securityKeysReplaced": "{name}’s security keys changed",
+  "e2ee.notice.securityKeysReplacedYou": "Your security keys changed",
   "e2ee.notice.verify": "Verify",
   "e2ee.notice.verifyLabel": "Verify this chat’s safety code",
   "e2ee.notice.renamed": "{actor} renamed the chat to “{name}”",

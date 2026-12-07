@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   DevicePhoneMobileIcon,
   ExclamationTriangleIcon,
+  KeyIcon,
 } from "@heroicons/react/24/outline";
 import { memo, useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -28,6 +29,7 @@ import {
   getMemberName,
   getNoticeText,
   isDeviceNotice,
+  isSecurityNotice,
 } from "../e2eeFormat";
 import { E2eeMessageAvatar, E2eeMessageIdentity } from "./E2eeMessageIdentity";
 import { E2eeImageGallery } from "./E2eeImageGallery";
@@ -260,7 +262,7 @@ function NoticeItem({
     selfProfileId
   );
   const date = formatE2eeDateTime(locale, message.serverTs, zone);
-  if (!isDeviceNotice(message)) {
+  if (!isSecurityNotice(message)) {
     return (
       <Container
         id={inViewportRow ? undefined : getMessageDomId(message.id)}
@@ -273,10 +275,21 @@ function NoticeItem({
       </Container>
     );
   }
-  // D258: a device added to or removed from the chat, named, with its time.
-  // The icon and the words carry the meaning; color only repeats it.
-  const unverified = message.notice?.unverified === true;
-  const Icon = unverified ? ExclamationTriangleIcon : DevicePhoneMobileIcon;
+  // D258: a device added to or removed from the chat, or a person's
+  // post-quantum keys changing, with its time. The icon and the words carry
+  // the meaning; color only repeats it.
+  const isDevice = isDeviceNotice(message);
+  const warning = isDevice
+    ? message.notice?.unverified === true
+    : message.notice?.detail !== "enrolled";
+  let Icon = DevicePhoneMobileIcon;
+  if (warning) {
+    Icon = ExclamationTriangleIcon;
+  } else if (!isDevice) {
+    Icon = KeyIcon;
+  }
+  // The safety code covers the chat's devices, not post-quantum keys.
+  const verify = isDevice ? onVerify : undefined;
   return (
     <Container
       id={inViewportRow ? undefined : getMessageDomId(message.id)}
@@ -284,7 +297,7 @@ function NoticeItem({
     >
       <p
         className={`tw-m-0 tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-1.5 tw-gap-y-1 tw-rounded-2xl tw-border tw-border-solid tw-px-3 tw-py-1.5 tw-text-center tw-text-xs ${
-          unverified
+          warning
             ? "tw-border-amber-500/30 tw-bg-amber-950/40 tw-text-amber-100"
             : "tw-border-iron-800 tw-bg-iron-900 tw-text-iron-300"
         }`}
@@ -293,10 +306,10 @@ function NoticeItem({
         <span className="tw-min-w-0 tw-break-words">{text}</span>
         <span aria-hidden="true">·</span>
         <time dateTime={new Date(message.serverTs).toISOString()}>{date}</time>
-        {onVerify ? (
+        {verify ? (
           <button
             type="button"
-            onClick={onVerify}
+            onClick={verify}
             aria-label={t(locale, "e2ee.notice.verifyLabel")}
             className="hover:tw-text-primary-200 tw-ml-1 tw-min-h-6 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1.5 tw-text-xs tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
