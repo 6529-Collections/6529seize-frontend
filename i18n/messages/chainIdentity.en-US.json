@@ -321,5 +321,6 @@
   "chainIdentity.waves.write.in": "{write} is in.",
   "chainIdentity.waves.vote.removed": "Your vote is removed.",
   "chainIdentity.waves.vote.already": "That's already your vote.",
+  "chainIdentity.waves.vote.alreadyRemoved": "Your vote is already removed.",
   "chainIdentity.waves.vote.again": "Voting again changes your vote. It doesn't add to it."
 }

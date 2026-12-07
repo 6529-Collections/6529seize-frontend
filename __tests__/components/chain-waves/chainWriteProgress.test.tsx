@@ -129,6 +129,24 @@ describe("startChainWriteProgress", () => {
     expect(voteStageOf).toHaveBeenCalledWith("d1");
   });
 
+  it("says a vote already taken back is already removed, with the note while that block isn't final", () => {
+    startChainWriteProgress("en-US", "vote").unchanged("d1", 0);
+    (voteStageOf as jest.Mock).mockReturnValueOnce({
+      stage: "in_block",
+      amount: 0,
+    });
+    startChainWriteProgress("en-US", "vote").unchanged("d1", 0);
+
+    expect(inputs()).toEqual([
+      { type: "info", title: "Your vote is already removed." },
+      {
+        type: "info",
+        title: "Your vote is already removed.",
+        description: NOTE,
+      },
+    ]);
+  });
+
   it("shows one write's toast at a time when writes follow one another", () => {
     startChainWriteProgress("en-US", "vote").done(0);
     startChainWriteProgress("en-US", "vote").done(0);

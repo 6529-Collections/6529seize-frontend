@@ -273,6 +273,43 @@ describe("writeChainVote", () => {
     }
   );
 
+  it("tries an older held vote when the newest one's block wasn't kept, newest first", async () => {
+    const NEWEST = `0x${"9a".repeat(32)}`;
+    const OLDER = `0x${"7e".repeat(32)}`;
+    const OLDEST = `0x${"5c".repeat(32)}`;
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ txId: OLDEST, amount: 3, height: 90 }),
+      heldRecord({ txId: NEWEST, amount: 9, height: 99 }),
+      heldRecord({ txId: OLDER, amount: 7, height: 95 }),
+    ]);
+    // The newest one's block wasn't kept; the older one is still held.
+    getTx
+      .mockResolvedValueOnce({ status: "pending" })
+      .mockResolvedValueOnce({ status: "in_block", height: 95 });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(getTx.mock.calls.map(([txId]) => txId)).toEqual([NEWEST, OLDER]);
+    // The vote replaced is the older held one, not the head read's.
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "95" },
+    });
+  });
+
+  it("leaves the head read standing when no held vote is still held", async () => {
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ txId: `0x${"9a".repeat(32)}`, height: 99 }),
+      heldRecord({ height: 95 }),
+    ]);
+    getTx.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      status: "failed",
+      height: 95,
+    });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(getTx).toHaveBeenCalledTimes(2);
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "88" },
+    });
+  });
+
   it("doesn't read a held vote at or below the head, waiting, or final", async () => {
     (followedInBlock as jest.Mock).mockReturnValueOnce([
       heldRecord({ height: 88 }),

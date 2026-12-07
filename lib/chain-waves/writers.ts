@@ -124,9 +124,11 @@ interface HeldVote {
  * transaction is read again first, so a block that wasn't kept, or a
  * vote that went into another block, isn't taken for the chain's: only a
  * transaction a block holds with its result OK counts, at that block's
- * height. A vote of 0 removed the vote (chain-exec `decisions/vote.rs`),
- * so the next one replaces none (version 0). Null with none, or when the
- * follower or the read fails: the head read stands.
+ * height. The votes held are tried newest first: when the newest one's
+ * block wasn't kept, an older one still held is the vote replaced. A vote
+ * of 0 removed the vote (chain-exec `decisions/vote.rs`), so the next one
+ * replaces none (version 0). Null with none still held, or when the
+ * follower or a read fails: the head read stands.
  */
 async function heldVote(
   dropId: string,
@@ -136,11 +138,11 @@ async function heldVote(
 ): Promise<HeldVote | null> {
   try {
     const { followedInBlock } = await import("./inBlockWatch");
-    let newest: {
+    const candidates: {
       readonly txId: Hex;
       readonly amount: number;
       readonly height: number;
-    } | null = null;
+    }[] = [];
     for (const record of followedInBlock()) {
       if (
         record.primaryType === "VoteSet" &&
@@ -149,30 +151,30 @@ async function heldVote(
         record.phase === "in_block" &&
         record.resultName === null &&
         record.amount !== null &&
-        record.height > headVersion &&
-        (newest === null || record.height > newest.height)
+        record.height > headVersion
       ) {
-        newest = {
+        candidates.push({
           txId: record.txId,
           amount: record.amount,
           height: record.height,
-        };
+        });
       }
     }
-    if (newest === null) {
-      return null;
+    // Newest first: the first one a block still holds is the vote now.
+    candidates.sort((a, b) => b.height - a.height);
+    for (const candidate of candidates) {
+      const tx = await chainGateway.getTx(candidate.txId, signal);
+      const height = tx?.height;
+      if (
+        (tx?.status === "in_block" || tx?.status === "final") &&
+        height !== undefined &&
+        height > headVersion
+      ) {
+        const amount = BigInt(candidate.amount);
+        return { amount, version: amount === 0n ? 0 : height };
+      }
     }
-    const tx = await chainGateway.getTx(newest.txId, signal);
-    const height = tx?.height;
-    if (
-      (tx?.status !== "in_block" && tx?.status !== "final") ||
-      height === undefined ||
-      height <= headVersion
-    ) {
-      return null;
-    }
-    const amount = BigInt(newest.amount);
-    return { amount, version: amount === 0n ? 0 : height };
+    return null;
   } catch {
     return null;
   }

@@ -152,9 +152,18 @@ export function startChainWriteProgress(
     unchanged: (dropId, amount) => {
       // Already the vote: the note too while that vote's block isn't final.
       const shownStage = voteStageOf(dropId);
-      const description = noteFor(
-        shownStage?.stage === "in_block" && shownStage.amount === amount
-      );
+      const inBlock =
+        shownStage?.stage === "in_block" && shownStage.amount === amount;
+      if (amount === 0) {
+        // Taking back a vote already taken back.
+        show({
+          type: "info",
+          title: t(locale, "chainIdentity.waves.vote.alreadyRemoved"),
+          ...(inBlock ? { description: words.note } : {}),
+        });
+        return;
+      }
+      const description = noteFor(inBlock);
       show({
         type: "info",
         title: t(locale, "chainIdentity.waves.vote.already"),
