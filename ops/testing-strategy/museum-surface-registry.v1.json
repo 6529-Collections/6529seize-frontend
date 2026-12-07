@@ -426,6 +426,10 @@
       "surface_ids": ["museum.series"]
     },
     {
+      "file": "app/museum/network/series/_squiggle/RoomBarList.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "app/museum/network/series/_squiggle/RoomShell.tsx",
       "surface_ids": ["museum.series"]
     },
