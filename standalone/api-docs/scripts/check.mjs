@@ -461,8 +461,8 @@ function skipSpace(text, i, end) {
  * The method of a `fetch` call whose URL literal ends at `from` and whose
  * arguments end at `to`: GET without options or without a `method` key in the
  * options object, else that key's value. Undefined when the check cannot
- * tell: options that are not an object literal, a spread anywhere in them, or
- * a method value that is not one string literal.
+ * tell: options that are not an object literal, a spread or computed key
+ * anywhere in them, or a method value that is not one string literal.
  */
 function fetchMethod(text, from, to) {
   let i = skipSpace(text, from, to);
@@ -475,11 +475,12 @@ function fetchMethod(text, from, to) {
   const after = skipSpace(text, close + 1, to);
   if (after < to && text[after] !== ",") return undefined;
   // Read every key of the object itself: nested objects, such as headers, are
-  // skipped. A spread could replace the method, so the check cannot read it.
+  // skipped. A spread or a computed key could set the method, so the check
+  // cannot read the method when the object has one.
   let method = "GET";
   i += 1;
   while ((i = skipSpace(text, i, close)) < close) {
-    if (text.startsWith("...", i)) return undefined;
+    if (text.startsWith("...", i) || text[i] === "[") return undefined;
     const key = text
       .slice(i, close)
       .match(/^(?:(["'])method\1|method\b)(\s*:\s*)?/);
