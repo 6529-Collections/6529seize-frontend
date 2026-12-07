@@ -85,6 +85,14 @@ describe("XtdhGrantDetailsPanel grantor picture", () => {
     expect(screen.getByAltText("alice")).toHaveAttribute("src", inline);
   });
 
+  it("shows an upper-case inline picture as an inline picture", () => {
+    renderPanel("DATA:image/png;base64,iVBORw0KGgo=");
+    expect(screen.getByAltText("alice")).toHaveAttribute(
+      "src",
+      "data:image/png;base64,iVBORw0KGgo="
+    );
+  });
+
   it("shows the placeholder for a picture it can't show", () => {
     renderPanel("ipfs://not-a-cid");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
