@@ -1,5 +1,16 @@
 import "client-only";
-import { createPublicClient, http, type PublicClient } from "viem";
+import { createClient, http, type Client, type PublicClient } from "viem";
+import {
+  call,
+  getBlock,
+  getBlockNumber,
+  getGasPrice,
+  getLogs,
+  getTransaction,
+  readContract,
+  simulateContract,
+  waitForTransactionReceipt,
+} from "viem/actions";
 import { sepolia } from "viem/chains";
 
 import { registerStreamClients } from "./clientSource";
@@ -16,14 +27,41 @@ const RPC_TIMEOUT_MS = 20_000;
 const STREAM_RPC_PATH = "/api/stream/rpc";
 const transport = () => http(STREAM_RPC_PATH, { retryCount: 3, retryDelay: 1_000, timeout: RPC_TIMEOUT_MS });
 
+/**
+ * Only the public actions the Stream pages call. viem's full publicActions
+ * (createPublicClient) would keep every public action (ENS, filters, proofs,
+ * simulateCalls and the rest) in modules the site root shares with these
+ * pages, which grows every page's first-load JavaScript.
+ */
+function streamActions(client: Client) {
+  return {
+    call: (args: Parameters<typeof call>[1]) => call(client, args),
+    getBlock: (args?: Parameters<typeof getBlock>[1]) => getBlock(client, args),
+    getBlockNumber: (args?: Parameters<typeof getBlockNumber>[1]) => getBlockNumber(client, args),
+    getGasPrice: () => getGasPrice(client),
+    getLogs: (args?: Parameters<typeof getLogs>[1]) => getLogs(client, args),
+    getTransaction: (args: Parameters<typeof getTransaction>[1]) => getTransaction(client, args),
+    readContract: (args: Parameters<typeof readContract>[1]) => readContract(client, args),
+    simulateContract: (args: Parameters<typeof simulateContract>[1]) => simulateContract(client, args),
+    waitForTransactionReceipt: (args: Parameters<typeof waitForTransactionReceipt>[1]) =>
+      waitForTransactionReceipt(client, args),
+  };
+}
+
+// Typed as PublicClient for the call sites; only the actions above exist at runtime.
+function streamClient(batch: boolean): PublicClient {
+  const base = createClient({
+    chain: sepolia,
+    ...(batch ? { batch: { multicall: { wait: 50 } } } : {}),
+    transport: transport(),
+  });
+  return { ...base, ...streamActions(base) } as unknown as PublicClient;
+}
+
 let client: PublicClient | null = null;
 
 function browserReadClient(): PublicClient {
-  client ??= createPublicClient({
-    chain: sepolia,
-    batch: { multicall: { wait: 50 } },
-    transport: transport(),
-  }) as PublicClient;
+  client ??= streamClient(true);
   return client;
 }
 
@@ -31,10 +69,7 @@ let logClient: PublicClient | null = null;
 
 /** Log scans, without multicall batching; the server's RPC keeps the instance's history. */
 function browserLogClient(): PublicClient {
-  logClient ??= createPublicClient({
-    chain: sepolia,
-    transport: transport(),
-  }) as PublicClient;
+  logClient ??= streamClient(false);
   return logClient;
 }
 
