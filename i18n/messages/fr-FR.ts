@@ -4,6 +4,7 @@ import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.fr-FR.json"
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.fr-FR.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.fr-FR.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.fr-FR.json";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.fr-FR.json";
 import { FR_FR_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { FR_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { FR_FR_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -58,6 +59,7 @@ export const FR_FR_MESSAGES = {
   ...delegationTapGuideMessages,
   ...networkTdhConsolidationMessages,
   ...identityMoveMessages,
+  ...safeCollectingNetworkMessages,
   ...FR_SUBMISSION_DISCOVERY_MESSAGES,
   ...FR_FR_DROP_REQUIREMENT_MESSAGES,
   ...FR_FR_DROP_METADATA_MESSAGES,
