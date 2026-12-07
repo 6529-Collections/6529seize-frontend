@@ -52,6 +52,8 @@ const ROUTE = "/network/tdh/consolidation";
 /** 6529.io's guided consolidation setup. */
 const GUIDED_SETUP_HREF = "/safe-collecting/build-consolidation";
 const DESIGN_HREF = "/network/tdh/consolidation/design";
+/** A bold lead-in inside body copy. */
+const B = "tw-font-semibold tw-text-iron-50";
 
 /** Before you start: each card's title and body. */
 const WALLET_BEFORE = [
@@ -178,7 +180,6 @@ export default async function TdhYourWalletsPage({
       {text}
     </FactText>
   );
-  const B = "tw-font-semibold tw-text-iron-50";
 
   // Each answer is an element in a prop of the client picker, so its parts
   // arrive there as a list: each carries its own key.
@@ -264,8 +265,13 @@ export default async function TdhYourWalletsPage({
     },
   ];
 
-  // Before you start: titled cards, or the guide copy's three cautions for the 6529
-  // Network, where no profiles merge and no links are signed.
+  // On the 6529 Network a wallet joins with two signatures, so adding one
+  // splits nothing: the cause "I added a wallet", which says to sign with the
+  // new wallet last, is left out there.
+  const causes = network ? why.filter(({ key }) => key !== "added") : why;
+
+  // Before you start: titled cards, or the guide copy's three cautions for
+  // the 6529 Network, where no profiles merge and no links are signed.
   const before: ReadonlyArray<{
     key: string;
     title: string | null;
@@ -349,31 +355,43 @@ export default async function TdhYourWalletsPage({
                   locale={locale}
                 />
               </div>
-              {/* The two line colours, keyed where they are first drawn. */}
+              {/* The two line colours, keyed where they are first drawn.
+                  On the 6529 Network no links are signed: the guide copy's
+                  caption instead. */}
               <figcaption className={`tw-mt-2 ${EX_TEXT.cap}`}>
-                {rich(locale, "explained.tdh.wallets.heroCaption", {
-                  date: day(when.day),
-                })}
+                {network
+                  ? nt(locale, "safeCollectingNetwork.guide.figure.label")
+                  : rich(locale, "explained.tdh.wallets.heroCaption", {
+                      date: day(when.day),
+                    })}
               </figcaption>
             </figure>
           }
-          lede={rich(locale, "explained.tdh.wallets.lede", {
-            date: day(when.long),
-          })}
+          lede={
+            network
+              ? nt(locale, "safeCollectingNetwork.guide.limit")
+              : rich(locale, "explained.tdh.wallets.lede", {
+                  date: day(when.long),
+                })
+          }
         >
-          <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-[18px] tw-gap-y-1.5">
-            <Mark kind="decided" refText="D136" locale={locale} />
-            <FactText fact={gate} locale={locale}>
-              <Track
-                maturity="live"
-                label={wt(locale, "explained.tdh.wallets.liveOn")}
-                refText={wt(locale, "explained.tdh.wallets.since", {
-                  date: when.day,
-                })}
-                locale={locale}
-              />
-            </FactText>
-          </div>
+          {/* The link rule's marks: decided, and live since its start date.
+              On the 6529 Network wallets join an identity instead. */}
+          {network ? null : (
+            <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-[18px] tw-gap-y-1.5">
+              <Mark kind="decided" refText="D136" locale={locale} />
+              <FactText fact={gate} locale={locale}>
+                <Track
+                  maturity="live"
+                  label={wt(locale, "explained.tdh.wallets.liveOn")}
+                  refText={wt(locale, "explained.tdh.wallets.since", {
+                    date: when.day,
+                  })}
+                  locale={locale}
+                />
+              </FactText>
+            </div>
+          )}
           {/* On a phone the three are one column of equal buttons. */}
           <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-2.5 sm:tw-flex sm:tw-flex-wrap md:tw-mt-[30px] max-sm:[&>*]:tw-justify-center">
             {setup}
@@ -420,9 +438,9 @@ export default async function TdhYourWalletsPage({
           <EdRow wide labelOnPhone={false} className="tw-mt-6">
             <WhyPicker
               label={wt(locale, "explained.tdh.wallets.why.group")}
-              options={why.map(({ key, label }) => ({ key, label }))}
+              options={causes.map(({ key, label }) => ({ key, label }))}
               answers={Object.fromEntries(
-                why.map((option) => [option.key, option.answer])
+                causes.map((option) => [option.key, option.answer])
               )}
               footer={
                 <p className="tw-m-0 tw-mt-4 tw-text-[15px] tw-leading-6 tw-text-iron-300">
@@ -635,7 +653,7 @@ export default async function TdhYourWalletsPage({
                   {/* Card bodies, answers and the FAQ all read at body
                       size, one size for the page's text. */}
                   <p
-                    className={`${EX_TEXT.body} tw-m-0 ${title === null ? "" : "tw-mt-2"}`}
+                    className={`${EX_TEXT.body} tw-m-0${title === null ? "" : "tw-mt-2"}`}
                   >
                     {body}
                   </p>
@@ -822,8 +840,7 @@ function NetworkSteps({
               {index + 1}
             </span>
             <p className={`tw-m-0 ${EX_TEXT.body}`}>
-              <b className="tw-font-semibold tw-text-iron-50">{text(title)}</b>{" "}
-              {text(body)}
+              <b className={B}>{text(title)}</b> {text(body)}
             </p>
           </li>
         ))}

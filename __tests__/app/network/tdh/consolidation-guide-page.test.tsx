@@ -42,6 +42,10 @@ afterEach(() => {
   mockChainIdentityActive = false;
 });
 
+/** The text of every figure caption on the page. */
+const captions = () =>
+  Array.from(document.querySelectorAll("figcaption"), (el) => el.textContent);
+
 describe("Your wallets", () => {
   it("opens on the rule, decided and live, with the guided setup", async () => {
     await renderPage();
@@ -200,6 +204,19 @@ describe("Your wallets, by where identities live", () => {
       screen.queryByRole("link", { name: "Add wallets to your identity" })
     ).toBeNull();
     expect(document.querySelector("[data-setup-warn]")).not.toBeNull();
+    // The hero states the link rule, with its marks and its legend.
+    expect(document.querySelector("[data-ex-lede]")).toHaveTextContent(
+      "a fourth needs fresh links"
+    );
+    expect(captions()).toContainEqual(
+      expect.stringContaining("D needs fresh links to all three.")
+    );
+    expect(screen.getByText("D136")).toBeInTheDocument();
+    expect(
+      within(document.getElementById("why")!).getByRole("radio", {
+        name: "I added a wallet",
+      })
+    ).toBeInTheDocument();
     const before = document.getElementById("before")!;
     expect(
       within(before).getByRole("heading", {
@@ -228,6 +245,20 @@ describe("Your wallets, by where identities live", () => {
     ).toBeNull();
     // No profiles merge, so no warning that they do.
     expect(document.querySelector("[data-setup-warn]")).toBeNull();
+    // The hero says wallets join the identity, without the link rule's
+    // marks, legend or "I added a wallet" cause.
+    expect(document.querySelector("[data-ex-lede]")).toHaveTextContent(
+      "Your wallets join your identity on the 6529 Network."
+    );
+    expect(captions()).toContainEqual(
+      expect.stringContaining("Your wallets count as one collector")
+    );
+    expect(screen.queryByText("D136")).toBeNull();
+    const why = document.getElementById("why")!;
+    expect(
+      within(why).queryByRole("radio", { name: "I added a wallet" })
+    ).toBeNull();
+    expect(within(why).getAllByRole("radio")).toHaveLength(4);
 
     const add = document.getElementById("add")!;
     expect(
