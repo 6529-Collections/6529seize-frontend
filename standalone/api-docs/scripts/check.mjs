@@ -462,12 +462,12 @@ function skipSpace(text, i, end) {
  * arguments end at `to`: GET without options or without a `method` key in the
  * options object, else that key's value. Undefined when the check cannot
  * tell: options that are not an object literal, a spread or computed key
- * anywhere in them, or a method value that is not one string literal.
+ * anywhere in them, or a method value that is not one string literal. Call
+ * only when the URL argument ends at `from`.
  */
 function fetchMethod(text, from, to) {
   let i = skipSpace(text, from, to);
   if (i >= to) return "GET";
-  if (text[i] !== ",") return undefined;
   i = skipSpace(text, i + 1, to);
   if (i >= to) return "GET";
   if (text[i] !== "{") return undefined;
@@ -503,10 +503,13 @@ function fetchMethod(text, from, to) {
     // Skip this property to the comma after it.
     while (i < close && text[i] !== ",") {
       const char = text[i];
-      if (char === '"' || char === "'" || char === "`") i = stringEnd(text, i);
+      const next = skipSpace(text, i, close);
+      if (next !== i) i = next;
+      else if (char === '"' || char === "'" || char === "`")
+        i = stringEnd(text, i);
       else if (CLOSING_BRACKETS[char])
         i = codeEnd(text, i + 1, CLOSING_BRACKETS[char]) + 1;
-      else i = skipSpace(text, i + 1, close);
+      else i += 1;
     }
     i += 1;
   }
@@ -538,7 +541,17 @@ function callsInScript(file, { text, starts }) {
     const literal = literalText(text, match.index, end - 1);
     const url = literal.slice(API_ORIGIN.length) || "/";
     const open = opening.index + opening[0].indexOf("(");
-    const method = fetchMethod(text, end, codeEnd(text, open + 1, ")"));
+    const callEnd = codeEnd(text, open + 1, ")");
+    const afterUrl = skipSpace(text, end, callEnd);
+    if (afterUrl < callEnd && text[afterUrl] !== ",") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} must take the URL as one string or ` +
+          "template literal, so this check can read all of it."
+      );
+      continue;
+    }
+    const method = fetchMethod(text, end, callEnd);
     if (!method) {
       fail(
         `${rel(file)}:${line}`,
