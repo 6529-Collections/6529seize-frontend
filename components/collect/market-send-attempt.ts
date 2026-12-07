@@ -106,12 +106,28 @@ function forwardingFailure(
   return null;
 }
 
+/**
+ * 6529 Desktop's answers that mean the browser wallet sent nothing: the
+ * browser page's own decline or wrong account, and refusals before the
+ * browser was asked at all.
+ */
+const FORWARDING_NOT_SENT: ReadonlySet<unknown> = new Set([
+  "rejected",
+  "wrong-account",
+  "refused",
+  "invalid",
+  "unsupported",
+  "not-signed-in",
+  "busy",
+  "wrong-chain",
+]);
+
 export function isMarketSendRejected(error: unknown): boolean {
-  // Through 6529 Desktop only the browser page's own decline means nothing
-  // was sent: a request cancelled or expired in the app may still be sent
-  // from the browser, so its outcome stays unknown.
+  // Through 6529 Desktop a request cancelled or expired in the app (or one
+  // that failed after the browser page had it) may still be sent from the
+  // browser, so its outcome stays unknown.
   const forwarded = forwardingFailure(error);
-  if (forwarded !== null) return forwarded.code === "rejected";
+  if (forwarded !== null) return FORWARDING_NOT_SENT.has(forwarded.code);
   let current = error;
   for (let depth = 0; depth < 8; depth++) {
     if (current === null || typeof current !== "object") return false;

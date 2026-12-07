@@ -252,7 +252,7 @@ export function desktopBrowserWalletConnector(
     /** Refuses a transaction, pointing the app to the website. */
     const refuseTransaction = (code: "unsupported" | "invalid"): never => {
       options.onTransactionRefused?.();
-      throw toProviderError(code);
+      throw toTransactionError({ code });
     };
 
     /**
@@ -264,7 +264,7 @@ export function desktopBrowserWalletConnector(
      */
     const sendTransaction = async (params: unknown): Promise<Hex> => {
       const address = boundAddress();
-      if (!address) throw toProviderError("not-signed-in");
+      if (!address) throw toTransactionError({ code: "not-signed-in" });
       if (options.sendsTransactions?.() !== true) {
         return refuseTransaction("unsupported");
       }
@@ -285,7 +285,9 @@ export function desktopBrowserWalletConnector(
       );
       if (!parsed.ok) return refuseTransaction("invalid");
       // The allow-list check shows its own message when it refuses.
-      if (!options.prepare(parsed.value)) throw toProviderError("refused");
+      if (!options.prepare(parsed.value)) {
+        throw toTransactionError({ code: "refused" });
+      }
       const response = await options.runRequest(input, null);
       if (!response.ok) {
         throw toTransactionError({
