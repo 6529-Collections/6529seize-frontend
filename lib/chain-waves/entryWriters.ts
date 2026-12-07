@@ -162,7 +162,11 @@ export async function sendWalletWrite(
         const signature = await signing.signer.sign(draft);
         signed.txId = draft.txId;
         signed.expiresAt = draftExpiresAt(draft);
-        onSigned?.(signed.txId, signed.expiresAt);
+        try {
+          onSigned?.(signed.txId, signed.expiresAt);
+        } catch {
+          // The write is signed and goes out: what hears it can't fail it.
+        }
         onStage?.("sending");
         return signature;
       },
