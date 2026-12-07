@@ -126,9 +126,10 @@ describe("renderProfileOgImage", () => {
     const cid = EXAMPLE_PICTURE_CID;
     const txId = "OI6-rpJ2C3Ab4HiZRWt5A1SumhjnYigmSPBPX0ICBj8";
     const element = renderProfileOgImage({
-      identity: "phoebeum",
+      identity: "alice",
       origin: "http://localhost:3001",
       profile: createProfile({
+        handle: "alice",
         media: [{ url: `ipfs://${cid}` }],
         banner: {
           primary: null,
@@ -154,11 +155,14 @@ describe("renderProfileOgImage", () => {
     ).toBe(false);
   });
 
-  it("leaves out profile media a browser cannot load", () => {
+  it("leaves out profile media that isn't an https URL once resolved", () => {
     const element = renderProfileOgImage({
-      identity: "phoebeum",
+      identity: "alice",
       origin: "http://localhost:3001",
-      profile: createProfile({ media: [{ url: "ipfs://not-a-cid" }] }),
+      profile: createProfile({
+        handle: "alice",
+        media: [{ url: "ipfs://not-a-cid" }],
+      }),
     });
 
     expect(
