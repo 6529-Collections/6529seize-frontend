@@ -119,19 +119,25 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
       vote: async ({ dropId, amount }) => {
         const wallet = connectedWallet();
         const progress = await voteProgress(locale);
+        let result: ChainVoteResult;
         try {
-          const result = await writeChainVote(config, wallet, {
+          result = await writeChainVote(config, wallet, {
             dropId,
             amount: integer(amount),
             onWalletFee,
             onStage: progress.stage,
           });
-          progress.done(result, dropId);
-          return result;
         } catch (error) {
           progress.stop();
           throw error;
         }
+        // The vote is in: its toast never turns that into a failure.
+        try {
+          progress.done(result, dropId, Number(integer(amount)));
+        } catch {
+          // No toast.
+        }
+        return result;
       },
       pollBallot: ({ pollId, optionNumbers }) =>
         writeChainPollBallot(config, connectedWallet(), {
