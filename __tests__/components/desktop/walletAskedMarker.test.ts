@@ -137,6 +137,29 @@ describe("wallet asked marker", () => {
     });
   });
 
+  it("keeps another tab's later prompt when the clock stepped back before it", () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+    markWalletAsked(ID, "a");
+    markWalletRefused(ID, "a");
+    const key = Object.keys(sessionStorage).find((item) => item.startsWith(PREFIX)) ?? "";
+    const firstTab = sessionStorage.getItem(key) ?? "";
+    // Another tab opens prompt b after the clock stepped back a minute, so
+    // its shared marker is dated before the first tab's refusal.
+    sessionStorage.clear();
+    reload();
+    clock.mockReturnValue(now - 60_000);
+    markWalletAsked(ID, "b");
+    // The first tab reloads with its own copy, which now looks newer.
+    sessionStorage.setItem(key, firstTab);
+    reload();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+    expect(JSON.parse(localStorage.getItem(key) ?? "{}")).toMatchObject({
+      open: ["b"],
+      at: now,
+    });
+  });
+
   it("keeps holding in this tab when another tab clears storage", () => {
     markWalletAsked(ID, "a");
     localStorage.clear();

@@ -17,9 +17,11 @@
  *   page's wallet prompts) and for lists whose entries leave only by age or
  *   size (late reports, released trades), where the newest copy read errs
  *   on the safe side. Without it, a tab restores only what it wrote itself.
- * - With `preferOwn`, this tab's copy wins over the shared one when the
- *   callback says so (for example when it is newer because a shared write
- *   failed), and is written back to localStorage for the other tabs.
+ * - With `reconcile`, a tab whose copy differs from the shared one may
+ *   replace it: the callback returns the value to read and write back to
+ *   localStorage for the other tabs (for example both copies combined when
+ *   this tab's is newer because a shared write failed), or null to read the
+ *   shared copy.
  *
  * Nothing here throws. A deliberate removal must use `removeTabDurable`.
  */
@@ -32,33 +34,40 @@ function attempt<T>(run: () => T, fallback: T): T {
   }
 }
 
+type Reconcile = (own: string, shared: string) => string | null;
+
+/** The shared copy, or what `reconcile` makes of it with this tab's copy. */
+function reconciled(key: string, shared: string, reconcile?: Reconcile): string {
+  if (!reconcile) return shared;
+  const own = attempt(() => sessionStorage.getItem(key), null);
+  if (own === null || own === shared) return shared;
+  const kept = attempt(() => reconcile(own, shared), null);
+  if (kept === null || kept === shared) return shared;
+  attempt(() => localStorage.setItem(key, kept), undefined);
+  return kept;
+}
+
 export function readTabDurable(
   key: string,
   {
     adopt = false,
-    preferOwn,
+    reconcile,
   }: {
     readonly adopt?: boolean;
-    readonly preferOwn?: (own: string, shared: string) => boolean;
+    readonly reconcile?: Reconcile;
   } = {}
 ): string | null {
-  const shared = attempt(() => localStorage.getItem(key), null);
-  if (shared !== null) {
-    const own = preferOwn
-      ? attempt(() => sessionStorage.getItem(key), null)
-      : null;
-    if (own !== null && own !== shared && preferOwn?.(own, shared)) {
-      attempt(() => localStorage.setItem(key, own), undefined);
-      return own;
-    }
+  const stored = attempt(() => localStorage.getItem(key), null);
+  if (stored !== null) {
+    const value = reconciled(key, stored, reconcile);
     if (adopt) {
       attempt(() => {
-        if (sessionStorage.getItem(key) !== shared) {
-          sessionStorage.setItem(key, shared);
+        if (sessionStorage.getItem(key) !== value) {
+          sessionStorage.setItem(key, value);
         }
       }, undefined);
     }
-    return shared;
+    return value;
   }
   const own = attempt(() => sessionStorage.getItem(key), null);
   if (own !== null) attempt(() => localStorage.setItem(key, own), undefined);

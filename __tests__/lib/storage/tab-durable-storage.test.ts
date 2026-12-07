@@ -77,6 +77,19 @@ describe("tab-durable storage", () => {
     expect(localStorage.getItem("k")).toBe("new");
   });
 
+  it("with reconcile, reads and writes back what the callback makes of both copies", () => {
+    writeTabDurable("k", "mine");
+    localStorage.setItem("k", "theirs");
+    const reconcile = (own: string, shared: string) =>
+      own === "mine" ? `${shared}+${own}` : null;
+    expect(readTabDurable("k", { adopt: true, reconcile })).toBe("theirs+mine");
+    expect(localStorage.getItem("k")).toBe("theirs+mine");
+    expect(sessionStorage.getItem("k")).toBe("theirs+mine");
+    localStorage.setItem("k", "later");
+    expect(readTabDurable("k", { adopt: true, reconcile })).toBe("later");
+    expect(localStorage.getItem("k")).toBe("later");
+  });
+
   it("removes from both", () => {
     writeTabDurable("k", "v1");
     removeTabDurable("k");

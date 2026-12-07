@@ -92,20 +92,36 @@ function merge(
 export const readWalletAskedMarker = (requestId: string): WalletAskedMarker =>
   read(requestId);
 
-/** Whether this tab's copy was written after the shared one. */
-function ownIsNewer(own: string, shared: string): boolean {
-  const ownAt = parse(own).at;
-  const sharedAt = parse(shared).at;
-  return ownAt !== undefined && sharedAt !== undefined && ownAt > sharedAt;
+/**
+ * When this tab's copy is dated after the shared one, both together, dated
+ * like this tab's copy; otherwise null, and the shared copy is adopted.
+ */
+function combineWhenOwnIsNewer(own: string, shared: string): string | null {
+  const ownMarker = parse(own);
+  const sharedMarker = parse(shared);
+  if (
+    ownMarker.at === undefined ||
+    sharedMarker.at === undefined ||
+    ownMarker.at <= sharedMarker.at
+  ) {
+    return null;
+  }
+  return JSON.stringify({
+    ...merge(sharedMarker, ownMarker),
+    at: ownMarker.at,
+  });
 }
 
 function read(requestId: string): WalletAskedMarker {
   // Adopt the shared copy, unless this tab's is newer: a failed shared write
   // (a prompt opened after an earlier refusal, say) leaves the older shared
   // marker, which must not replace this tab's open prompt after a reload.
+  // Then both copies are kept together, never this tab's alone: a clock that
+  // stepped back can make this tab's copy look newer than another tab's
+  // later prompt, and combining them can only hold longer.
   const raw = readTabDurable(storageKey(requestId), {
     adopt: true,
-    preferOwn: ownIsNewer,
+    reconcile: combineWhenOwnIsNewer,
   });
   const own = memory.get(requestId);
   const cached = snapshots.get(requestId);
