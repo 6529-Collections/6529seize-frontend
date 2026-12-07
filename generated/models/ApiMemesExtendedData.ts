@@ -21,6 +21,9 @@ export class ApiMemesExtendedData {
     * Total Meme Cards collection size.
     */
     'collection_size': number;
+    /**
+    * Every copy of the card, including the burnt ones.
+    */
     'edition_size': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
@@ -63,11 +66,17 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'edition_size_cleaned_rank': number;
+    /**
+    * The number of wallets that hold the card, burn addresses included.
+    */
     'hodlers': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'hodlers_rank': number;
+    /**
+    * `hodlers` divided by `edition_size`, from 0 to 1.
+    */
     'percent_unique': number;
     /**
     * Positive rank for TDH-recorded cards, or -1 when unranked.
@@ -78,6 +87,9 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'percent_unique_cleaned_rank': number;
+    /**
+    * Copies sent to a burn address.
+    */
     'burnt': number;
     'edition_size_not_burnt': number;
     /**
@@ -89,6 +101,9 @@ export class ApiMemesExtendedData {
     * Positive rank for TDH-recorded cards, or -1 when unranked.
     */
     'percent_unique_not_burnt_rank': number;
+    /**
+    * The season the card belongs to.
+    */
     'season': number;
     'meme': number;
     'meme_name': string;
@@ -118,7 +133,13 @@ export class ApiMemesExtendedData {
     'tdh': number;
     'tdh__raw': number;
     'tdh_rank': number;
+    /**
+    * `floor_price` times `supply`, in ETH.
+    */
     'market_cap': number;
+    /**
+    * The lowest listing price, in ETH, or 0 without a listing.
+    */
     'floor_price': number;
     'floor_price_from': string | null;
     'scaled': string;
@@ -127,6 +148,9 @@ export class ApiMemesExtendedData {
     'total_volume_last_24_hours': number;
     'total_volume_last_7_days': number;
     'total_volume_last_1_month': number;
+    /**
+    * The ETH value of all the token\'s recorded transactions.
+    */
     'total_volume': number;
     'created_at': Date;
     'mint_date': Date | null;

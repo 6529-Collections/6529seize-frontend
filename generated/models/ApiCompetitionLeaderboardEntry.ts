@@ -17,8 +17,17 @@ export class ApiCompetitionLeaderboardEntry {
     'competition_id': string;
     'entry_id': string;
     'drop_id': string;
+    /**
+    * The entry\'s `real_time_rating` averaged over the competition\'s `decisions.time_lock_ms`. Winners are picked by it.
+    */
     'rating': number;
+    /**
+    * The sum of the entry\'s votes now.
+    */
     'real_time_rating': number;
+    /**
+    * The entry\'s place on the leaderboard.
+    */
     'rank': number | null;
     'submitted_at': number;
 
