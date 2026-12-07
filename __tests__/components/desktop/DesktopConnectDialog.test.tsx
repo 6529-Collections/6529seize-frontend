@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import DesktopConnectDialog from "@/components/desktop/DesktopConnectDialog";
 import {
   cancelBrowserConnectorSignIn,
+  getBrowserConnectorLink,
   startBrowserConnectorSignIn,
 } from "@/services/desktop/browserConnectorSignIn";
 import {
@@ -11,6 +12,9 @@ import {
 } from "@/services/desktop/desktopConnectDialog";
 
 let mockStatus = "idle";
+const LINK =
+  "http://localhost:3001/browser-connector?scheme=core6529&request=abc&expires=1";
+let mockLink: string | undefined = LINK;
 const statusListeners = new Set<() => void>();
 const setStatus = (status: string) => {
   mockStatus = status;
@@ -22,6 +26,7 @@ const setStatus = (status: string) => {
 jest.mock("@/services/desktop/browserConnectorSignIn", () => ({
   startBrowserConnectorSignIn: jest.fn().mockResolvedValue(undefined),
   cancelBrowserConnectorSignIn: jest.fn(),
+  getBrowserConnectorLink: jest.fn(() => mockLink),
   resetFinishedBrowserConnectorStatus: () => {
     if (mockStatus !== "waiting" && mockStatus !== "signing-in") {
       mockStatus = "idle";
@@ -47,6 +52,7 @@ describe("DesktopConnectDialog", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStatus = "idle";
+    mockLink = LINK;
     act(() => {
       closeDesktopConnectDialog();
     });
@@ -395,6 +401,191 @@ describe("DesktopConnectDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
+  });
+
+  // "Copy link for another browser" shows as soon as the dialog waits.
+  const COPY = "Copy link for another browser";
+  const FAILED =
+    "Could not copy the link. Copy the address from the browser that opened instead.";
+  const startWaiting = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+    return screen.getByRole("button", { name: COPY });
+  };
+  const expectNoAlerts = () => {
+    for (const alert of screen.getAllByRole("alert")) {
+      expect(alert).toBeEmptyDOMElement();
+    }
+  };
+
+  it("copies the sign-in link for another browser while it waits, and says so", async () => {
+    const user = userEvent.setup();
+    render(<DesktopConnectDialog />);
+    open();
+    expect(
+      screen.queryByRole("button", { name: COPY })
+    ).not.toBeInTheDocument();
+
+    await user.click(await startWaiting(user));
+    const said = await screen.findByText("Link copied");
+    expect(await navigator.clipboard.readText()).toBe(LINK);
+    expect(getBrowserConnectorLink).toHaveBeenCalled();
+    // Said in a polite live region, after the instruction, which stays;
+    // the button keeps its name.
+    expect(said.tagName).toBe("OUTPUT");
+    expect(said).toHaveAttribute("aria-live", "polite");
+    const instruction = screen.getByText(/Finish signing in in your browser/);
+    expect(instruction).toBeVisible();
+    expect(
+      instruction.compareDocumentPosition(said) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: COPY })).toBeVisible();
+    expectNoAlerts();
+    // Copying does not end the wait.
+    expect(cancelBrowserConnectorSignIn).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+
+    // A new attempt starts without the earlier result.
+    setStatus("idle");
+    await startWaiting(user);
+    expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+    expect(screen.getByText(/Finish signing in in your browser/)).toBeVisible();
+  });
+
+  it.each([
+    [
+      "the clipboard refuses",
+      () =>
+        jest
+          .spyOn(navigator.clipboard, "writeText")
+          .mockRejectedValueOnce(new Error("no clipboard")),
+    ],
+    [
+      "the request has no link",
+      () => {
+        mockLink = undefined;
+      },
+    ],
+  ])(
+    "says the sign-in link could not be copied when %s, and what to do",
+    async (_name, refuse) => {
+      const user = userEvent.setup();
+      render(<DesktopConnectDialog />);
+      open();
+      const button = await startWaiting(user);
+      refuse();
+
+      await user.click(button);
+      const failed = await screen.findByText(FAILED);
+      expect(failed).toHaveAttribute("role", "alert");
+      expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: COPY })).toBeVisible();
+      expect(
+        screen.getByText(/Finish signing in in your browser/)
+      ).toBeVisible();
+    }
+  );
+
+  it("says the sign-in link could not be copied where there is no clipboard", async () => {
+    const user = userEvent.setup();
+    render(<DesktopConnectDialog />);
+    open();
+    const button = await startWaiting(user);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      await user.click(button);
+      expect(await screen.findByText(FAILED)).toHaveAttribute("role", "alert");
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it.each([
+    ["succeeds", (copy: PromiseWithResolvers<void>) => copy.resolve()],
+    [
+      "fails",
+      (copy: PromiseWithResolvers<void>) => copy.reject(new Error("no")),
+    ],
+  ])(
+    "ignores a copy that %s after a cancel and a new start",
+    async (_name, settle) => {
+      const user = userEvent.setup();
+      const copy = Promise.withResolvers<void>();
+      render(<DesktopConnectDialog />);
+      open();
+      const button = await startWaiting(user);
+      jest
+        .spyOn(navigator.clipboard, "writeText")
+        .mockReturnValueOnce(copy.promise);
+      await user.click(button);
+      // Cancel and start again before the clipboard answers.
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      setStatus("idle");
+      mockLink = `${LINK}-next`;
+      await startWaiting(user);
+
+      await act(async () => {
+        settle(copy);
+        // A macrotask, so every handler of the settled copy has run.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+      expectNoAlerts();
+      expect(
+        screen.getByText(/Finish signing in in your browser/)
+      ).toBeVisible();
+    }
+  );
+
+  it("ignores a copy whose request was replaced while it waited", async () => {
+    const user = userEvent.setup();
+    const copy = Promise.withResolvers<void>();
+    render(<DesktopConnectDialog />);
+    open();
+    const button = await startWaiting(user);
+    jest
+      .spyOn(navigator.clipboard, "writeText")
+      .mockReturnValueOnce(copy.promise);
+    await user.click(button);
+    // Another request now waits; the control stays mounted.
+    mockLink = `${LINK}-next`;
+
+    await act(async () => {
+      copy.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+    expectNoAlerts();
+  });
+
+  it("removes Copy link once the wait ends", async () => {
+    const user = userEvent.setup();
+    render(<DesktopConnectDialog />);
+    open();
+    expect(await startWaiting(user)).toBeVisible();
+
+    setStatus("expired");
+    expect(
+      screen.queryByRole("button", { name: COPY })
+    ).not.toBeInTheDocument();
+
+    setStatus("idle");
+    await startWaiting(user);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
+    // The service sets the status back to idle on cancel (mocked here).
+    setStatus("idle");
+    expect(
+      screen.queryByRole("button", { name: COPY })
+    ).not.toBeInTheDocument();
   });
 
   it("announces a failed or expired browser sign-in", () => {

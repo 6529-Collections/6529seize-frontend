@@ -1,6 +1,9 @@
+import { chainFailureText } from "@/components/chain-identity/chainErrorMessage";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   isRefusedInBlock,
@@ -40,7 +43,12 @@ export function inBlockNotice(
   wasRefused = false
 ): AppToastInput | null {
   const words = inBlockWords(locale);
-  const write = WRITE_OF[record.primaryType] ?? null;
+  // A record that names itself (an identity change, a REP or NIC rating)
+  // says so; else its type names it.
+  const named = record.write !== undefined;
+  const write = named
+    ? (record.write ?? null)
+    : (WRITE_OF[record.primaryType] ?? null);
   const name = words.write(write);
   switch (record.phase) {
     case "waiting":
@@ -58,7 +66,11 @@ export function inBlockNotice(
       return {
         type: "warning",
         title: name,
-        description: words.notKeptLapsed,
+        // An identity change isn't in a wave to check: the page shows it.
+        description:
+          named && write === null
+            ? t(locale, "chainIdentity.action.notKeptLapsed")
+            : words.notKeptLapsed,
       };
     case "in_block":
       // Back in a block after one that wasn't kept, or taken OK after a
@@ -81,15 +93,16 @@ export function inBlockNotice(
         ? { type: "success", title: words.titled(name, words.done) }
         : null;
     case "failed": {
-      const reason = chainWavesErrorMessage(
-        locale,
-        new ChainOperationError(
-          "failed",
-          "The 6529 Network refused this change.",
-          record.resultName
-        ),
-        write ?? "vote"
+      const refusal = new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change.",
+        record.resultName
       );
+      // A final block keeps the refusal: its fee was charged.
+      const reason =
+        named && write === null
+          ? chainFailureText(locale, refusal)
+          : chainWavesErrorMessage(locale, refusal, write ?? "vote");
       return {
         type: "error",
         title: words.titled(name, words.failed),
