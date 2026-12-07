@@ -45,7 +45,10 @@ import {
   type DecisionFilters,
   type SearchParams,
 } from "./decisionList";
-import { decisionName } from "@/components/museum/catalogue/decisionName";
+import {
+  decisionName,
+  decisionNameShowsKind,
+} from "@/components/museum/catalogue/decisionName";
 
 const locale = DEFAULT_LOCALE;
 
@@ -162,48 +165,35 @@ function DecisionFilterForm({
 }
 
 /**
- * Each decision's name in the list; a name two decisions share (two
- * corrections of one acquisition) takes the decision's date.
+ * The first sentence of what was decided, under a decision its name does not
+ * explain: one nothing titles, a correction or an amendment.
  */
-function listNames(
-  decisions: readonly CatalogueDecision[]
-): ReadonlyMap<string, string> {
-  const counts = new Map<string, number>();
-  for (const decision of decisions) {
-    const name = decisionName(decision);
-    counts.set(name, (counts.get(name) ?? 0) + 1);
+function rowSummary(decision: CatalogueDecision): string | null {
+  if (
+    decision.titled &&
+    decision.type !== "correction" &&
+    decision.type !== "amendment"
+  ) {
+    return null;
   }
-  return new Map(
-    decisions.map((decision) => {
-      const name = decisionName(decision);
-      const date = museumDate(decision.date);
-      return [
-        decision.id,
-        (counts.get(name) ?? 0) > 1 && date !== null && decision.titled
-          ? t(locale, "museum.catalogue.decisions.nameDated", { name, date })
-          : name,
-      ];
-    })
+  // The record's own summary first; else the opening of its statement.
+  return (
+    decision.summary ??
+    (decision.statement === null
+      ? null
+      : markdownExcerpt(decision.statement, 220))
   );
 }
 
 /**
- * The first sentence of what was decided, under a decision its name does not
- * explain: one nothing titles, or a correction.
+ * One decision: its name, then outcome, date, voters and type, each said
+ * once. The type follows only a name that does not open with it ("Preapproval
+ * of gifts of Grifters by XCOPY"); the date only a name that does not hold
+ * it ("Decision of 5 June 2026"). Two decisions of one name are told apart
+ * by the date beside them.
  */
-function rowSummary(decision: CatalogueDecision): string | null {
-  if (decision.titled && decision.type !== "correction") return null;
-  return decision.statement === null
-    ? null
-    : markdownExcerpt(decision.statement, 220);
-}
-
-/** One decision: its name, then outcome, date, voters and type. */
-function DecisionRow({
-  decision,
-  name,
-}: Readonly<{ decision: CatalogueDecision; name: string }>) {
-  const date = museumDate(decision.date);
+function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
+  const date = decision.titled ? museumDate(decision.date) : null;
   const voters = decisionVotersText(decision);
   const summary = rowSummary(decision);
   return (
@@ -213,7 +203,7 @@ function DecisionRow({
         prefetch={false}
         className={`tw-text-lg tw-font-semibold tw-leading-7 ${LIST_LINK}`}
       >
-        {name}
+        {decisionName(decision)}
       </Link>
       {summary === null ? null : (
         <p className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
@@ -228,7 +218,9 @@ function DecisionRow({
           <time dateTime={decision.date ?? ""}>{date}</time>
         )}
         {voters === null ? null : <span>{voters}</span>}
-        <span>{decisionKindWord(decision)}</span>
+        {decisionNameShowsKind(decision) ? null : (
+          <span>{decisionKindWord(decision)}</span>
+        )}
       </p>
     </li>
   );
@@ -251,7 +243,6 @@ export default async function DecisionsPage({
   const options = decisionFilterOptions(decisions);
   const filters = parseDecisionFilters(params, options);
   const shown = filterDecisions(decisions, filters);
-  const names = listNames(decisions);
   const policies = [...catalogue.policies].sort((left, right) =>
     compareLocalized(locale, left.title, right.title)
   );
@@ -287,11 +278,7 @@ export default async function DecisionsPage({
               className="tw-m-0 tw-list-none tw-p-0"
             >
               {shown.map((decision) => (
-                <DecisionRow
-                  key={decision.id}
-                  decision={decision}
-                  name={names.get(decision.id) ?? decisionName(decision)}
-                />
+                <DecisionRow key={decision.id} decision={decision} />
               ))}
             </ol>
           )}

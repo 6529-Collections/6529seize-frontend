@@ -24,6 +24,7 @@ import {
   getE2eeDayLabel,
   getMemberName,
   getNoticeText,
+  isDeviceNotice,
   isSecurityNotice,
 } from "../e2eeFormat";
 import { getScrollBehavior } from "../e2eeMotion";
@@ -54,6 +55,24 @@ const isGroupedWith = (
     (message.imported?.createdAt ?? message.ts) -
       (previous.imported?.createdAt ?? previous.ts)
   ) < GROUP_WINDOW_MS;
+
+/**
+ * An own-device notice saved before notices named their devices. Those
+ * were hidden, and the chat-creation commit wrote one for the creator's
+ * other devices, which are not new; they stay hidden. Notices that name
+ * their devices (D258) always show.
+ */
+const isHiddenLegacyOwnDeviceNotice = (
+  message: E2eeMessage,
+  selfProfileId: string | null
+): boolean => {
+  const notice = message.notice;
+  if (!isDeviceNotice(message) || !notice || notice.devices !== undefined) {
+    return false;
+  }
+  const owner = notice.targetProfileIds[0] ?? notice.actorProfileId;
+  return selfProfileId !== null && owner === selfProfileId;
+};
 
 const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   let max = 0;
@@ -94,7 +113,7 @@ function getIncomingAnnouncement({
   readonly selfProfileId: string | null;
   readonly afterSeq: number;
   readonly knownSecurityIds: ReadonlySet<string>;
-}): string[] | null {
+}): AnnouncementItem[] | null {
   let latest: E2eeMessage | null = null;
   const security = new Map<string, E2eeMessage>();
   for (const message of messages) {
@@ -116,22 +135,36 @@ function getIncomingAnnouncement({
       latest = message;
     }
   }
-  const texts = [...security.values()]
+  const items: AnnouncementItem[] = [...security.values()]
     .slice(-MAX_SECURITY_ANNOUNCEMENTS)
-    .map((notice) => getNoticeText(locale, notice, members, selfProfileId));
+    .map((notice) => ({
+      key: notice.id,
+      text: getNoticeText(locale, notice, members, selfProfileId),
+    }));
   if (latest) {
-    texts.push(
-      t(locale, "e2ee.conversation.newMessage", {
+    items.push({
+      key: `message:${latest.id}`,
+      text: t(locale, "e2ee.conversation.newMessage", {
         name: getMemberName(
           locale,
           members,
           latest.senderProfileId,
           selfProfileId
         ),
-      })
-    );
+      }),
+    });
   }
-  return texts.length > 0 ? texts : null;
+  return items.length > 0 ? items : null;
+}
+
+/**
+ * One line of an announcement. The key is the item's id, so a new line
+ * with the same words as the last one still changes the live region and is
+ * read out.
+ */
+interface AnnouncementItem {
+  readonly key: string;
+  readonly text: string;
 }
 
 interface AnnouncementState {
@@ -140,7 +173,7 @@ interface AnnouncementState {
   /** The security lines already considered, and their ids joined. */
   readonly securityIds: ReadonlySet<string>;
   readonly securityKey: string;
-  readonly texts: readonly string[];
+  readonly items: readonly AnnouncementItem[];
 }
 
 function DaySeparator({ label }: { readonly label: string }) {
@@ -177,7 +210,7 @@ interface E2eeTimelineProps {
  */
 export function E2eeTimeline({
   conversation,
-  messages,
+  messages: allMessages,
   engine,
   selfProfileId,
   canAct,
@@ -189,6 +222,13 @@ export function E2eeTimeline({
   const locale = useBrowserLocale();
   // Day separators change at midnight in the display time zone.
   const zone = useDisplayTimeZone();
+  const messages = useMemo(
+    () =>
+      allMessages.filter(
+        (message) => !isHiddenLegacyOwnDeviceNotice(message, selfProfileId)
+      ),
+    [allMessages, selfProfileId]
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
   const hasScrolledRef = useRef(false);
@@ -246,7 +286,7 @@ export function E2eeTimeline({
     readonly firstId: string | null;
   } | null>(null);
   const pagingRef = useRef(false);
-  const firstId = messages[0]?.id ?? null;
+  const firstId = allMessages[0]?.id ?? null;
   // Any other first record or chat may have older history again: offer the
   // control until a page shows otherwise.
   if (
@@ -334,12 +374,12 @@ export function E2eeTimeline({
     seq: null,
     securityIds: new Set(),
     securityKey: "",
-    texts: [],
+    items: [],
   });
   const securityIds = securityNoticeIds(messages);
   const securityKey = securityIds.join(",");
   if (announcement.seq !== maxSeq || announcement.securityKey !== securityKey) {
-    const texts =
+    const items =
       announcement.seq === null
         ? null
         : getIncomingAnnouncement({
@@ -356,7 +396,7 @@ export function E2eeTimeline({
       seq: maxSeq,
       securityIds: new Set(securityIds),
       securityKey,
-      texts: texts ?? announcement.texts,
+      items: items ?? announcement.items,
     });
   }
 
@@ -549,11 +589,9 @@ export function E2eeTimeline({
           ) : null}
         </div>
         <p aria-live="polite" aria-atomic="true" className="tw-sr-only">
-          {announcement.texts.map((text, index) => (
-            // One announcement's lines, replaced together and never reordered.
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key lines of one atomic announcement.
-            <span key={`${index}-${text}`} className="tw-block">
-              {text}
+          {announcement.items.map((item) => (
+            <span key={item.key} className="tw-block">
+              {item.text}
             </span>
           ))}
         </p>

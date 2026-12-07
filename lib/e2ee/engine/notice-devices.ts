@@ -1,52 +1,40 @@
 import type { ApiE2eeDevice } from "../api-types";
+import { boundDeviceLabel, isDevicePlatform } from "../device-label";
 import type { StoredNotice, StoredNoticeDevice } from "../records";
 import type { EngineContext } from "./context";
+import { requestWithDeadline } from "./runtime";
 import {
   deriveCommitNotices,
   noticeDeviceKeys,
   type CommitChange,
 } from "./notices";
 
-/** Server and engine keep device names to 48 characters. */
-const MAX_LABEL_LENGTH = 48;
-const MAX_PLATFORM_LENGTH = 16;
 /** A directory lookup slower than this names its device as unknown. */
 export const NOTICE_LOOKUP_TIMEOUT_MS = 3_000;
 
 /**
- * A string field of a server record, cut to `max` characters (code points,
- * so a cut never splits an emoji); "" when the server sent none.
+ * The record's device name with combining marks limited and cut to 48
+ * visible characters; "" when the server sent none.
  */
-const serverString = (value: unknown, max: number): string =>
-  typeof value === "string" ? Array.from(value).slice(0, max).join("") : "";
+const storedLabel = (value: unknown): string =>
+  typeof value === "string" ? boundDeviceLabel(value) : "";
+
+/** The record's device key, lowercase; "" when the server sent none. */
+function recordKey(record: ApiE2eeDevice): string {
+  const value: unknown = record.device_key;
+  return typeof value === "string" ? value.toLowerCase() : "";
+}
 
 type NoticeLookupContext = Pick<EngineContext, "directory" | "scheduler">;
 
 /** The directory record, or null on an error or after the deadline. */
-function lookupWithDeadline(
+const lookupWithDeadline = (
   ctx: NoticeLookupContext,
   deviceKey: string
-): Promise<ApiE2eeDevice | null> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (record: ApiE2eeDevice | null) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      ctx.scheduler.clearTimeout(timer);
-      resolve(record);
-    };
-    const timer = ctx.scheduler.setTimeout(
-      () => finish(null),
-      NOTICE_LOOKUP_TIMEOUT_MS
-    );
-    ctx.directory
-      .getDevice(deviceKey)
-      .then(finish)
-      .catch(() => finish(null));
-  });
-}
+): Promise<ApiE2eeDevice | null> =>
+  requestWithDeadline(ctx.scheduler, NOTICE_LOOKUP_TIMEOUT_MS, () =>
+    ctx.directory.getDevice(deviceKey)
+  ).catch(() => null);
 
 /**
  * The directory's name and platform for each device a device notice names
@@ -69,10 +57,12 @@ export async function noticeDeviceInfo(
   const out = new Map<string, StoredNoticeDevice>();
   keys.forEach((key, index) => {
     const record = records[index];
-    if (record) {
+    // A record for another device than the one asked for names nothing.
+    if (record && recordKey(record) === key.toLowerCase()) {
       out.set(key, {
-        label: serverString(record.label, MAX_LABEL_LENGTH),
-        platform: serverString(record.platform, MAX_PLATFORM_LENGTH),
+        label: storedLabel(record.label),
+        // Only a known platform is kept: the display looks it up by name.
+        platform: isDevicePlatform(record.platform) ? record.platform : "",
       });
     }
   });
@@ -88,8 +78,12 @@ export async function deriveNamedCommitNotices(
   ctx: NoticeLookupContext,
   change: Omit<CommitChange, "deviceInfo">
 ): Promise<StoredNotice[]> {
+  // A self group has no timeline (addNotices drops its notices).
+  const selfGroup = change.metadataAfter.kind === "self";
   return deriveCommitNotices({
     ...change,
-    deviceInfo: await noticeDeviceInfo(ctx, noticeDeviceKeys(change)),
+    deviceInfo: selfGroup
+      ? new Map()
+      : await noticeDeviceInfo(ctx, noticeDeviceKeys(change)),
   });
 }

@@ -5,6 +5,7 @@ import {
   noticeMessage,
   type CommitChange,
 } from "@/lib/e2ee/engine/notices";
+import { toE2eeMessage } from "@/lib/e2ee/engine/store";
 import type { GroupMetadata } from "@/lib/e2ee/wasm-types";
 
 const meta = (overrides: Partial<GroupMetadata> = {}): GroupMetadata => ({
@@ -353,5 +354,37 @@ describe("notices (contract 8.6)", () => {
     const other = { ...notice, kind: "message" } as StoredMessage;
     expect(collapsibleSafetyNotice([notice, other])).toBeNull();
     expect(collapsibleSafetyNotice([])).toBeNull();
+  });
+
+  it("restores a saved device notice keeping only string device fields", () => {
+    const saved = noticeMessage({
+      g: "g",
+      seq: 3,
+      index: 0,
+      serverTs: 100,
+      notice: {
+        type: "device_added",
+        actorProfileId: "alice",
+        targetProfileIds: ["alice"],
+        // As a restored backup could carry it.
+        devices: [
+          { label: "Chrome on Windows", platform: "web" },
+          { label: 7, platform: null },
+          "not a device",
+          null,
+        ] as unknown as { label: string; platform: string }[],
+      },
+    });
+    expect(toE2eeMessage(saved).notice?.devices).toEqual([
+      { label: "Chrome on Windows", platform: "web" },
+      { label: "", platform: "" },
+      { label: "", platform: "" },
+      { label: "", platform: "" },
+    ]);
+    const notArray = {
+      ...saved,
+      notice: { ...saved.notice!, devices: "x" },
+    } as unknown as StoredMessage;
+    expect(toE2eeMessage(notArray).notice).not.toHaveProperty("devices");
   });
 });

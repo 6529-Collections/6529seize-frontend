@@ -5,6 +5,7 @@ import {
   cleanLabel,
   documentPath,
   identifiersOf,
+  museumExt,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { workImage } from "@/lib/museum/onchain/works";
@@ -16,7 +17,7 @@ import {
   stringOf,
   type Rec,
 } from "./recordFields";
-import type { CatalogueImage, CatalogueText } from "./types";
+import type { CatalogueImage, CatalogueText, EssaySection } from "./types";
 
 /* Readers that need the snapshot view: titles, texts, images and relations. */
 
@@ -25,6 +26,32 @@ export function titleOf(view: OnchainMuseumView, record: Rec): string {
   return cleanLabel(
     profileTitle ?? bodyText(record, "label") ?? view.labelOf(record)
   );
+}
+
+const ESSAY_SECTIONS: ReadonlySet<string> = new Set<EssaySection>([
+  "collection",
+  "guide",
+  "research",
+]);
+
+/** The Essays page section and the list summary a text's record gives. */
+function essayMarks(record: Rec): {
+  essaySection: EssaySection | null;
+  summary: string | null;
+} {
+  const ext = museumExt(record);
+  const section = ext?.["essay_section"];
+  const summary = ext?.["summary"];
+  return {
+    essaySection:
+      typeof section === "string" && ESSAY_SECTIONS.has(section)
+        ? (section as EssaySection)
+        : null,
+    summary:
+      typeof summary === "string" && summary.trim() !== ""
+        ? summary.trim()
+        : null,
+  };
 }
 
 export function textOf(
@@ -39,6 +66,7 @@ export function textOf(
     kind: record.profile?.kind ?? null,
     published: isoDate(record.profile?.effectiveAt ?? null),
     path: documentPath(record),
+    ...essayMarks(record),
     proof: proofOf(record),
   };
 }

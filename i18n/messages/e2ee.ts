@@ -520,7 +520,10 @@ export const E2EE_MESSAGES = {
   "e2ee.notice.deviceRemovedNamed.one": "{name} removed a device: {devices}",
   "e2ee.notice.deviceRemovedNamed.other":
     "{name} removed {count} devices: {devices}",
-  "e2ee.notice.unnamedDevice": "Unnamed device",
+  "e2ee.notice.unnamedDevice": "unnamed device",
+  "e2ee.notice.deviceName": "“{name}”",
+  "e2ee.notice.moreDevices.one": "{count} more device",
+  "e2ee.notice.moreDevices.other": "{count} more devices",
   "e2ee.notice.securityKeysEnrolled":
     "{name} turned on post-quantum security keys",
   "e2ee.notice.securityKeysEnrolledYou":

@@ -35,6 +35,7 @@ const proof = {
   recordType: "PRV_DOCUMENT",
   kind: "report",
   versionCount: 1,
+  version: 1,
   sequence: 1,
   releaseId: null,
   digest: null,
@@ -85,6 +86,7 @@ const SOURCE = {
   records: 4,
   verified: 4,
   releases: 3,
+  openReleases: [],
   loadedAt: "2026-11-29T00:00:00Z",
   custodyAccount: null,
 };

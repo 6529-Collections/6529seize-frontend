@@ -108,23 +108,42 @@ describe("noticeDeviceInfo (D258)", () => {
     expect(await result).toEqual(new Map());
   });
 
-  it("keeps only string fields, cut by code point", async () => {
+  it("keeps a string name cut by visible character, and only a known platform", async () => {
     const smile = String.fromCodePoint(0x1f600);
     const { ctx } = lookupContext({
       cached: {
         a: record("a", { label: 7, platform: null }),
         b: record("b", {
           label: `${"x".repeat(47)}${smile}tail`,
-          platform: "p".repeat(40),
+          platform: "constructor",
         }),
+        c: record("c", { platform: "desktop" }),
       },
     });
-    expect(await noticeDeviceInfo(ctx, ["a", "b"])).toEqual(
+    expect(await noticeDeviceInfo(ctx, ["a", "b", "c"])).toEqual(
       new Map([
         ["a", { label: "", platform: "" }],
-        ["b", { label: `${"x".repeat(47)}${smile}`, platform: "p".repeat(16) }],
+        ["b", { label: `${"x".repeat(47)}${smile}`, platform: "" }],
+        ["c", { label: "c label", platform: "desktop" }],
       ])
     );
+  });
+});
+
+describe("noticeDeviceInfo with hostile records", () => {
+  it("ignores a record for another device and bounds a marked name", async () => {
+    const strike = String.fromCodePoint(0x336);
+    const { ctx } = lookupContext({
+      fetch: async (key) =>
+        key === "asked"
+          ? record("someone-else")
+          : record(key, { label: `a${strike.repeat(500)}`.repeat(60) }),
+    });
+    const result = await noticeDeviceInfo(ctx, ["asked", "marked"]);
+    expect(result.has("asked")).toBe(false);
+    const label = result.get("marked")?.label ?? "";
+    expect(label.length).toBeLessThanOrEqual(160);
+    expect(label.startsWith(`a${strike.repeat(3)}a`)).toBe(true);
   });
 });
 
@@ -167,6 +186,22 @@ describe("deriveNamedCommitNotices", () => {
     created_by: "alice",
     history: "from_join",
   };
+
+  it("looks up nothing for a self group, which has no timeline", async () => {
+    const { ctx, getDevice } = lookupContext({});
+    const self = { ...meta, kind: "self" } as GroupMetadata;
+    await deriveNamedCommitNotices(ctx, {
+      committerProfileId: "bob",
+      membersBefore: [{ deviceKey: "b1", profileId: "bob" }],
+      added: [{ deviceKey: "b2", profileId: "bob" }],
+      removed: [],
+      metadataBefore: self,
+      metadataAfter: self,
+      leaving: new Set(),
+      creation: false,
+    });
+    expect(getDevice).not.toHaveBeenCalled();
+  });
 
   it("looks up only the named devices and puts their names in the notice", async () => {
     const { ctx, getDevice } = lookupContext({});
