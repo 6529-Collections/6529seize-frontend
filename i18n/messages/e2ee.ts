@@ -522,9 +522,9 @@ export const E2EE_MESSAGES = {
   "e2ee.notice.deviceAddedNamedUnverifiedForNoWallet.other":
     "{name} added {count} new devices for {owner}: {devices}. They aren’t verified for {owner} on this device",
   "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.one":
-    "{name} added a new device that isn’t verified for {owner} on this device: {devices}",
+    "{name} added a new device: {devices}. It isn’t verified for {owner} on this device",
   "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.other":
-    "{name} added {count} new devices that aren’t verified for {owner} on this device: {devices}",
+    "{name} added {count} new devices: {devices}. They aren’t verified for {owner} on this device",
   "e2ee.notice.deviceRemovedNamed.one": "{name} removed a device: {devices}",
   "e2ee.notice.deviceRemovedNamed.other":
     "{name} removed {count} devices: {devices}",

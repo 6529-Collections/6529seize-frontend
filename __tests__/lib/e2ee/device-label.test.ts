@@ -47,8 +47,11 @@ describe("device names from the server (D258)", () => {
     const smile = cp(0x1f600);
     // The pair would straddle the cap: its high half is dropped too.
     expect(capRawLabel(`${"x".repeat(2047)}${smile}`)).toBe("x".repeat(2047));
-    expect(boundDeviceLabel(`Mac${"y".repeat(5_000_000)}`)).toBe(
-      `Mac${"y".repeat(45)}`
+    // Past the cap, "Mac" is never reached; without it, it would survive
+    // the mark limit and the cut.
+    const strike = cp(0x336);
+    expect(boundDeviceLabel(`a${strike.repeat(3000)}Mac`)).toBe(
+      `a${strike.repeat(3)}`
     );
   });
 

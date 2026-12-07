@@ -384,6 +384,48 @@ describe("format helpers", () => {
       ).toBe(
         `alice added 2 new devices for bob: ${iso("A")} and ${iso("B")}. They aren’t verified for bob on this device`
       );
+      // The owner's own add without a wallet puts the devices first too.
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            unverified: true,
+            devices: [{ label: "A", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso("A")}. It isn’t verified for alice on this device`
+      );
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            detail: wallet,
+            devices: [
+              { label: "A", platform: "web" },
+              { label: "B", platform: "web" },
+            ],
+          })
+        )
+      ).toBe(
+        `alice added 2 new devices for bob: ${iso("A")} and ${iso("B")}. Wallet 0x1111…1111 signed them, and that wallet isn’t verified for bob on this device`
+      );
+      // No known actor: "Someone".
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            actorProfileId: null,
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            devices: [{ label: "A", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `Someone added a new device for bob: ${iso("A")}. It isn’t verified for bob on this device`
+      );
     });
 
     it("names removed devices", () => {
@@ -602,6 +644,10 @@ describe("format helpers", () => {
       expect(cleanNoticeDeviceLabel("a″b ʺc ｢d｣ ⹂e〃 ❛f❜")).toBe("ab c d e f");
       const ornament = String.fromCodePoint(0x1f677);
       expect(cleanNoticeDeviceLabel(`${ornament}Mac${ornament}`)).toBe("Mac");
+      expect(cleanNoticeDeviceLabel("❠Mac❞ ❟x❟")).toBe("Mac x");
+      expect(cleanNoticeDeviceLabel("Phoneˮ and ˮSafari ˝a˝ ״b״")).toBe(
+        "Phone and Safari a b"
+      );
     });
 
     it("treats marks or joiners with nothing to sit on as no name", () => {
@@ -623,10 +669,35 @@ describe("format helpers", () => {
     });
 
     it("looks at no more than the start of a huge name", () => {
-      const huge = `Chrome on Windows${"x".repeat(5_000_000)}`;
-      expect(cleanNoticeDeviceLabel(huge)).toBe(
-        `Chrome on Windows${"x".repeat(31)}`
-      );
+      // Past the cap only "Mac" is visible: the line names the platform.
+      const zeroWidthSpace = String.fromCodePoint(0x200b);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [
+              { label: `${zeroWidthSpace.repeat(2048)}Mac`, platform: "web" },
+            ],
+          })
+        )
+      ).toBe("alice added a new device: Browser");
+    });
+
+    it("keeps names that start with emoji, digits, signs or other scripts", () => {
+      const names = [
+        String.fromCodePoint(0x2764, 0xfe0f) + " phone",
+        String.fromCodePoint(0x31, 0xfe0f, 0x20e3) + " laptop",
+        "2nd laptop",
+        "(work) Mac",
+        "#1 Mac",
+        String.fromCodePoint(0x92e, 0x947, 0x930, 0x93e) + " Mac",
+        String.fromCodePoint(0xe42, 0xe17, 0xe23) + " phone",
+        String.fromCodePoint(0xd55c, 0xae00) + " PC",
+        String.fromCodePoint(0x645, 0x627, 0x643) + " PC",
+      ];
+      for (const name of names) {
+        expect(cleanNoticeDeviceLabel(name)).toBe(name);
+      }
     });
 
     it("tells device notices apart from other notices and messages", () => {
