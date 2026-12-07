@@ -387,7 +387,7 @@ describe("votedAcquisitionCounts", () => {
     ).toEqual({ voted: 2, advance: 1 });
   });
 
-  it("counts neither for an open or rejected vote, even beside an approval given in advance", () => {
+  it("counts an acquisition with no network approval as neither, whatever decisions it links", () => {
     const open = decision("1300001", { decidedBy: "network", outcome: "open" });
     const rejected = decision("1300002", {
       decidedBy: "network",

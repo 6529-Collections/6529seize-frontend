@@ -278,15 +278,17 @@ export interface CatalogueAcquisition {
   /**
    * How the 6529 Network decided on this acquisition, as its works' path
    * lines give it:
-   * - `voted`: an adopted Network vote on the acquisition itself (a gift
-   *   vote, an approval or purchase, a selection) that does not name it as
-   *   `authority`;
-   * - else `advance`: an adopted Network decision of the stated kind
-   *   `governance` that names it as `authority`, given before the Museum
-   *   accepted it when both dates are known. Such a decision approved such
-   *   acquisitions in advance and is no vote on this one itself;
-   * - else null: no Network decision, only an open or rejected vote, or a
-   *   decision of another kind.
+   * - `voted`: a work's line shows an adopted Network vote on the
+   *   acquisition itself or one of its works (a gift vote, an approval or
+   *   purchase, a selection) that does not name it as `authority`;
+   * - else `advance`: a work's line shows no vote on it at all (adopted,
+   *   open or rejected) and shows an adopted Network decision of the stated
+   *   kind `governance` that names the acquisition as `authority`, given
+   *   before the Museum accepted it when both dates are known. Such a
+   *   decision approved such acquisitions in advance and is no vote on this
+   *   one itself;
+   * - else null: no Network decision, an open or rejected vote even beside
+   *   an approval given in advance, or a decision of another kind.
    */
   readonly networkApproval: "voted" | "advance" | null;
   readonly steps: readonly PathStep[];

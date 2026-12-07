@@ -1151,6 +1151,13 @@ describe("release 3", () => {
     expect(acquisition("6529NM-CA-2026-006").networkApproval).toBe("voted");
   });
 
+  it("gives the Meme Card and open-call acquisitions the approval their works' lines name", () => {
+    // Its works' lines name only the Museum's decisions.
+    expect(acquisition("6529NM-CA-2026-099").networkApproval).toBeNull();
+    // The adopted vote funding the open call names the acquisition.
+    expect(acquisition("6529NM-CA-2026-096").networkApproval).toBe("voted");
+  });
+
   it("lists only adopted policies, each linked to the decision that adopts it", () => {
     expect(catalogue.policies.map((item) => item.title)).toEqual([
       "Museum Gifts, Acquisition Programs, and Funding Assets Policy",
@@ -1651,10 +1658,10 @@ function giftSet(
  * with an open vote, an adopted vote on one of its works and an adopted vote
  * on both, with 29 voters; a gift the Museum accepted before an approval
  * that names it; and a gift named as `authority` by an adopted policy
- * adoption and by a preapproval the Network did not adopt. Then three gifts
+ * adoption and by a preapproval the Network did not adopt. Then four gifts
  * an adopted preapproval names as `authority`: one it also names through a
- * work as `primary`, one the Network also voted on, and one whose own vote
- * the Network did not adopt.
+ * work as `primary`, one the Network also voted on, one whose own vote the
+ * Network did not adopt, and one whose own vote is still open.
  */
 function advanceApprovalScaffold(): Payload[] {
   return [
@@ -1835,6 +1842,19 @@ function advanceApprovalScaffold(): Payload[] {
       "2026-06-01T12:00:00Z"
     ),
     giftVote("6529NM-GOV-1400024", "not_adopted", "6529NM-CA-2026-084"),
+    // A gift approved in advance whose own vote is still open.
+    workPayload("6529NM-W-0068", "A gift approved and put to a vote", null),
+    giftSet("6529NM-CA-2026-083", "A gift approved and put to a vote", [
+      "6529NM-W-0068",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400025",
+      "governance",
+      "adopted",
+      "6529NM-CA-2026-083",
+      "2026-06-01T12:00:00Z"
+    ),
+    giftVote("6529NM-GOV-1400026", "open", "6529NM-CA-2026-083"),
   ];
 }
 
@@ -1980,6 +2000,17 @@ describe("release 3 with a gift the Network approved in advance", () => {
     );
     expect(
       acquisition("6529NM-CA-2026-084", approved).networkApproval
+    ).toBeNull();
+  });
+
+  it("gives no approval when the gift's own vote is open, though it was approved in advance", () => {
+    const fact = work("6529NM-W-0068", approved).pathFact!;
+    expect(fact.networkDecision).toBe("voteOpen");
+    expect(pathLineText(fact)).toBe(
+      "Offered as a gift and put to a 6529 Network vote"
+    );
+    expect(
+      acquisition("6529NM-CA-2026-083", approved).networkApproval
     ).toBeNull();
   });
 

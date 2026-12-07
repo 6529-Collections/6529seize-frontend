@@ -344,12 +344,13 @@ export function moreWorksHref(
 interface VotedCounts {
   /**
    * Acquisitions with an adopted 6529 Network vote on the acquisition
-   * itself (`networkApproval` `voted`).
+   * itself or one of its works (`networkApproval` `voted`).
    */
   readonly voted: number;
   /**
-   * Acquisitions with no such vote that an adopted Network governance
-   * decision approved in advance (`networkApproval` `advance`).
+   * Acquisitions an adopted Network governance decision approved in
+   * advance, where a work's line shows no vote on it at all, adopted, open
+   * or rejected (`networkApproval` `advance`).
    */
   readonly advance: number;
 }
