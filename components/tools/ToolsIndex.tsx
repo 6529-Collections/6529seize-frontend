@@ -10,6 +10,7 @@ import GroupedLinkIndex, {
   type GroupedLinkIndexGroup,
 } from "@/components/common/GroupedLinkIndex";
 import { useSetTitle } from "@/contexts/TitleContext";
+import useCapacitor from "@/hooks/useCapacitor";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -20,9 +21,11 @@ export default function ToolsIndex() {
   const locale = DEFAULT_LOCALE;
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
+  const { isCapacitor: inNativeApp } = useCapacitor();
   const groups = getVisibleToolsNavGroups({
     appWalletsSupported,
     hideSubscriptions,
+    inNativeApp,
   });
   const indexGroups: GroupedLinkIndexGroup[] = groups.map((group) => ({
     id: group.id,

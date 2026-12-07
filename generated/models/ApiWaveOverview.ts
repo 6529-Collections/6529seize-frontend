@@ -26,6 +26,9 @@ export class ApiWaveOverview {
     'creator': ApiProfileMin;
     'last_drop_time': number;
     'created_at': number;
+    /**
+    * The wave\'s number of subscribers. `overview_type=MOST_SUBSCRIBED` ranks waves by it.
+    */
     'subscribers_count': number;
     'has_competition': boolean;
     'is_dm_wave': boolean;
