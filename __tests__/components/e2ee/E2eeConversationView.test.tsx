@@ -895,7 +895,7 @@ describe("E2eeConversationView", () => {
     });
     const FSI = String.fromCodePoint(0x2068);
     const PDI = String.fromCodePoint(0x2069);
-    const iso = (label: string) => `${FSI}${label}${PDI}`;
+    const iso = (label: string) => `“${FSI}${label}${PDI}”`;
     const liveRegionText = () =>
       [...document.querySelectorAll('[aria-live="polite"]')]
         .map((region) => region.textContent ?? "")
@@ -930,6 +930,85 @@ describe("E2eeConversationView", () => {
       expect(
         within(dialog).getByText("Safety code: abcd ef01 2345 6789")
       ).toBeInTheDocument();
+    });
+
+    it("keeps hiding own-device notices saved before they named devices", () => {
+      const legacy = message({
+        id: "notice-1-1",
+        seq: 1,
+        kind: "notice",
+        senderProfileId: SELF_ID,
+        senderDeviceKey: null,
+        notice: {
+          type: "device_added",
+          actorProfileId: SELF_ID,
+          targetProfileIds: [SELF_ID],
+        },
+      });
+      const othersLegacy = message({
+        ...legacy,
+        id: "notice-1-2",
+        senderProfileId: ALICE_ID,
+        notice: {
+          type: "device_added",
+          actorProfileId: ALICE_ID,
+          targetProfileIds: [ALICE_ID],
+        },
+      });
+      renderView(conversation(), [legacy, othersLegacy, ...timeline.slice(1)]);
+      const log = screen.getByRole("list", { name: "Messages" });
+      expect(within(log).queryByText("You added a device")).toBeNull();
+      expect(within(log).getByText("alice added a device")).toBeInTheDocument();
+    });
+
+    it("marks an unverified device in words and with warning styling", () => {
+      renderView(conversation(), [
+        ...timeline,
+        message({
+          id: "notice-9-0",
+          seq: 9,
+          kind: "notice",
+          senderProfileId: ALICE_ID,
+          senderDeviceKey: null,
+          notice: {
+            type: "device_added",
+            actorProfileId: ALICE_ID,
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            devices: [{ label: "Firefox on Linux", platform: "web" }],
+          },
+        }),
+      ]);
+      const log = screen.getByRole("list", { name: "Messages" });
+      const words = within(log).getByText(
+        `alice added a new device that isn’t verified for bob on this device: ${iso("Firefox on Linux")}`
+      );
+      expect(words.closest("p")).toHaveClass("tw-text-amber-100");
+    });
+
+    it("reads out a second identical device line", () => {
+      const engine = renderView(conversation(), timeline);
+      const added = (seq: number) =>
+        message({
+          ...ownAdded,
+          id: `notice-${seq}-0`,
+          seq,
+        });
+      act(() =>
+        engine.update({ messages: { [GROUP_G]: [...timeline, added(7)] } })
+      );
+      const region = [
+        ...document.querySelectorAll('[aria-live="polite"]'),
+      ].find((node) => node.textContent?.includes("You added a new device"));
+      const first = region?.querySelector("span");
+      act(() =>
+        engine.update({
+          messages: { [GROUP_G]: [...timeline, added(7), added(8)] },
+        })
+      );
+      // Same words, a new element: the live region changes and is read out.
+      expect(region?.querySelector("span")).not.toBe(first);
+      expect(region?.textContent).toContain("You added a new device");
     });
 
     it("announces device changes that arrive, not those already shown", () => {
