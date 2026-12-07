@@ -342,17 +342,21 @@ export function moreWorksHref(
 }
 
 /**
- * How many of the acquisitions rest on a decision of the 6529 Network (a
- * Wave vote); the others were decided by the Museum alone.
+ * How many of the acquisitions rest on a vote of the 6529 Network that was
+ * adopted: a vote for the acquisition itself, or one that approved it in
+ * advance. An open or rejected vote does not count.
  */
 export function votedAcquisitionCount(
   acquisitions: readonly CatalogueAcquisition[],
   decisions: ReadonlyMap<string, CatalogueDecision>
 ): number {
   return acquisitions.filter((acquisition) =>
-    acquisition.decisions.some(
-      (link) => decisions.get(link.href)?.decidedBy === "network"
-    )
+    acquisition.decisions.some((link) => {
+      const decision = decisions.get(link.href);
+      return (
+        decision?.decidedBy === "network" && decision.outcome === "adopted"
+      );
+    })
   ).length;
 }
 
