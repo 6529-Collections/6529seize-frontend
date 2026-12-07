@@ -17,6 +17,7 @@ import {
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useQueryClient } from "@tanstack/react-query";
 import { forgeLaunchKey } from "@/hooks/drop-forge-query-keys";
+import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -44,6 +45,12 @@ type VolatileProof = {
   key: string;
   pending: PendingManual & { hash: string };
   notified: boolean;
+};
+type RegisteredSubmission = {
+  key: string;
+  hash: string;
+  attemptId: string | undefined;
+  requiresLaunch: boolean;
 };
 function pendingManual(key: string): PendingManual | null {
   const raw = localStorage.getItem(key);
@@ -234,9 +241,11 @@ function useManualProofRecovery(
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const client = useQueryClient();
+  const registeredSubmission = useRef<RegisteredSubmission | null>(null);
   useEffect(() => {
     let stopped = false;
     let recovering = false;
+    const isActive = () => !stopped;
     function acknowledge(raw: string | null, held: VolatileProof | null) {
       if (stopped) return;
       if (held && volatileProof.current === held) volatileProof.current = null;
@@ -259,9 +268,7 @@ function useManualProofRecovery(
         }),
       });
     }
-    async function recover() {
-      if (stopped || recovering) return;
-      recovering = true;
+    async function registerProof() {
       const held =
         volatileProof.current?.key === key ? volatileProof.current : null;
       try {
@@ -275,14 +282,55 @@ function useManualProofRecovery(
           saved.hash,
           saved.action
         );
+        if (stopped) return;
+        registeredSubmission.current = {
+          key,
+          hash: saved.hash,
+          attemptId: saved.attempt_id,
+          requiresLaunch: typeof saved.lease === "string",
+        };
         acknowledge(raw, held);
-        await client.invalidateQueries({
-          queryKey: forgeLaunchKey(contract, claim),
-        });
-        if (saved.attempt_id !== undefined) clearSubmission(saved.attempt_id);
       } catch {
         /* Retain the exact proof for retry; never acquire a new lease. */
         reportStorageFailure(held);
+      }
+    }
+    async function refreshLaunch() {
+      const submitted = registeredSubmission.current;
+      if (submitted?.key !== key) return;
+      const queryKey = forgeLaunchKey(contract, claim);
+      try {
+        await client.invalidateQueries(
+          { queryKey, exact: true, refetchType: "all" },
+          { throwOnError: true }
+        );
+      } catch {
+        return;
+      }
+      if (stopped || registeredSubmission.current !== submitted) return;
+      const state = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
+      const launch = state?.data;
+      if (state?.isInvalidated || (!launch && submitted.requiresLaunch)) return;
+      // Completed setup can retain its original hash after a manual edit.
+      if (
+        launch?.manual_pending === true &&
+        !launch.actions.some(
+          (action) =>
+            action.manual_transaction?.hash === submitted.hash ||
+            action.hash === submitted.hash
+        )
+      )
+        return;
+      registeredSubmission.current = null;
+      if (submitted.attemptId !== undefined)
+        clearSubmission(submitted.attemptId);
+    }
+    async function recover() {
+      if (!isActive() || recovering) return;
+      recovering = true;
+      try {
+        await registerProof();
+        if (isActive()) await refreshLaunch();
       } finally {
         recovering = false;
       }

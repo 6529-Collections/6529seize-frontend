@@ -12,6 +12,10 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
+import {
+  TEST_TIME_ZONES,
+  withHostTimeZone,
+} from "../../../utils/timeZoneHarness";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/LaunchClaimContent";
@@ -403,42 +407,63 @@ it("keeps a blocker visible when another part of the airdrop has a verified rece
   });
 });
 
-it("shows completed opening work and the mint time in the collapsed header", async () => {
-  const current = launch(false);
-  const start = Math.floor(Date.now() / 1000) + 48 * 3600;
-  current.phases = [
-    { name: "Phase 0", start, end: start + 1800, root: "0x0", price_wei: "0" },
-  ];
-  current.actions[0]!.state = ActionState.Confirmed;
-  jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  const { client } = renderUI(
-    <DropForgeAutomationStatus
-      claimId={123}
-      onConfirmedWork={() => undefined}
-    />
-  );
-  const toggle = await screen.findByRole("button", {
-    name: "Automatic launch progress",
-  });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  const mintDate = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  }).format(start * 1000);
-  expect(
-    screen.getByText(/Phase 0 setup complete · Mint opens at/)
-  ).toHaveTextContent(mintDate);
-  act(() => {
-    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
-      ...current,
-      manual_pending: true,
-    });
-  });
-  await waitFor(() =>
-    expect(screen.getByText("Manual transaction pending")).toBeVisible()
-  );
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-});
+const mintTimeByZone = {
+  UTC: "Jan 2, 12:15 AM UTC",
+  "America/Los_Angeles": "Jan 1, 4:15 PM PST",
+  "Pacific/Auckland": "Jan 2, 1:15 PM GMT+13",
+} as const;
+
+it.each(TEST_TIME_ZONES)(
+  "shows the local mint day and time in the collapsed header in %s",
+  async (zone) => {
+    const now = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(Date.parse("2026-01-01T00:00:00Z"));
+    try {
+      await withHostTimeZone(zone, async () => {
+        const current = launch(true);
+        const start = Date.parse("2026-01-02T00:15:00Z") / 1000;
+        current.phases = [
+          {
+            name: "Phase 0",
+            start,
+            end: start + 1800,
+            root: "0x0",
+            price_wei: "0",
+          },
+        ];
+        jest.mocked(getForgeLaunch).mockResolvedValue(current);
+        const { client } = renderUI(
+          <DropForgeAutomationStatus
+            claimId={123}
+            onConfirmedWork={() => undefined}
+          />
+        );
+        const toggle = await screen.findByRole("button", {
+          name: "Automatic launch progress",
+        });
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        expect(
+          screen.getByText(
+            `Phase 0 setup complete · Mint opens at ${mintTimeByZone[zone]}`
+          )
+        ).toBeVisible();
+        act(() => {
+          client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+            ...current,
+            manual_pending: true,
+          });
+        });
+        await waitFor(() =>
+          expect(screen.getByText("Manual transaction pending")).toBeVisible()
+        );
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+      });
+    } finally {
+      now.mockRestore();
+    }
+  }
+);
 
 it("shows the next future action while an earlier action is overdue", async () => {
   const current = launch(false);

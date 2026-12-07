@@ -8,6 +8,7 @@ const mockAuth = jest.fn().mockResolvedValue({ success: true });
 const mockToast = jest.fn();
 const mockClient = {
   invalidateQueries: jest.fn().mockResolvedValue(undefined),
+  getQueryState: jest.fn(),
 };
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ requestAuth: mockAuth, setToast: mockToast }),
@@ -43,6 +44,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(beginForgeManual).mockResolvedValue({ lease_id: "lease" });
   jest.mocked(finishForgeManual).mockResolvedValue({ lease_id: null });
+  mockClient.getQueryState.mockReturnValue({
+    data: { manual_pending: false, actions: [] },
+    isInvalidated: false,
+  });
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -92,6 +97,49 @@ it("registers the new hash with the category and lease of its write, ignoring pr
   await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
   await waitFor(() => expect(hook.result.current.submitted).toBeNull());
 });
+
+it("keeps a registered hash visible until the launch refresh catches up", async () => {
+  jest.useFakeTimers();
+  mockClient.invalidateQueries.mockRejectedValueOnce(new Error("Unavailable"));
+  const hook = setup();
+  await act(async () => {
+    await hook.result.current.execute(jest.fn(), "team");
+  });
+  await act(async () => {
+    hook.rerender({ hash: "new-hash", error: null, fingerprint: "original" });
+  });
+  expect(mockClient.invalidateQueries).toHaveBeenCalledWith(
+    expect.objectContaining({
+      queryKey: ["drop-forge-launch", "creator", 123],
+    }),
+    { throwOnError: true }
+  );
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(hook.result.current.submitted?.hash).toBe("new-hash");
+
+  mockClient.getQueryState.mockReturnValue({
+    data: { manual_pending: true, actions: [] },
+    isInvalidated: false,
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
+  expect(hook.result.current.submitted?.hash).toBe("new-hash");
+
+  mockClient.getQueryState.mockReturnValue({
+    data: {
+      manual_pending: true,
+      actions: [{ manual_transaction: { hash: "new-hash" } }],
+    },
+    isInvalidated: false,
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
+  expect(hook.result.current.submitted).toBeNull();
+  expect(finishForgeManual).toHaveBeenCalledTimes(1);
+});
+
 it("releases a changed fingerprint and never persists a late hash for its cancelled attempt", async () => {
   let resolve!: (value: { lease_id: string }) => void;
   jest.mocked(beginForgeManual).mockReturnValue(
