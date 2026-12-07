@@ -45,7 +45,7 @@ function enqueue(job: Job): () => void {
   };
 }
 
-export interface SquiggleImageProps {
+interface SquiggleImageProps {
   readonly hash: string;
   /** What the picture shows, for screen readers. */
   readonly label: string;

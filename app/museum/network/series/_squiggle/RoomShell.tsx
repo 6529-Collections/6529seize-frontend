@@ -23,7 +23,7 @@ export function roomLine(room: SquiggleRoom): string {
   return t(locale, `museum.squiggle.roomLine.${room}`);
 }
 
-export function roomNumber(room: SquiggleRoom): number {
+function roomNumber(room: SquiggleRoom): number {
   return SQUIGGLE_ROOMS.indexOf(room) + 1;
 }
 

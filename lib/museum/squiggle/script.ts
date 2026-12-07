@@ -271,7 +271,7 @@ const ALL_STAGES: SquiggleStages = {
   limitSpans: null,
 };
 
-export interface DrawOptions {
+interface DrawOptions {
   /** CSS pixels across; the height is two thirds of it. */
   readonly width: number;
   /** Device pixels per CSS pixel (p5 uses `ceil(devicePixelRatio)`). */

@@ -42,9 +42,9 @@ function translucentHueStyle(hue: number): string {
 }
 
 /** The grey the discs take while the colour is switched off. */
-export const PLAIN_GREY = 128;
+const PLAIN_GREY = 128;
 
-export interface ExplorerDrawOptions {
+interface ExplorerDrawOptions {
   /** CSS pixels across; the height is two thirds of it. */
   readonly width: number;
   /** Device pixels per CSS pixel. */

@@ -9,7 +9,7 @@
 export type Bytes = Uint8Array<ArrayBuffer>;
 
 /** 6529's Ethereum JSON-RPC endpoint; it answers POST from any origin. */
-export const ETHEREUM_RPC = "https://rpc1.6529.io";
+const ETHEREUM_RPC = "https://rpc1.6529.io";
 
 /** How long a check waits for every read before it gives up. */
 export const CHECK_TIMEOUT_MS = 20_000;
@@ -133,7 +133,7 @@ export function decodeAbiBytes(data: Bytes): Bytes {
 }
 
 /** Several byte arrays as one. */
-export function concatBytes(parts: readonly Uint8Array[]): Bytes {
+function concatBytes(parts: readonly Uint8Array[]): Bytes {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const joined = new Uint8Array(total);
   let at = 0;
@@ -286,7 +286,7 @@ export async function readProjectScript(
 /** Upper bound on a dependency's chunk count, against a corrupt answer. */
 const MAX_DEPENDENCY_CHUNKS = 256;
 
-export interface DependencyRead {
+interface DependencyRead {
   /** How many chunks the registry holds. */
   readonly chunks: number;
   /** The chunks joined: base64 text of gzip, as stored. */

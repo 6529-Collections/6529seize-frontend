@@ -1,6 +1,6 @@
 {
   "museum.squiggle.kept.switch": "Switch off Art Blocks' servers",
-  "museum.squiggle.kept.switchedOff": "Art Blocks' servers are switched off for this page.",
+  "museum.squiggle.kept.switchedOff": "Art Blocks' servers are switched off.",
   "museum.squiggle.kept.switchedOffDetail": "No request goes to artblocks.io.",
   "museum.squiggle.kept.server.label": "Art Blocks' server",
   "museum.squiggle.kept.server.source": "The page generator.artblocks.io serves for #6529.",

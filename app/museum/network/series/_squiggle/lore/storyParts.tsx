@@ -83,7 +83,7 @@ export function Kind({ kind }: Readonly<{ kind: SourceKind }>) {
 }
 
 /** One source line: its kind, then publisher, linked title and date. */
-export interface SourceEntry {
+interface SourceEntry {
   readonly key: string;
   readonly kind: SourceKind;
   readonly line: ReactNode;

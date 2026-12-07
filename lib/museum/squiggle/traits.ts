@@ -45,14 +45,14 @@ export interface OfficialTraits {
  * around the colour wheel and is Perfect Spectrum; within 5, Full Spectrum.
  * Checked against Art Blocks' metadata for all 10,000 tokens.
  */
-export function labelledHueRange(params: SquiggleParams): number {
+function labelledHueRange(params: SquiggleParams): number {
   return (
     (Math.floor(params.segments) * params.steps) /
     (params.spread === 0.5 ? 0.5 : Math.floor(params.spread))
   );
 }
 
-export function spectrumOf(params: SquiggleParams): SquiggleSpectrum {
+function spectrumOf(params: SquiggleParams): SquiggleSpectrum {
   if (params.spread === 0.5) return "HyperRainbow";
   // Only lines of 200 steps (Normal, Ribbed, Bold) carry the two names.
   if (params.steps !== 200) return "Normal";

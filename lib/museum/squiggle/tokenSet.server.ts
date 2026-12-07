@@ -19,11 +19,11 @@ import {
  * index lists it, the site reads the CID the index gives; until then it reads
  * the CID the Museum pinned, which names the same bytes.
  */
-export const TOKEN_SET_PATH =
+const TOKEN_SET_PATH =
   "media/exhibitions/chromie-squiggle/chromie-squiggle-tokens.json";
 
 /** The token set as the Museum pinned it on 6529's IPFS node. */
-export const PINNED_TOKEN_SET = {
+const PINNED_TOKEN_SET = {
   cid: "bafybeiesgoyefjweyp4eqasgcrhdqb5eqpnjqztiqxm4ugqprnhcshyp5a",
   sha256: "b80c7b23e19a85bb279448eef15ccc2e9e1dd1a27460f67af54fe35fc598d1e6",
 } as const;
@@ -33,7 +33,7 @@ const RESOLVER_TIMEOUT_MS = 15_000;
 const FALLBACK_TIMEOUT_MS = 10_000;
 const FAILURE_TTL_MS = 30_000;
 
-export type TokenSetState =
+type TokenSetState =
   | {
       readonly status: "ready";
       readonly cid: string;

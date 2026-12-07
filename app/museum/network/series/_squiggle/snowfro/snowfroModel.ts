@@ -99,8 +99,7 @@ export const SNOWFRO_SOURCES = {
 } as const satisfies Record<string, SourceText>;
 
 /** The Squiggles the room draws, each beside the story that names it. */
-export const SNOWFRO_TOKENS = [0, 9998, 9999, 8107, 6529, 1981] as const;
-export type SnowfroToken = (typeof SNOWFRO_TOKENS)[number];
+export type SnowfroToken = 0 | 9998 | 9999 | 8107 | 6529 | 1981;
 
 /** What the Snowfro room reads from the token set. */
 export interface SnowfroChain {

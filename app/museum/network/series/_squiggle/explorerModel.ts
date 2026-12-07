@@ -39,7 +39,7 @@ export interface SquiggleRow {
 
 /** Twelve bands of the script's 0–255 hue, each with its middle hue. */
 export const HUE_BANDS = 12;
-export function hueBand(hue: number): number {
+function hueBand(hue: number): number {
   return Math.min(HUE_BANDS - 1, Math.floor((hue / 255) * HUE_BANDS));
 }
 export function bandMiddleHue(band: number): number {
@@ -283,13 +283,13 @@ export function activeFilterCount(filters: Filters): number {
 }
 
 /** A UTC day's first second, or null. */
-export function dayStart(day: string | null): number | null {
+function dayStart(day: string | null): number | null {
   if (day === null) return null;
   const time = Date.parse(`${day}T00:00:00Z`);
   return Number.isNaN(time) ? null : time / 1000;
 }
 
-export type Facet =
+type Facet =
   | "number"
   | "types"
   | "spectrums"

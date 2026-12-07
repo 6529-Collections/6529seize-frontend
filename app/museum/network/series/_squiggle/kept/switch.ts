@@ -4,7 +4,7 @@
  * and the server leaves Art Blocks' frame out of the page it sends.
  */
 export const ART_BLOCKS_PARAM = "artblocks";
-export const ART_BLOCKS_OFF = "off";
+const ART_BLOCKS_OFF = "off";
 
 /** Whether a search parameter's value switches Art Blocks' servers off. */
 export function artBlocksSwitchedOff(

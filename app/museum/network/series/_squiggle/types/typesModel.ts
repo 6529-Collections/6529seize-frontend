@@ -59,7 +59,7 @@ export const SPECTRUM_LINES = [
   "let hue = reverse ? 255 - (((color / spread) + startColor + index) % 255) : (((color / spread) + startColor) + index) % 255;",
 ].join("\n");
 
-export const EXAMPLES = 6;
+const EXAMPLES = 6;
 
 /** The first `count` tokens, by number, that pass `test`. */
 export function firstTokens(
@@ -100,7 +100,7 @@ export function hasCommunity(trait: CommunityTrait) {
  * SquiggleDAO's computable names, grouped as its Trait Explorer groups
  * them, each with the rule the Museum computes.
  */
-export type CommunityGroup =
+type CommunityGroup =
   | "hypers"
   | "spectrums"
   | "fuzzies"

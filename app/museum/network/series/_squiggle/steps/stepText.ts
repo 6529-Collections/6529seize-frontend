@@ -33,7 +33,7 @@ export function stepName(step: StepId): string {
 }
 
 /** "a, b and c", as the Museum writes a list. */
-export function andList(parts: readonly string[]): string {
+function andList(parts: readonly string[]): string {
   if (parts.length < 2) return parts[0] ?? "";
   return t(locale, "museum.squiggle.steps.and", {
     first: parts.slice(0, -1).join(", "),

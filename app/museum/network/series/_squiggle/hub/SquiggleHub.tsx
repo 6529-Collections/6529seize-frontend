@@ -21,7 +21,7 @@ import { SquiggleImage } from "../SquiggleImage";
 const locale = DEFAULT_LOCALE;
 
 /** Twenty-three tokens spread evenly from #0, with the Museum's #6529 in the middle. */
-export function wallTokens(count: number): number[] {
+function wallTokens(count: number): number[] {
   const tokens: number[] = [];
   for (let id = 0; id < count; id += 435) tokens.push(id);
   tokens.splice(Math.floor(tokens.length / 2), 0, MUSEUM_TOKEN);

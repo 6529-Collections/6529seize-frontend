@@ -171,7 +171,7 @@ export function pauseFacts(set: SquiggleTokenSet): PauseFacts {
 }
 
 /** SquiggleDAO's Hyper Bold, minted into its treasury. */
-export const DAO_TOKEN = 9139;
+const DAO_TOKEN = 9139;
 
 /** Hyper Pipes drawn beside their story, earliest minted first. */
 const HYPER_PIPES_SHOWN = 6;
@@ -214,7 +214,7 @@ export function loreChain(
 export type HoldingMuseum = "ica" | "lacma" | "moma" | "toledo";
 
 /** One accession: its number, its tokens and where its record is. */
-export interface HoldingRow {
+interface HoldingRow {
   /** Null when the record gives only the year of accession. */
   readonly accession: string | null;
   readonly year: number;
@@ -224,7 +224,7 @@ export interface HoldingRow {
   readonly href: string;
 }
 
-export interface Holding {
+interface Holding {
   readonly museum: HoldingMuseum;
   readonly rows: readonly HoldingRow[];
 }

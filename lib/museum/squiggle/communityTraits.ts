@@ -56,7 +56,7 @@ const BACKGROUND_PRESETS = new Set([
 ]);
 
 /** VonMises' count of colour hues: segments × steps ÷ spread + 1. */
-export function colourHues(traits: OfficialTraits): number {
+function colourHues(traits: OfficialTraits): number {
   return (traits.segments * traits.stepsBetween) / traits.colorSpread + 1;
 }
 

@@ -94,7 +94,7 @@ export const STEP_LAYERS: Readonly<Record<StepId, Layers>> = {
 };
 
 /** What one byte of the hash sets. */
-export type ByteRole =
+type ByteRole =
   | "heights"
   | "unread"
   | "pipe"
@@ -151,7 +151,7 @@ export function byteRole(params: SquiggleParams, index: number): ByteRole {
   return index <= lastHeightByte(params) ? "heights" : "unread";
 }
 
-export interface KeyEntry {
+interface KeyEntry {
   readonly family: RoleFamily;
   readonly from: number;
   readonly to: number;
@@ -335,12 +335,12 @@ export function inRanges(line: number, ranges: readonly LineRange[]): boolean {
 }
 
 /** Whether the script draws grey ribs on this line (the Ribbed type). */
-export function ribsDrawn(params: SquiggleParams): boolean {
+function ribsDrawn(params: SquiggleParams): boolean {
   return params.type === "Ribbed";
 }
 
 /** Whether position `i` of a span gets a rib, as line 92 decides. */
-export function ribAt(params: SquiggleParams, i: number): boolean {
+function ribAt(params: SquiggleParams, i: number): boolean {
   return i % params.div === 0 || i === 0 || i === params.steps - 1;
 }
 
@@ -353,7 +353,7 @@ export function ribCount(params: SquiggleParams): number {
 }
 
 /** How the discs are drawn, for the words of the discs step. */
-export type DiscKind = "disc" | "bold" | "ring" | "pipe" | "fuzzy";
+type DiscKind = "disc" | "bold" | "ring" | "pipe" | "fuzzy";
 
 export function discKind(params: SquiggleParams): DiscKind {
   if (params.fuzzy) return "fuzzy";
@@ -504,7 +504,7 @@ export function speedDown(speed: number, wholeStep: boolean): number {
   return speed > 0.1 ? speed - 0.1 : 0.1;
 }
 
-export interface Point {
+interface Point {
   readonly x: number;
   readonly y: number;
 }
@@ -539,7 +539,7 @@ export function curveSamples(
   return samples;
 }
 
-export interface LabelPlacement {
+interface LabelPlacement {
   /** Centre of the label. */
   readonly x: number;
   /** Top of the label. */

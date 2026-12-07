@@ -214,7 +214,7 @@ function voteFacts(model: AcquisitionRoomModel): Fact[] {
  * facts the catalogue does not hold come from the lot's chronology, which
  * every such entry links.
  */
-export function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
+function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
   const links = evidenceLinks(model);
   const text = (
     key: "proposal" | "offer" | "vote" | "discussion" | "wallet" | "accession"
