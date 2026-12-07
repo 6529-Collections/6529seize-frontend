@@ -569,6 +569,9 @@ export default async function MuseumAcquisitionPage({
         </Section>
       )}
 
+      {/* The account comes before the steps, statements and funding that document it. */}
+      <Story acquisition={acquisition} resolveLink={resolveLink} />
+
       <Steps acquisition={acquisition} />
 
       <Statements acquisition={acquisition} catalogue={catalogue} />
@@ -590,8 +593,6 @@ export default async function MuseumAcquisitionPage({
           <LinkList links={acquisition.decisions} />
         </Section>
       )}
-
-      <Story acquisition={acquisition} resolveLink={resolveLink} />
 
       {acquisition.texts.map((text, index) => (
         <Section
