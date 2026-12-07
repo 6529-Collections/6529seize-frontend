@@ -35,6 +35,54 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
+  it("says a stale vote changed when the chain names the vote it replaces, else that the decision changed", () => {
+    /** A refusal naming body field `field` (P40: detail `field << 16`). */
+    const stale = (field: number, inMessage: boolean) =>
+      new ChainOperationError(
+        "failed",
+        inMessage
+          ? `The 6529 Network refused this change: 0x0204 STALE_VERSION, detail ${field * 0x10000}.`
+          : "The 6529 Network refused this change: STALE_VERSION.",
+        "STALE_VERSION",
+        {},
+        inMessage
+          ? {}
+          : {
+              status: {
+                status: "failed",
+                height: 100,
+                result: {
+                  code: 0x0204,
+                  name: "STALE_VERSION",
+                  detail: field * 0x10000,
+                },
+              },
+            }
+      );
+    const vote = `${CHARGED} Your vote changed since this page read it. Try again.`;
+    const general = `${CHARGED} This changed on the 6529 Network since you opened it. Try again.`;
+    // priorVoteVersion, field 5: the vote changed.
+    expect(chainWavesErrorMessage("en-US", stale(5, false))).toBe(vote);
+    expect(chainWavesErrorMessage("en-US", stale(5, true))).toBe(vote);
+    // expectedConfigVersion, field 2: the decision's settings changed.
+    expect(chainWavesErrorMessage("en-US", stale(2, false))).toBe(general);
+    expect(chainWavesErrorMessage("en-US", stale(2, true))).toBe(general);
+    // Not a vote: as before.
+    expect(chainWavesErrorMessage("en-US", stale(5, false), "ballot")).toBe(
+      general
+    );
+  });
+
+  it("says a stale ballot, wave REP change or entry changed since it was opened", () => {
+    for (const write of ["ballot", "rating", "entry"] as const) {
+      expect(
+        chainWavesErrorMessage("en-US", refused("STALE_VERSION"), write)
+      ).toBe(
+        `${CHARGED} This changed on the 6529 Network since you opened it. Try again.`
+      );
+    }
+  });
+
   it("says the fee only once the refusing block is final, when the node says", () => {
     const withStatus = (final: boolean | undefined) =>
       new ChainOperationError(

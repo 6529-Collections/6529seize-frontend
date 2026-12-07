@@ -4,10 +4,16 @@ import {
   familyOf,
   museumExt,
 } from "@/lib/museum/onchain/fields";
-import { isoDate, numberOf, stringOf, type Rec } from "./recordFields";
-import type { DecisionOutcome } from "./types";
+import {
+  isoDate,
+  localIdOf,
+  numberOf,
+  stringOf,
+  type Rec,
+} from "./recordFields";
+import type { CatalogueTally, CatalogueVote, DecisionOutcome } from "./types";
 
-/* Wave observations and the source IDs records cite. */
+/* Wave observations, vote tallies and the source IDs records cite. */
 
 export interface Observation {
   readonly record: Rec;
@@ -19,10 +25,17 @@ export interface Observation {
   readonly waveUrl: string | null;
 }
 
+/**
+ * A Wave status observation (`<decision>.API-01`): its outcome, voters and
+ * decision time. Null for any other record, a vote tally included: a tally
+ * shares the `api_status` kind but is never a decision's status, nor a
+ * decision of its own.
+ */
 export function observationOf(record: Rec): Observation | null {
   if (
     familyOf(record) !== "PRV_OBSERVATION" ||
-    record.profile?.kind !== "api_status"
+    record.profile?.kind !== "api_status" ||
+    isVoteTally(record)
   ) {
     return null;
   }
@@ -67,6 +80,165 @@ export function observationOf(record: Rec): Observation | null {
     // When the vote was decided; the observed time is only when it was read.
     date: isoDate(result["decision_time"]),
     waveUrl: target?.startsWith("https://6529.io/") === true ? target : null,
+  };
+}
+
+/** The method a vote tally names: the Wave's votes read back voter by voter. */
+const TALLY_METHOD = "wave_vote_tally_readback";
+/** A vote tally's local ID: `<decision local id>.TALLY-<NN>`. */
+const TALLY_LOCAL_ID = /^(.+)\.TALLY-\d+$/u;
+const WALLET = /^0x[0-9a-fA-F]{40}$/u;
+const DIRECTIONS = new Map<string, CatalogueVote["direction"]>([
+  ["for", "for"],
+  ["against", "against"],
+  ["withdrawn", "withdrawn"],
+]);
+
+/** A key the object holds itself, never one it inherits. */
+function own(
+  object: Readonly<Record<string, unknown>> | null,
+  key: string
+): unknown {
+  return object !== null && Object.hasOwn(object, key)
+    ? object[key]
+    : undefined;
+}
+
+function integerOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value)
+    ? value
+    : null;
+}
+
+function countOf(value: unknown): number | null {
+  const count = integerOf(value);
+  return count !== null && count >= 0 ? count : null;
+}
+
+/**
+ * Whether a record is a vote tally: an observation that names the tally's
+ * method, or whose local ID is `<decision>.TALLY-NN`. A malformed tally is
+ * still one, so it never stands for a Wave status.
+ */
+export function isVoteTally(record: Rec): boolean {
+  if (familyOf(record) !== "PRV_OBSERVATION") return false;
+  const method = asRecord(own(bodyOf(record), "method"));
+  return (
+    own(method, "name") === TALLY_METHOD ||
+    TALLY_LOCAL_ID.test(localIdOf(record) ?? "")
+  );
+}
+
+/** A vote tally, as read from its record. */
+export interface VoteTally {
+  readonly record: Rec;
+  /** The decision's local ID that the tally's own `<decision>.TALLY-NN` local ID names. */
+  readonly decisionLocalId: string | null;
+  readonly vote: Omit<CatalogueTally, "proof">;
+}
+
+function voteOf(value: unknown): CatalogueVote | null {
+  const item = asRecord(value);
+  const direction = own(item, "direction");
+  const known =
+    typeof direction === "string" ? DIRECTIONS.get(direction) : undefined;
+  const counted = countOf(own(item, "counted"));
+  const cast = countOf(own(item, "cast"));
+  const handle = stringOf(own(item, "handle"));
+  const wallet = stringOf(own(item, "primary_wallet"));
+  const walletOk = wallet !== null && WALLET.test(wallet);
+  if (
+    known === undefined ||
+    counted === null ||
+    cast === null ||
+    (known === "withdrawn" && (counted !== 0 || cast !== 0)) ||
+    (handle === null && !walletOk)
+  ) {
+    return null;
+  }
+  return {
+    profileId: stringOf(own(item, "profile_id")),
+    handle,
+    wallet: walletOk ? wallet : null,
+    direction: known,
+    counted,
+    cast,
+    lastVotedAt: isoDate(own(item, "last_voted_at")),
+  };
+}
+
+function sumOf(
+  votes: readonly CatalogueVote[],
+  direction: CatalogueVote["direction"]
+): number {
+  return votes
+    .filter((vote) => vote.direction === direction)
+    .reduce((total, vote) => total + vote.counted, 0);
+}
+
+/**
+ * A vote tally (`<decision>.TALLY-NN`, method `wave_vote_tally_readback`):
+ * the Wave's votes on a decision, voter by voter. Null for any other record,
+ * and for a tally that is malformed: no read time, a missing or non-integer
+ * figure, a vote that names neither handle nor wallet, a `for` or `against`
+ * that is not the sum of its votes, or a stored total that does not differ
+ * from the list's by `list_minus_vote_total`. The list is sorted by TDH
+ * counted, largest first.
+ */
+export function tallyOf(record: Rec): VoteTally | null {
+  if (
+    familyOf(record) !== "PRV_OBSERVATION" ||
+    record.profile?.kind !== "api_status"
+  ) {
+    return null;
+  }
+  const body = bodyOf(record);
+  if (own(asRecord(own(body, "method")), "name") !== TALLY_METHOD) return null;
+  const result = asRecord(own(body, "result"));
+  const list = own(result, "voters");
+  if (!Array.isArray(list)) return null;
+  const parsed = list.map((item) => voteOf(item));
+  const votes = parsed.filter((vote): vote is CatalogueVote => vote !== null);
+  const voters = countOf(own(result, "voter_count"));
+  const tdhFor = countOf(own(result, "for"));
+  const tdhAgainst = countOf(own(result, "against"));
+  const storedTotal = integerOf(own(result, "vote_total"));
+  const listMinusStored = integerOf(own(result, "list_minus_vote_total"));
+  const votingOpen = own(result, "voting_open");
+  const readAt =
+    isoDate(own(body, "observed_to")) ?? isoDate(own(body, "observed_from"));
+  if (
+    readAt === null ||
+    votes.length !== parsed.length ||
+    voters === null ||
+    tdhFor === null ||
+    tdhAgainst === null ||
+    storedTotal === null ||
+    listMinusStored === null ||
+    typeof votingOpen !== "boolean" ||
+    sumOf(votes, "for") !== tdhFor ||
+    sumOf(votes, "against") !== tdhAgainst ||
+    tdhFor - tdhAgainst - storedTotal !== listMinusStored
+  ) {
+    return null;
+  }
+  const timeLock = countOf(own(asRecord(own(result, "wave")), "time_lock_ms"));
+  return {
+    record,
+    decisionLocalId: TALLY_LOCAL_ID.exec(localIdOf(record) ?? "")?.[1] ?? null,
+    vote: {
+      proposedAt: isoDate(own(result, "proposed_at")),
+      decidedAt: isoDate(own(result, "decision_time")),
+      votingOpen,
+      readAt,
+      voters,
+      tdhFor,
+      tdhAgainst,
+      storedTotal,
+      listMinusStored,
+      timeLockMs: timeLock === 0 ? null : timeLock,
+      votes: [...votes].sort((left, right) => right.counted - left.counted),
+    },
   };
 }
 

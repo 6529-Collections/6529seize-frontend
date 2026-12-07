@@ -139,9 +139,9 @@ describe("a quick vote sent to the 6529 Network", () => {
   /** The vote stops where the chain writer looks up the wallet. */
   const voteWithoutIdentity = () => {
     jest.spyOn(chainGateway, "getIdentityByWallet").mockResolvedValue(null);
-    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => undefined);
+    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => "sent" as const);
   };
-  const chainVote = (vote: () => Promise<void>) =>
+  const chainVote = (vote: () => Promise<"sent" | "unchanged">) =>
     jest.mocked(useChainWavesWriters).mockReturnValue({
       vote: jest.fn(vote),
       pollBallot: jest.fn(),

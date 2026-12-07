@@ -11,8 +11,11 @@ import {
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 import { canonicalizeJsonBytes } from "@/lib/museum/onchain/jcs";
 import { loadOnchainMedia } from "@/lib/museum/onchain/media";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { unixfsFileCidV1 } from "@/lib/provenance-core/cid";
 import type { RegistryRelease } from "@/lib/museum/onchain/registry";
+import { workImage } from "@/lib/museum/onchain/works";
 
 const encoder = new TextEncoder();
 const hex = (value: Hex) => value.slice(2);
@@ -132,6 +135,79 @@ function fetcher(store: Record<string, Uint8Array>): CidFetcher {
   };
 }
 
+describe("works whose IDs name members every object inherits", () => {
+  const oddManifest = file(
+    encoder.encode(
+      JSON.stringify({
+        delivery: { status: "approved_for_contextual_museum_display" },
+        items: ["__proto__", "constructor"].map((id) => ({
+          work_entity_id: id,
+          presentation: {
+            alt_text: `A work keyed ${id}.`,
+            derivatives: [
+              {
+                width: 640,
+                height: 640,
+                mime_type: "image/webp",
+                sha256: `sha256:${image640.digest}`,
+                repository_path: imagePath(640),
+              },
+            ],
+          },
+        })),
+      })
+    )
+  );
+  const oddIndex = indexOf({
+    [manifestPath]: {
+      sha256: oddManifest.digest,
+      bytes: oddManifest.bytes.length,
+      cid: cidToText(oddManifest.cid),
+    },
+    [imagePath(640)]: {
+      sha256: image640.digest,
+      bytes: image640.bytes.length,
+      cid: cidToText(image640.cid),
+    },
+  });
+
+  it("keeps each such ID as an own key of a plain object", async () => {
+    const media = await loadOnchainMedia(
+      [release(3, oddIndex.cid)],
+      fetcher({
+        [oddIndex.cid.toLowerCase()]: oddIndex.bytes,
+        [oddManifest.cid.toLowerCase()]: oddManifest.bytes,
+      })
+    );
+    expect(Object.getPrototypeOf(media.images)).toBe(Object.prototype);
+    expect(Object.keys(media.images).sort()).toEqual([
+      "__proto__",
+      "constructor",
+    ]);
+    expect(Object.hasOwn(media.images, "__proto__")).toBe(true);
+    expect(media.images["constructor"]?.altText).toBe(
+      "A work keyed constructor."
+    );
+  });
+
+  it.each(["constructor", "toString", "__proto__"])(
+    "finds no image for a work with the local ID %s and none in the manifests",
+    (localId) => {
+      const view = {
+        snapshot: { media: { images: {} } },
+        edgesOf: () => [],
+      } as unknown as OnchainMuseumView;
+      const work = {
+        subjectId: keccak256(toBytes(localId)),
+        recordType: "PRV_ENTITY",
+        state: "verified",
+        profile: { recordType: "PRV_ENTITY", kind: "work", localId, body: {} },
+      } as unknown as OnchainMuseumRecord;
+      expect(workImage(view, work)).toBeNull();
+    }
+  );
+});
+
 describe("cidFromText", () => {
   it.each(vectors.records)("reads the CID text of $path", (record) => {
     expect(cidFromText(record.cidText)).toBe(record.cid);
@@ -229,6 +305,30 @@ describe("loadOnchainMedia", () => {
     expect(media.images).toEqual({});
   });
 
+  it("refuses an index with an entry whose CID does not decode", async () => {
+    const forged = indexOf({
+      [manifestPath]: {
+        sha256: manifest.digest,
+        bytes: manifest.bytes.length,
+        cid: cidToText(manifest.cid),
+      },
+      [imagePath(640)]: {
+        sha256: image640.digest,
+        bytes: image640.bytes.length,
+        cid: cidToText(image640.cid).toUpperCase(),
+      },
+    });
+    const media = await loadOnchainMedia(
+      [release(3, forged.cid)],
+      fetcher({
+        [forged.cid.toLowerCase()]: forged.bytes,
+        [manifest.cid.toLowerCase()]: manifest.bytes,
+      })
+    );
+    expect(media.index.state).toBe("mismatch");
+    expect(media.images).toEqual({});
+  });
+
   it("refuses an index that is not in RFC 8785 form", async () => {
     const pretty = file(
       encoder.encode(
@@ -262,11 +362,7 @@ describe("loadOnchainMedia", () => {
     const second = indexOf({ "docs/essay.md": entry(essayRevised) });
     const broken = rawCidFromSha256(sha256(encoder.encode("missing")));
     const media = await loadOnchainMedia(
-      [
-        release(1, first.cid),
-        release(2, broken),
-        release(3, second.cid),
-      ],
+      [release(1, first.cid), release(2, broken), release(3, second.cid)],
       fetcher({
         [first.cid.toLowerCase()]: first.bytes,
         [second.cid.toLowerCase()]: second.bytes,
@@ -281,8 +377,10 @@ describe("loadOnchainMedia", () => {
   });
 
   it("reads an index over 1 MiB stored as a UnixFS file under a dag-pb root", async () => {
-    const files: Record<string, { sha256: string; bytes: number; cid: string }> =
-      {};
+    const files: Record<
+      string,
+      { sha256: string; bytes: number; cid: string }
+    > = {};
     for (let n = 0; n < 7500; n += 1) {
       const item = file(encoder.encode(`file ${n}`));
       files[`records/large/file-${String(n).padStart(5, "0")}.json`] = {

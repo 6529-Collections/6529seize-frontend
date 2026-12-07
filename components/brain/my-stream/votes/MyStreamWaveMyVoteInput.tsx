@@ -20,7 +20,6 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
-import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -240,16 +239,13 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
       });
       setVoteDraftState(null);
       setVoteLimitMessage(null);
-      // On the 6529 Network a block holds it; its block is final later.
-      setToast(
-        chainWriters
-          ? {
-              title: t(locale, "waves.myVotes.voteUpdated"),
-              description: inBlockWords(locale).note,
-              type: "success",
-            }
-          : { message: t(locale, "waves.myVotes.voteUpdated"), type: "success" }
-      );
+      // On the 6529 Network the vote's own toast says it is in.
+      if (!chainWriters) {
+        setToast({
+          message: t(locale, "waves.myVotes.voteUpdated"),
+          type: "success",
+        });
+      }
       applyWaveDropVoteUpdate(queryClient, response, drop.wave.id, {
         contextProfile: activeProfileProxy
           ? undefined

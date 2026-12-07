@@ -1,5 +1,13 @@
 import { keccak256, sha256, type Hex } from "viem";
-import { rawCidFromSha256 } from "./cid";
+import {
+  blockDecodeProblem,
+  cidCoversBytes,
+  cidMatchesBytes,
+  decodeCidBytes,
+  unixfsFileCidV1,
+  UNIXFS_MAX_FILE_BYTES,
+  type DecodedCid,
+} from "@/lib/provenance-core/cid";
 import {
   HASH_ALGORITHM_KECCAK256,
   HASH_ALGORITHM_SHA256,
@@ -34,22 +42,33 @@ type OnchainContentInput =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "bytes"; readonly bytes: Uint8Array };
 
+/**
+ * `cid_unchecked`: the bytes hash to the digest in canonical form, but the
+ * version's CID cannot be tied to them from the bytes alone, so where the CID
+ * points is unknown. Like every status but `verified`, the record is not
+ * shown.
+ */
 export type OnchainVerificationStatus =
   | "verified"
   | "digest_mismatch"
   | "cid_mismatch"
+  | "cid_unchecked"
   | "not_canonical"
   | "unsupported";
 
 interface OnchainVerificationResult {
   readonly status: OnchainVerificationStatus;
   readonly computedDigest: Hex | null;
-  /** Whether the CID was checked and matched; null when there is no raw CID. */
+  /** True or false for a CID checked against the bytes; null for none or one that cannot be checked. */
   readonly cidMatches: boolean | null;
 }
 
 const encoder = new TextEncoder();
 const strictDecoder = new TextDecoder("utf-8", { fatal: true });
+
+/** Multicodec codes: the dag-pb codec and the SHA2-256 multihash. */
+const DAG_PB = 0x70;
+const SHA2_256 = 0x12;
 
 export function normalizeLineEndings(text: string): string {
   return text.replaceAll(/\r\n?/gu, "\n");
@@ -119,8 +138,9 @@ function canonicalBytes(
 
 /**
  * Checks content against a version read from the registry: the digest under
- * the version's algorithm and canonicalization, then, for a raw CIDv1, the
- * SHA-256 the CID names. Only `verified` content may be shown as the record.
+ * the version's algorithm and canonicalization, then the version's CID as
+ * `checkCid` reads it. Only `verified` content may be shown as the record:
+ * its digest matches and its CID addresses the bytes, or it has no CID.
  */
 export function verifyOnchainContent(
   expected: OnchainContentExpectation,
@@ -139,18 +159,60 @@ export function verifyOnchainContent(
   ) {
     return { status: "digest_mismatch", computedDigest, cidMatches: null };
   }
-  const cidMatches = checkRawCid(expected.cid, bytes);
-  if (cidMatches === false) {
-    return { status: "cid_mismatch", computedDigest, cidMatches };
+  const cid = checkCid(expected.cid, bytes);
+  if (cid === "mismatch") {
+    return { status: "cid_mismatch", computedDigest, cidMatches: false };
   }
-  return { status: "verified", computedDigest, cidMatches };
+  if (cid === "unchecked") {
+    return { status: "cid_unchecked", computedDigest, cidMatches: null };
+  }
+  return {
+    status: "verified",
+    computedDigest,
+    cidMatches: cid === "match" ? true : null,
+  };
 }
 
-/** True or false for a raw SHA-256 CIDv1, null for no CID or another form. */
-export function checkRawCid(cid: Hex, bytes: Uint8Array): boolean | null {
-  if (cid === "0x" || cid.length !== 2 + 36 * 2) return null;
-  if (!cid.toLowerCase().startsWith("0x01551220")) return null;
-  return rawCidFromSha256(sha256(bytes)).toLowerCase() === cid.toLowerCase();
+/**
+ * What a version's CID says about the canonical bytes, as the toolkit's
+ * `verifyBytes` (v0.7.0) checks it. `match`: the CID addresses them, as a
+ * raw, dag-cbor, dag-json or json block over SHA-256, Keccak-256 or the
+ * identity multihash that the bytes decode under, or as a dag-pb file that
+ * CIDv1 with 1 MiB raw-leaf chunks rebuilds. `mismatch`: its multihash names
+ * other bytes, or it is not a valid CID. `unchecked`: the bytes cannot tie
+ * it, as for dag-pb from other import settings, another hash function or
+ * codec, or bytes that do not decode under the codec. `absent`: the version
+ * has no CID.
+ */
+type CidCheck = "match" | "mismatch" | "unchecked" | "absent";
+
+export function checkCid(cid: Hex, bytes: Uint8Array): CidCheck {
+  if (cid === "0x") return "absent";
+  let decoded: DecodedCid;
+  try {
+    decoded = decodeCidBytes(cid);
+  } catch {
+    return "mismatch";
+  }
+  if (cidCoversBytes(decoded)) {
+    if (!cidMatchesBytes(decoded, bytes)) return "mismatch";
+    return blockDecodeProblem(decoded.codec, bytes) === undefined
+      ? "match"
+      : "unchecked";
+  }
+  if (
+    decoded.version === 1 &&
+    decoded.codec === DAG_PB &&
+    decoded.hashCode === SHA2_256 &&
+    bytes.length <= UNIXFS_MAX_FILE_BYTES
+  ) {
+    // Another chunker gives another CID for the same bytes, so a difference
+    // leaves the CID unchecked, not wrong.
+    return bytesEqual(unixfsFileCidV1(bytes), decoded.bytes)
+      ? "match"
+      : "unchecked";
+  }
+  return "unchecked";
 }
 
 export function keccakUtf8(text: string): Hex {

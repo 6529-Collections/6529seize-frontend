@@ -14,6 +14,8 @@ import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type { CatalogueSource } from "@/lib/museum/catalogue/types";
+import type { RegistryFreeze } from "@/lib/museum/onchain/registry";
+import { getRegistryFreeze } from "@/lib/museum/onchain/runtime.server";
 
 // Defaults for every Museum page; each page sets its own title, description
 // and canonical address through museumMetadata().
@@ -32,13 +34,25 @@ async function catalogueSource(): Promise<CatalogueSource | null> {
   }
 }
 
+/** A frozen registry and the successor it names, for the footer; else null. */
+async function registryFreeze(): Promise<RegistryFreeze | null> {
+  try {
+    return await getRegistryFreeze();
+  } catch {
+    return null;
+  }
+}
+
 // Keep this layout free of Suspense boundaries: a boundary above the page would
 // commit a 200 status before a detail route can answer with a real 404.
 export default async function MuseumNetworkLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   await connection();
-  const source = await catalogueSource();
+  const [source, freeze] = await Promise.all([
+    catalogueSource(),
+    registryFreeze(),
+  ]);
 
   return (
     <div
@@ -83,7 +97,7 @@ export default async function MuseumNetworkLayout({
       <div className={`${PAGE_COLUMN} tw-py-8 sm:tw-py-12 lg:tw-py-14`}>
         {children}
       </div>
-      <MuseumFooter source={source} />
+      <MuseumFooter source={source} freeze={freeze} />
       <RevealHashTarget />
     </div>
   );

@@ -124,6 +124,7 @@ export function fixtureRegistrySnapshot(
   return {
     registry: addressOf(fixture.registry),
     blockNumber: 0,
+    blockHash: null,
     blockTimestamp: publishedAt,
     checks: {
       chainId,
