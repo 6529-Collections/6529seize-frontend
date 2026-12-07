@@ -330,7 +330,11 @@ function FilterPanel({
             const checked = filters.bands.has(band);
             const count = bands.get(band) ?? 0;
             const from = Math.ceil((band * 255) / HUE_BANDS);
-            const to = Math.ceil(((band + 1) * 255) / HUE_BANDS) - 1;
+            // The last band also holds hue 255, the same hue as 0.
+            const to =
+              band === HUE_BANDS - 1
+                ? 255
+                : Math.ceil(((band + 1) * 255) / HUE_BANDS) - 1;
             return (
               <label
                 key={band}

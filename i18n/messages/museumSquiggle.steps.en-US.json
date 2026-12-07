@@ -145,5 +145,7 @@
   "museum.squiggle.steps.other.museum": "Back to #{id}",
   "museum.squiggle.steps.other.range": "That token number is not between 0 and {max}.",
   "museum.squiggle.steps.other.unavailable": "The Squiggles could not be read just now.",
-  "museum.squiggle.steps.other.retry": "Try again"
+  "museum.squiggle.steps.other.retry": "Try again",
+  "museum.squiggle.steps.decide.startHueWrap": "Byte 29 = 255 → starting hue 0: on the wheel of 255 hues, hue 255 is hue 0",
+  "museum.squiggle.steps.colour.forwardWrap": "Byte 29 is 255 and byte 30 is {b30}, 128 or more, so the hue counts up from 0: on the script's wheel of 255 hues, hue 255 is hue 0."
 }

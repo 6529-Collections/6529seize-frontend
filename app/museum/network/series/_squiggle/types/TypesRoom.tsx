@@ -17,6 +17,7 @@ import {
   type SquiggleType,
 } from "@/lib/museum/squiggle/script";
 import { SQUIGGLE_SPECTRUMS } from "@/lib/museum/squiggle/traits";
+import { proseCount } from "../numbers/numbersText";
 import { SquiggleImage } from "../SquiggleImage";
 import {
   BY_EYE,
@@ -274,7 +275,9 @@ export function TypesRoom({
         </h2>
         <p className={PROSE}>
           {t(locale, "museum.squiggle.types.namesIntro", {
-            count: COMMUNITY_GROUPS.flatMap((entry) => entry.traits).length,
+            count: proseCount(
+              COMMUNITY_GROUPS.flatMap((entry) => entry.traits).length
+            ),
           })}
         </p>
         <div className={`tw-max-w-full tw-overflow-x-auto ${SCROLL_AREA}`}>

@@ -1,7 +1,7 @@
 {
   "museum.squiggle.types.byte": "Byte {position}: {value}",
-  "museum.squiggle.types.bytesOf": "The 32 bytes of #{number}'s hash",
-  "museum.squiggle.types.bytesCaption": "The hash of #{number}, the lowest-numbered token of this type, as 32 numbers from 0 to 255. The bytes the rule reads are lit.",
+  "museum.squiggle.types.bytesOf": "The thirty-two bytes of #{number}'s hash",
+  "museum.squiggle.types.bytesCaption": "The hash of #{number}, the lowest-numbered token of this type, as thirty-two numbers from 0 to 255. The bytes the rule reads are lit.",
   "museum.squiggle.types.count": "{count} of {total}",
   "museum.squiggle.types.typesHeading": "Six types",
   "museum.squiggle.types.typesIntro": "The script reads four bytes of the hash to choose the kind of line. A byte below its threshold switches a type on: byte 31 makes a Slinky, byte 22 a Pipe or a Fuzzy, byte 23 a Bold, byte 24 a Ribbed. Most hashes switch none of them on, and the line is a Normal.",
@@ -68,7 +68,7 @@
   "museum.squiggle.types.def.Ghost": "A Ribbed with a rib grey of 252 to 255, close to white.",
   "museum.squiggle.types.def.Midnight Ghost": "A Ribbed with a rib grey of 0 to 3, close to black.",
   "museum.squiggle.types.def.CS5": "A Normal or Bold with spread 5.",
-  "museum.squiggle.types.def.CS Below 10": "A Normal or Bold with spread below 10.",
+  "museum.squiggle.types.def.CS Below 10": "A Normal or Bold with spread 5 to 9.",
   "museum.squiggle.types.byEye": "SquiggleDAO also names some Squiggles by eye, for their shape or look, with no rule from the hash: {names}.",
   "museum.squiggle.types.namesSource": "Definitions from SquiggleDAO's Trait Explorer, read on 6 December 2026. Hues are counted as VonMises counts them: segments times steps divided by spread, plus one.",
   "museum.squiggle.types.namesSourceLink": "SquiggleDAO, Trait List"

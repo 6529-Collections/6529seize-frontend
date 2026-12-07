@@ -140,7 +140,9 @@ function colourParagraphs(params: SquiggleParams): string[] {
       locale,
       params.reverse
         ? "museum.squiggle.steps.colour.reverse"
-        : "museum.squiggle.steps.colour.forward",
+        : params.bytes[29] === 255
+          ? "museum.squiggle.steps.colour.forwardWrap"
+          : "museum.squiggle.steps.colour.forward",
       values
     ),
     t(
@@ -280,7 +282,9 @@ export function byteDecision(params: SquiggleParams, index: number): string {
             value,
             first: hue(hueRun(params).first),
           })
-        : t(locale, "museum.squiggle.steps.decide.startHue", { value });
+        : params.bytes[29] === 255
+          ? t(locale, "museum.squiggle.steps.decide.startHueWrap")
+          : t(locale, "museum.squiggle.steps.decide.startHue", { value });
     case "direction":
       return t(
         locale,

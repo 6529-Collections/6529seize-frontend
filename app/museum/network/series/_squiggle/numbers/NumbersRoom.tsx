@@ -442,6 +442,7 @@ function OtherTraitsSection({
     countOf(steps, 200),
     countOf(steps, 1000),
   ]);
+  const heightCounts = seriesCounts([countOf(heights, 4), countOf(heights, 3)]);
   return (
     <RoomSection
       id="squiggle-numbers-other"
@@ -454,7 +455,7 @@ function OtherTraitsSection({
           line={t(locale, "museum.squiggle.numbers.segments.line", {
             min: figure(Math.min(...spread)),
             max: figure(Math.max(...spread)),
-            top: proseCount(countOf(segments, 20)),
+            top: figure(countOf(segments, 20)),
           })}
           tallies={segments}
           total={total}
@@ -464,8 +465,8 @@ function OtherTraitsSection({
           id="squiggle-numbers-height"
           heading={t(locale, "museum.squiggle.numbers.height.heading")}
           line={t(locale, "museum.squiggle.numbers.height.line", {
-            tall: proseCount(countOf(heights, 4)),
-            rest: proseCount(countOf(heights, 3)),
+            tall: heightCounts[0] ?? "",
+            rest: heightCounts[1] ?? "",
           })}
           tallies={heights}
           total={total}

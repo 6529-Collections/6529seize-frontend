@@ -12,6 +12,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { unixDay } from "@/lib/museum/squiggle/format";
+import { proseCount } from "../numbers/numbersText";
 import {
   HOLDINGS,
   LORE_SOURCES,
@@ -391,7 +392,7 @@ export function LoreRoom({
         {chain === null || chain.hyperPipeCount === 0 ? null : (
           <CrossLink href={HYPER_PIPES_HREF}>
             {t(locale, "museum.squiggle.lore.hyperPipes.all", {
-              count: formatInteger(locale, chain.hyperPipeCount),
+              count: proseCount(chain.hyperPipeCount),
             })}
           </CrossLink>
         )}
