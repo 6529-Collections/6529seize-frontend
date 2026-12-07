@@ -1,6 +1,6 @@
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { hasClassifiedLots } from "./classify";
-import type { Observation } from "./observations";
+import type { Observation, VoteTally } from "./observations";
 import {
   entityKind,
   isListed,
@@ -39,6 +39,8 @@ export interface DecisionDraft {
   readonly id: string;
   readonly record: Rec;
   readonly observation: Observation | null;
+  /** The Network vote's tally, voter by voter; null for a Museum decision or when none is recorded. */
+  readonly tally: VoteTally | null;
   readonly groups: number[];
   readonly type: CatalogueDecision["type"];
   readonly decidedBy: CatalogueDecision["decidedBy"];
