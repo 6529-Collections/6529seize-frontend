@@ -33,6 +33,7 @@ import {
 } from "./recordFields";
 import { membersOf, textOf, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
+import { DEED_OF_GIFT_INSTRUMENT } from "./statements";
 import type {
   AcquisitionPath,
   CatalogueAcquisition,
@@ -142,9 +143,6 @@ function decisionStep(draft: DecisionDraft): PathStep["step"] | null {
 /** A work's page as a link, by its record's subject. */
 type WorkLinkFor = (subjectId: string) => CatalogueLink | null;
 
-/** The instrument kind (`ext.6529networkmuseum.instrument`) of a deed of gift. */
-const DEED_OF_GIFT = "deed_of_gift";
-
 /** The one work a selection names; null for any other decision. */
 function selectedWork(
   draft: DecisionDraft,
@@ -185,7 +183,7 @@ function acquisitionSteps(
   // Only a deed of gift transfers title. A statement of a gift of funds, or
   // a purchasing agent's statement, moves none.
   for (const statement of statements) {
-    if (statement.instrument !== DEED_OF_GIFT) continue;
+    if (statement.instrument !== DEED_OF_GIFT_INSTRUMENT) continue;
     steps.push({
       step: "title",
       date: isoDate(statement.signedOn),

@@ -15,6 +15,9 @@ import type {
   RecordProof,
 } from "./types";
 
+/** The instrument kind (`ext.6529networkmuseum.instrument`) of a deed of gift. */
+export const DEED_OF_GIFT_INSTRUMENT = "deed_of_gift";
+
 /**
  * Signed statements in the records: a PRV_DOCUMENT whose payload carries the
  * signed text, the signature and the signer. A deed of gift transfers title;

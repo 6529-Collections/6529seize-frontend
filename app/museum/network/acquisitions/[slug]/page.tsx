@@ -17,6 +17,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import { DEED_OF_GIFT_INSTRUMENT } from "@/lib/museum/catalogue/statements";
 import type {
   Catalogue,
   CatalogueAcquisition,
@@ -391,15 +392,14 @@ function Steps({
   );
 }
 
-/** The instrument of a signed statement that transfers title. */
-const DEED_OF_GIFT = "deed_of_gift";
-
 /** "Deed of gift" over a single deed, by its instrument; "Signed statements" otherwise. */
 function statementsTitle(
   statements: readonly CatalogueSignedStatement[]
 ): string {
   return statements.length === 1 &&
-    statements.every((statement) => statement.instrument === DEED_OF_GIFT)
+    statements.every(
+      (statement) => statement.instrument === DEED_OF_GIFT_INSTRUMENT
+    )
     ? t(locale, "museum.catalogue.acquisitions.deedOfGift")
     : t(locale, "museum.catalogue.acquisitions.signedStatements");
 }

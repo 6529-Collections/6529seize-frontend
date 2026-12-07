@@ -2020,6 +2020,37 @@ describe("release 3 funding: who paid in", () => {
     expect(funding?.fundedWei).toBe("3013665000000000000");
   });
 
+  it("never counts a receiving role as a funder, whatever words it contains", async () => {
+    // `refund_recipient` and `funding_wallet` name funding, but each is the
+    // side that receives the ether.
+    const refunded = `0x${"e2".repeat(20)}`;
+    const wallet = `0x${"e3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.07",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: refunded, role: "refund_recipient" },
+        ],
+        "0.25"
+      ),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.08",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: wallet, role: "funding_wallet" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
   it("names each funder once, and gives no amount from a transfer that names two funders", async () => {
     const second = `0x${"c1".repeat(20)}`;
     const third = `0x${"c2".repeat(20)}`;

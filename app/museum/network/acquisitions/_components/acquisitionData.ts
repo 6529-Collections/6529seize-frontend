@@ -234,7 +234,7 @@ export function stepGroupCount(
   group: Pick<StepGroup, "step" | "steps">
 ): string | null {
   const payments = group.step === "paid" ? paymentsOf(group.steps) : null;
-  const each = formatEthFromWei(locale, payments?.eachWei ?? null);
+  const each = formatEthExact(locale, payments?.eachWei ?? null);
   if (group.steps.length < 2) {
     return each === null
       ? null

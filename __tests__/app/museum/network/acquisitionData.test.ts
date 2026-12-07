@@ -214,6 +214,26 @@ describe("the ledger of how the works came", () => {
     ).toBe("2 payments");
   });
 
+  it("gives a payment's amount in full, as the Funding section does", () => {
+    // Lot .004's price, as its record gives it: 0.4589999999 ETH, not 0.459.
+    const price = "458999999900000000";
+    expect(
+      stepGroupCount(locale, {
+        step: "paid",
+        steps: [step("paid", null, { amountWei: price })],
+      })
+    ).toBe("0.4589999999 ETH");
+    expect(
+      stepGroupCount(locale, {
+        step: "paid",
+        steps: [
+          step("paid", null, { amountWei: price }),
+          step("paid", null, { amountWei: price }),
+        ],
+      })
+    ).toBe("2 payments of 0.4589999999 ETH");
+  });
+
   it("dates an acquisition by its accession, else its last step", () => {
     expect(datedStep(steps)).toBe("paid");
     expect(datedStep([...steps, step("accessioned", "2026-01-01")])).toBe(

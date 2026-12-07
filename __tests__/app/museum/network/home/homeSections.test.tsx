@@ -64,7 +64,7 @@ function pathsCatalogue() {
  * Lot 6529NM.2026.006's funding, as the registry gives it: 2.513665 ETH of
  * Meme Card proceeds and a donor's 0.5 ETH from an account with no page.
  */
-function memeCardFundingCatalogue() {
+function memeCardFundingCatalogue(priceWei = "3010000000000000000") {
   return catalogue({
     acquisitions: [
       acquisition(
@@ -74,7 +74,7 @@ function memeCardFundingCatalogue() {
         {
           funding: {
             totalWei: "2513665000000000000",
-            priceWei: "3010000000000000000",
+            priceWei,
             funders: [
               { label: "Donor", href: null, amountWei: "500000000000000000" },
             ],
@@ -136,6 +136,15 @@ describe("HomePaths", () => {
     // The proceeds alone would read 2.513665 ETH.
     expect(factValue(facts, "Raised")).toBe("3.013665 ETH");
     expect(factValue(facts, "Price")).toBe("3.01 ETH");
+  });
+
+  it("gives a price in full, as the acquisition's page does", () => {
+    // Lot .004's price, as its record gives it: 0.4589999999 ETH, not 0.459.
+    render(
+      <HomePaths catalogue={memeCardFundingCatalogue("458999999900000000")} />
+    );
+    const facts = screen.getByRole("region", { name: "Meme Card funding" });
+    expect(factValue(facts, "Price")).toBe("0.4589999999 ETH");
   });
 
   it("gives an untravelled path its definition and nothing invented", () => {

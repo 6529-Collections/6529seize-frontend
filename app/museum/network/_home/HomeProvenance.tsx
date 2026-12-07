@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getAddress } from "viem";
 import { compareLocalized, formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
+import { DEED_OF_GIFT_INSTRUMENT } from "@/lib/museum/catalogue/statements";
 import type {
   Catalogue,
   CatalogueAcquisition,
@@ -37,13 +38,6 @@ function byAccession(
 }
 
 /**
- * The instrument of a deed of gift, as its record states it. A title can
- * name a gift without the statement being the deed, as a donor's statement
- * of gift does.
- */
-const DEED_OF_GIFT = "deed_of_gift";
-
-/**
  * Where the home page sends a reader to check a signature: the first
  * acquisition, by accession number, that carries a deed of gift, else the
  * first that carries any signed statement. Null when the records hold none.
@@ -59,8 +53,10 @@ export function signedStatementLink(
     .filter((acquisition) => acquisition.statements.length > 0)
     .sort(byAccession);
   for (const acquisition of signed) {
+    // By the instrument its record states: a title can name a gift without
+    // the statement being the deed, as a donor's statement of gift does.
     const deed = acquisition.statements.find(
-      (statement) => statement.instrument === DEED_OF_GIFT
+      (statement) => statement.instrument === DEED_OF_GIFT_INSTRUMENT
     );
     if (deed !== undefined) {
       return {

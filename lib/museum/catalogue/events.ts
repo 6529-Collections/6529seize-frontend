@@ -36,6 +36,8 @@ const ETHER = "eip155:1/slip44:60";
 const MUSEUM = "6529NM-I-0001";
 const WEI_DIGITS = 18;
 const FUNDER_ROLE = /fund|donor|contribut|sponsor/u;
+/** Roles that hold or receive the money, whatever other words they contain. */
+const RECEIVING_ROLE = /payee|recipient|refund|wallet|safe|agent/u;
 
 interface Participant {
   readonly agent: unknown;
@@ -245,15 +247,16 @@ function funderKey(name: FunderName): string {
 const ACCOUNT = /^eip155:\d+:(0x[0-9a-fA-F]{40})$/u;
 
 /**
- * Who paid in: a participant whose role names funding, or the plain `payer`
- * of ether that moves through the Museum Safe. Only the paying side counts:
- * when the Safe pays out, its payee received the Museum's money and gave
- * none.
+ * Who paid in: a participant whose role names funding and not a receiving
+ * side, or the plain `payer` of ether that moves through the Museum Safe.
+ * Only the paying side counts: when the Safe pays out, its payee received
+ * the Museum's money and gave none, and so does a `refund_recipient` or a
+ * `funding_wallet`.
  */
 function isFunder(record: Rec, item: Participant): boolean {
   if (isMuseum(item.agent)) return false;
   return (
-    FUNDER_ROLE.test(item.role) ||
+    (FUNDER_ROLE.test(item.role) && !RECEIVING_ROLE.test(item.role)) ||
     (isEtherTransfer(record) &&
       hasRole(record, "museum_safe") &&
       item.role === "payer")
