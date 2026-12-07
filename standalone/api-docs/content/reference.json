@@ -49,6 +49,67 @@
       ]
     },
     {
+      "slug": "nfts",
+      "title": "NFTs",
+      "operations": [
+        {
+          "operationId": "searchNfts",
+          "slug": "search-nfts",
+          "title": "Search NFTs"
+        },
+        {
+          "operationId": "getMemesExtendedData",
+          "slug": "get-memes-extended-data",
+          "title": "List Meme Cards with stats"
+        },
+        {
+          "operationId": "getMemeLabs",
+          "slug": "get-meme-labs",
+          "title": "List Meme Lab cards"
+        },
+        {
+          "operationId": "getGradients",
+          "slug": "get-gradients",
+          "title": "List Gradients"
+        },
+        {
+          "operationId": "getNextgenCollections",
+          "slug": "get-nextgen-collections",
+          "title": "List NextGen collections"
+        },
+        {
+          "operationId": "getNextgenCollectionTokens",
+          "slug": "get-nextgen-collection-tokens",
+          "title": "List a collection's tokens"
+        },
+        {
+          "operationId": "getNextgenToken",
+          "slug": "get-nextgen-token",
+          "title": "Get a NextGen token"
+        },
+        {
+          "operationId": "getRememes",
+          "slug": "get-rememes",
+          "title": "List ReMemes"
+        },
+        {
+          "operationId": "getNftTdh",
+          "slug": "get-nft-tdh",
+          "title": "List an NFT's collectors"
+        },
+        {
+          "operationId": "getConsolidatedTdhMetrics",
+          "slug": "get-consolidated-tdh-metrics",
+          "title": "Rank collectors"
+        },
+        {
+          "operationId": "getNftMarketActivity",
+          "slug": "get-nft-market-activity",
+          "title": "Read NFT activity"
+        }
+      ]
+    },
+    {
       "slug": "authentication",
       "title": "Authentication",
       "operations": [

@@ -1,0 +1,307 @@
+---
+title: Track 6529 NFTs
+description: List the Memes, Gradients, Meme Lab, NextGen and ReMemes, read their stats, and find who owns them.
+---
+
+The 6529 NFTs live on Ethereum. The API indexes them and serves their stats,
+owners and sales to anyone, so none of these requests needs a sign-in. Owners
+and prices change all the time, so your results can differ from the excerpts
+below.
+
+| Collection | Contract                                     | Tokens                                     |
+| ---------- | -------------------------------------------- | ------------------------------------------ |
+| The Memes  | `0x33FD426905F149f8376e227d0C9D3340AaD17aF1` | Meme Cards, in editions (ERC-1155)         |
+| Gradients  | `0x0C58Ef43fF3032005e472cB5709f8908aCb00205` | 101 one-of-a-kind tokens, IDs 0 to 100     |
+| Meme Lab   | `0x4dB52a61Dc491E15A2F78F5aC001c14fFe3568Cb` | Cards in editions (ERC-1155)               |
+| NextGen    | `0x45882f9bc325E14FBb298a1Df930C43a874B83ae` | One-of-a-kind tokens in generative series  |
+| ReMemes    | Many contracts                               | NFTs that reference Meme Cards             |
+
+## 1. Find an NFT by name
+
+`GET /nfts_search` searches The Memes, Gradients, Meme Lab and NextGen by name
+or token ID:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/nfts_search?search=nakamoto&page_size=3" \
+  | jq -c '.[] | {contract, id, name}'
+```
+
+```json title="Output"
+{"contract":"0x33fd426905f149f8376e227d0c9d3340aad17af1","id":203,"name":"Geo Nakamoto"}
+{"contract":"0x33fd426905f149f8376e227d0c9d3340aad17af1","id":4,"name":"NakamotoFreedom"}
+{"contract":"0x33fd426905f149f8376e227d0c9d3340aad17af1","id":329,"name":"Akashic Nakamoto"}
+```
+
+The closest matches come first. `page_size` is 50 by default and at most.
+
+Reference: [Search NFTs](/reference/nfts/search-nfts).
+
+## 2. List the Meme Cards and their stats
+
+`GET /memes_extended_data` lists every Meme Card with its stats:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/memes_extended_data?page_size=3" \
+  | jq -c '.data[] | {id, name, season, edition_size, hodlers}'
+```
+
+```json title="Output"
+{"id":1,"name":"6529Seizing","season":1,"edition_size":1000,"hodlers":717}
+{"id":2,"name":"SeizeJPGs","season":1,"edition_size":999,"hodlers":748}
+{"id":3,"name":"UncleSeize","season":1,"edition_size":1000,"hodlers":724}
+```
+
+- The default sort, `age` with `DESC`, puts the oldest card first. `sort` can
+  also be `edition_size`, `hodlers`, `tdh`, `floor_price`, `market_cap`,
+  `total_volume` and others; the reference lists them all.
+- `season` keeps the cards of the seasons you list, such as `season=1,2`, and
+  `id` keeps the cards you list.
+- `page_size` is 101 by default and at most. `page` starts at 1, `count` is the
+  number of cards on all pages, and `next` is the URL of the next page, or
+  `null`.
+
+Pass a card's `id` for its stats:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/memes_extended_data?id=1" \
+  | jq '.data[0] | {name, edition_size, burnt, hodlers, percent_unique, floor_price, market_cap, total_volume}'
+```
+
+```json title="Output"
+{
+  "name": "6529Seizing",
+  "edition_size": 1000,
+  "burnt": 0,
+  "hodlers": 717,
+  "percent_unique": 0.717,
+  "floor_price": 0.349,
+  "market_cap": 349,
+  "total_volume": 565.7130401099998
+}
+```
+
+- `edition_size` counts every copy, including the `burnt` ones.
+- `hodlers` is the number of wallets that hold the card, and `percent_unique`
+  is `hodlers` divided by `edition_size`, from 0 to 1.
+- `floor_price`, `market_cap` and `total_volume` are in ETH. `market_cap` is
+  `floor_price` times `supply`.
+
+Reference: [List Meme Cards with stats](/reference/nfts/get-memes-extended-data).
+
+## 3. List Meme Lab cards
+
+`GET /meme-labs` lists Meme Lab cards, newest first. Stats and market data are
+left out unless you ask for them:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/meme-labs?id=1&include_stats=true&include_market_data=true" \
+  | jq '.data[0] | {name, artist, meme_references, edition_size: .stats.edition_size, hodlers: .stats.hodlers, floor_price: .market_data.floor_price}'
+```
+
+```json title="Output"
+{
+  "name": "Spread the Memes",
+  "artist": "6529er",
+  "meme_references": [2],
+  "edition_size": 39,
+  "hodlers": 34,
+  "floor_price": 0
+}
+```
+
+- `include_stats=true` adds `stats`, with the same counts as a Meme Card, and
+  `include_market_data=true` adds `market_data`. `include_metadata=true` adds
+  the token metadata.
+- `meme_references` lists the Meme Cards a card relates to. `meme_id` keeps the
+  cards that reference every Meme Card you list.
+- `collection` keeps the cards of the collections you list, and `id` the cards
+  you list.
+- `page_size` is 50 by default and at most.
+
+Reference: [List Meme Lab cards](/reference/nfts/get-meme-labs).
+
+## 4. List the Gradients
+
+`GET /nfts/gradients` returns the Gradients with their owners and TDH:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/nfts/gradients?sort=tdh&sort_direction=DESC&page_size=3" \
+  | jq -c '.data[] | {id, owner, tdh}'
+```
+
+```json title="Output"
+{"id":26,"owner":"0xa094ca13e855c3e926f9069ee140602ace421fe3","tdh":73670}
+{"id":1,"owner":"0x896b94f4f27f12369698c302e2049cae86936bbb","tdh":73553}
+{"id":97,"owner":"0x982d3c5223f6b5794fccb3208eb164d042cf2526","tdh":73397}
+```
+
+- `owner` is the wallet that holds the token, and `owner_display` its ENS name
+  when it has one.
+- `sort` is `id` by default, or `tdh`. `sort_direction` is `ASC` by default.
+- `page_size` is 101 by default and at most, so one request returns every
+  Gradient.
+
+Reference: [List Gradients](/reference/nfts/get-gradients).
+
+## 5. List NextGen collections and tokens
+
+NextGen holds generative collections. `GET /nextgen/collections` lists them:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/nextgen/collections" \
+  | jq -c '.data[] | {id, name, artist, total_supply, mint_count}'
+```
+
+```json title="Output"
+{"id":1,"name":"Pebbles","artist":"Zeblocks","total_supply":1000,"mint_count":1000}
+```
+
+`GET /nextgen/collections/{id}/tokens` lists a collection's tokens with their
+owners, rarity and listings:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/nextgen/collections/1/tokens?sort=rarity_score&sort_direction=DESC&page_size=3" \
+  | jq -c '.data[] | {id, name, handle, rarity_score_rank}'
+```
+
+```json title="Output"
+{"id":10000000028,"name":"Pebbles #28","handle":"OMdegen","rarity_score_rank":1}
+{"id":10000000083,"name":"Pebbles #83","handle":"G9ralt","rarity_score_rank":2}
+{"id":10000000011,"name":"Pebbles #11","handle":"gpebbles","rarity_score_rank":3}
+```
+
+- A token ID is the collection ID times 10,000,000,000, plus the token's number
+  in the collection: Pebbles #28 is `10000000028`.
+- `owner` is the wallet that holds the token, and `handle` its identity's
+  handle.
+- `sort` is `id` by default. The others include `rarity_score`,
+  `statistical_score`, `listed_price` and `last_sale`.
+- `traits` keeps tokens with the trait values you list, such as
+  `traits=Size:Pebbit,Edge:Yes`. Values of one trait match any of them, and
+  different traits must all match.
+- `page_size` is 50 by default and at most.
+
+`GET /nextgen/tokens/{id}` returns one token; see
+[Get a NextGen token](/reference/nfts/get-nextgen-token).
+
+Reference: [List NextGen collections](/reference/nfts/get-nextgen-collections),
+[List a collection's tokens](/reference/nfts/get-nextgen-collection-tokens).
+
+## 6. List the ReMemes of a Meme Card
+
+ReMemes are NFTs on other contracts that reference Meme Cards. `GET /rememes`
+lists the ones registered on 6529.io, and `meme_id` keeps those that reference
+a card:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/rememes?meme_id=1&sort=created_at&page_size=3" \
+  | jq -c '.data[] | {contract, id, meme_references}'
+```
+
+```json title="Output"
+{"contract":"0xDA149C88E6340118644f29039f94790722F1Bbb6","id":"7","meme_references":[1,49]}
+{"contract":"0xDA149C88E6340118644f29039f94790722F1Bbb6","id":"3","meme_references":[1,7,8,36,37,142,157]}
+{"contract":"0x49Fa3b13Be7E28845d0CDEad815dCfD083D4b28c","id":"48","meme_references":[1,2,3,4]}
+```
+
+- Without `sort`, the order is random. `sort=created_at` puts the newest
+  registrations first.
+- Pass `contract` and `id` together to look up one token.
+- `page_size` is 250 by default and at most.
+
+Reference: [List ReMemes](/reference/nfts/get-rememes).
+
+## 7. Find who owns an NFT
+
+`GET /tdh/nft/{contract}/{id}` lists the collectors of one token, largest
+balance first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/tdh/nft/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/1?page_size=3" \
+  | jq -c '.data[] | {handle, balance}'
+```
+
+```json title="Output"
+{"handle":"6529Museum","balance":111}
+{"handle":"punk6529","balance":25}
+{"handle":"MVY","balance":22}
+```
+
+- A collector is an identity with all its consolidated wallets, so a card has
+  fewer collectors than `hodlers`.
+- `balance` is the number of copies held. Each collector also carries its TDH
+  for the token, and its totals across the collections that earn TDH. Meme Lab
+  cards earn no TDH, so their TDH fields are `null`.
+- It works for The Memes, Gradients, Meme Lab and NextGen.
+- `page_size` is 50 by default. `sort` can also be `boosted_tdh` or
+  `total_balance`, and `search` finds collectors by handle or wallet.
+
+To rank collectors, use `GET /tdh/consolidated_metrics`, the leaderboard of
+the 6529 Network. This request ranks the collectors who hold NextGen tokens:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/tdh/consolidated_metrics?content=NextGen&collector=NextGen&sort=balance&page_size=3" \
+  | jq -c '{count, data: [.data[] | {handle, balance}]}'
+```
+
+```json title="Output"
+{"count":412,"data":[{"handle":"gpebbles","balance":74},{"handle":"6529Museum","balance":52},{"handle":"Zeblocks","balance":38}]}
+```
+
+- Each row is a collector, with its `handle`, `level` and TDH. Its wallets
+  are in `consolidation_key`, joined with hyphens.
+- `content` picks the collection that `balance` and `tdh` count: `Memes`,
+  `Gradient`, `MemeLab` or `NextGen`. Without it, `balance` counts the tokens
+  of all four.
+- `collector` keeps the collectors who hold a collection, with the same names.
+  `Meme SZN Set` keeps those with a full set of every Meme Card, or of one
+  `season`'s cards. `Genesis Set` keeps those with cards 1 to 3.
+- Without `collector`, the list includes every collector, even those who hold
+  nothing now. The burn address appears as `EthereumBurnAddress`, with the
+  burnt tokens.
+- `unique_memes` counts the different Meme Cards held, and `memes_cards_sets`
+  the full sets of every Meme Card. With `content=Memes`, `season` counts the
+  cards of one season only.
+- `sort` is `level` by default. The others are `balance`, `unique_memes`,
+  `memes_cards_sets`, `tdh`, `boosted_tdh` and `day_change`, the TDH change
+  of the latest day.
+- `search` keeps the collectors whose handle or wallet contains the text.
+  Separate several with commas.
+- `page_size` is 50 by default, and larger values are cut to 2000. `count` is
+  the number of collectors on all pages, and `next` is the URL of the next
+  page, or `null`.
+
+Reference: [List an NFT's collectors](/reference/nfts/get-nft-tdh),
+[Rank collectors](/reference/nfts/get-consolidated-tdh-metrics).
+
+## 8. Follow sales and transfers
+
+`GET /nft-activity` lists sales, mints, transfers and burns on chain, with
+marketplace listings and offers, newest first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/nft-activity?contract=0x33FD426905F149f8376e227d0C9D3340AaD17aF1&token_id=1&filter=sales&page_size=2" \
+  | jq -c '.data[] | {occurred_at, price, symbol: .currency.symbol, maker, taker}'
+```
+
+```json title="Output"
+{"occurred_at":"2026-12-07T11:10:47.000Z","price":"0.2","symbol":"ETH","maker":"0xde23301fed4034651bcf6612a5f89d9adc5b8a2b","taker":"0x1ce71c7f6bf4d1c439615c32727c7465912fb7ea"}
+{"occurred_at":"2026-11-07T07:11:59.000Z","price":"0.249","symbol":"ETH","maker":"0xec060105b57f8b0e9c01a5ef08906ea99f43220a","taker":"0x5651cca25051a910aa97d09c80bb9838f2e97a7b"}
+```
+
+- In an on-chain sale, `maker` is the seller and `taker` the buyer. `price` is
+  the total paid, in `currency`.
+- `contract` takes up to 4 of the collections above, separated by commas.
+  `token_id` needs a single `contract`. `wallet` keeps the activity of up to 30
+  wallets or ENS names.
+- `filter` is `all` by default. The others include `sales`, `mints`,
+  `transfers`, `burns`, `listings` and `offers`.
+- `page_size` is 50 by default and 100 at most. To read the next page, pass
+  `next` as `cursor`; `next` is `null` on the last page.
+
+Reference: [Read NFT activity](/reference/nfts/get-nft-market-activity).
+
+## Next: track identities
+
+The handles above belong to identities. [Track identities](/track-identities)
+shows how to read an identity's standing and activity.

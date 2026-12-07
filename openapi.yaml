@@ -15500,17 +15500,19 @@ paths:
     get:
       tags:
         - Memes
-      summary: Get paginated Memes extended data
+      summary: List Meme Cards with stats
       description: >-
-        Returns Meme Card metadata joined with the card's NFT market and TDH
-        fields. `collection_size` is the total Meme Cards collection size.
-        `ranked_collection_size`, when present, is the denominator for rank
-        fields on rows included in TDH ranking. Rows not yet included in TDH
-        calculations can return `recorded_in_tdh: false`, `-1` rank values, and
-        `ranked_collection_size: null`. During migration or transient TDH lookup
-        fallback, `recorded_in_tdh` and `ranked_collection_size` can be `null`
-        or absent, and clients should treat that as legacy/transitional state.
+        Lists the Meme Cards a page at a time, each with its NFT metadata and
+        its edition, holder, market and TDH stats. `collection_size` is the
+        total Meme Cards collection size. `ranked_collection_size`, when
+        present, is the denominator for rank fields on rows included in TDH
+        ranking. Rows not yet included in TDH calculations can return
+        `recorded_in_tdh: false`, `-1` rank values, and `ranked_collection_size:
+        null`. During migration or transient TDH lookup fallback,
+        `recorded_in_tdh` and `ranked_collection_size` can be `null` or absent,
+        and clients should treat that as legacy/transitional state.
       operationId: getMemesExtendedData
+      security: []
       parameters:
         - name: page_size
           in: query
@@ -15543,7 +15545,9 @@ paths:
             type: string
         - name: sort
           in: query
-          description: Default is age
+          description: >-
+            Default is age, which orders the cards by ID. With `age`, `DESC`
+            puts the oldest card first.
           required: false
           schema:
             type: string
@@ -22732,12 +22736,21 @@ paths:
     get:
       tags:
         - TDH
-      summary: Get consolidated TDH metrics with pagination and sorting.
+      summary: Rank collectors
+      description: >-
+        Ranks the collectors of the 6529 Network, a page at a time. Each row is
+        a collector: an identity's consolidated wallets together. `content`
+        picks the collection that `balance` and the TDH fields count, and
+        `collector` keeps the collectors who hold a collection. Without
+        `collector`, the list includes every collector, even those who hold
+        nothing now. Rows that tie on `sort` are ordered by their total balance.
+        `download_page` and `download_all` return CSV instead of JSON.
       operationId: getConsolidatedTdhMetrics
+      security: []
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: Default is 50. Larger values are cut to 2000.
           required: false
           schema:
             type: number
@@ -22764,6 +22777,7 @@ paths:
           description: >-
             Default is level. Use tdh to sort by the selected tdh_view. Use
             boosted_tdh to sort by boosted TDH regardless of tdh_view.
+            `day_change` sorts by the TDH change of the latest day.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsSort"
@@ -22777,32 +22791,51 @@ paths:
             $ref: "#/components/schemas/ApiConsolidatedTdhView"
         - name: search
           in: query
+          description: >-
+            Keeps the collectors whose handle, wallet or ENS name contains the
+            text. Separate up to 50 terms with commas.
           required: false
           schema:
             type: string
         - name: content
           in: query
+          description: >-
+            The collection that `balance` and the TDH fields count. Without it,
+            `balance` counts the tokens of all four collections. Meme Lab cards
+            earn no TDH.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsContent"
         - name: collector
           in: query
+          description: >-
+            Keeps the collectors who hold a collection. `Meme SZN Set` keeps
+            those with a full set of every Meme Card, or of one `season`'s
+            cards. `Genesis Set` keeps those with cards 1 to 3. `All`, like no
+            value, keeps every collector.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsCollector"
         - name: season
           in: query
+          description: >-
+            A Meme Card season. With `content=Memes`, `balance`, `unique_memes`,
+            `memes_cards_sets` and the TDH fields count that season's cards.
+            With `collector=Memes` or `collector=Meme SZN Set`, the filter
+            applies to that season.
           required: false
           schema:
             type: number
             format: int64
         - name: download_page
           in: query
+          description: Returns the requested page as CSV.
           required: false
           schema:
             type: boolean
         - name: download_all
           in: query
+          description: Returns every row as CSV, ignoring `page` and `page_size`.
           required: false
           schema:
             type: boolean
@@ -35182,6 +35215,7 @@ components:
       properties:
         consolidation_key:
           type: string
+          description: The collector's wallets, joined with hyphens.
         handle:
           type: string
           nullable: true
@@ -35202,24 +35236,35 @@ components:
         consolidation_display:
           type: string
           nullable: true
+          description: The collector's wallets or their ENS names, joined with " - ".
         balance:
           type: integer
           format: int64
+          description: >-
+            The tokens held in the `content` collection, or in all four
+            collections without `content`.
         unique_memes:
           type: integer
           format: int64
+          description: The number of different Meme Cards held.
         unique_memes_total:
           type: integer
           format: int64
+          description: >-
+            The number of Meme Cards, or of the season's cards with
+            `content=Memes` and `season`.
         memes_cards_sets:
           type: integer
           format: int64
+          description: The number of full sets of every Meme Card held.
         level:
           type: integer
           format: int64
+          description: The collector's level.
         total_tdh:
           type: integer
           format: int64
+          description: The collector's boosted TDH across all collections.
         tdh:
           type: integer
           format: int64
@@ -35229,9 +35274,13 @@ components:
         boosted_tdh:
           type: integer
           format: int64
+          description: The boosted TDH of the `content` collection, or of all collections.
         unboosted_tdh:
           type: integer
           format: int64
+          description: >-
+            The TDH before boosts of the `content` collection, or of all
+            collections.
         day_change:
           type: integer
           format: int64
@@ -44268,6 +44317,7 @@ components:
         edition_size:
           type: integer
           format: int64
+          description: Every copy of the card, including the burnt ones.
         edition_size_rank:
           type: integer
           format: int64
@@ -44337,6 +44387,7 @@ components:
         hodlers:
           type: integer
           format: int64
+          description: The number of wallets that hold the card, burn addresses included.
         hodlers_rank:
           type: integer
           format: int64
@@ -44344,6 +44395,7 @@ components:
         percent_unique:
           type: number
           format: double
+          description: "`hodlers` divided by `edition_size`, from 0 to 1."
         percent_unique_rank:
           type: integer
           format: int64
@@ -44358,6 +44410,7 @@ components:
         burnt:
           type: integer
           format: int64
+          description: Copies sent to a burn address.
         edition_size_not_burnt:
           type: integer
           format: int64
@@ -44375,6 +44428,7 @@ components:
         season:
           type: integer
           format: int64
+          description: The season the card belongs to.
         meme:
           type: integer
           format: int64
@@ -46865,9 +46919,11 @@ components:
         market_cap:
           type: number
           format: float
+          description: "`floor_price` times `supply`, in ETH."
         floor_price:
           type: number
           format: float
+          description: The lowest listing price, in ETH, or 0 without a listing.
         floor_price_from:
           type: string
           nullable: true
@@ -46890,6 +46946,7 @@ components:
         total_volume:
           type: number
           format: float
+          description: The ETH value of all the token's recorded transactions.
         created_at:
           type: string
           format: date-time
