@@ -4016,13 +4016,13 @@ export const EN_US_ROOT_MESSAGES = {
   "headerShare.menu.desktop": "Desktop",
   "headerShare.menu.desktopClassic": "Desktop Classic",
   "desktop.profiles.restoreError":
-    "Your saved profiles could not be opened. You can browse signed out, or restart 6529 Desktop and allow access to the system keychain to restore them.",
-  "desktop.profiles.restart": "Restart to restore profiles",
+    "Your saved identities could not be opened. You can browse signed out, or restart 6529 Desktop and allow access to the system keychain to restore them.",
+  "desktop.profiles.restart": "Restart to restore identities",
   "desktop.profiles.restartError":
     "Could not restart 6529 Desktop. Quit and reopen it to try again.",
   "desktop.profiles.saveError":
-    "Could not save your profiles. Retry before quitting to keep your changes.",
-  "desktop.profiles.saveRetrying": "Retrying profile save…",
+    "Could not save your identities. Retry before quitting to keep your changes.",
+  "desktop.profiles.saveRetrying": "Saving your identities again…",
   "desktop.profiles.retry": "Retry",
   "desktopNotifications.someone": "Someone",
   "desktopNotifications.followed": "{handle} is now following you",

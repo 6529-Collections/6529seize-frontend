@@ -31,7 +31,7 @@ import {
   CHAIN_LABEL_CLASS,
   ChainSection,
 } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -98,12 +98,18 @@ export default function ChainIdentityCreate({
   config,
   rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
   /** The chain's wait before a wallet that left can create again; null: unknown. */
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /**
+   * Hears the create once a block holds it: this section goes as soon as
+   * the identity reads at the head, so the page shows where it stands.
+   */
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   // A wallet that just left an identity waits before it can create one.
@@ -118,7 +124,17 @@ export default function ChainIdentityCreate({
     : null;
   const waiting = readiness?.kind === "waiting" ? readiness : null;
   const [handle, setHandle] = useState("");
-  const action = useChainAction(onChanged);
+  const [handedOff, setHandedOff] = useState(false);
+  const action = useChainAction(
+    (draft, final) => {
+      if (onIncluded) {
+        setHandedOff(true);
+        onIncluded(draft.txId, final);
+      }
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const ruleVersion = useChainRuleVersion();
   const handleAtCreate =
     ruleVersion !== null && ruleVersion < CREATE_THEN_CLAIM_FROM_RULE_VERSION;
@@ -145,6 +161,8 @@ export default function ChainIdentityCreate({
     if (normalized === null || !handleOk) {
       return;
     }
+    // A new create shows its own steps here again.
+    setHandedOff(false);
     void action.prepare(async () => {
       const operation = identityCreate(wallet, normalized, null);
       try {
@@ -232,7 +250,7 @@ export default function ChainIdentityCreate({
         </Button>
       </div>
       <ChainActionStatus
-        state={action.state}
+        state={shownBeforeHandOff(action.state, handedOff)}
         onConfirm={() => void action.confirm()}
         onCancel={action.cancel}
       />

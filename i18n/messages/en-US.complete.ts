@@ -6,6 +6,7 @@ import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-docume
 import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { COLLECT_FORWARDING_MESSAGES } from "@/i18n/namespaces/collect-forwarding";
+import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
@@ -46,6 +47,7 @@ export const EN_US_MESSAGES = {
   ...COLLECT_FORWARDING_MESSAGES,
   ...BROWSER_WALLET_NETWORK_MESSAGES,
   ...CHAIN_IDENTITY_MESSAGES,
+  ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,

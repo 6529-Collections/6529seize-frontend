@@ -2,13 +2,21 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  draftOperation,
+  submitAndAwait,
+} from "@/lib/chain-identity/operation";
 import {
   readRatingAllowance,
   withinAllowance,
   writeChainRating,
 } from "@/lib/chain-identity/ratings";
 import { usableSessionKey } from "@/lib/chain-identity/session";
+import {
+  followRefusedNotFinal,
+  followWrite,
+} from "@/lib/chain-waves/followWrite";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
 import {
   readIdentityBalance,
@@ -46,6 +54,10 @@ jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
   draftOperation: jest.fn(async () => mockRatingDraft("100")),
   submitAndAwait: jest.fn(async () => ({ status: "final" })),
+}));
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  followRefusedNotFinal: jest.fn(async () => true),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   usableSessionKey: jest.fn(),
@@ -200,8 +212,56 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5167" }],
-    undefined
+    undefined,
+    "included"
   );
+});
+
+describe("done once a block holds the rating", () => {
+  it("returns at inclusion and follows the rating until its block is final", async () => {
+    const status = { status: "in_block", final: false, height: 9 };
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+    (submitAndAwait as jest.Mock).mockResolvedValueOnce(status);
+    await rate();
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      undefined,
+      "included"
+    );
+    // 6529.io's REP refreshes once it is final: the pages wait on this.
+    expect(followWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ txId: `0x${"77".repeat(32)}` }),
+      status,
+      { wallet: WALLET, write: null }
+    );
+  });
+
+  it("throws a refusal, following one from a block not final yet", async () => {
+    const refusal = new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change: OVER_RATING_BUDGET.",
+      "OVER_RATING_BUDGET",
+      {},
+      { status: { status: "failed", final: false, height: 9 } }
+    );
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+    (submitAndAwait as jest.Mock).mockRejectedValueOnce(refusal);
+    await expect(rate()).rejects.toBe(refusal);
+    expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {
+      wallet: WALLET,
+      write: null,
+    });
+    expect(followWrite).not.toHaveBeenCalled();
+  });
 });
 
 it("asks the wallet when this browser has no key", async () => {
@@ -325,7 +385,8 @@ it("signs and sends once the identity covers the fee", async () => {
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5151" }],
-    undefined
+    undefined,
+    "included"
   );
 });
 
