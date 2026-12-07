@@ -11,11 +11,13 @@
  * Do not edit the class manually.
  */
 
+import { ApiDropForgeManualProgress } from '../models/ApiDropForgeManualProgress';
 import { ApiDropForgeRecovery } from '../models/ApiDropForgeRecovery';
 import { ApiDropForgeSupplyEvidence } from '../models/ApiDropForgeSupplyEvidence';
 import { HttpFile } from '../http/http';
 
 export class ApiDropForgeAction {
+    'manual_transaction'?: ApiDropForgeManualProgress;
     'supply_evidence'?: ApiDropForgeSupplyEvidence;
     'payment_recipient'?: string | null;
     'payment_amount_wei'?: string | null;
@@ -63,6 +65,12 @@ export class ApiDropForgeAction {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "manual_transaction",
+            "baseName": "manual_transaction",
+            "type": "ApiDropForgeManualProgress",
+            "format": ""
+        },
         {
             "name": "supply_evidence",
             "baseName": "supply_evidence",

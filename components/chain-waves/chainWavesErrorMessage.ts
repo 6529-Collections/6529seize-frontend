@@ -99,12 +99,45 @@ const BY_WRITE: Readonly<
   },
 };
 
+/**
+ * VOTE_SET's STALE_VERSION naming body field 5, priorVoteVersion (check
+ * 11): the vote it replaces changed (another tab or device voted) since
+ * the page read it. Field 2, expectedConfigVersion, is the decision's
+ * settings changing, which the general sentence covers.
+ */
+const STALE_VOTE = "Your vote changed since this page read it. Try again.";
+const PRIOR_VOTE_VERSION_FIELD = 5;
+
+/** The refusal's detail (P40: body field `f` is `f << 16`), or null. */
+function refusalDetail(error: unknown): number | null {
+  if (error instanceof ChainOperationError) {
+    const detail = error.context.status?.result?.detail;
+    if (typeof detail === "number") {
+      return detail;
+    }
+  }
+  const match = /\bdetail (\d+)\b/.exec(
+    error instanceof Error ? error.message : ""
+  );
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 const refusalSentence = (
-  name: string | null,
+  error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
+  }
+  if (name === "STALE_VERSION" && write === "vote") {
+    const detail = refusalDetail(error);
+    if (
+      detail !== null &&
+      Math.floor(detail / 0x10000) === PRIOR_VOTE_VERSION_FIELD
+    ) {
+      return STALE_VOTE;
+    }
   }
   return BY_WRITE[write][name] ?? WAVES_REFUSALS[name];
 };
@@ -120,8 +153,7 @@ export function chainWavesErrorMessage(
   write: ChainWavesWrite = "vote"
 ): string | null {
   const reason =
-    refusalSentence(chainRefusalName(error), write) ??
-    chainErrorMessage(locale, error);
+    refusalSentence(error, write) ?? chainErrorMessage(locale, error);
   if (reason === null) {
     return null;
   }

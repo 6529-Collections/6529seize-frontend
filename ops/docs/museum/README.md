@@ -130,6 +130,19 @@ ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.
 
+When the registry records a Network vote voter by voter (an `api_status`
+observation `<decision>.TALLY-NN` about the decision), the decision page adds
+**How the 6529 Network voted** after **Voting**. It gives when the proposal was
+posted and when the Wave decided, the number of voters and the TDH for and
+against. A table then lists the votes, largest first. Each row gives the voter's
+6529.io profile, the vote (for, against or withdrawn), the TDH the Wave counted,
+the TDH cast where it differs, and the time of the last vote in UTC. The table
+shows 25 votes, and the rest open under **Show N more votes**. When the Wave had
+not decided at the read, the section says so, gives the date of the read, and
+says that each figure is the vote at the read. The
+decision's outcome, voter count and date still come from its Wave status
+observation (`<decision>.API-01`).
+
 Work, artist, organization, series, acquisition and decision pages carry
 **In museum standards** directly above **Record**. It lists the authorities and
 classifications the records give: an artist's Getty ULAN and Wikidata IDs, Getty

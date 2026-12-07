@@ -153,9 +153,30 @@ export interface CatalogueWork {
   readonly series: readonly CatalogueLink[];
   readonly decision: CatalogueLink | null;
   readonly path: AcquisitionPath | null;
-  /** One line on how it came: data for "Gift, accepted by 45 voters". */
+  /** One line on how it came: data for "Gift, voted for by the 6529 Network; 45 voters took part". */
   readonly pathFact: {
     readonly path: AcquisitionPath;
+    /**
+     * How the 6529 Network decided on the work's acquisition. A vote on the
+     * acquisition itself (for a gift, a gift vote), by its outcome:
+     * `voteAdopted`, `voteOpen` (open, or no outcome recorded) or
+     * `voteNotAdopted`. Else `advanceApproval`, an adopted preapproval that
+     * names the acquisition and, when both dates are known, came before the
+     * Museum accepted it. Null when
+     * no Network decision does either.
+     */
+    readonly networkDecision:
+      | "voteAdopted"
+      | "voteOpen"
+      | "voteNotAdopted"
+      | "advanceApproval"
+      | null;
+    /**
+     * How many voters took part in that vote, from its Wave status: everyone
+     * who voted, not only those for it. Null when not recorded, and always
+     * null unless `networkDecision` names a vote. A path line gives it only
+     * for an adopted vote.
+     */
     readonly voters: number | null;
     readonly contributors: number | null;
   } | null;
@@ -336,6 +357,57 @@ export interface CatalogueDecision {
   readonly text: CatalogueText | null;
   readonly acquisitions: readonly CatalogueLink[];
   readonly policies: readonly CatalogueLink[];
+  /** The Wave vote, voter by voter, as read back from the Wave; null when no record gives it. */
+  readonly tally: CatalogueTally | null;
+  readonly proof: RecordProof;
+}
+
+/** One voter's vote in a Wave vote, as the Wave counted it at its decision. */
+export interface CatalogueVote {
+  /** The voter's 6529.io profile, as read; null when the record gives none. */
+  readonly profileId: string | null;
+  /** The profile's handle when the Wave was read; null when it has none. */
+  readonly handle: string | null;
+  /** The profile's primary wallet when the Wave was read. */
+  readonly wallet: string | null;
+  /** `withdrawn`: the vote was set back to 0 before the time lock began, so it counts 0. */
+  readonly direction: "for" | "against" | "withdrawn";
+  /** Whole TDH the Wave counted for the vote at its decision. */
+  readonly counted: number;
+  /** TDH of the vote as last set before the decision; 0 for a withdrawn vote. */
+  readonly cast: number;
+  /** ISO time the voter last set the vote. */
+  readonly lastVotedAt: string | null;
+}
+
+/**
+ * A Wave vote voter by voter, from the read-back the Museum records beside
+ * the decision. `tdhFor` and `tdhAgainst` are the sums of `votes`; the Wave
+ * stores its own total apart from that list.
+ */
+export interface CatalogueTally {
+  /** ISO time the proposal was posted in the Wave. */
+  readonly proposedAt: string | null;
+  /** ISO time the Wave decided; null when it had not decided when read. */
+  readonly decidedAt: string | null;
+  readonly votingOpen: boolean;
+  /** ISO time the Museum read the Wave. */
+  readonly readAt: string;
+  /** The Wave's count of voters whose vote counted more than 0 TDH. */
+  readonly voters: number;
+  readonly tdhFor: number;
+  readonly tdhAgainst: number;
+  /** The total the Wave stores for the vote, apart from its list of votes. */
+  readonly storedTotal: number;
+  /** `tdhFor - tdhAgainst - storedTotal`: 0 when the list and the stored total agree. */
+  readonly listMinusStored: number;
+  /**
+   * The span before the decision over which the Wave averages each vote, in
+   * milliseconds, so a vote set late counts in part; null when none is recorded.
+   */
+  readonly timeLockMs: number | null;
+  /** Largest counted vote first. */
+  readonly votes: readonly CatalogueVote[];
   readonly proof: RecordProof;
 }
 
