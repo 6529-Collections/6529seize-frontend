@@ -1,6 +1,6 @@
 ---
 title: Track identities
-description: Find identities, read their standing, rank the community, and follow what an identity posts, rates and votes.
+description: Find identities, read their standing, rank the community, and follow what an identity does on 6529.io.
 ---
 
 The API serves identities, their scores and their activity to anyone, so none
@@ -29,11 +29,11 @@ curl -fsS "https://api.6529.io/api/identities?handle=6529&limit=2" \
 - `limit` is 20 by default and 100 at most.
 - Each item has the same fields as a single identity lookup.
 
-When you have a wallet address, `GET /identities/by-wallet/{wallet}` returns
-the identity it belongs to:
+When you already have a wallet address, an ENS name or a whole handle, look
+the identity up with `GET /identities/{identity_key}`:
 
 ```bash title="Public 6529 API"
-curl -fsS https://api.6529.io/api/identities/by-wallet/0xc6400a5584db71e41b0e5dfbdc769b54b91256cd \
+curl -fsS https://api.6529.io/api/identities/0x924817154d311bd2de599f3d659d053ab0133e06 \
   | jq -r .handle
 ```
 
@@ -41,14 +41,14 @@ curl -fsS https://api.6529.io/api/identities/by-wallet/0xc6400a5584db71e41b0e5df
 6529Museum
 ```
 
-It returns the same identity as
-[Look up an identity](/reference/identities/get-identity-by-key) does for that
-wallet, but it refuses anything that is not a wallet address with HTTP 400. A wallet
-that belongs to no identity still returns HTTP 200, with `id` and `handle` set
-to `null` and every score at 0.
+- Every wallet consolidated into an identity finds it. This one is the second
+  wallet of 6529Museum.
+- A wallet that belongs to no identity still returns HTTP 200, with `id` and
+  `handle` set to `null` and every score at 0.
+- A handle or ENS name that matches no identity returns HTTP 404.
 
 Reference: [Search identities](/reference/identities/search-identities),
-[Look up an identity by wallet](/reference/identities/get-identity-by-wallet).
+[Look up an identity](/reference/identities/get-identity-by-key).
 
 ## 2. Read its standing
 
@@ -103,9 +103,9 @@ curl -fsS "https://api.6529.io/api/community-members/top?sort=rep&param=6529&pag
 - `sort_direction` is `DESC` by default, or `ASC`.
 - `param` keeps the members whose handle or wallet address matches it, and
   `group_id` keeps the members of a group.
-- `page_size` is 50 by default and 100 at most, and `page` starts at 1. `next`
-  says whether another page exists, and `count` is the number of members on all
-  pages.
+- `page_size` is 50 by default; keep it at 100 or less, the most the contract
+  allows. `page` starts at 1, `next` says whether another page exists, and
+  `count` is the number of members on all pages.
 
 For a search box, `GET /community-members` returns up to 10 close matches by
 handle or ENS name, or the one member a full wallet address belongs to. Text
@@ -223,64 +223,11 @@ reason, such as `LOST_TDH`, means 6529.io changed it.
   6529.io stopped changing profiles, handles, REP and NIC when they began moving
   to the 6529 Network. Since then the log has no new profile edits, such as
   `HANDLE_EDIT` or `PFP_EDIT`, and no new REP or NIC ratings. Look the identity
-  up for its current scores. Drops, reactions, votes and wave REP ratings are
-  still logged.
+  up for its current scores. Drops, reactions and wave REP ratings are still
+  logged.
 </Callout>
 
 Reference: [Read the activity log](/reference/activity/get-profile-activity-logs).
-
-## 6. Follow votes
-
-An identity's votes are the `DROP_VOTE_EDIT` entries of its activity log:
-
-```bash title="Public 6529 API"
-curl -fsS "https://api.6529.io/api/profile-logs?profile=punk6529&log_type=DROP_VOTE_EDIT&page_size=1" \
-  | jq '.data[0] | {created_at, target_id, additional_data_2, contents}'
-```
-
-```json title="Output"
-{
-  "created_at": "2026-08-25T22:07:40.000Z",
-  "target_id": "87e1fc3a-deef-4d1d-bf36-b2a44507f17b",
-  "additional_data_2": "5f207393-5418-4a75-8738-e40edb44a94d",
-  "contents": { "newVote": 4200690, "oldVote": 0 }
-}
-```
-
-- `target_id` is the drop that received the vote, and `additional_data_2` is
-  its wave.
-- `contents.oldVote` is the vote before the change and `contents.newVote` the
-  vote after it.
-
-Every vote change on one drop, by anyone, is in
-`GET /v2/drops/{id}/votes/logs`. Take the drop from the log entry above:
-
-```bash title="Public 6529 API"
-DROP_ID=$(curl -fsS "https://api.6529.io/api/profile-logs?profile=punk6529&log_type=DROP_VOTE_EDIT&page_size=1" \
-  | jq -r '.data[0].target_id')
-
-curl -fsS "https://api.6529.io/api/v2/drops/$DROP_ID/votes/logs?limit=1"
-```
-
-```json title="Response (excerpt)"
-[
-  {
-    "id": "jvZ169Vf4jhhhv72PTCDZL",
-    "old_vote": 69042,
-    "new_vote": 4195555,
-    "created_at": 1787845836000,
-    "voter": { "handle": "…", "level": 75 }
-  }
-]
-```
-
-- The newest change comes first. `sort_direction=ASC` puts the oldest first.
-- `limit` is 20 by default and 100 at most, and `offset` skips that many
-  changes.
-- `created_at` is in milliseconds since 1970 (UTC).
-- `voter` is a short identity of the voter.
-
-Reference: [Read a drop's vote log](/reference/activity/get-drop-v2-vote-edit-logs-by-id).
 
 ## Next: read the drops
 

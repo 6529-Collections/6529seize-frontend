@@ -15,11 +15,6 @@
           "title": "Search identities"
         },
         {
-          "operationId": "getIdentityByWallet",
-          "slug": "get-identity-by-wallet",
-          "title": "Look up an identity by wallet"
-        },
-        {
           "operationId": "getIdentityActivity",
           "slug": "get-identity-activity",
           "title": "Get an identity's daily drops"
@@ -50,11 +45,6 @@
           "operationId": "getProfileActivityLogs",
           "slug": "get-profile-activity-logs",
           "title": "Read the activity log"
-        },
-        {
-          "operationId": "getDropV2VoteEditLogsById",
-          "slug": "get-drop-v2-vote-edit-logs-by-id",
-          "title": "Read a drop's vote log"
         }
       ]
     },
