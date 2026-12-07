@@ -115,6 +115,10 @@ export default function DesktopConnectDialog() {
   // The last "Copy link" result (null: none yet), said in the live regions
   // below.
   const [copied, setCopied] = useState<boolean | null>(null);
+  // Counts browser sign-in starts. A copy that settles after a cancel and a
+  // new start belongs to the earlier wait and is ignored, as a stale start
+  // is.
+  const copyRun = useRef(0);
   const picker = getDesktopConnectPickerVersion();
   const isOpen = openWalletConnect !== null;
   const isStarting = isOpen && startingPicker === picker;
@@ -175,6 +179,7 @@ export default function DesktopConnectDialog() {
     startAttempt.current = attempt;
     setStartingPicker(picker);
     setProblem(null);
+    copyRun.current += 1;
     setCopied(null);
     const setup = getDesktopWalletSetup();
     startBrowserConnectorSignIn(setup)
@@ -200,12 +205,16 @@ export default function DesktopConnectDialog() {
   } else if (status === "waiting" && copied === false) {
     alertText = t(locale, "desktopConnect.copyFailed");
   }
-  let statusText: string | null = null;
-  if (status === "waiting" && copied) {
-    statusText = t(locale, "desktop.titleStrip.linkCopied");
-  } else if (status === "waiting" || status === "signing-in") {
-    statusText = t(locale, STATUS_MESSAGES[status]);
-  }
+  const statusText =
+    status === "waiting" || status === "signing-in"
+      ? t(locale, STATUS_MESSAGES[status])
+      : null;
+  // Reuses the title strip's "Link copied" (desktop.titleStrip.linkCopied)
+  // so the root dictionary carries no second copy of it.
+  const copiedText =
+    status === "waiting" && copied
+      ? t(locale, "desktop.titleStrip.linkCopied")
+      : null;
 
   return (
     <MobileWrapperDialog
@@ -245,6 +254,8 @@ export default function DesktopConnectDialog() {
           className="tw-block tw-text-sm tw-text-iron-200 empty:tw-hidden"
         >
           {statusText}
+          {/* After the instruction, which stays for the whole wait. */}
+          {copiedText && <span className="tw-block">{copiedText}</span>}
         </output>
         {status === "waiting" && (
           <>
@@ -253,9 +264,13 @@ export default function DesktopConnectDialog() {
               type="button"
               className={SECONDARY_CLASS}
               onClick={() => {
+                const run = copyRun.current;
+                const settle = (ok: boolean) => {
+                  if (copyRun.current === run) setCopied(ok);
+                };
                 copyBrowserConnectorLink()
-                  .then(() => setCopied(true))
-                  .catch(() => setCopied(false));
+                  .then(() => settle(true))
+                  .catch(() => settle(false));
               }}
             >
               {t(locale, "desktopConnect.copyLink")}

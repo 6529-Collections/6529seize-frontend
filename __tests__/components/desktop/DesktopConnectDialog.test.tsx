@@ -414,11 +414,15 @@ describe("DesktopConnectDialog", () => {
     setStatus("waiting");
     await user.click(screen.getByRole("button", { name: copyName }));
     expect(copyBrowserConnectorLink).toHaveBeenCalledTimes(1);
-    // The result is said in the polite live region; the button keeps its
-    // name.
+    // The result is said in the polite live region, after the instruction,
+    // which stays; the button keeps its name.
     const said = await screen.findByText("Link copied");
-    expect(said.tagName).toBe("OUTPUT");
-    expect(said).toHaveAttribute("aria-live", "polite");
+    const region = said.closest("output");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent(
+      /^Finish signing in in your browser\..*Link copied$/
+    );
+    expect(screen.getByText(/Finish signing in in your browser/)).toBeVisible();
     expect(screen.getByRole("button", { name: copyName })).toBeVisible();
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
     // Copying does not end the wait.
@@ -460,6 +464,48 @@ describe("DesktopConnectDialog", () => {
     ).toBeVisible();
     expect(screen.getByText(/Finish signing in in your browser/)).toBeVisible();
   });
+
+  it.each([
+    ["succeeds", (copy: PromiseWithResolvers<void>) => copy.resolve()],
+    [
+      "fails",
+      (copy: PromiseWithResolvers<void>) => copy.reject(new Error("no")),
+    ],
+  ])(
+    "ignores a copy that %s after a cancel and a new start",
+    async (_name, settle) => {
+      const user = userEvent.setup();
+      const copy = Promise.withResolvers<void>();
+      jest.mocked(copyBrowserConnectorLink).mockReturnValueOnce(copy.promise);
+      render(<DesktopConnectDialog />);
+      open();
+      await user.click(
+        screen.getByRole("button", { name: /Use a browser wallet/ })
+      );
+      setStatus("waiting");
+      await user.click(
+        screen.getByRole("button", { name: "Copy link for another browser" })
+      );
+      // Cancel and start again before the clipboard answers.
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      setStatus("idle");
+      await user.click(
+        screen.getByRole("button", { name: /Use a browser wallet/ })
+      );
+      setStatus("waiting");
+
+      await act(async () => {
+        settle(copy);
+        // A macrotask, so every handler of the settled copy has run.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+      expect(
+        screen.getByText(/Finish signing in in your browser/)
+      ).toBeVisible();
+    }
+  );
 
   it("removes Copy link once the wait ends", async () => {
     const user = userEvent.setup();

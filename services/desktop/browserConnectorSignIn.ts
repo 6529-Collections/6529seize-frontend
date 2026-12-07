@@ -145,7 +145,7 @@ export async function startBrowserConnectorSignIn(
  * missing outside a secure context, whatever the DOM types say).
  */
 export async function copyBrowserConnectorLink(): Promise<void> {
-  if (!pending) throw new Error();
+  if (!pending) throw new Error("No sign-in link");
   await navigator.clipboard.writeText(pending.url);
 }
 

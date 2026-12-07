@@ -183,7 +183,9 @@ describe("browser connector sign-in in 6529 Desktop", () => {
       value: { writeText },
     });
     try {
-      await expect(copyBrowserConnectorLink()).rejects.toThrow();
+      await expect(copyBrowserConnectorLink()).rejects.toThrow(
+        "No sign-in link"
+      );
       await startBrowserConnectorSignIn();
       await copyBrowserConnectorLink();
       expect(writeText).toHaveBeenCalledWith(
@@ -191,7 +193,9 @@ describe("browser connector sign-in in 6529 Desktop", () => {
       );
 
       cancelBrowserConnectorSignIn();
-      await expect(copyBrowserConnectorLink()).rejects.toThrow();
+      await expect(copyBrowserConnectorLink()).rejects.toThrow(
+        "No sign-in link"
+      );
       expect(writeText).toHaveBeenCalledTimes(1);
     } finally {
       Reflect.deleteProperty(navigator, "clipboard");
