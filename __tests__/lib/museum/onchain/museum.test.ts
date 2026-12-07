@@ -244,37 +244,81 @@ describe("buildOnchainMuseum with profile records", () => {
     expect(museum.counts.verified).toBe(0);
   }
 
-  it.each([
-    ["kind", '"kind":"declaration"', '"kind":"registry"'],
-    ["local ID", '"local_id":"declaration"', '"local_id":"registry"'],
-  ])(
-    "shows no record when the one declaration has another %s",
-    async (_field, from, to) => {
-      // The same payload with one field changed, its digest and raw CID
-      // recomputed so that it is still the bytes the registry names.
-      const text = new TextDecoder()
-        .decode(payloadBytes("declaration"))
-        .replace(from, to);
-      const bytes = encoder.encode(text);
-      const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
-      const store = fixtureStore();
-      store.set(cid.toLowerCase(), bytes);
-      const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
-        ...subject,
-        version: {
-          ...subject.version,
-          contentHash: {
-            ...subject.version.contentHash,
-            digest: keccak256(bytes),
-          },
-          cid,
+  /**
+   * The registry with the declaration's payload changed from `from` to `to`,
+   * its digest and raw CID recomputed so that it is still the bytes the
+   * registry names, and optionally filed under `subjectId`.
+   */
+  function withDeclarationPayload(from: string, to: string, subjectId?: Hex) {
+    const text = new TextDecoder()
+      .decode(payloadBytes("declaration"))
+      .replace(from, to);
+    expect(text).toContain(to);
+    const bytes = encoder.encode(text);
+    const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
+    const store = fixtureStore();
+    store.set(cid.toLowerCase(), bytes);
+    const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
+      ...subject,
+      subjectId: subjectId ?? subject.subjectId,
+      version: {
+        ...subject.version,
+        contentHash: {
+          ...subject.version.contentHash,
+          digest: keccak256(bytes),
         },
-      }));
-      const museum = await build(snapshot, store);
-      expect(museum.declaration.state).toBe("mismatch");
-      expectAllWithheld(museum);
+        cid,
+      },
+    }));
+    return { snapshot, store };
+  }
+
+  it("shows no record when the one declaration has another kind", async () => {
+    const { snapshot, store } = withDeclarationPayload(
+      '"kind":"declaration"',
+      '"kind":"registry"'
+    );
+    const { museum, record } = await recordOf(snapshot, "declaration", store);
+    expect(museum.declaration.state).toBe("mismatch");
+    expect(record).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the one declaration has another local ID", async () => {
+    // Filed under the subject ID its new local ID derives to, so the record
+    // passes its own subject check and only the declaration check refuses it.
+    const subjectId = profileSubjectId(
+      "6529networkmuseum",
+      "PRV_REGISTRY",
+      "registry"
+    ) as Hex;
+    const { snapshot, store } = withDeclarationPayload(
+      '"local_id":"declaration"',
+      '"local_id":"registry"',
+      subjectId
+    );
+    const museum = await build(snapshot, store);
+    expect(museum.declaration.state).toBe("mismatch");
+    const declaration = museum.records.find(
+      (item) => item.subjectId.toLowerCase() === subjectId.toLowerCase()
+    );
+    expect(declaration).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    const others = museum.records.filter((item) => item !== declaration);
+    expect(others).toHaveLength(profileFixture.records.length - 1);
+    for (const item of others) {
+      expect(item).toMatchObject({
+        state: "nonconforming",
+        check: "declaration",
+      });
     }
-  );
+    expect(museum.counts.verified).toBe(0);
+  });
 
   it("shows no record when the registry holds no declaration", async () => {
     const base = registry();

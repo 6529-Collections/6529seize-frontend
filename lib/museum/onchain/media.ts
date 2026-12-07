@@ -141,12 +141,14 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   for (const entry of entries) {
     const cid = cidFromText(entry.cid);
     const rawDigest = cid === null ? null : sha256FromRawCid(cid);
-    // A second guard behind the toolkit's verifyFileIndex, which already
-    // refuses an index holding either case: an entry whose CID does not
-    // decode, or whose raw CID names other bytes, is withheld. A decodable
-    // CID that is not raw (UnixFS dag-pb, used for files over 1 MiB) is
-    // kept: an image is still checked against the entry's SHA-256 and size
-    // before it is shown, and a source link fetches the file by that CID.
+    // An entry whose CID does not decode, or whose raw CID names other
+    // bytes, is withheld. The toolkit's verifyFileIndex already refuses an
+    // index with an undecodable entry CID, and ties a raw CID to its SHA-256
+    // only for an entry of at most 1 MiB; for a larger entry with a raw CID,
+    // this is the only check. A decodable CID that is not raw (UnixFS
+    // dag-pb, used for files over 1 MiB) is kept: an image is still checked
+    // against the entry's SHA-256 and size before it is shown, and a source
+    // link fetches the file by that CID.
     if (
       cid === null ||
       (rawDigest !== null && rawDigest.slice(2).toLowerCase() !== entry.sha256)
