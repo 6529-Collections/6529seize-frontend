@@ -1,6 +1,6 @@
 import { concat, keccak256, pad, stringToBytes, toHex, type Hex } from "viem";
 import type { Config } from "wagmi";
-import type { ChainIdentity } from "@/lib/chain-identity/gateway";
+import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import {
   OP_POLL_BALLOT_SET,
   OP_RATING_SET,
@@ -102,21 +102,37 @@ function stagedSigning(
   };
 }
 
+/** A vote as the chain holds it: its amount, and its version for check 11. */
+interface HeldVote {
+  readonly amount: bigint;
+  /** The vote's updatedHeight; 0 once a vote of 0 removed it. */
+  readonly version: number;
+}
+
 /**
  * The vote this browser followed into a block on the drop, signed by
- * `wallet` and not refused, when it is newer than `headVersion`: a head
- * read from a node that hasn't taken that block yet misses it. A vote
- * taken back to 0 is left to the head read. Null with none, or when the
- * follower can't load.
+ * `wallet` and not refused, when that block is newer than `headVersion`: a
+ * head read from a node that hasn't taken that block yet misses it. The
+ * transaction is read again first, so a block that wasn't kept, or a
+ * vote that went into another block, isn't taken for the chain's: only a
+ * transaction a block holds with its result OK counts, at that block's
+ * height. A vote of 0 removed the vote (chain-exec `decisions/vote.rs`),
+ * so the next one replaces none (version 0). Null with none, or when the
+ * follower or the read fails: the head read stands.
  */
 async function heldVote(
   dropId: string,
   wallet: Hex,
-  headVersion: number
-): Promise<{ readonly amount: bigint; readonly version: number } | null> {
+  headVersion: number,
+  signal: AbortSignal | undefined
+): Promise<HeldVote | null> {
   try {
     const { followedInBlock } = await import("./inBlockWatch");
-    let newest: { amount: bigint; version: number } | null = null;
+    let newest: {
+      readonly txId: Hex;
+      readonly amount: number;
+      readonly height: number;
+    } | null = null;
     for (const record of followedInBlock()) {
       if (
         record.primaryType === "VoteSet" &&
@@ -125,14 +141,30 @@ async function heldVote(
         record.phase === "in_block" &&
         record.resultName === null &&
         record.amount !== null &&
-        record.amount !== 0 &&
         record.height > headVersion &&
-        (newest === null || record.height > newest.version)
+        (newest === null || record.height > newest.height)
       ) {
-        newest = { amount: BigInt(record.amount), version: record.height };
+        newest = {
+          txId: record.txId,
+          amount: record.amount,
+          height: record.height,
+        };
       }
     }
-    return newest;
+    if (newest === null) {
+      return null;
+    }
+    const tx = await chainGateway.getTx(newest.txId, signal);
+    const height = tx?.height;
+    if (
+      (tx?.status !== "in_block" && tx?.status !== "final") ||
+      height === undefined ||
+      height <= headVersion
+    ) {
+      return null;
+    }
+    const amount = BigInt(newest.amount);
+    return { amount, version: amount === 0n ? 0 : height };
   } catch {
     return null;
   }
@@ -261,7 +293,7 @@ export async function writeChainVote(
   // check 11): a vote this browser saw a block take that the head read
   // missed is the one replaced.
   const headVersion = prior?.updatedHeight ?? 0;
-  const held = await heldVote(input.dropId, wallet, headVersion);
+  const held = await heldVote(input.dropId, wallet, headVersion, signal);
   const current = held?.amount ?? asBigInt(prior?.value) ?? 0n;
   // A vote equal to the current one changes nothing: the chain writes
   // nothing for it but still charges the fee, so nothing is sent.
@@ -272,7 +304,7 @@ export async function writeChainVote(
     decision,
     entry,
     input.amount,
-    held !== null || prior !== undefined,
+    held === null ? prior !== undefined : held.amount !== 0n,
     Date.now()
   );
   const signing = await sessionOrWalletSigning(

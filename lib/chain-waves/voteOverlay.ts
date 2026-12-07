@@ -25,16 +25,20 @@ import { withViewerVote } from "./optimistic";
  */
 
 /**
- * The longest a final vote is kept when no list shows it: finality trails
- * the head by minutes and the index reads final blocks about once a minute,
- * so this only stops a vote no list ever loads from staying for good.
+ * The longest a final vote is kept when no list shows it: the index reads
+ * final blocks about once a minute, so a list has it well within this. A
+ * vote only ever cleared by a list at its amount (one changed from another
+ * device, or reduced by the chain after a credit change) stays no longer.
  */
-const KEPT_MS = 60 * 60 * 1000;
+const KEPT_MS = 10 * 60 * 1000;
 
 /** The final votes kept, shared by this browser's tabs and kept on reload. */
 const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
 
-/** A final vote kept until 6529.io's lists show it: one per transaction. */
+/**
+ * A final vote kept until 6529.io's lists show it: one per wallet and drop,
+ * the newest, so an older vote never comes back after a newer one clears.
+ */
 interface KeptVote extends RecentVote {
   readonly txId: string;
 }
@@ -80,14 +84,27 @@ function writeKept(votes: readonly KeptVote[]): void {
   }
 }
 
-/**
- * The viewer's vote each drop in `value` shows, by drop id, from data
- * 6529.io just sent: what its index has read.
- */
-function indexedVotes(value: unknown, out: Map<string, number>): void {
+/** A drop as the lists hold it: its id and the viewer's vote on it. */
+const dropVote = (
+  value: Record<string, unknown>
+): { readonly id: string; readonly rating: number } | null => {
+  const id = value["id"];
+  const context = value["context_profile_context"];
+  return typeof id === "string" &&
+    isRecord(context) &&
+    typeof context["rating"] === "number"
+    ? { id, rating: context["rating"] }
+    : null;
+};
+
+/** Calls `visit` with every drop object in `value`. */
+function eachDrop(
+  value: unknown,
+  visit: (drop: Record<string, unknown>) => void
+): void {
   if (Array.isArray(value)) {
     for (const item of value) {
-      indexedVotes(item, out);
+      eachDrop(item, visit);
     }
     return;
   }
@@ -95,17 +112,30 @@ function indexedVotes(value: unknown, out: Map<string, number>): void {
     return;
   }
   for (const item of Object.values(value)) {
-    indexedVotes(item, out);
+    eachDrop(item, visit);
   }
-  const id = value["id"];
-  const context = value["context_profile_context"];
-  if (
-    typeof id === "string" &&
-    isRecord(context) &&
-    typeof context["rating"] === "number"
-  ) {
-    out.set(id, context["rating"]);
+  if (dropVote(value) !== null) {
+    visit(value);
   }
+}
+
+/**
+ * The viewer's vote each drop in `value` shows, by drop id, from data
+ * 6529.io just sent: what its index has read. Drop objects the cache held
+ * before (`known`) are skipped: loading another page of a list keeps its
+ * earlier pages as they were, the overlay's own votes among them.
+ */
+function indexedVotes(
+  value: unknown,
+  known: WeakSet<object>,
+  out: Map<string, number>
+): void {
+  eachDrop(value, (drop) => {
+    const vote = dropVote(drop);
+    if (vote !== null && !known.has(drop)) {
+      out.set(vote.id, vote.rating);
+    }
+  });
 }
 
 /**
@@ -218,6 +248,17 @@ export function startVoteOverlay(
   let kept: KeptVote[] = readKept(Date.now(), []);
   // Queries 6529.io answered since the last run, before the overlay.
   const fresh = new Set<string>();
+  // The drop objects the cache holds, as last seen while a vote is kept.
+  const known = new WeakSet<object>();
+  const isViewers = (vote: KeptVote) =>
+    walletKey(vote.wallet) === walletKey(viewer);
+  const remember = () => {
+    for (const key of CACHED_DROP_QUERY_KEYS) {
+      for (const [, data] of queryClient.getQueriesData({ queryKey: [key] })) {
+        eachDrop(data, (drop) => known.add(drop));
+      }
+    }
+  };
   let queued = false;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
@@ -225,18 +266,20 @@ export function startVoteOverlay(
     const nowMs = Date.now();
     const stored = readKept(nowMs, kept);
     const indexed = new Map<string, number>();
-    for (const queryHash of fresh) {
-      indexedVotes(
-        queryClient.getQueryCache().get(queryHash)?.state.data,
-        indexed
-      );
+    // Fresh lists are read only while the viewer has a vote kept.
+    if (stored.some(isViewers)) {
+      for (const queryHash of fresh) {
+        indexedVotes(
+          queryClient.getQueryCache().get(queryHash)?.state.data,
+          known,
+          indexed
+        );
+      }
     }
     fresh.clear();
     // The viewer's votes a fresh list shows at their amount are read.
     kept = stored.filter(
-      (vote) =>
-        walletKey(vote.wallet) !== walletKey(viewer) ||
-        indexed.get(vote.dropId) !== vote.amount
+      (vote) => !isViewers(vote) || indexed.get(vote.dropId) !== vote.amount
     );
     if (kept.length !== stored.length) {
       writeKept(kept);
@@ -244,6 +287,9 @@ export function startVoteOverlay(
     const records = followedInBlock();
     applyPendingVotes(queryClient, pendingVotes(records, kept, nowMs, viewer));
     setVoteStages(voteStagesOf(records, kept, nowMs, viewer));
+    if (kept.some(isViewers)) {
+      remember();
+    }
     // A final vote's detail goes when it is no longer kept.
     clearTimeout(expiry);
     if (kept.length > 0) {
@@ -264,12 +310,23 @@ export function startVoteOverlay(
       record.scope !== null &&
       record.amount !== null
     ) {
-      // Every tab hears the move: each adds it once, by transaction.
+      // Every tab hears the move: each adds it once, by transaction, in
+      // place of an older vote of the wallet on the drop.
       const nowMs = Date.now();
       const stored = readKept(nowMs, kept);
-      if (!stored.some((vote) => vote.txId === record.txId)) {
+      const sameDrop = (vote: KeptVote) =>
+        vote.dropId === record.scope &&
+        walletKey(vote.wallet) === walletKey(record.wallet);
+      if (
+        !stored.some(
+          (vote) =>
+            vote.txId === record.txId ||
+            (sameDrop(vote) && vote.seenAt > record.seenAt)
+        )
+      ) {
+        remember();
         kept = [
-          ...stored,
+          ...stored.filter((vote) => !sameDrop(vote)),
           {
             txId: record.txId,
             dropId: record.scope,
