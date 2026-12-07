@@ -189,13 +189,20 @@ interface Walk {
 
 const lower = (value: string): string => value.toLowerCase();
 
-/** Signer revoked at or before `atMs`: it signs nothing from then on. */
+/**
+ * Signer revoked at or before `atMs`: it signs nothing from then on. A key
+ * bound to a device the record does not list counts as revoked (contract
+ * v1.5 section 13: a missing device is unknown, never trusted).
+ */
 function isActiveAt(walk: Walk, entry: PqKeyEntry, atMs: number): boolean {
   if (entry.deviceKey === null) {
     return true;
   }
-  const revokedAt = walk.devices.get(entry.deviceKey)?.revoked_at ?? null;
-  return revokedAt === null || revokedAt > atMs;
+  const device = walk.devices.get(entry.deviceKey);
+  if (device === undefined) {
+    return false;
+  }
+  return device.revoked_at === null || device.revoked_at > atMs;
 }
 
 function sameSuites(
