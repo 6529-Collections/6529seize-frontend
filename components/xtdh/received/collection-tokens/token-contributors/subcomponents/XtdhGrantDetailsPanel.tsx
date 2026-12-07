@@ -23,6 +23,7 @@ import {
   getTargetTokensCountInfo,
 } from "@/components/user/xtdh/utils/xtdhGrantFormatters";
 import { shortenAddress } from "@/helpers/address.helpers";
+import { toDisplayImageUrl } from "@/lib/media/display-image-url";
 
 interface XtdhGrantDetailsPanelProps {
   readonly grantId: string;
@@ -102,6 +103,7 @@ export function XtdhGrantDetailsPanel({
   const displayHandle =
     grantorHandle ?? shortenAddress(grantor.primary_address) ?? "Unknown grantor";
   const displayAddress = shortenAddress(grantor.primary_address);
+  const grantorPfp = toDisplayImageUrl(grantor.pfp);
 
   return (
     <GrantListItemContainer>
@@ -109,9 +111,9 @@ export function XtdhGrantDetailsPanel({
         <header className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-4">
           <div className="tw-flex tw-items-start tw-gap-3">
             <div className="tw-relative tw-h-14 tw-w-14 tw-overflow-hidden tw-rounded-lg tw-bg-iron-800">
-              {grantor.pfp ? (
+              {grantorPfp ? (
                 <Image
-                  src={grantor.pfp}
+                  src={grantorPfp}
                   alt={displayHandle}
                   fill
                   sizes="56px"

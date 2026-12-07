@@ -18,6 +18,7 @@ import {
   JOINING_WALLET,
 } from "../../lib/chain-identity/joinFixture";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
+import { followWrite } from "@/lib/chain-waves/followWrite";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 // Rule version 6: an identity pays for the changes signed for it.
@@ -51,6 +52,13 @@ jest.mock("@/lib/chain-identity/relay", () => ({
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: async () => "0x5252" }),
+}));
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  writeOutcome: jest.fn(() => new Promise(() => undefined)),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  subscribeInBlock: jest.fn(() => () => undefined),
 }));
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
@@ -133,8 +141,115 @@ it("signs a held join after showing who asks and the fee, then waits for the cha
       sig: "0x5252",
     })
   );
-  expect(awaitFinal).toHaveBeenCalledWith(op.tx_id);
+  expect(awaitFinal).toHaveBeenCalledWith(
+    op.tx_id,
+    undefined,
+    undefined,
+    "included"
+  );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("says the join is done once a block holds it, final in a few minutes, and follows it", async () => {
+  const op = heldJoin();
+  const status = { status: "in_block", final: false, height: 12 };
+  relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockResolvedValueOnce(status);
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  expect(
+    await screen.findByText("Done. Final in a few minutes.")
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(followWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ txId: op.tx_id }),
+      status,
+      { wallet: JOINING_WALLET, write: null }
+    )
+  );
+});
+
+it("says the chain refused a join in a block not final yet, with no fee sentence and no done", async () => {
+  relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockRejectedValueOnce(
+    new ChainOperationError(
+      "failed",
+      "refused",
+      "IDENTITY_FULL",
+      {},
+      {
+        status: { status: "failed", final: false, height: 12 },
+      }
+    )
+  );
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  expect(
+    await screen.findByText(
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/paid the fee/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Done/)).not.toBeInTheDocument();
+  // The refusal may not stand: the request isn't ended, it is followed,
+  // and it can't be signed again while it may still go in.
+  await waitFor(() =>
+    expect(followWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ txId: heldJoin().tx_id }),
+      { status: "failed", final: false, height: 12 },
+      { wallet: JOINING_WALLET, write: null }
+    )
+  );
+  expect(
+    screen.getByRole("button", { name: "Review and sign" })
+  ).toBeDisabled();
+});
+
+it("hands a join a block took to the page, which shows where it stands", async () => {
+  relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  const onIncluded = jest.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ChainJoinRequests
+        wallet={JOINING_WALLET}
+        config={{} as Config}
+        rejoinWaitMs={86_400_000}
+        onChanged={jest.fn()}
+        onIncluded={onIncluded}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  await waitFor(() =>
+    expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+  );
+  // The card shows no second line: the page says it.
+  expect(
+    screen.queryByText("Done. Final in a few minutes.")
+  ).not.toBeInTheDocument();
 });
 
 it("says why when the chain refuses the join through the relay", async () => {
@@ -380,8 +495,47 @@ it("keeps the card after signing, though the relay stops listing it, and sends a
   await waitFor(() =>
     expect(relay["retry"]).toHaveBeenCalledWith(heldJoin().tx_id)
   );
-  expect(awaitFinal).toHaveBeenCalledWith(heldJoin().tx_id);
+  expect(awaitFinal).toHaveBeenCalledWith(
+    heldJoin().tx_id,
+    undefined,
+    undefined,
+    "included"
+  );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("says a join sent again is done, final in a few minutes, while its block isn't final", async () => {
+  relay["sign"]!.mockImplementation(async () => {
+    relay["waiting"]!.mockResolvedValue([]);
+    return {
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    };
+  });
+  relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+  expect(
+    await screen.findByText("Done. Final in a few minutes.")
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(followWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ txId: heldJoin().tx_id }),
+      { status: "in_block", final: false, height: 12 },
+      { wallet: JOINING_WALLET, write: null }
+    )
+  );
 });
 
 it("names an identity with no handle so it reads in a sentence", async () => {

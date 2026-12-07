@@ -189,6 +189,15 @@ function talliesByDecision(context: GroupContext): Map<string, VoteTally> {
   return byDecision;
 }
 
+/** The acquisition an `about` item names: the acquisition or lot itself, or its program or work; -1 for none. */
+function aboutGroupIndex(context: GroupContext, item: Rec): number {
+  const kind = entityKind(item);
+  let index = groupIndexOf(context.groups, item);
+  if (index === -1 && kind === "program") index = groupOfProgram(context, item);
+  if (index === -1 && kind === "work") index = groupOfWork(context, item);
+  return index;
+}
+
 /** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
 function decisionGroupIndexes(
   context: GroupContext,
@@ -197,11 +206,7 @@ function decisionGroupIndexes(
 ): number[] {
   const indexes = new Set<number>();
   for (const item of context.view.aboutOf(record)) {
-    const kind = entityKind(item);
-    let index = groupIndexOf(context.groups, item);
-    if (index === -1 && kind === "program")
-      index = groupOfProgram(context, item);
-    if (index === -1 && kind === "work") index = groupOfWork(context, item);
+    const index = aboutGroupIndex(context, item);
     if (index !== -1) indexes.add(index);
   }
   const local = localIdOf(record);
@@ -213,6 +218,23 @@ function decisionGroupIndexes(
       )
         indexes.add(index);
     });
+  }
+  return [...indexes];
+}
+
+/**
+ * Acquisitions a decision names in `about` with role `authority`: those it
+ * approved in advance. The registry names an acquisition this way from a
+ * Network decision that covered it before it came, such as the 5 June 2026
+ * preapproval of gifts from Art Blocks collections, which names The System
+ * in Seven States. Such a decision is no vote on the acquisition itself.
+ */
+function authorityGroupIndexes(context: GroupContext, record: Rec): number[] {
+  const indexes = new Set<number>();
+  for (const ref of aboutRefsWithRole(record, "authority")) {
+    const item = context.view.recordForRef(ref);
+    const index = item === null ? -1 : aboutGroupIndex(context, item);
+    if (index !== -1) indexes.add(index);
   }
   return [...indexes];
 }
@@ -284,6 +306,9 @@ function draftOf(
     observation,
     tally: decidedBy === "network" ? tally : null,
     groups,
+    authorityGroups: authorityGroupIndexes(context, record).filter((index) =>
+      groups.includes(index)
+    ),
     type:
       familyOf(record) === "PRV_OBSERVATION"
         ? observationType(context, groups)

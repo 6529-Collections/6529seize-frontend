@@ -116,10 +116,13 @@ export default function ChainIdentityProfile({
   // The fee was above what this browser's key signs on its own.
   const [walletSigns, setWalletSigns] = useState(false);
   const draft: Draft = { ...draftOf(current.data?.doc ?? null), ...edits };
-  const action = useChainAction(() => {
-    setEdits({});
-    onChanged();
-  });
+  const action = useChainAction(
+    () => {
+      setEdits({});
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
 
   // Saving with nothing changed would still cost a fee.
   const saved = draftOf(current.data?.doc ?? null);
