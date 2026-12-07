@@ -141,15 +141,12 @@ export async function startBrowserConnectorSignIn(
 /**
  * Copy the waiting request's link, the page the system browser was sent
  * to, so it can be opened in another browser, where the wallet extension
- * is. Rejects when no request is waiting or there is no clipboard.
+ * is. Rejects when no request is waiting or there is no clipboard (it is
+ * missing outside a secure context, whatever the DOM types say).
  */
-export function copyBrowserConnectorLink(): Promise<void> {
-  // Missing outside a secure context, whatever the DOM types say.
-  const clipboard = navigator.clipboard as Clipboard | undefined;
-  if (!pending || !clipboard) {
-    return Promise.reject(new Error("No browser sign-in link to copy"));
-  }
-  return clipboard.writeText(pending.url);
+export async function copyBrowserConnectorLink(): Promise<void> {
+  if (!pending) throw new Error("No sign-in link");
+  await navigator.clipboard.writeText(pending.url);
 }
 
 /**

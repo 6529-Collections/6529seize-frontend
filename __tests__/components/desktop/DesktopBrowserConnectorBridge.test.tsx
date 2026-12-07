@@ -184,7 +184,7 @@ describe("browser connector sign-in in 6529 Desktop", () => {
     });
     try {
       await expect(copyBrowserConnectorLink()).rejects.toThrow(
-        "No browser sign-in link to copy"
+        "No sign-in link"
       );
       await startBrowserConnectorSignIn();
       await copyBrowserConnectorLink();
@@ -194,7 +194,7 @@ describe("browser connector sign-in in 6529 Desktop", () => {
 
       cancelBrowserConnectorSignIn();
       await expect(copyBrowserConnectorLink()).rejects.toThrow(
-        "No browser sign-in link to copy"
+        "No sign-in link"
       );
       expect(writeText).toHaveBeenCalledTimes(1);
     } finally {
