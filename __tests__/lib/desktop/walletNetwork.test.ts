@@ -464,8 +464,24 @@ describe("6529 Network table", () => {
     for (const operation of NETWORK_OPERATIONS) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
     }
-    expect(networkOperationTypes("BalanceTransfer")).toBeNull();
-    expect(networkOperationTypes("IdentityJoin")).toBeNull();
+    // Forwarded from rc.6: the transfer, leaving, a join's first signature
+    // and delegations, each with its pinned types.
+    for (const operation of [
+      "BalanceTransfer",
+      "IdentityRemove",
+      "IdentityJoin",
+      "DelegationSet",
+      "DelegationRevoke",
+    ]) {
+      expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
+      expect(networkOperationTypes(operation)).not.toBeNull();
+    }
+    // Pinned on this site but not forwarded: opening a decision with a
+    // deposit, and creating a poll.
+    for (const operation of ["DecisionOpen", "PollCreate"]) {
+      expect(pinnedTypes(operation)).not.toBeNull();
+      expect(networkOperationTypes(operation)).toBeNull();
+    }
   });
 
   it("matches the shared table and its hash", () => {
