@@ -6,127 +6,57 @@
  * result says in plain values what the signature does, read only from the
  * signed message. 6529 Desktop applies the same rules before it opens the
  * browser.
+ *
+ * This module reads the header and hands the body to its operation's rule:
+ * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
+ * leaving and joining), `checkWaves.ts` (votes, polls, entries, settles),
+ * `checkTransfer.ts` and `checkDelegation.ts`. `checkValues.ts` holds the
+ * value readers and types they share.
  */
 
 import type { Address, Hex } from "viem";
 import {
-  isNetworkCategoryName as isRepCategoryName,
-  isNetworkCid as isPhase1Cid,
-  isNetworkHandle as isHandle,
-  networkCategoryId as repCategoryId,
-  networkKeyId as publicKeyId,
-  networkSettleLane as settleLane,
-} from "./rules";
+  DECIMAL,
+  fail,
+  integer,
+  isZeroWord,
+  struct,
+  uint,
+  word,
+  type BodyResult,
+  type Json,
+  type NetworkGrant,
+  type NetworkHeader,
+  type NetworkTitle,
+  type NetworkDelegation,
+  type Summary,
+} from "./checkValues";
+import { delegationRevoke, delegationSet } from "./checkDelegation";
 import {
-  NETWORK_FEE_ASSET,
-  NETWORK_GRANT_OPS,
+  capabilityGrant,
+  capabilityRevoke,
+  handleClaim,
+  identityCreate,
+  identityJoin,
+  identityRemove,
+  profileReplace,
+  ratingSet,
+} from "./checkIdentity";
+import { balanceTransfer } from "./checkTransfer";
+import {
+  pollBallotSet,
+  settlementRequest,
+  submissionCreate,
+  submissionWithdraw,
+  voteSet,
+} from "./checkWaves";
+import {
   NETWORK_LIMITS,
+  NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
   PROFILE_DOCUMENT,
   type NetworkOperation,
 } from "./table";
-
-type Json = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A failed rule; callers turn it into a refusal. */
-class NetworkRuleError extends Error {}
-
-const fail = (): never => {
-  throw new NetworkRuleError();
-};
-
-const DECIMAL = /^(0|[1-9]\d*)$/;
-const SIGNED_DECIMAL = /^(0|-?[1-9]\d*)$/;
-
-/** A safe JSON integer, or a decimal string matching `pattern`, as a bigint. */
-function integer(value: unknown, pattern: RegExp): bigint | null {
-  const isNumber = typeof value === "number" && Number.isSafeInteger(value);
-  const isText = typeof value === "string" && pattern.test(value);
-  return isNumber || isText ? BigInt(value) : null;
-}
-
-/** An unsigned integer of `bits`: a safe JSON number or a canonical decimal string. */
-function uint(value: unknown, bits: number): bigint {
-  const parsed = integer(value, DECIMAL);
-  if (parsed === null || parsed < 0n || parsed >= 1n << BigInt(bits)) {
-    return fail();
-  }
-  return parsed;
-}
-
-const INT64_MAX = (1n << 63n) - 1n;
-
-/** An int64 within +-(2^63 - 1), as the website writes it. */
-function int64(value: unknown): bigint {
-  const parsed = integer(value, SIGNED_DECIMAL);
-  if (parsed === null || parsed > INT64_MAX || parsed < -INT64_MAX) {
-    return fail();
-  }
-  return parsed;
-}
-
-const HEX_DIGITS = /^[0-9a-fA-F]*$/;
-
-/** `0x` and whole bytes, lower-cased. */
-function bytes(value: unknown): Hex {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("0x") ||
-    value.length % 2 !== 0 ||
-    !HEX_DIGITS.test(value.slice(2))
-  ) {
-    return fail();
-  }
-  return value.toLowerCase() as Hex;
-}
-
-/** `0x` and exactly `size` bytes of hex, lower-cased. */
-function fixedBytes(value: unknown, size: number): Hex {
-  const hex = bytes(value);
-  return hex.length === 2 + size * 2 ? hex : fail();
-}
-
-const word = (value: unknown): Hex => fixedBytes(value, 32);
-
-function address(value: unknown): Hex {
-  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(value)) {
-    return fail();
-  }
-  return value.toLowerCase() as Hex;
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : fail();
-}
-
-const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
-const isZeroWord = (value: Hex): boolean => value === ZERO_WORD;
-
-/** The struct's own keys are exactly `names` (no field the wallet would not hash). */
-function struct(value: unknown, names: readonly string[]): Json {
-  if (!isRecord(value)) return fail();
-  const keys = Object.keys(value);
-  if (
-    keys.length !== names.length ||
-    !names.every((name) => Object.hasOwn(value, name))
-  ) {
-    return fail();
-  }
-  return value;
-}
-
-function list(value: unknown): readonly unknown[] {
-  return Array.isArray(value) ? value : fail();
-}
-
-/** A binary CIDv1 with a sha2-256 multihash (36 or 37 bytes). */
-function cid(value: unknown): Hex {
-  const hex = bytes(value);
-  return isPhase1Cid(hex) ? hex : fail();
-}
 
 const HEADER_FIELDS = [
   "ruleVersion",
@@ -153,24 +83,35 @@ const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
 const MAX_START_AHEAD_MS = 10n * 60_000n;
 
-interface NetworkHeader {
-  /** The identity the change is for; null for principal zero. */
-  readonly principal: Hex | null;
-  readonly nonceLane: bigint;
-  readonly maxFee: bigint;
-  readonly notBefore: bigint;
-  readonly expiresAt: bigint;
-}
-
 /**
- * The operations signed with principal zero: creating an identity, and a
- * settle, which the wallet sends for itself and pays from its own balance.
- * Every other operation names the identity it changes.
+ * The operations signed with principal zero: creating an identity, a
+ * settle, which the wallet sends for itself and pays from its own balance,
+ * and a transfer, which moves the wallet's own $fake6529. Every other
+ * operation names the identity it changes.
  */
 const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
   "IdentityCreate",
   "SettlementRequest",
+  "BalanceTransfer",
 ]);
+
+/**
+ * The operations signed with either: a delegation is the wallet's own
+ * record (principal zero) or its identity's (principal p), as the chain
+ * takes both.
+ */
+const PRINCIPAL_EITHER_OPERATIONS: ReadonlySet<string> = new Set([
+  "DelegationSet",
+  "DelegationRevoke",
+]);
+
+/** Which principal an operation's header may name. */
+type PrincipalRule = "zero" | "identity" | "either";
+
+const principalRule = (operation: string): PrincipalRule => {
+  if (PRINCIPAL_EITHER_OPERATIONS.has(operation)) return "either";
+  return PRINCIPAL_ZERO_OPERATIONS.has(operation) ? "zero" : "identity";
+};
 
 /**
  * The header a wallet signs for itself: keyType 1 with its own address
@@ -181,7 +122,7 @@ const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
 function readHeader(
   value: unknown,
   wallet: Address,
-  principalZero: boolean,
+  rule: PrincipalRule,
   nowMs: number | null
 ): NetworkHeader {
   const header = struct(value, HEADER_FIELDS);
@@ -195,8 +136,9 @@ function readHeader(
   const maxWork = uint(header["maxWork"], 64);
   const nonceLane = uint(header["nonceLane"], 32);
   uint(header["nonce"], 64);
+  const principalZero = isZeroWord(principal);
   const ok =
-    isZeroWord(principal) === principalZero &&
+    (rule === "either" || principalZero === (rule === "zero")) &&
     uint(header["keyType"], 8) === WALLET_KEY_TYPE &&
     keyId === walletWord &&
     isZeroWord(word(header["authRef"])) &&
@@ -223,283 +165,13 @@ function readHeader(
   };
 }
 
-/** What a session-key grant allows, for the page's notice. */
-export interface NetworkGrant {
-  readonly ops: readonly number[];
-  readonly expiresAtMs: bigint;
-  readonly feeBudget: bigint;
-  readonly feeAsset: Hex;
-}
-
-type Summary = Readonly<Record<string, string>>;
-
-/** The sentence the page shows for a signature (an i18n key suffix). */
-export type NetworkTitle =
-  | "IdentityCreate"
-  | "IdentityCreate.noHandle"
-  | "HandleClaim"
-  | "HandleClaim.first"
-  | "ProfileReplace"
-  | "ProfileDocument"
-  | "RatingSet.rep"
-  | "RatingSet.nic"
-  | "RatingSet.waveRep"
-  | "RatingSet.waveRepNoCategory"
-  | "CapabilityGrant"
-  | "CapabilityRevoke"
-  | "VoteSet"
-  | "PollBallotSet"
-  | "SubmissionCreate"
-  | "SubmissionWithdraw"
-  | "SettlementRequest"
-  | "SettlementRequest.one";
-
-interface BodyResult {
-  /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
-  readonly title: NetworkTitle;
-  readonly summary: Summary;
-  readonly grant?: NetworkGrant;
-}
-
-function identityCreate(body: Json): BodyResult {
-  const handle = text(body["handle"]);
-  const docCid = bytes(body["profileDocCid"]);
-  const ok =
-    fixedBytes(body["legacyId"], 16) === `0x${"00".repeat(16)}` &&
-    (handle === "" || isHandle(handle)) &&
-    (docCid === "0x" || isPhase1Cid(docCid));
-  if (!ok) return fail();
-  return handle === ""
-    ? { title: "IdentityCreate.noHandle", summary: {} }
-    : { title: "IdentityCreate", summary: { handle } };
-}
-
-function handleClaim(body: Json): BodyResult {
-  const handle = text(body["handle"]);
-  const current = text(body["expectedCurrent"]);
-  if (!isHandle(handle) || (current !== "" && !isHandle(current))) {
-    return fail();
-  }
-  return current === ""
-    ? { title: "HandleClaim.first", summary: { handle } }
-    : { title: "HandleClaim", summary: { handle, current } };
-}
-
-function profileReplace(body: Json): BodyResult {
-  const expected = uint(body["expectedVersion"], 32);
-  cid(body["docCid"]);
-  return {
-    title: "ProfileReplace",
-    summary: { version: (expected + 1n).toString() },
-  };
-}
-
-const RATING_REP = 1n;
-const RATING_NIC = 2n;
-const TARGET_IDENTITY = 1n;
-const TARGET_WAVE = 2n;
-
 /**
- * A REP rating names its category by name and id, except 6529.io's
- * uncategorised wave REP (no name, id zero).
+ * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
+ * lane only.
  */
-function repTitle(
-  targetKind: bigint,
-  category: Hex,
-  categoryName: string
-): NetworkTitle {
-  const wave = targetKind === TARGET_WAVE;
-  if (wave && categoryName === "" && isZeroWord(category)) {
-    return "RatingSet.waveRepNoCategory";
-  }
-  const named =
-    isRepCategoryName(categoryName) && repCategoryId(categoryName) === category;
-  if (!named) return fail();
-  return wave ? "RatingSet.waveRep" : "RatingSet.rep";
-}
-
-function ratingSet(body: Json, principal: Hex | null): BodyResult {
-  const matter = uint(body["matter"], 8);
-  const targetKind = uint(body["targetKind"], 8);
-  const target = word(body["target"]);
-  const category = word(body["category"]);
-  const categoryName = text(body["categoryName"]);
-  const value = int64(body["value"]);
-  uint(body["priorVersion"], 64);
-  const targetOk =
-    !isZeroWord(target) &&
-    (targetKind === TARGET_WAVE ||
-      (targetKind === TARGET_IDENTITY && target !== principal));
-  if (!targetOk) return fail();
-  if (matter === RATING_NIC) {
-    if (targetKind !== TARGET_IDENTITY || !isZeroWord(category)) return fail();
-    if (categoryName !== "") return fail();
-    return {
-      title: "RatingSet.nic",
-      summary: { target, value: value.toString() },
-    };
-  }
-  if (matter !== RATING_REP) return fail();
-  return {
-    title: repTitle(targetKind, category, categoryName),
-    summary: { target, category: categoryName, value: value.toString() },
-  };
-}
-
-const GRANTEE_KEY = 1n;
-const SESSION_KEY_TYPE = 2n;
-const ACCEPT_NONE = 1n;
-const BUDGET_FEE = 4n;
-const BUDGET_KINDS = [1n, 2n, BUDGET_FEE] as const;
-
-function capabilityGrant(body: Json, header: NetworkHeader): BodyResult {
-  const grantee = word(body["grantee"]);
-  const publicKey = bytes(body["granteePublicKey"]);
-  const ops = list(body["ops"]).map((op) => Number(uint(op, 16)));
-  const scopes = list(body["scopes"]);
-  const budgets = list(body["budgets"]).map((entry) => {
-    const budget = struct(entry, ["kind", "assetId", "limit"]);
-    return {
-      kind: uint(budget["kind"], 8),
-      assetId: word(budget["assetId"]),
-      limit: uint(budget["limit"], 128),
-    };
-  });
-  const expiresAt = uint(body["expiresAt"], 64);
-  const ascending = ops.every(
-    (op, index) => index === 0 || op > (ops[index - 1] ?? 0)
-  );
-  // Exactly REP and NIC (no asset, up to RATING_SET's bound) and FEE (an
-  // asset, up to the cap), in that order.
-  const fee = budgets.find((budget) => budget.kind === BUDGET_FEE);
-  const budgetsOk =
-    budgets.length === BUDGET_KINDS.length &&
-    budgets.every(
-      (budget, index) =>
-        budget.kind === BUDGET_KINDS[index] &&
-        budget.limit > 0n &&
-        (budget.kind === BUDGET_FEE
-          ? budget.assetId === NETWORK_FEE_ASSET &&
-            budget.limit <= NETWORK_LIMITS.grantFeeBudget
-          : isZeroWord(budget.assetId) &&
-            budget.limit <= NETWORK_LIMITS.grantRatingBudget)
-    );
-  const ok =
-    uint(body["granteeKind"], 8) === GRANTEE_KEY &&
-    uint(body["granteeKeyType"], 8) === SESSION_KEY_TYPE &&
-    publicKey.length === 2 + 64 &&
-    publicKeyId(Number(SESSION_KEY_TYPE), publicKey) === grantee &&
-    ops.length > 0 &&
-    ascending &&
-    ops.every((op) => (NETWORK_GRANT_OPS as readonly number[]).includes(op)) &&
-    uint(body["flags"], 16) === 0n &&
-    scopes.length === 0 &&
-    budgetsOk &&
-    uint(body["notBefore"], 64) === 0n &&
-    uint(body["acceptMode"], 8) === ACCEPT_NONE &&
-    expiresAt > header.notBefore &&
-    expiresAt <= header.expiresAt + NETWORK_LIMITS.grantLifetimeMs;
-  if (!ok || fee === undefined) return fail();
-  return {
-    title: "CapabilityGrant",
-    summary: { key: grantee },
-    grant: {
-      ops,
-      expiresAtMs: expiresAt,
-      feeBudget: fee.limit,
-      feeAsset: fee.assetId,
-    },
-  };
-}
-
-function capabilityRevoke(body: Json): BodyResult {
-  const grantId = word(body["grantId"]);
-  uint(body["expectedVersion"], 32);
-  if (uint(body["p2pSeqCutoff"], 64) !== 0n) return fail();
-  return { title: "CapabilityRevoke", summary: { grant: grantId } };
-}
-
-function voteSet(body: Json): BodyResult {
-  const decision = word(body["decisionId"]);
-  const entry = word(body["entryId"]);
-  const amount = int64(body["amount"]);
-  uint(body["priorVoteVersion"], 64);
-  const scope = uint(body["budgetScope"], 8);
-  if (
-    uint(body["expectedConfigVersion"], 32) < 1n ||
-    (scope !== 1n && scope !== 2n)
-  ) {
-    return fail();
-  }
-  return {
-    title: "VoteSet",
-    summary: { amount: amount.toString(), entry, decision },
-  };
-}
-
-const MAX_POLL_OPTIONS = 32;
-
-function pollBallotSet(body: Json): BodyResult {
-  const poll = word(body["pollId"]);
-  const selection = uint(body["selection"], 32);
-  uint(body["priorVersion"], 32);
-  const wallet = address(body["wallet"]);
-  if (selection === 0n) return fail();
-  const options: number[] = [];
-  for (let option = 0; option < MAX_POLL_OPTIONS; option += 1) {
-    if ((selection >> BigInt(option)) & 1n) options.push(option + 1);
-  }
-  return {
-    title: "PollBallotSet",
-    summary: { poll, options: options.join(", "), wallet },
-  };
-}
-
-function submissionCreate(body: Json): BodyResult {
-  const decision = word(body["decisionId"]);
-  const manifest = word(body["manifestHash"]);
-  cid(body["contentCid"]);
-  if (uint(body["expectedConfigVersion"], 32) < 1n || isZeroWord(manifest)) {
-    return fail();
-  }
-  return { title: "SubmissionCreate", summary: { decision } };
-}
-
-function submissionWithdraw(body: Json): BodyResult {
-  const entry = word(body["entryId"]);
-  if (uint(body["expectedVersion"], 32) < 1n) return fail();
-  return { title: "SubmissionWithdraw", summary: { entry } };
-}
-
-/**
- * SETTLEMENT_REQUEST (0x0609): counts at most `maxEntries` entries of a
- * decision's due result `occurrence` (counted from 0). The decision is not
- * zero and at least one entry is counted (the chain's step 6), and the
- * request signs on the decision's settle lane, so two settles of one
- * decision never take each other's nonce and none takes the money lane or
- * a safety lane.
- */
-function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
-  const decision = word(body["decisionId"]);
-  const occurrence = uint(body["occurrence"], 32);
-  const entries = uint(body["maxEntries"], 16);
-  if (
-    isZeroWord(decision) ||
-    entries < 1n ||
-    header.nonceLane !== BigInt(settleLane(decision))
-  ) {
-    return fail();
-  }
-  // `result` numbers the decision's results from 1 for the sentence; the
-  // signed `occurrence` (from 0) is listed with every signed field.
-  return {
-    title: entries === 1n ? "SettlementRequest.one" : "SettlementRequest",
-    summary: {
-      decision,
-      result: (occurrence + 1n).toString(),
-      entries: entries.toString(),
-    },
-  };
+function checkLane(operation: NetworkOperation, header: NetworkHeader): void {
+  const lane = NETWORK_OPERATION_LANES[operation];
+  if (lane !== undefined && header.nonceLane !== BigInt(lane)) fail();
 }
 
 /** The body's field names, in order, from its pinned type. */
@@ -508,7 +180,9 @@ type BodyFields = readonly string[];
 function readBody(
   operation: NetworkOperation,
   body: Json,
-  header: NetworkHeader
+  header: NetworkHeader,
+  wallet: Address,
+  nowMs: number | null
 ): BodyResult {
   switch (operation) {
     case "IdentityCreate":
@@ -533,6 +207,16 @@ function readBody(
       return submissionWithdraw(body);
     case "SettlementRequest":
       return settlementRequest(body, header);
+    case "BalanceTransfer":
+      return balanceTransfer(body);
+    case "IdentityRemove":
+      return identityRemove(body, wallet);
+    case "IdentityJoin":
+      return identityJoin(body, wallet);
+    case "DelegationSet":
+      return delegationSet(body, header, wallet, nowMs);
+    case "DelegationRevoke":
+      return delegationRevoke(body, header, wallet);
   }
 }
 
@@ -552,6 +236,12 @@ export interface NetworkSignature {
   /** When the signed change stops being valid (Unix ms); null for a document. */
   readonly expiresAtMs: bigint | null;
   readonly grant: NetworkGrant | null;
+  /** The identity a transfer credits; null for every other change. */
+  readonly recipient: Hex | null;
+  /** The wallet a join adds (lower case); null for every other change. */
+  readonly joining: Hex | null;
+  /** A delegation's set or revoke; null for every other change. */
+  readonly delegation: NetworkDelegation | null;
 }
 
 type NetworkCheck =
@@ -594,6 +284,9 @@ export function checkNetworkMessage(
           maxFee: null,
           expiresAtMs: null,
           grant: null,
+          recipient: null,
+          joining: null,
+          delegation: null,
         },
       };
     }
@@ -622,11 +315,12 @@ export function checkNetworkMessage(
     const header = readHeader(
       headerValue,
       wallet,
-      PRINCIPAL_ZERO_OPERATIONS.has(primaryType),
+      principalRule(primaryType),
       nowMs
     );
+    checkLane(primaryType, header);
     const body = struct(outer["body"], bodyFields);
-    const read = readBody(primaryType, body, header);
+    const read = readBody(primaryType, body, header, wallet, nowMs);
     return {
       ok: true,
       value: {
@@ -637,6 +331,9 @@ export function checkNetworkMessage(
         maxFee: header.maxFee,
         expiresAtMs: header.expiresAt,
         grant: read.grant ?? null,
+        recipient: read.recipient ?? null,
+        joining: read.joining ?? null,
+        delegation: read.delegation ?? null,
       },
     };
   } catch {
