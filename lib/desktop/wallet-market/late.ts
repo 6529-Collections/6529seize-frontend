@@ -28,11 +28,14 @@ interface LateReport {
   readonly chainId: number;
 }
 
-/** The kept list (empty when missing or unreadable, so it starts again). */
+/**
+ * The kept list (empty when missing or unreadable, so it starts again).
+ * Entries leave only by age or size, so the read adopts the newest copy.
+ */
 function readKept(): unknown[] {
   try {
     const kept: unknown = JSON.parse(
-      readTabDurable(DESKTOP_LATE_TRANSACTIONS_KEY) ?? "[]"
+      readTabDurable(DESKTOP_LATE_TRANSACTIONS_KEY, { adopt: true }) ?? "[]"
     );
     return Array.isArray(kept) ? (kept as unknown[]) : [];
   } catch {

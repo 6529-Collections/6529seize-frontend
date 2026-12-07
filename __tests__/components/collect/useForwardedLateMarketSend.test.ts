@@ -17,9 +17,12 @@ const ASSET = "1:0x33fd426905f149f8376e227d0c9d3340aad17af1:7";
 const mockAttempt = jest.fn();
 const mockVerify = jest.fn();
 
-jest.mock("wagmi", () => ({
-  usePublicClient: () => ({ uid: "client" }),
-}));
+// wagmi returns the same client for a chain on every render; a new object
+// each render would re-run the hook's check after every state update.
+jest.mock("wagmi", () => {
+  const client = { uid: "client" };
+  return { usePublicClient: () => client };
+});
 jest.mock("@/components/collect/market-send-recovery", () => ({
   marketOperationSendAttempt: (...args: unknown[]) => mockAttempt(...args),
   verifyRecoveredMarketTransaction: (...args: unknown[]) => mockVerify(...args),

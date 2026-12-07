@@ -5,6 +5,7 @@ import {
   MARKET_CONDUIT,
   MARKET_SEAPORT,
 } from "@/components/collect/market-validation";
+import "@/i18n/namespaces/browser-wallet-market";
 import { t } from "@/i18n/messages";
 import {
   AddressLink,

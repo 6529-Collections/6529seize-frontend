@@ -3,6 +3,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { getAddress } from "viem";
 import { MARKET_CONDUIT } from "@/components/collect/market-validation";
+import "@/i18n/namespaces/browser-wallet-market";
 import { t } from "@/i18n/messages";
 import BrowserWalletTransferRecipient from "./BrowserWalletTransferRecipient";
 import {

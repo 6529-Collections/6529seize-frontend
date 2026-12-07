@@ -4,13 +4,41 @@ import {
   forwardedSendWasQuiet,
   marketWalletRequest,
   readForwardedSend,
+  readKeptLateTransactions,
+  readReleasedForwardedSends,
   recordForwardedSend,
+  recordReleasedForwardedSend,
 } from "@/components/collect/market-forwarded-send";
+import {
+  DESKTOP_LATE_TRANSACTIONS_KEY,
+  keepLateTransaction,
+} from "@/lib/desktop/wallet-market/late";
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const ATTEMPT = "5d3c2f0e-7a4b-4c1d-9e2f-0a1b2c3d4e5f";
 
 type CountClient = Pick<PublicClient, "getTransactionCount">;
+
+const attempt = {
+  id: "attempt-1",
+  purpose: "TRANSACTION",
+  digest: "a".repeat(64),
+  snapshotBlock: 100,
+  walletRequested: true,
+  expectedRevision: "r1",
+} as const;
+
+/** Runs `write` as another window: its own sessionStorage, the same localStorage. */
+function inAnotherWindow(write: () => void): void {
+  const ours = Array.from({ length: sessionStorage.length }, (_, index) => {
+    const key = sessionStorage.key(index) ?? "";
+    return [key, sessionStorage.getItem(key) ?? ""] as const;
+  });
+  sessionStorage.clear();
+  write();
+  sessionStorage.clear();
+  for (const [key, value] of ours) sessionStorage.setItem(key, value);
+}
 
 function client(latest: number, pending: number): CountClient {
   return {
@@ -42,6 +70,34 @@ describe("forwarded market sends", () => {
     expect(readForwardedSend(ATTEMPT)).toEqual({ nonce: 7, startedAt: 1000 });
     clearForwardedSend(ATTEMPT);
     expect(readForwardedSend(ATTEMPT)).toBeNull();
+  });
+
+  it("keeps another window's newer released and late lists once read, through a wipe", () => {
+    const released = (operationId: string) => ({
+      operationId,
+      wallet: ACCOUNT,
+      orderHash: null,
+      attempt,
+      releasedAt: Date.now(),
+    });
+    const lateHash = (digit: string) => `0x${digit.repeat(64)}`;
+    recordReleasedForwardedSend(released("operation-1"));
+    keepLateTransaction({ hash: lateHash("1"), chainId: 1 });
+    inAnotherWindow(() => {
+      recordReleasedForwardedSend(released("operation-2"));
+      keepLateTransaction({ hash: lateHash("2"), chainId: 1 });
+    });
+    // This window reads the newer lists; then localStorage is wiped.
+    expect(readReleasedForwardedSends()).toHaveLength(2);
+    expect(readKeptLateTransactions(DESKTOP_LATE_TRANSACTIONS_KEY)).toHaveLength(2);
+    localStorage.clear();
+    expect(readReleasedForwardedSends().map((item) => item.operationId)).toEqual([
+      "operation-1",
+      "operation-2",
+    ]);
+    expect(
+      readKeptLateTransactions(DESKTOP_LATE_TRANSACTIONS_KEY).map((item) => item.hash)
+    ).toEqual([lateHash("1"), lateHash("2")]);
   });
 
   it("calls a send quiet only once the browser can no longer answer and nothing new was sent", async () => {

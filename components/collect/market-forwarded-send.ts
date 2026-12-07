@@ -167,10 +167,17 @@ const isReleased = (item: unknown): item is ReleasedForwardedSend => {
   );
 };
 
-/** JSON from storage as a list (empty when missing or unreadable). */
+/**
+ * JSON from storage as a list (empty when missing or unreadable). Entries
+ * leave these lists only by age or size, so a read adopts what it finds: a
+ * wipe cannot bring back this tab's older list over another window's newer
+ * one.
+ */
 function storedList(storageKey: string): unknown[] {
   try {
-    const value: unknown = JSON.parse(readTabDurable(storageKey) ?? "[]");
+    const value: unknown = JSON.parse(
+      readTabDurable(storageKey, { adopt: true }) ?? "[]"
+    );
     return Array.isArray(value) ? (value as unknown[]) : [];
   } catch {
     return [];

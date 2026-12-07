@@ -29,18 +29,21 @@ describe("tab-durable storage", () => {
     expect(sessionStorage.getItem("k")).toBe("shared");
   });
 
-  it("never brings back an older value another tab replaced", () => {
+  it("without adopt, a wipe brings back this tab's own write, not a newer value it only read", () => {
     writeTabDurable("k", "v1");
     localStorage.setItem("k", "v2");
     expect(readTabDurable("k")).toBe("v2");
     localStorage.clear();
-    // Without adopting, this tab restores its own last write, not v2; with
-    // records that only grow towards the safe side, adopt keeps v2.
     expect(readTabDurable("k")).toBe("v1");
+  });
+
+  it("with adopt, keeps the newest value it read through a wipe", () => {
+    writeTabDurable("k", "v1");
     localStorage.setItem("k", "v2");
-    readTabDurable("k", { adopt: true });
+    expect(readTabDurable("k", { adopt: true })).toBe("v2");
     localStorage.clear();
     expect(readTabDurable("k", { adopt: true })).toBe("v2");
+    expect(localStorage.getItem("k")).toBe("v2");
   });
 
   it("drops this tab's older copy when a session write fails", () => {
@@ -56,6 +59,22 @@ describe("tab-durable storage", () => {
     jest.restoreAllMocks();
     localStorage.clear();
     expect(readTabDurable("k")).toBeNull();
+  });
+
+  it("drops the older shared copy when the localStorage write fails, so this tab's newer one is read", () => {
+    writeTabDurable("k", "old");
+    const setItem = Storage.prototype.setItem;
+    jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key: string, value: string) {
+        if (this === localStorage) throw new DOMException("full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      });
+    expect(writeTabDurable("k", "new")).toBe(true);
+    expect(localStorage.getItem("k")).toBeNull();
+    jest.restoreAllMocks();
+    expect(readTabDurable("k")).toBe("new");
+    expect(localStorage.getItem("k")).toBe("new");
   });
 
   it("removes from both", () => {

@@ -48,6 +48,14 @@ function Broken(): never {
 }
 
 const WALLET = "0x1111111111111111111111111111111111111111";
+// The test providers' wagmi config rehydrates from localStorage and writes
+// its store back on its own schedule, also after a wipe: only that key may
+// be there again.
+const WAGMI_STORE = "wagmi.store";
+const keysLeft = (): (string | null)[] =>
+  Array.from({ length: localStorage.length }, (_, index) =>
+    localStorage.key(index)
+  ).filter((key) => key !== WAGMI_STORE);
 const HASH = `0x${"cd".repeat(32)}`;
 const attempt = {
   id: "attempt-1",
@@ -93,7 +101,8 @@ describe("WalletErrorBoundary reset", () => {
     });
     recordForwardedSend("attempt-1", { nonce: 7, startedAt: 1 });
     saveMarketIntent("profile", "operation-1", { request });
-    localStorage.setItem("wagmi.store", "{}");
+    localStorage.setItem("another-app-key", "{}");
+    expect(keysLeft().length).toBeGreaterThan(1);
 
     render(
       <WalletErrorBoundary>
@@ -101,9 +110,8 @@ describe("WalletErrorBoundary reset", () => {
       </WalletErrorBoundary>
     );
     fireEvent.click(screen.getByText("Clear Storage & Reload"));
-    await waitFor(() => expect(localStorage.getItem("wagmi.store")).toBeNull());
+    await waitFor(() => expect(keysLeft()).toEqual([]));
     expect(mockClearAllWalletAuth).toHaveBeenCalled();
-    expect(localStorage.length).toBe(0);
 
     // The same tab after the reload: its memory is gone, its session is not.
     __resetWalletAskedMemoryForTests();

@@ -94,6 +94,23 @@ describe("wallet asked marker", () => {
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
   });
 
+  it("leaves the older marker for other tabs when a localStorage write fails", () => {
+    markWalletAsked(ID, "a");
+    const setItem = Storage.prototype.setItem;
+    jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key: string, value: string) {
+        if (this === localStorage) throw new DOMException("full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      });
+    markWalletErrored(ID);
+    jest.restoreAllMocks();
+    // Another tab: its own sessionStorage and memory, the same localStorage.
+    sessionStorage.clear();
+    reload();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+  });
+
   it("keeps holding in this tab when another tab clears storage", () => {
     markWalletAsked(ID, "a");
     localStorage.clear();

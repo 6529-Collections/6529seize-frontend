@@ -5,14 +5,18 @@
  *
  * - Every write goes to both. When the session write fails, this tab's
  *   older copy is removed, so it can never come back in place of a newer
- *   value.
+ *   value. When the localStorage write fails, the older shared copy is
+ *   removed, so it cannot hide this tab's newer one; with `keepShared` it
+ *   stays, for records where an older copy still errs on the safe side and
+ *   other tabs rely on it (the browser page's wallet prompts).
  * - A read prefers localStorage, which every tab shares. When localStorage
  *   lost the key, this tab's copy is used and written back, so the other
  *   tabs see it again.
  * - Only with `adopt` does a read also copy what it finds into this tab:
  *   for records that only ever grow towards "may have sent" (the browser
- *   page's wallet prompts), where any copy errs on the safe side. Without
- *   it, a tab restores only what it wrote itself.
+ *   page's wallet prompts) and for lists whose entries leave only by age or
+ *   size (late reports, released trades), where the newest copy read errs
+ *   on the safe side. Without it, a tab restores only what it wrote itself.
  *
  * Nothing here throws. A deliberate removal must use `removeTabDurable`.
  */
@@ -46,7 +50,11 @@ export function readTabDurable(
 }
 
 /** Whether either store kept the value. */
-export function writeTabDurable(key: string, value: string): boolean {
+export function writeTabDurable(
+  key: string,
+  value: string,
+  { keepShared = false }: { readonly keepShared?: boolean } = {}
+): boolean {
   const shared = attempt(() => {
     localStorage.setItem(key, value);
     return true;
@@ -56,6 +64,9 @@ export function writeTabDurable(key: string, value: string): boolean {
     return true;
   }, false);
   if (!own) attempt(() => sessionStorage.removeItem(key), undefined);
+  if (!shared && !keepShared) {
+    attempt(() => localStorage.removeItem(key), undefined);
+  }
   return shared || own;
 }
 

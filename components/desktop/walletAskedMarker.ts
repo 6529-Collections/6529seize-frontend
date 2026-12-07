@@ -120,7 +120,9 @@ function write(
   const next = { ...change(read(requestId)), at: now };
   memory.set(requestId, next);
   const key = storageKey(requestId);
-  writeTabDurable(key, JSON.stringify(next));
+  // An older marker another tab reads still holds Send and Decline: keep it
+  // when this write cannot replace it.
+  writeTabDurable(key, JSON.stringify(next), { keepShared: true });
   try {
     prune(now, key);
   } catch {
