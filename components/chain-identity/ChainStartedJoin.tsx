@@ -245,14 +245,21 @@ export default function ChainStartedJoin({
     if (settled) {
       return null;
     }
-    // Still shown by the identity: done until final, or waiting for a
-    // block while the identity hasn't been read again yet.
+    // Still shown by the identity, until it is read again: done until
+    // final, refused by a block not final (its reason, which may not
+    // stand), or waiting for a block.
+    const refusedNotFinal =
+      tx.data?.status === "failed" && tx.data.final === false ? tx.data : null;
     return (
       <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
         <p aria-live="polite" className="tw-m-0 tw-text-sm tw-text-iron-200">
           {inBlock
             ? inBlockWords(locale).stageDone
-            : inBlockWords(locale).stageWaiting}
+            : refusedNotFinal
+              ? t(locale, "chainIdentity.requests.refusedBecause", {
+                  reason: refusedReason(locale, refusedNotFinal),
+                })
+              : inBlockWords(locale).stageWaiting}
         </p>
       </li>
     );
