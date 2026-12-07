@@ -24,7 +24,7 @@ export interface MarketFee {
   readonly amountWei: bigint;
 }
 
-const BURN = "0x000000000000000000000000000000000000dead";
+const BURN = MARKET_LIMITS.burnAddress;
 export const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
 export const MAX_COPIES = BigInt(MARKET_LIMITS.maxCopies);
 
@@ -110,6 +110,12 @@ export function nftOf(
 }
 
 /** Payment amounts in an order stay below 2^100 (so scaled fills and 16 of them add up exactly on both sides). */
-export const MAX_ORDER_AMOUNT = 2n ** 100n;
+export const MAX_ORDER_AMOUNT = BigInt(MARKET_LIMITS.maxOrderAmount);
+
+/** The conduit keys another wallet's filled order may name. */
+export const isFillConduitKey = (key: string): boolean =>
+  (MARKET_LIMITS.fillConduitKeys as readonly string[]).includes(
+    key.toLowerCase()
+  );
 
 export const MAX_FEE_BPS = BigInt(MARKET_LIMITS.maxFeeBps);

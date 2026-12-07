@@ -49,6 +49,7 @@ export interface MarketOrder {
 }
 
 const MAX_ORDER_SECONDS = BigInt(MARKET_LIMITS.maxOrderSeconds);
+const CLOCK_SKEW = BigInt(MARKET_LIMITS.orderClockSkewSeconds);
 const UINT = /^(0|[1-9]\d{0,77})$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
@@ -169,7 +170,11 @@ function offerTerms(
  * matched) for the signing wallet. Throws `Refusal` ("wrong-wallet" when the
  * order is another wallet's, else "market-rule").
  */
-function checkOrder(message: Json, signer: string): MarketOrder {
+function checkOrder(
+  message: Json,
+  signer: string,
+  nowSeconds: bigint
+): MarketOrder {
   const offerer = addressField(message["offerer"]);
   if (offerer !== lower(signer)) throw new Refusal("wrong-wallet");
   const orderType = Number(uintField(message["orderType"]));
@@ -188,6 +193,12 @@ function checkOrder(message: Json, signer: string): MarketOrder {
     startTime < endTime &&
       endTime < 2n ** 64n &&
       endTime - startTime <= MAX_ORDER_SECONDS
+  );
+  // Live now, not later: an order starts by the clock (with skew) and ends
+  // within the longest run from it.
+  rule(
+    startTime <= nowSeconds + CLOCK_SKEW &&
+      endTime <= nowSeconds + MAX_ORDER_SECONDS + CLOCK_SKEW
   );
   const offerList = message["offer"];
   const considerationList = message["consideration"];
@@ -234,14 +245,16 @@ type CheckedOrder =
 
 /**
  * Checks a Seaport order signature's message for the signing wallet (the
- * caller has matched the exact domain and types). Never throws.
+ * caller has matched the exact domain and types) at `nowSeconds`, the
+ * checker's clock. Never throws.
  */
 export function checkMarketOrder(
   message: Readonly<Record<string, unknown>>,
-  signer: string
+  signer: string,
+  nowSeconds: bigint
 ): CheckedOrder {
   try {
-    return { ok: true, value: checkOrder(message, signer) };
+    return { ok: true, value: checkOrder(message, signer, nowSeconds) };
   } catch (error) {
     return {
       ok: false,

@@ -89,7 +89,6 @@ export function isMarketSendAttempt(
   );
 }
 
-/** Only the wallet's explicit EIP-1193 user rejection proves no send occurred. */
 interface ForwardingFailure {
   readonly code?: unknown;
   readonly reason?: unknown;

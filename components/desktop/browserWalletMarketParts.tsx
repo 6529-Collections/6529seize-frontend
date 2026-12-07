@@ -91,9 +91,12 @@ export function Term({
 export function ContractTerms({
   locale,
   to,
+  networkFee = true,
 }: {
   readonly locale: Locale;
   readonly to: string;
+  /** False for a signature, which costs no gas. */
+  readonly networkFee?: boolean;
 }) {
   return (
     <>
@@ -108,11 +111,13 @@ export function ContractTerms({
           {t(locale, "browserConnector.tx.network.mainnet")}
         </dd>
       </Term>
-      <Term label={t(locale, "browserConnector.market.networkFee")}>
-        <dd className="tw-m-0">
-          {t(locale, "browserConnector.market.networkFee.wallet")}
-        </dd>
-      </Term>
+      {networkFee && (
+        <Term label={t(locale, "browserConnector.market.networkFee")}>
+          <dd className="tw-m-0">
+            {t(locale, "browserConnector.market.networkFee.wallet")}
+          </dd>
+        </Term>
+      )}
     </>
   );
 }
@@ -136,7 +141,7 @@ function feeText(
     ),
     recipient: named
       ? t(locale, "browserConnector.market.fee.named", { name: named, address })
-      : address,
+      : t(locale, "browserConnector.market.fee.unknown", { address }),
   });
 }
 

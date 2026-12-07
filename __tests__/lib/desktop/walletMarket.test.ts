@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   buildMarketVectors,
   MARKET_VECTOR_FROM,
+  MARKET_VECTOR_NOW,
 } from "@/__tests__/fixtures/desktop-wallet-market/vectors";
 import {
   MARKET_ABI,
@@ -88,7 +89,12 @@ describe("6529 Desktop market vectors", () => {
   const { transactions, orders } = buildMarketVectors();
 
   it("are the fixture 6529 Desktop checks its own rules against", () => {
-    const dump = { from: MARKET_VECTOR_FROM, transactions, orders };
+    const dump = {
+      from: MARKET_VECTOR_FROM,
+      now: MARKET_VECTOR_NOW,
+      transactions,
+      orders,
+    };
     expect(readFixture(VECTORS_FIXTURE, dump)).toEqual(dump);
   });
 
@@ -127,6 +133,7 @@ describe("6529 Desktop market vectors", () => {
       "list-fees-at-bound",
       "list-thirty-days",
       "list-item-type-as-text",
+      "list-starts-at-the-skew",
       "offer-memes",
       "offer-at-spend-cap",
     ]);

@@ -20,6 +20,7 @@ import {
   MARKET_SEAPORT,
   MARKET_WETH,
   MARKET_ZERO,
+  MARKET_ZERO_HASH,
   MARKET_ZONE,
   NFT_TYPES,
 } from "@/components/collect/market-validation";
@@ -64,6 +65,14 @@ export type MarketAction = (typeof MARKET_ACTIONS)[number];
  * - `maxFeeBps`: fees as a share of an order's price, in basis points.
  * - `maxOrderSeconds`: the longest a listing or offer may run (the trade
  *   sheet's own limit is 30 days).
+ * - `orderClockSkewSeconds`: how far a listing or offer may start after the
+ *   checker's clock (and end after it plus `maxOrderSeconds`).
+ * - `maxOrderAmount`: every payment amount in an order stays below it
+ *   (2^100), so scaled fills and sums are exact on both sides.
+ * - `maxCriteriaProof`: the longest collection-offer proof a sale carries.
+ * - `burnAddress`: never a buy's delivery address.
+ * - `fillConduitKeys`: the conduit keys another wallet's filled order may
+ *   name (the buyer's or seller's own conduit is always the OpenSea one).
  */
 export const MARKET_LIMITS = {
   maxSpendWei: "10000000000000000000",
@@ -73,6 +82,11 @@ export const MARKET_LIMITS = {
   maxBulkProofDepth: 24,
   maxFeeBps: 1500,
   maxOrderSeconds: 2_592_000,
+  orderClockSkewSeconds: 600,
+  maxOrderAmount: "1267650600228229401496703205376",
+  maxCriteriaProof: 32,
+  burnAddress: "0x000000000000000000000000000000000000dead",
+  fillConduitKeys: [MARKET_ZERO_HASH, MARKET_CONDUIT_KEY],
 } as const;
 
 export interface MarketCollection {

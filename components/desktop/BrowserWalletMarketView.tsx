@@ -181,6 +181,11 @@ function BuyTerms({
         <ContractTerms locale={locale} to={request.transaction.to} />
       </dl>
       {!toSelf && (
+        <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/60 tw-bg-amber-950/40 tw-p-3 tw-text-amber-100">
+          {t(locale, "browserConnector.market.deliver.otherWarning")}
+        </p>
+      )}
+      {!toSelf && (
         <BrowserWalletTransferRecipient
           locale={locale}
           chainId={MAINNET}
@@ -461,8 +466,10 @@ export default function BrowserWalletMarketView({
   const [sendAnyway, setSendAnyway] = useScopedFlag(key);
   const checksId = useId();
   const buy = trade.action === "buy" ? trade : null;
-  // A cancel has no listing window; it is always "open".
-  const listingWindow = useListingWindowOf(buy);
+  // A cancel or an approval has no order window; it is always "open".
+  const filled =
+    trade.action === "buy" || trade.action === "accept" ? trade : null;
+  const listingWindow = useListingWindowOf(filled);
   let confirmedEnough = true;
   if (buy !== null) {
     confirmedEnough =
@@ -536,17 +543,17 @@ export default function BrowserWalletMarketView({
         onSendAnyway={() => setSendAnyway(true)}
         alerts={
           <>
-            {buy !== null && listingWindow === "ended" && (
+            {filled !== null && listingWindow === "ended" && (
               <p className="tw-m-0 tw-text-red">
                 {t(locale, "browserConnector.market.listing.ended", {
-                  date: when(locale, buy.endTime),
+                  date: when(locale, filled.endTime),
                 })}
               </p>
             )}
-            {buy !== null && listingWindow === "notStarted" && (
+            {filled !== null && listingWindow === "notStarted" && (
               <p className="tw-m-0 tw-text-red">
                 {t(locale, "browserConnector.market.listing.notStarted", {
-                  date: when(locale, buy.startTime),
+                  date: when(locale, filled.startTime),
                 })}
               </p>
             )}
@@ -568,11 +575,11 @@ export default function BrowserWalletMarketView({
   );
 }
 
-/** A buy's listing window against this page's clock; "open" for anything else. */
-function useListingWindowOf(buy: Buy | null): ListingWindow {
+/** A filled order's window (buy or sale) against this page's clock; "open" for anything else. */
+function useListingWindowOf(filled: Buy | Accept | null): ListingWindow {
   const [now] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
-  if (buy === null) return "open";
-  if (now < buy.startTime) return "notStarted";
-  if (now >= buy.endTime) return "ended";
+  if (filled === null) return "open";
+  if (now < filled.startTime) return "notStarted";
+  if (now >= filled.endTime) return "ended";
   return "open";
 }

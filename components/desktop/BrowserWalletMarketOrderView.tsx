@@ -22,10 +22,15 @@ import {
 import { useScopedFlag } from "./requestScopedState";
 import { useTooLate } from "./useTransactionCallCheck";
 
+/** Signing is not offered this long before an order starts (clock skew). */
+const START_SKEW_SECONDS = 600n;
+
 /** The order's window against this page's clock. */
-function useOrderEnded(order: Order): boolean {
+function useOrderWindow(order: Order): "open" | "notStarted" | "ended" {
   const [now] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
-  return now >= order.endTime;
+  if (now >= order.endTime) return "ended";
+  if (now < order.startTime - START_SKEW_SECONDS) return "notStarted";
+  return "open";
 }
 
 /**
@@ -54,7 +59,7 @@ export default function BrowserWalletMarketOrderView({
   readonly children: (canSign: boolean, describedBy: string) => ReactNode;
 }) {
   const tooLate = useTooLate(expiresAt);
-  const ended = useOrderEnded(order);
+  const orderWindow = useOrderWindow(order);
   const [confirmed, setConfirmed] = useScopedFlag(key);
   const checksId = useId();
   const listing = order.action === "list";
@@ -78,7 +83,7 @@ export default function BrowserWalletMarketOrderView({
       ? "browserConnector.market.title.offer"
       : "browserConnector.market.title.offerCopies";
   }
-  const canSign = !tooLate && !ended && confirmed;
+  const canSign = !tooLate && orderWindow === "open" && confirmed;
   return (
     <>
       <p className="tw-m-0 tw-text-lg tw-font-semibold">
@@ -142,7 +147,7 @@ export default function BrowserWalletMarketOrderView({
             <AddressLink address={MARKET_CONDUIT} />
           </dd>
         </Term>
-        <ContractTerms locale={locale} to={MARKET_SEAPORT} />
+        <ContractTerms locale={locale} to={MARKET_SEAPORT} networkFee={false} />
       </dl>
       <ConfirmBox
         label={t(
@@ -160,10 +165,17 @@ export default function BrowserWalletMarketOrderView({
         role="alert"
         className="tw-flex tw-flex-col tw-gap-2 tw-text-sm empty:tw-hidden"
       >
-        {ended && (
+        {orderWindow === "ended" && (
           <p className="tw-m-0 tw-text-red">
             {t(locale, "browserConnector.market.order.ended", {
               date: when(locale, order.endTime),
+            })}
+          </p>
+        )}
+        {orderWindow === "notStarted" && (
+          <p className="tw-m-0 tw-text-red">
+            {t(locale, "browserConnector.market.order.notStarted", {
+              date: when(locale, order.startTime),
             })}
           </p>
         )}

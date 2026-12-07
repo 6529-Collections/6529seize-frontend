@@ -13,14 +13,17 @@
  *
  * Cancel (`cancel`): exactly one order, made by the sender, a listing of a
  * table NFT or a WETH offer for one, value 0. Cancelling can only end one
- * of the sender's own orders. *
+ * of the sender's own orders.
+ *
  * List and offer (a Seaport `OrderComponents` signature, exact domain and
  * types): made by the signing wallet, through the OpenSea conduit, with
  * the zone rule, fixed amounts (no auctions) and one currency. A listing
  * offers one table NFT and pays the signer first; an offer gives WETH (at
  * most `maxSpendWei`) for one exact table NFT delivered to the signer.
- * Fees are at most `maxFeeBps` of the price and the order runs at most
- * `maxOrderSeconds`.
+ * Fees are at most `maxFeeBps` of the price; the order runs at most
+ * `maxOrderSeconds` and starts by the checker's clock (with
+ * `orderClockSkewSeconds` of skew), so it is live now and for at most 30
+ * days.
  *
  * Accept (fill one WETH offer for a table NFT, `fulfillAdvancedOrder`):
  * value 0, the WETH comes to the sender, the bidder is someone else and
@@ -59,6 +62,7 @@ import type { MarketOrder } from "./order";
 import {
   copyLimit,
   hexBytes,
+  isFillConduitKey,
   isForbiddenRecipient,
   isSignatureLength,
   lower,
@@ -204,9 +208,7 @@ function checkBuy(tx: MarketTransaction): MarketBuy {
     lower(order.zone) === (order.orderType >= 2 ? MARKET_ZONE : MARKET_ZERO)
   );
   rule(lower(order.zoneHash) === MARKET_ZERO_HASH);
-  rule(
-    [MARKET_ZERO_HASH, MARKET_CONDUIT_KEY].includes(lower(order.conduitKey))
-  );
+  rule(isFillConduitKey(order.conduitKey));
   rule(order.startTime < order.endTime);
   rule(order.offer.length === 1);
   rule(
@@ -404,7 +406,7 @@ function acceptedToken(
     resolver.orderIndex === 0n &&
       resolver.side === 1 &&
       resolver.index === 0n &&
-      resolver.criteriaProof.length <= 32
+      resolver.criteriaProof.length <= MARKET_LIMITS.maxCriteriaProof
   );
   const root = wanted.identifierOrCriteria;
   rule(
@@ -433,9 +435,7 @@ function checkAccept(tx: MarketTransaction): MarketAccept {
     lower(order.zone) === (order.orderType >= 2 ? MARKET_ZONE : MARKET_ZERO)
   );
   rule(lower(order.zoneHash) === MARKET_ZERO_HASH);
-  rule(
-    [MARKET_ZERO_HASH, MARKET_CONDUIT_KEY].includes(lower(order.conduitKey))
-  );
+  rule(isFillConduitKey(order.conduitKey));
   rule(order.startTime < order.endTime);
   rule(order.offer.length === 1);
   rule(

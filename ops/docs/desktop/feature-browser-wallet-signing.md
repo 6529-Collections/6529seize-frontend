@@ -165,6 +165,8 @@ For a transaction, the browser page shows:
   of the transaction), a warning when the address is a contract, and a box
   ("I checked that this is the right recipient. Transfers cannot be undone.")
   you tick before **Send in wallet**.
+- For a purchase delivered to another address, a warning that this wallet pays
+  and that address receives the item.
 - For a purchase, the item, what you pay (in ETH, or in WETH taken from your
   wallet), the seller and what the seller receives, every fee in the price with
   its share and its recipient's full address, where the item is delivered (a
@@ -199,12 +201,14 @@ The browser page signs a Collect market listing or offer only when it is
 exactly the market's kind of order (Seaport 1.6 on Ethereum, through the
 OpenSea conduit): yours, for one 6529 NFT (The Memes, Meme Lab, 6529 Gradient
 or NextGen), with fixed prices in one currency, fees of at most 15% of the
-price, and at most 30 days. An offer is in WETH, up to 10 WETH. 6529 Desktop
+price, live now (starting within 10 minutes) and for at most 30 days. An order
+that would only start later is not signed. An offer is in WETH, up to 10 WETH. 6529 Desktop
 checks the same before the page opens. The page shows:
 
 - The item and copies, the price (a listing) or what you offer (an offer), and
   what the seller receives after fees.
-- Every fee with its share of the price and its recipient's full address.
+- Every fee with its share of the price and its recipient's full address,
+  named when the market knows the recipient and marked as unknown otherwise.
 - When the order is valid, and the marketplace contract and conduit with their
   addresses.
 - That signing costs no gas, and what it allows: until the order ends or you

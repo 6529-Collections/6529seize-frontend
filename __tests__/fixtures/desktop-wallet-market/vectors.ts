@@ -43,6 +43,8 @@ import { describeWalletRequest } from "@/lib/desktop/walletRequestDescribe";
 
 /** Public development account (Hardhat/Anvil account 0), the buyer. */
 export const MARKET_VECTOR_FROM = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266";
+/** The clock the order vectors are checked at (seconds; 100 s after the orders start). */
+export const MARKET_VECTOR_NOW = 1_800_000_100;
 const SELLER = "0x1111111111111111111111111111111111111111";
 const FRIEND = "0x2222222222222222222222222222222222222222";
 const MARKETPLACE_FEE = "0x0000a26b00c1f0df003000390027140000faa719";
@@ -394,6 +396,31 @@ function cases(): Case[] {
     c("recipient-seaport", gradientListing, (f) => {
       f.recipient = h(MARKET_SEAPORT);
     }),
+    c("recipient-conduit", gradientListing, (f) => {
+      f.recipient = h(MARKET_CONDUIT);
+    }),
+    c("recipient-zone", gradientListing, (f) => {
+      f.recipient = h(MARKET_ZONE);
+    }),
+    c("recipient-weth", gradientListing, (f) => {
+      f.recipient = h(MARKET_WETH);
+    }),
+    c("numerator-zero", memesListing, (f) => {
+      f.numerator = 0n;
+      f.value = 0n;
+    }),
+    c("denominator-over-copies", memesListing, (f) => {
+      f.numerator = 2n;
+      f.denominator = 10n;
+      f.value = total(f);
+    }),
+    c("total-original-over-count", gradientListing, (f) => {
+      f.parameters.totalOriginalConsiderationItems = 4n;
+    }),
+    c("seller-zero", gradientListing, (f) => {
+      f.parameters.offerer = h(MARKET_ZERO);
+      fee(f, 0).recipient = h(MARKET_ZERO);
+    }),
     c("partial-on-full-order", memesListing, (f) => {
       f.parameters.orderType = 0;
     }),
@@ -607,6 +634,42 @@ function acceptCases(): Case[] {
         f.resolvers[0]!.side = 0;
       }
     ),
+    c(
+      "accept-resolver-other-order",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers[0]!.orderIndex = 1n;
+      }
+    ),
+    c(
+      "accept-resolver-other-item",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers[0]!.index = 1n;
+      }
+    ),
+    c(
+      "accept-two-resolvers",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers = [f.resolvers[0]!, { ...f.resolvers[0]! }];
+      }
+    ),
+    c("accept-proof-too-long", withProof, (f) => {
+      f.resolvers[0]!.criteriaProof = Array.from({ length: 33 }, () =>
+        leaf(43n)
+      );
+    }),
+    c("accept-restricted-without-zone-data", gradientOffer, (f) => {
+      f.extraData = h("0x");
+    }),
+    c("accept-open-order-with-zone-data", gradientOffer, (f) => {
+      f.parameters.orderType = 0;
+      f.parameters.zone = h(MARKET_ZERO);
+    }),
+    c("accept-signature-66-bytes", gradientOffer, (f) => {
+      f.signature = h(`${SIGNATURE}00`);
+    }),
     c("accept-unknown-collection", gradientOffer, (f) => {
       f.parameters.consideration[0]!.token = h(OTHER_NFT);
     }),
@@ -834,6 +897,8 @@ interface OrderCase {
   readonly name: string;
   readonly chainId?: number;
   readonly typedData: string;
+  /** 6529 Desktop's own refusal when it differs: it refuses typed data it cannot hash first. */
+  readonly hostProblem?: string;
   /** viem's EIP-712 digest, for orders viem can hash as built. */
   readonly digest?: Hex;
 }
@@ -938,6 +1003,10 @@ function orderCases(): OrderCase[] {
     c("list-item-type-as-text", listingOrder, (o) => {
       o.orderType = "2";
     }),
+    c("list-starts-at-the-skew", listingOrder, (o) => {
+      o.startTime = BigInt(MARKET_VECTOR_NOW) + 600n;
+      o.endTime = o.startTime + 86_400n;
+    }),
     c("offer-memes", offerOrder),
     c("offer-at-spend-cap", offerOrder, (o) => {
       o.offer = [signedItem(1, MARKET_WETH, 0n, 10n * ETH)];
@@ -996,6 +1065,35 @@ function orderCases(): OrderCase[] {
     c("list-ended-before-start", listingOrder, (o) => {
       o.endTime = o.startTime;
     }),
+    c("list-starts-later", listingOrder, (o) => {
+      o.startTime = BigInt(MARKET_VECTOR_NOW) + 601n;
+      o.endTime = o.startTime + 86_400n;
+    }),
+    c("list-starts-in-two-years", listingOrder, (o) => {
+      o.startTime = BigInt(MARKET_VECTOR_NOW) + 63_072_000n;
+      o.endTime = o.startTime + 2_592_000n;
+    }),
+    c("list-ends-after-thirty-days", listingOrder, (o) => {
+      o.startTime = BigInt(MARKET_VECTOR_NOW) - 10n;
+      o.endTime = BigInt(MARKET_VECTOR_NOW) + 2_592_601n;
+    }),
+    c("offer-starts-later", offerOrder, (o) => {
+      o.startTime = BigInt(MARKET_VECTOR_NOW) + 601n;
+      o.endTime = o.startTime + 86_400n;
+    }),
+    c("offer-item-with-identifier", offerOrder, (o) => {
+      o.offer = [signedItem(1, MARKET_WETH, 1n, ETH / 2n)];
+    }),
+    c("offer-of-nothing", offerOrder, (o) => {
+      o.offer = [signedItem(1, MARKET_WETH, 0n, 0n)];
+    }),
+    c("order-uint-as-hex", listingOrder, (o) => {
+      item(o, "offer", 0)["startAmount"] = "0x1";
+      item(o, "offer", 0)["endAmount"] = "0x1";
+    }),
+    c("order-uint-with-leading-zero", listingOrder, (o) => {
+      o.salt = "099" as unknown as bigint;
+    }),
     c("list-far-future", listingOrder, (o) => {
       o.startTime = 2n ** 64n - 10n;
       o.endTime = 2n ** 64n;
@@ -1048,7 +1146,28 @@ function orderCases(): OrderCase[] {
       item(o, "consideration", 2)["startAmount"] = ETH / 5n;
       item(o, "consideration", 2)["endAmount"] = ETH / 5n;
     }),
+    {
+      name: "order-uint-above-2-53",
+      typedData: orderJson({
+        ...listingOrder(),
+        salt: (2 ** 53) as unknown as bigint,
+      }),
+      hostProblem: "unhashable-typed-data",
+    },
     // Not an order the table lists.
+    {
+      name: "order-bulk",
+      typedData: orderJson(
+        { tree: [listingOrder(), listingOrder()] } as unknown as SignedOrder,
+        {
+          types: {
+            BulkOrder: [{ name: "tree", type: "OrderComponents[2]" }],
+            ...MARKET_ORDER_TYPES,
+          },
+          primaryType: "BulkOrder",
+        }
+      ),
+    },
     {
       name: "order-other-version",
       typedData: orderJson(listingOrder(), {
@@ -1204,6 +1323,18 @@ function rawCases(): Case[] {
   const valid = build(gradientListing);
   return [
     tx("seaport-increment-counter", "0x5b34b966"),
+    tx("seaport-validate", `0x88147732${"00".repeat(32)}`),
+    tx("seaport-match-orders", `0xa8174404${"00".repeat(32)}`),
+    // Batch buys are not on the table yet; listing them changes this verdict.
+    tx("seaport-match-advanced-orders", `0xf2d12b12${"00".repeat(32)}`),
+    tx("seaport-fulfill-order", `0xb3a34c4c${"00".repeat(32)}`),
+    tx("seaport-fulfill-basic-order", `0xfb0f3ee1${"00".repeat(32)}`),
+    tx("seaport-fulfill-basic-order-efficient", `0x00000000${"00".repeat(32)}`),
+    tx("seaport-fulfill-available-orders", `0xed98a574${"00".repeat(32)}`),
+    tx(
+      "seaport-fulfill-available-advanced-orders",
+      `0x87201b41${"00".repeat(32)}`
+    ),
     tx("cancel-malformed", `0xfd9f1e10${"00".repeat(32)}`),
     tx("seaport-empty-call", "0x"),
     {
@@ -1300,7 +1431,7 @@ export function buildMarketVectors() {
     };
   });
   const orders = orderCases().map(
-    ({ name, typedData, digest, chainId = 1 }) => {
+    ({ name, typedData, digest, hostProblem, chainId = 1 }) => {
       const parsed = parseWalletRequest(
         {
           method: "eth_signTypedData_v4",
@@ -1313,7 +1444,8 @@ export function buildMarketVectors() {
       if (!parsed.ok) throw new Error(`vector ${name} does not parse`);
       const described = describeWalletRequest(
         parsed.value,
-        "http://localhost:6529"
+        "http://localhost:6529",
+        MARKET_VECTOR_NOW * 1000
       );
       let result: Record<string, unknown>;
       if (!described.ok) result = { ok: false, problem: described.refusal };
@@ -1325,6 +1457,7 @@ export function buildMarketVectors() {
         chainId,
         typedData,
         ...(result["ok"] === true && digest !== undefined ? { digest } : {}),
+        ...(hostProblem === undefined ? {} : { hostProblem }),
         verdict: result,
       };
     }

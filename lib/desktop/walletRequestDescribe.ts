@@ -461,7 +461,7 @@ function describeTypedData(
     primaryType === "OrderComponents" &&
     hasSchema(typedData, MARKET_ORDER_DOMAIN, MARKET_ORDER_TYPES)
   ) {
-    return describeMarketOrder(typedData, address);
+    return describeMarketOrder(typedData, address, nowMs);
   }
   return refuse("unknown-typed-data");
 }
@@ -473,9 +473,14 @@ function describeTypedData(
  */
 function describeMarketOrder(
   typedData: TypedData,
-  address: Address
+  address: Address,
+  nowMs: number
 ): DescribedWalletRequest {
-  const checked = checkMarketOrder(typedData.message, address);
+  const checked = checkMarketOrder(
+    typedData.message,
+    address,
+    BigInt(Math.floor(nowMs / 1000))
+  );
   if (!checked.ok) return refuse(checked.problem);
   return { ok: true, value: { kind: "market", trade: checked.value } };
 }

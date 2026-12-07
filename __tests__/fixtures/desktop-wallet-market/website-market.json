@@ -1,5 +1,5 @@
 {
-  "sha256": "c2aa73b46d2a7861ac4a0d268ec233c7b3a626949d4d1e597ad00eb730db3925",
+  "sha256": "3e67e68a53a78135a5262acae3717af235454d106651b9eaa9982b1688d2b55d",
   "canonical": {
     "actions": [
       "buy",
@@ -57,13 +57,21 @@
       "cancel": "cancel((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)[])"
     },
     "limits": {
+      "burnAddress": "0x000000000000000000000000000000000000dead",
+      "fillConduitKeys": [
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000"
+      ],
       "maxBulkProofDepth": 24,
       "maxCopies": "100000",
+      "maxCriteriaProof": 32,
       "maxExtraDataBytes": 512,
       "maxFeeBps": 1500,
       "maxFeeItems": 15,
+      "maxOrderAmount": "1267650600228229401496703205376",
       "maxOrderSeconds": 2592000,
-      "maxSpendWei": "10000000000000000000"
+      "maxSpendWei": "10000000000000000000",
+      "orderClockSkewSeconds": 600
     },
     "orderTypes": {
       "ConsiderationItem": [
