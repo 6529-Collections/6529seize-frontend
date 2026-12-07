@@ -153,7 +153,8 @@ function contributionSentence(
   if (ether === null) return null;
   const amount = eth(ether);
   const when = transferWhen(contribution.date, entry);
-  switch (when?.kind) {
+  if (when === null) return null;
+  switch (when.kind) {
     case "time":
       return t(locale, `${KEY}.step.price.contributionTime`, {
         time: t(locale, `${KEY}.time`, { time: when.time }),
@@ -167,8 +168,6 @@ function contributionSentence(
         ? null
         : t(locale, `${KEY}.step.price.contributionDate`, { date, amount });
     }
-    default:
-      return null;
   }
 }
 

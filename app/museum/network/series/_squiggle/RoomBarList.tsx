@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SCROLL_AREA } from "@/components/museum/catalogue/styles";
 
 /**
@@ -19,7 +19,7 @@ export function RoomBarList({
   children: ReactNode;
 }>) {
   const list = useRef<HTMLOListElement>(null);
-  const [more, setMore] = useState(false);
+  const fade = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const element = list.current;
@@ -35,10 +35,12 @@ export function RoomBarList({
         behavior: "instant",
       });
     }
+    // The fade is set on the element itself: it follows the row's scroll,
+    // which React does not render from.
     const update = () => {
-      setMore(
-        element.scrollLeft + element.clientWidth < element.scrollWidth - 1
-      );
+      const more =
+        element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
+      if (fade.current !== null) fade.current.style.opacity = more ? "1" : "0";
     };
     element.addEventListener("scroll", update, { passive: true });
     // Also reports the first size, so the fade is right from the start.
@@ -62,10 +64,9 @@ export function RoomBarList({
         {children}
       </ol>
       <span
+        ref={fade}
         aria-hidden="true"
-        className={`tw-pointer-events-none tw-absolute tw-inset-y-0 tw-right-0 tw-w-12 tw-bg-gradient-to-l tw-from-black tw-to-transparent lg:tw-hidden ${
-          more ? "tw-block" : "tw-hidden"
-        }`}
+        className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-right-0 tw-w-12 tw-bg-gradient-to-l tw-from-black tw-to-transparent lg:tw-hidden"
       />
     </div>
   );

@@ -62,7 +62,7 @@ const LORE_CARD_TOKEN = 9139;
 const SNOWFRO_CARD_TOKEN = 1981;
 
 /** The drawing on each room's card. */
-export interface RoomPicture {
+interface RoomPicture {
   readonly id: number;
   readonly stages?: SquiggleStages;
 }
@@ -193,6 +193,8 @@ function FloorPlan({
         {SQUIGGLE_ROOMS.map((room, index) => {
           const picture = facts === null ? null : roomPicture(room, facts);
           const fact = picture === null ? undefined : facts?.[picture.id];
+          const stages =
+            picture?.stages === undefined ? {} : { stages: picture.stages };
           return (
             <li key={room} className="tw-min-w-0">
               <Link
@@ -208,9 +210,7 @@ function FloorPlan({
                         number: picture.id,
                         type: fact.traits.type,
                       })}
-                      {...(picture.stages === undefined
-                        ? {}
-                        : { stages: picture.stages })}
+                      {...stages}
                     />
                   </span>
                 )}

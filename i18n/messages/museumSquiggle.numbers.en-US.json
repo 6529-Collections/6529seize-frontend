@@ -44,7 +44,7 @@
   "museum.squiggle.numbers.steps.line": "The type sets Steps Between: 50 for Slinky and Pipe, 1,000 for Fuzzy and 200 for the rest, so {low} Squiggles have 50, {middle} have 200 and {high} have 1,000.",
   "museum.squiggle.numbers.hue.heading": "Colour at the start of the line",
   "museum.squiggle.numbers.hue.line": "In bands of {width} hues on the script's colour wheel, from 0 to 255, each band holds between {min} and {max} of the {total} Squiggles.",
-  "museum.squiggle.numbers.hue.note": "The chart counts the hue of the first disc the script draws: byte 29 of the hash, which Art Blocks lists as Start Color, when Color Direction is Forward, and byte 29 mirrored on the wheel when it is Reverse. The wheel has 255 hues, so hue 255 is hue 0: a Forward line whose byte 29 is 255 starts at hue 0.",
+  "museum.squiggle.numbers.hue.note": "The chart counts the hue of the first disc the script draws. On a Forward line that hue is byte 29 of the hash, which Art Blocks lists as Start Color; on a Reverse line it is byte 29 mirrored on the wheel. The wheel has 255 hues, so hue 255 is hue 0: a Forward line whose byte 29 is 255 starts at hue 0.",
   "museum.squiggle.numbers.hue.alt": "Column chart of the first disc's hue in {bands} bands of {width} hues, each column in its own colour: between {min} and {max} Squiggles in each band.",
   "museum.squiggle.numbers.hue.band": "{from}–{to}",
   "museum.squiggle.numbers.hue.bandLabel": "Hues {from}–{to}",

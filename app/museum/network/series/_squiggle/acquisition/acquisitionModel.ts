@@ -51,7 +51,7 @@ export const RECORD_DAYS = {
 } as const;
 
 /** When a transfer fell, beside the day of the chronology entry that reports it. */
-export type TransferWhen =
+type TransferWhen =
   | { readonly kind: "time"; readonly time: string }
   | { readonly kind: "sameDay" }
   | { readonly kind: "date"; readonly day: string };

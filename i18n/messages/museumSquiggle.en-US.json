@@ -72,7 +72,7 @@
   "museum.squiggle.token.mentionsHeading": "In this exhibition",
   "museum.squiggle.token.mentionNote": "{room}, {note}",
   "museum.squiggle.token.mention.dayZeroFirst": "the first Squiggle minted",
-  "museum.squiggle.token.mention.dayZeroLast": "the last Squiggle minted on Day 0",
+  "museum.squiggle.token.mention.dayZeroLast": "the last Squiggle minted that day",
   "museum.squiggle.token.mint": "Mint",
   "museum.squiggle.token.minted": "Minted",
   "museum.squiggle.token.transaction": "Transaction",
