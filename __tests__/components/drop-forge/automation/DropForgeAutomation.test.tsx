@@ -231,8 +231,42 @@ it("shows submitted and mined transactions on their own row with the explorer li
   render(<DropForgeInlineStatus status={status?.team} />);
   expect(screen.getByText("Mined · confirming")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "View transaction" })
+    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
+});
+
+it("shows a local configuration submission only on the matching phase", () => {
+  const current = launch(false);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+    { name: "Public", start: 30, end: 40, root: "0x0", price_wei: "0" },
+  ];
+  current.actions.push({
+    ...current.actions[0]!,
+    id: "public",
+    phase: 1,
+    kind: ActionKind.Update,
+  });
+  const submission = {
+    claim: current.claim_id,
+    hash: "0x" + "a".repeat(64),
+    action: undefined,
+    configPhase: "publicphase",
+  };
+  const publicLaunch = withLocalManualSubmission(current, submission);
+  expect(getLaunchInlineStatuses(publicLaunch, "publicphase")?.setup?.key).toBe(
+    "submitted"
+  );
+  expect(
+    getLaunchInlineStatuses(publicLaunch, "phase0")?.setup
+  ).toBeUndefined();
+  const opening = withLocalManualSubmission(current, {
+    ...submission,
+    configPhase: "phase0",
+  });
+  expect(getLaunchInlineStatuses(opening, "phase0")?.setup?.key).toBe(
+    "submitted"
+  );
 });
 
 it("shows completed opening work and the mint time in the collapsed header", async () => {
@@ -243,7 +277,7 @@ it("shows completed opening work and the mint time in the collapsed header", asy
   ];
   current.actions[0]!.state = ActionState.Confirmed;
   jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  renderUI(
+  const { client } = renderUI(
     <DropForgeAutomationStatus
       claimId={123}
       onConfirmedWork={() => undefined}
@@ -256,6 +290,16 @@ it("shows completed opening work and the mint time in the collapsed header", asy
   expect(
     screen.getByText(/Phase 0 setup complete · Mint opens at/)
   ).toBeVisible();
+  act(() => {
+    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+      ...current,
+      manual_pending: true,
+    });
+  });
+  await waitFor(() =>
+    expect(screen.getByText("Manual transaction pending")).toBeVisible()
+  );
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
 it("only offers Retry now when the server allows it and submits the current revision", async () => {

@@ -6111,6 +6111,7 @@
         "Launch claim pages can include mint stats and subscription airdrop sections when configured.",
         "Automatic launch progress starts collapsed and shows Phase 0 setup progress, then the mint opening time. Expand it to see the next scheduled action and blockers.",
         "Manual initialization, phase updates, and airdrops show progress on their own rows. Submitted means the wallet returned a hash. Mined · confirming means Drop Forge is verifying the on-chain result. The transaction link stays with the action.",
+        "If a manual airdrop needs review because of its category, expand Automatic launch progress and record the same transaction hash with the correct airdrop category.",
         "The Drop Forge Ops wave posts a setup summary with actual airdrop counts after a phase is verified. Blockers that require attention are reported separately."
       ],
       "canonical_path": "/drop-forge",

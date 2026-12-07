@@ -28,6 +28,7 @@ type Status = {
     | "waitingPhase"
     | "submitted"
     | "mined"
+    | "transactionVerified"
     | "reverted"
     | "needsReview"
     | "blocked"
@@ -71,8 +72,8 @@ export function withLocalManualSubmission(
       ? [Kind.Initialize, Kind.Update].includes(action.kind) &&
         phaseKey === submission.configPhase
       : action.kind === Kind.Airdrop &&
-        action.label === labels[submission.action ?? ""] &&
-        action.label !== undefined;
+        action.label !== undefined &&
+        normalize(action.label) === normalize(labels[submission.action ?? ""]);
     if (!matches) return action;
     return {
       ...action,
@@ -90,10 +91,11 @@ function manualStatus(
   chainId: number
 ): Status | undefined {
   const manual = action.manual_transaction;
-  if (!manual || manual.state === ManualState.Confirmed) return undefined;
+  if (!manual) return undefined;
   const keys = {
     [ManualState.Submitted]: "submitted",
     [ManualState.Mined]: "mined",
+    [ManualState.Confirmed]: "transactionVerified",
     [ManualState.Reverted]: "reverted",
     [ManualState.NeedsReview]: "needsReview",
   } as const;
@@ -251,11 +253,12 @@ export function DropForgeInlineStatus({
   status,
 }: Readonly<{ status: Status | undefined }>) {
   const locale = useBrowserLocale();
-  if (!status) return null;
+  if (!status) return <div role="status" />;
   const positive = [
     "completedManually",
     "initialized",
     "phaseVerified",
+    "transactionVerified",
   ].includes(status.key);
   const needsAttention = ["needsReview", "reverted", "blocked"].includes(
     status.key
@@ -272,7 +275,11 @@ export function DropForgeInlineStatus({
   if (needsAttention)
     tone = "tw-bg-amber-950 tw-text-amber-200 tw-ring-amber-500/40";
   return (
-    <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
+    <div
+      className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2"
+      role="status"
+      aria-atomic="true"
+    >
       <DropForgeStatusPill
         label={t(locale, `dropForge.inline.${status.key}`, {
           phase: status.phase ?? "",
@@ -284,14 +291,22 @@ export function DropForgeInlineStatus({
           href={`${explorer}/tx/${status.hash}`}
           target="_blank"
           rel="noreferrer"
+          aria-label={t(locale, "dropForge.transactionLink", {
+            hash: `${status.hash.slice(0, 10)}…${status.hash.slice(-6)}`,
+          })}
           className="tw-text-sm tw-text-primary-300 hover:tw-underline"
         >
           {t(locale, "dropForge.transaction")}
         </a>
       )}
       {status.detail && (
-        <span className="tw-text-sm tw-text-iron-300">{status.detail}</span>
+        <details className="tw-text-sm tw-text-iron-300">
+          <summary className="tw-cursor-pointer">
+            {t(locale, "dropForge.transactionDetails")}
+          </summary>
+          <span className="tw-break-all">{status.detail}</span>
+        </details>
       )}
-    </span>
+    </div>
   );
 }
