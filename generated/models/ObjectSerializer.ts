@@ -138,14 +138,23 @@ export * from '../models/ApiChainRelayJoinSigner';
 export * from '../models/ApiChainRelayJoinTypedData';
 export * from '../models/ApiChainRelayPendingList';
 export * from '../models/ApiChainRelayPendingOperation';
+export * from '../models/ApiChainRelayPendingOperationNot';
+export * from '../models/ApiChainRelayPendingOperationNotAnyOf';
+export * from '../models/ApiChainRelayPendingOperationNotAnyOf1';
 export * from '../models/ApiChainRelayPendingRequest';
 export * from '../models/ApiChainRelayPendingRequestOpType';
+export * from '../models/ApiChainRelayPendingRequestRequiredNot';
+export * from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner';
+export * from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner1';
 export * from '../models/ApiChainRelayPendingResult';
 export * from '../models/ApiChainRelayPendingSigner';
 export * from '../models/ApiChainRelaySignedSubmitRequest';
 export * from '../models/ApiChainRelaySubmitRequest';
 export * from '../models/ApiChainRelaySubmitResult';
 export * from '../models/ApiChainRelaySubmitSignature';
+export * from '../models/ApiChainRelaySubmitSignatureNot';
+export * from '../models/ApiChainRelaySubmitSignatureNotAnyOf';
+export * from '../models/ApiChainRelaySubmitSignatureNotAnyOf1';
 export * from '../models/ApiChainRelayTransactionStatus';
 export * from '../models/ApiChainRelayTxExecutionResult';
 export * from '../models/ApiChainRelayTxExecutionResultCode';
@@ -276,6 +285,7 @@ export * from '../models/ApiCompetitionDropVoteSummary';
 export * from '../models/ApiCompetitionEntry';
 export * from '../models/ApiCompetitionEntryContext';
 export * from '../models/ApiCompetitionEntryContextPage';
+export * from '../models/ApiCompetitionEntryEditError';
 export * from '../models/ApiCompetitionEntryPage';
 export * from '../models/ApiCompetitionEntryStatus';
 export * from '../models/ApiCompetitionEntryVote';
@@ -432,6 +442,7 @@ export * from '../models/ApiDropForgeJobRequest';
 export * from '../models/ApiDropForgeLaunch';
 export * from '../models/ApiDropForgeListPage';
 export * from '../models/ApiDropForgeListPageRowsInner';
+export * from '../models/ApiDropForgeManualProgress';
 export * from '../models/ApiDropForgeManualRequest';
 export * from '../models/ApiDropForgeManualResponse';
 export * from '../models/ApiDropForgePhase';
@@ -962,6 +973,7 @@ export * from '../models/ApiUndiscoveredDrop';
 export * from '../models/ApiUndiscoveredDrops';
 export * from '../models/ApiUnpublishProfileCmsPackageRequest';
 export * from '../models/ApiUpcomingMemeSubscriptionStatus';
+export * from '../models/ApiUpdateCompetitionEntryContentRequest';
 export * from '../models/ApiUpdateCompetitionRequest';
 export * from '../models/ApiUpdateDropRequest';
 export * from '../models/ApiUpdatePinnedWaveOrder';
@@ -1284,21 +1296,30 @@ import { ApiBulkRateResponse } from '../models/ApiBulkRateResponse';
 import { ApiBulkRateSkippedIdentity } from '../models/ApiBulkRateSkippedIdentity';
 import { ApiBulkRepRequest } from '../models/ApiBulkRepRequest';
 import { ApiBulkRepTarget } from '../models/ApiBulkRepTarget';
-import { ApiChainRelayError   , ApiChainRelayErrorOutcomeEnum    } from '../models/ApiChainRelayError';
-import { ApiChainRelayJoinSignature, ApiChainRelayJoinSignatureRoleEnum  , ApiChainRelayJoinSignatureKeyTypeEnum    } from '../models/ApiChainRelayJoinSignature';
-import { ApiChainRelayJoinSigner, ApiChainRelayJoinSignerRoleEnum  , ApiChainRelayJoinSignerKeyTypeEnum    } from '../models/ApiChainRelayJoinSigner';
-import { ApiChainRelayJoinTypedData , ApiChainRelayJoinTypedDataPrimaryTypeEnum     } from '../models/ApiChainRelayJoinTypedData';
+import { ApiChainRelayError } from '../models/ApiChainRelayError';
+import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature';
+import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
+import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
 import { ApiChainRelayPendingList } from '../models/ApiChainRelayPendingList';
-import { ApiChainRelayPendingOperation , ApiChainRelayPendingOperationOpTypeEnum       , ApiChainRelayPendingOperationStatusEnum         } from '../models/ApiChainRelayPendingOperation';
+import { ApiChainRelayPendingOperation } from '../models/ApiChainRelayPendingOperation';
+import { ApiChainRelayPendingOperationNot } from '../models/ApiChainRelayPendingOperationNot';
+import { ApiChainRelayPendingOperationNotAnyOf } from '../models/ApiChainRelayPendingOperationNotAnyOf';
+import { ApiChainRelayPendingOperationNotAnyOf1 } from '../models/ApiChainRelayPendingOperationNotAnyOf1';
 import { ApiChainRelayPendingRequest } from '../models/ApiChainRelayPendingRequest';
 import { ApiChainRelayPendingRequestOpTypeClass } from '../models/ApiChainRelayPendingRequestOpType';
-import { ApiChainRelayPendingResult , ApiChainRelayPendingResultOutcomeEnum          } from '../models/ApiChainRelayPendingResult';
-import { ApiChainRelayPendingSigner, ApiChainRelayPendingSignerRoleEnum  , ApiChainRelayPendingSignerKeyTypeEnum      } from '../models/ApiChainRelayPendingSigner';
+import { ApiChainRelayPendingRequestRequiredNot } from '../models/ApiChainRelayPendingRequestRequiredNot';
+import { ApiChainRelayPendingRequestRequiredNotAnyOfInner } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner';
+import { ApiChainRelayPendingRequestRequiredNotAnyOfInner1 } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner1';
+import { ApiChainRelayPendingResult } from '../models/ApiChainRelayPendingResult';
+import { ApiChainRelayPendingSigner } from '../models/ApiChainRelayPendingSigner';
 import { ApiChainRelaySignedSubmitRequest } from '../models/ApiChainRelaySignedSubmitRequest';
 import { ApiChainRelaySubmitRequestClass } from '../models/ApiChainRelaySubmitRequest';
-import { ApiChainRelaySubmitResult    , ApiChainRelaySubmitResultOutcomeEnum   } from '../models/ApiChainRelaySubmitResult';
-import { ApiChainRelaySubmitSignature , ApiChainRelaySubmitSignatureKeyTypeEnum    } from '../models/ApiChainRelaySubmitSignature';
-import { ApiChainRelayTransactionStatus , ApiChainRelayTransactionStatusStatusEnum        } from '../models/ApiChainRelayTransactionStatus';
+import { ApiChainRelaySubmitResult } from '../models/ApiChainRelaySubmitResult';
+import { ApiChainRelaySubmitSignature } from '../models/ApiChainRelaySubmitSignature';
+import { ApiChainRelaySubmitSignatureNot } from '../models/ApiChainRelaySubmitSignatureNot';
+import { ApiChainRelaySubmitSignatureNotAnyOf } from '../models/ApiChainRelaySubmitSignatureNotAnyOf';
+import { ApiChainRelaySubmitSignatureNotAnyOf1 } from '../models/ApiChainRelaySubmitSignatureNotAnyOf1';
+import { ApiChainRelayTransactionStatus } from '../models/ApiChainRelayTransactionStatus';
 import { ApiChainRelayTxExecutionResult } from '../models/ApiChainRelayTxExecutionResult';
 import { ApiChainRelayTxExecutionResultCodeClass } from '../models/ApiChainRelayTxExecutionResultCode';
 import { ApiChainRelayTypedDataField } from '../models/ApiChainRelayTypedDataField';
@@ -1428,6 +1449,7 @@ import { ApiCompetitionDropVoteSummary } from '../models/ApiCompetitionDropVoteS
 import { ApiCompetitionEntry             } from '../models/ApiCompetitionEntry';
 import { ApiCompetitionEntryContext } from '../models/ApiCompetitionEntryContext';
 import { ApiCompetitionEntryContextPage } from '../models/ApiCompetitionEntryContextPage';
+import { ApiCompetitionEntryEditError } from '../models/ApiCompetitionEntryEditError';
 import { ApiCompetitionEntryPage } from '../models/ApiCompetitionEntryPage';
 import { ApiCompetitionEntryStatus } from '../models/ApiCompetitionEntryStatus';
 import { ApiCompetitionEntryVote } from '../models/ApiCompetitionEntryVote';
@@ -1575,7 +1597,7 @@ import { ApiDropCompetitionEntryReference } from '../models/ApiDropCompetitionEn
 import { ApiDropContextProfileContext } from '../models/ApiDropContextProfileContext';
 import { ApiDropCuration } from '../models/ApiDropCuration';
 import { ApiDropCurationRequest } from '../models/ApiDropCurationRequest';
-import { ApiDropForgeAction              , ApiDropForgeActionKindEnum  , ApiDropForgeActionStateEnum          } from '../models/ApiDropForgeAction';
+import { ApiDropForgeAction } from '../models/ApiDropForgeAction';
 import { ApiDropForgeControlRequest , ApiDropForgeControlRequestOperationEnum   } from '../models/ApiDropForgeControlRequest';
 import { ApiDropForgeFundingRequest } from '../models/ApiDropForgeFundingRequest';
 import { ApiDropForgeFundingResponse } from '../models/ApiDropForgeFundingResponse';
@@ -1584,6 +1606,7 @@ import { ApiDropForgeJobRequest  , ApiDropForgeJobRequestKindEnum     } from '..
 import { ApiDropForgeLaunch    , ApiDropForgeLaunchStateEnum             } from '../models/ApiDropForgeLaunch';
 import { ApiDropForgeListPage } from '../models/ApiDropForgeListPage';
 import { ApiDropForgeListPageRowsInner } from '../models/ApiDropForgeListPageRowsInner';
+import { ApiDropForgeManualProgress } from '../models/ApiDropForgeManualProgress';
 import { ApiDropForgeManualRequest, ApiDropForgeManualRequestActionEnum  , ApiDropForgeManualRequestOperationEnum     } from '../models/ApiDropForgeManualRequest';
 import { ApiDropForgeManualResponse } from '../models/ApiDropForgeManualResponse';
 import { ApiDropForgePhase } from '../models/ApiDropForgePhase';
@@ -2114,6 +2137,7 @@ import { ApiUndiscoveredDrop } from '../models/ApiUndiscoveredDrop';
 import { ApiUndiscoveredDrops } from '../models/ApiUndiscoveredDrops';
 import { ApiUnpublishProfileCmsPackageRequest } from '../models/ApiUnpublishProfileCmsPackageRequest';
 import { ApiUpcomingMemeSubscriptionStatus   , ApiUpcomingMemeSubscriptionStatusSourceEnum   } from '../models/ApiUpcomingMemeSubscriptionStatus';
+import { ApiUpdateCompetitionEntryContentRequest } from '../models/ApiUpdateCompetitionEntryContentRequest';
 import { ApiUpdateCompetitionRequest } from '../models/ApiUpdateCompetitionRequest';
 import { ApiUpdateDropRequest } from '../models/ApiUpdateDropRequest';
 import { ApiUpdatePinnedWaveOrder } from '../models/ApiUpdatePinnedWaveOrder';
@@ -2371,11 +2395,23 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiChainRelayJoinTypedDataPrimaryTypeEnum",
     "ApiChainRelayPendingOperationOpTypeEnum",
     "ApiChainRelayPendingOperationStatusEnum",
+    "ApiChainRelayPendingOperationNotStatusEnum",
+    "ApiChainRelayPendingOperationNotFinalEnum",
+    "ApiChainRelayPendingOperationNotAnyOfStatusEnum",
+    "ApiChainRelayPendingOperationNotAnyOfFinalEnum",
+    "ApiChainRelayPendingOperationNotAnyOf1StatusEnum",
+    "ApiChainRelayPendingOperationNotAnyOf1FinalEnum",
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInnerRoleEnum",
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner1RoleEnum",
     "ApiChainRelayPendingResultOutcomeEnum",
     "ApiChainRelayPendingSignerRoleEnum",
     "ApiChainRelayPendingSignerKeyTypeEnum",
+    "ApiChainRelayPendingSignerSigEnum",
     "ApiChainRelaySubmitResultOutcomeEnum",
     "ApiChainRelaySubmitSignatureKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotAnyOfKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotAnyOf1KeyTypeEnum",
     "ApiChainRelayTransactionStatusStatusEnum",
     "ApiCicStatementGroup",
     "ApiCmsAgentPatchSchemaEnum",
@@ -2446,6 +2482,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiDropForgeJobStatusEnum",
     "ApiDropForgeJobRequestKindEnum",
     "ApiDropForgeLaunchStateEnum",
+    "ApiDropForgeManualProgressStateEnum",
     "ApiDropForgeManualRequestActionEnum",
     "ApiDropForgeManualRequestOperationEnum",
     "ApiDropForgePreparationModeEnum",
@@ -2796,14 +2833,23 @@ let typeMap: {[index: string]: any} = {
     "ApiChainRelayJoinTypedData": ApiChainRelayJoinTypedData,
     "ApiChainRelayPendingList": ApiChainRelayPendingList,
     "ApiChainRelayPendingOperation": ApiChainRelayPendingOperation,
+    "ApiChainRelayPendingOperationNot": ApiChainRelayPendingOperationNot,
+    "ApiChainRelayPendingOperationNotAnyOf": ApiChainRelayPendingOperationNotAnyOf,
+    "ApiChainRelayPendingOperationNotAnyOf1": ApiChainRelayPendingOperationNotAnyOf1,
     "ApiChainRelayPendingRequest": ApiChainRelayPendingRequest,
     "ApiChainRelayPendingRequestOpType": ApiChainRelayPendingRequestOpTypeClass,
+    "ApiChainRelayPendingRequestRequiredNot": ApiChainRelayPendingRequestRequiredNot,
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner": ApiChainRelayPendingRequestRequiredNotAnyOfInner,
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner1": ApiChainRelayPendingRequestRequiredNotAnyOfInner1,
     "ApiChainRelayPendingResult": ApiChainRelayPendingResult,
     "ApiChainRelayPendingSigner": ApiChainRelayPendingSigner,
     "ApiChainRelaySignedSubmitRequest": ApiChainRelaySignedSubmitRequest,
     "ApiChainRelaySubmitRequest": ApiChainRelaySubmitRequestClass,
     "ApiChainRelaySubmitResult": ApiChainRelaySubmitResult,
     "ApiChainRelaySubmitSignature": ApiChainRelaySubmitSignature,
+    "ApiChainRelaySubmitSignatureNot": ApiChainRelaySubmitSignatureNot,
+    "ApiChainRelaySubmitSignatureNotAnyOf": ApiChainRelaySubmitSignatureNotAnyOf,
+    "ApiChainRelaySubmitSignatureNotAnyOf1": ApiChainRelaySubmitSignatureNotAnyOf1,
     "ApiChainRelayTransactionStatus": ApiChainRelayTransactionStatus,
     "ApiChainRelayTxExecutionResult": ApiChainRelayTxExecutionResult,
     "ApiChainRelayTxExecutionResultCode": ApiChainRelayTxExecutionResultCodeClass,
@@ -2926,6 +2972,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCompetitionEntry": ApiCompetitionEntry,
     "ApiCompetitionEntryContext": ApiCompetitionEntryContext,
     "ApiCompetitionEntryContextPage": ApiCompetitionEntryContextPage,
+    "ApiCompetitionEntryEditError": ApiCompetitionEntryEditError,
     "ApiCompetitionEntryPage": ApiCompetitionEntryPage,
     "ApiCompetitionEntryVote": ApiCompetitionEntryVote,
     "ApiCompetitionEntryVotePage": ApiCompetitionEntryVotePage,
@@ -3069,6 +3116,7 @@ let typeMap: {[index: string]: any} = {
     "ApiDropForgeLaunch": ApiDropForgeLaunch,
     "ApiDropForgeListPage": ApiDropForgeListPage,
     "ApiDropForgeListPageRowsInner": ApiDropForgeListPageRowsInner,
+    "ApiDropForgeManualProgress": ApiDropForgeManualProgress,
     "ApiDropForgeManualRequest": ApiDropForgeManualRequest,
     "ApiDropForgeManualResponse": ApiDropForgeManualResponse,
     "ApiDropForgePhase": ApiDropForgePhase,
@@ -3557,6 +3605,7 @@ let typeMap: {[index: string]: any} = {
     "ApiUndiscoveredDrops": ApiUndiscoveredDrops,
     "ApiUnpublishProfileCmsPackageRequest": ApiUnpublishProfileCmsPackageRequest,
     "ApiUpcomingMemeSubscriptionStatus": ApiUpcomingMemeSubscriptionStatus,
+    "ApiUpdateCompetitionEntryContentRequest": ApiUpdateCompetitionEntryContentRequest,
     "ApiUpdateCompetitionRequest": ApiUpdateCompetitionRequest,
     "ApiUpdateDropRequest": ApiUpdateDropRequest,
     "ApiUpdatePinnedWaveOrder": ApiUpdatePinnedWaveOrder,

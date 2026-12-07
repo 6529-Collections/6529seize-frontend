@@ -1,5 +1,6 @@
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
+import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -9,6 +10,7 @@ import type {
   CatalogueArtist,
   CatalogueImage,
   CatalogueLink,
+  CatalogueRecordLine,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 import { canonicalUrl } from "@/lib/structured-data/utils";
@@ -127,7 +129,12 @@ const RIGHTS_STATUS_KEYS = {
  * The work's rights in plain words. A status the Museum has no words for is
  * left out rather than shown as a code.
  */
-export function rightsText(rights: CatalogueWork["rights"]): string | null {
+export function rightsText(
+  rights: Pick<
+    NonNullable<CatalogueWork["rights"]>,
+    "status" | "licence"
+  > | null
+): string | null {
   if (rights === null) return null;
   const trimmed = rights.licence?.trim() ?? "";
   const licence = trimmed === "" ? null : trimmed;
@@ -147,6 +154,48 @@ export function rightsText(rights: CatalogueWork["rights"]): string | null {
   return status === null ? null : t(locale, RIGHTS_STATUS_KEYS[status]);
 }
 
+const RECORD_KIND_KEYS = {
+  rights: "museum.catalogue.work.record.kind.rights",
+  payment: "museum.catalogue.work.record.kind.payment",
+  transfer: "museum.catalogue.work.record.kind.transfer",
+  mint: "museum.catalogue.work.record.kind.mint",
+  event: "museum.catalogue.work.record.kind.event",
+} as const;
+
+/**
+ * A Record line's name: what kind of registry record it is ("Payment
+ * record", "Rights record"), or a report's own title.
+ */
+export function recordLineLabel(line: CatalogueRecordLine): string {
+  return line.kind === "other" || line.text !== null
+    ? line.label
+    : t(locale, RECORD_KIND_KEYS[line.kind]);
+}
+
+/** A token's CAIP-19 ID in words: "ERC-721 token 46, contract 0xd0b6…4fb5". */
+export function tokenText(caip19: string): string | null {
+  const match =
+    /^eip155:\d+\/(erc721|erc1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(caip19);
+  if (match === null) return null;
+  const [, standard = "", contract = "", tokenId = ""] = match;
+  return t(locale, "museum.catalogue.work.record.tokenValue", {
+    standard: standard.toUpperCase().replace("ERC", "ERC-"),
+    tokenId,
+    contract: `${contract.slice(0, 6)}…${contract.slice(-4)}`,
+  });
+}
+
+/** The work's rights record names no holder: In Copyright with no terms and no copyright line. */
+export function rightsHolderUnnamed(
+  work: Pick<CatalogueWork, "rights" | "copyright">
+): boolean {
+  return (
+    work.rights?.status === "in_copyright" &&
+    (work.rights.terms ?? "").trim() === "" &&
+    (work.copyright ?? "").trim() === ""
+  );
+}
+
 /** A calendar day, alone or at the start of an ISO instant. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:T|$)/u;
 
@@ -163,6 +212,35 @@ export function safeHttpsUrl(url: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What the work page plays without the browser's check, in the order the
+ * page chooses its media: `video` for a video, `html` for an HTML work, a
+ * generator or a live view. Null when the page shows only stills, which the
+ * browser checks against their record before showing them.
+ * @api
+ */
+export function uncheckedMediaOf(
+  work: Pick<CatalogueWork, "playable" | "liveView">
+): "video" | "html" | null {
+  if (work.playable?.kind === "video") return "video";
+  if (work.playable?.kind === "html") return "html";
+  return liveFrameUrl(safeHttpsUrl(work.liveView)) === null ? null : "html";
+}
+
+/** The Record block's line on how the work's media is shown, when it is not a still alone. */
+export function mediaCheckText(
+  work: Pick<CatalogueWork, "playable" | "liveView">
+): string | null {
+  const kind = uncheckedMediaOf(work);
+  if (kind === null) return null;
+  return t(
+    locale,
+    kind === "video"
+      ? "museum.catalogue.work.record.mediaVideo"
+      : "museum.catalogue.work.record.mediaHtml"
+  );
 }
 
 /** A phrase as a sentence's body: trimmed, without a final full stop. */
@@ -353,17 +431,27 @@ export function workJsonLd(
     identifier: work.objectNumber,
     creditText: work.creditLine,
     copyrightNotice: work.copyright,
-    isPartOf:
-      work.acquisition === null
-        ? {
-            "@type": "Collection",
-            name: t(locale, "museum.catalogue.collection.collectionName"),
-            url: canonicalUrl(museumRoutes.collection),
-          }
-        : {
-            "@type": "Collection",
-            name: work.acquisition.label,
-            url: canonicalUrl(work.acquisition.href),
-          },
+    isPartOf: partOf(work),
   });
+}
+
+/**
+ * What the work is part of: its acquisition, else the Museum's Collection
+ * when its status says it is in the Collection. A work coming, proposed or
+ * with no status recorded is not part of the Collection.
+ */
+function partOf(work: CatalogueWork): Record<string, unknown> | null {
+  if (work.acquisition !== null) {
+    return {
+      "@type": "Collection",
+      name: work.acquisition.label,
+      url: canonicalUrl(work.acquisition.href),
+    };
+  }
+  if (work.status !== "inCollection") return null;
+  return {
+    "@type": "Collection",
+    name: t(locale, "museum.catalogue.collection.collectionName"),
+    url: canonicalUrl(museumRoutes.collection),
+  };
 }

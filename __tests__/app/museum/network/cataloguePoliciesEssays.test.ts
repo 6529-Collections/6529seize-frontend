@@ -1,4 +1,4 @@
-import { aboutFigures } from "@/app/museum/network/about/aboutFigures";
+import { collectionToday } from "@/app/museum/network/about/aboutFigures";
 import {
   essayDescription,
   essayExcerpt,
@@ -71,6 +71,17 @@ describe("policy facts", () => {
       },
       date: "2026-10-02",
     });
+  });
+
+  it("keeps the kind before a decision's own title, so a policy is never adopted by its own name", () => {
+    const own = decisions.map((item) => ({
+      ...item,
+      title: "Collecting policy",
+      ownTitle: true,
+    }));
+    expect(policyAdoption(policy(), own)?.decision.label).toBe(
+      "Policy adoption: Collecting policy"
+    );
   });
 
   it("keeps the link's label and no date when the catalogue lacks the decision", () => {
@@ -161,6 +172,23 @@ describe("essays", () => {
     expect(essayExcerpt(fielded)).toBe("The essay opens here.");
   });
 
+  it("skips a publication line whose edition number has full stops", () => {
+    const published = essay(
+      "conflict",
+      null,
+      [
+        "# Conflict at Its Edges",
+        "",
+        "*6529 Network Museum, Curatorial Research · Edition 1.0.0 · Published 9 August 2026 · Research through 9 August 2026 · Publication record and suggested citation*",
+        "",
+        "These five photographs show conflict at a remove from battle. More follows.",
+      ].join("\n")
+    );
+    expect(essayExcerpt(published)).toBe(
+      "These five photographs show conflict at a remove from battle."
+    );
+  });
+
   it("writes a description of 110 to 160 characters", () => {
     const description = essayDescription(essay("On the grid", "2026-11-01"));
     expect(description).toBe(
@@ -172,7 +200,7 @@ describe("essays", () => {
 });
 
 describe("about figures", () => {
-  it("counts what the home page counts, and only what the records hold", () => {
+  it("counts what the home page counts", () => {
     const counts = {
       works: 29,
       worksInCollection: 13,
@@ -186,11 +214,15 @@ describe("about figures", () => {
     const held = work("held");
     const picked = work("picked", { status: null });
     expect(
-      aboutFigures({
+      collectionToday({
         counts,
         artists: [
           artist("Casey Reas", [], { works: [held] }),
           artist("Open Call Artist", [], { works: [picked] }),
+          artist("Coming Artist", [], {
+            works: [work("coming", { status: "coming" })],
+          }),
+          artist("Magnum Photos", [], { isOrganization: true, works: [held] }),
         ],
         acquisitions: [
           acquisition("reas", "gift", [held]),
@@ -199,11 +231,15 @@ describe("about figures", () => {
           }),
         ],
       })
-    ).toEqual([
-      { label: "museum.catalogue.about.count.inCollection", value: 13 },
-      { label: "museum.catalogue.about.count.artists", value: 1 },
-      { label: "museum.catalogue.about.count.acquisitions", value: 1 },
-      { label: "museum.catalogue.about.count.decisions", value: 6 },
-    ]);
+    ).toEqual({
+      works: 13,
+      coming: 0,
+      // People with a work in the Collection or coming: Casey Reas and the
+      // coming artist. The open call's pick has no status, and an
+      // organization is no artist of the count.
+      artists: 2,
+      acquisitions: 1,
+      decisions: 6,
+    });
   });
 });

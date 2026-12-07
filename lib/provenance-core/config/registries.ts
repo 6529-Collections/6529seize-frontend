@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -23,10 +23,19 @@ export const SEPOLIA_TEST_SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2
 
 /**
  * The registries governance SafeTxs are built for. The Sepolia Museum registry runs build
- * v1.0.0-beta.1 and holds the 6529 Network Museum catalog: 589 profile V1.1 records in release 1,
- * and version 2 of each, under profile V1.2, in release 2.
+ * v1.0.0-beta.3 and holds the 6529 Network Museum catalog. Its address is the CREATE2 address of
+ * the tag's creation code with the Safe as owner and the salt
+ * keccak256("6529networkmuseum.sepolia.v1.0.0-beta.3"). The earlier Sepolia Museum registry runs
+ * v1.0.0-beta.1 and keeps the catalog's releases 1 to 3 as history; its pin stays, so the Safe can
+ * still act on it.
  */
 export const registryPins: readonly RegistryPin[] = [
+  {
+    chainId: 11155111,
+    registry: "0xD21b24aE64D82685B0752db11Fe6af473999A55C",
+    safe: SEPOLIA_TEST_SAFE,
+    name: "Sepolia Museum registry (beta.3)",
+  },
   {
     chainId: 11155111,
     registry: "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03",

@@ -1,10 +1,18 @@
 "use client";
 
-import { faDownload, faExternalLink } from "@fortawesome/free-solid-svg-icons";
+import {
+  faDownload,
+  faExternalLink,
+  faShareNodes,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import type { NextGenToken } from "@/entities/INextgen";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
@@ -74,6 +82,7 @@ function useImageChecker(token: NextGenToken, resolution: Resolution) {
 }
 
 export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
+  const locale = useBrowserLocale();
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -102,13 +111,21 @@ export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
         }}
         className={`tw-w-full tw-rounded-md tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-text-sm tw-transition tw-duration-200 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 ${availabilityClassName}`}
       >
-        {props.resolution}
-        {!imageLoaded && " Loading…"}
+        {!imageLoaded &&
+          t(locale, "nextgen.token.resolutionLoading", {
+            resolution: props.resolution,
+          })}
+        {imageLoaded && imageExists && (
+          <>
+            {props.resolution}
+            {imageSize > 0 && ` (${numberWithCommas(imageSize)} MB)`}
+          </>
+        )}
         {imageLoaded &&
-          imageExists &&
-          imageSize > 0 &&
-          ` (${numberWithCommas(imageSize)} MB)`}
-        {imageLoaded && !imageExists && " Coming Soon"}
+          !imageExists &&
+          t(locale, "nextgen.token.resolutionComingSoon", {
+            resolution: props.resolution,
+          })}
       </button>
     </li>
   );
@@ -120,6 +137,7 @@ export default function NextGenTokenDownload(
     resolution: Resolution;
   }>
 ) {
+  const locale = useBrowserLocale();
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -130,7 +148,9 @@ export default function NextGenTokenDownload(
       <span className="tw-flex tw-min-w-fit tw-items-center tw-gap-1">
         <button
           type="button"
-          aria-label={`Open ${quality} image in a new tab`}
+          aria-label={t(locale, "nextgen.token.openResolutionInNewTab", {
+            resolution: quality,
+          })}
           data-tooltip-id={`external-link-${props.token.id}-${quality}`}
           onClick={() => {
             openUrlInNewTab(getUrl(props.token, quality));
@@ -149,7 +169,7 @@ export default function NextGenTokenDownload(
           delayShow={100}
           className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
         >
-          Open in new tab
+          {t(locale, "media.openInNewTab")}
         </Tooltip>
         <NextGenTokenDownloadButton token={props.token} quality={quality} />
       </span>
@@ -161,7 +181,7 @@ export default function NextGenTokenDownload(
       return <DotLoader />;
     }
     if (!imageExists) {
-      return "Coming Soon";
+      return t(locale, "nextgen.token.comingSoon");
     }
     return printResolution(props.resolution);
   }
@@ -187,26 +207,41 @@ function NextGenTokenDownloadButton(
   }>
 ) {
   const downloader = useDownloader();
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
 
   if (downloader.isInProgress) {
     return <Spinner />;
   }
 
+  const url = getUrl(props.token, props.quality);
+  const fileName = `${props.token.id}_${props.quality.toUpperCase()}.png`;
+  // The phone apps hand the image to the system share panel, unless they
+  // save to the device; those download for real and offer Share as well.
+  const sharePanelOnly = isCapacitor && !downloader.canSaveToDevice;
+  const buttonClassName = `tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-300 hover:tw-bg-white/10 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
+    props.class ?? ""
+  }`;
+  const tooltipClassName = "!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white";
+
   return (
     <>
       <button
         type="button"
-        aria-label={`Download ${props.quality} image`}
+        aria-label={
+          sharePanelOnly
+            ? t(locale, "nextgen.token.saveOrShareResolution", {
+                resolution: props.quality,
+              })
+            : t(locale, "nextgen.token.downloadResolution", {
+                resolution: props.quality,
+              })
+        }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}
         onClick={() => {
-          downloader.download(
-            getUrl(props.token, props.quality),
-            `${props.token.id}_${props.quality.toUpperCase()}.png`
-          );
+          void downloader.download(url, fileName);
         }}
-        className={`tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-300 hover:tw-bg-white/10 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
-          props.class ?? ""
-        }`}
+        className={buttonClassName}
       >
         <FontAwesomeIcon
           icon={faDownload}
@@ -218,10 +253,39 @@ function NextGenTokenDownloadButton(
         id={`download-${props.token.id}-${props.quality}`}
         place="top"
         delayShow={100}
-        className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
+        className={tooltipClassName}
       >
-        Download
+        {t(locale, sharePanelOnly ? "media.saveOrShare" : "media.download")}
       </Tooltip>
+      {downloader.canSaveToDevice && (
+        <>
+          <button
+            type="button"
+            aria-label={t(locale, "saveToDevice.shareResolution", {
+              resolution: props.quality,
+            })}
+            data-tooltip-id={`share-${props.token.id}-${props.quality}`}
+            onClick={() => {
+              void downloader.share(url, fileName);
+            }}
+            className={buttonClassName}
+          >
+            <FontAwesomeIcon
+              icon={faShareNodes}
+              className="tw-h-4 tw-w-4"
+              aria-hidden="true"
+            />
+          </button>
+          <Tooltip
+            id={`share-${props.token.id}-${props.quality}`}
+            place="top"
+            delayShow={100}
+            className={tooltipClassName}
+          >
+            {t(locale, "saveToDevice.share")}
+          </Tooltip>
+        </>
+      )}
     </>
   );
 }

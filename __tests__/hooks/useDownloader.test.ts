@@ -3,6 +3,8 @@ import useDownloader from "@/hooks/useDownloader";
 
 const reactDownloadMock = jest.fn();
 const shareFetchedBlobInNativeAppMock = jest.fn();
+const saveFetchedBlobToDeviceInNativeAppMock = jest.fn();
+const showAppToastMock = jest.fn();
 let reactDownloaderError: any = null;
 
 jest.mock("react-use-downloader", () => ({
@@ -21,7 +23,19 @@ jest.mock("react-use-downloader", () => ({
 jest.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: jest.fn(),
+    isPluginAvailable: jest.fn(),
   },
+}));
+
+// The hook reads the platform through useCapacitor; keep it on the mocked
+// isNativePlatform so each case still chooses the web or native path.
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({
+    isCapacitor: jest
+      .requireMock("@capacitor/core")
+      .Capacitor.isNativePlatform(),
+  }),
 }));
 
 // The bare @capacitor/core mock above drops registerPlugin/WebPlugin, which
@@ -40,7 +54,19 @@ jest.mock("capacitor-secure-storage-plugin", () => ({
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: (...args: unknown[]) =>
     shareFetchedBlobInNativeAppMock(...args),
+  saveFetchedBlobToDeviceInNativeApp: (...args: unknown[]) =>
+    saveFetchedBlobToDeviceInNativeAppMock(...args),
 }));
+
+// Device saves ask the root's toast container for a toast with a window event.
+const onToastRequest = (event: Event) =>
+  showAppToastMock((event as CustomEvent<unknown>).detail);
+beforeAll(() => {
+  globalThis.addEventListener("6529:app-toast", onToastRequest);
+});
+afterAll(() => {
+  globalThis.removeEventListener("6529:app-toast", onToastRequest);
+});
 
 const { Capacitor } = require("@capacitor/core");
 
@@ -49,6 +75,8 @@ describe("useDownloader", () => {
     jest.clearAllMocks();
     reactDownloaderError = null;
     Capacitor.isNativePlatform.mockReturnValue(false);
+    // App versions without the MediaSave plugin share instead of saving.
+    Capacitor.isPluginAvailable.mockReturnValue(false);
   });
 
   it("delegates to react-use-downloader on web", async () => {
@@ -168,6 +196,108 @@ describe("useDownloader", () => {
     expect(clearTimeoutSpy).toHaveBeenCalled();
     clearIntervalSpy.mockRestore();
     clearTimeoutSpy.mockRestore();
+  });
+
+  it("shares on the web as a plain download and never saves to a device", async () => {
+    const { result } = renderHook(() => useDownloader());
+
+    expect(result.current.canSaveToDevice).toBe(false);
+    await act(async () => {
+      await result.current.share("/file.csv", "file.csv");
+    });
+
+    expect(reactDownloadMock).toHaveBeenCalledWith("/file.csv", "file.csv");
+    expect(Capacitor.isPluginAvailable).not.toHaveBeenCalled();
+  });
+
+  it("keeps the share panel for both actions in apps without MediaSave", async () => {
+    Capacitor.isNativePlatform.mockReturnValue(true);
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["csv"], { type: "text/csv" })),
+    });
+
+    const { result } = renderHook(() => useDownloader());
+
+    expect(result.current.canSaveToDevice).toBe(false);
+    await act(async () => {
+      await result.current.download("/file.csv", "file.csv");
+    });
+
+    expect(Capacitor.isPluginAvailable).toHaveBeenCalledWith("MediaSave");
+    expect(shareFetchedBlobInNativeAppMock).toHaveBeenCalledTimes(1);
+    expect(saveFetchedBlobToDeviceInNativeAppMock).not.toHaveBeenCalled();
+  });
+
+  it("saves to the device with MediaSave and shares through share()", async () => {
+    Capacitor.isNativePlatform.mockReturnValue(true);
+    Capacitor.isPluginAvailable.mockReturnValue(true);
+    saveFetchedBlobToDeviceInNativeAppMock.mockResolvedValue({
+      uri: "content://media/external/downloads/1",
+      collection: "downloads",
+    });
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["csv"], { type: "text/csv" })),
+    });
+
+    const { result } = renderHook(() => useDownloader());
+
+    await waitFor(() => expect(result.current.canSaveToDevice).toBe(true));
+    await act(async () => {
+      await result.current.download("/file.csv", "file.csv");
+    });
+
+    expect(saveFetchedBlobToDeviceInNativeAppMock).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "file.csv"
+    );
+    expect(shareFetchedBlobInNativeAppMock).not.toHaveBeenCalled();
+    expect(showAppToastMock).toHaveBeenCalledWith({
+      type: "success",
+      title: "Saved to Downloads.",
+    });
+    expect(result.current.percentage).toBe(100);
+
+    await act(async () => {
+      await result.current.share("/file.csv", "file.csv");
+    });
+
+    expect(shareFetchedBlobInNativeAppMock).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "file.csv"
+    );
+    expect(saveFetchedBlobToDeviceInNativeAppMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed device save in a toast, not as a download error", async () => {
+    Capacitor.isNativePlatform.mockReturnValue(true);
+    Capacitor.isPluginAvailable.mockReturnValue(true);
+    saveFetchedBlobToDeviceInNativeAppMock.mockRejectedValue(
+      Object.assign(new Error("Storage access was not allowed"), {
+        code: "DENIED",
+      })
+    );
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(new Blob(["png"], { type: "image/png" })),
+    });
+
+    const { result } = renderHook(() => useDownloader());
+
+    await waitFor(() => expect(result.current.canSaveToDevice).toBe(true));
+    await act(async () => {
+      await result.current.download("/photo.png", "photo.png");
+    });
+
+    expect(showAppToastMock).toHaveBeenCalledWith({
+      type: "error",
+      title:
+        "Couldn’t save without storage access. Allow it in your phone’s settings, then try again.",
+    });
+    expect(result.current.error).toBeNull();
+    // A failed save is not a completed download.
+    expect(result.current.percentage).toBe(0);
   });
 
   it("exposes download errors in Capacitor", async () => {

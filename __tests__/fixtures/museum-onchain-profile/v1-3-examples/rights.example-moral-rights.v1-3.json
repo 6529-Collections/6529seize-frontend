@@ -1,0 +1,72 @@
+{
+  "$comment": "An invented example: the author's right of attribution under French law. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_RIGHTS",
+    "schema": "PRV_RIGHTS_V1.3",
+    "subjectId": "0xbc3977a347b711f419eb6b08ff49392c02acee90aef6c8fb96bf1d9318e7fae2",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_RIGHTS",
+    "kind": "moral_rights",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-W-0001/attribution"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "rights_manager"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "scope": "attribution",
+      "status": "asserted",
+      "holders": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0001"
+          },
+          "role": "author"
+        }
+      ],
+      "valid": "1938/..",
+      "valid_as_recorded": {
+        "fr": "perpétuel"
+      },
+      "terms": {
+        "en": "The author's right to be named with the work. French law makes it perpetual and inalienable."
+      },
+      "jurisdiction": "FR"
+    }
+  }
+}

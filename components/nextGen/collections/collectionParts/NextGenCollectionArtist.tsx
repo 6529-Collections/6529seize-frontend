@@ -5,6 +5,7 @@ import type { NextGenCollection } from "@/entities/INextgen";
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_TYPE } from "@/helpers/Types";
 import { useIdentity } from "@/hooks/useIdentity";
+import { toDisplayImageUrl } from "@/lib/media/display-image-url";
 import { commonApiFetch } from "@/services/api/common-api";
 import Image from "next/image";
 import Link from "next/link";
@@ -56,16 +57,17 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
   }, [artistAddress]);
 
   const profileIdentifier = profile?.handle ?? artistAddress;
+  const artistPicture = toDisplayImageUrl(profile?.pfp);
   const Heading = props.headingLevel === 3 ? "h3" : "h2";
 
   return (
     <article className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-5 tw-shadow-lg sm:tw-p-6">
       <div
         className={`tw-grid tw-gap-5 sm:tw-gap-6 ${
-          profile?.pfp ? "md:tw-grid-cols-[180px_minmax(0,1fr)]" : ""
+          artistPicture ? "md:tw-grid-cols-[180px_minmax(0,1fr)]" : ""
         }`}
       >
-        {profile?.pfp && profileIdentifier && (
+        {artistPicture && profileIdentifier && (
           <Link
             href={`/${profileIdentifier}`}
             className="tw-block tw-overflow-hidden tw-rounded-lg focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
@@ -75,7 +77,7 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
               width={400}
               height={400}
               sizes="(max-width: 768px) 100vw, 180px"
-              src={profile.pfp}
+              src={artistPicture}
               alt={`${props.collection.artist} profile`}
               className="tw-aspect-square tw-h-full tw-w-full tw-object-cover tw-transition tw-duration-300 hover:tw-scale-[1.02] motion-reduce:tw-transform-none"
             />

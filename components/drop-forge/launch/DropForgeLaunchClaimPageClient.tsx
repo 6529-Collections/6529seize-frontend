@@ -2,6 +2,7 @@
 
 import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
+import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import { useCallback, useState } from "react";
 import {
@@ -222,17 +223,18 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistAddressValid,
   ]);
   const coordinateWrites = coordinateManualWrites || automaticLaunchEnabled;
-  const executeManual = useDropForgeManualWrite(
-    forgeMintingContract,
-    claimId,
-    claimWrite.data,
-    claimWrite.error,
-    {
-      fingerprint: connectedActionContextFingerprint,
-      coordinate: coordinateWrites,
-    }
-  );
-  const executePayment = useDropForgeManualWrite(
+  const { execute: executeManual, submitted: manualSubmission } =
+    useDropForgeManualWrite(
+      forgeMintingContract,
+      claimId,
+      claimWrite.data,
+      claimWrite.error,
+      {
+        fingerprint: connectedActionContextFingerprint,
+        coordinate: coordinateWrites,
+      }
+    );
+  const { execute: executePayment } = useDropForgeManualWrite(
     forgeMintingContract,
     claimId,
     payArtistWrite.data,
@@ -337,17 +339,23 @@ export default function DropForgeLaunchClaimPageClient({
 
   return (
     <>
-      {coordinateManualWrites && (
-        <DropForgeAutomationStatus
-          claimId={claimId}
-          onConfirmedWork={refreshManualView}
-        />
-      )}
       <DropForgeLaunchClaimPageView
         pageTitle={pageTitle}
         craftHref={`/drop-forge/craft/${claimId}`}
         showAutoLaunch={coordinateManualWrites}
-        automationLaunch={automationLaunch}
+        automationStatus={
+          coordinateManualWrites ? (
+            <DropForgeAutomationStatus
+              key={claimId}
+              claimId={claimId}
+              onConfirmedWork={refreshManualView}
+            />
+          ) : null
+        }
+        automationLaunch={withLocalManualSubmission(
+          automationLaunch,
+          manualSubmission
+        )}
         loading={loading}
         error={error}
         rootsError={rootsError}

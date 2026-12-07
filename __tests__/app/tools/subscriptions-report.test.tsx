@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import Page, { generateMetadata } from "@/app/tools/subscriptions-report/page";
+import { Capacitor } from "@capacitor/core";
 import { AuthContext } from "@/components/auth/Auth";
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentContext";
 import { publicEnv } from "@/config/env";
@@ -621,6 +622,60 @@ describe("Subscriptions report page", () => {
       "https://api.test.6529.io/api/subscriptions/redeemed-memes-counts/download",
       "redeemed-meme-subscription-counts-all-seasons.csv"
     );
+  });
+
+  it("says Save or share for the csv in the phone apps", async () => {
+    // The phone apps hand the file to the system share panel.
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    try {
+      render(
+        <AuthContext.Provider value={{ setToast } as any}>
+          <CookieConsentProvider>
+            <Page />
+          </CookieConsentProvider>
+        </AuthContext.Provider>
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Save or share" })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Download" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+    }
+  });
+
+  it("offers Download and Share for the csv in apps that save to the phone", async () => {
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    const pluginSpy = jest
+      .spyOn(Capacitor, "isPluginAvailable")
+      .mockImplementation((name) => name === "MediaSave");
+    try {
+      render(
+        <AuthContext.Provider value={{ setToast } as any}>
+          <CookieConsentProvider>
+            <Page />
+          </CookieConsentProvider>
+        </AuthContext.Provider>
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Download" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Save or share" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+      pluginSpy.mockRestore();
+    }
   });
 
   it("includes the selected season in the csv download request", async () => {

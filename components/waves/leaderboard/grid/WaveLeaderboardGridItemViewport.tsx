@@ -236,7 +236,11 @@ export const WaveLeaderboardGridItemViewport: React.FC<
           <div className="tw-pointer-events-auto tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 [&_button]:tw-min-w-11">
             {canOpenDrop && <WaveDropActionsOpen drop={drop} />}
             {canShowVotingAction && (
-              <VotingModalButton drop={drop} onClick={onVoteButtonClick} />
+              <VotingModalButton
+                drop={drop}
+                variant="leaderboardVote"
+                onClick={onVoteButtonClick}
+              />
             )}
           </div>
         </div>

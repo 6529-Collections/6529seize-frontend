@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
@@ -21,14 +21,23 @@ interface ArtworkViewerProps {
   /** `hero` fills the page width; `card` is a thumbnail. */
   readonly size: "hero" | "card";
   readonly priority?: boolean;
+  /**
+   * Hero only: shown in the frame in place of the image, such as a playing
+   * animation. Full screen is hidden while it shows; it opens the image.
+   */
+  readonly stage?: ReactElement | null;
+  /** Hero only: false withdraws Full screen, as a stage does. */
+  readonly fullScreen?: boolean;
+  /** Hero only: set under the frame's controls, in the image's column. */
+  readonly children?: ReactNode;
 }
 
 /** The hero never grows taller than this share of the viewport. */
 const HERO_MAX_VIEWPORT_HEIGHT = 0.82;
 
-/** A small outlined button, for the card's compact Try again. */
+/** A small outlined button, for the card's compact Try again, above the card's link. */
 const SMALL_BUTTON =
-  "tw-relative tw-z-10 tw-inline-flex tw-min-h-8 tw-items-center tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-black/60 tw-px-2 tw-text-xs tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+  "tw-relative tw-z-20 tw-inline-flex tw-min-h-8 tw-items-center tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-black/60 tw-px-2 tw-text-xs tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
 
 /**
  * What the frame says when the image is not shown: that it could not be
@@ -137,11 +146,17 @@ function HeroViewer({
   caption,
   copyright,
   priority,
+  stage,
+  fullScreen,
+  children,
 }: Readonly<{
   image: CatalogueImage;
   caption: string;
   copyright: string | null;
   priority: boolean;
+  stage: ReactElement | null;
+  fullScreen: boolean;
+  children: ReactNode;
 }>) {
   const frame = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -165,16 +180,18 @@ function HeroViewer({
         className="tw-relative tw-w-full tw-overflow-hidden tw-bg-iron-950"
         style={{ aspectRatio: ratio }}
       >
-        <ImageFrame
-          state={state}
-          altText={image.altText}
-          fit="contain"
-          compact={false}
-          onRetry={retry}
-        />
+        {stage ?? (
+          <ImageFrame
+            state={state}
+            altText={image.altText}
+            fit="contain"
+            compact={false}
+            onRetry={retry}
+          />
+        )}
       </div>
       <div className="tw-mt-3 tw-flex tw-min-h-11 tw-items-center tw-justify-start">
-        {state.kind === "verified" ? (
+        {state.kind === "verified" && stage === null && fullScreen ? (
           <button
             ref={trigger}
             type="button"
@@ -187,6 +204,7 @@ function HeroViewer({
           </button>
         ) : null}
       </div>
+      {children}
       {open && state.kind === "verified" ? (
         <ArtworkZoomDialog
           image={image}
@@ -210,7 +228,8 @@ function HeroViewer({
  * (zoom and pan); `card` is a square thumbnail that fills its frame. While
  * the check runs the frame stays quiet; if the bytes cannot be fetched it
  * says so with Try again, and if they do not match the record it says the
- * image is not shown.
+ * image is not shown. A hero's `stage` takes the image's place in the frame
+ * and hides Full screen while it shows.
  */
 export function ArtworkViewer({
   image,
@@ -218,6 +237,9 @@ export function ArtworkViewer({
   copyright = null,
   size,
   priority = false,
+  stage = null,
+  fullScreen = true,
+  children = null,
 }: ArtworkViewerProps) {
   if (size === "card") {
     return <CardViewer image={image} priority={priority} />;
@@ -228,6 +250,10 @@ export function ArtworkViewer({
       caption={caption}
       copyright={copyright}
       priority={priority}
-    />
+      stage={stage}
+      fullScreen={fullScreen}
+    >
+      {children}
+    </HeroViewer>
   );
 }

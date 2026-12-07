@@ -13,6 +13,7 @@ import {
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useScrollToHashOnMount } from "@/hooks/useScrollToHashOnMount";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
@@ -72,6 +73,9 @@ const expiryFromDate = (date: string): bigint | null => {
  */
 export default function ChainDelegations() {
   const locale = useBrowserLocale();
+  // Links such as /safe-collecting#chain-delegations can arrive before this
+  // lazily loaded panel mounts, so it scrolls to itself once it is here.
+  useScrollToHashOnMount("chain-delegations");
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
@@ -103,11 +107,13 @@ export default function ChainDelegations() {
   const [date, setDate] = useState("");
   const [allTokens, setAllTokens] = useState(true);
   const [tokenId, setTokenId] = useState("");
+  // Each move of a followed change re-reads the delegations.
+  const followed = { onMove: () => void refresh(), wallet };
   const setAction = useChainAction(() => {
     setDelegate("");
     void refresh();
-  });
-  const revokeAction = useChainAction(() => void refresh());
+  }, followed);
+  const revokeAction = useChainAction(() => void refresh(), followed);
 
   const principalId = identity.data?.principalId ?? null;
   const useIdentity = scope === "identity" && principalId !== null;

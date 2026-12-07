@@ -4,7 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useAuth } from "@/components/auth/Auth";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
-import { ApiDropType } from "@/generated/models/ApiDropType";
+import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 
 const EDIT_WINDOW_MS = 5 * 60_000;
@@ -44,11 +44,11 @@ export function useDropEditWindow(drop: ApiDrop, isAuthor: boolean): boolean {
     getSnapshot,
     getServerSnapshot
   );
-  // Once its wave moves, 6529.io takes no edit of an entry or of a post
-  // with a poll: the poll footer says why for the poll.
+  // Once its wave moves, 6529.io takes no edit of an entry (one the API
+  // still types as chat included) or of a post with a poll: the poll footer
+  // says why for the poll.
   const editPaused =
-    useWavesWritesPaused() &&
-    (!!drop.poll || drop.drop_type !== ApiDropType.Chat);
+    useWavesWritesPaused() && (!!drop.poll || isEntryDrop(drop));
   return (
     hasProfileSession && !drop.id.startsWith("temp-") && inWindow && !editPaused
   );

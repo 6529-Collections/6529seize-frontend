@@ -132,7 +132,9 @@ function applyEffectiveAppPrCiPlan(plan) {
       file === "tests/social/profile-rep-edit-sandbox.spec.ts" ||
       file === "tests/social/profile-about-sandbox.spec.ts" ||
       file === "tests/social/profile-xtdh-sandbox.spec.ts" ||
-      file === "tests/social/profile-proxy-sandbox.spec.ts"
+      file === "tests/social/profile-proxy-sandbox.spec.ts" ||
+      // The profile pages and session recovery packs start this server.
+      file === "tests/support/composerSandboxServer.cjs"
   );
 
   const playwrightDropReactions = files.some(
@@ -162,7 +164,7 @@ function applyEffectiveAppPrCiPlan(plan) {
       /^(?:components\/brain\/my-stream\/votes\/|__tests__\/components\/brain\/my-stream\/votes\/|helpers\/vote-haptics\.ts$)/u.test(
         file
       ) ||
-      /^(?:components\/competitions\/|hooks\/competitions\/|__tests__\/competitions\/|app\/waves\/\[wave\]\/decisions\/|components\/waves\/create-wave\/|components\/waves\/leaderboard\/|__tests__\/components\/waves\/leaderboard\/|generated\/models\/ApiCompetition)/u.test(
+      /^(?:components\/competitions\/|hooks\/competitions\/|__tests__\/competitions\/|app\/waves\/\[wave\]\/decisions\/|components\/waves\/create-wave\/|(?:__tests__\/)?components\/waves\/(?:leaderboard|winners)\/|generated\/models\/ApiCompetition)/u.test(
         file
       ) ||
       /^(?:hooks\/(?:useMemesQuickVote|useMemesWaveFooterStats|memesQuickVote\.)|components\/brain\/left-sidebar\/waves\/memes-quick-vote\/)/u.test(
@@ -386,6 +388,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "package.json",
         "pnpm-lock.yaml",
         "tests/packs.manifest.cjs",
+        "tests/support/composerSandboxServer.cjs",
         "scripts/app-pr-ci-effective-plan.cjs",
         ".github/workflows/app-pr-ci.yml",
       ].includes(file)

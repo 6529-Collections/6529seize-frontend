@@ -6,28 +6,43 @@ interface Scope {
   /** Increases on every change of request, client or round. */
   readonly seq: number;
   readonly key: string;
-  readonly client: unknown;
+  readonly clientId: string | null;
   readonly round: number;
 }
 
 /**
  * The result of an async check, valid only for the latest check run: one
- * run per (request `key`, read `client`, retry `round`), and every change
- * of any of them, including a return to an earlier request, starts a new
- * run. Until that run answers the result is null, so neither a previous
- * request's result nor an older run of the same request can stand in for
- * it. `run` must not throw; a null `run` skips the check.
+ * run per (request `key`, read client `clientId`, retry `round`), and every
+ * change of any of them, including a return to an earlier request, starts
+ * a new run. Until that run answers the result is null, so neither a
+ * previous request's result nor an older run of the same request can stand
+ * in for it. `run` must not throw; a null `run` skips the check.
+ *
+ * `clientId` is the read client's stable identity (a viem client's `uid`,
+ * null without a client), never the client object: wagmi's
+ * `usePublicClient` can return a new object for the same client on every
+ * render, which would start a new run on each one.
  */
 export function useCheckResult<T>(
   key: string,
-  client: unknown,
+  clientId: string | null,
   run: (() => Promise<T>) | null,
   round: number
 ): T | null {
-  const [scope, setScope] = useState<Scope>({ seq: 0, key, client, round });
-  if (scope.key !== key || scope.client !== client || scope.round !== round) {
-    // A new request, client or round: a new run (adjusted during render).
-    setScope({ seq: scope.seq + 1, key, client, round });
+  const [scope, setScope] = useState<Scope>({
+    seq: 0,
+    key,
+    clientId,
+    round,
+  });
+  if (
+    scope.key !== key ||
+    scope.clientId !== clientId ||
+    scope.round !== round
+  ) {
+    // A new request, client or round: a new run (adjusted during render;
+    // the next render pass sees equal values, so it settles).
+    setScope({ seq: scope.seq + 1, key, clientId, round });
   }
   const [answer, setAnswer] = useState<{
     readonly seq: number;
@@ -54,7 +69,7 @@ export function useCheckResult<T>(
     };
   }, [seq, enabled]);
   const current =
-    scope.key === key && scope.client === client && scope.round === round;
+    scope.key === key && scope.clientId === clientId && scope.round === round;
   return current && answer?.seq === seq ? answer.result : null;
 }
 

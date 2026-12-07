@@ -26,7 +26,10 @@ export interface OnchainFileIndexState {
   readonly cidText: string | null;
   readonly servedBy: string | null;
   readonly fileCount: number;
-  /** Raw-CID entries whose CID names a different SHA-256 than the entry. */
+  /**
+   * Entries withheld: a CID that does not decode, or a raw CID that names
+   * another SHA-256 than the entry.
+   */
   readonly cidMismatches: readonly string[];
 }
 
@@ -36,6 +39,41 @@ export interface OnchainImageDerivative {
   readonly cid: string;
   readonly sha256: string;
   readonly byteSize: number;
+}
+
+/**
+ * The rules a manifest sets for playing a flashing animation, as its
+ * `display_constraints` give them. A manifest whose rules differ from the
+ * ones the site carries out gives no rules, so the animation is not played.
+ */
+export interface OnchainAnimationRules {
+  readonly warningText: string;
+  /** The play control's accessible name. */
+  readonly playName: string;
+  /** The largest size, in CSS pixels on each side, the animation plays at. */
+  readonly maxCssWidthPx: number;
+  /** True once a flash review has confirmed the size limit. */
+  readonly sizeConfirmed: boolean;
+}
+
+/**
+ * A work's animated source, as its presentation manifest names it: the
+ * token's own file, bound by content ID and SHA-256, with the frame count
+ * of the animation the still is the first frame of.
+ */
+export interface OnchainWorkAnimation {
+  readonly mediaEntityId: string | null;
+  readonly mediaType: string;
+  /** The IPFS content ID the token's metadata names. */
+  readonly cid: string;
+  /** Lower-case hex, without a prefix. */
+  readonly sha256: string;
+  readonly byteSize: number;
+  readonly width: number;
+  readonly height: number;
+  readonly frameCount: number;
+  /** Null when the manifest gives no rules the site can follow. */
+  readonly rules: OnchainAnimationRules | null;
 }
 
 /** One work's presentation images, from a verified presentation manifest. */
@@ -50,6 +88,10 @@ export interface OnchainWorkImage {
   /** The manifest's delivery status, such as `approved_for_contextual_museum_display`. */
   readonly displayStatus: string;
   readonly manifestPath: string;
+  /** The animation the stills are the first frame of, when the manifest names one. */
+  readonly animation: OnchainWorkAnimation | null;
+  /** How a visitor uses the work's live view, as the manifest words it. */
+  readonly liveViewInstructions: string | null;
 }
 
 export interface OnchainManifestState {
@@ -66,6 +108,7 @@ export interface OnchainMediaState {
    */
   readonly fileCids: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
+  /** Each work's image by its key; look a key up with `Object.hasOwn`. */
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
 
@@ -106,12 +149,15 @@ function bareSha256(value: unknown): string | null {
   return HEX_64.test(hex) ? hex : null;
 }
 
-/** Whether a release names a root content ID: a file index. */
+/**
+ * Whether a release is sealed and names a root content ID: a file index.
+ * An open release can still change, so its index is never used.
+ */
 function namesIndex(release: RegistryRelease): boolean {
-  return release.rootCid !== "0x";
+  return release.isSealed && release.rootCid !== "0x";
 }
 
-/** The latest release that names a root content ID. */
+/** The latest sealed release that names a root content ID. */
 function indexRelease(
   releases: readonly RegistryRelease[]
 ): RegistryRelease | null {
@@ -134,9 +180,17 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   for (const entry of entries) {
     const cid = cidFromText(entry.cid);
     const rawDigest = cid === null ? null : sha256FromRawCid(cid);
+    // An entry whose CID does not decode, or whose raw CID names other
+    // bytes, is withheld. The toolkit's verifyFileIndex already refuses an
+    // index with an undecodable entry CID, and ties a raw CID to its SHA-256
+    // only for an entry of at most 1 MiB; for a larger entry with a raw CID,
+    // this is the only check. A decodable CID that is not raw (UnixFS
+    // dag-pb, used for files over 1 MiB) is kept: an image is still checked
+    // against the entry's SHA-256 and size before it is shown, and a source
+    // link fetches the file by that CID.
     if (
-      rawDigest !== null &&
-      rawDigest.slice(2).toLowerCase() !== entry.sha256
+      cid === null ||
+      (rawDigest !== null && rawDigest.slice(2).toLowerCase() !== entry.sha256)
     ) {
       cidMismatches.push(entry.path);
     } else {
@@ -163,7 +217,8 @@ function unusedIndex(
  * as the toolkit's `verifyFileIndex` does: the bytes must give the root CID
  * (a single raw block, or a UnixFS file rebuilt with CIDv1, raw leaves and
  * 1 MiB chunks, as an index over 1 MiB is stored) and be a file index in
- * RFC 8785 form. Entries whose raw CID names another SHA-256 are dropped.
+ * RFC 8785 form. Entries whose CID does not decode, or whose raw CID names
+ * another SHA-256, are dropped.
  */
 async function loadFileIndex(
   release: RegistryRelease | null,
@@ -255,6 +310,117 @@ function rightsOf(root: Record<string, unknown>): {
   return { status: text(rights["status"]), terms };
 }
 
+/** The constraint values the site's player carries out, field by field. */
+const PLAYER_CONSTRAINTS: Readonly<Record<string, unknown>> = {
+  autoplay: false,
+  initial_state: "poster",
+  activation: "explicit_visitor_request_after_warning",
+  reduced_motion: "poster_only_no_play_control_when_prefers_reduced_motion",
+  warning_required: true,
+  stop_control: "visible_keyboard_operable_stop_returns_to_poster",
+  playback_source: "sha256_verified_bytes_only",
+  fullscreen_or_enlarged_animation: "not_permitted",
+};
+const SIZE_CONFIRMED = "confirmed_by_flash_review";
+/** A content ID as text: CIDv0 base58btc, or CIDv1 base32. */
+const CID_TEXT = /^(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})$/u;
+
+/**
+ * The rules in a manifest's `display_constraints`, or null unless every one
+ * is a rule the player carries out: no autoplay, the still first, play only
+ * on request after the warning, nothing under reduced motion, a Stop that
+ * returns to the still, verified bytes only, never enlarged, and a size
+ * limit in CSS pixels that `css_size` states the same way.
+ */
+function rulesOf(constraints: unknown): OnchainAnimationRules | null {
+  if (!isRecord(constraints)) return null;
+  for (const [field, value] of Object.entries(PLAYER_CONSTRAINTS)) {
+    if (constraints[field] !== value) return null;
+  }
+  const warningText = text(constraints["warning_text"]);
+  const playName = text(constraints["play_control_accessible_name"]);
+  const maxCssWidthPx = positiveInteger(constraints["max_css_width_px"]);
+  if (
+    warningText === null ||
+    playName === null ||
+    maxCssWidthPx === null ||
+    constraints["css_size"] !== `min(${maxCssWidthPx}px, 100%)`
+  ) {
+    return null;
+  }
+  return {
+    warningText: warningText.trim(),
+    playName: playName.trim(),
+    maxCssWidthPx,
+    sizeConfirmed: constraints["max_css_width_status"] === SIZE_CONFIRMED,
+  };
+}
+
+/** The manifest item's `live_view` field that tells a visitor how to use the live work. */
+const LIVE_VIEW_INSTRUCTIONS = "instructions";
+
+/** How a visitor uses a work's live view, from the item's `live_view` block. */
+function liveViewInstructionsOf(item: Record<string, unknown>): string | null {
+  const liveView = item["live_view"];
+  if (!isRecord(liveView)) return null;
+  return text(liveView[LIVE_VIEW_INSTRUCTIONS])?.trim() ?? null;
+}
+
+/** The content ID an IPFS address or a binding names, when it is one. */
+function cidOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const cid = value.trim().replace(/^ipfs:\/\//u, "");
+  return CID_TEXT.test(cid) ? cid : null;
+}
+
+/**
+ * The animation a manifest item names: an animated GIF bound by content ID
+ * and SHA-256, whose stills are its first frame. The binding and the
+ * address must name the same content ID; otherwise there is none.
+ */
+function animationOf(
+  item: Record<string, unknown>
+): OnchainWorkAnimation | null {
+  const source = item["source"];
+  const reference = item["animation_reference"];
+  if (!isRecord(source) || !isRecord(reference)) return null;
+  const sourceAnimation = source["animation"];
+  const frameCount = isRecord(sourceAnimation)
+    ? positiveInteger(sourceAnimation["frame_count"])
+    : null;
+  if (source["frame_policy"] !== "first_frame_poster" || frameCount === null)
+    return null;
+  if (frameCount < 2 || reference["mime_type"] !== "image/gif") return null;
+  const binding = reference["binding"];
+  const bound = isRecord(binding) ? cidOf(binding["cid"]) : null;
+  const cid = cidOf(reference["uri"]);
+  const sha = bareSha256(reference["sha256"]);
+  const byteSize = positiveInteger(reference["byte_size"]);
+  const width = positiveInteger(reference["pixel_width"]);
+  const height = positiveInteger(reference["pixel_height"]);
+  if (
+    cid === null ||
+    (bound !== null && bound !== cid) ||
+    sha === null ||
+    byteSize === null ||
+    width === null ||
+    height === null
+  ) {
+    return null;
+  }
+  return {
+    mediaEntityId: text(reference["media_reference_entity_id"]),
+    mediaType: "image/gif",
+    cid,
+    sha256: sha,
+    byteSize,
+    width,
+    height,
+    frameCount,
+    rules: rulesOf(reference["display_constraints"]),
+  };
+}
+
 function imagesOf(
   path: string,
   root: unknown,
@@ -286,6 +452,8 @@ function imagesOf(
       rightsTerms: rights.terms,
       displayStatus: status,
       manifestPath: path,
+      animation: animationOf(item),
+      liveViewInstructions: liveViewInstructionsOf(item),
     });
   }
   return images;
@@ -333,8 +501,8 @@ async function sourceFileCids(
 }
 
 /**
- * Builds the verified media layer: the file index from the latest release
- * that names one, then every presentation manifest it lists, fetched by CID
+ * Builds the verified media layer: the file index from the latest sealed
+ * release that names one, then every presentation manifest it lists, fetched by CID
  * and checked by SHA-256. Images themselves are checked in the browser,
  * against the SHA-256 values this returns.
  */
@@ -345,7 +513,7 @@ export async function loadOnchainMedia(
   const latest = indexRelease(releases);
   const index = await loadFileIndex(latest, fetchCid);
   const manifests: OnchainManifestState[] = [];
-  const images: Record<string, OnchainWorkImage> = {};
+  const images = new Map<string, OnchainWorkImage>();
   for (const file of index.files.values()) {
     if (!PRESENTATION_MANIFEST.test(file.path)) continue;
     const loaded = await loadManifest(file, fetchCid);
@@ -355,8 +523,17 @@ export async function loadOnchainMedia(
     }
     const found = imagesOf(file.path, loaded.root, index.files);
     manifests.push({ path: file.path, state: "verified", items: found.length });
-    for (const image of found) images[image.key] ??= image;
+    for (const image of found) {
+      if (!images.has(image.key)) images.set(image.key, image);
+    }
   }
   const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
-  return { index: index.state, fileCids, manifests, images };
+  // `Object.fromEntries` makes every key an own property, `__proto__` too;
+  // readers look a work up with `Object.hasOwn`, never through the prototype.
+  return {
+    index: index.state,
+    fileCids,
+    manifests,
+    images: Object.fromEntries(images),
+  };
 }

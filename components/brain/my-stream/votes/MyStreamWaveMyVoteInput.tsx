@@ -239,10 +239,13 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
       });
       setVoteDraftState(null);
       setVoteLimitMessage(null);
-      setToast({
-        message: t(locale, "waves.myVotes.voteUpdated"),
-        type: "success",
-      });
+      // On the 6529 Network the vote's own toast says it is in.
+      if (!chainWriters) {
+        setToast({
+          message: t(locale, "waves.myVotes.voteUpdated"),
+          type: "success",
+        });
+      }
       applyWaveDropVoteUpdate(queryClient, response, drop.wave.id, {
         contextProfile: activeProfileProxy
           ? undefined

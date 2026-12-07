@@ -19,7 +19,13 @@ import type {
   E2eeEngine,
   E2eeMessage,
 } from "@/lib/e2ee/types";
-import { getE2eeDayKey, getE2eeDayLabel, getMemberName } from "../e2eeFormat";
+import {
+  getE2eeDayKey,
+  getE2eeDayLabel,
+  getMemberName,
+  getNoticeText,
+  isDeviceNotice,
+} from "../e2eeFormat";
 import { getScrollBehavior } from "../e2eeMotion";
 import { E2eeConversationIntro } from "./E2eeConversationIntro";
 import {
@@ -49,16 +55,18 @@ const isGroupedWith = (
       (previous.imported?.createdAt ?? previous.ts)
   ) < GROUP_WINDOW_MS;
 
-const isOwnDeviceNotice = (
+/**
+ * An own-device notice saved before notices named their devices. Those
+ * were hidden, and the chat-creation commit wrote one for the creator's
+ * other devices, which are not new; they stay hidden. Notices that name
+ * their devices (D258) always show.
+ */
+const isHiddenLegacyOwnDeviceNotice = (
   message: E2eeMessage,
   selfProfileId: string | null
 ): boolean => {
   const notice = message.notice;
-  if (
-    message.kind !== "notice" ||
-    !notice ||
-    (notice.type !== "device_added" && notice.type !== "device_removed")
-  ) {
+  if (!isDeviceNotice(message) || !notice || notice.devices !== undefined) {
     return false;
   }
   const owner = notice.targetProfileIds[0] ?? notice.actorProfileId;
@@ -75,7 +83,14 @@ const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   return max;
 };
 
-/** "New message from X" for the newest incoming message after `afterSeq`. */
+/** Device notices read out at once; older ones stay in the timeline only. */
+const MAX_DEVICE_ANNOUNCEMENTS = 3;
+
+/**
+ * What the polite live region reads for items sequenced after `afterSeq`:
+ * each device added to or removed from the chat (D258), then "New message
+ * from X" for the newest incoming message. Null when nothing new.
+ */
 function getIncomingAnnouncement({
   locale,
   messages,
@@ -88,30 +103,58 @@ function getIncomingAnnouncement({
   readonly members: E2eeConversation["members"];
   readonly selfProfileId: string | null;
   readonly afterSeq: number;
-}): string | null {
+}): AnnouncementItem[] | null {
   let latest: E2eeMessage | null = null;
+  const deviceNotices = new Map<string, E2eeMessage>();
   for (const message of messages) {
-    if (
+    if (message.pending || message.seq <= afterSeq) {
+      continue;
+    }
+    if (isDeviceNotice(message)) {
+      deviceNotices.set(message.id, message);
+    } else if (
       message.kind === "message" &&
-      !message.pending &&
-      message.seq > afterSeq &&
       message.senderProfileId !== selfProfileId
     ) {
       latest = message;
     }
   }
-  if (!latest) {
-    return null;
+  const items: AnnouncementItem[] = [...deviceNotices.values()]
+    .slice(-MAX_DEVICE_ANNOUNCEMENTS)
+    .map((notice) => ({
+      key: notice.id,
+      text: getNoticeText(locale, notice, members, selfProfileId),
+    }));
+  if (latest) {
+    items.push({
+      key: `message:${latest.id}`,
+      text: t(locale, "e2ee.conversation.newMessage", {
+        name: getMemberName(
+          locale,
+          members,
+          latest.senderProfileId,
+          selfProfileId
+        ),
+      }),
+    });
   }
-  return t(locale, "e2ee.conversation.newMessage", {
-    name: getMemberName(locale, members, latest.senderProfileId, selfProfileId),
-  });
+  return items.length > 0 ? items : null;
+}
+
+/**
+ * One line of an announcement. The key is the item's id, so a new line
+ * with the same words as the last one still changes the live region and is
+ * read out.
+ */
+interface AnnouncementItem {
+  readonly key: string;
+  readonly text: string;
 }
 
 interface AnnouncementState {
   /** Highest sequenced message already considered; null before first load. */
   readonly seq: number | null;
-  readonly text: string;
+  readonly items: readonly AnnouncementItem[];
 }
 
 function DaySeparator({ label }: { readonly label: string }) {
@@ -160,11 +203,10 @@ export function E2eeTimeline({
   const locale = useBrowserLocale();
   // Day separators change at midnight in the display time zone.
   const zone = useDisplayTimeZone();
-  // Your own device changes live in the new-device notice and Devices page.
   const messages = useMemo(
     () =>
       allMessages.filter(
-        (message) => !isOwnDeviceNotice(message, selfProfileId)
+        (message) => !isHiddenLegacyOwnDeviceNotice(message, selfProfileId)
       ),
     [allMessages, selfProfileId]
   );
@@ -311,10 +353,10 @@ export function E2eeTimeline({
   );
   const [announcement, setAnnouncement] = useState<AnnouncementState>({
     seq: null,
-    text: "",
+    items: [],
   });
   if (announcement.seq !== maxSeq) {
-    const text =
+    const items =
       announcement.seq === null
         ? null
         : getIncomingAnnouncement({
@@ -326,7 +368,7 @@ export function E2eeTimeline({
             selfProfileId,
             afterSeq: announcement.seq,
           });
-    setAnnouncement({ seq: maxSeq, text: text ?? announcement.text });
+    setAnnouncement({ seq: maxSeq, items: items ?? announcement.items });
   }
 
   const lastMessage = messages.at(-1);
@@ -518,7 +560,11 @@ export function E2eeTimeline({
           ) : null}
         </div>
         <p aria-live="polite" aria-atomic="true" className="tw-sr-only">
-          {announcement.text}
+          {announcement.items.map((item) => (
+            <span key={item.key} className="tw-block">
+              {item.text}
+            </span>
+          ))}
         </p>
       </div>
       {hasUnseen || !latestLoaded ? (

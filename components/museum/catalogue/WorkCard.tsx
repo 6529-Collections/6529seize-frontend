@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
+import { captionDate } from "./captionDate";
 import { cardLiveUrl } from "./liveFrame";
 import { LiveThumbnail } from "./LiveThumbnail";
 import { PathLine } from "./PathLine";
@@ -13,9 +15,17 @@ import { StatusLabel } from "./StatusLabel";
 const CARD_FOCUS =
   "focus-visible:tw-outline-none focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-primary-400 focus-visible:after:tw-ring-offset-4 focus-visible:after:tw-ring-offset-black";
 
+/**
+ * The link's layer over the whole card, image included, so a click anywhere
+ * on the card opens the work. It sits above the thumbnail (z-10); the
+ * thumbnail's own controls (a live work's Pause, Try again) sit above it.
+ */
+const CARD_COVER =
+  "after:tw-absolute after:tw-inset-0 after:tw-z-10 after:tw-rounded-sm after:tw-content-['']";
+
 interface WorkCardProps {
   readonly work: CatalogueWork;
-  /** Show the one-line path ("Gift, accepted by 45 voters"). */
+  /** Show the one-line path ("Gift, voted for by the 6529 Network; 45 voters took part"). */
   readonly showPath?: boolean;
   readonly headingLevel?: 2 | 3 | 4;
   /** Fetch the thumbnail at once instead of when it scrolls near. */
@@ -34,7 +44,7 @@ function artistNames(work: CaptionWork): string | null {
 
 /** "Artist, Title, date" as plain text, for accessible names. */
 export function workCaptionText(work: CaptionWork): string {
-  return [artistNames(work), work.title, work.date]
+  return [artistNames(work), work.title, captionDate(work)]
     .filter((part): part is string => part !== null && part !== "")
     .join(", ");
 }
@@ -42,22 +52,37 @@ export function workCaptionText(work: CaptionWork): string {
 /** The caption: Artist, *Title*, date (the date only when the records set it). */
 function WorkCaption({ work }: Readonly<{ work: CaptionWork }>) {
   const artists = artistNames(work);
+  const date = captionDate(work);
   return (
     <>
       {artists === null ? null : `${artists}, `}
       <i>{work.title}</i>
-      {work.date === null || work.date === "" ? null : `, ${work.date}`}
+      {date === null ? null : `, ${date}`}
     </>
   );
 }
 
-/** A blank frame of the card's ratio, for a work the records give no image. */
-function BlankThumbnail() {
+/**
+ * In the image's place, for a work whose records publish no image and no
+ * running version: a plain sentence saying so, worded the same on the card
+ * and on the work page.
+ */
+export function NoImage({ size }: Readonly<{ size: "card" | "hero" }>) {
+  const card = size === "card";
   return (
     <div
-      aria-hidden="true"
-      className="tw-aspect-square tw-w-full tw-bg-iron-950"
-    />
+      className={
+        card
+          ? "tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-bg-iron-950 tw-p-3 sm:tw-p-5"
+          : "tw-mx-auto tw-flex tw-aspect-[4/3] tw-w-full tw-max-w-2xl tw-items-center tw-justify-center tw-rounded-sm tw-bg-iron-950 tw-p-8 tw-ring-1 tw-ring-iron-800"
+      }
+    >
+      <p
+        className={`tw-m-0 tw-max-w-xs tw-text-center tw-text-iron-400 ${card ? "tw-text-xs tw-leading-5 sm:tw-text-sm sm:tw-leading-6" : "tw-text-base tw-leading-7"}`}
+      >
+        {t(DEFAULT_LOCALE, "museum.catalogue.shell.noImage")}
+      </p>
+    </div>
   );
 }
 
@@ -68,7 +93,7 @@ function BlankThumbnail() {
  * Card links carry the work's name, so the frame is hidden from assistive
  * technology.
  */
-export function WorkThumbnail({
+function WorkThumbnail({
   work,
   priority = false,
 }: Readonly<{
@@ -92,7 +117,33 @@ export function WorkThumbnail({
   if (live !== null) {
     return <LiveThumbnail src={live} caption={workCaptionText(work)} />;
   }
-  return <BlankThumbnail />;
+  return <NoImage size="card" />;
+}
+
+/**
+ * A work's thumbnail that opens its page, for a list of thumbnails without
+ * captions (an acquisition's works on the Acquisitions index). The link is
+ * named by the work's caption.
+ */
+export function WorkThumbnailLink({
+  work,
+}: Readonly<{
+  work: Pick<
+    CatalogueWork,
+    "href" | "image" | "liveView" | "playable" | "artists" | "title" | "date"
+  >;
+}>) {
+  return (
+    <div className="tw-relative">
+      <WorkThumbnail work={work} />
+      <Link
+        href={work.href}
+        prefetch={false}
+        aria-label={workCaptionText(work)}
+        className="tw-absolute tw-inset-0 tw-z-10 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400"
+      />
+    </div>
+  );
 }
 
 /**
@@ -116,7 +167,7 @@ export function WorkCard({
           <Link
             href={work.href}
             prefetch={false}
-            className={`tw-break-words tw-text-iron-100 tw-no-underline after:tw-absolute after:tw-inset-0 after:tw-rounded-sm group-hover:tw-text-white group-hover:tw-underline group-hover:tw-decoration-iron-500 group-hover:tw-underline-offset-4 ${CARD_FOCUS}`}
+            className={`tw-break-words tw-text-iron-100 tw-no-underline ${CARD_COVER} group-hover:tw-text-white group-hover:tw-underline group-hover:tw-decoration-iron-500 group-hover:tw-underline-offset-4 ${CARD_FOCUS}`}
           >
             <WorkCaption work={work} />
           </Link>

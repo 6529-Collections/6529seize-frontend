@@ -1,6 +1,7 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   identifiersOf,
   museumExt,
@@ -17,6 +18,7 @@ import {
   accessions,
   authorizes,
   decisionLink,
+  isAdopted,
   isOpenVote,
 } from "./acquisitions";
 import { artistLink } from "./artists";
@@ -27,9 +29,11 @@ import type {
   DecisionDraft,
   TextContext,
 } from "./context";
+import { decisionDate } from "./decisions";
 import { recordLinesFor } from "./events";
+import { isMuseumAct } from "./museumOutcomes";
 import { mintFactOf } from "@/lib/museum/onchain/statements";
-import { playableOf } from "./media";
+import { animationOf, liveInstructionsOf, playableOf } from "./media";
 import {
   groupOfWork,
   memberWorks,
@@ -52,6 +56,7 @@ import { imageOf, related, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import type {
   AcquisitionPath,
+  CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueStatus,
   CatalogueText,
@@ -133,6 +138,148 @@ function workDecision(
   );
 }
 
+/** Network decisions on an acquisition itself: a gift vote, an approval or purchase, a selection. */
+const ACQUISITION_VOTES: ReadonlySet<DecisionDraft["type"]> = new Set([
+  "giftAcceptance",
+  "approval",
+  "purchase",
+  "selection",
+]);
+
+type NetworkFact = Pick<
+  NonNullable<CatalogueWork["pathFact"]>,
+  "networkDecision" | "voters"
+>;
+
+type VoteState = "voteAdopted" | "voteOpen" | "voteNotAdopted";
+
+/** Which vote a path line names first: an adopted one, then an open one, then one not adopted. */
+const VOTE_ORDER: readonly VoteState[] = [
+  "voteAdopted",
+  "voteOpen",
+  "voteNotAdopted",
+];
+
+/** A Network vote's outcome; a vote with no recorded outcome counts as open. */
+function voteStateOf(draft: DecisionDraft): VoteState {
+  if (isAdopted(draft)) return "voteAdopted";
+  return draft.outcome === "notAdopted" ? "voteNotAdopted" : "voteOpen";
+}
+
+/** Milliseconds of an ISO date; null when there is none. */
+function timeOf(date: string | null): number | null {
+  const time = Date.parse(date ?? "");
+  return Number.isNaN(time) ? null : time;
+}
+
+/**
+ * When the Museum accepted the acquisition, as its records state it: the
+ * earliest of its own gift acceptances that acted, and the acceptance dates
+ * the acquisition's records give. Null when none is stated.
+ */
+function acceptedAt(
+  context: CatalogueContext,
+  work: Rec,
+  groupIndex: number
+): number | null {
+  const group = groupIndex === -1 ? [] : (context.groups[groupIndex] ?? []);
+  const stated = group.map((item) =>
+    isoDate(
+      museumExt(item)?.["acceptance_date"] ??
+        museumExt(item)?.["formal_acceptance_date"]
+    )
+  );
+  const decided = decisionsFor(context, work, groupIndex)
+    .filter(
+      (draft) =>
+        draft.decidedBy === "museum" &&
+        draft.type === "giftAcceptance" &&
+        isMuseumAct(draft.recordOutcome)
+    )
+    .map((draft) => decisionDate(draft));
+  const times = [...stated, ...decided]
+    .map(timeOf)
+    .filter((time): time is number => time !== null);
+  return times.length === 0 ? null : Math.min(...times);
+}
+
+/**
+ * An approval the 6529 Network gave in advance: an adopted `governance`
+ * decision (the kind the registry gives a preapproval of gifts from a
+ * collection) that names the acquisition as `authority`. When both dates
+ * are known, the approval comes before the Museum accepted the gift.
+ */
+function approvedInAdvance(
+  draft: DecisionDraft,
+  groupIndex: number,
+  accepted: number | null
+): boolean {
+  if (
+    draft.type !== "governance" ||
+    // An unknown kind also reads as governance; only a stated one counts.
+    draft.record.profile?.kind !== "governance" ||
+    draft.outcome !== "adopted" ||
+    !draft.authorityGroups.includes(groupIndex)
+  ) {
+    return false;
+  }
+  const approved = timeOf(decisionDate(draft));
+  return approved === null || accepted === null || approved < accepted;
+}
+
+/**
+ * How the 6529 Network decided on a work's acquisition, for its path line.
+ * A vote on the acquisition itself comes first, with its outcome and the
+ * number of voters its Wave status gives: an adopted vote before an open
+ * one, an open one before one not adopted, and among equals the vote that
+ * names the work. A vote that names only other works of the gift is left
+ * out. Else an approval given in advance; else neither. An
+ * approval given in advance never gives a count: its voters voted on the
+ * approval, not on the acquisition.
+ */
+function networkFactOf(
+  context: CatalogueContext,
+  work: Rec,
+  groupIndex: number
+): NetworkFact {
+  const network = decisionsFor(context, work, groupIndex).filter(
+    (draft) => draft.decidedBy === "network"
+  );
+  const vote = network
+    .filter(
+      (draft) =>
+        ACQUISITION_VOTES.has(draft.type) &&
+        !draft.authorityGroups.includes(groupIndex) &&
+        // A vote that names other works of the gift, and not this one, is
+        // not a vote on this work.
+        (draft.works.size === 0 || draft.works.has(work.subjectId))
+    )
+    .map((draft) => ({
+      draft,
+      state: voteStateOf(draft),
+      namesWork: draft.works.has(work.subjectId),
+    }))
+    .sort(
+      (left, right) =>
+        VOTE_ORDER.indexOf(left.state) - VOTE_ORDER.indexOf(right.state) ||
+        Number(right.namesWork) - Number(left.namesWork)
+    )[0];
+  if (vote !== undefined) {
+    return {
+      networkDecision: vote.state,
+      voters: vote.draft.observation?.voters ?? null,
+    };
+  }
+  const accepted = acceptedAt(context, work, groupIndex);
+  const approved = network.some((draft) =>
+    approvedInAdvance(draft, groupIndex, accepted)
+  );
+  return {
+    networkDecision: approved ? "advanceApproval" : null,
+    voters: null,
+  };
+}
+
 /** Release 3's credit line: the Museum's acceptance or approval states it (`ext.public_credit`). */
 function decisionCredit(
   context: CatalogueContext,
@@ -168,6 +315,68 @@ function entryYear(context: TextContext, work: Rec): string | null {
     if (year !== undefined) return year;
   }
   return null;
+}
+
+/** An https address, or null: a cited source is linked only over https. */
+function httpsAddress(value: string | null): string | null {
+  if (value === null) return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A profile field's own evidence as a note: the notes its `evidence_refs`
+ * give, and the sources they name. Null when no reference carries a note.
+ */
+function evidenceNote(field: unknown): CatalogueEvidenceNote | null {
+  const refs = asRecord(field)?.["evidence_refs"];
+  const items = (Array.isArray(refs) ? refs : [])
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => item !== null);
+  const notes = uniqueBy(
+    items
+      .map((item) => stringOf(item["notes"])?.trim() ?? "")
+      .filter((text) => text !== ""),
+    (text) => text
+  );
+  if (notes.length === 0) return null;
+  const sources = uniqueBy(
+    items.flatMap((item) => {
+      const label = cleanLabel(stringOf(item["label"]) ?? "");
+      return label === ""
+        ? []
+        : [{ label, href: httpsAddress(stringOf(item["uri"])) }];
+    }),
+    (source) => source.label
+  );
+  return { text: notes.join(" "), sources };
+}
+
+/**
+ * Where a work's shown date comes from: its creation date's evidence notes,
+ * when the profile establishes the date (not when it records none).
+ */
+function dateNoteOf(
+  work: Rec,
+  date: string | null
+): CatalogueEvidenceNote | null {
+  if (date === null) return null;
+  const created = asRecord(museumProfile(work)["creation_date"]);
+  if (stringOf(created?.["status"]) === "not_established") return null;
+  return evidenceNote(created);
+}
+
+/**
+ * Where a work's title comes from. The work schema keeps `title` as plain
+ * text, so the profile states the title's source in `title_basis`, shaped
+ * like `creation_date`; a `title` given as such an object is read too.
+ */
+function titleNoteOf(work: Rec): CatalogueEvidenceNote | null {
+  const profile = museumProfile(work);
+  return evidenceNote(profile["title_basis"]) ?? evidenceNote(profile["title"]);
 }
 
 function workDate(context: TextContext, work: Rec): string | null {
@@ -293,6 +502,33 @@ function creditLineFor(
   return year === null ? publicCredit : `${publicCredit}, ${year}`;
 }
 
+/** A record's effective time in milliseconds; minus infinity when it has none. */
+function effectiveTime(record: Rec): number {
+  const time = Date.parse(record.profile?.effectiveAt ?? "");
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/**
+ * The rights record a work's rights line comes from when several apply:
+ * the one with the latest effective date, the Museum's most recent
+ * statement of the rights, and among those the lowest subject ID. The rule
+ * keeps the choice the same whatever order the registry lists records in.
+ */
+function chosenRights<Rights extends { readonly record: Rec }>(
+  rights: readonly Rights[]
+): Rights | null {
+  return (
+    [...rights].sort((left, right) => {
+      const byTime = effectiveTime(right.record) - effectiveTime(left.record);
+      if (byTime !== 0 && !Number.isNaN(byTime)) return byTime;
+      const leftId = left.record.subjectId.toLowerCase();
+      const rightId = right.record.subjectId.toLowerCase();
+      if (leftId === rightId) return 0;
+      return leftId < rightId ? -1 : 1;
+    })[0] ?? null
+  );
+}
+
 function copyrightOf(recorded: string | null): string | null {
   const copyrightAt = recorded?.indexOf("©") ?? -1;
   return copyrightAt === -1 || recorded === null
@@ -332,18 +568,21 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
   const path =
     group.length === 0 ? null : pathOf(group, programTitlesFor(context, group));
   const { entry, label } = workTexts(context, record);
-  const rights = rightsOf(view, record)[0] ?? null;
+  const rights = chosenRights(rightsOf(view, record));
   const recorded =
     workImage(view, record)?.recordedCredit ?? creditLineOf(view, record);
   const playable = playableOf(view, record);
   const generator = liveGeneratorOf(view, record);
   const token = tokenOf(record);
+  const date = workDate(context, record);
   return {
     id,
     href,
     title: titleOf(view, record),
     artists: workArtists(context, record),
-    date: workDate(context, record),
+    date,
+    dateNote: dateNoteOf(record, date),
+    titleNote: titleNoteOf(record),
     medium: mediumLine(mediumOf(record)),
     edition: editionOf(record),
     objectNumber: identifiersOf(record, "accession_number")[0] ?? null,
@@ -365,10 +604,7 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
         ? null
         : {
             path,
-            voters:
-              decisionDraft?.decidedBy === "network"
-                ? (decisionDraft.observation?.voters ?? null)
-                : null,
+            ...networkFactOf(context, record, groupIndex),
             contributors: null,
           },
     image: imageOf(view, record),
@@ -376,6 +612,9 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     liveView:
       playable !== null && generator === playable.src ? null : generator,
     playable,
+    // A work played as video or HTML is not also shown as an animated still.
+    animation: playable === null ? animationOf(view, record) : null,
+    liveInstructions: liveInstructionsOf(view, record),
     token,
     selectedUnminted: selectedUnmintedOf(record, token !== null),
     label,
@@ -384,7 +623,11 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     rights:
       rights === null
         ? null
-        : { status: rights.status, licence: rights.licence },
+        : {
+            status: rights.status,
+            licence: rights.licence,
+            terms: bodyText(rights.record, "terms"),
+          },
     records: recordLinesFor(view, [record]),
     proof: proofOf(record),
     subject: record,

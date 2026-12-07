@@ -1,4 +1,11 @@
 import {
+  decisionKindName,
+  decisionName,
+  decisionNameShowsKind,
+  decisionTitle,
+} from "@/components/museum/catalogue/decisionName";
+import { statusWord } from "@/components/museum/catalogue/StatusLabel";
+import {
   decisionDescription,
   decisionLead,
   decisionLeadText,
@@ -24,12 +31,16 @@ function decision(
   return {
     href: `/museum/network/decisions/${overrides.id}`,
     title: `Decision ${overrides.id}`,
+    titled: true,
     type: "giftAcceptance",
     outcome: "adopted",
     museumActed: true,
     date: "2026-11-18",
     voters: 45,
     wave: null,
+    statement: null,
+    summary: null,
+    works: [],
     text: null,
     acquisitions: [],
     policies: [],
@@ -308,6 +319,184 @@ describe("decision lead", () => {
     expect(decisionLeadText(unknown!)).toBe(
       "On 18 November 2026 the Museum recorded a decision on Seven works by Casey Reas."
     );
+  });
+
+  it("names a correction the Museum made, as an act", () => {
+    const lead = decisionLead(
+      decision({
+        id: "11",
+        type: "correction",
+        decidedBy: "museum",
+        outcome: null,
+        museumActed: true,
+        date: "2026-12-03",
+        acquisitions: [casey],
+      })
+    );
+    expect(decisionLeadText(lead!)).toBe(
+      "On 3 December 2026 the Museum corrected the records of Seven works by Casey Reas."
+    );
+  });
+
+  it("names the work a selection selected", () => {
+    const work = {
+      label: "Take the Key!",
+      href: "/museum/network/works/6529NM-W-0008",
+    };
+    const lead = decisionLead(
+      decision({
+        id: "12",
+        type: "selection",
+        works: [work],
+        acquisitions: [casey],
+      })
+    );
+    expect(lead?.subjects).toEqual([work]);
+    // The title's own stop ends the sentence: never "Take the Key!.".
+    expect(decisionLeadText(lead!)).toBe(
+      "On 18 November 2026 the 6529 Network voted to select Take the Key!"
+    );
+  });
+});
+
+describe("decision names", () => {
+  it("names a decision that nothing titles by its date, never its identifier", () => {
+    const untitled = decision({
+      id: "1052156",
+      title: "1052156",
+      titled: false,
+      type: "governance",
+      date: "2026-06-05T05:25:15Z",
+    });
+    expect(decisionTitle(untitled)).toBe("Decision of 5 June 2026");
+    expect(decisionName(untitled)).toBe("Decision of 5 June 2026");
+    expect(decisionTitle({ ...untitled, date: null })).toBe("Undated decision");
+  });
+
+  it("names a correction by its kind", () => {
+    expect(
+      decisionName(
+        decision({
+          id: "13",
+          type: "correction",
+          title: "The System in Seven States",
+        })
+      )
+    ).toBe("Correction: The System in Seven States");
+    expect(decisionTypeWord("correction")).toBe("Correction");
+  });
+
+  it("names an amendment by its kind", () => {
+    expect(
+      decisionName(
+        decision({
+          id: "14",
+          type: "amendment",
+          title: "A Gift of Themes and Variations #210",
+        })
+      )
+    ).toBe("Amendment: A Gift of Themes and Variations #210");
+    expect(decisionTypeWord("amendment")).toBe("Amendment");
+  });
+
+  it("shows a title the decision's record gives itself as is, the kind only where a sentence needs it", () => {
+    const titled = decision({
+      id: "1276093",
+      title:
+        "Gift of Conflict at Its Edges, five photographs from Magnum Photos 75",
+      ownTitle: true,
+      decidedBy: "network",
+    });
+    expect(decisionName(titled)).toBe(
+      "Gift of Conflict at Its Edges, five photographs from Magnum Photos 75"
+    );
+    expect(decisionKindName(titled)).toBe(
+      "Gift vote: Gift of Conflict at Its Edges, five photographs from Magnum Photos 75"
+    );
+    // A title taken from the acquisition keeps the kind in front.
+    expect(
+      decisionName(
+        decision({
+          id: "1",
+          title: "Conflict at Its Edges",
+          decidedBy: "network",
+        })
+      )
+    ).toBe("Gift vote: Conflict at Its Edges");
+  });
+
+  it("puts the kind in place of a title's own 'Decision:', never after it", () => {
+    const pepe = decision({
+      id: "6529nm-2026-008-approval",
+      type: "approval",
+      title: "Decision: Permanent Pepe",
+    });
+    expect(decisionName(pepe)).toBe("Approval: Permanent Pepe");
+    expect(decisionKindName(pepe)).toBe("Approval: Permanent Pepe");
+    // Governance has no word of its own, so the title stays whole.
+    expect(
+      decisionName(
+        decision({
+          id: "g",
+          type: "governance",
+          title: "Decision: Permanent Pepe",
+        })
+      )
+    ).toBe("Decision: Permanent Pepe");
+  });
+
+  it("says whether a name already gives the decision's kind", () => {
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "a",
+          type: "accession",
+          title: "The Assembly Collection",
+        })
+      )
+    ).toBe(true);
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "v",
+          title: "Conflict at Its Edges",
+          decidedBy: "network",
+        })
+      )
+    ).toBe(true);
+    // A title the record gives itself, and a governance title, carry no kind.
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "o",
+          type: "governance",
+          title: "Preapproval of gifts of Grifters by XCOPY",
+          ownTitle: true,
+        })
+      )
+    ).toBe(false);
+    expect(
+      decisionNameShowsKind(
+        decision({
+          id: "u",
+          type: "governance",
+          title: "u",
+          titled: false,
+          date: "2026-06-05",
+        })
+      )
+    ).toBe(false);
+  });
+
+  it("offers only the model's three outcome words", () => {
+    expect(
+      decisionFilterOptions([
+        decision({ id: "a", outcome: "adopted" }),
+        decision({ id: "b", outcome: "notAdopted" }),
+        decision({ id: "c", outcome: "open" }),
+        decision({ id: "d", type: "correction", outcome: null }),
+      ]).outcomes.map(statusWord)
+    ).toEqual(["Adopted", "Not adopted", "Open"]);
   });
 });
 

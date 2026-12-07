@@ -5,6 +5,7 @@
   "safeCollecting.lead": "Guarda tus NFT en una bóveda que no se conecta a nada y usa 6529 desde una cartera caliente. Tu TDH, delegaciones, airdrops y suscripciones siguen funcionando como si todas tus carteras fueran una sola.",
   "safeCollecting.leadNoSubscriptions": "Guarda tus NFT en una bóveda que no se conecta a nada y usa 6529 desde una cartera caliente. Tu TDH, delegaciones y airdrops siguen funcionando como si todas tus carteras fueran una sola.",
   "safeCollecting.trust": "Basado en NFTDelegation, un contrato de código abierto. Nada en esta página puede mover tus NFT.",
+  "safeCollecting.trustMoved": "Tus delegaciones y consolidaciones están en la 6529 Network. Nada en esta página puede mover tus NFT.",
   "safeCollecting.cta": "Configurar tus carteras",
   "safeCollecting.checkWallet": "Consultar una cartera",
   "safeCollecting.figure.label": "Tu bóveda, tu cartera de transacciones, tu cartera social y una cartera antigua funcionan juntas como un solo coleccionista",

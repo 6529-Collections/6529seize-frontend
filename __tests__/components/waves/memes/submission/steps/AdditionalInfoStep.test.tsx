@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { Profiler, useRef, useState } from "react";
 import userEvent from "@testing-library/user-event";
+import { getSubmissionFormCopy } from "@/components/waves/memes/submission/edit/entryEditPresentation";
 import AdditionalInfoStep from "@/components/waves/memes/submission/steps/AdditionalInfoStep";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
@@ -321,6 +322,42 @@ describe("AdditionalInfoStep", () => {
       Array.from(
         container.querySelectorAll<HTMLInputElement>('input[type="file"]')
       );
+
+    it("gates an edit's Save Changes the same way, in the edit's words", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const { editCopy, submitLabel } = getSubmissionFormCopy({
+        locale: "en-US",
+        isEdit: true,
+        isResubmission: false,
+        minutesLeft: 12,
+        succeeded: false,
+        isCheckingEdit: false,
+      });
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          supportingMedia={["https://cdn.example/existing.png"]}
+          submitLabel={submitLabel}
+          editCopy={editCopy}
+        />
+      );
+      const save = screen.getByRole("button", { name: "Save Changes" });
+      expect(save).toBeEnabled();
+      await user.upload(fileInputs(container)[0]!, [
+        new File(["a"], "replacement.png", { type: "image/png" }),
+      ]);
+      expect(save).toBeDisabled();
+      expect(
+        screen.getByText(
+          "Wait for media uploads to finish before you preview or save your changes."
+        )
+      ).toBeInTheDocument();
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/replacement.png");
+      });
+      expect(save).toBeEnabled();
+    });
 
     it("unblocks as soon as the uploading file is removed", async () => {
       const user = userEvent.setup();

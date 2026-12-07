@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { compareLocalized, formatInteger, formatList } from "@/i18n/format";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
@@ -16,6 +15,7 @@ import type {
   CatalogueWork,
   Funding,
 } from "@/lib/museum/catalogue/types";
+import { HeroSlideshow } from "./HeroSlideshow";
 import { HomeMechanism, type MechanismPath } from "./HomeMechanism";
 import {
   artistNames,
@@ -23,6 +23,7 @@ import {
   countText,
   formatEther,
   formatRecordDate,
+  heroSlide,
   INDEX_LINK,
   LinkList,
   locale,
@@ -48,6 +49,7 @@ import {
   type HomeCountKey,
 } from "./homeModel";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 
 /** Names on the home page before "All artists". */
 const ARTIST_LIST_CAP = 36;
@@ -87,8 +89,19 @@ function SectionHeader({
   );
 }
 
-export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
-  const image = work?.image ?? null;
+/**
+ * The Museum's name, its one-line description and the slideshow of works
+ * in the Collection, in the order drawn for this visit (`visitOrder`).
+ */
+export function HomeHero({
+  works,
+}: {
+  readonly works: readonly CatalogueWork[];
+}) {
+  const slides = works.flatMap((work) => {
+    const slide = heroSlide(work);
+    return slide === null ? [] : [slide];
+  });
   return (
     <section aria-labelledby="museum-home-title">
       <h1
@@ -97,49 +110,17 @@ export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
       >
         {t(locale, "museum.catalogue.home.title")}
       </h1>
-      <p className="tw-m-0 tw-mt-4 tw-max-w-2xl tw-text-lg tw-leading-8 tw-text-iron-300">
+      {/* Base size on phones, so the slideshow's controls stay in the
+          first screen under the Museum's two-row navigation. */}
+      <p className="tw-m-0 tw-mt-3 tw-max-w-2xl tw-text-base tw-leading-7 tw-text-iron-300 sm:tw-mt-4 sm:tw-text-lg sm:tw-leading-8">
         {t(locale, "museum.catalogue.home.intro")}
       </p>
-      {work === null || image === null ? null : (
-        <figure className="tw-m-0 tw-mt-10 sm:tw-mt-12">
-          <ArtworkViewer
-            image={image}
-            caption={captionText(work)}
-            copyright={work.copyright}
-            size="hero"
-            priority
-          />
-          <figcaption className="tw-mt-4 tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-8 tw-gap-y-2">
-            <span className="tw-min-w-0">
-              <span className="tw-block tw-text-base tw-leading-7 tw-text-iron-100">
-                {work.artists.length === 0 ? null : (
-                  <>
-                    <LinkList links={work.artists} className={NAME_LINK} />
-                    {", "}
-                  </>
-                )}
-                <Link href={work.href} className={NAME_LINK}>
-                  <i>{work.title}</i>
-                </Link>
-                {work.date === null ? null : <>, {work.date}</>}
-              </span>
-              {work.creditLine === null ? null : (
-                <span className="tw-mt-1 tw-block tw-text-xs tw-leading-5 tw-text-iron-500">
-                  {work.creditLine}
-                </span>
-              )}
-              {work.copyright === null ? null : (
-                <span className="tw-block tw-text-xs tw-leading-5 tw-text-iron-500">
-                  {work.copyright}
-                </span>
-              )}
-            </span>
-            <Link href={museumRoutes.collection} className={INDEX_LINK}>
-              {t(locale, "museum.catalogue.home.allWorks")}
-              <span aria-hidden="true">→</span>
-            </Link>
-          </figcaption>
-        </figure>
+      {slides.length === 0 ? null : (
+        // A new order (a later visit, a refresh) starts a new show.
+        <HeroSlideshow
+          key={`${slides[0]?.id ?? ""}-${slides.length}`}
+          slides={slides}
+        />
       )}
     </section>
   );
@@ -546,7 +527,7 @@ function mechanismData(catalogue: Catalogue): {
                 caption: captionText(work),
                 artists: artistNames(work),
                 title: work.title,
-                date: work.date,
+                date: captionDate(work),
                 image: work.image,
                 acquisitionSlug: acquisitionOf.get(work.id) ?? "",
                 stage: workStage(work),

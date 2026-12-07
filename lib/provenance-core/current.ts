@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/current.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/current.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -40,7 +40,8 @@ export const CURRENT_VERSION_WINDOW = 1000;
 
 /**
  * A subject's current version, the newest one not deleted, with a bound on the gas of each call.
- * Every call reads one block: `blockNumber`, or the latest block when the read starts.
+ * Every call reads one block: `blockNumber`, or the finalized block when the read starts (the
+ * latest for a client set to read it, `readBlockTag`).
  *
  * On a registry of a build with `findCurrent`, and on code that matches no known build, it calls
  * `findCurrent(subjectId, fromVersion, window)`; while that returns version 0 with a `resumeAt`

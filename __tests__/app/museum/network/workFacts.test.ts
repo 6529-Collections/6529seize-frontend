@@ -5,19 +5,26 @@ import {
   fitDescription,
   formatCatalogueDate,
   largestImageUrl,
+  mediaCheckText,
+  recordLineLabel,
+  rightsHolderUnnamed,
   rightsText,
   safeHttpsUrl,
+  tokenText,
+  uncheckedMediaOf,
   workDescription,
   workJsonLd,
   workMetaTitle,
   type ArtistLookup,
 } from "@/app/museum/network/works/_lib/workFacts";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 import {
   seriesDescription,
   seriesJsonLd,
 } from "@/app/museum/network/series/_lib/seriesFacts";
 import type {
   CatalogueArtist,
+  CatalogueRecordLine,
   CatalogueSeries,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -251,6 +258,76 @@ describe("work metadata", () => {
     expect(data).not.toHaveProperty("copyrightNotice");
     expect(largestImageUrl(null)).toBeNull();
   });
+
+  it("says a work with no acquisition is part of the Collection only when it is in it", () => {
+    const held = workJsonLd(work({ acquisition: null }), lookup)["isPartOf"];
+    expect(held).toMatchObject({ "@type": "Collection" });
+    expect(String((held as Record<string, unknown>)["url"])).toMatch(
+      /\/museum\/network\/collection$/u
+    );
+    for (const status of ["coming", "proposed", null] as const) {
+      const data = workJsonLd(work({ acquisition: null, status }), lookup);
+      expect(data).not.toHaveProperty("isPartOf");
+    }
+  });
+});
+
+describe("the media line", () => {
+  const playable = (kind: "video" | "html", src: string) => ({
+    kind,
+    src,
+    mediaType: kind === "video" ? "video/mp4" : "text/html",
+  });
+
+  it("names what the work page plays without the still-image check", () => {
+    expect(
+      uncheckedMediaOf({
+        playable: playable("video", "https://media.6529.io/v.mp4"),
+        liveView: null,
+      })
+    ).toBe("video");
+    expect(
+      uncheckedMediaOf({
+        playable: playable("html", "https://ipfs.io/ipfs/bafy/index.html"),
+        liveView: null,
+      })
+    ).toBe("html");
+    expect(
+      uncheckedMediaOf({
+        playable: null,
+        liveView:
+          "https://generator.artblocks.io/1/0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      })
+    ).toBe("html");
+    // A still alone, or a live view the page only links, is checked or not played.
+    expect(uncheckedMediaOf({ playable: null, liveView: null })).toBeNull();
+    expect(
+      uncheckedMediaOf({
+        playable: null,
+        liveView: "http://generator.example/1",
+      })
+    ).toBeNull();
+  });
+
+  it("gives the Record block one plain line for a video and for an HTML work", () => {
+    expect(
+      mediaCheckText({
+        playable: playable("video", "https://media.6529.io/v.mp4"),
+        liveView: null,
+      })
+    ).toBe(
+      "The browser checks each still image against its record before showing it. The video plays without that check."
+    );
+    expect(
+      mediaCheckText({
+        playable: playable("html", "https://ipfs.io/ipfs/bafy/index.html"),
+        liveView: null,
+      })
+    ).toBe(
+      "The browser checks each still image against its record before showing it. This work runs without that check."
+    );
+    expect(mediaCheckText({ playable: null, liveView: null })).toBeNull();
+  });
 });
 
 describe("series metadata", () => {
@@ -285,5 +362,79 @@ describe("series metadata", () => {
       creator: [{ "@type": "Person", name: "Casey Reas" }],
     });
     expect(data["hasPart"]).toHaveLength(2);
+  });
+});
+
+describe("the Record block's words", () => {
+  it("writes a token in words, never as a bare CAIP-19 string", () => {
+    expect(
+      tokenText("eip155:1/erc721:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46")
+    ).toBe("ERC-721 token 46, contract 0xd0b6…4fb5");
+    expect(
+      tokenText("eip155:1/erc1155:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/7")
+    ).toBe("ERC-1155 token 7, contract 0xd0b6…4fb5");
+    expect(tokenText("not a token")).toBeNull();
+  });
+
+  it("names each registry record by what it is", () => {
+    const line = (kind: CatalogueRecordLine["kind"], label: string) =>
+      ({
+        label,
+        kind,
+        date: null,
+        text: null,
+      }) as unknown as CatalogueRecordLine;
+    expect(recordLineLabel(line("rights", "Rights statement"))).toBe(
+      "Rights record"
+    );
+    expect(recordLineLabel(line("payment", "Event"))).toBe("Payment record");
+    expect(recordLineLabel(line("transfer", "Event"))).toBe("Transfer record");
+    expect(recordLineLabel(line("other", "Condition report"))).toBe(
+      "Condition report"
+    );
+  });
+
+  it("says when an In Copyright work's record names no holder", () => {
+    const rights = (terms: string | null) => ({
+      rights: { status: "in_copyright", licence: "In Copyright", terms },
+      copyright: null,
+    });
+    expect(rightsHolderUnnamed(rights(null))).toBe(true);
+    expect(rightsHolderUnnamed(rights("Copyright stays with Reuben Wu."))).toBe(
+      false
+    );
+    expect(
+      rightsHolderUnnamed({ ...rights(null), copyright: "© David Seymour" })
+    ).toBe(false);
+    expect(
+      rightsHolderUnnamed({
+        rights: { status: "public_domain", licence: "CC0 1.0", terms: null },
+        copyright: null,
+      })
+    ).toBe(false);
+  });
+});
+
+describe("caption dates", () => {
+  it("adds the date unless the title already ends with it", () => {
+    expect(captionDate({ title: "CENTURY #31", date: "2021" })).toBe("2021");
+    expect(
+      captionDate({ title: "Ad Campaign, 1975", date: "1975" })
+    ).toBeNull();
+    expect(captionDate({ title: "Untitled (1975)", date: "1975" })).toBeNull();
+    expect(captionDate({ title: "Work 21975", date: "1975" })).toBe("1975");
+    expect(captionDate({ title: "Work", date: null })).toBeNull();
+  });
+
+  it("adds no date when the title already ends with its year", () => {
+    expect(
+      captionDate({ title: "Truro, Massachusetts, 1976", date: "12 July 1976" })
+    ).toBeNull();
+    expect(
+      captionDate({ title: "Truro, Massachusetts", date: "12 July 1976" })
+    ).toBe("12 July 1976");
+    expect(captionDate({ title: "Work 21976", date: "12 July 1976" })).toBe(
+      "12 July 1976"
+    );
   });
 });

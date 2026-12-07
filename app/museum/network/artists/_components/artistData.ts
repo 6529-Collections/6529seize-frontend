@@ -250,16 +250,6 @@ export function sortHoldings(
   );
 }
 
-function names(text: string | null, name: string): boolean {
-  return (
-    text !== null &&
-    name.trim() !== "" &&
-    text
-      .toLocaleLowerCase("en-US")
-      .includes(name.trim().toLocaleLowerCase("en-US"))
-  );
-}
-
 function uniqueLinks(links: readonly CatalogueLink[]): CatalogueLink[] {
   const seen = new Set<string>();
   return links.filter((link) => {
@@ -271,29 +261,54 @@ function uniqueLinks(links: readonly CatalogueLink[]): CatalogueLink[] {
 
 interface OrganizationHoldings {
   readonly works: readonly CatalogueWork[];
+  /** `linked`: the organization's records link the works; `credited`: their credit lines name it. */
+  readonly basis: "linked" | "credited";
   /** The artists who made those works, A to Z. */
   readonly artists: readonly CatalogueLink[];
   readonly acquisitions: readonly CatalogueLink[];
 }
 
+/** Whether a copyright or credit line names the organization as a whole word or phrase. */
+function credits(text: string | null, name: string): boolean {
+  const wanted = name.trim().toLocaleLowerCase("en-US");
+  if (text === null || wanted === "") return false;
+  const line = text.toLocaleLowerCase("en-US");
+  let at = line.indexOf(wanted);
+  while (at !== -1) {
+    const before = at === 0 ? "" : line.charAt(at - 1);
+    const after = line.charAt(at + wanted.length);
+    if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after))
+      return true;
+    at = line.indexOf(wanted, at + 1);
+  }
+  return false;
+}
+
 /**
- * What an organization's page shows of the Collection: the works its
- * records link, or else the works whose copyright or credit line names it
- * (a photo agency's photographs); the artists who made them; and the
- * acquisitions that brought them.
+ * What an organization's page shows of the Collection: the works its records
+ * link, or, when they link none, the works whose copyright or credit line
+ * names it; with the artists who made them and the acquisitions that brought
+ * them. `basis` says which, so the page can title the list.
  */
 export function organizationHoldings(
   locale: SupportedLocale,
   catalogue: Pick<Catalogue, "works">,
   organization: CatalogueArtist
 ): OrganizationHoldings {
+  // Linked works first. A photo agency's photographs are often linked to their
+  // photographers only, so without links the page lists the works whose
+  // copyright or credit line names the organization, under a heading that
+  // says so: a credit line links nothing, and two organizations can share a
+  // name.
+  const basis: OrganizationHoldings["basis"] =
+    organization.works.length > 0 ? "linked" : "credited";
   const works =
-    organization.works.length > 0
+    basis === "linked"
       ? organization.works
       : catalogue.works.filter(
           (work) =>
-            names(work.copyright, organization.name) ||
-            names(work.creditLine, organization.name)
+            credits(work.copyright, organization.name) ||
+            credits(work.creditLine, organization.name)
         );
   const artists = uniqueLinks(works.flatMap((work) => work.artists)).filter(
     (link) => link.href !== organization.href
@@ -305,6 +320,7 @@ export function organizationHoldings(
   );
   return {
     works,
+    basis,
     artists: [...artists].sort((left, right) =>
       compareLocalized(locale, left.label, right.label)
     ),

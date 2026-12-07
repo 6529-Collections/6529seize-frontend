@@ -28,6 +28,7 @@ import {
 } from "../utils/constants";
 import { getNotificationErrorDetails } from "../utils/getNotificationErrorDetails";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import {
   getVisibleNotificationCauses,
   getExcludedNotificationCauses,
@@ -69,6 +70,7 @@ interface UseNotificationsControllerResult {
 export const useNotificationsController =
   (): UseNotificationsControllerResult => {
     const { hideNftPurchasing } = useNftPurchasingVisibility();
+    const legacyDmsClosed = useLegacyDmClosed();
     const {
       connectedProfile,
       isAuthenticated: isAuthContextAuthenticated,
@@ -185,16 +187,16 @@ export const useNotificationsController =
     const items = useMemo(
       () =>
         queryItems.filter((item) =>
-          isNotificationVisible(item, hideNftPurchasing)
+          isNotificationVisible(item, hideNftPurchasing, legacyDmsClosed)
         ),
-      [queryItems, hideNftPurchasing]
+      [queryItems, hideNftPurchasing, legacyDmsClosed]
     );
     const rawItems = useMemo(
       () =>
         rawItemsFromQuery.filter((item) =>
-          isNotificationVisible(item, hideNftPurchasing)
+          isNotificationVisible(item, hideNftPurchasing, legacyDmsClosed)
         ),
-      [rawItemsFromQuery, hideNftPurchasing]
+      [rawItemsFromQuery, hideNftPurchasing, legacyDmsClosed]
     );
 
     const { mutateAsync: markNotificationIdsAsRead } = useMutation({

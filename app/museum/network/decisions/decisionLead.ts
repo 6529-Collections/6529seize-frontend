@@ -1,3 +1,4 @@
+import { decisionTitle } from "@/components/museum/catalogue/decisionName";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -29,6 +30,8 @@ const ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> = {
   policyAdoption: "museum.catalogue.decisions.action.policyAdoption",
   grantAward: "museum.catalogue.decisions.action.grantAward",
   approval: "museum.catalogue.decisions.action.approval",
+  correction: "museum.catalogue.decisions.action.correction",
+  amendment: "museum.catalogue.decisions.action.amendment",
 };
 
 /** What the Museum itself did, per type: its own acts, not votes. */
@@ -41,6 +44,8 @@ const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
     policyAdoption: "museum.catalogue.decisions.museumAction.policyAdoption",
     grantAward: "museum.catalogue.decisions.museumAction.grantAward",
     approval: "museum.catalogue.decisions.museumAction.approval",
+    correction: "museum.catalogue.decisions.museumAction.correction",
+    amendment: "museum.catalogue.decisions.museumAction.amendment",
   };
 
 const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
@@ -53,6 +58,8 @@ const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
   grantAward: "museum.catalogue.decisions.type.grantAward",
   governance: "museum.catalogue.decisions.type.governance",
   approval: "museum.catalogue.decisions.type.approval",
+  correction: "museum.catalogue.decisions.type.correction",
+  amendment: "museum.catalogue.decisions.type.amendment",
 };
 
 type OutcomeKey = DecisionOutcome | "unknown";
@@ -114,9 +121,15 @@ export interface DecisionLead {
   readonly subjects: readonly CatalogueLink[];
 }
 
-/** What the vote was about: the policy for a policy, else the acquisitions. */
+/**
+ * What the vote was about: the policy for a policy, the work a selection
+ * names, else the acquisitions.
+ */
 function subjectsOf(decision: CatalogueDecision): readonly CatalogueLink[] {
   if (decision.type === "policyAdoption") return decision.policies;
+  if (decision.type === "selection" && decision.works.length > 0) {
+    return decision.works;
+  }
   if (decision.type === "approval" && decision.acquisitions.length === 0) {
     return decision.policies;
   }
@@ -200,6 +213,23 @@ export function decisionLead(decision: CatalogueDecision): DecisionLead | null {
   };
 }
 
+/** A title that ends a sentence itself: "Take the Key!", "Dichotomy.". */
+const ENDS_IN_STOP = /[.!?…]["'”’)\]]*$/u;
+const MARKER = "\u0001";
+
+/**
+ * True when the sentence ends with its last subject and that subject's own
+ * stop ("Take the Key!"), so the sentence's full stop is left off rather
+ * than doubled ("Take the Key!.").
+ */
+export function leadEndsInSubjectStop(lead: DecisionLead): boolean {
+  if (lead.action === null) return false;
+  if (!ENDS_IN_STOP.test(lead.subjects.at(-1)?.label ?? "")) return false;
+  const action = t(locale, lead.action, { subject: MARKER });
+  const frame = t(locale, lead.frame, { date: "", action: MARKER });
+  return action.endsWith(MARKER) && frame.endsWith(`${MARKER}.`);
+}
+
 /** The lead sentence as plain text, for the meta description. */
 export function decisionLeadText(lead: DecisionLead): string {
   const action =
@@ -211,10 +241,11 @@ export function decisionLeadText(lead: DecisionLead): string {
             lead.subjects.map((subject) => subject.label)
           ),
         });
-  return t(locale, lead.frame, {
+  const text = t(locale, lead.frame, {
     date: museumDate(lead.date) ?? "",
     action,
   });
+  return leadEndsInSubjectStop(lead) ? text.slice(0, -1) : text;
 }
 
 /** "45 voters" or "1 voter"; null when not recorded. */
@@ -250,12 +281,16 @@ export function decisionVotersText(decision: CatalogueDecision): string | null {
 export function decisionDescription(decision: CatalogueDecision): string {
   const lead = decisionLead(decision);
   const leadText = lead === null ? null : decisionLeadText(lead);
-  // The lead sentence is the description, filled out with the proposal's
-  // first sentence or the number of voters; a decision without one is named.
+  // The lead sentence is the description, filled out with the decision's own
+  // text, the proposal's first sentence or the number of voters; a decision
+  // without one is named.
+  const statement =
+    decision.statement === null ? null : markdownExcerpt(decision.statement);
   const proposal =
     decision.text === null ? null : markdownExcerpt(decision.text.markdown);
   const voters = decisionVotersText(decision);
   return fitDescription([
+    leadText === null || statement === null ? null : `${leadText} ${statement}`,
     leadText === null || proposal === null ? null : `${leadText} ${proposal}`,
     leadText === null || voters === null
       ? null
@@ -266,7 +301,7 @@ export function decisionDescription(decision: CatalogueDecision): string {
       decision.decidedBy === "museum"
         ? "museum.catalogue.decisions.meta.withTitleMuseum"
         : "museum.catalogue.decisions.meta.withTitle",
-      { title: decision.title }
+      { title: decisionTitle(decision) }
     ),
   ]);
 }

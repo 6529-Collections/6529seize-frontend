@@ -58,6 +58,19 @@ describe("E2EE engine: devices", () => {
     expect(notices(alice.primary.engine.getMessages(g))).toContain(
       "device_added"
     );
+    // The line names the device from the directory (D258), and bob's first
+    // device, which added the phone, keeps the line too.
+    const namedAdd = (engine: typeof alice.primary.engine) =>
+      engine.getMessages(g).find((m) => m.notice?.type === "device_added")
+        ?.notice;
+    expect(namedAdd(alice.primary.engine)).toMatchObject({
+      targetProfileIds: ["bob"],
+      devices: [{ label: "Device", platform: "web" }],
+    });
+    expect(namedAdd(bob.primary.engine)).toMatchObject({
+      targetProfileIds: ["bob"],
+      devices: [{ label: "Device", platform: "web" }],
+    });
 
     await alice.primary.engine.send(g, { text: "to both bob devices" });
     await settle(world);
@@ -111,6 +124,14 @@ describe("E2EE engine: devices", () => {
       carol.primary.engine,
     ]) {
       expect(leafKeys(engine, g)).not.toContain(laptopKey);
+      // Every member, bob included, sees which device left (D258).
+      expect(
+        engine.getMessages(g).find((m) => m.notice?.type === "device_removed")
+          ?.notice
+      ).toMatchObject({
+        targetProfileIds: ["bob"],
+        devices: [{ label: "Device", platform: "web" }],
+      });
     }
     expect(
       bob.primary.engine.getDevices().find((d) => d.deviceKey === laptopKey)

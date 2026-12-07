@@ -263,6 +263,9 @@ filtering including promises without plans, reset behavior, and empty/error reco
 It directs readers to artwork details for the optional plan and distinguishes the
 artist's promise from verification of approval or fulfillment.
 
+The `waves.leaderboard.winners` record covers the Main Stage phone card order,
+vote details wrapping, and the wider timeline layout.
+
 The Wave discovery record includes hidden-scrollbar controls with dark edge fades
 and mouse-accessible arrows for offscreen sort and threshold options. It also describes the independent
 Active Votes and Worth Checking Out sidebar sections, their explanations and

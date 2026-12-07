@@ -324,6 +324,7 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:reaction-sandbox`                         | —                             | sandbox  | local       | manual                    | 15m     | Drop reaction sandbox against the local mock API.                                                     |
 | `test:e2e:edit-drop-sandbox`                        | —                             | sandbox  | local       | manual                    | 15m     | Drop edit sandbox against the local mock API.                                                         |
 | `test:e2e:native-competition-sandbox`               | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Native competition context, parallel budgets and navigation against the local mock API.               |
+| `test:e2e:chain-in-block-sandbox`                   | —                             | sandbox  | local       | manual                    | 15m     | Waves moved to the 6529 Network: an entry held until final, a vote told back in a block.              |
 | `test:e2e:submission-artwork-sandbox`               | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Submission artwork loading, GIF animation and HD controls in an isolated media sandbox.               |
 | `test:e2e:image-viewer-layout-sandbox`              | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Image viewer background geometry, focus restoration and gallery navigation in Chromium and WebKit.    |
 | `test:e2e:signature-sandbox`                        | —                             | sandbox  | local       | manual                    | 15m     | Signed participation sandbox that fails closed unsigned.                                              |
@@ -543,7 +544,12 @@ false` because CI dev servers always start cold.
   (`--shard=N/4`) in parallel jobs. With two shards, each job took 24–28
   minutes against its 30-minute limit. The pack's desktop and mobile halves
   are each dominated by `native-competition-sandbox.spec.ts`, so four
-  count-based shards come out within a few minutes of each other.
+  count-based shards come out within a few minutes of each other. A test that
+  fails and is retried keeps the trace of its first retry, under
+  `test-results/playwright/native-competition` and
+  `playwright-report/native-competition` in the shard's artifact. Shard 4's
+  shared-post case writes to `test-results/playwright/native-shared-post` and
+  `playwright-report/native-shared-post`.
 - Browser matrix jobs do not cancel their siblings on failure, preserving each
   job's results. All selected jobs must still pass `Installed app checks`.
 - Museum selection: `scripts/museum-release-selection.cjs` maps each changed
@@ -856,7 +862,7 @@ Large-pack ownership:
 - The Network Museum at `/museum/network` is computed from the 6529 Provenance
   registry on Sepolia. Its packs read the live registry unless the server runs
   with `MUSEUM_ONCHAIN_FIXTURE_ROOT` and `PLAYWRIGHT_READONLY=1`. They pin
-  subjects from the registry's first two releases and assert presence and
+  subjects from the catalog's first release and assert presence and
   structure, not counts, so later releases do not break them. The retired
   GitHub-backed addresses are checked as 308 redirects to their new homes.
   `test:e2e:museum-onchain-preview` stays manual: its in-browser Verify reads

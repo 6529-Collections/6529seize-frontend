@@ -3,6 +3,8 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.es-ES.json"
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.es-ES.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.es-ES.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.es-ES.json";
+import identityMoveMessages from "@/i18n/messages/identityMove.es-ES.json";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.es-ES.json";
 import { ES_ES_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { ES_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { ES_ES_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -54,6 +56,8 @@ export const ES_ES_MESSAGES = {
   ...shareDropsImageMessages,
   ...delegationTapGuideMessages,
   ...networkTdhConsolidationMessages,
+  ...identityMoveMessages,
+  ...safeCollectingNetworkMessages,
   ...ES_SUBMISSION_DISCOVERY_MESSAGES,
   ...ES_ES_DROP_REQUIREMENT_MESSAGES,
   ...ES_ES_DROP_METADATA_MESSAGES,
@@ -268,6 +272,57 @@ export const ES_ES_MESSAGES = {
   "media.video.captions": "Subtitulos",
   "media.video.download": "Descargar multimedia",
   "media.video.downloading": "Descargando multimedia",
+  "media.saveOrShare": "Guardar o compartir",
+  "media.saveOrShareNamed": "Guardar o compartir {name}",
+  "media.close": "Cerrar multimedia",
+  "media.cancelDownload": "Cancelar descarga",
+  "media.downloadComplete": "Descarga completada",
+  "media.downloadDone": "Completada",
+  "media.dismissDownloadComplete": "Cerrar aviso de descarga completada",
+  "media.downloadFile": "Descargar archivo",
+  "media.downloadingFile": "Descargando archivo",
+  "media.downloadingProgress": "Descargando {percentage} %",
+  "media.openInNewTab": "Abrir en una pestaña nueva",
+  "nextgen.token.resolutionLoading": "{resolution} Cargando…",
+  "nextgen.token.resolutionComingSoon": "{resolution} Próximamente",
+  "nextgen.token.comingSoon": "Próximamente",
+  "nextgen.token.openResolutionInNewTab":
+    "Abrir la imagen {resolution} en una pestaña nueva",
+  "waves.voteInsights.downloadError": "No se pudieron descargar los votantes.",
+  "waves.voteInsights.downloadErrorDescription": "Inténtalo de nuevo.",
+  "media.download": "Descargar",
+  "media.downloading": "Descargando",
+  "media.saveOrShareMedia": "Guardar o compartir multimedia",
+  "saveToDevice.share": "Compartir",
+  "saveToDevice.shareNamed": "Compartir {name}",
+  "saveToDevice.shareMedia": "Compartir multimedia",
+  "saveToDevice.downloadNamed": "Descargar {name}",
+  "saveToDevice.savedToGallery": "Guardado en tu galería.",
+  "saveToDevice.savedToDownloads": "Guardado en Descargas.",
+  "saveToDevice.failed":
+    "No se pudo guardar en tu teléfono. Inténtalo de nuevo o usa Compartir.",
+  "saveToDevice.denied":
+    "No se puede guardar sin acceso al almacenamiento. Permítelo en los ajustes del teléfono y vuelve a intentarlo.",
+  "saveToDevice.sharePage": "Compartir la página",
+  "saveToDevice.shareAllPages": "Compartir todas las páginas",
+  "saveToDevice.shareResolution": "Compartir la imagen {resolution}",
+  "saveToDevice.shareTokenImage": "Compartir imagen del token",
+  "saveToDevice.shareTokenImageOptions":
+    "Opciones para compartir la imagen del token",
+  "saveToDevice.shareAllVoters": "Compartir todos los votantes como CSV",
+  "leaderboard.downloadPage": "Descargar página",
+  "leaderboard.downloadAllPages": "Descargar todas las páginas",
+  "nextgen.token.downloadResolution": "Descargar imagen {resolution}",
+  "nextgen.token.downloadImage": "Descargar imagen del token",
+  "nextgen.token.downloadImageOptions":
+    "Opciones de descarga de la imagen del token",
+  "nextgen.token.saveOrShareOptions": "Opciones para guardar o compartir",
+  "leaderboard.saveOrSharePage": "Guardar o compartir la página",
+  "leaderboard.saveOrShareAllPages": "Guardar o compartir todas las páginas",
+  "nextgen.token.saveOrShareResolution":
+    "Guardar o compartir la imagen {resolution}",
+  "waves.voteInsights.saveOrShareAllVoters":
+    "Guardar o compartir todos los votantes como CSV",
   "media.video.exitFullscreen": "Salir de pantalla completa",
   "media.video.fullscreen": "Pantalla completa",
   "media.video.mute": "Silenciar video",

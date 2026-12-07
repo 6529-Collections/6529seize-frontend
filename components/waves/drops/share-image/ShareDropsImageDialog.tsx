@@ -32,6 +32,8 @@ import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import { getSaveToDeviceMessage } from "@/hooks/useNativeSaveToDevice";
+import { canSaveToDeviceInNativeApp } from "@/helpers/native-media-save.helpers";
 import { t } from "@/i18n/messages";
 import {
   getDeviceTimeZone,
@@ -129,6 +131,8 @@ export default function ShareDropsImageDialog({
 }) {
   const locale = useBrowserLocale();
   const { isCapacitor } = useCapacitor();
+  // This phone app saves the image to the device and shares it separately.
+  const canSaveToDevice = isCapacitor && canSaveToDeviceInNativeApp();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -172,6 +176,7 @@ export default function ShareDropsImageDialog({
     cardRef,
     fileName,
     isNativeApp: isCapacitor,
+    saveToDevice: canSaveToDevice,
     nativeDialogTitle: t(locale, "shareImage.share"),
     refreshKey: `${drops.length}:${include.waveHeader}:${include.reactions}`,
   });
@@ -238,11 +243,18 @@ export default function ShareDropsImageDialog({
       return t(locale, "shareImage.status.copied");
     if (exporter.status === "downloaded")
       return t(locale, "shareImage.status.downloaded", { fileName });
+    if (exporter.status === "saved" && exporter.saveOutcome)
+      return getSaveToDeviceMessage(locale, exporter.saveOutcome);
     if (exporter.status === "failed")
       return t(locale, "shareImage.status.failed");
     return "";
   })();
   const isWorking = exporter.status === "working";
+  const saveFailed =
+    lastAction === "image" &&
+    exporter.status === "saved" &&
+    exporter.saveOutcome !== null &&
+    "error" in exporter.saveOutcome;
   const title =
     drops.length === 1
       ? t(locale, "shareImage.dialog.subtitleOne", { wave: wave.name })
@@ -503,18 +515,23 @@ export default function ShareDropsImageDialog({
         >
           {t(locale, "shareImage.copyText")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setLastAction("image");
-            void exporter.download();
-          }}
-          disabled={isWorking}
-          className={`${BUTTON_BASE} tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-50 desktop-hover:hover:tw-bg-iron-700`}
-        >
-          <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-          {t(locale, "shareImage.download")}
-        </button>
+        {/* Most phone apps save and share through the one system share
+            panel, so they offer a single action for it. Apps that save to
+            the device offer both, like the web. */}
+        {(!isCapacitor || canSaveToDevice) && (
+          <button
+            type="button"
+            onClick={() => {
+              setLastAction("image");
+              void exporter.download();
+            }}
+            disabled={isWorking}
+            className={`${BUTTON_BASE} tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-50 desktop-hover:hover:tw-bg-iron-700`}
+          >
+            <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
+            {t(locale, "shareImage.download")}
+          </button>
+        )}
         {showShare && (
           <button
             type="button"
@@ -526,7 +543,12 @@ export default function ShareDropsImageDialog({
             className={`${BUTTON_BASE} tw-border-0 ${showCopyImage ? "tw-bg-iron-800 tw-text-iron-50" : "tw-bg-primary-500 tw-text-white desktop-hover:hover:tw-bg-primary-600"}`}
           >
             <ArrowUpOnSquareIcon aria-hidden="true" className="tw-size-4" />
-            {t(locale, "shareImage.share")}
+            {t(
+              locale,
+              isCapacitor && !canSaveToDevice
+                ? "media.saveOrShare"
+                : "shareImage.share"
+            )}
           </button>
         )}
         {showCopyImage && (
@@ -545,7 +567,11 @@ export default function ShareDropsImageDialog({
               : t(locale, "shareImage.copyImage")}
           </button>
         )}
-        <output className="tw-m-0 tw-block tw-w-full tw-text-xs tw-text-iron-300 empty:tw-hidden">
+        <output
+          className={`tw-m-0 tw-block tw-w-full tw-text-xs empty:tw-hidden ${
+            saveFailed ? "tw-text-error" : "tw-text-iron-300"
+          }`}
+        >
           {statusText}
         </output>
       </footer>

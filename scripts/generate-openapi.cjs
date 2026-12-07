@@ -5,6 +5,7 @@ require("./require-6529-command.cjs");
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const ts = require("typescript");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatedDir = path.join(repoRoot, "generated");
@@ -14,6 +15,17 @@ const backupDir = path.join(
   repoRoot,
   `.generated-backup-${process.pid}-${Date.now()}`
 );
+const contractModelsWithUnusedImports = new Set([
+  "ApiChainRelayPendingRequest.ts",
+  "ApiChainRelayPendingRequestOpType.ts",
+  "ApiChainRelayPendingSigner.ts",
+  "ApiChainRelaySubmitResult.ts",
+  "ApiDropForgeManualProgress.ts",
+]);
+const dropForgeSerializerImports = new Set([
+  "../models/ApiDropForgeAction",
+  "../models/ApiDropForgeManualProgress",
+]);
 
 function removePath(targetPath) {
   fs.rmSync(targetPath, { recursive: true, force: true });
@@ -57,12 +69,63 @@ function assertDirectory(targetPath, description) {
   }
 }
 
-function addTsNoCheck(rootDir) {
+function referencedIdentifiers(file) {
+  const referenced = new Set();
+  function visit(node) {
+    if (ts.isImportDeclaration(node)) return;
+    if (ts.isIdentifier(node)) referenced.add(node.text);
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return referenced;
+}
+
+function removeUnusedGeneratedImports(fileName, source) {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest);
+  const referenced = referencedIdentifiers(file);
+  const serializer = path.basename(fileName) === "ObjectSerializer.ts";
+  let updated = source;
+
+  for (const statement of file.statements.toReversed()) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const { importClause, moduleSpecifier } = statement;
+    if (
+      serializer &&
+      (!ts.isStringLiteral(moduleSpecifier) ||
+        (!moduleSpecifier.text.startsWith("../models/ApiChainRelay") &&
+          !dropForgeSerializerImports.has(moduleSpecifier.text)))
+    )
+      continue;
+
+    const bindings = importClause?.namedBindings;
+    if (importClause?.name || !bindings || !ts.isNamedImports(bindings))
+      continue;
+    const used = bindings.elements.filter(({ name }) =>
+      referenced.has(name.text)
+    );
+    if (used.length === bindings.elements.length) continue;
+
+    if (used.length === 0) {
+      const end =
+        source[statement.end] === "\n" ? statement.end + 1 : statement.end;
+      updated = updated.slice(0, statement.getStart(file)) + updated.slice(end);
+    } else {
+      const names = used.map((binding) => binding.getText(file)).join(", ");
+      updated =
+        updated.slice(0, bindings.getStart(file)) +
+        `{ ${names} }` +
+        updated.slice(bindings.end);
+    }
+  }
+  return updated;
+}
+
+function normalizeGeneratedTypes(rootDir) {
   for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
     const entryPath = path.join(rootDir, entry.name);
 
     if (entry.isDirectory()) {
-      addTsNoCheck(entryPath);
+      normalizeGeneratedTypes(entryPath);
       continue;
     }
 
@@ -71,7 +134,17 @@ function addTsNoCheck(rootDir) {
     }
 
     const original = fs.readFileSync(entryPath, "utf8");
-    const normalized = original.replace(/\r\n?/g, "\n");
+    let normalized = original.replace(/\r\n?/g, "\n");
+    // Keep the cleanup scoped to the affected models and serializer imports.
+    if (
+      entry.name === "ObjectSerializer.ts" ||
+      contractModelsWithUnusedImports.has(entry.name) ||
+      /^ApiChainRelay(?:PendingOperation|PendingRequestRequired|SubmitSignature)Not\w*\.ts$/u.test(
+        entry.name
+      )
+    ) {
+      normalized = removeUnusedGeneratedImports(entryPath, normalized);
+    }
     const content = normalized.startsWith("// @ts-nocheck\n")
       ? normalized
       : `// @ts-nocheck\n${normalized}`;
@@ -179,7 +252,7 @@ try {
   );
 
   removePath(path.join(tmpFinalDir, "models", "all.ts"));
-  addTsNoCheck(tmpFinalDir);
+  normalizeGeneratedTypes(tmpFinalDir);
   replaceGeneratedDir();
 
   removePath(tmpGeneratorDir);

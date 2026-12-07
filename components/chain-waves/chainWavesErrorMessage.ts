@@ -7,7 +7,12 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
+import { getWavesOnChainRefusedMessage } from "@/utils/6529-network-message";
+import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 /**
  * The 6529 Network's refusals of votes, poll ballots, wave REP, entries and
@@ -73,12 +78,45 @@ const BY_WRITE: Readonly<
   },
 };
 
+/**
+ * VOTE_SET's STALE_VERSION naming body field 5, priorVoteVersion (check
+ * 11): the vote it replaces changed (another tab or device voted) since
+ * the page read it. Field 2, expectedConfigVersion, is the decision's
+ * settings changing, which the general sentence covers.
+ */
+const STALE_VOTE = "Your vote changed since this page read it. Try again.";
+const PRIOR_VOTE_VERSION_FIELD = 5;
+
+/** The refusal's detail (P40: body field `f` is `f << 16`), or null. */
+function refusalDetail(error: unknown): number | null {
+  if (error instanceof ChainOperationError) {
+    const detail = error.context.status?.result?.detail;
+    if (typeof detail === "number") {
+      return detail;
+    }
+  }
+  const match = /\bdetail (\d+)\b/.exec(
+    error instanceof Error ? error.message : ""
+  );
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 const refusalSentence = (
-  name: string | null,
+  error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
+  }
+  if (name === "STALE_VERSION" && write === "vote") {
+    const detail = refusalDetail(error);
+    if (
+      detail !== null &&
+      Math.floor(detail / 0x10000) === PRIOR_VOTE_VERSION_FIELD
+    ) {
+      return STALE_VOTE;
+    }
   }
   return BY_WRITE[write][name] ?? WAVES_REFUSALS[name];
 };
@@ -94,12 +132,16 @@ export function chainWavesErrorMessage(
   write: ChainWavesWrite = "vote"
 ): string | null {
   const reason =
-    refusalSentence(chainRefusalName(error), write) ??
-    chainErrorMessage(locale, error);
+    refusalSentence(error, write) ?? chainErrorMessage(locale, error);
   if (reason === null) {
     return null;
   }
-  return error instanceof ChainOperationError && error.reason === "failed"
+  // The fee a refusal in a block took is certain once that block is final:
+  // a node that says it isn't yet gets the reason alone; one that doesn't
+  // say keeps today's fee-paid sentence.
+  return error instanceof ChainOperationError &&
+    error.reason === "failed" &&
+    !isRefusedNotFinal(error)
     ? t(locale, "chainIdentity.action.failedCharged", { reason })
     : reason;
 }
@@ -110,8 +152,19 @@ const isChainError = (error: unknown): boolean =>
   chainRefusalName(error) !== null;
 
 /**
+ * 6529.io's refusal of a change in a wave that moved (WAVES_ON_CHAIN), which
+ * its sanitizer words as the site's own line. The refusal is final: trying
+ * again can't help.
+ */
+const isWavesOnChainRefusalError = (error: unknown): boolean =>
+  !isChainError(error) &&
+  sanitizeErrorForUser(error) === getWavesOnChainRefusedMessage();
+
+/**
  * The line under a failed write's title: the 6529 Network's reason in plain
- * words when the write went there, else `fallback` (6529.io's own writes).
+ * words when the write went there; for 6529.io's refusal because the wave
+ * moved, that line with no "try again"; else `fallback` (6529.io's own
+ * writes).
  */
 export function chainWriteFailure(
   locale: SupportedLocale,
@@ -119,16 +172,22 @@ export function chainWriteFailure(
   fallback: string,
   write: ChainWavesWrite = "vote"
 ): string {
-  return isChainError(error)
-    ? (chainWavesErrorMessage(locale, error, write) ?? fallback)
+  if (isChainError(error)) {
+    return chainWavesErrorMessage(locale, error, write) ?? fallback;
+  }
+  return isWavesOnChainRefusalError(error)
+    ? t(locale, "wavesMove.onChainRefused")
     : fallback;
 }
 
 /**
  * A failed write's toast details: none when the write went to the 6529
  * Network, whose reason is already the description. 6529.io's sanitizer
- * would read "Network" or "wallet" in it as a connection problem.
+ * would read "Network" or "wallet" in it as a connection problem. None for
+ * 6529.io's refusal because the wave moved either: the description says it.
  */
 export function chainWriteDetails(error: unknown): string | undefined {
-  return isChainError(error) ? undefined : getToastErrorDetails(error);
+  return isChainError(error) || isWavesOnChainRefusalError(error)
+    ? undefined
+    : getToastErrorDetails(error);
 }

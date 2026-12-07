@@ -1,6 +1,8 @@
 import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditWindowState } from "@/components/waves/memes/submission/edit/useEntryEditWindow";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -44,6 +46,8 @@ export function MemesDropDetailsSection({
   canDelete,
   onClose,
 }: MemesDropDetailsSectionProps) {
+  // While Edit is offered it is the main action; Resubmit steps back.
+  const editOpen = useEntryEditWindowState(drop).minutesLeft > 0;
   const hasArtworkDownload = artworkMedia !== null && fileInfo !== null;
   const hasDownloads =
     hasArtworkDownload || previewImageData !== null || promoVideoData !== null;
@@ -52,7 +56,11 @@ export function MemesDropDetailsSection({
     <div className="tw-px-4 tw-pb-8 sm:tw-px-6 md:tw-pb-10 xl:tw-px-20">
       <div className="tw-mx-auto tw-max-w-3xl tw-space-y-8">
         <SingleWaveDropTraits drop={drop} />
-        <SingleWaveDropInfoDetails drop={drop} voteSummary={voteSummary} />
+        <SingleWaveDropInfoDetails
+          drop={drop}
+          voteSummary={voteSummary}
+          emphasizeControls
+        />
         <WaveDropAdditionalInfo drop={drop} metadataState={metadataState} />
         <MemesDropSourceAddress media={artworkMedia} />
 
@@ -62,7 +70,7 @@ export function MemesDropDetailsSection({
               {artworkMedia && fileInfo && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-normal tw-text-iron-600">
+                    <span className="tw-text-xs tw-font-normal tw-text-iron-500">
                       Media Type:
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
@@ -73,7 +81,7 @@ export function MemesDropDetailsSection({
                     href={artworkMedia.url}
                     name={fileName}
                     extension={fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>
@@ -92,7 +100,7 @@ export function MemesDropDetailsSection({
                     href={previewImageData.url}
                     name={`${fileName}-preview`}
                     extension={previewImageData.fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>
@@ -111,7 +119,7 @@ export function MemesDropDetailsSection({
                     href={promoVideoData.url}
                     name={`${fileName}-promo-video`}
                     extension={promoVideoData.fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>
@@ -122,11 +130,15 @@ export function MemesDropDetailsSection({
 
         <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row">
           {wave && (
+            <MemesArtEditActionSlot drop={drop} wave={wave} variant="button" />
+          )}
+          {wave && (
             <MemesArtResubmitAction
               drop={drop}
               wave={wave}
               variant="button"
               onSourceDropDeleted={onClose}
+              emphasis={editOpen ? "secondary" : "primary"}
             />
           )}
           {canDelete && drop.drop_type !== ApiDropType.Winner && (

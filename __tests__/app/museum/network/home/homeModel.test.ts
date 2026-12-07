@@ -4,6 +4,7 @@ import {
   collectionArtistCount,
   collectionArtists,
   groupByPath,
+  heroWorks,
   homeCounts,
   isSelectionOnly,
   latestDecisions,
@@ -11,7 +12,7 @@ import {
   normalizeName,
   orderArtists,
   pathThumbnails,
-  pickHeroWork,
+  visitOrder,
   votedAcquisitionCount,
   weiToEther,
   workStage,
@@ -21,46 +22,135 @@ import type {
   CatalogueDecision,
   CatalogueEssay,
 } from "@/lib/museum/catalogue/types";
-import { acquisition, artist, decision, work } from "./fixture";
+import { acquisition, artist, decision, heroImage, work } from "./fixture";
 
 const compare = (left: string, right: string) => left.localeCompare(right);
 
-describe("pickHeroWork", () => {
-  it("takes the first preferred work that has an image", () => {
+describe("heroWorks", () => {
+  it("keeps works in the Collection with a still of any shape that fills the frame sharply", () => {
     const works = [
-      work("a", { title: "CENTURY #31", artists: ["Casey Reas"] }),
-      work("b", { title: "Chromie Squiggle #6529", artists: ["Snowfro"] }),
-      work("c", { title: "Untitled", artists: ["Sebastião Salgado"] }),
-      work("d", {
-        title: "Untitled (Brief Encounter)",
-        artists: ["Gregory Crewdson"],
-        image: null,
-      }),
-    ];
-    // Crewdson has no image, so Salgado (matched without the accent) leads.
-    expect(pickHeroWork({ works })?.id).toBe("c");
-  });
-
-  it("matches CENTURY #31 only by Casey Reas", () => {
-    const works = [
-      work("x", { title: "CENTURY #31", artists: ["Someone Else"] }),
-      work("y", { title: "century #31", artists: ["Casey Reas"] }),
-    ];
-    expect(pickHeroWork({ works })?.id).toBe("y");
-  });
-
-  it("falls back to the first work in the Collection with an image", () => {
-    const works = [
-      work("coming", { status: "coming" }),
+      work("held", { image: heroImage("held") }),
+      work("square", { image: heroImage("square", 1) }),
+      work("portrait", { image: heroImage("portrait", 0.75) }),
+      work("panorama", { image: heroImage("panorama", 2.2) }),
+      work("coming", { image: heroImage("coming"), status: "coming" }),
+      work("selected", { image: heroImage("selected"), status: null }),
       work("noImage", { image: null }),
-      work("held"),
+      work("small", { image: { ...heroImage("small"), derivatives: [] } }),
+      work("narrow", {
+        image: {
+          ...heroImage("narrow"),
+          derivatives: heroImage("narrow").derivatives.slice(0, 1),
+        },
+      }),
+      // 2400 wide but only 600 tall: 900 across the frame, not enough.
+      work("strip", { image: heroImage("strip", 4) }),
     ];
-    expect(pickHeroWork({ works })?.id).toBe("held");
+    expect(heroWorks(works).map((item) => item.id)).toEqual([
+      "held",
+      "square",
+      "portrait",
+      "panorama",
+    ]);
   });
 
-  it("returns null when no work qualifies", () => {
-    expect(pickHeroWork({ works: [work("n", { image: null })] })).toBeNull();
-    expect(pickHeroWork({ works: [] })).toBeNull();
+  it("leaves out works a video, an HTML page or a live generator plays", () => {
+    const works = [
+      work("video", {
+        image: heroImage("video"),
+        playable: {
+          kind: "video",
+          src: "https://example.org/v.mp4",
+          mediaType: "video/mp4",
+        },
+      }),
+      work("html", {
+        image: heroImage("html"),
+        playable: {
+          kind: "html",
+          src: "https://example.org/",
+          mediaType: "text/html",
+        },
+      }),
+      work("live", {
+        image: heroImage("live"),
+        liveView: "https://generator.artblocks.io/1/0x0/6529",
+      }),
+      work("still", { image: heroImage("still") }),
+    ];
+    expect(heroWorks(works).map((item) => item.id)).toEqual(["still"]);
+  });
+});
+
+/** A seeded generator (Park and Miller), so a drawn order repeats in a test. */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 16_807) % 2_147_483_647;
+    return (state - 1) / 2_147_483_646;
+  };
+}
+
+describe("visitOrder", () => {
+  // One large gift and four small acquisitions.
+  const works = [
+    ...Array.from({ length: 12 }, (_, index) =>
+      work(`big${index}`, { acquisition: "big-gift" })
+    ),
+    ...["a1", "a2"].map((id) => work(id, { acquisition: "lot-a" })),
+    work("b1", { acquisition: "lot-b" }),
+    work("c1", { acquisition: "lot-c" }),
+    work("loose"),
+  ];
+  const lot = (id: string | undefined) =>
+    id === undefined
+      ? ""
+      : id.startsWith("big")
+        ? "big-gift"
+        : id.replace(/\d+$/u, "");
+
+  it("shows every work once", () => {
+    const order = visitOrder(works, seeded(7));
+    expect(order.map((item) => item.id).sort()).toEqual(
+      works.map((item) => item.id).sort()
+    );
+  });
+
+  it("never follows a work with another from the same acquisition while others are left", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const lots = visitOrder(works, seeded(seed)).map((item) => lot(item.id));
+      for (let index = 1; index < lots.length; index += 1) {
+        if (lots[index] !== lots[index - 1]) continue;
+        // Only the last acquisition's works may meet, once no other is left.
+        expect(new Set(lots.slice(index))).toEqual(new Set([lots[index]]));
+      }
+    }
+  });
+
+  it("draws each acquisition as likely as the large gift", () => {
+    // Over many visits the opening work comes from a small acquisition far
+    // more often than its share of works (5 of 17) would give.
+    // Seeds spread across the generator's range: the first output of a
+    // small seed is itself small, so neighbouring small seeds would all
+    // open on the first acquisition.
+    const openers = Array.from({ length: 200 }, (_, seed) =>
+      lot(visitOrder(works, seeded(1 + seed * 10_007_377))[0]?.id)
+    );
+    const small = openers.filter((item) => item !== "big-gift").length;
+    expect(small).toBeGreaterThan(120);
+  });
+
+  it("opens on a different work as the draw changes", () => {
+    const openers = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+        (seed) => visitOrder(works, seeded(seed))[0]?.id
+      )
+    );
+    expect(openers.size).toBeGreaterThan(3);
+  });
+
+  it("returns nothing for no works", () => {
+    expect(visitOrder([], Math.random)).toEqual([]);
   });
 });
 
@@ -272,6 +362,31 @@ describe("votedAcquisitionCount", () => {
         decisions
       )
     ).toBe(1);
+  });
+
+  it("counts no vote that is open or was not adopted", () => {
+    const open: CatalogueDecision = {
+      ...decision("1300001"),
+      decidedBy: "network",
+      outcome: "open",
+    };
+    const rejected: CatalogueDecision = {
+      ...decision("1300002"),
+      decidedBy: "network",
+      outcome: "notAdopted",
+    };
+    const decisions = new Map(
+      [open, rejected].map((entry) => [entry.href, entry])
+    );
+    expect(
+      votedAcquisitionCount(
+        [
+          acquisition("open", "gift", [], { decisions: [open] }),
+          acquisition("rejected", "gift", [], { decisions: [rejected] }),
+        ],
+        decisions
+      )
+    ).toBe(0);
   });
 });
 

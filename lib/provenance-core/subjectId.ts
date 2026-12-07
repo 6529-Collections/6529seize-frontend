@@ -1,11 +1,51 @@
-// Copied from 6529-Collections/6529-provenance-app src/subjectId.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/subjectId.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
+// SPDX-License-Identifier: Apache-2.0
 import { keccak256, toBytes, type Hex } from "viem";
 
-/** The subject ID of a profile subject: keccak256 of `<ns>.subject.<record type>.v1:<local ID>`. */
+// profile/docs/subject-ids.md: the rules that make a preimage split one way only.
+const NS = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+const RECORD_TYPE = /^[A-Z][A-Z0-9_]*$/;
+const LOCAL_ID = /^[!-~]+$/;
+
+/** ASCII lowercase: A to Z become a to z and no other character changes (rule 2 of the profile). */
+const asciiLower = (text: string): string => text.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+
+/**
+ * The text a profile subject ID is the keccak256 of: `<ns>.subject.<record type>.v1:<local ID>`, with
+ * the record type in ASCII lowercase. A records file's `subject` field takes this text.
+ */
+export function profileSubjectPreimage(ns: string, recordType: string, localId: string): string {
+  return `${ns}.subject.${asciiLower(recordType)}.v1:${localId}`;
+}
+
+/**
+ * The subject ID of a profile subject: keccak256 of the UTF-8 bytes of `profileSubjectPreimage`. It
+ * hashes whatever it is given; `profileSubjectProblem` says whether the three parts follow the
+ * profile's rules.
+ */
 export function profileSubjectId(ns: string, recordType: string, localId: string): Hex {
-  return keccak256(toBytes(`${ns}.subject.${recordType.toLowerCase()}.v1:${localId}`));
+  return keccak256(toBytes(profileSubjectPreimage(ns, recordType, localId)));
+}
+
+/**
+ * Why a namespace, record type and local ID break the profile's subject-ID rules, or undefined when
+ * they follow them: `ns` is lowercase letters, digits, dots and hyphens, at most 64 characters, with
+ * no label `subject` after the first; the record type matches `^[A-Z][A-Z0-9_]*$`, at most 128
+ * characters; the local ID is 1 to 200 printable ASCII characters without spaces. Under these rules
+ * two different triples never give the same preimage.
+ */
+export function profileSubjectProblem(ns: string, recordType: string, localId: string): string | undefined {
+  if (ns.length > 64 || !NS.test(ns))
+    return `The namespace ${JSON.stringify(ns)} is not 1 to 64 lowercase letters, digits, dots and hyphens in dot-separated labels.`;
+  if (ns.split(".").slice(1).includes("subject"))
+    return `The namespace ${JSON.stringify(ns)} has the label "subject" after its first.`;
+  if (recordType.length > 128 || !RECORD_TYPE.test(recordType))
+    return `The record type ${JSON.stringify(recordType)} does not match ^[A-Z][A-Z0-9_]*$ within 128 characters.`;
+  if (localId.length > 200 || !LOCAL_ID.test(localId))
+    return `The local ID ${JSON.stringify(localId)} is not 1 to 200 printable ASCII characters without spaces.`;
+  return undefined;
 }
 
 /**

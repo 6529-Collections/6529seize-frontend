@@ -1,6 +1,6 @@
 import { DelegationCenterSection } from "@/types/enums";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { type ComponentProps } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { type ComponentProps, type ReactNode } from "react";
 
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -52,9 +52,18 @@ jest.mock(
     };
   }
 );
-jest.mock("@/components/delegation/html/DelegationHTML", () => () => (
-  <div data-testid="delegation-html" />
-));
+jest.mock(
+  "@/components/delegation/html/DelegationHTML",
+  () =>
+    ({ faqArticleNotice }: { faqArticleNotice?: ReactNode }) => (
+      <div data-testid="delegation-html">{faqArticleNotice}</div>
+    )
+);
+let mockShowMoveNotice = false;
+jest.mock(
+  "@/components/identity-move/NftDelegationMoveNotice",
+  () => () => (mockShowMoveNotice ? <div data-testid="move-notice" /> : null)
+);
 jest.mock("@/components/delegation/tap-guide/TapGuide", () => () => (
   <div data-testid="tap-guide" />
 ));
@@ -79,6 +88,12 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/delegation",
 }));
 
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
+}));
+
 const props = {
   section: DelegationCenterSection.CENTER,
   path: [],
@@ -98,7 +113,46 @@ describe("DelegationCenterMenu links", () => {
     mockWalletPending = false;
     mockIsSafeWallet = false;
     mockIsConnected = true;
+    mockShowMoveNotice = false;
   });
+
+  it("shows the NFTDelegation notice under a FAQ article's header, not above the menu", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockShowMoveNotice = true;
+    render(
+      <Menu
+        {...props}
+        section={DelegationCenterSection.HTML}
+        path={["faq", "register-delegation"]}
+      />
+    );
+    const notice = screen.getByTestId("move-notice");
+    expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+    expect(screen.getByTestId("delegation-html")).toContainElement(notice);
+  });
+
+  it.each([
+    ["the Delegation Center", DelegationCenterSection.CENTER, []],
+    ["the FAQ index", DelegationCenterSection.FAQ, []],
+    [
+      "a top-level article",
+      DelegationCenterSection.HTML,
+      ["consolidation-use-cases"],
+    ],
+  ])(
+    "keeps the NFTDelegation notice at the top of %s",
+    async (_name, section, path) => {
+      const { default: Menu } =
+        await import("@/components/delegation/DelegationCenterMenu");
+      mockShowMoveNotice = true;
+      render(<Menu {...props} section={section} path={path} />);
+      expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+      const html = screen.queryByTestId("delegation-html");
+      if (html)
+        expect(html).not.toContainElement(screen.getByTestId("move-notice"));
+    }
+  );
 
   it.each([
     DelegationCenterSection.REGISTER_DELEGATION,
@@ -413,4 +467,96 @@ it.each([
   expect(
     screen.getByRole("link", { name: "Back to Safe Collecting" })
   ).toHaveAttribute("href", "/safe-collecting");
+});
+
+describe("DelegationCenterMenu on the 6529 Network", () => {
+  beforeEach(() => {
+    mockConnectedAddress = "0xabc";
+    mockIsConnected = true;
+    mockNetwork = true;
+  });
+
+  afterEach(() => {
+    mockNetwork = false;
+    mockShowMoveNotice = false;
+  });
+
+  it.each([
+    DelegationCenterSection.REGISTER_DELEGATION,
+    DelegationCenterSection.REGISTER_SUB_DELEGATION,
+    DelegationCenterSection.REGISTER_CONSOLIDATION,
+    DelegationCenterSection.BUILD_CONSOLIDATION,
+    DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
+    DelegationCenterSection.ANY_COLLECTION,
+    DelegationCenterSection.MEMES_COLLECTION,
+    DelegationCenterSection.MEME_LAB_COLLECTION,
+    DelegationCenterSection.GRADIENTS_COLLECTION,
+  ])("labels %s as an NFTDelegation contract tool", async (section) => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={section} />);
+    const note = screen.getByRole("region", {
+      name: "NFTDelegation contract tools",
+    });
+    expect(note).toHaveTextContent(
+      "These tools register on the NFTDelegation contract. That no longer counts for 6529"
+    );
+    expect(
+      within(note).getByRole("link", {
+        name: "Your identity on the 6529 Network",
+      })
+    ).toHaveAttribute("href", "/network/identity");
+  });
+
+  it("says the Wallet Checker shows NFTDelegation records", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={DelegationCenterSection.CHECKER} />);
+    expect(
+      screen.getByRole("region", { name: "NFTDelegation contract tools" })
+    ).toHaveTextContent(
+      "The Wallet Checker shows records on the NFTDelegation contract."
+    );
+  });
+
+  it("keeps a FAQ article's notice under its header without the contract-tools box", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockShowMoveNotice = true;
+    render(
+      <Menu
+        {...props}
+        section={DelegationCenterSection.HTML}
+        path={["faq", "register-delegation"]}
+      />
+    );
+    expect(screen.getAllByTestId("move-notice")).toHaveLength(1);
+    expect(screen.getByTestId("delegation-html")).toContainElement(
+      screen.getByTestId("move-notice")
+    );
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
+  });
+
+  it("leaves guide pages unlabelled", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={DelegationCenterSection.FAQ} />);
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
+  });
+
+  it("adds no label without the chain flows", async () => {
+    mockNetwork = false;
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(
+      <Menu {...props} section={DelegationCenterSection.REGISTER_DELEGATION} />
+    );
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
+  });
 });

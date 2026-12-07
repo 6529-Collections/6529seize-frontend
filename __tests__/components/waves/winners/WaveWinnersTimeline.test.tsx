@@ -7,6 +7,10 @@ import {
 } from "@/lib/display-time-zone/displayTimeZone";
 
 let mockDisplayTimeZone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE;
+jest.mock("@/hooks/useWave", () => ({
+  useWave: () => ({ isMemesWave: false }),
+}));
+
 jest.mock("@/hooks/useDisplayTimeZone", () => ({
   ...jest.requireActual("@/hooks/useDisplayTimeZone"),
   useDisplayTimeZone: () => mockDisplayTimeZone,

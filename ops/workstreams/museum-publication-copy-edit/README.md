@@ -2,21 +2,17 @@
 
 ## Charter
 
-Bring the Network Museum's public writing to a consistent museum-publishing
-standard. The work removes synthetic rhetorical habits, duplicated process
-explanations, and software-product language while preserving factual,
-curatorial, legal, and evidentiary precision.
+Revise the Network Museum's public copy, removing duplicated process
+explanations while preserving factual, curatorial, legal, and evidentiary
+precision.
 
 The source repository remains authoritative for governed manuscripts. The
 frontend supplies concise navigation, status, labels, and publication context.
 Adopted policy text and source transcriptions remain verbatim.
 
-## Editorial principles
+## Content principles
 
 - lead with art, mission, collection responsibility, and public value;
-- state the subject directly and reserve contrast for meaningful distinctions;
-- use museum terms for visitor copy and technical terms in technical sources;
-- keep one qualification beside the claim it governs;
 - preserve title, custody, accession, copyright, rights, provenance,
   preservation, deployment, and authority as distinct facts;
 - present source and revision information as a quiet publication colophon;

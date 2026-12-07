@@ -42,6 +42,7 @@ The launch surface combines:
    - edition size
    - name
    - primary status
+   - `Auto Launch` below the primary status when there is a saved automation plan
 4. Select a row to open `/drop-forge/launch/{id}`.
 5. On the claim-detail page, review:
    - page header shortcuts (`Back to Launch list`, `Go to Craft`)
@@ -51,6 +52,16 @@ The launch surface combines:
    - traits
    - Arweave links
    - on-chain claim state
+   - `Automatic launch progress` below the on-chain claim when a plan exists.
+     The panel starts collapsed each time you visit or refresh the page.
+     While automation is armed or running, the pill shows Phase 0 setup
+     progress or, once setup is complete, the mint opening time until mint
+     opens. Paused and blocked launches show their current status, and pending
+     manual work takes priority. Expand the panel for the next scheduled
+     action, blockers, automatic execution controls, or to record the hash
+     of an already-sent manual transaction. If an airdrop needs review because
+     its category is ambiguous, record the same hash with the correct airdrop
+     category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -69,7 +80,28 @@ The launch surface combines:
    data, and phase window fields, then run the initialize/update action.
 10. Run phase-specific airdrops when those sections are populated.
 
-## Default Phase Schedule
+For claims with a saved automation plan, each manual phase transaction shows
+its own status and transaction link. For claims that use the manual flow
+without a saved plan, follow progress in the transaction dialog.
+`Submitted` means the wallet returned a hash. `Mined · confirming` means the
+transaction is on-chain and Drop Forge is verifying it. The row switches to
+`Initialized on-chain`, `Phase update verified`, or `Completed manually` once
+the result is verified. For a revert or verification mismatch, the affected
+row shows the problem and its transaction link.
+
+The manual phase controls sit below the automation panel and remain available to
+authorized operators when automation is blocked, subject to the existing
+transaction safety checks. In the panel, `Retry now` requests another attempt at
+the blocked group after the wallet issue is corrected and while the execution
+window permits. `Pause automatic execution` pauses future automated work.
+`Resume automatic execution` lets the schedule continue.
+
+## Reports to the Drop Forge Ops wave
+
+Drop Forge posts one setup summary per completed phase, with the transaction
+links and actual airdrop counts. It reports blockers separately. If a phase
+stalls after some transactions are verified, the wave can also show the
+verified work so far.
 
 At 17:15 the following day, the dedicated operations wave receives one readonly
 post-mint preview. Normal previews are untagged; verification warnings alert once
@@ -79,6 +111,8 @@ block, indexing progress and retry eligibility appear in the action timeline.
 Disagreement keeps work outstanding with 1/5/15-minute retry backoff. A successful
 receipt still needs verified delivery and indexed finality before completion.
 Existing mint-announcement waves receive none of these reports.
+
+## Default phase schedule
 
 The default windows use `Europe/Athens` wall time, including daylight saving:
 Phase 0 17:40–18:20, Phase 1 18:30–18:50, Phase 2 19:00–19:20, and

@@ -55,6 +55,10 @@ async function expectRouteShellHealthy(
 }
 
 test.describe("Critical read-only route shells @critical-shell @medium @large", () => {
+  // The pack's first test opens /emma and then /emma/help on a fresh dev
+  // server; compile both before it starts.
+  test.use({ devRoutes: ["/emma", "/emma/help"] });
+
   test("keeps EMMA wallet gate readable and fail-closed", async ({ page }) => {
     const diagnostics = attachConsoleDiagnostics(page);
 

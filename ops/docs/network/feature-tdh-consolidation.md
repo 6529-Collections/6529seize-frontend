@@ -14,6 +14,12 @@ Two pages explain wallet consolidation:
   tested analysis behind the four-wallet, full-mesh design, including what
   consolidation protects against and what it does not.
 
+Since the switch-on of [the identity move](../profiles/feature-identity-move-to-6529-network.md)
+on 30 November 2026, consolidations are the wallets of one identity on the 6529
+Network, changed at `/network/identity`. The NFTDelegation steps these pages
+describe no longer count for 6529. Both pages show the NFTDelegation notice at
+the top.
+
 ## Location in the Site
 
 - Guide route: `/network/tdh/consolidation`
@@ -64,6 +70,17 @@ Two pages explain wallet consolidation:
    the start date, profiles, wrong order, where to see it, expiry.
 8. `Under the hood`: cards for the design page, the TDH explainer, the Wallet
    Checker and the Delegation Center.
+
+On the 6529 Network (`useChainIdentityActive()`), the guide describes joining
+wallets to your identity: the primary button reads `Add wallets to your
+identity` and goes to `/network/identity`; `How to set it up` says open your
+identity, add each wallet (both wallets sign, one join at a time) and done;
+`Before you start` and `Changing it later` cover identity keys, one identity
+per wallet, leaving by signing for itself and lost wallets; the questions drop
+the signing order, start date and profile merge; and the vault is described as
+a hardware wallet that connects once to join. Copy comes from
+`safeCollectingNetwork.guide.*`. The design page is unchanged apart from the
+move notice and notes.
 
 ## Design Page Sections (`/network/tdh/consolidation/design`)
 

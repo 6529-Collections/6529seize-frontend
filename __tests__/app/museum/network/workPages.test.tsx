@@ -6,6 +6,8 @@ import type {
   CatalogueWork,
   RecordProof,
 } from "@/lib/museum/catalogue/types";
+import { maxPainCatalogueAnimation } from "@/__tests__/fixtures/museum-animation/maxPain";
+import { SQUIGGLE_HOW_TO } from "@/__tests__/fixtures/museum-live-view";
 
 jest.mock("next/server", () => ({
   connection: jest.fn(async () => undefined),
@@ -34,6 +36,7 @@ const proof = (id: string): RecordProof =>
     recordType: "PRV_ENTITY",
     kind: null,
     versionCount: 1,
+    version: 1,
     sequence: 1,
     releaseId: 2,
     digest: null,
@@ -61,6 +64,8 @@ const century31 = {
   title: "CENTURY #31",
   artists: [reasLink],
   date: "2021",
+  dateNote: null,
+  titleNote: null,
   medium: "On-chain generative software",
   edition: { size: 1000, number: 31 },
   objectNumber: "6529NM.2026.001.01",
@@ -71,7 +76,12 @@ const century31 = {
   series: [centuryLink],
   decision: null,
   path: "gift",
-  pathFact: { path: "gift", voters: 45, contributors: null },
+  pathFact: {
+    path: "gift",
+    networkDecision: "advanceApproval",
+    voters: null,
+    contributors: null,
+  },
   image: null,
   liveView: "https://generator.artblocks.io/1/0xa7d8/100000031",
   token: {
@@ -221,6 +231,83 @@ const pinataBook = {
   },
 } as unknown as CatalogueWork;
 
+/** XCOPY's MAX PAIN: the still of a flashing animation, before and after its flash review. */
+const maxPain = {
+  ...keyWork,
+  id: "6529NM-W-0036",
+  href: "/museum/network/works/6529NM-W-0036",
+  title: "MAX PAIN #4188/7394",
+  status: "coming",
+  image: stillImage,
+  playable: null,
+  animation: maxPainCatalogueAnimation("provisional_pending_flash_review"),
+} as unknown as CatalogueWork;
+const maxPainConfirmed = {
+  ...maxPain,
+  id: "6529NM-W-9036",
+  href: "/museum/network/works/6529NM-W-9036",
+  animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
+} as unknown as CatalogueWork;
+/** A live work whose still is also an animation's first frame. */
+const liveAndAnimated = {
+  ...maxPainConfirmed,
+  id: "6529NM-W-9037",
+  href: "/museum/network/works/6529NM-W-9037",
+  liveView: "https://generator.artblocks.io/1/0xa7d8/100000037",
+} as unknown as CatalogueWork;
+
+/** A live generator whose manifest says how to use it, with its still. */
+const squiggle = {
+  ...century31,
+  id: "6529NM-W-0060",
+  href: "/museum/network/works/6529NM-W-0060",
+  title: "Chromie Squiggle #6529",
+  image: stillImage,
+  liveInstructions: SQUIGGLE_HOW_TO,
+} as unknown as CatalogueWork;
+
+/** An In Copyright gift whose rights record names the holder in its terms. */
+const bourdin = {
+  ...video,
+  id: "6529NM-W-0196",
+  href: "/museum/network/works/6529NM-W-0196",
+  title: "Ad Campaign, 1975",
+  date: "1975",
+  playable: null,
+  copyright: null,
+  token: {
+    caip19: "eip155:1/erc721:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46",
+    href: "https://etherscan.io/nft/0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46",
+  },
+  rights: {
+    status: "in_copyright",
+    licence: "In Copyright",
+    terms: "Copyright stays with The Guy Bourdin Estate.",
+  },
+  titleNote: {
+    text: "The title is the token's name.",
+    sources: [
+      { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+    ],
+  },
+  dateNote: {
+    text: "The gallery's list dates the photograph 1975; a museum dates its print 1978.",
+    sources: [
+      { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+      { label: "Object entry", href: null },
+    ],
+  },
+  records: [
+    {
+      label: "Rights statement",
+      kind: "rights",
+      date: "2026-11-29",
+      proof: proof("r"),
+      text: null,
+    },
+  ],
+} as unknown as CatalogueWork;
+
 const allWorks = [
   century31,
   keyWork,
@@ -277,13 +364,23 @@ const catalogue = {
     records: 2,
     verified: 2,
     releases: 1,
+    openReleases: [],
     loadedAt: "2026-11-29T00:00:00Z",
     custodyAccount: null,
   },
   works: allWorks,
   artists: [reas],
   series: [century],
-  workById: (id: string) => allWorks.find((item) => item.id === id) ?? null,
+  // The Bourdin work has a page but stays out of the Collection's counts.
+  workById: (id: string) =>
+    [
+      ...allWorks,
+      bourdin,
+      maxPain,
+      maxPainConfirmed,
+      liveAndAnimated,
+      squiggle,
+    ].find((item) => item.id === id) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -321,6 +418,61 @@ describe("Work page", () => {
     expect(html).toContain('"@type":"VisualArtwork"');
   });
 
+  it("labels a flashing animation's still and offers Play only once its size limit is confirmed", async () => {
+    const held = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0036" }),
+      })
+    );
+    expect(held).toContain("Still from the animation, frame 1 of 8");
+    expect(held).not.toContain("Play flashing animation");
+    expect(held).not.toContain("Flashing imagery");
+    const confirmed = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9036" }),
+      })
+    );
+    expect(confirmed).toContain("Still from the animation, frame 1 of 8");
+    expect(confirmed).toContain("Play flashing animation");
+    expect(confirmed).toContain("Flashing imagery.");
+    // No element in the markup loads the animated file before Play.
+    expect(confirmed).not.toContain(
+      "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF"
+    );
+  });
+
+  it("keeps a live work's live view first when its still is also an animation's frame", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9037" }),
+      })
+    );
+    expect(html).toContain("<iframe");
+    expect(html).toContain("Still from the generator");
+    expect(html).not.toContain("Play flashing animation");
+  });
+
+  it("tells the visitor how to use a live work when its record says, between the work and its still", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0060" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    const line = html.indexOf(SQUIGGLE_HOW_TO);
+    const still = html.indexOf("Still from the generator");
+    expect(frame).toBeGreaterThan(-1);
+    expect(line).toBeGreaterThan(frame);
+    expect(still).toBeGreaterThan(line);
+    // A live work whose record gives no line has none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain("aria-describedby");
+  });
+
   it("leaves out what the records do not give", async () => {
     const html = renderToStaticMarkup(
       await MuseumWorkPage({
@@ -332,6 +484,61 @@ describe("Work page", () => {
     expect(html).not.toContain("Object number");
     expect(html).not.toContain("Live view");
     expect(html).not.toContain("Rights");
+    // No image and nothing running: the page says so in the image's place.
+    expect(html).toContain("No image of this work is available yet.");
+  });
+
+  it("names the rights holder and writes the token in words", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0196" }),
+      })
+    );
+    // The title ends in its year, so the year is not repeated after it.
+    expect(html).toContain("Ad Campaign, 1975</h1></div>");
+    expect(html).toContain("In Copyright");
+    expect(html).toContain("Copyright stays with The Guy Bourdin Estate.");
+    expect(html).toContain("ERC-721 token 46, contract 0xd0b6…4fb5");
+    // The full ID only on request, inside a closed disclosure.
+    expect(html).toMatch(
+      /<details[^>]*><summary[^>]*>Full token ID<\/summary>/u
+    );
+    expect(html).toContain("Rights record, 29 November 2026");
+    expect(html).not.toContain(">Rights statement");
+  });
+
+  it("says where a work's date comes from, with the sources its record cites", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0196" }),
+      })
+    );
+    expect(html).toContain(
+      "About the date: The gallery&#x27;s list dates the photograph 1975; a museum dates its print 1978. Sources: "
+    );
+    // A source with an https address is linked; one without is named.
+    expect(html).toMatch(
+      /<a href="https:\/\/arweave\.net\/token-metadata" rel="noreferrer"[^>]*>Token metadata<\/a>; Object entry\./u
+    );
+    // The title's source, one source, then the date's.
+    expect(html).toContain(
+      "About the title: The title is the token&#x27;s name. Source: "
+    );
+    expect(html.indexOf("About the title")).toBeLessThan(
+      html.indexOf("About the date")
+    );
+    // The note sits with the object data, above the Record.
+    expect(html.indexOf("About the date")).toBeLessThan(
+      html.indexOf("Rights record")
+    );
+    // A work whose record gives no account shows none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(plain).not.toContain("About the date");
+    expect(plain).not.toContain("About the title");
   });
 
   it("puts a work that is not in the Collection under its acquisition", async () => {
@@ -412,6 +619,28 @@ describe("Work page", () => {
     expect(retainedHtml).not.toContain("mypinata.cloud");
     expect(retainedHtml).toContain(
       "The book loads from the Museum&#x27;s own copies of its files."
+    );
+  });
+
+  it("says in the Record block that a video or HTML work plays without the still-image check", async () => {
+    const page = async (workId: string) =>
+      renderToStaticMarkup(
+        await MuseumWorkPage({ params: Promise.resolve({ workId }) })
+      );
+    const check =
+      "The browser checks each still image against its record before showing it.";
+    const videoHtml = await page("6529NM-W-0119");
+    expect(videoHtml).toContain(`${check} The video plays without that check.`);
+    for (const workId of ["6529NM-W-0204", "6529NM-W-0205", "6529NM-W-0029"]) {
+      expect(await page(workId)).toContain(
+        `${check} This work runs without that check.`
+      );
+    }
+    // A still alone is checked, so its page has no such line.
+    expect(await page("6529NM-W-0196")).not.toContain(check);
+    // The line sits in the Record block, after the page's own media.
+    expect(videoHtml.indexOf(check)).toBeGreaterThan(
+      videoHtml.indexOf('id="record"')
     );
   });
 

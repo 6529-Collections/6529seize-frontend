@@ -37,3 +37,6 @@ tests/routes.manifest.json
 
 # A copy of @6529-collections/provenance-core; see lib/provenance-core/README.md.
 lib/provenance-core/
+
+# Copied unchanged from the 6529 Writer release that .github/workflows/writing.yml pins.
+.claude/skills/6529-writer/

@@ -1,8 +1,5 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import {
-  chainGateway,
-  ChainGatewayError,
-} from "@/lib/chain-identity/gateway";
+import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -120,5 +117,123 @@ describe("gateway requests", () => {
   it("names an unreachable gateway as status 0", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     await expect(chainGateway.getOps()).rejects.toMatchObject({ status: 0 });
+  });
+});
+
+describe("a transaction as one node answers it", () => {
+  const TX: `0x${string}` = `0x${"34".repeat(32)}`;
+  const ROOT = `0x${"91".repeat(32)}`;
+  // The shape of real gateway answers to GET /v1/tx/{id}, ids replaced.
+  const stamp = {
+    at: "finalized",
+    finalizedHeight: 57672,
+    headHeight: 57697,
+    height: 57672,
+    network: `0x${"f2".repeat(32)}`,
+    root: `0x${"80".repeat(32)}`,
+    slot: 61816,
+    time: 1796425680000,
+  };
+  const inBlock = {
+    block: ROOT,
+    height: 57629,
+    opType: 769,
+    position: 0,
+    result: {
+      code: "0x0000",
+      detail: 0,
+      feePaid: "4571200000000000",
+      name: "OK",
+      ruUsed: 234100,
+    },
+    status: "final",
+    txId: TX,
+  };
+
+  it("reads a found transaction with the node's heights", async () => {
+    fetchMock.mockResolvedValue(answer(200, { data: inBlock, read: stamp }));
+    await expect(chainGateway.readTx(TX)).resolves.toEqual({
+      tx: inBlock,
+      heights: {
+        headHeight: 57697,
+        finalizedHeight: 57672,
+        finalizedTime: 1796425680000,
+      },
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/v1/tx/${TX}`);
+    expect(init.method).toBe("GET");
+  });
+
+  it("keeps a block's final flag when the node gives one", async () => {
+    const flagged = { ...inBlock, status: "in_block", final: false };
+    fetchMock.mockResolvedValue(answer(200, { data: flagged, read: stamp }));
+    expect((await chainGateway.readTx(TX)).tx).toEqual(flagged);
+  });
+
+  it("reads a transaction no block or pool holds as none, with the heights", async () => {
+    fetchMock.mockResolvedValue(
+      answer(404, {
+        error: {
+          code: "not_found",
+          message:
+            "neither a block on this node's chain nor its pool holds that transaction",
+        },
+        read: stamp,
+      })
+    );
+    await expect(chainGateway.readTx(TX)).resolves.toEqual({
+      tx: null,
+      heights: {
+        headHeight: 57697,
+        finalizedHeight: 57672,
+        finalizedTime: 1796425680000,
+      },
+    });
+  });
+
+  it("gives no heights for an answer without a usable stamp", async () => {
+    // The gateway's own 404 carries no stamp.
+    fetchMock.mockResolvedValueOnce(
+      answer(404, {
+        error: "not_found",
+        message: "no such route on this gateway",
+      })
+    );
+    const none = {
+      headHeight: null,
+      finalizedHeight: null,
+      finalizedTime: null,
+    };
+    await expect(chainGateway.readTx(TX)).resolves.toEqual({
+      tx: null,
+      heights: none,
+    });
+    // A head-side stamp's time is the head's, not the finalized block's.
+    fetchMock.mockResolvedValueOnce(
+      answer(404, { read: { ...stamp, at: "head" } })
+    );
+    expect((await chainGateway.readTx(TX)).heights).toEqual({
+      headHeight: 57697,
+      finalizedHeight: 57672,
+      finalizedTime: null,
+    });
+    fetchMock.mockResolvedValueOnce(
+      answer(404, { read: { ...stamp, headHeight: -1, time: "soon" } })
+    );
+    expect((await chainGateway.readTx(TX)).heights).toEqual({
+      headHeight: null,
+      finalizedHeight: 57672,
+      finalizedTime: null,
+    });
+  });
+
+  it("refuses a busy gateway rather than reading it as none", async () => {
+    fetchMock.mockResolvedValue(
+      answer(503, { error: { code: "unavailable", message: "busy" } })
+    );
+    await expect(chainGateway.readTx(TX)).rejects.toBeInstanceOf(
+      ChainGatewayError
+    );
   });
 });
