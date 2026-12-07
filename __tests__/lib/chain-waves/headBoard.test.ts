@@ -334,6 +334,30 @@ describe("the head's figures over the cached drops", () => {
     expect(order(boardKey("RANK", "other-wave"))).toEqual([["a", "c"]]);
   });
 
+  it("orders each page on its own once the loaded pages fill the list's window", () => {
+    const drop = (id: string, rank: number) => indexed(id, { rank });
+    const data = {
+      pages: [
+        { page: 1, drops: [drop("b", 2), drop("a", 1)] },
+        { page: 2, drops: [drop("d", 4), drop("c", 0.5)] },
+      ],
+    };
+    const ids = (next: unknown) =>
+      (next as { pages: { drops: ApiDrop[] }[] }).pages.map((page) =>
+        page.drops.map((one) => one.id)
+      );
+    // A window of 10 pages: two loaded, so order across them.
+    expect(ids(inRankOrder(data, 10))).toEqual([
+      ["c", "a"],
+      ["b", "d"],
+    ]);
+    // A window of 2, full: paging on drops a page, so no drop crosses one.
+    expect(ids(inRankOrder(data, 2))).toEqual([
+      ["a", "b"],
+      ["c", "d"],
+    ]);
+  });
+
   it("leaves a list already in order as it is", () => {
     const data = {
       pages: [
