@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { Hex } from "viem";
 import { CACHED_DROP_QUERY_KEYS } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { waveMoveSignal } from "@/lib/waves-move/scope";
 import {
@@ -9,7 +11,8 @@ import {
   walletKey,
   type RecentVote,
 } from "./heldWrites";
-import type { HeadVote } from "./headVotes";
+import type * as headVotes from "./headVotes";
+import { chainIdOf, LegacyObjectKind } from "./ids";
 import type { InBlockRecord } from "./inBlock";
 import {
   followedInBlock,
@@ -25,12 +28,30 @@ import { withViewerVote } from "./optimistic";
  * the vote as it was; each vote followed in this browser is put back over
  * it, and once final kept, in every tab and across reloads, until a list
  * 6529.io sends shows it. The viewer's votes at the head of the 6529
- * Network are read too when a moved wave's drops load, so a vote cast in
- * another browser or on another device shows before the index has it.
+ * Network are read too as an open wave's lists load (its leaderboard, a
+ * drop's page, its drop list), so a vote cast in another browser or on
+ * another device shows at the next read, before the index has it.
  */
 
-/** How often one wave's head votes are read again as its lists load. */
+/**
+ * How often one wave's head votes are read again as its lists load; a list
+ * that loads within it gets one more read when it ends.
+ */
 const HEAD_READ_MS = 30 * 1000;
+
+/** Waves whose head votes are read at once; the others wait their turn. */
+const HEAD_READS_AT_ONCE = 2;
+
+/**
+ * The lists of an open wave, whose drops get head votes: its leaderboard,
+ * a drop's own page and the wave's drop lists. A feed's or a profile's
+ * drops, which span many waves, aren't read.
+ */
+const HEAD_READ_KEYS: readonly unknown[] = [
+  QueryKey.DROPS_LEADERBOARD,
+  QueryKey.DROP,
+  QueryKey.DROPS,
+];
 
 /**
  * The longest a final vote is kept when no list shows it: the index reads
@@ -97,6 +118,8 @@ function writeKept(votes: readonly KeptVote[]): void {
 
 /**
  * The drops in `value` whose wave moved to the 6529 Network, by wave id.
+ * Chat drops stay on 6529.io and are no decision's entries, so they are
+ * left out.
  */
 function movedWaveDrops(value: unknown, out: Map<string, Set<string>>): void {
   if (Array.isArray(value)) {
@@ -115,6 +138,7 @@ function movedWaveDrops(value: unknown, out: Map<string, Set<string>>): void {
   const wave = value["wave"];
   if (
     typeof id === "string" &&
+    value["drop_type"] !== "CHAT" &&
     isRecord(wave) &&
     typeof wave["id"] === "string" &&
     waveMoveSignal(wave) === true
@@ -127,7 +151,9 @@ function movedWaveDrops(value: unknown, out: Map<string, Set<string>>): void {
 
 /**
  * The newest block height of the viewer's own votes this browser holds, by
- * drop: followed ones not refused, and kept ones that say their height.
+ * drop: followed ones not refused, and kept ones that say their height. A
+ * vote kept before kept votes stored their height counts as older than any
+ * head read; it goes ten minutes after final at most.
  */
 function ownVersions(
   records: readonly InBlockRecord[],
@@ -298,6 +324,301 @@ export function applyPendingVotes(
   return changed;
 }
 
+/** A vote shown from a head read. */
+interface HeadEntry extends headVotes.HeadVote {
+  /** The decision it was read in. */
+  readonly decisionId: string;
+  /** When it was read (ms): it goes KEPT_MS later at the latest. */
+  readonly readAt: number;
+  /**
+   * Read as no vote where an earlier read of its decision had one: removed
+   * (a vote of 0 removes it, and so does a block not kept), shown as 0.
+   */
+  readonly removed: boolean;
+}
+
+/** The reads a head read is made of, loaded with the first read. */
+type HeadReaders = typeof headVotes;
+
+/**
+ * Applies reads of the viewer's votes in a wave's decisions to `head`, by
+ * drop. A read from a node behind one already read for that decision is
+ * left out. A vote older than the one shown is left out. A drop shown from
+ * an earlier read of the decision that this read, stamped no lower than
+ * that vote, holds no vote on is shown as removed.
+ */
+function applyHeadReads(
+  head: Map<string, HeadEntry>,
+  heights: Map<string, number>,
+  reads: readonly headVotes.DecisionRead[],
+  dropIds: readonly string[],
+  nowMs: number
+): void {
+  const dropOf = new Map<string, string>();
+  for (const dropId of dropIds) {
+    const entryId = chainIdOf(dropId, LegacyObjectKind.ENTRY);
+    if (entryId !== null) {
+      dropOf.set(entryId, dropId);
+    }
+  }
+  for (const read of reads) {
+    const highest = heights.get(read.decisionId);
+    const behind =
+      read.height !== null && highest !== undefined && read.height < highest;
+    if (!behind) {
+      if (read.height !== null) {
+        heights.set(read.decisionId, read.height);
+      }
+      applyVotesRead(head, read, dropOf, nowMs);
+      applyRemovalsRead(head, read, nowMs);
+    }
+  }
+}
+
+/** The votes one read holds, over older ones shown. */
+function applyVotesRead(
+  head: Map<string, HeadEntry>,
+  read: headVotes.DecisionRead,
+  dropOf: ReadonlyMap<string, string>,
+  nowMs: number
+): void {
+  for (const [entryId, vote] of read.votes) {
+    const dropId = dropOf.get(entryId);
+    const shown = dropId === undefined ? undefined : head.get(dropId);
+    if (
+      dropId !== undefined &&
+      (shown === undefined || vote.version >= shown.version)
+    ) {
+      head.set(dropId, {
+        ...vote,
+        decisionId: read.decisionId,
+        readAt: nowMs,
+        removed: false,
+      });
+    }
+  }
+}
+
+/**
+ * The votes shown from an earlier read of the decision that a stamped read
+ * no older than them holds none of: removed, shown as 0.
+ */
+function applyRemovalsRead(
+  head: Map<string, HeadEntry>,
+  read: headVotes.DecisionRead,
+  nowMs: number
+): void {
+  const height = read.height;
+  if (height === null) {
+    return;
+  }
+  for (const [dropId, shown] of head) {
+    const entryId = chainIdOf(dropId, LegacyObjectKind.ENTRY);
+    if (
+      shown.decisionId === read.decisionId &&
+      !shown.removed &&
+      entryId !== null &&
+      !read.votes.has(entryId) &&
+      height >= shown.version
+    ) {
+      head.set(dropId, {
+        amount: 0,
+        version: height,
+        decisionId: read.decisionId,
+        readAt: nowMs,
+        removed: true,
+      });
+    }
+  }
+}
+
+/**
+ * Puts the head votes that stand over `votes` (this browser's own, by
+ * drop), first dropping each that is no newer than this browser's own vote
+ * (`ownSeen`), that a list 6529.io sent shows (`indexed`), or that was
+ * read KEPT_MS ago. A removal never takes away a vote this browser holds:
+ * one not in a block yet is at no head.
+ */
+function withHeadVotes(
+  head: Map<string, HeadEntry>,
+  votes: Map<string, number>,
+  ownSeen: ReadonlyMap<string, number>,
+  indexed: ReadonlyMap<string, number>,
+  nowMs: number
+): void {
+  for (const [dropId, entry] of head) {
+    if (
+      entry.version <= (ownSeen.get(dropId) ?? -1) ||
+      indexed.get(dropId) === entry.amount ||
+      nowMs - entry.readAt >= KEPT_MS
+    ) {
+      head.delete(dropId);
+    }
+  }
+  for (const [dropId, entry] of head) {
+    if (!(entry.removed && votes.has(dropId))) {
+      votes.set(dropId, entry.amount);
+    }
+  }
+}
+
+/**
+ * The head reads of `viewer`'s votes in open waves. The identity is read
+ * once, each wave's decisions once, and the votes in each decision on each
+ * read. A wave is read at most once per HEAD_READ_MS, with one more read
+ * when that ends if a list loaded meanwhile, and at most HEAD_READS_AT_ONCE
+ * waves at a time. A read that fails keeps what was shown. `changed` hears
+ * each read that applied.
+ */
+function startHeadReads(
+  viewer: string,
+  head: Map<string, HeadEntry>,
+  changed: () => void
+) {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let readers: Promise<HeadReaders> | null = null;
+  let principal: Promise<Hex | null> | null = null;
+  const decisions = new Map<string, Promise<readonly Hex[]>>();
+  const heights = new Map<string, number>();
+  const readAt = new Map<string, number>();
+  const later = new Map<string, Set<string>>();
+  const trailing = new Map<string, ReturnType<typeof setTimeout>>();
+  const queued: { readonly waveId: string; readonly dropIds: string[] }[] = [];
+  let running = 0;
+
+  const load = (): Promise<HeadReaders> => {
+    readers ??= import("./headVotes");
+    return readers;
+  };
+  // A lookup that fails is forgotten, so the next read tries it again.
+  const principalOf = (read: HeadReaders): Promise<Hex | null> => {
+    principal ??= (async () => {
+      try {
+        return await read.readPrincipal(viewer, signal);
+      } catch (error) {
+        principal = null;
+        throw error;
+      }
+    })();
+    return principal;
+  };
+  const decisionsOf = (
+    read: HeadReaders,
+    waveId: string
+  ): Promise<readonly Hex[]> => {
+    let known = decisions.get(waveId);
+    if (known === undefined) {
+      known = (async () => {
+        try {
+          return await read.readOpenDecisions(waveId, signal);
+        } catch (error) {
+          decisions.delete(waveId);
+          throw error;
+        }
+      })();
+      decisions.set(waveId, known);
+    }
+    return known;
+  };
+  const readOne = async (waveId: string, dropIds: readonly string[]) => {
+    const read = await load();
+    const voter = await principalOf(read);
+    if (voter === null) {
+      return;
+    }
+    const open = await decisionsOf(read, waveId);
+    const reads = await Promise.all(
+      open.map((decisionId) =>
+        read.readDecisionVotes(decisionId, voter, signal)
+      )
+    );
+    if (!signal.aborted) {
+      applyHeadReads(head, heights, reads, dropIds, Date.now());
+      changed();
+    }
+  };
+  const next = () => {
+    while (running < HEAD_READS_AT_ONCE) {
+      const item = queued.shift();
+      if (item === undefined) {
+        return;
+      }
+      const { waveId, dropIds } = item;
+      running += 1;
+      readOne(waveId, dropIds)
+        .catch(() => undefined)
+        .finally(() => {
+          running -= 1;
+          next();
+        });
+    }
+  };
+  const read = (waveId: string, dropIds: readonly string[]) => {
+    if (signal.aborted) {
+      return;
+    }
+    const nowMs = Date.now();
+    const last = readAt.get(waveId);
+    if (last !== undefined && nowMs - last < HEAD_READ_MS) {
+      // Read again when the window ends, with every drop loaded meanwhile.
+      const waiting = later.get(waveId) ?? new Set<string>();
+      for (const dropId of dropIds) {
+        waiting.add(dropId);
+      }
+      later.set(waveId, waiting);
+      if (!trailing.has(waveId)) {
+        trailing.set(
+          waveId,
+          setTimeout(
+            () => {
+              trailing.delete(waveId);
+              const drops = later.get(waveId);
+              later.delete(waveId);
+              if (drops !== undefined) {
+                read(waveId, [...drops]);
+              }
+            },
+            last + HEAD_READ_MS - nowMs
+          )
+        );
+      }
+      return;
+    }
+    readAt.set(waveId, nowMs);
+    queued.push({ waveId, dropIds: [...dropIds] });
+    next();
+  };
+  return {
+    /** Reads the open waves' drops in `data`, the lists they came from. */
+    readFrom: (data: readonly unknown[]) => {
+      const waves = new Map<string, Set<string>>();
+      for (const item of data) {
+        movedWaveDrops(item, waves);
+      }
+      for (const [waveId, dropIds] of waves) {
+        read(waveId, [...dropIds]);
+      }
+    },
+    /** Forgets reads older than a window, so the maps don't grow for good. */
+    prune: (nowMs: number) => {
+      for (const [waveId, at] of readAt) {
+        if (nowMs - at >= HEAD_READ_MS && !trailing.has(waveId)) {
+          readAt.delete(waveId);
+        }
+      }
+    },
+    stop: () => {
+      controller.abort();
+      for (const timer of trailing.values()) {
+        clearTimeout(timer);
+      }
+      trailing.clear();
+      queued.length = 0;
+    },
+  };
+}
+
 /** Whether a query holds drops the votes are kept over. */
 const isCachedDropQuery = (queryKey: readonly unknown[]): boolean =>
   (CACHED_DROP_QUERY_KEYS as readonly unknown[]).includes(queryKey[0]);
@@ -321,11 +642,20 @@ export function startVoteOverlay(
   let kept: KeptVote[] = readKept(Date.now(), []);
   // Queries 6529.io answered since the last run, before the overlay.
   const fresh = new Set<string>();
-  // The viewer's votes at the head, by drop, and when each wave was read.
-  const head = new Map<string, HeadVote>();
-  const headReadAt = new Map<string, number>();
-  const headReading = new Set<string>();
-  let stopped = false;
+  // The viewer's votes at the head, by drop, newest read first.
+  const head = new Map<string, HeadEntry>();
+  // The newest of this browser's own votes ever seen on each drop: a head
+  // read at or below it is older than what this browser sent.
+  const ownSeen = new Map<string, number>();
+  let queued = false;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  const queue = () => {
+    if (!queued) {
+      queued = true;
+      setTimeout(run, 0);
+    }
+  };
+  const reads = startHeadReads(viewer, head, queue);
   // The drop objects the cache holds, as last seen while a vote is kept.
   const known = new WeakSet<object>();
   const isViewers = (vote: KeptVote) =>
@@ -337,74 +667,30 @@ export function startVoteOverlay(
       }
     }
   };
-  let queued = false;
-  let expiry: ReturnType<typeof setTimeout> | undefined;
-  const queue = () => {
-    if (!queued) {
-      queued = true;
-      setTimeout(run, 0);
-    }
-  };
-  // Reads a wave's head votes, at most once per HEAD_READ_MS; a read that
-  // fails keeps what was read before. The reader loads with the first read.
-  const readWave = (waveId: string, dropIds: readonly string[]) => {
-    const nowMs = Date.now();
-    const last = headReadAt.get(waveId);
-    if (
-      headReading.has(waveId) ||
-      (last !== undefined && nowMs - last < HEAD_READ_MS)
-    ) {
-      return;
-    }
-    headReading.add(waveId);
-    headReadAt.set(waveId, nowMs);
-    import("./headVotes")
-      .then(({ readHeadVotes }) => readHeadVotes(viewer, dropIds))
-      .then((votes) => {
-        if (stopped) {
-          return;
-        }
-        for (const dropId of dropIds) {
-          const vote = votes.get(dropId);
-          if (vote === undefined) {
-            head.delete(dropId);
-          } else {
-            head.set(dropId, vote);
-          }
-        }
-        queue();
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        headReading.delete(waveId);
-      });
-  };
-  const readHead = (data: readonly unknown[]) => {
-    const waves = new Map<string, Set<string>>();
-    for (const item of data) {
-      movedWaveDrops(item, waves);
-    }
-    for (const [waveId, dropIds] of waves) {
-      readWave(waveId, [...dropIds]);
-    }
-  };
   const run = () => {
     queued = false;
     const nowMs = Date.now();
     const stored = readKept(nowMs, kept);
     const indexed = new Map<string, number>();
     const fetched: unknown[] = [];
+    const fromOpenWave: unknown[] = [];
     for (const queryHash of fresh) {
-      fetched.push(queryClient.getQueryCache().get(queryHash)?.state.data);
+      const query = queryClient.getQueryCache().get(queryHash);
+      fetched.push(query?.state.data);
+      if (HEAD_READ_KEYS.includes(query?.queryKey[0])) {
+        fromOpenWave.push(query?.state.data);
+      }
     }
-    // Fresh lists are read only while the viewer has a vote kept.
-    if (stored.some(isViewers)) {
+    // Fresh lists are read only while a vote is kept or shown from the head.
+    const tracking = stored.some(isViewers) || head.size > 0;
+    if (tracking) {
       for (const data of fetched) {
         indexedVotes(data, known, indexed);
       }
     }
     fresh.clear();
-    readHead(fetched);
+    reads.readFrom(fromOpenWave);
+    reads.prune(nowMs);
     // The viewer's votes a fresh list shows at their amount are read.
     kept = stored.filter(
       (vote) => !isViewers(vote) || indexed.get(vote.dropId) !== vote.amount
@@ -414,24 +700,23 @@ export function startVoteOverlay(
     }
     const records = followedInBlock();
     const votes = pendingVotes(records, kept, nowMs, viewer);
-    // A head vote stands where this browser holds none, or only older ones.
-    const own = ownVersions(records, kept, viewer);
-    for (const [dropId, vote] of head) {
-      const mine = own.get(dropId);
-      if (!votes.has(dropId) || (mine !== undefined && vote.version > mine)) {
-        votes.set(dropId, vote.amount);
-      }
+    for (const [dropId, height] of ownVersions(records, kept, viewer)) {
+      ownSeen.set(dropId, Math.max(ownSeen.get(dropId) ?? 0, height));
     }
+    withHeadVotes(head, votes, ownSeen, indexed, nowMs);
     applyPendingVotes(queryClient, votes);
     setVoteStages(voteStagesOf(records, kept, nowMs, viewer));
-    if (kept.some(isViewers)) {
+    if (kept.some(isViewers) || head.size > 0) {
       remember();
     }
     // A final vote's detail goes when it is no longer kept.
     clearTimeout(expiry);
-    if (kept.length > 0) {
-      const next = Math.min(...kept.map((vote) => vote.until));
-      expiry = setTimeout(run, Math.max(0, next - nowMs));
+    const ends = [
+      ...kept.map((vote) => vote.until),
+      ...[...head.values()].map((entry) => entry.readAt + KEPT_MS),
+    ];
+    if (ends.length > 0) {
+      expiry = setTimeout(run, Math.max(0, Math.min(...ends) - nowMs));
     }
   };
   const stopMoves = subscribeInBlock((record) => {
@@ -487,15 +772,15 @@ export function startVoteOverlay(
       queue();
     }
   });
-  // The drops already loaded when the page starts.
-  readHead(
-    CACHED_DROP_QUERY_KEYS.flatMap((key) =>
+  // The open wave's lists already loaded when the page starts.
+  reads.readFrom(
+    HEAD_READ_KEYS.flatMap((key) =>
       queryClient.getQueriesData({ queryKey: [key] }).map(([, data]) => data)
     )
   );
   queue();
   return () => {
-    stopped = true;
+    reads.stop();
     stopMoves();
     stopChanges();
     stopCache();

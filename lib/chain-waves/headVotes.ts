@@ -1,13 +1,19 @@
 import type { Hex } from "viem";
-import { chainGateway } from "@/lib/chain-identity/gateway";
-import { wavesGateway } from "./gateway";
-import { chainIdOf, LegacyObjectKind, resolveEntry } from "./ids";
+import {
+  chainGateway,
+  chainGatewayGetAtHead,
+} from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { entryGateway } from "./entryGateway";
+import { resolveWave } from "./ids";
 
 /**
  * The viewer's own votes as the head of the 6529 Network has them, read
- * when a wave's drops load: a vote cast in another browser or on another
- * device shows at once, not only once 6529.io's index has read its final
- * block.
+ * when an open wave's lists load: a vote cast in another browser or on
+ * another device shows at the next read, not only once 6529.io's index has
+ * read its final block. Three reads: the viewer's identity (once), the
+ * wave's decisions (once per wave), and the viewer's votes in each open
+ * decision (each time).
  */
 
 /** A vote at the head: its amount, and the height of the block that set it. */
@@ -16,7 +22,23 @@ export interface HeadVote {
   readonly version: number;
 }
 
+/** One read of the viewer's votes in a decision. */
+export interface DecisionRead {
+  readonly decisionId: Hex;
+  /** The height the answering node read at; null when it didn't say. */
+  readonly height: number | null;
+  /** The viewer's votes by entry id, lowercase. */
+  readonly votes: ReadonlyMap<string, HeadVote>;
+}
+
 const lower = (value: string): string => value.toLowerCase();
+
+/** A vote as the gateway lists it, unchecked. */
+interface VoteRow {
+  readonly entryId?: unknown;
+  readonly value?: unknown;
+  readonly updatedHeight?: unknown;
+}
 
 const asAmount = (value: unknown): number | null => {
   const amount =
@@ -26,53 +48,68 @@ const asAmount = (value: unknown): number | null => {
   return Number.isSafeInteger(amount) ? amount : null;
 };
 
-/**
- * `wallet`'s identity's votes at the head on `dropIds`, the drops of one
- * wave, by drop id: the wave's decision is the one the first drop's entry
- * is in, and its voter's votes are matched back to the drops by entry id.
- * A drop with no vote there is left out. Empty when the wallet has no
- * identity or the first drop no entry; a gateway that can't be reached
- * throws.
- */
-export async function readHeadVotes(
+/** The identity `wallet` is bound to on the 6529 Network, or null. */
+export async function readPrincipal(
   wallet: string,
-  dropIds: readonly string[],
   signal?: AbortSignal
-): Promise<Map<string, HeadVote>> {
-  const votes = new Map<string, HeadVote>();
-  const first = dropIds[0];
-  if (first === undefined) {
-    return votes;
-  }
+): Promise<Hex | null> {
   const identity = await chainGateway.getIdentityByWallet(
     wallet as Hex,
     signal
   );
-  if (!identity) {
-    return votes;
-  }
-  let decisionId: Hex;
+  return identity?.principalId ?? null;
+}
+
+/**
+ * The decisions of 6529.io wave `waveId` on the 6529 Network that take
+ * votes now (published), by id. Empty when the wave isn't on the network;
+ * any other failure (the gateway unreachable or slow, or answering for
+ * another object) is thrown.
+ */
+export async function readOpenDecisions(
+  waveId: string,
+  signal?: AbortSignal
+): Promise<readonly Hex[]> {
+  let chainWaveId: Hex;
   try {
-    decisionId = (await resolveEntry(first, signal)).decisionId;
-  } catch {
-    // Not an entry on the 6529 Network.
-    return votes;
+    chainWaveId = (await resolveWave(waveId, signal)).waveId;
+  } catch (error) {
+    if (error instanceof ChainOperationError && error.reason === "rejected") {
+      return [];
+    }
+    throw error;
   }
-  const voter = await wavesGateway.getVoterVotes(
-    decisionId,
-    identity.principalId,
+  const decisions = await entryGateway.getWaveDecisions(chainWaveId, signal);
+  return decisions
+    .filter((decision) => decision.status === "published")
+    .map((decision) => decision.decisionId);
+}
+
+/** `principal`'s votes in `decisionId` at the head, with the read's height. */
+export async function readDecisionVotes(
+  decisionId: Hex,
+  principal: Hex,
+  signal?: AbortSignal
+): Promise<DecisionRead> {
+  const { data, height } = await chainGatewayGetAtHead(
+    `/v1/decisions/${lower(decisionId)}/voters/${lower(principal)}`,
     signal
   );
-  const byEntry = new Map(
-    (voter?.votes ?? []).map((vote) => [lower(vote.entryId), vote])
-  );
-  for (const dropId of dropIds) {
-    const entryId = chainIdOf(dropId, LegacyObjectKind.ENTRY);
-    const vote = entryId === null ? undefined : byEntry.get(entryId);
-    const amount = asAmount(vote?.value);
-    if (vote !== undefined && amount !== null) {
-      votes.set(dropId, { amount, version: vote.updatedHeight });
+  const rows = (data as { readonly votes?: unknown } | null)?.votes;
+  const votes = new Map<string, HeadVote>();
+  for (const vote of Array.isArray(rows) ? (rows as VoteRow[]) : []) {
+    const amount = asAmount(vote.value);
+    if (
+      typeof vote.entryId === "string" &&
+      amount !== null &&
+      typeof vote.updatedHeight === "number" &&
+      Number.isSafeInteger(vote.updatedHeight)
+    ) {
+      votes.set(lower(vote.entryId), {
+        amount,
+        version: vote.updatedHeight,
+      });
     }
   }
-  return votes;
+  return { decisionId, height, votes };
 }

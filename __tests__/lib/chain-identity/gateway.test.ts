@@ -1,5 +1,9 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  ChainGatewayError,
+  chainGatewayGetAtHead,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -233,6 +237,44 @@ describe("a transaction as one node answers it", () => {
       answer(503, { error: { code: "unavailable", message: "busy" } })
     );
     await expect(chainGateway.readTx(TX)).rejects.toBeInstanceOf(
+      ChainGatewayError
+    );
+  });
+});
+
+describe("a read at the head with the node's height", () => {
+  const PATH = "/v1/decisions/0xd1/voters/0xp1";
+
+  it("reads the data and the height the node read at", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { data: { votes: [] }, read: { at: "head", height: 120 } })
+    );
+    await expect(chainGatewayGetAtHead(PATH)).resolves.toEqual({
+      data: { votes: [] },
+      height: 120,
+    });
+    const [url] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(`${BASE}${PATH}?at=head`);
+  });
+
+  it("reads 404 as no data, keeping the height its body stamps", async () => {
+    fetchMock.mockResolvedValue(
+      answer(404, { error: { code: "not_found" }, read: { headHeight: 99 } })
+    );
+    await expect(chainGatewayGetAtHead(PATH)).resolves.toEqual({
+      data: null,
+      height: 99,
+    });
+  });
+
+  it("gives no height for an answer without a stamp, and refuses an unreachable gateway", async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { data: { votes: [] } }));
+    await expect(chainGatewayGetAtHead(PATH)).resolves.toEqual({
+      data: { votes: [] },
+      height: null,
+    });
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    await expect(chainGatewayGetAtHead(PATH)).rejects.toBeInstanceOf(
       ChainGatewayError
     );
   });

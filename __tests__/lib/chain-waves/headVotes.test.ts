@@ -1,80 +1,132 @@
-import { chainGateway } from "@/lib/chain-identity/gateway";
-import { wavesGateway } from "@/lib/chain-waves/gateway";
-import { readHeadVotes } from "@/lib/chain-waves/headVotes";
-import { legacyObjectId, LegacyObjectKind } from "@/lib/chain-waves/ids";
+import {
+  chainGateway,
+  ChainGatewayError,
+  chainGatewayGetAtHead,
+} from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { entryGateway } from "@/lib/chain-waves/entryGateway";
+import {
+  readDecisionVotes,
+  readOpenDecisions,
+  readPrincipal,
+} from "@/lib/chain-waves/headVotes";
+import { resolveWave } from "@/lib/chain-waves/ids";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: { getIdentityByWallet: jest.fn() },
+  chainGatewayGetAtHead: jest.fn(),
 }));
-jest.mock("@/lib/chain-waves/gateway", () => ({
-  wavesGateway: { getEntry: jest.fn(), getVoterVotes: jest.fn() },
+jest.mock("@/lib/chain-waves/entryGateway", () => ({
+  entryGateway: { getWaveDecisions: jest.fn() },
+}));
+jest.mock("@/lib/chain-waves/ids", () => ({
+  ...jest.requireActual("@/lib/chain-waves/ids"),
+  resolveWave: jest.fn(),
 }));
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
-const PRINCIPAL = `0x${"11".repeat(32)}`;
-const DECISION = `0x${"22".repeat(32)}`;
-const DROP_A = "6f1c2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
-const DROP_B = "7f1c2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
-const DROP_C = "8f1c2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
-const entryOf = (dropId: string) =>
-  legacyObjectId(dropId, LegacyObjectKind.ENTRY);
+const PRINCIPAL = `0x${"11".repeat(32)}` as const;
+const WAVE = `0x${"33".repeat(32)}` as const;
+const D1 = `0x${"21".repeat(32)}` as const;
+const D2 = `0x${"22".repeat(32)}` as const;
+const D3 = `0x${"23".repeat(32)}` as const;
+const ENTRY_A = `0x${"a1".repeat(32)}`;
+const ENTRY_B = `0x${"b1".repeat(32)}`;
 
 const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
-const getEntry = wavesGateway.getEntry as jest.Mock;
-const getVoterVotes = wavesGateway.getVoterVotes as jest.Mock;
+const atHead = chainGatewayGetAtHead as jest.Mock;
+const waveDecisions = entryGateway.getWaveDecisions as jest.Mock;
+const wave = resolveWave as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  identityByWallet.mockResolvedValue({ principalId: PRINCIPAL, wallets: [] });
-  getEntry.mockImplementation(async (entryId: string) => ({
-    entryId,
-    decisionId: DECISION,
-    status: "active",
-  }));
-  getVoterVotes.mockResolvedValue({
-    decisionId: DECISION,
-    voter: PRINCIPAL,
-    votes: [
-      {
-        entryId: entryOf(DROP_A).toUpperCase(),
-        value: "-3",
-        updatedHeight: 90,
-      },
-      { entryId: entryOf(DROP_B), value: "12", updatedHeight: 120 },
-    ],
+});
+
+describe("readPrincipal", () => {
+  it("reads the wallet's identity, or none", async () => {
+    identityByWallet.mockResolvedValueOnce({ principalId: PRINCIPAL });
+    await expect(readPrincipal(WALLET)).resolves.toBe(PRINCIPAL);
+    identityByWallet.mockResolvedValueOnce(null);
+    await expect(readPrincipal(WALLET)).resolves.toBeNull();
+    expect(identityByWallet).toHaveBeenCalledWith(WALLET, undefined);
   });
 });
 
-describe("readHeadVotes", () => {
-  it("reads the wallet's identity's votes at the head on a wave's drops, by drop", async () => {
-    const votes = await readHeadVotes(WALLET, [DROP_A, DROP_B, DROP_C]);
+describe("readOpenDecisions", () => {
+  it("reads the wave's decisions that take votes now, every one of them", async () => {
+    wave.mockResolvedValueOnce({ waveId: WAVE });
+    waveDecisions.mockResolvedValueOnce([
+      { decisionId: D1, status: "published" },
+      { decisionId: D2, status: "ended" },
+      { decisionId: D3, status: "published" },
+    ]);
+    await expect(readOpenDecisions("wave-uuid")).resolves.toEqual([D1, D3]);
+    expect(wave).toHaveBeenCalledWith("wave-uuid", undefined);
+    expect(waveDecisions).toHaveBeenCalledWith(WAVE, undefined);
+  });
 
-    expect(identityByWallet).toHaveBeenCalledWith(WALLET, undefined);
-    // One entry lookup finds the wave's decision.
-    expect(getEntry).toHaveBeenCalledTimes(1);
-    expect(getEntry).toHaveBeenCalledWith(entryOf(DROP_A), undefined);
-    expect(getVoterVotes).toHaveBeenCalledWith(DECISION, PRINCIPAL, undefined);
-    expect([...votes]).toEqual([
-      [DROP_A, { amount: -3, version: 90 }],
-      [DROP_B, { amount: 12, version: 120 }],
+  it("reads none for a wave that isn't on the 6529 Network", async () => {
+    wave.mockRejectedValueOnce(
+      new ChainOperationError(
+        "rejected",
+        "This wave isn't on the 6529 Network."
+      )
+    );
+    await expect(readOpenDecisions("wave-uuid")).resolves.toEqual([]);
+    expect(waveDecisions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "an unreachable gateway",
+      new ChainGatewayError(0, "network", "did not answer"),
+    ],
+    [
+      "an answer for another object",
+      new ChainOperationError("draft_mismatch", "another object"),
+    ],
+    ["a timeout", new ChainOperationError("timeout", "too slow")],
+  ])(
+    "passes on %s, so the caller keeps what it showed",
+    async (_case, error) => {
+      wave.mockRejectedValueOnce(error);
+      await expect(readOpenDecisions("wave-uuid")).rejects.toBe(error);
+    }
+  );
+});
+
+describe("readDecisionVotes", () => {
+  it("reads the votes at the head by entry, with the height the node read at", async () => {
+    atHead.mockResolvedValueOnce({
+      data: {
+        votes: [
+          { entryId: ENTRY_A.toUpperCase(), value: "-3", updatedHeight: 90 },
+          { entryId: ENTRY_B, value: "12", updatedHeight: 120 },
+          // Unreadable rows are left out.
+          { entryId: ENTRY_B, value: "x", updatedHeight: 121 },
+          { entryId: ENTRY_A, value: "4", updatedHeight: "91" },
+        ],
+      },
+      height: 130,
+    });
+    const read = await readDecisionVotes(D1, PRINCIPAL);
+    expect(atHead).toHaveBeenCalledWith(
+      `/v1/decisions/${D1}/voters/${PRINCIPAL}`,
+      undefined
+    );
+    expect(read.decisionId).toBe(D1);
+    expect(read.height).toBe(130);
+    expect([...read.votes]).toEqual([
+      [ENTRY_A, { amount: -3, version: 90 }],
+      [ENTRY_B, { amount: 12, version: 120 }],
     ]);
   });
 
-  it("reads nothing for a wallet with no identity or a drop that isn't an entry", async () => {
-    identityByWallet.mockResolvedValueOnce(null);
-    expect((await readHeadVotes(WALLET, [DROP_A])).size).toBe(0);
-
-    getEntry.mockResolvedValueOnce(null);
-    expect((await readHeadVotes(WALLET, [DROP_A])).size).toBe(0);
-    expect((await readHeadVotes(WALLET, [])).size).toBe(0);
-    expect(getVoterVotes).not.toHaveBeenCalled();
-  });
-
-  it("leaves a failed gateway read to the caller", async () => {
-    getVoterVotes.mockRejectedValueOnce(new Error("unreachable"));
-    await expect(readHeadVotes(WALLET, [DROP_A])).rejects.toThrow(
-      "unreachable"
-    );
+  it("reads a voter with no votes as none, keeping the read's height", async () => {
+    atHead.mockResolvedValueOnce({ data: null, height: 140 });
+    const read = await readDecisionVotes(D1, PRINCIPAL);
+    expect(read.votes.size).toBe(0);
+    expect(read.height).toBe(140);
   });
 });
