@@ -171,7 +171,11 @@ export default function ApprovalDropVoteSummary({
     return (
       <div
         role="group"
-        aria-label={voteSummaryLabel}
+        aria-label={
+          headStage === undefined
+            ? voteSummaryLabel
+            : `${voteSummaryLabel} ${headStage}`
+        }
         className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-2"
       >
         <div
@@ -246,6 +250,9 @@ export default function ApprovalDropVoteSummary({
           title={scoreLabel}
         >
           <span className="tw-sr-only">{scoreLabel}</span>
+          {headStage !== undefined && (
+            <span className="tw-sr-only">{headStage}</span>
+          )}
           <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
             <span
               aria-hidden="true"

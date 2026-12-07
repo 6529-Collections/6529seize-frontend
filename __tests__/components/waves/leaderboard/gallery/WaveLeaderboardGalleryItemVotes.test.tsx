@@ -176,7 +176,18 @@ describe("WaveLeaderboardGalleryItemVotes", () => {
     const total = screen.getByText("5");
     expect(total).toHaveAttribute("title", "In a block, not final yet");
     expect(total).not.toHaveAttribute("tabindex");
+    // Assistive tech hears it with the summary.
+    expect(
+      screen.getByRole("group", {
+        name: "Current vote: 5 Rep. Projected: 6 Rep. In a block, not final yet",
+      })
+    ).toBeInTheDocument();
     act(() => setHeadInBlock(new Set()));
     expect(screen.getByText("5")).not.toHaveAttribute("title");
+    expect(
+      screen.getByRole("group", {
+        name: "Current vote: 5 Rep. Projected: 6 Rep.",
+      })
+    ).toBeInTheDocument();
   });
 });

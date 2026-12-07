@@ -304,7 +304,22 @@ describe("ApprovalDropVoteSummary", () => {
       "title",
       "In a block, not final yet"
     );
+    // Assistive tech hears it beside the hidden total.
+    expect(screen.getByText("In a block, not final yet")).toHaveClass(
+      "tw-sr-only"
+    );
     unmount();
+    const compact = render(
+      <ApprovalDropVoteSummary
+        drop={createDrop()}
+        winningThreshold={8}
+        variant="compact"
+      />
+    );
+    expect(
+      screen.getByRole("group", { name: /In a block, not final yet$/ })
+    ).toBeInTheDocument();
+    compact.unmount();
     render(
       <ApprovalDropVoteSummary
         drop={createDrop()}
