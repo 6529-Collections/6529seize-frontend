@@ -1845,6 +1845,7 @@ describe("release 3 vote tallies", () => {
       tdhAgainst: 0,
       storedTotal: 97_358_417,
       listMinusStored: 15,
+      threshold: { tdh: 69_000_000, holdMs: 86_400_000 },
       proof: {
         subjectId: subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
       },

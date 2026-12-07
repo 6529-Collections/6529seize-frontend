@@ -67,6 +67,8 @@ describe("vote tally", () => {
       storedTotal: 97_358_417,
       listMinusStored: 15,
       timeLockMs: 86_400_000,
+      // The approval Wave's rule: 69,000,000 TDH, held for twenty-four hours.
+      threshold: { tdh: 69_000_000, holdMs: 86_400_000 },
     });
     const votes = read?.vote.votes ?? [];
     expect(votes).toHaveLength(25);
@@ -97,6 +99,8 @@ describe("vote tally", () => {
       cast: 1,
     });
     expect(keys?.listMinusStored).toBe(-6);
+    // A ranking Wave has no threshold.
+    expect(keys?.threshold).toBeNull();
 
     const open = tallyOf(recordOf(tally(UNDECIDED)))?.vote;
     expect(open).toMatchObject({
@@ -111,6 +115,16 @@ describe("vote tally", () => {
       direction: "against",
       counted: 9_029_197,
     });
+  });
+
+  it("gives no threshold when the approval Wave's rule is incomplete", () => {
+    const payload = tally(MAX_PAIN);
+    const wave = resultOf(payload)["wave"] as Payload;
+    delete wave["winning_threshold_min_duration_ms"];
+    const read = tallyOf(recordOf(payload))?.vote;
+    expect(read?.threshold).toBeNull();
+    // The rest of the tally still reads.
+    expect(read?.voters).toBe(25);
   });
 
   it("reads a vote set back to 0 before the time lock as withdrawn", () => {
