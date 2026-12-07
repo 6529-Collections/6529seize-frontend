@@ -4126,8 +4126,10 @@ export const EN_US_ROOT_MESSAGES = {
     "Could not open your browser. Try again.",
   "desktopConnect.cancel": "Cancel",
   "desktopConnect.copyLink": "Copy link for another browser",
-  "desktopConnect.linkCopied": "Link copied",
-  "desktopConnect.copyFailed": "Could not copy the link",
+  "desktopConnect.status.linkCopied":
+    "Link copied. Paste it into the browser with your wallet.",
+  "desktopConnect.copyFailed":
+    "Could not copy the link. Copy the address from the browser that opened instead.",
   "desktopConnect.status.walletConnectFailed":
     "Could not open WalletConnect. Try again.",
   "desktopWalletRequest.title": "Signature request",

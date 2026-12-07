@@ -202,6 +202,22 @@ describe("browser connector sign-in in 6529 Desktop", () => {
     }
   });
 
+  it("refuses to copy the link where there is no clipboard", async () => {
+    installDesktopShell();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      await startBrowserConnectorSignIn();
+      await expect(copyBrowserConnectorLink()).rejects.toThrow(TypeError);
+      // The request still waits for the browser.
+      expect(getBrowserConnectorStatus()).toBe("waiting");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("does not leave a request waiting when the browser cannot be opened", async () => {
     installDesktopShell();
     api.openExternal.mockImplementationOnce(() => {

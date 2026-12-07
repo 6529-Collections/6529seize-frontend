@@ -77,13 +77,6 @@ function Option({
   );
 }
 
-// "Copy link": before a copy, after one, after a failed one.
-const COPY_LABELS = {
-  idle: "desktopConnect.copyLink",
-  copied: "desktopConnect.linkCopied",
-  failed: "desktopConnect.copyFailed",
-} as const;
-
 const STATUS_MESSAGES = {
   waiting: "desktopConnect.status.waiting",
   "signing-in": "desktopConnect.status.signingIn",
@@ -119,7 +112,8 @@ export default function DesktopConnectDialog() {
   // starts only one. Closing clears it; a cleared attempt's result is ignored.
   const startAttempt = useRef<{ picker: number } | null>(null);
   const [startingPicker, setStartingPicker] = useState<number | null>(null);
-  const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
+  // The last "Copy link" result, said in the live regions below.
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   const picker = getDesktopConnectPickerVersion();
   const isOpen = openWalletConnect !== null;
   const isStarting = isOpen && startingPicker === picker;
@@ -202,11 +196,15 @@ export default function DesktopConnectDialog() {
     alertText = t(locale, "desktopConnect.status.walletConnectFailed");
   } else if (status === "failed" || status === "expired") {
     alertText = t(locale, STATUS_MESSAGES[status]);
+  } else if (status === "waiting" && copy === "failed") {
+    alertText = t(locale, "desktopConnect.copyFailed");
   }
-  const statusText =
-    status === "waiting" || status === "signing-in"
-      ? t(locale, STATUS_MESSAGES[status])
-      : null;
+  let statusText: string | null = null;
+  if (status === "waiting" && copy === "copied") {
+    statusText = t(locale, "desktopConnect.status.linkCopied");
+  } else if (status === "waiting" || status === "signing-in") {
+    statusText = t(locale, STATUS_MESSAGES[status]);
+  }
 
   return (
     <MobileWrapperDialog
@@ -259,7 +257,7 @@ export default function DesktopConnectDialog() {
                   .catch(() => setCopy("failed"));
               }}
             >
-              {t(locale, COPY_LABELS[copy])}
+              {t(locale, "desktopConnect.copyLink")}
             </button>
             <button
               type="button"

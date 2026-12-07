@@ -399,41 +399,45 @@ describe("DesktopConnectDialog", () => {
     expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
   });
 
-  it("copies the sign-in link for another browser while it waits", async () => {
+  it("copies the sign-in link for another browser while it waits, and says so", async () => {
     const user = userEvent.setup();
+    const copyName = "Copy link for another browser";
     render(<DesktopConnectDialog />);
     open();
     expect(
-      screen.queryByRole("button", { name: "Copy link for another browser" })
+      screen.queryByRole("button", { name: copyName })
     ).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: /Use a browser wallet/ })
     );
     setStatus("waiting");
-    await user.click(
-      screen.getByRole("button", { name: "Copy link for another browser" })
-    );
+    await user.click(screen.getByRole("button", { name: copyName }));
     expect(copyBrowserConnectorLink).toHaveBeenCalledTimes(1);
-    expect(
-      await screen.findByRole("button", { name: "Link copied" })
-    ).toBeVisible();
+    // The result is said in the polite live region; the button keeps its
+    // name.
+    const said = await screen.findByText(
+      "Link copied. Paste it into the browser with your wallet."
+    );
+    expect(said.tagName).toBe("OUTPUT");
+    expect(said).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("button", { name: copyName })).toBeVisible();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
     // Copying does not end the wait.
     expect(cancelBrowserConnectorSignIn).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
 
-    // A new attempt starts with the plain label again.
+    // A new attempt starts without the earlier result.
     setStatus("idle");
     await user.click(
       screen.getByRole("button", { name: /Use a browser wallet/ })
     );
     setStatus("waiting");
-    expect(
-      screen.getByRole("button", { name: "Copy link for another browser" })
-    ).toBeVisible();
+    expect(screen.queryByText(/^Link copied/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Finish signing in in your browser/)).toBeVisible();
   });
 
-  it("says when the sign-in link could not be copied", async () => {
+  it("says when the sign-in link could not be copied, and what to do", async () => {
     const user = userEvent.setup();
     jest
       .mocked(copyBrowserConnectorLink)
@@ -448,9 +452,45 @@ describe("DesktopConnectDialog", () => {
     await user.click(
       screen.getByRole("button", { name: "Copy link for another browser" })
     );
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Could not copy the link. Copy the address from the browser that opened instead."
+      )
+    );
     expect(
-      await screen.findByRole("button", { name: "Could not copy the link" })
+      screen.getByRole("button", { name: "Copy link for another browser" })
     ).toBeVisible();
+    expect(screen.getByText(/Finish signing in in your browser/)).toBeVisible();
+  });
+
+  it("removes Copy link once the wait ends", async () => {
+    const user = userEvent.setup();
+    const copyName = "Copy link for another browser";
+    render(<DesktopConnectDialog />);
+    open();
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+    expect(screen.getByRole("button", { name: copyName })).toBeVisible();
+
+    setStatus("expired");
+    expect(
+      screen.queryByRole("button", { name: copyName })
+    ).not.toBeInTheDocument();
+
+    setStatus("idle");
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
+    // The service sets the status back to idle on cancel (mocked here).
+    setStatus("idle");
+    expect(
+      screen.queryByRole("button", { name: copyName })
+    ).not.toBeInTheDocument();
   });
 
   it("announces a failed or expired browser sign-in", () => {
