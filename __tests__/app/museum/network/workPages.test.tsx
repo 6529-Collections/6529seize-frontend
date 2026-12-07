@@ -7,6 +7,8 @@ import type {
   CatalogueWork,
   RecordProof,
 } from "@/lib/museum/catalogue/types";
+import { maxPainCatalogueAnimation } from "@/__tests__/fixtures/museum-animation/maxPain";
+import { SQUIGGLE_HOW_TO } from "@/__tests__/fixtures/museum-live-view";
 
 jest.mock("next/server", () => ({
   connection: jest.fn(async () => undefined),
@@ -230,6 +232,41 @@ const pinataBook = {
   },
 } as unknown as CatalogueWork;
 
+/** XCOPY's MAX PAIN: the still of a flashing animation, before and after its flash review. */
+const maxPain = {
+  ...keyWork,
+  id: "6529NM-W-0036",
+  href: "/museum/network/works/6529NM-W-0036",
+  title: "MAX PAIN #4188/7394",
+  status: "coming",
+  image: stillImage,
+  playable: null,
+  animation: maxPainCatalogueAnimation("provisional_pending_flash_review"),
+} as unknown as CatalogueWork;
+const maxPainConfirmed = {
+  ...maxPain,
+  id: "6529NM-W-9036",
+  href: "/museum/network/works/6529NM-W-9036",
+  animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
+} as unknown as CatalogueWork;
+/** A live work whose still is also an animation's first frame. */
+const liveAndAnimated = {
+  ...maxPainConfirmed,
+  id: "6529NM-W-9037",
+  href: "/museum/network/works/6529NM-W-9037",
+  liveView: "https://generator.artblocks.io/1/0xa7d8/100000037",
+} as unknown as CatalogueWork;
+
+/** A live generator whose manifest says how to use it, with its still. */
+const squiggle = {
+  ...century31,
+  id: "6529NM-W-0060",
+  href: "/museum/network/works/6529NM-W-0060",
+  title: "Chromie Squiggle #6529",
+  image: stillImage,
+  liveInstructions: SQUIGGLE_HOW_TO,
+} as unknown as CatalogueWork;
+
 /** An In Copyright gift whose rights record names the holder in its terms. */
 const bourdin = {
   ...video,
@@ -360,7 +397,14 @@ const catalogue = {
   acquisitions: [gift, keys],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
-    [...allWorks, bourdin].find((item) => item.id === id) ?? null,
+    [
+      ...allWorks,
+      bourdin,
+      maxPain,
+      maxPainConfirmed,
+      liveAndAnimated,
+      squiggle,
+    ].find((item) => item.id === id) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -426,6 +470,61 @@ describe("Work page", () => {
     );
     expect(keysHtml).not.toContain("#how-it-came");
     expect(keysHtml).not.toContain("How it came to the Museum");
+  });
+
+  it("labels a flashing animation's still and offers Play only once its size limit is confirmed", async () => {
+    const held = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0036" }),
+      })
+    );
+    expect(held).toContain("Still from the animation, frame 1 of 8");
+    expect(held).not.toContain("Play flashing animation");
+    expect(held).not.toContain("Flashing imagery");
+    const confirmed = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9036" }),
+      })
+    );
+    expect(confirmed).toContain("Still from the animation, frame 1 of 8");
+    expect(confirmed).toContain("Play flashing animation");
+    expect(confirmed).toContain("Flashing imagery.");
+    // No element in the markup loads the animated file before Play.
+    expect(confirmed).not.toContain(
+      "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF"
+    );
+  });
+
+  it("keeps a live work's live view first when its still is also an animation's frame", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9037" }),
+      })
+    );
+    expect(html).toContain("<iframe");
+    expect(html).toContain("Still from the generator");
+    expect(html).not.toContain("Play flashing animation");
+  });
+
+  it("tells the visitor how to use a live work when its record says, between the work and its still", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0060" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    const line = html.indexOf(SQUIGGLE_HOW_TO);
+    const still = html.indexOf("Still from the generator");
+    expect(frame).toBeGreaterThan(-1);
+    expect(line).toBeGreaterThan(frame);
+    expect(still).toBeGreaterThan(line);
+    // A live work whose record gives no line has none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain("aria-describedby");
   });
 
   it("leaves out what the records do not give", async () => {

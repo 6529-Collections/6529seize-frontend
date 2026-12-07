@@ -7,6 +7,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { MyStreamWaveSearch } from "./MyStreamWaveSearch";
 import MyStreamWaveTabsMeme from "./MyStreamWaveTabsMeme";
 import MyStreamWaveTabsDefault from "./MyStreamWaveTabsDefault";
+import { WaveSectionsOpenProvider } from "./PhoneWaveTabs";
 import useDeviceInfo from "../../../../hooks/useDeviceInfo";
 import type { WaveViewMode } from "@/hooks/useWaveViewMode";
 import type { ChatSubmitDropAction } from "../chatSubmitDrop.types";
@@ -67,29 +68,34 @@ export const MyStreamWaveTabs: React.FC<MyStreamWaveTabsProps> = ({
       wave={wave}
       onSelectCuration={onSelectCuration}
     >
-      <div className="tw-flex-shrink-0" ref={setTabsRef} id="tabs-container">
-        <div className="tw-w-full tw-bg-iron-950">
-          <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-3">
-            {competitionSubmissionReady && isMemesWave ? (
-              <MyStreamWaveTabsMeme
-                wave={wave}
-                activeCurationId={activeCurationId}
-                onSelectCuration={onSelectCuration}
-              />
-            ) : (
-              <MyStreamWaveTabsDefault
-                wave={wave}
-                viewMode={viewMode}
-                onToggleViewMode={onToggleViewMode}
-                showGalleryToggle={showGalleryToggle}
-                activeCurationId={activeCurationId}
-                onSelectCuration={onSelectCuration}
-                chatSubmitDropAction={chatSubmitDropAction}
-              />
-            )}
+      {/* Above the swap below, and reset with each wave: a phone's open
+          "Wave sections" sheet stays open when the competition row
+          replaces the default one. */}
+      <WaveSectionsOpenProvider>
+        <div className="tw-flex-shrink-0" ref={setTabsRef} id="tabs-container">
+          <div className="tw-w-full tw-bg-iron-950">
+            <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-3">
+              {competitionSubmissionReady && isMemesWave ? (
+                <MyStreamWaveTabsMeme
+                  wave={wave}
+                  activeCurationId={activeCurationId}
+                  onSelectCuration={onSelectCuration}
+                />
+              ) : (
+                <MyStreamWaveTabsDefault
+                  wave={wave}
+                  viewMode={viewMode}
+                  onToggleViewMode={onToggleViewMode}
+                  showGalleryToggle={showGalleryToggle}
+                  activeCurationId={activeCurationId}
+                  onSelectCuration={onSelectCuration}
+                  chatSubmitDropAction={chatSubmitDropAction}
+                />
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </WaveSectionsOpenProvider>
     </MyStreamWaveSearch>
   );
 };

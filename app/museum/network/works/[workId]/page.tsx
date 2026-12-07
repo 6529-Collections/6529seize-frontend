@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
+import { AnimatedArtwork } from "@/components/museum/catalogue/AnimatedArtwork";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
@@ -504,7 +505,9 @@ function StillBelow({
 /**
  * The work itself, first on its page: a video or HTML work played from its
  * source; a generative work running live, its still (when recorded) below it;
- * otherwise the verified still. Full screen sits under the left edge of each.
+ * the still of a flashing animation, which plays only on request under its
+ * record's rules; otherwise the verified still. Full screen sits under the
+ * left edge of each.
  */
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
@@ -544,6 +547,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
           caption={caption}
           kind={generator ? "generator" : "html"}
           aspectRatio={work.image?.aspectRatio ?? null}
+          instructions={work.liveInstructions}
         />
         {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
@@ -551,10 +555,26 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   }
   const liveView = safeHttpsUrl(work.liveView);
   const liveFrame = liveFrameUrl(liveView);
+  // A work that runs live keeps its live view first and its still below,
+  // as every live work does; the animated still is for works without one.
+  if (work.animation && work.image !== null && liveFrame === null) {
+    return (
+      <AnimatedArtwork
+        image={work.image}
+        caption={caption}
+        copyright={work.copyright}
+        animation={work.animation}
+      />
+    );
+  }
   if (liveFrame !== null) {
     return (
       <>
-        <LiveWork src={liveFrame} caption={caption} />
+        <LiveWork
+          src={liveFrame}
+          caption={caption}
+          instructions={work.liveInstructions}
+        />
         <StillBelow work={work} caption={caption} />
       </>
     );
