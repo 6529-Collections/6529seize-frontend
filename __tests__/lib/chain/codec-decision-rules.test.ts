@@ -91,6 +91,11 @@ describe("P40 schema rules", () => {
       refused(FIELD_BOUND, 6, 15),
     ],
     [
+      "a gap 1 ms below an hour",
+      { gaps: [3_599_999n] },
+      refused(FIELD_BOUND, 6, 15),
+    ],
+    [
       "a gap above 200 years",
       { gaps: [6_307_200_000_001n] },
       refused(FIELD_BOUND, 6, 15),
@@ -146,10 +151,13 @@ describe("P40 schema rules", () => {
       { ...approve, winnersPerResult: 2 },
       refused(FIELD_RULE, 6, 19),
     ],
+    ["a gap of exactly an hour", { gaps: [3_600_000n] }, null],
     ["a ten-year gap", { gaps: [3_650n * DAY_MS] }, null],
     ["a gap of exactly 200 years", { gaps: [6_307_200_000_000n] }, null],
     ["one entry per author", { maxEntriesPerAuthor: 1 }, null],
     ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
+    ["16 winners a result", { winnersPerResult: 16 }, null],
+    ["a RANK time lock of 30 days", { timeLock: 2_592_000_000n }, null],
     [
       "RANK with no result time",
       { gaps: [], rolling: false, firstResult: 0n },
