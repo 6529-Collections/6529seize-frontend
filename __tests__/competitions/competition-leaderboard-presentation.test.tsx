@@ -379,6 +379,11 @@ it("preserves a recorded winner rank in projected view", () => {
   expect(screen.getByText("Displayed rank 30")).toBeVisible();
 });
 
+// Entry editing on, as it will be once its API route is live.
+jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
+  isEntryEditEnabled: () => true,
+}));
+
 let mockEditFormMounts = 0;
 jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => {
   const { useEffect, useState } = jest.requireActual("react");

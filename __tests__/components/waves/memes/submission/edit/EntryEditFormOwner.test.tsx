@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditFormOwner } from "@/components/waves/memes/submission/edit/entryEditFormOwnerContext";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import {
@@ -19,6 +20,12 @@ jest.mock("@/helpers/waves/drop-reply-eligibility", () => ({
 }));
 jest.mock("react-tooltip", () => ({
   Tooltip: ({ children }: any) => children,
+}));
+// Entry editing on, as it will be once its API route is live; one test
+// turns it off.
+let mockEntryEditEnabled = true;
+jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
+  isEntryEditEnabled: () => mockEntryEditEnabled,
 }));
 
 let mockModalMounts = 0;
@@ -64,6 +71,7 @@ function Leaderboard({ order }: { readonly order: readonly string[] }) {
 
 describe("EntryEditFormOwner", () => {
   beforeEach(() => {
+    mockEntryEditEnabled = true;
     jest.useFakeTimers();
     jest.setSystemTime(submittedAt + 3 * 60_000);
     mockModalMounts = 0;
@@ -112,5 +120,28 @@ describe("EntryEditFormOwner", () => {
     expect(screen.getByTestId("row-1")).toContainElement(
       document.activeElement as HTMLElement
     );
+  });
+
+  it("offers no owner and opens no form while entry editing is off", async () => {
+    mockEntryEditEnabled = false;
+    // A card asking for the owner, as the touch menu's Edit does.
+    let owner: unknown = "not read";
+    function Card() {
+      owner = useEntryEditFormOwner();
+      return null;
+    }
+    render(
+      <EntryEditFormOwner>
+        <Card />
+      </EntryEditFormOwner>
+    );
+    expect(owner).toBeNull();
+
+    render(<Leaderboard order={["drop-a", "drop-b"]} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
   });
 });
