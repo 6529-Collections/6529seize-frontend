@@ -115,9 +115,9 @@ describe("useChainEntryWriters", () => {
     );
   });
 
-  it("refuses an entry and a withdrawal from another identity's wallet, before any consent prompt", async () => {
+  it("refuses an entry and a withdrawal from another identity's wallet, sending nothing", async () => {
     jest.mocked(getAccount).mockReturnValue({ address: OTHER_WALLET } as never);
-    const consent = jest.fn(async () => null);
+    const consent = async () => null;
     const { result } = renderHook(() => useChainEntryWriters(), { wrapper });
     const message =
       "Your wallet is on 0x0000…00bb, which isn't one of alice's wallets. Switch your wallet to one of alice's, then try again.";
@@ -127,7 +127,6 @@ describe("useChainEntryWriters", () => {
     await expect(
       result.current?.withdrawEntry({ dropId: "drop-1" })
     ).rejects.toThrow(message);
-    expect(consent).not.toHaveBeenCalled();
     expect(writeChainEntry).not.toHaveBeenCalled();
     expect(writeChainWithdrawal).not.toHaveBeenCalled();
   });

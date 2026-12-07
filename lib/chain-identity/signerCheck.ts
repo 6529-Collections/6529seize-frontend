@@ -30,11 +30,21 @@ const refuse = (
     values
   );
 
-/** The identity's wallets, the same set that ties it to a signed-in wallet. */
+/**
+ * The identity's wallets: its primary wallet and its listed wallets, the set
+ * auth checks a signed-in wallet against (`isProfileForAddress`).
+ */
 const walletsOf = (identity: ApiIdentity): string[] =>
   [identity.primary_wallet, ...(identity.wallets ?? []).map((w) => w.wallet)]
     .filter((wallet): wallet is string => typeof wallet === "string")
-    .map((wallet) => wallet.toLowerCase());
+    .map((wallet) => wallet.trim().toLowerCase())
+    .filter((wallet) => wallet !== "");
+
+/** The identity's handle, or what the site shows for one without a handle. */
+const nameOf = (identity: ApiIdentity): string => {
+  const handle = identity.handle?.trim() ?? "";
+  return handle === "" ? identity.display : handle;
+};
 
 /**
  * Returns the wallet that signs a write, or throws without signing anything.
@@ -62,7 +72,7 @@ export function checkChainSigner(
   if (!walletsOf(identity).includes(wallet.toLowerCase())) {
     throw refuse(locale, "OTHER_IDENTITY_WALLET", {
       wallet: shortWallet(wallet),
-      handle: identity.handle ?? identity.display,
+      handle: nameOf(identity),
     });
   }
   return wallet;

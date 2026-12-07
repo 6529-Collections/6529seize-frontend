@@ -66,16 +66,31 @@ describe("checkChainSigner", () => {
     });
   });
 
-  it("names an identity without a handle by what the site shows for it", () => {
-    const unnamed = {
+  it.each([null, ""])(
+    "names an identity whose handle is %p by what the site shows for it",
+    (handle) => {
+      const unnamed = {
+        ...signedIn,
+        handle,
+        display: "alice.eth",
+      } as ApiIdentity;
+      expect(
+        outcome(check({ wallet: OTHER, identity: unnamed }))
+      ).toMatchObject({
+        name: "OTHER_IDENTITY_WALLET",
+        values: { wallet: "0x0000…00bb", handle: "alice.eth" },
+      });
+    }
+  );
+
+  it("reads the identity's wallets as auth does, ignoring spaces around them", () => {
+    const spaced = {
       ...signedIn,
-      handle: null,
-      display: "alice.eth",
+      primary_wallet: ` ${OWN} `,
+      wallets: [{ wallet: ` ${OWN_SECOND}`, display: OWN_SECOND, tdh: 0 }],
     } as ApiIdentity;
-    expect(outcome(check({ wallet: OTHER, identity: unnamed }))).toMatchObject({
-      name: "OTHER_IDENTITY_WALLET",
-      values: { wallet: "0x0000…00bb", handle: "alice.eth" },
-    });
+    expect(check({ identity: spaced })).toBe(OWN);
+    expect(check({ identity: spaced, wallet: OWN_SECOND })).toBe(OWN_SECOND);
   });
 
   it("refuses a proxy, even with one of the identity's own wallets", () => {

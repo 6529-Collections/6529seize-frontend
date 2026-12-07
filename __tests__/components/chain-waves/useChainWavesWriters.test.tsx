@@ -43,8 +43,9 @@ jest.mock("@/lib/chain-waves/writers", () => ({
   writeChainWaveRating: jest.fn(),
 }));
 const mockProgress = { stage: jest.fn(), done: jest.fn(), stop: jest.fn() };
+const mockStartProgress = jest.fn(() => mockProgress);
 jest.mock("@/components/chain-waves/chainVoteProgress", () => ({
-  startChainVoteProgress: () => mockProgress,
+  startChainVoteProgress: () => mockStartProgress(),
 }));
 
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
@@ -222,7 +223,6 @@ it.each([
     expect(writeChainPollBallot).not.toHaveBeenCalled();
     expect(writeChainWaveRating).not.toHaveBeenCalled();
     // Refused before the vote's progress toast starts.
-    expect(mockProgress.stage).not.toHaveBeenCalled();
-    expect(mockProgress.stop).not.toHaveBeenCalled();
+    expect(mockStartProgress).not.toHaveBeenCalled();
   }
 );
