@@ -1,0 +1,5 @@
+{
+  "desktopCopyLink.button": "Copy link for another browser",
+  "desktopCopyLink.copied": "Link copied",
+  "desktopCopyLink.failed": "Could not copy the link. Copy the address from the browser that opened instead."
+}

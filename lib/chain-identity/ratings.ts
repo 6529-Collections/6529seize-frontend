@@ -2,7 +2,12 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
 import { identityHoldsMoney } from "./feePayer";
-import { chainGateway, type ChainDraft, type ChainIdentity } from "./gateway";
+import {
+  chainGateway,
+  type ChainDraft,
+  type ChainIdentity,
+  type ChainTxStatus,
+} from "./gateway";
 import {
   RATING_MATTER,
   ratingSet,
@@ -195,12 +200,34 @@ async function checkRatingPayer(
 }
 
 /**
+ * The follower of writes a block took, loaded with the first rating sent
+ * so the profile pages don't carry it; null when it doesn't load, and the
+ * rating isn't followed (it is in all the same).
+ */
+async function loadFollower() {
+  try {
+    return await import("@/lib/chain-waves/followWrite");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Sets the connected wallet's identity's REP or NIC rating of `target` to
  * `value`. This browser's session key signs when it has one for the
  * identity and the fee is within its cap; otherwise the wallet signs, and
  * above the cap `onWalletFee` hears the fee first, so the page can say it.
  * Refuses before anything is signed when the rating is the rater's own or
  * goes past its TDH.
+ *
+ * Resolves once a block holds the rating with its result OK: the rating is
+ * done, and its block is final in a few minutes. The next rating's
+ * allowance and version are read at the head, which has this one. What
+ * waits for final is 6529.io's own REP and NIC, whose index reads final
+ * blocks: the rating is followed in this browser until then
+ * (inBlockWatch.ts), so the pages refresh those once it is final
+ * (`scheduleIndexRefresh`). A refusal in a block the node says isn't final
+ * is followed too, and thrown with no fee sentence.
  */
 export async function writeChainRating(
   config: Config,
@@ -261,9 +288,22 @@ export async function writeChainRating(
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }
   const sig = await signer.sign(draft);
-  await submitAndAwait(
-    draft,
-    [{ role: 0, keyType: signer.keyType, sig }],
-    signal
-  );
+  // Followed with the rater's wallet, so the site's notices tell the rater
+  // when its block isn't kept or a final block refuses it, and named as
+  // "Your change": its type alone would read as wave REP. 6529.io's REP and
+  // NIC refresh waits for its block to be final too.
+  const about = { wallet: raterWallet, write: null };
+  let status: ChainTxStatus;
+  try {
+    status = await submitAndAwait(
+      draft,
+      [{ role: 0, keyType: signer.keyType, sig }],
+      signal,
+      "included"
+    );
+  } catch (error) {
+    await (await loadFollower())?.followRefusedNotFinal(error, about);
+    throw error;
+  }
+  await (await loadFollower())?.followWrite(draft, status, about);
 }
