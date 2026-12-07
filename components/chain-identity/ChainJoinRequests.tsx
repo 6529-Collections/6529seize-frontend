@@ -116,7 +116,7 @@ async function settleRelayed(
         throw new ChainOperationError(
           "stated",
           t(locale, "chainIdentity.requests.refusedBecause", { reason }),
-          error.resultName,
+          null,
           {},
           error.context
         );
@@ -298,21 +298,21 @@ function JoinRequestCard({
   /** Takes a declined request off the page. */
   readonly onGone: (txId: Hex) => void;
   /** Hears the join once a block holds it: the page shows where it stands. */
-  readonly onIncluded?: ((txId: Hex) => void) | undefined;
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   // The card goes as soon as the identity reads at the head with this
   // wallet, so the page shows where the join stands from then.
   const [handedOff, setHandedOff] = useState(false);
-  const handOff = () => {
+  const handOff = (final: boolean) => {
     if (onIncluded) {
       setHandedOff(true);
-      onIncluded(op.tx_id);
+      onIncluded(op.tx_id, final);
     }
   };
   const action = useChainAction(
-    () => {
-      handOff();
+    (_draft, final) => {
+      handOff(final);
       onChanged();
     },
     { onMove: onChanged, wallet }
@@ -404,7 +404,7 @@ function JoinRequestCard({
           : inBlockWords(locale).stageDone
       );
       followJoin(op, wallet, status);
-      handOff();
+      handOff(isFinalStatus(status));
       onChanged();
     } catch (error) {
       setResendText(chainFailureText(locale, error));
@@ -552,7 +552,7 @@ export default function ChainJoinRequests({
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
   /** Hears a join once a block holds it: the page shows where it stands. */
-  readonly onIncluded?: ((txId: Hex) => void) | undefined;
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();

@@ -214,7 +214,8 @@ export default function ChainStartedJoin({
     }
     const first = lastTxStatus.current === undefined;
     lastTxStatus.current = txKey;
-    if (!first || (txKey !== "pending" && txKey !== "none")) {
+    // At first, only a block that took it changes the identity.
+    if (!first || txKey === "in_block" || txKey === "final") {
       onChanged();
     }
   }, [txKey, onChanged]);

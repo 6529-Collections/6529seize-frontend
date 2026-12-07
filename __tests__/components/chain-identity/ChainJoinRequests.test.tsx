@@ -244,7 +244,7 @@ it("hands a join a block took to the page, which shows where it stands", async (
     await screen.findByRole("button", { name: "Sign with wallet" })
   );
   await waitFor(() =>
-    expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id)
+    expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
   );
   // The card shows no second line: the page says it.
   expect(

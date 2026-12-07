@@ -169,7 +169,14 @@ export default function ChainIdentityPage() {
   }, [refresh]);
   // A create or join a block took: their sections go once the identity
   // reads at the head, so the page shows where it stands until final.
-  const [included, setIncluded] = useState<Hex | null>(null);
+  const [included, setIncluded] = useState<{
+    readonly txId: Hex;
+    readonly final: boolean;
+  } | null>(null);
+  const handOff = useCallback(
+    (txId: Hex, final: boolean) => setIncluded({ txId, final }),
+    []
+  );
 
   const header = (
     <header className="tw-pb-6">
@@ -260,8 +267,9 @@ export default function ChainIdentityPage() {
         {included && (
           <div id="chain-identity-included">
             <ChainFollowedStatus
-              key={included}
-              txId={included}
+              key={included.txId}
+              txId={included.txId}
+              final={included.final}
               onMove={changed}
             />
           </div>
@@ -272,7 +280,7 @@ export default function ChainIdentityPage() {
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
-            onIncluded={setIncluded}
+            onIncluded={handOff}
           />
         )}
         <ChainSection
@@ -338,7 +346,7 @@ export default function ChainIdentityPage() {
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
-            onIncluded={setIncluded}
+            onIncluded={handOff}
           />
         )}
 

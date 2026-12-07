@@ -18,14 +18,17 @@ const noop = () => undefined;
  */
 export default function ChainFollowedStatus({
   txId,
+  final = false,
   onMove,
 }: {
   readonly txId: Hex;
+  /** Its block was final already when the page heard of it. */
+  readonly final?: boolean | undefined;
   readonly onMove: () => void;
 }) {
   const [state, setState] = useState<ChainActionState>({
     kind: "done",
-    final: false,
+    final,
   });
   const onMoveRef = useRef(onMove);
   useEffect(() => {

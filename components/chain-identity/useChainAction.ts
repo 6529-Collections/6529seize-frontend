@@ -135,7 +135,7 @@ interface FollowContext {
   readonly update: (next: ChainActionState) => void;
   /** Keeps how to stop hearing moves; null stops hearing them now. */
   readonly setStop: (stop: (() => void) | null) => void;
-  readonly onDone: (draft: ChainDraft) => void;
+  readonly onDone: (draft: ChainDraft, final: boolean) => void;
   readonly onMove: () => void;
   /** The wallet the site's notices tell of each move. */
   readonly wallet: Hex | null;
@@ -158,14 +158,14 @@ async function followAction(
 ): Promise<void> {
   const txId = action.draft.txId.toLowerCase();
   let said = done;
-  const sayDone = async () => {
+  const sayDone = async (final: boolean) => {
     if (said) {
       return;
     }
     said = true;
     await action.afterIncluded?.(action.draft);
     if (context.mounted() && context.onStep()) {
-      context.onDone(action.draft);
+      context.onDone(action.draft, final);
     }
   };
   try {
@@ -183,7 +183,7 @@ async function followAction(
           const next = stateOf(record);
           context.update(next);
           if (next.kind === "done") {
-            sayDone().catch(() => undefined);
+            sayDone(next.final).catch(() => undefined);
           }
           // What the page read at inclusion may no longer stand.
           context.onMove();
@@ -204,7 +204,7 @@ async function followAction(
       }
     }
     if (outcome === "final") {
-      await sayDone();
+      await sayDone(true);
     }
     if (outcome === "final" || outcome === "failed") {
       await action.afterFinal?.(action.draft, outcome);
@@ -250,10 +250,11 @@ export const shownBeforeHandOff = (
  * page is gone. A refusal is never done; one in a block the node says
  * isn't final carries no fee sentence until that block is final.
  *
- * `onDone` gets the change's draft once it is done.
+ * `onDone` gets the change's draft once it is done, and whether its block
+ * is final already.
  */
 export function useChainAction(
-  onDone?: (draft: ChainDraft) => void,
+  onDone?: (draft: ChainDraft, final: boolean) => void,
   options: {
     /** Re-reads the page's data after each move of a followed change. */
     readonly onMove?: (() => void) | undefined;
@@ -314,7 +315,7 @@ export function useChainAction(
           }
           stopFollowing.current = stop;
         },
-        onDone: (draft) => onDoneRef.current?.(draft),
+        onDone: (draft, final) => onDoneRef.current?.(draft, final),
         onMove: () => onMoveRef.current?.(),
         wallet: walletRef.current ?? null,
       });
@@ -378,15 +379,9 @@ export function useChainAction(
             "included"
           );
       await action.afterIncluded?.(action.draft);
-      if (action.held === true) {
-        update({ kind: "held" });
-      } else {
-        update({
-          kind: "done",
-          final: isStatus(status) && isFinalStatus(status),
-        });
-      }
-      onDoneRef.current?.(action.draft);
+      const final = isStatus(status) && isFinalStatus(status);
+      update(action.held === true ? { kind: "held" } : { kind: "done", final });
+      onDoneRef.current?.(action.draft, final);
       if (action.held !== true && isStatus(status)) {
         follow(action, status, true);
       }

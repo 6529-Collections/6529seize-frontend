@@ -219,7 +219,7 @@ describe("useChainAction: done once a block holds the change", () => {
     move(record("lapsed"));
     expect(
       screen.getByText(
-        "The block it was in wasn't kept, and its time to go into another block has passed. Reload the page to see whether the change went in before you try again."
+        "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
       )
     ).toBeInTheDocument();
     await act(async () => {

@@ -109,7 +109,7 @@ export default function ChainIdentityCreate({
    * Hears the create once a block holds it: this section goes as soon as
    * the identity reads at the head, so the page shows where it stands.
    */
-  readonly onIncluded?: ((txId: Hex) => void) | undefined;
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   // A wallet that just left an identity waits before it can create one.
@@ -126,10 +126,10 @@ export default function ChainIdentityCreate({
   const [handle, setHandle] = useState("");
   const [handedOff, setHandedOff] = useState(false);
   const action = useChainAction(
-    (draft) => {
+    (draft, final) => {
       if (onIncluded) {
         setHandedOff(true);
-        onIncluded(draft.txId);
+        onIncluded(draft.txId, final);
       }
       onChanged();
     },
