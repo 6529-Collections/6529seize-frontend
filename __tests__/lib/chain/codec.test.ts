@@ -3,7 +3,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { hashTypedData, keccak256, stringToBytes, type Hex, type TypedDataDefinition } from "viem";
+import { hashTypedData, type Hex, type TypedDataDefinition } from "viem";
 
 import { decodeCe, encodeCe, hexBytes, sortSetEntries, toHex } from "@/lib/chain/codec/ce";
 import {
@@ -51,7 +51,6 @@ import {
   VOTE_SET,
   WAVE_CREATE,
   type CapabilityGrantBody,
-  type DecisionCreateBody,
   type IdentityCreateBody,
   type OperationSchema,
   type RatingSetBody,
@@ -82,6 +81,7 @@ import {
   u8,
 } from "@/lib/chain/codec/schema";
 
+import { decisionBody, groupNone, kc, MAX_VOTE_ABS, ZERO32 } from "./fixtures/decision-create";
 import {
   DAY_MS,
   DERIVED,
@@ -100,7 +100,6 @@ import {
   type WorkedExample,
 } from "./fixtures/design-vectors";
 
-const ZERO32: Hex = `0x${"00".repeat(32)}`;
 const SECP256K1_N: bigint = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 /** A uint256 as 64 hex digits, so every signature vector has a fixed width. */
 const hex32 = (value: bigint): string => value.toString(16).padStart(64, "0");
@@ -108,7 +107,6 @@ const N_HEX = hex32(SECP256K1_N);
 const N_MINUS_1_HEX = hex32(SECP256K1_N - 1n);
 const HALF_N_HEX = hex32(SECP256K1_N >> 1n);
 const HALF_N_PLUS_1_HEX = hex32((SECP256K1_N >> 1n) + 1n);
-const kc =(text: string): Hex => keccak256(stringToBytes(text));
 const cidRaw = (text: string): Hex =>
   `0x01551220${createHash("sha256").update(text).digest("hex")}`;
 
@@ -221,8 +219,6 @@ const WORKED: readonly Case[] = [
 
 // ------------------------------------------------- bodies without vectors
 
-const groupNone = { groupId: ZERO32, version: 0 };
-
 const waveBody: WaveCreateBody = {
   waveType: 1,
   controller: ZERO32,
@@ -237,44 +233,6 @@ const submissionBody: SubmissionCreateBody = {
   expectedConfigVersion: 1,
   manifestHash: kc("example manifest"),
   contentCid: cidRaw("example package"),
-};
-
-const MAX_VOTE_ABS = 2n ** 53n - 1n;
-
-/** Main Stage's live template as P40 §8.7 describes it, in P61 1.16's DecisionConfig. */
-const decisionBody: DecisionCreateBody = {
-  waveId: kc("example wave"),
-  expectedVersion: 1,
-  submitGroup: groupNone,
-  voteGroup: groupNone,
-  metadataCid: "0x",
-  decision: {
-    kind: 1,
-    creditSource: 1,
-    creditParam: ZERO32,
-    creditor: ZERO32,
-    creditScope: 1,
-    creditMode: 1,
-    minVote: -MAX_VOTE_ABS,
-    maxVote: MAX_VOTE_ABS,
-    perEntryCap: 0n,
-    participationStart: 0n,
-    participationEnd: 0n,
-    votingStart: 0n,
-    votingEnd: 0n,
-    firstResult: DERIVED.decisionTimeMs,
-    gaps: [2n * DAY_MS, 2n * DAY_MS, 3n * DAY_MS],
-    rolling: true,
-    scheduleEnd: 0n,
-    timeLock: DAY_MS,
-    winnersPerResult: 1,
-    maxEntriesPerAuthor: 3,
-    outcomeTemplateHash: ZERO32,
-    ballots: 1,
-    threshold: 0n,
-    holdMs: 0n,
-    maxWinners: 0,
-  },
 };
 
 const ALL_BODIES: readonly (readonly [OperationSchema, unknown])[] = [
@@ -820,64 +778,6 @@ describe("P40 schema rules", () => {
     expect(checkBodyRules(IDENTITY_CREATE, { ...e1Body, handle: "Bad Handle" }, ctx)?.code).toBe(
       ChainResultCode.BAD_TEXT
     );
-  });
-
-  /** P61 1.16's DecisionConfig rules: each row a body patch and the refusal, or null. */
-  const item = (field: number, configField: number) => ((field << 16) | configField) >>> 0;
-  const { BAD_ENUM, FIELD_BOUND, FIELD_RULE } = ChainResultCode;
-  const refused = (code: number, field: number, configField: number) => ({
-    code,
-    detail: item(field, configField),
-  });
-  const approve = {
-    kind: 2,
-    threshold: 5n,
-    firstResult: 0n,
-    gaps: [] as bigint[],
-    rolling: false,
-    timeLock: 0n,
-    winnersPerResult: 1,
-    maxWinners: 3,
-  };
-  it.each([
-    ["kind 3 is not a kind", { kind: 3 }, refused(BAD_ENUM, 6, 1)],
-    ["a rolling series with no gap", { gaps: [] }, refused(FIELD_RULE, 6, 15)],
-    ["17 winners a result", { winnersPerResult: 17 }, refused(FIELD_BOUND, 6, 19)],
-    ["a gap below an hour", { gaps: [DAY_MS, 59n * 60_000n] }, refused(FIELD_BOUND, 6, 15)],
-    ["a gap above 200 years", { gaps: [6_307_200_000_001n] }, refused(FIELD_BOUND, 6, 15)],
-    ["no result time with gaps", { firstResult: 0n }, refused(FIELD_RULE, 6, 14)],
-    ["secret ballots", { ballots: 2 }, refused(BAD_ENUM, 6, 22)],
-    ["a threshold on RANK", { threshold: 1n }, refused(FIELD_RULE, 6, 23)],
-    ["a hold", { holdMs: 1n }, refused(FIELD_RULE, 6, 24)],
-    ["maxWinners on RANK", { maxWinners: 1 }, refused(FIELD_RULE, 6, 25)],
-    [
-      "REP for every category",
-      { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` },
-      refused(FIELD_RULE, 6, 3),
-    ],
-    ["APPROVE with no threshold", { ...approve, threshold: 0n }, refused(FIELD_RULE, 6, 23)],
-    ["APPROVE with a time lock", { ...approve, timeLock: 1n }, refused(FIELD_RULE, 6, 18)],
-    [
-      "APPROVE with two winners a result",
-      { ...approve, winnersPerResult: 2 },
-      refused(FIELD_RULE, 6, 19),
-    ],
-    ["APPROVE with a result time", { ...approve, firstResult: DAY_MS }, refused(FIELD_RULE, 6, 14)],
-    ["a ten-year gap", { gaps: [3_650n * DAY_MS] }, null],
-    ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
-    ["RANK with no result time", { gaps: [], rolling: false, firstResult: 0n }, null],
-    ["APPROVE", approve, null],
-  ] as const)("DECISION_CREATE: %s", (_name, patch, expected) => {
-    const body = { ...decisionBody, decision: { ...decisionBody.decision, ...patch } };
-    const problem = checkBodyRules(DECISION_CREATE, body, ctx);
-    expect(problem === null ? null : { code: problem.code, detail: problem.detail }).toEqual(
-      expected
-    );
-  });
-
-  it("DECISION_CREATE: a zero waveId", () => {
-    const problem = checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx);
-    expect({ code: problem?.code, detail: problem?.detail }).toEqual(refused(FIELD_RULE, 1, 0));
   });
 
   it("classifies result codes by P40 §4.1 range", () => {
