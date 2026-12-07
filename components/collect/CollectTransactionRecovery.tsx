@@ -5,13 +5,24 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
+import type { ForwardedSendCheck } from "./market-forwarded-send";
+
+const CHECK_MESSAGES = {
+  tooEarly: "collect.trade.checkNothingSent.tooEarly",
+  sent: "collect.trade.checkNothingSent.sent",
+  unavailable: "collect.trade.checkNothingSent.unavailable",
+  none: "collect.trade.checkNothingSent.none",
+} as const;
 
 export default function CollectTransactionRecovery({
   disabled,
   onRecover,
+  onCheckNothingSent,
 }: {
   readonly disabled: boolean;
   readonly onRecover: (hash: string) => Promise<void>;
+  /** 6529 Desktop's browser forwarding: check whether the wallet sent nothing. */
+  readonly onCheckNothingSent?: (() => Promise<ForwardedSendCheck>) | undefined;
 }) {
   const locale = useBrowserLocale();
   const id = useId();
@@ -19,7 +30,24 @@ export default function CollectTransactionRecovery({
   const [invalid, setInvalid] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<
+    keyof typeof CHECK_MESSAGES | null
+  >(null);
   const inFlight = useRef(false);
+  const checkNothingSent = async () => {
+    if (!onCheckNothingSent || disabled || inFlight.current) return;
+    inFlight.current = true;
+    setChecking(true);
+    setCheckResult(null);
+    try {
+      const result = await onCheckNothingSent();
+      setCheckResult(result === "released" ? null : result);
+    } finally {
+      inFlight.current = false;
+      setChecking(false);
+    }
+  };
   const recover = async () => {
     if (disabled || inFlight.current) return;
     const value = hash.trim();
@@ -102,6 +130,27 @@ export default function CollectTransactionRecovery({
       >
         {t(locale, "collect.trade.recoverHash")}
       </Button>
+      {onCheckNothingSent && (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            disabled={disabled || pending}
+            loading={checking}
+            onClick={() => {
+              void checkNothingSent();
+            }}
+          >
+            {t(locale, "collect.trade.checkNothingSent")}
+          </Button>
+          {checkResult !== null && (
+            <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+              {t(locale, CHECK_MESSAGES[checkResult])}
+            </p>
+          )}
+        </>
+      )}
     </form>
   );
 }

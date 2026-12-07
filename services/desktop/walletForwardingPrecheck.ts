@@ -73,7 +73,12 @@ export function walletForwardingPrecheck(
     described.value.kind === "market" &&
     !desktopWalletTrades(described.value.trade.action)
   ) {
-    showDesktopWalletTransactionRefusal();
+    // A listing or offer is a signature: the signature refusal words it.
+    if (request.method === "eth_sendTransaction") {
+      showDesktopWalletTransactionRefusal();
+    } else {
+      showDesktopWalletRefusal();
+    }
     return null;
   }
   // A Safe transaction goes only to a 6529 Desktop with the same SafeTx table.

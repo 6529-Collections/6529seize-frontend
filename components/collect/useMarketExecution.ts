@@ -48,9 +48,18 @@ import { marketExecutionError } from "./market-execution-errors";
 import {
   clearResolvedMarketSend,
   marketOperationSendAttempt,
+  rejectUnsentMarketAttempt,
   sendReviewedMarketTransaction,
   verifyRecoveredMarketTransaction,
 } from "./market-send-recovery";
+import {
+  clearForwardedSend,
+  type ForwardedSendCheck,
+  forwardedSendWasQuiet,
+  marketWalletRequest,
+  readForwardedSend,
+  recordForwardedSend,
+} from "./market-forwarded-send";
 
 async function checkMarketWallet(
   wallet: WalletClient,
@@ -128,12 +137,27 @@ async function executeReviewedMarketOperation(options: {
       expected,
       transaction,
       assertConnection,
-      send: () => {
+      send: async () => {
         setStage(approval ? "approval" : "wallet");
+        if (!walletSetsFees)
+          return wallet.sendTransaction(
+            marketWalletRequest(request, fees, walletSetsFees)
+          );
         // Forwarded transactions carry no gas or fee fields: the browser
-        // wallet sets them, after the ceilings above were checked here.
+        // wallet sets them, after the ceilings above were checked here. The
+        // account's next nonce is recorded first, so a send that ends
+        // without an answer can later be shown to have sent nothing.
+        const attemptId = readMarketIntent(expected.profile_id, operation.id)
+          ?.sendAttempt?.id;
+        if (attemptId) {
+          const nonce = await client
+            .getTransactionCount({ address: account, blockTag: "pending" })
+            .catch(() => null);
+          if (nonce !== null)
+            recordForwardedSend(attemptId, { nonce, startedAt: Date.now() });
+        }
         return wallet.sendTransaction(
-          walletSetsFees ? request : { ...request, ...fees }
+          marketWalletRequest(request, fees, walletSetsFees)
         );
       },
       onOperation,
@@ -492,6 +516,48 @@ export function useMarketExecution(
       busy.current = false;
     }
   };
+  /**
+   * 6529 Desktop's browser forwarding: releases an open send attempt once the
+   * browser can no longer answer and the account sent nothing since the
+   * request (its recorded nonce is unchanged, mined and pending).
+   */
+  const releaseForwardedSend = async (
+    operation: ApiMarketOperation
+  ): Promise<ForwardedSendCheck> => {
+    if (busy.current || !client) return "unavailable";
+    busy.current = true;
+    try {
+      return await withMarketOperationLock(operation.id, async () => {
+        const current = await fetchMarketOperation(operation.id);
+        assertMarketOperationIdentity(current, operation);
+        const attempt = marketOperationSendAttempt(current);
+        const saved = readMarketIntent(current.profile_id, current.id);
+        const record = attempt ? readForwardedSend(attempt.id) : null;
+        if (!attempt || !saved || !record) return "none";
+        const quiet = await forwardedSendWasQuiet(
+          client,
+          getAddress(current.wallet),
+          record,
+          Date.now()
+        );
+        if (quiet !== "quiet") return quiet;
+        onOperation(
+          await rejectUnsentMarketAttempt(
+            current,
+            saved.request,
+            attempt,
+            "USER_REJECTED"
+          )
+        );
+        clearForwardedSend(attempt.id);
+        return "released";
+      });
+    } catch {
+      return "unavailable";
+    } finally {
+      busy.current = false;
+    }
+  };
   const clearMessage = () => {
     setMessage(undefined);
     setReviewChangeNotice(undefined);
@@ -499,6 +565,7 @@ export function useMarketExecution(
   return {
     confirm,
     recoverTransaction,
+    releaseForwardedSend,
     stage,
     busy: stage !== null,
     message,

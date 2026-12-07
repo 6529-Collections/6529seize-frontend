@@ -422,8 +422,19 @@ export default function BrowserWalletRequestPanel({
     loadDesktopUrlInPlace(deepLink);
   };
 
+  /**
+   * A transaction's wallet prompt that is open, or that ended in a wallet
+   * error, may still send it: then the page offers no Decline (its
+   * `rejected` must mean nothing went to the wallet). The app's Cancel
+   * stays, and the request then counts as possibly sent.
+   */
+  const walletMaySend =
+    fragment?.request.method === "eth_sendTransaction" &&
+    (step.kind === "signing" || step.kind === "failed");
+
   const decline = (code: "rejected" | "refused") => {
     if (!fragment || expired) return;
+    if (code === "rejected" && walletMaySend) return;
     returnToApp({ v: 1, id: fragment.envelope.id, ok: false, code }, true);
   };
 
@@ -505,13 +516,15 @@ export default function BrowserWalletRequestPanel({
           sign().catch(showFailure);
         }}
       />
-      <button
-        type="button"
-        className={SECONDARY_BUTTON_CLASS}
-        onClick={() => decline("rejected")}
-      >
-        {t(locale, "browserConnector.wallet.decline")}
-      </button>
+      {!walletMaySend && (
+        <button
+          type="button"
+          className={SECONDARY_BUTTON_CLASS}
+          onClick={() => decline("rejected")}
+        >
+          {t(locale, "browserConnector.wallet.decline")}
+        </button>
+      )}
     </>
   );
   let content: React.ReactNode = null;

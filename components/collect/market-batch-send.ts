@@ -10,6 +10,7 @@ import {
 import { isHex, type Hex } from "viem";
 import {
   createMarketSendAttempt,
+  isForwardedSendNeverAsked,
   isMarketSendRejected,
   type MarketSendAttempt,
 } from "./market-send-attempt";
@@ -186,7 +187,9 @@ export async function sendReviewedMarketBatch(options: {
             operation,
             expected,
             attempt,
-            walletRequested ? "USER_REJECTED" : "WALLET_NOT_REQUESTED"
+            walletRequested && !isForwardedSendNeverAsked(error)
+              ? "USER_REJECTED"
+              : "WALLET_NOT_REQUESTED"
           )
         );
       } catch {

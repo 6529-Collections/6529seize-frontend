@@ -21,14 +21,20 @@ import {
   desktopWalletAcceptsContext,
   desktopWalletSignsNetwork,
   desktopWalletSignsSafeTx,
+  desktopWalletTrades,
   showDesktopWalletRefusal,
   showDesktopWalletSafeTxRefusal,
+  showDesktopWalletTransactionRefusal,
 } from "@/services/desktop/desktopBrowserWallet";
 import {
   buildSafeTxVectors,
   SAFE_TX_SIGNER,
 } from "@/__tests__/fixtures/desktop-wallet-safe-tx/vectors";
 import { walletForwardingPrecheck } from "@/services/desktop/walletForwardingPrecheck";
+import {
+  buildMarketVectors,
+  MARKET_VECTOR_FROM,
+} from "@/__tests__/fixtures/desktop-wallet-market/vectors";
 import {
   __resetWalletRequestContextsForTests,
   rememberWalletRequestContext,
@@ -52,8 +58,10 @@ jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
   desktopWalletAcceptsContext: jest.fn(),
   desktopWalletSignsNetwork: jest.fn(() => false),
   desktopWalletSignsSafeTx: jest.fn(() => false),
+  desktopWalletTrades: jest.fn(() => false),
   showDesktopWalletRefusal: jest.fn(),
   showDesktopWalletSafeTxRefusal: jest.fn(),
+  showDesktopWalletTransactionRefusal: jest.fn(),
 }));
 
 const ADDRESS = "0x1111111111111111111111111111111111111111";
@@ -235,5 +243,43 @@ describe("walletForwardingPrecheck", () => {
       setTestPublicEnv({});
       clock.mockRestore();
     }
+  });
+
+  it("sends a trade only to a 6529 Desktop with the same market table", () => {
+    const { transactions, orders } = buildMarketVectors();
+    const buy = transactions.find((item) => item.name === "buy-gradient-eth")!;
+    const parsedBuy = parseWalletRequest(
+      {
+        method: "eth_sendTransaction",
+        params: [buy.tx],
+        address: MARKET_VECTOR_FROM,
+        chainId: 1,
+      },
+      [1]
+    );
+    if (!parsedBuy.ok) throw new Error(parsedBuy.problem);
+    jest.mocked(desktopWalletTrades).mockReturnValue(false);
+    expect(walletForwardingPrecheck(parsedBuy.value)).toBeNull();
+    expect(showDesktopWalletTransactionRefusal).toHaveBeenCalled();
+    jest.mocked(desktopWalletTrades).mockReturnValue(true);
+    expect(walletForwardingPrecheck(parsedBuy.value)).toEqual({
+      fingerprint: null,
+    });
+    // A listing is a signature: refused with the signature wording.
+    const listing = orders.find((item) => item.name === "list-gradient")!;
+    const parsedListing = parseWalletRequest(
+      {
+        method: "eth_signTypedData_v4",
+        params: [MARKET_VECTOR_FROM, listing.typedData],
+        address: MARKET_VECTOR_FROM,
+        chainId: 1,
+      },
+      [1]
+    );
+    if (!parsedListing.ok) throw new Error(parsedListing.problem);
+    jest.mocked(desktopWalletTrades).mockReturnValue(false);
+    jest.mocked(showDesktopWalletRefusal).mockClear();
+    expect(walletForwardingPrecheck(parsedListing.value)).toBeNull();
+    expect(showDesktopWalletRefusal).toHaveBeenCalled();
   });
 });

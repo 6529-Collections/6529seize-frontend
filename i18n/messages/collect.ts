@@ -933,6 +933,17 @@ export const COLLECT_MESSAGES = {
   "collect.trade.offerAllowance":
     "WETH remains in your wallet. Approval covers this offer; another fill may use the balance or allowance this offer needs.",
   "collect.trade.gasCap": "Maximum transaction fee",
+  "collect.trade.gasEstimate":
+    "Estimated transaction fee (your wallet sets the final fee)",
+  "collect.trade.checkNothingSent": "Check whether anything was sent",
+  "collect.trade.checkNothingSent.tooEarly":
+    "It is too soon to tell: your browser wallet can still send it for up to 20 minutes after you asked. Check again later.",
+  "collect.trade.checkNothingSent.sent":
+    "This wallet has sent a transaction since you asked. Enter its hash above to resolve this trade.",
+  "collect.trade.checkNothingSent.unavailable":
+    "The check could not run. Try again.",
+  "collect.trade.checkNothingSent.none":
+    "This check works only for a send started in this 6529 Desktop. Enter the transaction hash if your wallet shows one.",
   "collect.trade.transactionHash": "Transaction hash",
   "collect.trade.storageUnavailable":
     "This browser cannot safely save transaction recovery. Enable browser storage before continuing.",

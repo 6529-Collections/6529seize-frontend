@@ -13,6 +13,7 @@ import { readMarketIntent, saveMarketIntent } from "./market-operation-storage";
 import {
   createMarketSendAttempt,
   forwardedTransactionHash,
+  isForwardedSendNeverAsked,
   isMarketSendRejected,
   marketTransactionDigest,
   type MarketSendAttempt,
@@ -171,7 +172,9 @@ export async function sendReviewedMarketTransaction(options: {
             operation,
             expected,
             attempt,
-            walletRequested ? "USER_REJECTED" : "WALLET_NOT_REQUESTED"
+            walletRequested && !isForwardedSendNeverAsked(error)
+              ? "USER_REJECTED"
+              : "WALLET_NOT_REQUESTED"
           )
         );
       } catch {

@@ -342,10 +342,10 @@ function CollectTradeControllerContent({
   const execution = useMarketExecution(receiveOperation);
   useForwardedLateMarketSend(displayedOperation, execution.recoverTransaction);
   // 6529 Desktop's browser forwarding sends only the trades its market table
-  // lists (buying one listed item so far); the others continue on the
-  // website, with the browser wallet.
-  const forwarding =
-    useIsDesktopBrowserWallet() && !desktopWalletTrades(action);
+  // lists (until its capabilities are read, none); the others continue on
+  // the website, with the browser wallet.
+  const browserWallet = useIsDesktopBrowserWallet();
+  const forwarding = browserWallet && !desktopWalletTrades(action);
   const reasonKey = marketConnectionReason({
     capabilityEnabled:
       capability.data?.actions.some(
@@ -518,6 +518,7 @@ function CollectTradeControllerContent({
     profileId: connectedProfile?.id ?? undefined,
     profile: connectedProfile ?? null,
     asset,
+    walletSetsFees: browserWallet,
   });
   const stage = reviewStage(displayedOperation, execution.stage, preparing);
   const recipientUpdate = useCollectRecipientUpdate({
@@ -672,6 +673,11 @@ function CollectTradeControllerContent({
                   }
                   onRecover={(hash) =>
                     execution.recoverTransaction(displayedOperation, hash)
+                  }
+                  onCheckNothingSent={
+                    browserWallet
+                      ? () => execution.releaseForwardedSend(displayedOperation)
+                      : undefined
                   }
                 />
               )}

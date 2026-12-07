@@ -118,14 +118,19 @@ function toProviderError(code: string): Error {
 
 /**
  * What a forwarded transaction's failure says beyond its EIP-1193 code: the
- * shell's code (`rejected` is the only one that means the browser wallet
- * did not send it; `cancelled` or `expired` end the request in the app
- * while the browser page may still send) and any hash the wallet returned.
+ * shell's code and reason (for example `not-signed-in` with `no-session`,
+ * refused before the browser page had it, or with `signed-out`, ended while
+ * the page could still send), and any hash the wallet returned. Refusals by
+ * this connector itself carry the reason `app-refused`.
  */
 interface DesktopForwardingFailure {
   readonly code: string;
+  readonly reason?: string;
   readonly transactionHash?: Hex;
 }
+
+/** The reason this connector's own refusals carry (nothing reached the shell). */
+const APP_REFUSED = "app-refused";
 
 /** The provider error for a forwarded transaction's failure, with its details. */
 function toTransactionError(failure: DesktopForwardingFailure): Error {
@@ -252,7 +257,7 @@ export function desktopBrowserWalletConnector(
     /** Refuses a transaction, pointing the app to the website. */
     const refuseTransaction = (code: "unsupported" | "invalid"): never => {
       options.onTransactionRefused?.();
-      throw toTransactionError({ code });
+      throw toTransactionError({ code, reason: APP_REFUSED });
     };
 
     /**
@@ -264,7 +269,12 @@ export function desktopBrowserWalletConnector(
      */
     const sendTransaction = async (params: unknown): Promise<Hex> => {
       const address = boundAddress();
-      if (!address) throw toTransactionError({ code: "not-signed-in" });
+      if (!address) {
+        throw toTransactionError({
+          code: "not-signed-in",
+          reason: APP_REFUSED,
+        });
+      }
       if (options.sendsTransactions?.() !== true) {
         return refuseTransaction("unsupported");
       }
@@ -286,12 +296,13 @@ export function desktopBrowserWalletConnector(
       if (!parsed.ok) return refuseTransaction("invalid");
       // The allow-list check shows its own message when it refuses.
       if (!options.prepare(parsed.value)) {
-        throw toTransactionError({ code: "refused" });
+        throw toTransactionError({ code: "refused", reason: APP_REFUSED });
       }
       const response = await options.runRequest(input, null);
       if (!response.ok) {
         throw toTransactionError({
           code: response.code,
+          ...(response.reason === undefined ? {} : { reason: response.reason }),
           ...(response.transactionHash === undefined
             ? {}
             : { transactionHash: response.transactionHash }),

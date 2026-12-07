@@ -4141,6 +4141,10 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.openFailed":
     "Your browser did not open. Open {site} in your browser yourself.",
   "desktopWalletRequest.cancelled": "The signature request was cancelled.",
+  "desktopWalletRequest.transactionCancelled":
+    "Cancelled in 6529 Desktop. If your wallet still sends it, 6529 Desktop shows it here.",
+  "desktopWalletRequest.transactionExpired":
+    "The request ended in 6529 Desktop. If your wallet still sends it, 6529 Desktop shows it here.",
   "desktopWalletRequest.expired": "The signature request timed out. Try again.",
   "desktopWalletRequest.refused":
     "The browser page would not sign this request. Continue on {site} in your browser instead.",
@@ -4153,7 +4157,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.reopenWait": "You can open it again in a few seconds.",
   "desktopWalletRequest.continueInBrowser": "Continue in your browser",
   "desktopWalletRequest.tradeOnWebsite":
-    "Trading is not available in 6529 Desktop with a browser wallet. Continue on {site} in your browser.",
+    "6529 Desktop does not send this trade to your browser wallet. Continue on {site} in your browser.",
   "desktopWalletRequest.notForwarded":
     "6529 Desktop does not send this kind of signature to your browser wallet. Continue on {site} in your browser, where your wallet signs it directly.",
   "desktopWalletRequest.transactionNotForwarded":

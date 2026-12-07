@@ -90,10 +90,14 @@ export function isMarketSendAttempt(
 }
 
 /** Only the wallet's explicit EIP-1193 user rejection proves no send occurred. */
+interface ForwardingFailure {
+  readonly code?: unknown;
+  readonly reason?: unknown;
+  readonly transactionHash?: unknown;
+}
+
 /** 6529 Desktop's details of a forwarded transaction's failure, if any. */
-function forwardingFailure(
-  error: unknown
-): { readonly code?: unknown; readonly transactionHash?: unknown } | null {
+function forwardingFailure(error: unknown): ForwardingFailure | null {
   let current = error;
   for (let depth = 0; depth < 8; depth++) {
     if (current === null || typeof current !== "object") return null;
@@ -107,27 +111,67 @@ function forwardingFailure(
 }
 
 /**
- * 6529 Desktop's answers that mean the browser wallet sent nothing: the
- * browser page's own decline or wrong account, and refusals before the
- * browser was asked at all.
+ * Refusals before the browser page had the request: the app's connector
+ * (`app-refused`) or 6529 Desktop before it opened the page. The wallet was
+ * never asked.
  */
-const FORWARDING_NOT_SENT: ReadonlySet<unknown> = new Set([
-  "rejected",
-  "wrong-account",
+const NEVER_ASKED_CODES: ReadonlySet<unknown> = new Set([
   "refused",
   "invalid",
   "unsupported",
-  "not-signed-in",
   "busy",
   "wrong-chain",
 ]);
+const NEVER_ASKED_NOT_SIGNED_IN: ReadonlySet<unknown> = new Set([
+  "app-refused",
+  "no-session",
+  "not-active-address",
+]);
+/** The page itself said no before any wallet prompt: decline, wrong account, refused view. */
+const ANSWERED_IN_BROWSER = "answered-in-browser";
 
-export function isMarketSendRejected(error: unknown): boolean {
-  // Through 6529 Desktop a request cancelled or expired in the app (or one
-  // that failed after the browser page had it) may still be sent from the
-  // browser, so its outcome stays unknown.
+function neverAsked(failure: ForwardingFailure): boolean {
+  if (failure.code === "not-signed-in")
+    return NEVER_ASKED_NOT_SIGNED_IN.has(failure.reason);
+  if (failure.code === "failed") return failure.reason === "browser-not-opened";
+  return (
+    NEVER_ASKED_CODES.has(failure.code) &&
+    failure.reason !== ANSWERED_IN_BROWSER
+  );
+}
+
+/**
+ * Whether a forwarded send's failure proves nothing was sent: a refusal
+ * before the browser page had it, or the page's own answer before any
+ * wallet prompt could send (its decline, a wrong account, its refused
+ * view; the page offers no decline while a transaction's prompt is open or
+ * after a wallet error). Cancelled, expired, signed out, failed and
+ * unverified stay unknown: the browser may still send.
+ */
+function forwardedNotSent(failure: ForwardingFailure): boolean {
+  if (neverAsked(failure)) return true;
+  return (
+    failure.reason === ANSWERED_IN_BROWSER &&
+    ["rejected", "wrong-account", "refused", "invalid", "unsupported"].includes(
+      failure.code as string
+    )
+  );
+}
+
+/** Whether a forwarded send was refused before the wallet could be asked (`WALLET_NOT_REQUESTED`). */
+export function isForwardedSendNeverAsked(error: unknown): boolean {
   const forwarded = forwardingFailure(error);
-  if (forwarded !== null) return FORWARDING_NOT_SENT.has(forwarded.code);
+  return forwarded !== null && neverAsked(forwarded);
+}
+
+/**
+ * Only the wallet's explicit EIP-1193 user rejection proves no send
+ * occurred; through 6529 Desktop, only the answers `forwardedNotSent`
+ * names do.
+ */
+export function isMarketSendRejected(error: unknown): boolean {
+  const forwarded = forwardingFailure(error);
+  if (forwarded !== null) return forwardedNotSent(forwarded);
   let current = error;
   for (let depth = 0; depth < 8; depth++) {
     if (current === null || typeof current !== "object") return false;
@@ -139,7 +183,11 @@ export function isMarketSendRejected(error: unknown): boolean {
 
 /** The hash a browser wallet reported for a forwarded send that 6529 Desktop could not confirm. */
 export function forwardedTransactionHash(error: unknown): Hex | undefined {
-  const hash = forwardingFailure(error)?.transactionHash;
+  const forwarded = forwardingFailure(error);
+  // Only a hash 6529 Desktop could not see yet; a mismatch names another
+  // transaction, which is shown to the user and never kept as this send's.
+  if (forwarded?.code !== "unverified") return undefined;
+  const hash = forwarded.transactionHash;
   return typeof hash === "string" &&
     isHex(hash, { strict: true }) &&
     hash.length === 66

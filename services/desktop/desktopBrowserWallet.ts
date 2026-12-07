@@ -74,6 +74,9 @@ type DesktopWalletRequestStatus =
     }
   | { readonly kind: "cancelled" }
   | { readonly kind: "expired" }
+  /** A transaction request ended in the app; the browser may still send it. */
+  | { readonly kind: "transactionCancelled" }
+  | { readonly kind: "transactionExpired" }
   | { readonly kind: "busy" }
   /** The browser page or the app would not sign it: use the website. */
   | { readonly kind: "refused" }
@@ -119,6 +122,8 @@ let capabilityLookups = 0;
 let stopLateTransactions: (() => void) | null = null;
 /** The chain of the open transaction request, for its explorer link. */
 let ownerChainId = 1;
+/** Whether the request that owns the dialog is a transaction. */
+let ownerTransaction = false;
 
 const setStatus = (next: DesktopWalletRequestStatus) => {
   status = next;
@@ -478,6 +483,7 @@ type FinishedKind =
 const TRANSACTION_REFUSALS = new Set([
   "unknown-transaction",
   "transaction-rule",
+  "market-rule",
 ]);
 
 const FAILURE_STATUS: Partial<Record<string, FinishedKind>> = {
@@ -517,7 +523,16 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
   ) {
     setStatus({ kind: "transaction" });
   } else {
-    setStatus({ kind: FAILURE_STATUS[response.code] ?? "failed" });
+    const kind = FAILURE_STATUS[response.code] ?? "failed";
+    // A transaction that ended in the app may still be sent from the
+    // browser: say so instead of "try again".
+    if (ownerTransaction && kind === "cancelled") {
+      setStatus({ kind: "transactionCancelled" });
+    } else if (ownerTransaction && kind === "expired") {
+      setStatus({ kind: "transactionExpired" });
+    } else {
+      setStatus({ kind });
+    }
   }
   return response;
 }
@@ -541,6 +556,7 @@ export async function runDesktopWalletRequest(
     ownerRequest = id;
     ownerFingerprint = fingerprint;
     ownerChainId = request.chainId;
+    ownerTransaction = request.method === "eth_sendTransaction";
   }
   try {
     const response = parseWalletBridgeResponse(
@@ -588,6 +604,7 @@ export function __resetDesktopBrowserWalletForTests(): void {
   signsNetwork = false;
   marketActions = [];
   ownerChainId = 1;
+  ownerTransaction = false;
   stopLateTransactions?.();
   stopLateTransactions = null;
   lastRequest = 0;

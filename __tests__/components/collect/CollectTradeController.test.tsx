@@ -15,6 +15,7 @@ import type {
   CollectTradeReview,
 } from "@/components/collect/collect.types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as desktopBrowserWallet from "@/services/desktop/desktopBrowserWallet";
 import type { ReactNode } from "react";
 import type { readMarketIntent } from "@/components/collect/market-operation-storage";
 
@@ -206,6 +207,41 @@ it("sends 6529 Desktop's browser forwarding to the website to trade", () => {
   );
   expect(mockContinueInBrowser).toHaveBeenCalledTimes(1);
   expect(mockConfirm).not.toHaveBeenCalled();
+});
+it("lets 6529 Desktop's browser forwarding trade what its market table lists", () => {
+  mockForwarding = true;
+  const trades = jest
+    .spyOn(desktopBrowserWallet, "desktopWalletTrades")
+    .mockImplementation((action) => action === "buy");
+  render(
+    <CollectTradeController
+      action="buy"
+      initialOperation={operation}
+      onClose={jest.fn()}
+    />
+  );
+  expect(
+    screen.queryByRole("button", { name: "Continue in your browser" })
+  ).not.toBeInTheDocument();
+  expect(trades).toHaveBeenCalledWith("buy");
+  trades.mockRestore();
+});
+it("keeps the website notice for a trade the market table does not list", () => {
+  mockForwarding = true;
+  const trades = jest
+    .spyOn(desktopBrowserWallet, "desktopWalletTrades")
+    .mockImplementation((action) => action === "buy");
+  render(
+    <CollectTradeController
+      action="accept"
+      initialOperation={{ ...operation, kind: ApiMarketKind.Accept }}
+      onClose={jest.fn()}
+    />
+  );
+  expect(
+    screen.getByRole("button", { name: "Continue in your browser" })
+  ).toBeInTheDocument();
+  trades.mockRestore();
 });
 it("keeps recovery bound to the original operation after the funding wallet changes profiles", async () => {
   render(

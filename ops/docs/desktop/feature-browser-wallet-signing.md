@@ -119,6 +119,16 @@ wallet:
   that it covers every token of that collection and needs an **I understand**
   box.
 
+For a market trade sent this way, your browser wallet sets the network fee, so
+the trade sheet shows its fee as an estimate. While the wallet prompt for a
+market transaction is open, or after a wallet error, the browser page offers no
+**Decline** (the wallet could still send it); cancel in 6529 Desktop instead.
+A market transaction cancelled or timed out in 6529 Desktop counts as possibly
+sent: if the wallet still sends it, 6529 Desktop reports it and the trade picks
+it up. Otherwise enter its hash, or, 20 minutes after you asked, use **Check
+whether anything was sent**: when no transaction left your wallet since, the
+trade is released and you can try again.
+
 Listing an item and making an offer on the Collect market are signatures, not
 transactions: the browser page asks your wallet to sign the order (see "Market
 listings and offers" below).

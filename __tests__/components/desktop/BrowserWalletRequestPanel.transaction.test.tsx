@@ -285,4 +285,64 @@ describe("BrowserWalletRequestPanel: transactions", () => {
     ).toBeInTheDocument();
     expect(sendButton()).toBeDisabled();
   });
+
+  it("offers no Decline while the wallet prompt is open or after a wallet error", async () => {
+    let fail!: (error: Error) => void;
+    sendTransactionAsync.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        })
+    );
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText("Checked: this transaction would go through now.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    // The prompt is open: a decline here could not stop the wallet sending.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument()
+    );
+    fail(new Error("wallet disconnected"));
+    // After a wallet error the wallet may still send: still no Decline.
+    await waitFor(() =>
+      expect(screen.getAllByRole("alert").length).toBeGreaterThan(0)
+    );
+    expect(
+      screen.queryByRole("button", { name: "Decline" })
+    ).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("offers Decline again once the wallet refused the prompt", async () => {
+    sendTransactionAsync.mockRejectedValueOnce(
+      Object.assign(new Error("User rejected"), { code: 4001 })
+    );
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText("Checked: this transaction would go through now.")
+    ).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Decline" })
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(returnedData()).toEqual({
+      v: 1,
+      id: ID,
+      ok: false,
+      code: "rejected",
+    });
+  });
 });

@@ -40,6 +40,8 @@ interface CollectControllerReviewOptions {
   readonly profileId: string | undefined;
   readonly profile?: ApiIdentity | null;
   readonly asset: ApiCollectAsset | undefined;
+  /** 6529 Desktop's browser forwarding: the wallet sets the transaction fee. */
+  readonly walletSetsFees?: boolean;
 }
 
 function recoveredTransactionFacts(
@@ -63,10 +65,17 @@ export function collectControllerReview({
   profileId,
   profile,
   asset,
+  walletSetsFees = false,
 }: CollectControllerReviewOptions): CollectTradeReview | null {
   const review: CollectTradeReview | null = operation
     ? {
-        ...marketOperationReview(operation, locale, disabledReason, profileId),
+        ...marketOperationReview(
+          operation,
+          locale,
+          disabledReason,
+          profileId,
+          walletSetsFees
+        ),
         ...(asset
           ? {
               title: asset.name,
