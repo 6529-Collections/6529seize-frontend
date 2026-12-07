@@ -16,7 +16,13 @@ import { HttpFile } from '../http/http';
 
 export class ApiActiveWaveVote {
     'wave': ApiWaveOverview;
+    /**
+    * When voting ends, in milliseconds since 1970, or null when it has no end.
+    */
     'voting_ends_at': number | null;
+    /**
+    * When the wave next picks winners, in milliseconds since 1970, or null when there is no set time.
+    */
     'next_decision_at': number | null;
     /**
     * Number of submissions open for voting, present only for approval waves.

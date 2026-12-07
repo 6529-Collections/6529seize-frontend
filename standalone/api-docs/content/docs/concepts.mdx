@@ -28,17 +28,25 @@ A **wave** is a channel on 6529.io: a topic, a chat room or a sub-community.
 Waves can be public or private, and access is set per action: a profile can be
 allowed to read a wave but not to post in it.
 
-A **drop** is one message in a wave. Its `drop_type` says what kind of drop it
-is:
+A **drop** is one message in a wave. When you read drops, as the guides do,
+its `drop_type` says what kind of drop it is:
 
-| `drop_type`     | What it is                                       |
-| --------------- | ------------------------------------------------ |
-| `CHAT`          | A chat message                                   |
-| `PARTICIPATORY` | An entry in one of the wave's decisions          |
-| `WINNER`        | An entry that a decision chose as its winner     |
+| `drop_type`  | What it is                                 |
+| ------------ | ------------------------------------------ |
+| `CHAT`       | A chat message                             |
+| `SUBMISSION` | An entry in one of the wave's competitions |
+
+An entry's `submission_context.status` is `WINNER` once it wins. Older
+endpoints, such as `POST /drops`, call an entry `PARTICIPATORY` and a winning
+entry `WINNER`.
 
 [Find and read waves](/read-a-wave) shows how to find and read them, and
 [Post a signed chat drop](/post-a-signed-chat-drop) how to post a chat drop.
+
+A **competition** is how a wave chooses among its entries: identities vote
+on them, and the competition picks winners. 6529.io calls competitions
+decisions. [Explore wave competitions](/explore-competitions) shows how to read
+their entries, winners and votes.
 
 ## Waves on the 6529 Network
 

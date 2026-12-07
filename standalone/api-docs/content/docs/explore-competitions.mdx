@@ -1,0 +1,277 @@
+---
+title: Explore wave competitions
+description: Find waves with open votes, read a competition's rules, rank its entries, list its winners, and follow its votes.
+---
+
+A wave can hold competitions, which 6529.io calls decisions. Identities submit
+entries, which are drops, and vote on them with credit such as TDH. At set
+times, or once an entry has enough votes, the competition picks its winners.
+
+The API serves the competitions of public waves to anyone, so none of these
+requests needs a sign-in. Signed in, you also see the competitions of the
+private waves you can read. Votes change all the time, so your results can
+differ from the excerpts below.
+
+## 1. Find waves with open votes
+
+`GET /v2/waves/active-votes` lists the waves where voting is open now:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves/active-votes?page_size=3" \
+  | jq -c '.data[] | {name: .wave.name, id: .wave.id, voting_ends_at, next_decision_at, active_submission_count}'
+```
+
+```json title="Output"
+{"name":"The Memes - Main Stage","id":"b6128077-ea78-4dd9-b381-52c4eadb2077","voting_ends_at":1797692800000,"next_decision_at":1796659200000,"active_submission_count":null}
+{"name":"6529 Network Museum","id":"5f207393-5418-4a75-8738-e40edb44a94d","voting_ends_at":null,"next_decision_at":null,"active_submission_count":9}
+{"name":"QUORUM","id":"53b8003b-b5e5-4230-a643-7c1c5506908c","voting_ends_at":1830308340000,"next_decision_at":5778209140000,"active_submission_count":6}
+```
+
+- It lists the waves whose votes spend `TDH`, `TDH_PLUS_XTDH` or
+  `CARD_SET_TDH`. Waves that vote with other credit, such as REP, are left
+  out.
+- The Memes - Main Stage comes first. The waves with entries in the running
+  come next, then the rest. Within each group, the wave with the most REP
+  comes first.
+- `voting_ends_at` and `next_decision_at` are in milliseconds since 1970, or
+  `null` when there is no end or no set time.
+- `active_submission_count` counts the entries open for voting, in approval
+  waves only.
+- `page_size` is 20 by default and 50 at most. `page` starts at 1, `count` is
+  the number of waves on all pages, and `next` says whether another page
+  exists.
+
+Reference: [List waves with open votes](/reference/competitions/get-active-wave-votes).
+
+## 2. Read a wave's competitions
+
+Take a wave's `id` and list its competitions. This example reads The Memes -
+Main Stage:
+
+```bash title="Public 6529 API"
+WAVE_ID=b6128077-ea78-4dd9-b381-52c4eadb2077
+
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions" \
+  | jq '.data[] | {id, type, title, computed_phase, credit_type: .voting.credit_type, credit_scope: .voting.credit_scope, time_lock_ms: .decisions.time_lock_ms, next_decision_time: .decisions.next_decision_time}'
+```
+
+```json title="Output"
+{
+  "id": "b46c3800-9438-539d-938d-a79eb6ce9db7",
+  "type": "RANK",
+  "title": "The Memes - Main Stage",
+  "computed_phase": "PARTICIPATION_OPEN",
+  "credit_type": "TDH",
+  "credit_scope": "WAVE",
+  "time_lock_ms": 86400000,
+  "next_decision_time": 1796659200000
+}
+```
+
+`type` says how the competition picks its winners:
+
+- `RANK`: at each decision time, the entries with the highest `rating` win.
+  `decisions.next_decision_time` is the next one, in milliseconds since 1970.
+- `APPROVE`: an entry wins once its `rating` has stayed at or above
+  `decisions.winning_min_threshold` for `decisions.winning_threshold_min_duration_ms`.
+
+The other fields describe the rules:
+
+- `computed_phase` is `PARTICIPATION_OPEN` while the competition accepts
+  entries, and `VOTING_OPEN` once only voting is open. `DECIDING` means voting
+  has closed and winners are still to come. Others include `UPCOMING` and
+  `COMPLETED`.
+- `voting.credit_type` is what votes spend, such as `TDH` or `REP`. With
+  `credit_scope` `WAVE`, each voter splits one budget across all the entries.
+  With `DROP`, each voter can spend the whole budget on each entry.
+- `participation` and `voting` give who can submit and vote, and when.
+- `phase` and `lifecycle` keep the competitions you name. Repeat a parameter
+  to name several, as in `phase=VOTING_OPEN&phase=DECIDING`.
+- `limit` is 50 by default and 100 at most. Pass `next_cursor` as `cursor` to
+  read the next page.
+
+The v3 endpoints reject a query parameter they don't know with HTTP 400. Keep
+the competition's `id` for the steps below:
+
+```bash title="Public 6529 API"
+COMPETITION_ID=$(curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions" \
+  | jq -r '.data[0].id')
+```
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}` reads one competition
+by its ID.
+
+Reference: [List a wave's competitions](/reference/competitions/list-wave-competitions-v3),
+[Get a competition](/reference/competitions/get-wave-competition-v3).
+
+## 3. Rank the entries
+
+The leaderboard ranks the entries still in the running. `include=cards` adds
+each entry's drop, so you can read its title:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/leaderboard?limit=3&include=cards" \
+  | jq -c '.cards[] | {rank: .vote_summary.rank, title: .drop.title, artist: .entry.submitter.handle, rating: .vote_summary.rating, real_time_rating: .vote_summary.realtime_rating}'
+```
+
+```json title="Output"
+{"rank":1,"title":"THE SMILE PROTOCOL","artist":"Cyber_Humanoid","rating":99686015,"real_time_rating":107234076}
+{"rank":2,"title":"Proof of Conviction","artist":"Soliiiart","rating":93586702,"real_time_rating":100321588}
+{"rank":3,"title":"Validate 6529","artist":"HugoFaz","rating":30087960,"real_time_rating":30176986}
+```
+
+- `real_time_rating` is the sum of the votes an entry has now.
+- `rating` is the average of that sum over the last `decisions.time_lock_ms`,
+  24 hours on the Main Stage. A late rush of votes counts only in part.
+  Competitions pick their winners by `rating`.
+- `data` lists each entry's `entry_id`, `drop_id`, `rank` and ratings. With
+  `include=cards`, `cards` adds the entry, its drop with title, content and
+  media, and a `vote_summary`.
+- `sort` is `rating` by default. `real_time_rating` sorts by the votes now,
+  `decision_rating` by the `rating` expected at the next decision, and `trend`
+  by `real_time_rating` minus `rating`.
+- `direction` is `DESC` by default. `limit` is 50 by default and 100 at most.
+
+An entry leaves the leaderboard when it wins; step 5 lists the winners.
+
+Reference: [Rank a competition's entries](/reference/competitions/list-competition-leaderboard-v3).
+
+## 4. List the entries
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/entries` lists entries
+by status. `direction=DESC` puts the newest first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/entries?status=ACTIVE&direction=DESC&limit=3" \
+  | jq -c '.data[] | {id, drop_id, submitter: .submitter.handle, submitted_at}'
+```
+
+```json title="Output"
+{"id":"56a6e06b-70b5-5b4f-9497-a74bfd374250","drop_id":"3a84a84e-0891-48a1-b35c-d82c003fec6a","submitter":"Tharwin","submitted_at":1796649129528}
+{"id":"6ba2e0ed-dd98-5a90-b386-2c35fe426dbf","drop_id":"0ee47b9b-dc76-447e-8da3-66363047df0f","submitter":"RegularDad","submitted_at":1796557433653}
+{"id":"e34f2074-d343-5b66-82e0-937c7f197a3d","drop_id":"01653bdd-44fc-493a-a604-a263a91980ff","submitter":"land","submitted_at":1796520210585}
+```
+
+- `status` is `ACTIVE` while the entry is in the running and `WINNER` once it
+  has won. `WITHDRAWN` and `DISQUALIFIED` are the others. Repeat `status` to
+  keep several.
+- `submitter` keeps one identity's entries. It takes the identity's ID, the
+  `submitter.id` of an entry, not a handle.
+- `sort` is `submitted_at` by default, or `rating` or `rank`. `direction` is
+  `ASC` by default, and `limit` is 50 by default and 100 at most.
+- A winner's `rank` is its place in the decision that picked it. For an entry
+  still in the running, take its place from the leaderboard: `rank` here can
+  lag behind.
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}`
+reads one entry. To find the entry behind a drop, such as one from a wave's
+drops, use `GET /v3/waves/{wave_id}/drops/{drop_id}/competition-context`. Its
+`competition` and `entry` are `null` for a drop that is not an entry.
+
+Reference: [List a competition's entries](/reference/competitions/list-competition-entries-v3),
+[Get an entry](/reference/competitions/get-competition-entry-v3). See also
+[Find a drop's entry](/reference/competitions/get-drop-competition-context-v3).
+
+## 5. List the winners
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/winners` lists the
+winning entries, newest first. `direction=ASC` starts with the first winners:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/winners?direction=ASC&limit=3&include=cards" \
+  | jq -c '.cards[] | {title: .drop.title, artist: .entry.submitter.handle, won_at: .entry.won_at}'
+```
+
+```json title="Output"
+{"title":"Pepe X","artist":"arsonic","won_at":1743436800000}
+{"title":"Guardians of cc0","artist":"Rakesh","won_at":1743609600000}
+{"title":"We are The Meme Builders","artist":"lngexposure","won_at":1743782400000}
+```
+
+- `won_at` is the time of the decision that picked the entry, in milliseconds
+  since 1970.
+- Each card's `awards` lists what the entry won, such as `Minted on The Memes`.
+- `include=cards` works as on the leaderboard. `limit` is 50 by default and
+  100 at most.
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/decisions` lists each
+time the competition picked winners, oldest first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/decisions?limit=2" \
+  | jq -c '.data[] | {scheduled_at, decided_at, status, winners}'
+```
+
+```json title="Output"
+{"scheduled_at":1743436800000,"decided_at":1743436800000,"status":"COMPLETED","winners":[{"entry_id":"d22a3424-fd28-5c5c-9a2e-d068dc2b62be","rank":1,"final_rating":59983618}]}
+{"scheduled_at":1743609600000,"decided_at":1743609600000,"status":"COMPLETED","winners":[{"entry_id":"e55f9ccb-1f83-5994-9534-689b2ef23d5f","rank":1,"final_rating":57465999}]}
+```
+
+- `scheduled_at` is when the decision was due, and `decided_at` when it ran.
+- `status` is `PENDING`, `COMPLETED` or `CANCELLED`.
+- `winners` lists the entries it picked, by place, with the `rating` each had
+  then as `final_rating`.
+- `direction=DESC` puts the latest decision first.
+
+Reference: [List a competition's winners](/reference/competitions/list-competition-winners-v3),
+[List a competition's decisions](/reference/competitions/list-competition-decisions-v3).
+
+## 6. Follow the votes
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/activity` lists the vote
+changes, newest first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/activity?limit=3" \
+  | jq -c '.[] | {created_at, voter: .invoker.handle, entry_by: .drop_author.handle, drop_id, contents}'
+```
+
+```json title="Output"
+{"created_at":"2026-12-07T12:41:07.952Z","voter":"WokeUp","entry_by":"desolalasisi","drop_id":"635a344d-c46c-4c0b-9db9-8a982bae3a72","contents":{"newVote":37704,"oldVote":37123}}
+{"created_at":"2026-12-07T12:29:03.265Z","voter":"Gsen","entry_by":"Soliiiart","drop_id":"bb7fddca-9d20-4a1b-881a-8ea9404e1718","contents":{"newVote":14000,"oldVote":13500}}
+{"created_at":"2026-12-07T12:09:14.185Z","voter":"Beam","entry_by":"Soliiiart","drop_id":"bb7fddca-9d20-4a1b-881a-8ea9404e1718","contents":{"newVote":1323,"oldVote":1145}}
+```
+
+- Each item is one change. `invoker` changed its vote from `contents.oldVote`
+  to `contents.newVote`, on the entry whose drop is `drop_id`.
+- `drop_author` wrote the entry. A competition can hide who submitted each
+  entry, and then `drop_author` stays hidden until the entry wins.
+- `invoker_proxy` is the proxy that voted for `invoker`, when one did.
+- The response is a plain list. `limit` is 50 by default and 100 at most, and
+  `offset` skips that many changes, up to 100000. A page shorter than `limit`
+  is the last.
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/voters` adds up each
+voter's votes, largest first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/voters?limit=3" \
+  | jq -c '.data[] | {voter: .voter.handle, votes, credit_spent}'
+```
+
+```json title="Output"
+{"voter":"gpebbles","votes":1221539147,"credit_spent":1221539147}
+{"voter":"Thor","votes":957340225,"credit_spent":969997211}
+{"voter":"david","votes":670671063,"credit_spent":670671063}
+```
+
+- `votes` sums a voter's votes on all the entries, and `credit_spent` sums
+  their size. A negative vote lowers `votes` but still spends credit, so
+  `credit_spent` can be the larger.
+- `entry_id` keeps the votes on one entry. For a winner, these are the votes
+  it had when it won.
+- `limit` is 50 by default and 100 at most.
+
+`GET /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}/votes`
+lists each voter's current vote on one entry, with `created_at` and
+`updated_at`. Each voter is a `voter_profile_id`, an identity ID that
+[Look up an identity](/reference/identities/get-identity-by-key) accepts.
+
+Reference: [Read a competition's vote activity](/reference/competitions/list-competition-vote-activity-v3),
+[List a competition's voters](/reference/competitions/list-competition-voters-v3).
+See also [List an entry's votes](/reference/competitions/list-competition-entry-votes-v3).
+
+## Next: read the wave
+
+Entries are drops in the wave, next to its chat. [Find and read waves](/read-a-wave)
+shows how to read a wave's drops.

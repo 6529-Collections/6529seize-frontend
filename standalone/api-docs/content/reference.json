@@ -200,6 +200,72 @@
           "title": "Get a drop's signed events"
         }
       ]
+    },
+    {
+      "slug": "competitions",
+      "title": "Competitions",
+      "operations": [
+        {
+          "operationId": "getActiveWaveVotes",
+          "slug": "get-active-wave-votes",
+          "title": "List waves with open votes"
+        },
+        {
+          "operationId": "listWaveCompetitionsV3",
+          "slug": "list-wave-competitions-v3",
+          "title": "List a wave's competitions"
+        },
+        {
+          "operationId": "getWaveCompetitionV3",
+          "slug": "get-wave-competition-v3",
+          "title": "Get a competition"
+        },
+        {
+          "operationId": "listCompetitionLeaderboardV3",
+          "slug": "list-competition-leaderboard-v3",
+          "title": "Rank a competition's entries"
+        },
+        {
+          "operationId": "listCompetitionEntriesV3",
+          "slug": "list-competition-entries-v3",
+          "title": "List a competition's entries"
+        },
+        {
+          "operationId": "getCompetitionEntryV3",
+          "slug": "get-competition-entry-v3",
+          "title": "Get an entry"
+        },
+        {
+          "operationId": "getDropCompetitionContextV3",
+          "slug": "get-drop-competition-context-v3",
+          "title": "Find a drop's entry"
+        },
+        {
+          "operationId": "listCompetitionWinnersV3",
+          "slug": "list-competition-winners-v3",
+          "title": "List a competition's winners"
+        },
+        {
+          "operationId": "listCompetitionDecisionsV3",
+          "slug": "list-competition-decisions-v3",
+          "title": "List a competition's decisions"
+        },
+        {
+          "operationId": "listCompetitionVoteActivityV3",
+          "slug": "list-competition-vote-activity-v3",
+          "title": "Read a competition's vote activity"
+        },
+        {
+          "operationId": "listCompetitionVotersV3",
+          "slug": "list-competition-voters-v3",
+          "title": "List a competition's voters"
+        },
+        {
+          "operationId": "listCompetitionEntryVotesV3",
+          "slug": "list-competition-entry-votes-v3",
+          "title": "List an entry's votes"
+        }
+      ]
     }
   ]
 }

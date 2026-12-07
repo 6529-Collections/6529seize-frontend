@@ -6112,7 +6112,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List zero, one, or many competitions owned by a visible wave
+      summary: List a wave's competitions
+      description: >-
+        Lists the competitions of a wave you can read, which 6529.io calls
+        decisions. A wave can have none, one or several. Drafts appear only to
+        those who can administer the wave. Each competition gives its `type`,
+        its participation, voting and decision rules, and its `computed_phase`.
+        Unknown query parameters return 400.
       operationId: listWaveCompetitionsV3
       security:
         - bearerAuth: []
@@ -6134,6 +6140,9 @@ paths:
             maxLength: 100
         - name: lifecycle
           in: query
+          description: >-
+            Keeps the competitions in these lifecycle states. Repeat the
+            parameter to give several.
           required: false
           explode: true
           schema:
@@ -6144,6 +6153,9 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionLifecycle"
         - name: phase
           in: query
+          description: >-
+            Keeps the competitions in these phases. Repeat the parameter to give
+            several.
           required: false
           explode: true
           schema:
@@ -6154,6 +6166,7 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionComputedPhase"
         - name: sort
           in: query
+          description: Default is created_at.
           required: false
           schema:
             type: string
@@ -6164,6 +6177,7 @@ paths:
             default: created_at
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6171,6 +6185,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6178,6 +6193,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6282,7 +6298,10 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Read one competition after checking both parent identifiers
+      summary: Get a competition
+      description: >-
+        Returns one competition of a wave you can read. Returns 404 when the
+        wave is hidden from you or the competition belongs to another wave.
       operationId: getWaveCompetitionV3
       security:
         - bearerAuth: []
@@ -6466,7 +6485,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List competition entries with stable competition context
+      summary: List a competition's entries
+      description: >-
+        Lists a competition's entries, oldest first by default. A winner's
+        `rank` is its place in the decision that picked it. For an entry still
+        in the running, the leaderboard gives the current place.
       operationId: listCompetitionEntriesV3
       security:
         - bearerAuth: []
@@ -6494,6 +6517,9 @@ paths:
             format: uuid
         - name: status
           in: query
+          description: >-
+            Keeps the entries with these statuses. Repeat the parameter to give
+            several.
           required: false
           explode: true
           schema:
@@ -6504,6 +6530,7 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionEntryStatus"
         - name: submitter
           in: query
+          description: Keeps the entries of one identity, by its ID (`submitter.id`).
           required: false
           schema:
             type: string
@@ -6511,6 +6538,9 @@ paths:
             maxLength: 100
         - name: sort
           in: query
+          description: >-
+            Default is submitted_at. `rating` sorts by the entry's current
+            `rating`, and `rank` by `rank`.
           required: false
           schema:
             type: string
@@ -6521,6 +6551,7 @@ paths:
             default: submitted_at
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6528,6 +6559,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6535,6 +6567,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6715,7 +6748,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Resolve the native competition and entry for a visible drop
+      summary: Find a drop's entry
+      description: >-
+        Finds the competition entry behind a drop of the wave. `competition` and
+        `entry` are null when the drop is not an entry. `vote_summary` gives the
+        entry's ratings and its top voters.
       operationId: getDropCompetitionContextV3
       security:
         - bearerAuth: []
@@ -6836,7 +6873,10 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Read one entry after checking every parent identifier
+      summary: Get an entry
+      description: >-
+        Returns one entry of a competition. Returns 404 when the entry, its
+        competition or its wave is hidden from you.
       operationId: getCompetitionEntryV3
       security:
         - bearerAuth: []
@@ -6891,7 +6931,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List the normalized vote history for one competition entry
+      summary: List an entry's votes
+      description: >-
+        Lists each voter's current vote on one entry, oldest change first by
+        default. A winner's votes are those it had when it won.
+        `voter_profile_id` is the voter's identity ID.
       operationId: listCompetitionEntryVotesV3
       security:
         - bearerAuth: []
@@ -6925,6 +6969,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6932,6 +6977,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6939,6 +6985,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6969,7 +7016,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List the authoritative competition leaderboard
+      summary: Rank a competition's entries
+      description: >-
+        Ranks the entries still in the running; an entry leaves the leaderboard
+        when it wins. `real_time_rating` is the sum of an entry's votes now.
+        `rating` averages it over the competition's `decisions.time_lock_ms`,
+        and winners are picked by `rating`. `include=cards` adds `cards`: each
+        entry with its drop and a vote summary.
       operationId: listCompetitionLeaderboardV3
       security:
         - bearerAuth: []
@@ -7008,8 +7061,10 @@ paths:
           in: query
           required: false
           description: >-
-            Sort by current weighted rating, raw vote total, or next-decision
-            weighted projection (decision_rating).
+            Default is rating. `real_time_rating` sorts by the votes now,
+            `decision_rating` by the `rating` expected at the next decision, and
+            `trend` by `real_time_rating` minus `rating`. `price` sorts by the
+            highest price of the NFTs the entry links to.
           schema:
             type: string
             enum:
@@ -7022,6 +7077,7 @@ paths:
             default: rating
         - name: price_currency
           in: query
+          description: Counts only the prices in this currency.
           required: false
           schema:
             type: string
@@ -7029,18 +7085,21 @@ paths:
             maxLength: 100
         - name: min_price
           in: query
+          description: Keeps the entries priced at this or more.
           required: false
           schema:
             type: number
             minimum: 0
         - name: max_price
           in: query
+          description: Keeps the entries priced at this or less.
           required: false
           schema:
             type: number
             minimum: 0
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7048,6 +7107,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7055,6 +7115,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7065,7 +7126,9 @@ paths:
         - name: include
           in: query
           required: false
-          description: Include renderable cards without legacy voting enrichment.
+          description: >-
+            `cards` adds `cards`, one per entry: the entry, its drop and a vote
+            summary.
           schema:
             type: string
             enum:
@@ -7093,7 +7156,12 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List voter totals and credit spend for a competition or entry
+      summary: List a competition's voters
+      description: >-
+        Lists each voter with the sum of its votes, largest first.
+        `credit_spent` sums the size of the votes, so negative votes make it
+        larger than `votes`. With `entry_id`, a winner's votes are those it had
+        when it won.
       operationId: listCompetitionVotersV3
       security:
         - bearerAuth: []
@@ -7121,12 +7189,14 @@ paths:
             format: uuid
         - name: entry_id
           in: query
+          description: Keeps the votes on one entry.
           required: false
           schema:
             type: string
             format: uuid
         - name: sort
           in: query
+          description: Default is votes.
           required: false
           schema:
             type: string
@@ -7135,6 +7205,7 @@ paths:
             default: votes
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7142,6 +7213,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7149,6 +7221,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7179,7 +7252,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List competition decisions and ordered winners
+      summary: List a competition's decisions
+      description: >-
+        Lists each time the competition picked winners, oldest first by default.
+        Each decision gives the entries it picked by place, and the `rating`
+        each had then as `final_rating`.
       operationId: listCompetitionDecisionsV3
       security:
         - bearerAuth: []
@@ -7207,6 +7284,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -7214,6 +7292,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7221,6 +7300,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7251,7 +7331,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List winner entries by win time, newest first by default
+      summary: List a competition's winners
+      description: >-
+        Lists the winning entries, newest first by default. `won_at` is the time
+        of the decision that picked each, and `rank` its place in it.
+        `include=cards` adds each entry's drop and its awards.
       operationId: listCompetitionWinnersV3
       security:
         - bearerAuth: []
@@ -7279,6 +7363,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7286,6 +7371,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7293,6 +7379,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7303,7 +7390,9 @@ paths:
         - name: include
           in: query
           required: false
-          description: Include renderable cards without legacy voting enrichment.
+          description: >-
+            `cards` adds `cards`, one per entry: the entry, its drop, its awards
+            and a vote summary.
           schema:
             type: string
             enum:
@@ -7481,7 +7570,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List vote activity for the selected competition
+      summary: Read a competition's vote activity
+      description: >-
+        Lists the vote changes in a competition, newest first, as a plain list.
+        Each item is a `DROP_VOTE_EDIT` log: `invoker` changed its vote on the
+        entry whose drop is `drop_id`, from `contents.oldVote` to
+        `contents.newVote`. In a competition with anonymous submissions,
+        `drop_author` stays hidden until the entry wins.
       operationId: listCompetitionVoteActivityV3
       security:
         - bearerAuth: []
@@ -7509,6 +7604,7 @@ paths:
             format: uuid
         - name: offset
           in: query
+          description: The number of changes to skip. Default is 0.
           schema:
             type: integer
             format: int32
@@ -7517,6 +7613,7 @@ paths:
             default: 0
         - name: limit
           in: query
+          description: Default is 50.
           schema:
             type: integer
             format: int32
@@ -25504,7 +25601,7 @@ paths:
     get:
       tags:
         - WavesV2
-      summary: Find waves with active TDH voting
+      summary: List waves with open votes
       description: >-
         Lists readable, non-DM voting waves using TDH, TDH_PLUS_XTDH or
         CARD_SET_TDH, regardless of follow or pin status. Excludes upcoming,
@@ -25516,6 +25613,9 @@ paths:
         apply before counting and pagination. Personal voting eligibility
         depends on each wave's voting rules.
       operationId: getActiveWaveVotes
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -25525,6 +25625,7 @@ paths:
       parameters:
         - name: page
           in: query
+          description: Default is 1.
           schema:
             type: integer
             minimum: 1
@@ -25532,6 +25633,7 @@ paths:
             default: 1
         - name: page_size
           in: query
+          description: Default is 20.
           schema:
             type: integer
             minimum: 1
@@ -27001,10 +27103,16 @@ components:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When voting ends, in milliseconds since 1970, or null when it has no
+            end.
         next_decision_at:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When the wave next picks winners, in milliseconds since 1970, or
+            null when there is no set time.
         active_submission_count:
           type: integer
           format: int64
@@ -34087,10 +34195,12 @@ components:
         scheduled_at:
           type: integer
           format: int64
+          description: When the decision was due, in milliseconds since 1970.
         decided_at:
           type: integer
           format: int64
           nullable: true
+          description: When the decision ran, or null before it does.
         status:
           $ref: "#/components/schemas/ApiCompetitionDecisionStatus"
         winners:
@@ -34174,9 +34284,11 @@ components:
           type: integer
           format: int64
           minimum: 1
+          description: The entry's place in the decision.
         final_rating:
           type: integer
           format: int64
+          description: The entry's `rating` when the decision ran.
     ApiCompetitionDistributionItem:
       type: object
       additionalProperties: false
@@ -34344,18 +34456,26 @@ components:
         submitted_at:
           type: integer
           format: int64
+          description: When the entry was submitted, in milliseconds since 1970.
         rank:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            A winner's place in the decision that picked it. For an entry still
+            in the running, the leaderboard gives the current place.
         won_at:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            The time of the decision that picked the entry, in milliseconds
+            since 1970, or null.
         decision_id:
           type: string
           format: uuid
           nullable: true
+          description: The decision that picked the entry, or null.
     ApiCompetitionEntryContext:
       type: object
       additionalProperties: false
@@ -34463,15 +34583,18 @@ components:
         value:
           type: integer
           format: int64
+          description: The voter's vote on the entry. Negative votes count against it.
         credit_spent:
           type: integer
           format: int64
+          description: The size of the vote.
         created_at:
           type: integer
           format: int64
         updated_at:
           type: integer
           format: int64
+          description: When the vote last changed, in milliseconds since 1970.
     ApiCompetitionEntryVotePage:
       type: object
       additionalProperties: false
@@ -34520,13 +34643,18 @@ components:
         rating:
           type: integer
           format: int64
+          description: >-
+            The entry's `real_time_rating` averaged over the competition's
+            `decisions.time_lock_ms`. Winners are picked by it.
         real_time_rating:
           type: integer
           format: int64
+          description: The sum of the entry's votes now.
         rank:
           type: integer
           format: int64
           nullable: true
+          description: The entry's place on the leaderboard.
         submitted_at:
           type: integer
           format: int64
@@ -34924,9 +35052,11 @@ components:
         votes:
           type: integer
           format: int64
+          description: The sum of the voter's votes.
         credit_spent:
           type: integer
           format: int64
+          description: The sum of the size of the voter's votes.
         voter:
           description: >-
             Public profile summary of the voter, resolved for the whole page in
