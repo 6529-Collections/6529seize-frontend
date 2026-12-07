@@ -12,6 +12,8 @@ import {
   ApiDropForgeLaunchStateEnum as LaunchState,
   type ApiDropForgeLaunch,
 } from "@/generated/models/ApiDropForgeLaunch";
+import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
+import type { DropForgeManualSubmission } from "@/hooks/useDropForgeManualWrite";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -24,7 +26,11 @@ type Status = {
   key:
     | "waitingInit"
     | "waitingPhase"
-    | "manualConfirming"
+    | "submitted"
+    | "mined"
+    | "transactionVerified"
+    | "reverted"
+    | "needsReview"
     | "blocked"
     | "retryScheduled"
     | "completedManually"
@@ -33,13 +39,88 @@ type Status = {
     | "automationOff";
   phase?: string | undefined;
   detail?: string | undefined;
+  hash?: string | undefined;
+  chainId?: number | undefined;
 };
 
 const normalize = (value?: string) => value?.toLowerCase().replace(/\s/g, "");
 
+export function withLocalManualSubmission(
+  launch: ApiDropForgeLaunch | null | undefined,
+  submission: DropForgeManualSubmission | null
+) {
+  if (!launch || launch.claim_id !== submission?.claim) return launch;
+  if (
+    launch.actions.some(
+      (action) => action.manual_transaction?.hash === submission.hash
+    )
+  )
+    return launch;
+  const labels: Record<string, string> = {
+    ARTIST_AIRDROP: "Airdrop - Artist",
+    TEAM_AIRDROP: "Airdrop - Team",
+    PHASE0_AIRDROP: "Phase 0 Subscription Airdrops",
+    PHASE1_AIRDROP: "Phase 1 Subscription Airdrops",
+    PHASE2_AIRDROP: "Phase 2 Subscription Airdrops",
+    PUBLIC_PHASE_AIRDROP: "Public Subscription Airdrops",
+  };
+  const actions = launch.actions.map((action) => {
+    if (
+      !submission.configPhase &&
+      [State.Confirmed, State.Skipped].includes(action.state)
+    )
+      return action;
+    const serverState = action.manual_transaction?.state;
+    if (
+      serverState === ManualState.Submitted ||
+      serverState === ManualState.Mined
+    )
+      return action;
+    const phaseName = normalize(launch.phases[action.phase]?.name);
+    const phaseKey = phaseName === "public" ? "publicphase" : phaseName;
+    const matches = submission.configPhase
+      ? [Kind.Initialize, Kind.Update].includes(action.kind) &&
+        phaseKey === submission.configPhase
+      : action.kind === Kind.Airdrop &&
+        action.label !== undefined &&
+        normalize(action.label) === normalize(labels[submission.action ?? ""]);
+    if (!matches) return action;
+    return {
+      ...action,
+      manual_transaction: {
+        hash: submission.hash,
+        state: ManualState.Submitted,
+      },
+    };
+  });
+  return { ...launch, actions };
+}
+
+function manualStatus(
+  action: ApiDropForgeAction,
+  chainId: number
+): Status | undefined {
+  const manual = action.manual_transaction;
+  if (!manual) return undefined;
+  const keys = {
+    [ManualState.Submitted]: "submitted",
+    [ManualState.Mined]: "mined",
+    [ManualState.Confirmed]: "transactionVerified",
+    [ManualState.Reverted]: "reverted",
+    [ManualState.NeedsReview]: "needsReview",
+  } as const;
+  return {
+    key: keys[manual.state],
+    hash: manual.hash,
+    detail: manual.error,
+    chainId,
+  };
+}
+
 function getRowStatus(
   actions: ApiDropForgeAction[],
-  waiting: Status | undefined
+  waiting: Status | undefined,
+  chainId: number
 ): Status | undefined {
   if (!actions.length) return undefined;
   if (
@@ -47,13 +128,33 @@ function getRowStatus(
       (action) => action.state === State.Confirmed && action.observed === true
     )
   )
-    return { key: "completedManually" };
+    return {
+      key: "completedManually",
+      hash: actions[0]?.hash ?? undefined,
+      chainId,
+    };
   if (
     actions.every((action) =>
       [State.Confirmed, State.Skipped].includes(action.state)
     )
   )
-    return undefined;
+    return actions
+      .filter((action) => action.state === State.Confirmed)
+      .map((action) => manualStatus(action, chainId))
+      .find((status) => status?.key === "transactionVerified");
+  const manual = actions
+    .filter(
+      (action) => ![State.Confirmed, State.Skipped].includes(action.state)
+    )
+    .map((action) => manualStatus(action, chainId))
+    .filter((status) => status !== undefined);
+  const review = manual.find((status) =>
+    ["reverted", "needsReview"].includes(status.key)
+  );
+  const inFlight = manual.find(
+    (status) => status.key === "submitted" || status.key === "mined"
+  );
+  if (review || inFlight) return review ?? inFlight;
   if (waiting) return waiting;
   if (
     actions.some(
@@ -68,12 +169,33 @@ function getRowStatus(
   const retrying = actions.find(
     (action) => getDropForgeActionRetryAt(action) !== undefined
   );
-  return (
-    retrying && {
+  if (retrying)
+    return {
       key: "retryScheduled",
       detail: retrying.attempt_error ?? undefined,
-    }
-  );
+    };
+  return manual.find((status) => status.key === "transactionVerified");
+}
+
+function getPhaseSetupStatus(
+  config: ApiDropForgeAction | undefined,
+  initial: boolean,
+  chainId: number
+): Status | undefined {
+  if (!config) return undefined;
+  const proof = config.manual_transaction;
+  const verifiedProof =
+    proof?.state === ManualState.Confirmed ? proof : undefined;
+  const configured = config.state === State.Confirmed;
+  if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
+    return manualStatus(config, chainId);
+  if (configured)
+    return {
+      key: initial ? "initialized" : "phaseVerified",
+      hash: verifiedProof?.hash ?? config.hash ?? undefined,
+      chainId,
+    };
+  return getRowStatus([config], undefined, chainId);
 }
 
 export function getLaunchInlineStatuses(
@@ -101,26 +223,23 @@ export function getLaunchInlineStatuses(
   );
   const initial = phaseKey === "phase0";
   const waiting: Status | undefined =
-    config && config.state !== State.Confirmed
+    config &&
+    config.state !== State.Confirmed &&
+    config.manual_transaction?.state !== ManualState.Mined
       ? { key: initial ? "waitingInit" : "waitingPhase", phase }
       : undefined;
-  let setup: Status | undefined;
-  if (config?.state === State.Confirmed)
-    setup = { key: initial ? "initialized" : "phaseVerified" };
-  else if (config && launch.manual_pending) setup = { key: "manualConfirming" };
-  else if (config) setup = getRowStatus([config], undefined);
   const airdrops = launch.actions.filter(
     (action) => action.kind === Kind.Airdrop
   );
   const byLabel = (label: string) =>
     airdrops.filter((action) => normalize(action.label) === normalize(label));
   return {
-    setup,
+    setup: getPhaseSetupStatus(config, initial, launch.chain_id),
     artist: initial
-      ? getRowStatus(byLabel("Airdrop - Artist"), waiting)
+      ? getRowStatus(byLabel("Airdrop - Artist"), waiting, launch.chain_id)
       : undefined,
     team: initial
-      ? getRowStatus(byLabel("Airdrop - Team"), waiting)
+      ? getRowStatus(byLabel("Airdrop - Team"), waiting, launch.chain_id)
       : undefined,
     subscription: (key: LaunchPhaseKey) => {
       if (key === "publicphase") {
@@ -148,11 +267,12 @@ export function getLaunchInlineStatuses(
                 phase: launch.phases[prerequisite.phase]?.name,
               }
             : undefined;
-        return getRowStatus(actions, publicWaiting);
+        return getRowStatus(actions, publicWaiting, launch.chain_id);
       }
       return getRowStatus(
         byLabel(`${getSubscriptionPhaseName(key)} Subscription Airdrops`),
-        waiting
+        waiting,
+        launch.chain_id
       );
     },
   };
@@ -162,27 +282,63 @@ export function DropForgeInlineStatus({
   status,
 }: Readonly<{ status: Status | undefined }>) {
   const locale = useBrowserLocale();
-  if (!status) return null;
+  if (!status)
+    return (
+      <div className="tw-contents">
+        <output aria-atomic="true" />
+      </div>
+    );
   const positive = [
     "completedManually",
     "initialized",
     "phaseVerified",
+    "transactionVerified",
   ].includes(status.key);
+  const needsAttention = ["needsReview", "reverted", "blocked"].includes(
+    status.key
+  );
+  const explorers: Partial<Record<number, string>> = {
+    1: "https://etherscan.io",
+    11155111: "https://sepolia.etherscan.io",
+  };
+  const explorer =
+    status.chainId === undefined ? undefined : explorers[status.chainId];
+  let tone = "tw-bg-blue-950 tw-text-blue-200 tw-ring-blue-500/40";
+  if (positive)
+    tone = "tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
+  if (needsAttention)
+    tone = "tw-bg-amber-950 tw-text-amber-200 tw-ring-amber-500/40";
   return (
-    <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
-      <DropForgeStatusPill
-        label={t(locale, `dropForge.inline.${status.key}`, {
-          phase: status.phase ?? "",
-        })}
-        className={
-          positive
-            ? "tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40"
-            : "tw-bg-blue-950 tw-text-blue-200 tw-ring-blue-500/40"
-        }
-      />
-      {status.detail && (
-        <span className="tw-text-sm tw-text-iron-300">{status.detail}</span>
+    <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
+      <output aria-atomic="true">
+        <DropForgeStatusPill
+          label={t(locale, `dropForge.inline.${status.key}`, {
+            phase: status.phase ?? "",
+          })}
+          className={tone}
+        />
+      </output>
+      {explorer && status.hash && /^0x[\da-f]{64}$/i.test(status.hash) && (
+        <a
+          href={`${explorer}/tx/${status.hash}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t(locale, "dropForge.transactionLink", {
+            hash: `${status.hash.slice(0, 10)}…${status.hash.slice(-6)}`,
+          })}
+          className="tw-text-sm tw-text-primary-300 hover:tw-underline"
+        >
+          {t(locale, "dropForge.transaction")}
+        </a>
       )}
-    </span>
+      {status.detail && (
+        <details className="tw-text-sm tw-text-iron-300">
+          <summary className="tw-cursor-pointer">
+            {t(locale, "dropForge.transactionDetails")}
+          </summary>
+          <span className="tw-break-all">{status.detail}</span>
+        </details>
+      )}
+    </div>
   );
 }
