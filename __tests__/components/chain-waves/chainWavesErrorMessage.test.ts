@@ -167,7 +167,10 @@ describe("chainWavesErrorMessage", () => {
   });
 
   it.each([
-    ["NOT_AUTHORIZED_FOR_OBJECT", "Only a wave manager can create or open a decision here."],
+    [
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "Only a wave manager can create or open a decision here.",
+    ],
     ["NOT_FOUND", "This wave or decision isn't on the 6529 Network."],
     ["DECISION_LIMIT", "This wave has as many decisions as it can hold."],
     [
