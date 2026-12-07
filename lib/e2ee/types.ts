@@ -109,6 +109,15 @@ export interface E2eePoll extends PollDefinition {
   closed: boolean;
 }
 
+/**
+ * A device named by a device notice: its name and platform as the server's
+ * device directory gave them, unsigned. Empty strings when unknown.
+ */
+export interface E2eeNoticeDevice {
+  label: string;
+  platform: string;
+}
+
 export interface E2eeMessage {
   id: string;
   g: string;
@@ -143,6 +152,11 @@ export interface E2eeMessage {
     detail?: string;
     /** device_added: not yet verified for its owner on this device. */
     unverified?: boolean;
+    /**
+     * device_added and device_removed: each device added or removed, with
+     * the name and platform the server's device directory gave it (D258).
+     */
+    devices?: E2eeNoticeDevice[];
   };
   /** Moved from an unencrypted 6529.io DM: not verified (D146). */
   imported?: E2eeImported;

@@ -327,10 +327,132 @@ function noticeNames(
   );
 }
 
+const NOTICE_PLATFORM_KEYS: Readonly<Partial<Record<string, MessageKey>>> = {
+  web: "e2ee.devices.platform.web",
+  desktop: "e2ee.devices.platform.desktop",
+  phone: "e2ee.devices.platform.phone",
+};
+
+/** Device names stay within the 48 characters the server stores. */
+const MAX_DEVICE_LABEL_LENGTH = 48;
+
+/**
+ * Control characters, line and paragraph separators and bidirectional
+ * marks: a device name could use them to reorder or break the sentence it
+ * is shown in.
+ */
+const UNSAFE_LABEL_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
+
+/**
+ * First strong isolate and pop directional isolate: a device name between
+ * them keeps its own direction, so a right-to-left name cannot pull the
+ * sentence's punctuation or wallet into its run.
+ */
+const FIRST_STRONG_ISOLATE = String.fromCodePoint(0x2068);
+const POP_DIRECTIONAL_ISOLATE = String.fromCodePoint(0x2069);
+
+/**
+ * A device name from the server's device directory, as a notice may show
+ * it: without unsafe characters, on one line, at most 48 characters (code
+ * points, so a cut never splits an emoji).
+ */
+export function cleanNoticeDeviceLabel(label: string): string {
+  const cleaned = label
+    .replaceAll(UNSAFE_LABEL_CHARS, " ")
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+  return Array.from(cleaned).slice(0, MAX_DEVICE_LABEL_LENGTH).join("").trim();
+}
+
+type NoticeDevices = NonNullable<NonNullable<E2eeMessage["notice"]>["devices"]>;
+
+/**
+ * "Chrome on Windows and 6529 app on iPhone" for a device notice. Each
+ * device name is isolated from the text around it.
+ */
+function formatNoticeDevices(
+  locale: SupportedLocale,
+  devices: NoticeDevices
+): string {
+  return formatList(
+    locale,
+    devices.map((device) => {
+      const label = cleanNoticeDeviceLabel(device.label);
+      if (label.length > 0) {
+        return `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`;
+      }
+      const platformKey = NOTICE_PLATFORM_KEYS[device.platform];
+      return t(locale, platformKey ?? "e2ee.notice.unnamedDevice");
+    })
+  );
+}
+
+/** True for the notices that name devices a commit added or removed. */
+export function isDeviceNotice(message: E2eeMessage): boolean {
+  const type = message.notice?.type;
+  return (
+    message.kind === "notice" &&
+    (type === "device_added" || type === "device_removed")
+  );
+}
+
+/** "device_added" copy for a notice that names its devices (D258). */
+function namedDeviceAddedText(
+  locale: SupportedLocale,
+  notice: NonNullable<E2eeMessage["notice"]>,
+  devices: NoticeDevices,
+  actor: string,
+  owner: { readonly name: string; readonly object: string }
+): string {
+  const wallet = formatNoticeWallets(locale, notice.detail);
+  const names = formatNoticeDevices(locale, devices);
+  if (notice.unverified === true) {
+    return wallet
+      ? tCount(
+          locale,
+          {
+            one: "e2ee.notice.deviceAddedNamedUnverified.one",
+            other: "e2ee.notice.deviceAddedNamedUnverified.other",
+          },
+          devices.length,
+          { name: actor, devices: names, wallet, owner: owner.object }
+        )
+      : tCount(
+          locale,
+          {
+            one: "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.one",
+            other: "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.other",
+          },
+          devices.length,
+          { name: actor, devices: names, owner: owner.object }
+        );
+  }
+  return wallet
+    ? tCount(
+        locale,
+        {
+          one: "e2ee.notice.deviceAddedNamedWallet.one",
+          other: "e2ee.notice.deviceAddedNamedWallet.other",
+        },
+        devices.length,
+        { name: owner.name, devices: names, wallet }
+      )
+    : tCount(
+        locale,
+        {
+          one: "e2ee.notice.deviceAddedNamed.one",
+          other: "e2ee.notice.deviceAddedNamed.other",
+        },
+        devices.length,
+        { name: owner.name, devices: names }
+      );
+}
+
 /**
  * "device_added" copy. A device not yet verified for its owner on this
  * device says so plainly, naming who added it (`actor`) and whose it is
- * (`owner.object`, the mid-sentence form: "you").
+ * (`owner.object`, the mid-sentence form: "you"). Notices saved before
+ * they named their devices keep the copy without names.
  */
 function deviceAddedText(
   locale: SupportedLocale,
@@ -338,6 +460,9 @@ function deviceAddedText(
   actor: string,
   owner: { readonly name: string; readonly object: string }
 ): string {
+  if (notice.devices && notice.devices.length > 0) {
+    return namedDeviceAddedText(locale, notice, notice.devices, actor, owner);
+  }
   const wallet = formatNoticeWallets(locale, notice.detail);
   if (notice.unverified === true) {
     return wallet
@@ -354,6 +479,27 @@ function deviceAddedText(
   return wallet
     ? t(locale, "e2ee.notice.deviceAddedWallet", { name: owner.name, wallet })
     : t(locale, "e2ee.notice.deviceAdded", { name: owner.name });
+}
+
+/** "device_removed" copy, naming the devices when the notice has them. */
+function deviceRemovedText(
+  locale: SupportedLocale,
+  notice: NonNullable<E2eeMessage["notice"]>,
+  ownerName: string
+): string {
+  const devices = notice.devices;
+  if (!devices || devices.length === 0) {
+    return t(locale, "e2ee.notice.deviceRemoved", { name: ownerName });
+  }
+  return tCount(
+    locale,
+    {
+      one: "e2ee.notice.deviceRemovedNamed.one",
+      other: "e2ee.notice.deviceRemovedNamed.other",
+    },
+    devices.length,
+    { name: ownerName, devices: formatNoticeDevices(locale, devices) }
+  );
 }
 
 /** Timeline copy for a system notice (contract 8.6). */
@@ -416,7 +562,7 @@ export function getNoticeText(
         ),
       });
     case "device_removed":
-      return t(locale, "e2ee.notice.deviceRemoved", { name: ownerName });
+      return deviceRemovedText(locale, notice, ownerName);
     case "renamed":
       return notice.detail
         ? t(locale, "e2ee.notice.renamed", { actor, name: notice.detail })

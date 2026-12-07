@@ -19,7 +19,13 @@ import type {
   E2eeEngine,
   E2eeMessage,
 } from "@/lib/e2ee/types";
-import { getE2eeDayKey, getE2eeDayLabel, getMemberName } from "../e2eeFormat";
+import {
+  getE2eeDayKey,
+  getE2eeDayLabel,
+  getMemberName,
+  getNoticeText,
+  isDeviceNotice,
+} from "../e2eeFormat";
 import { getScrollBehavior } from "../e2eeMotion";
 import { E2eeConversationIntro } from "./E2eeConversationIntro";
 import {
@@ -49,22 +55,6 @@ const isGroupedWith = (
       (previous.imported?.createdAt ?? previous.ts)
   ) < GROUP_WINDOW_MS;
 
-const isOwnDeviceNotice = (
-  message: E2eeMessage,
-  selfProfileId: string | null
-): boolean => {
-  const notice = message.notice;
-  if (
-    message.kind !== "notice" ||
-    !notice ||
-    (notice.type !== "device_added" && notice.type !== "device_removed")
-  ) {
-    return false;
-  }
-  const owner = notice.targetProfileIds[0] ?? notice.actorProfileId;
-  return selfProfileId !== null && owner === selfProfileId;
-};
-
 const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   let max = 0;
   for (const message of messages) {
@@ -75,7 +65,14 @@ const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   return max;
 };
 
-/** "New message from X" for the newest incoming message after `afterSeq`. */
+/** Device notices read out at once; older ones stay in the timeline only. */
+const MAX_DEVICE_ANNOUNCEMENTS = 3;
+
+/**
+ * What the polite live region reads for items sequenced after `afterSeq`:
+ * each device added to or removed from the chat (D258), then "New message
+ * from X" for the newest incoming message. Null when nothing new.
+ */
 function getIncomingAnnouncement({
   locale,
   messages,
@@ -88,30 +85,44 @@ function getIncomingAnnouncement({
   readonly members: E2eeConversation["members"];
   readonly selfProfileId: string | null;
   readonly afterSeq: number;
-}): string | null {
+}): string[] | null {
   let latest: E2eeMessage | null = null;
+  const deviceNotices = new Map<string, E2eeMessage>();
   for (const message of messages) {
-    if (
+    if (message.pending || message.seq <= afterSeq) {
+      continue;
+    }
+    if (isDeviceNotice(message)) {
+      deviceNotices.set(message.id, message);
+    } else if (
       message.kind === "message" &&
-      !message.pending &&
-      message.seq > afterSeq &&
       message.senderProfileId !== selfProfileId
     ) {
       latest = message;
     }
   }
-  if (!latest) {
-    return null;
+  const texts = [...deviceNotices.values()]
+    .slice(-MAX_DEVICE_ANNOUNCEMENTS)
+    .map((notice) => getNoticeText(locale, notice, members, selfProfileId));
+  if (latest) {
+    texts.push(
+      t(locale, "e2ee.conversation.newMessage", {
+        name: getMemberName(
+          locale,
+          members,
+          latest.senderProfileId,
+          selfProfileId
+        ),
+      })
+    );
   }
-  return t(locale, "e2ee.conversation.newMessage", {
-    name: getMemberName(locale, members, latest.senderProfileId, selfProfileId),
-  });
+  return texts.length > 0 ? texts : null;
 }
 
 interface AnnouncementState {
   /** Highest sequenced message already considered; null before first load. */
   readonly seq: number | null;
-  readonly text: string;
+  readonly texts: readonly string[];
 }
 
 function DaySeparator({ label }: { readonly label: string }) {
@@ -148,7 +159,7 @@ interface E2eeTimelineProps {
  */
 export function E2eeTimeline({
   conversation,
-  messages: allMessages,
+  messages,
   engine,
   selfProfileId,
   canAct,
@@ -160,14 +171,6 @@ export function E2eeTimeline({
   const locale = useBrowserLocale();
   // Day separators change at midnight in the display time zone.
   const zone = useDisplayTimeZone();
-  // Your own device changes live in the new-device notice and Devices page.
-  const messages = useMemo(
-    () =>
-      allMessages.filter(
-        (message) => !isOwnDeviceNotice(message, selfProfileId)
-      ),
-    [allMessages, selfProfileId]
-  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
   const hasScrolledRef = useRef(false);
@@ -225,7 +228,7 @@ export function E2eeTimeline({
     readonly firstId: string | null;
   } | null>(null);
   const pagingRef = useRef(false);
-  const firstId = allMessages[0]?.id ?? null;
+  const firstId = messages[0]?.id ?? null;
   // Any other first record or chat may have older history again: offer the
   // control until a page shows otherwise.
   if (
@@ -311,10 +314,10 @@ export function E2eeTimeline({
   );
   const [announcement, setAnnouncement] = useState<AnnouncementState>({
     seq: null,
-    text: "",
+    texts: [],
   });
   if (announcement.seq !== maxSeq) {
-    const text =
+    const texts =
       announcement.seq === null
         ? null
         : getIncomingAnnouncement({
@@ -326,7 +329,7 @@ export function E2eeTimeline({
             selfProfileId,
             afterSeq: announcement.seq,
           });
-    setAnnouncement({ seq: maxSeq, text: text ?? announcement.text });
+    setAnnouncement({ seq: maxSeq, texts: texts ?? announcement.texts });
   }
 
   const lastMessage = messages.at(-1);
@@ -518,7 +521,13 @@ export function E2eeTimeline({
           ) : null}
         </div>
         <p aria-live="polite" aria-atomic="true" className="tw-sr-only">
-          {announcement.text}
+          {announcement.texts.map((text, index) => (
+            // One announcement's lines, replaced together and never reordered.
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key lines of one atomic announcement.
+            <span key={`${index}-${text}`} className="tw-block">
+              {text}
+            </span>
+          ))}
         </p>
       </div>
       {hasUnseen || !latestLoaded ? (

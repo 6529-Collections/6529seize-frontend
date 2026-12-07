@@ -275,6 +275,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
         document.getElementById(composerInputId)?.focus();
       },
       onDiscardUnsent: (message) => setDiscardTarget(message),
+      onVerifySafetyCode: () => setInfoOpen(true),
     };
   }, [announce, composerInputId, engine, g, locale, muted, profileId]);
 

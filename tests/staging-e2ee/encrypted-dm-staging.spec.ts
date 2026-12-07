@@ -1020,7 +1020,7 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     await openChat(a, dm);
     await openChat(b, dm);
     await expect(
-      timelineNotice(a.page, `${b.user.handle} added a device`),
+      timelineNotice(a.page, `${b.user.handle} added a new device:`),
       "B's new device was never added to the DM"
     ).toBeVisible({ timeout: DEVICE_ADD_TIMEOUT_MS });
     await openChatFromList(b2, dm, a.user.handle, DEVICE_ADD_TIMEOUT_MS);
@@ -1064,7 +1064,7 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     await revokeOtherDevice(b);
     await openChat(b, dm);
     await expect(
-      timelineNotice(a.page, `${b.user.handle} removed a device`),
+      timelineNotice(a.page, `${b.user.handle} removed a device:`),
       "A never saw B's revoked device leave the DM"
     ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 

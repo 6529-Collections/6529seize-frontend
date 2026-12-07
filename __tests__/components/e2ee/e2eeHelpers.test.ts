@@ -4,10 +4,12 @@ import {
   isE2eeSignatureRejection,
 } from "@/components/e2ee/e2eeErrors";
 import {
+  cleanNoticeDeviceLabel,
   formatSafetyCode,
   getConversationTitle,
   getMessagePreview,
   getNoticeText,
+  isDeviceNotice,
   isUnpairedDm,
 } from "@/components/e2ee/e2eeFormat";
 import { getE2eeGrantOrigin } from "@/components/e2ee/e2eePlatform";
@@ -23,6 +25,7 @@ import {
   verifyE2eeContractSignature,
 } from "@/components/e2ee/useE2eeEngineDeps";
 import { WsMessageType } from "@/helpers/Types";
+import type { E2eeMessage } from "@/lib/e2ee/types";
 import {
   ALICE_ID,
   BOB_ID,
@@ -252,6 +255,196 @@ describe("format helpers", () => {
         SELF_ID
       )
     ).toBe("bob added a device");
+  });
+
+  describe("device notices that name their devices (D258)", () => {
+    const wallet = "0x1111111111111111111111111111111111111111";
+    const deviceNotice = (
+      notice: Partial<NonNullable<E2eeMessage["notice"]>> &
+        Pick<NonNullable<E2eeMessage["notice"]>, "type">
+    ) =>
+      message({
+        id: `device-${notice.type}`,
+        kind: "notice",
+        notice: {
+          actorProfileId: ALICE_ID,
+          targetProfileIds: [ALICE_ID],
+          ...notice,
+        },
+      });
+    const text = (notice: E2eeMessage) =>
+      getNoticeText("en-US", notice, members, SELF_ID);
+    // Each device name sits between isolates so its direction stays its own.
+    const FSI = String.fromCodePoint(0x2068);
+    const PDI = String.fromCodePoint(0x2069);
+    const iso = (label: string) => `${FSI}${label}${PDI}`;
+
+    it("names one added device, and you for your own", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [{ label: "Chrome on Windows", platform: "web" }],
+          })
+        )
+      ).toBe(`alice added a new device: ${iso("Chrome on Windows")}`);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            actorProfileId: SELF_ID,
+            targetProfileIds: [SELF_ID],
+            devices: [{ label: "6529 app on iPhone", platform: "phone" }],
+          })
+        )
+      ).toBe(`You added a new device: ${iso("6529 app on iPhone")}`);
+    });
+
+    it("counts and lists several devices, with the signing wallet", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            detail: wallet,
+            devices: [
+              { label: "Chrome on Windows", platform: "web" },
+              { label: "Safari on Mac", platform: "web" },
+            ],
+          })
+        )
+      ).toBe(
+        `alice added 2 new devices: ${iso("Chrome on Windows")} and ${iso("Safari on Mac")}. Wallet 0x1111…1111 signed them`
+      );
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            detail: wallet,
+            devices: [{ label: "Chrome on Windows", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso("Chrome on Windows")}. Wallet 0x1111…1111 signed it`
+      );
+    });
+
+    it("says when the new device isn't verified for its owner here", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            detail: wallet,
+            devices: [{ label: "Firefox on Linux", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso("Firefox on Linux")}. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for bob on this device`
+      );
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            targetProfileIds: [SELF_ID],
+            unverified: true,
+            devices: [{ label: "Firefox on Linux", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device that isn’t verified for you on this device: ${iso("Firefox on Linux")}`
+      );
+    });
+
+    it("names removed devices", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_removed",
+            devices: [{ label: "Chrome on Windows", platform: "web" }],
+          })
+        )
+      ).toBe(`alice removed a device: ${iso("Chrome on Windows")}`);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_removed",
+            actorProfileId: SELF_ID,
+            targetProfileIds: [SELF_ID],
+            devices: [
+              { label: "Chrome on Windows", platform: "web" },
+              { label: "", platform: "desktop" },
+            ],
+          })
+        )
+      ).toBe(
+        `You removed 2 devices: ${iso("Chrome on Windows")} and 6529 Desktop`
+      );
+    });
+
+    it("falls back to the platform, then to an unnamed device", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [
+              { label: "  ", platform: "phone" },
+              { label: "", platform: "" },
+            ],
+          })
+        )
+      ).toBe("alice added 2 new devices: 6529 app and Unnamed device");
+    });
+
+    it("keeps a device name from reordering or breaking the sentence", () => {
+      const rlo = String.fromCodePoint(0x202e);
+      const lineSeparator = String.fromCodePoint(0x2028);
+      const newline = String.fromCodePoint(0x0a);
+      const tab = String.fromCodePoint(0x09);
+      expect(
+        cleanNoticeDeviceLabel(
+          `Chrome${rlo} on${newline}${lineSeparator}Windows${tab}`
+        )
+      ).toBe("Chrome on Windows");
+      expect(cleanNoticeDeviceLabel("x".repeat(80))).toHaveLength(48);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [{ label: `Evil${rlo}swodniW`, platform: "web" }],
+          })
+        )
+      ).toBe(`alice added a new device: ${iso("Evil swodniW")}`);
+    });
+
+    it("cuts long names by code point and isolates right-to-left names", () => {
+      const smile = String.fromCodePoint(0x1f600);
+      // 47 letters and an emoji fill the 48 characters; nothing is split.
+      expect(cleanNoticeDeviceLabel(`${"a".repeat(47)}${smile}xyz`)).toBe(
+        `${"a".repeat(47)}${smile}`
+      );
+      const hebrew = String.fromCodePoint(0x5d3, 0x5e4, 0x5d3, 0x5e4, 0x5df);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            detail: wallet,
+            devices: [{ label: hebrew, platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso(hebrew)}. Wallet 0x1111…1111 signed it`
+      );
+    });
+
+    it("tells device notices apart from other notices and messages", () => {
+      expect(isDeviceNotice(deviceNotice({ type: "device_added" }))).toBe(true);
+      expect(isDeviceNotice(deviceNotice({ type: "device_removed" }))).toBe(
+        true
+      );
+      expect(isDeviceNotice(deviceNotice({ type: "joined" }))).toBe(false);
+      expect(isDeviceNotice(message({ id: "m" }))).toBe(false);
+    });
   });
 
   it("previews undecryptable, deleted and attachment-only messages", () => {

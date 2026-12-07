@@ -49,6 +49,11 @@ export interface E2eeMessageActions {
     | undefined;
   /** D172: ask to delete an own unsent message from this device. */
   readonly onDiscardUnsent?: ((message: E2eeMessage) => void) | undefined;
+  /**
+   * Open the chat's safety code, to compare in person after a device
+   * notice (D258). Device notices offer "Verify" only when this is set.
+   */
+  readonly onVerifySafetyCode?: (() => void) | undefined;
 }
 
 function ActionMenuItem({

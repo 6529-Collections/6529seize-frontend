@@ -503,6 +503,27 @@ export const E2EE_MESSAGES = {
   "e2ee.notice.deviceAddedUnverifiedNoWallet":
     "{name} added a device that isn’t verified for {owner} on this device",
   "e2ee.notice.deviceRemoved": "{name} removed a device",
+  "e2ee.notice.deviceAddedNamed.one": "{name} added a new device: {devices}",
+  "e2ee.notice.deviceAddedNamed.other":
+    "{name} added {count} new devices: {devices}",
+  "e2ee.notice.deviceAddedNamedWallet.one":
+    "{name} added a new device: {devices}. Wallet {wallet} signed it",
+  "e2ee.notice.deviceAddedNamedWallet.other":
+    "{name} added {count} new devices: {devices}. Wallet {wallet} signed them",
+  "e2ee.notice.deviceAddedNamedUnverified.one":
+    "{name} added a new device: {devices}. Wallet {wallet} signed it, and that wallet isn’t verified for {owner} on this device",
+  "e2ee.notice.deviceAddedNamedUnverified.other":
+    "{name} added {count} new devices: {devices}. Wallet {wallet} signed them, and that wallet isn’t verified for {owner} on this device",
+  "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.one":
+    "{name} added a new device that isn’t verified for {owner} on this device: {devices}",
+  "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.other":
+    "{name} added {count} new devices that aren’t verified for {owner} on this device: {devices}",
+  "e2ee.notice.deviceRemovedNamed.one": "{name} removed a device: {devices}",
+  "e2ee.notice.deviceRemovedNamed.other":
+    "{name} removed {count} devices: {devices}",
+  "e2ee.notice.unnamedDevice": "Unnamed device",
+  "e2ee.notice.verify": "Verify",
+  "e2ee.notice.verifyLabel": "Verify this chat’s safety code",
   "e2ee.notice.renamed": "{actor} renamed the chat to “{name}”",
   "e2ee.notice.renamedNoName": "{actor} renamed the chat",
   "e2ee.notice.adminsChanged": "{actor} changed the admins",
