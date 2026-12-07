@@ -5,13 +5,22 @@ import { ChainResultCode } from "@/lib/chain/codec/errors";
 import { DECISION_CREATE } from "@/lib/chain/codec/ops";
 import { checkBodyRules } from "@/lib/chain/codec/rules";
 
-import { decisionBody, ZERO32 } from "./fixtures/decision-create";
+import {
+  decisionBody,
+  kc,
+  MAX_VOTE_ABS,
+  ZERO32,
+} from "./fixtures/decision-create";
 import { DAY_MS, E1, NOT_BEFORE_MS } from "./fixtures/design-vectors";
 
 describe("P40 schema rules", () => {
   const ctx = { principal: E1.principalId, headerNotBefore: NOT_BEFORE_MS };
 
-  /** P61 1.16's DecisionConfig rules: each row a body patch and the refusal, or null. */
+  /**
+   * P61 1.16's DecisionConfig rules: each row a body patch and the refusal, or
+   * null. The refusals run in the chain's field order, then APPROVE's, then
+   * the bodies it takes; every rule has at least one row.
+   */
   const item = (field: number, configField: number) =>
     ((field << 16) | configField) >>> 0;
   const { BAD_ENUM, FIELD_BOUND, FIELD_RULE } = ChainResultCode;
@@ -31,11 +40,50 @@ describe("P40 schema rules", () => {
   };
   it.each([
     ["kind 3 is not a kind", { kind: 3 }, refused(BAD_ENUM, 6, 1)],
-    ["a rolling series with no gap", { gaps: [] }, refused(FIELD_RULE, 6, 15)],
+    ["TDH + xTDH credit", { creditSource: 3 }, refused(BAD_ENUM, 6, 2)],
     [
-      "17 winners a result",
-      { winnersPerResult: 17 },
-      refused(FIELD_BOUND, 6, 19),
+      "TDH with a category",
+      { creditParam: kc("example category") },
+      refused(FIELD_RULE, 6, 3),
+    ],
+    [
+      "REP for no category",
+      { creditSource: 4, creditParam: ZERO32 },
+      refused(FIELD_RULE, 6, 3),
+    ],
+    [
+      "REP for every category",
+      { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` },
+      refused(FIELD_RULE, 6, 3),
+    ],
+    [
+      "a creditor on TDH",
+      { creditor: kc("example creditor") },
+      refused(FIELD_RULE, 6, 4),
+    ],
+    ["credit scope 3", { creditScope: 3 }, refused(BAD_ENUM, 6, 5)],
+    ["credit mode 2", { creditMode: 2 }, refused(BAD_ENUM, 6, 6)],
+    ["a minVote above 0", { minVote: 1n }, refused(FIELD_BOUND, 6, 7)],
+    ["a maxVote of 0", { maxVote: 0n }, refused(FIELD_BOUND, 6, 8)],
+    [
+      "a perEntryCap above MAX_VOTE_ABS",
+      { perEntryCap: MAX_VOTE_ABS + 1n },
+      refused(FIELD_BOUND, 6, 9),
+    ],
+    [
+      "participation that ends before it starts",
+      { participationStart: 2n * DAY_MS, participationEnd: DAY_MS },
+      refused(FIELD_RULE, 6, 11),
+    ],
+    [
+      "voting that ends before it starts",
+      { votingStart: 2n * DAY_MS, votingEnd: DAY_MS },
+      refused(FIELD_RULE, 6, 13),
+    ],
+    [
+      "no result time with gaps",
+      { firstResult: 0n },
+      refused(FIELD_RULE, 6, 14),
     ],
     [
       "a gap below an hour",
@@ -47,24 +95,40 @@ describe("P40 schema rules", () => {
       { gaps: [6_307_200_000_001n] },
       refused(FIELD_BOUND, 6, 15),
     ],
+    ["a rolling series with no gap", { gaps: [] }, refused(FIELD_RULE, 6, 15)],
     [
-      "no result time with gaps",
-      { firstResult: 0n },
-      refused(FIELD_RULE, 6, 14),
+      "a series that ends at its first result",
+      { scheduleEnd: decisionBody.decision.firstResult },
+      refused(FIELD_RULE, 6, 17),
+    ],
+    [
+      "a RANK time lock over 30 days",
+      { timeLock: 30n * DAY_MS + 1n },
+      refused(FIELD_BOUND, 6, 18),
+    ],
+    [
+      "17 winners a result",
+      { winnersPerResult: 17 },
+      refused(FIELD_BOUND, 6, 19),
+    ],
+    [
+      "no entries per author",
+      { maxEntriesPerAuthor: 0 },
+      refused(FIELD_BOUND, 6, 20),
     ],
     ["secret ballots", { ballots: 2 }, refused(BAD_ENUM, 6, 22)],
     ["a threshold on RANK", { threshold: 1n }, refused(FIELD_RULE, 6, 23)],
     ["a hold", { holdMs: 1n }, refused(FIELD_RULE, 6, 24)],
     ["maxWinners on RANK", { maxWinners: 1 }, refused(FIELD_RULE, 6, 25)],
     [
-      "REP for every category",
-      { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` },
-      refused(FIELD_RULE, 6, 3),
-    ],
-    [
       "APPROVE with no threshold",
       { ...approve, threshold: 0n },
       refused(FIELD_RULE, 6, 23),
+    ],
+    [
+      "APPROVE with a result time",
+      { ...approve, firstResult: DAY_MS },
+      refused(FIELD_RULE, 6, 14),
     ],
     [
       "APPROVE with a time lock",
@@ -75,11 +139,6 @@ describe("P40 schema rules", () => {
       "APPROVE with two winners a result",
       { ...approve, winnersPerResult: 2 },
       refused(FIELD_RULE, 6, 19),
-    ],
-    [
-      "APPROVE with a result time",
-      { ...approve, firstResult: DAY_MS },
-      refused(FIELD_RULE, 6, 14),
     ],
     ["a ten-year gap", { gaps: [3_650n * DAY_MS] }, null],
     ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
