@@ -85,5 +85,17 @@
   "browserConnector.network.after.IdentityJoin": "This is the first of two signatures. Nothing changes until the wallet you add signs too, on 6529.io with its own browser wallet, before this signature stops being valid.",
   "browserConnector.network.join.heading": "The wallet you add",
   "browserConnector.network.join.warning": "Once it has joined, this wallet can sign for your identity like its other wallets, and for now no other wallet can remove it. Add only a wallet you control.",
-  "browserConnector.network.join.confirm": "I control this wallet, and I want it to sign for my identity."
+  "browserConnector.network.join.confirm": "I control this wallet, and I want it to sign for my identity.",
+  "browserConnector.network.title.DelegationSet.identity": "Let {delegate} act for your identity, every wallet in it, for use case {useCase} on {collection}.",
+  "browserConnector.network.title.DelegationSet.wallet": "Let {delegate} act for this wallet for use case {useCase} on {collection}.",
+  "browserConnector.network.title.DelegationRevoke": "Revoke the delegation to {delegate} for use case {useCase} on {collection}.",
+  "browserConnector.network.after.DelegationSet": "You can revoke this delegation later in the Delegation Center on the 6529 Network.",
+  "browserConnector.network.after.DelegationRevoke": "Once the 6529 Network includes this change, the delegate can no longer act for this use case.",
+  "browserConnector.network.walletOnly": "None: this wallet's own delegation, paid from its own $fake6529",
+  "browserConnector.network.delegation.tokens": "Tokens",
+  "browserConnector.network.delegation.allTokens": "Every token in the collection",
+  "browserConnector.network.delegation.token": "Token {id}",
+  "browserConnector.network.delegation.expiry": "The delegation ends",
+  "browserConnector.network.delegation.never": "Never",
+  "browserConnector.network.delegation.highImpact": "This is a high-impact use case: the delegate can act in your place for it. Delegate only to a wallet you control or trust."
 }

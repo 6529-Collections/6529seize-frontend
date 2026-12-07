@@ -55,6 +55,16 @@ your browser wallet too:
   to sign for my identity.** The wallet you add then signs on 6529.io with its own
   browser wallet, as before; that second signature is not sent through 6529
   Desktop.
+- Delegations on the 6529 Network (**Delegations on the 6529 Network** in the
+  Delegation Center), in 6529 Desktop 0.1.0-rc.6 and later: registering one for your identity
+  or for this wallet only, and revoking one. The page shows the delegate in full,
+  the collection, the use case, every token or the token id, and when the
+  delegation ends; for a high-impact use case (all, minting, airdrops, mint to
+  address, primary address, delegation management) it adds a warning. It signs a
+  new delegation only for the Delegation Center's collections (any collection,
+  The Memes, Meme Lab, 6529 Gradient) and use cases, to a delegate other than this
+  wallet, never expiring or ending at a time that has not passed. A revoke may name
+  any record your identity or this wallet holds, including imported ones.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
@@ -109,8 +119,8 @@ wallet's own account to an identity, on nonce lane 0, with no memo: a transfer
 of another token, to an address, from your identity's account, above 10,000
 $fake6529 or on another lane is refused.
 
-Other transfers, the added wallet's own signature, delegations on the 6529
-Network, and wave, group or decision settings are not sent this way: they show
+Other transfers, the added wallet's own signature, and wave, group or decision
+settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.

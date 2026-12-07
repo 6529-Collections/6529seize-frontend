@@ -12091,7 +12091,8 @@
         "settle a decision result in 6529 Desktop",
         "move fake6529 to my identity in 6529 Desktop",
         "leave an identity in 6529 Desktop",
-        "add a wallet to my identity in 6529 Desktop"
+        "add a wallet to my identity in 6529 Desktop",
+        "delegate on the 6529 Network in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12114,7 +12115,8 @@
         "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
         "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
         "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
-        "Other transfers, the added wallet's own signature, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
+        "Other transfers, the added wallet's own signature, and wave, group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",

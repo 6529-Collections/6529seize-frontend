@@ -1,7 +1,12 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { getAddress } from "viem";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import {
+  ALL_USE_CASES,
+  SUPPORTED_COLLECTIONS,
+} from "@/components/delegation/delegation-constants";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
@@ -86,6 +91,9 @@ const AFTER_KEYS = {
   BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
   IdentityRemove: "browserConnector.network.after.IdentityRemove",
   IdentityJoin: "browserConnector.network.after.IdentityJoin",
+  "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
+  "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
+  DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -156,6 +164,20 @@ function grantOpNames(locale: Locale, ops: readonly number[]): string {
   );
 }
 
+/** A delegation use case by number and its name in the Delegation Center. */
+function labelUseCase(locale: Locale, id: string): string {
+  const known = ALL_USE_CASES.find((item) => String(item.use_case) === id);
+  return known
+    ? t(locale, "browserConnector.tx.useCase", { id, name: known.display })
+    : id;
+}
+
+/** A delegation collection by its Delegation Center name, else its address. */
+const collectionLabel = (address: string): string =>
+  SUPPORTED_COLLECTIONS.find(
+    (item) => item.contract.toLowerCase() === address.toLowerCase()
+  )?.title ?? getAddress(address);
+
 /** The sentence's values, with ids shortened and numbers localized. */
 function sentenceValues(
   locale: Locale,
@@ -167,6 +189,12 @@ function sentenceValues(
       values[key] = formatDecimalString(locale, value);
     } else if (key === "tokens") {
       values[key] = exactFake6529(locale, value);
+    } else if (key === "useCase") {
+      values[key] = labelUseCase(locale, value);
+    } else if (key === "collection") {
+      values[key] = collectionLabel(value);
+    } else if (key === "delegate") {
+      values[key] = getAddress(value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
     } else {
@@ -371,6 +399,47 @@ function RecipientNotice({
 }
 
 /**
+ * A delegation's tokens (every token, or one by id) and, for a new one,
+ * when it ends (never, or a date).
+ */
+function DelegationRows({
+  locale,
+  delegation,
+}: {
+  readonly locale: Locale;
+  readonly delegation: NonNullable<NetworkSignature["delegation"]>;
+}) {
+  return (
+    <>
+      <div>
+        <dt className="tw-text-iron-400">
+          {t(locale, "browserConnector.network.delegation.tokens")}
+        </dt>
+        <dd className="tw-m-0 tw-break-all tw-text-iron-100">
+          {delegation.tokenId === null
+            ? t(locale, "browserConnector.network.delegation.allTokens")
+            : t(locale, "browserConnector.network.delegation.token", {
+                id: delegation.tokenId.toString(),
+              })}
+        </dd>
+      </div>
+      {delegation.expiry !== null && (
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.delegation.expiry")}
+          </dt>
+          <dd className="tw-m-0 tw-text-iron-100">
+            {delegation.expiry === 0n
+              ? t(locale, "browserConnector.network.delegation.never")
+              : formatDate(locale, Number(delegation.expiry) * 1000, DATE_TIME)}
+          </dd>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * Whose account the change is for: a settle and a transfer are paid from
  * the wallet's own $fake6529 (a transfer also names the identity it goes
  * to, in full); every other change names its identity.
@@ -422,7 +491,14 @@ function AccountRows({
         {t(locale, "browserConnector.network.identity")}
       </dt>
       <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-        {network.principal ?? t(locale, "browserConnector.network.newIdentity")}
+        {network.principal ??
+          t(
+            locale,
+            // A delegation with no identity is the wallet's own record.
+            network.delegation === null
+              ? "browserConnector.network.newIdentity"
+              : "browserConnector.network.walletOnly"
+          )}
       </dd>
     </div>
   );
@@ -574,6 +650,9 @@ export default function BrowserWalletNetworkView({
       )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
         <AccountRows locale={locale} network={network} />
+        {network.delegation !== null && (
+          <DelegationRows locale={locale} delegation={network.delegation} />
+        )}
         {network.maxFee !== null && (
           <div>
             <dt className="tw-text-iron-400">
@@ -605,6 +684,15 @@ export default function BrowserWalletNetworkView({
           </div>
         )}
       </dl>
+      {network.delegation?.highImpact === true &&
+        network.operation === "DelegationSet" && (
+          <p
+            role="alert"
+            className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-sm tw-text-amber-100"
+          >
+            {t(locale, "browserConnector.network.delegation.highImpact")}
+          </p>
+        )}
       {network.joining !== null && (
         <BrowserWalletJoinWallet
           locale={locale}

@@ -1086,6 +1086,52 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("shows a high-impact delegation for the identity with its delegate, tokens and expiry", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-set-identity")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Let 0x4444444444444444444444444444444444444444 act for your identity, every wallet in it, for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Every token in the collection")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Never")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /This is a high-impact use case/
+    );
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "DelegationSet" })
+    );
+  });
+
+  it("shows a revoke of the wallet's own delegation", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-revoke-own-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Revoke the delegation to 0x4444444444444444444444444444444444444444 for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/this wallet's own delegation/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/This is a high-impact use case/)
+    ).not.toBeInTheDocument();
+  });
+
   it("offers no website link where the refusal gives other advice", async () => {
     const signIn = `0x${Buffer.from("6529 Authentication\nVersion: 2").toString("hex")}`;
     render(

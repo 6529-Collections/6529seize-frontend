@@ -28,6 +28,8 @@ import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
 import { dripMessage } from "@/lib/chain-identity/drip";
 import {
   capabilityRevoke,
+  DELEGATION_SCOPE,
+  delegationRevoke,
   delegationSet,
   fundIdentity,
   handleClaim,
@@ -993,6 +995,202 @@ function joinRefusals(): NetworkVector[] {
   ];
 }
 
+/** An address that is no Delegation Center collection. */
+const TARGET_ADDRESS: Hex = "0x5555555555555555555555555555555555555555";
+const MEMES_COLLECTION: Hex = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
+const GRADIENT_COLLECTION: Hex = "0x0c58ef43ff3032005e472cb5709f8908acb00205";
+/** NFTDelegation's "never" the page caps an expiry at (the year 3000). */
+const MAX_DELEGATION_EXPIRY = 64_060_588_800n;
+/** An expiry 30 days after the vectors' clock, in seconds. */
+const DELEGATION_EXPIRY = BigInt(NETWORK_VECTOR_NOW / 1000 + 30 * 86_400);
+
+type DelegationFields = Parameters<typeof delegationSet>[2];
+
+const DELEGATION: DelegationFields = {
+  collection: MEMES_COLLECTION,
+  delegate: OTHER_WALLET,
+  useCase: 2,
+  tokenId: null,
+};
+
+/** DELEGATION_SET as the Delegation Center writes it, on lane 0. */
+const setDelegation = (
+  principal: Hex | null,
+  change: Partial<DelegationFields> = {},
+  expiry: bigint = 0n
+) => delegationSet(principal, wallet, { ...DELEGATION, ...change }, expiry);
+
+/** DELEGATION_REVOKE: the identity's record unless `record` says otherwise. */
+const revokeDelegation = (
+  principal: Hex | null,
+  record: Partial<Parameters<typeof delegationRevoke>[2]> = {}
+) =>
+  delegationRevoke(principal, wallet, {
+    ...DELEGATION,
+    scope: DELEGATION_SCOPE.IDENTITY,
+    holder: PRINCIPAL,
+    ...record,
+  });
+
+const WALLET_RECORD: HeaderOptions = { principal: ZERO_WORD };
+
+/** Delegations both sides accept. */
+function delegationAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "delegation-set-identity",
+      signed(setDelegation(PRINCIPAL)),
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-set-wallet-one-token",
+      signed(
+        setDelegation(
+          null,
+          { collection: GRADIENT_COLLECTION, useCase: 5, tokenId: 0n },
+          DELEGATION_EXPIRY
+        ),
+        WALLET_RECORD
+      ),
+      ok("DelegationSet.wallet")
+    ),
+    typedVector(
+      "delegation-set-expiry-at-cap",
+      signed(setDelegation(PRINCIPAL, {}, MAX_DELEGATION_EXPIRY)),
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-revoke-identity",
+      signed(revokeDelegation(PRINCIPAL)),
+      ok("DelegationRevoke")
+    ),
+    typedVector(
+      "delegation-revoke-own-wallet",
+      signed(
+        revokeDelegation(null, {
+          scope: DELEGATION_SCOPE.WALLET,
+          holder: wallet,
+        }),
+        WALLET_RECORD
+      ),
+      ok("DelegationRevoke")
+    ),
+    typedVector(
+      "delegation-revoke-identity-wallet-record",
+      signed(
+        revokeDelegation(PRINCIPAL, {
+          scope: DELEGATION_SCOPE.WALLET,
+          holder: OTHER_WALLET,
+        })
+      ),
+      ok("DelegationRevoke")
+    ),
+    // An imported record: any collection, a use case the center no longer offers.
+    typedVector(
+      "delegation-revoke-imported-record",
+      signed(
+        revokeDelegation(PRINCIPAL, {
+          collection: TARGET_ADDRESS,
+          useCase: 500,
+        })
+      ),
+      ok("DelegationRevoke")
+    ),
+  ];
+}
+
+/** Delegations each rule refuses. */
+function delegationRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedSet = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(setDelegation(PRINCIPAL), { body: change(patch) }),
+      rule
+    );
+  const refusedRevoke = (name: string, patch: Body, header?: HeaderOptions) =>
+    typedVector(
+      name,
+      signed(revokeDelegation(PRINCIPAL), { ...header, body: change(patch) }),
+      rule
+    );
+  return [
+    refusedSet("delegation-set-other-collection", {
+      collection: TARGET_ADDRESS,
+    }),
+    refusedSet("delegation-set-zero-delegate", {
+      delegate: `0x${"00".repeat(20)}`,
+    }),
+    refusedSet("delegation-set-to-self", {
+      delegate: wallet.toLowerCase(),
+    }),
+    refusedSet("delegation-set-use-case-0", { useCase: "0" }),
+    refusedSet("delegation-set-use-case-18", { useCase: "18" }),
+    refusedSet("delegation-set-consolidation-999", { useCase: "999" }),
+    refusedSet("delegation-set-all-tokens-2", { allTokens: "2" }),
+    refusedSet("delegation-set-all-tokens-with-id", {
+      tokenId: `0x${"00".repeat(31)}05`,
+    }),
+    refusedSet("delegation-set-expiry-above-cap", {
+      expiry: (MAX_DELEGATION_EXPIRY + 1n).toString(),
+    }),
+    typedVector(
+      "delegation-set-expired",
+      signed(setDelegation(PRINCIPAL, {}, BigInt(NETWORK_VECTOR_NOW / 1000))),
+      rule,
+      // 6529 Desktop has no clock: only the page refuses an expiry that passed.
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-set-join-lane-1",
+      signed(setDelegation(PRINCIPAL), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "delegation-set-session-key",
+      signed(setDelegation(PRINCIPAL), {
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "delegation-set-extra-field",
+      signed(setDelegation(PRINCIPAL), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+    // Revokes: who holds the record must match who signs.
+    refusedRevoke(
+      "delegation-revoke-wallet-scope-1",
+      { scope: "1", holder: PRINCIPAL },
+      WALLET_RECORD
+    ),
+    refusedRevoke(
+      "delegation-revoke-wallet-other-holder",
+      { scope: "2", holder: walletWord(OTHER_WALLET) },
+      WALLET_RECORD
+    ),
+    refusedRevoke("delegation-revoke-other-identity", { holder: TARGET }),
+    refusedRevoke("delegation-revoke-holder-not-a-wallet", {
+      scope: "2",
+      holder: TARGET,
+    }),
+    refusedRevoke("delegation-revoke-scope-3", { scope: "3" }),
+    refusedRevoke("delegation-revoke-zero-collection", {
+      collection: `0x${"00".repeat(20)}`,
+    }),
+    refusedRevoke("delegation-revoke-zero-delegate", {
+      delegate: `0x${"00".repeat(20)}`,
+    }),
+    refusedRevoke("delegation-revoke-use-case-999", { useCase: "999" }),
+    refusedRevoke("delegation-revoke-join-lane-1", {}, { nonceLane: 1 }),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -1177,6 +1375,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...transferAccepted(),
     ...leaveAccepted(),
     ...joinAccepted(),
+    ...delegationAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1184,23 +1383,6 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       expect: ok("networkDrip"),
     },
     // Refused on both sides.
-    typedVector(
-      "delegation-set",
-      signed(
-        delegationSet(
-          PRINCIPAL,
-          wallet,
-          {
-            collection: OTHER_WALLET,
-            delegate: OTHER_WALLET,
-            useCase: 1,
-            tokenId: null,
-          },
-          0n
-        )
-      ),
-      refused("unknown-typed-data")
-    ),
     typedVector(
       "other-network",
       signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
@@ -1420,6 +1602,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...leaveRefusals(),
     // Join rules (another non-zero wallet, the identity's wallet first, lane 1).
     ...joinRefusals(),
+    // Delegation rules (collections, use cases, tokens, expiry, holder, lane).
+    ...delegationRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

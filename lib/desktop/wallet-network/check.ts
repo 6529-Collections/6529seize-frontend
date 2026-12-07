@@ -18,6 +18,7 @@ import {
   networkSettleLane as settleLane,
 } from "./rules";
 import {
+  NETWORK_DELEGATION,
   NETWORK_FEE_ASSET,
   NETWORK_GRANT_OPS,
   NETWORK_LIMITS,
@@ -176,6 +177,24 @@ const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The operations signed with either: a delegation is the wallet's own
+ * record (principal zero) or its identity's (principal p), as the chain
+ * takes both.
+ */
+const PRINCIPAL_EITHER_OPERATIONS: ReadonlySet<string> = new Set([
+  "DelegationSet",
+  "DelegationRevoke",
+]);
+
+/** Which principal an operation's header may name. */
+type PrincipalRule = "zero" | "identity" | "either";
+
+const principalRule = (operation: string): PrincipalRule => {
+  if (PRINCIPAL_EITHER_OPERATIONS.has(operation)) return "either";
+  return PRINCIPAL_ZERO_OPERATIONS.has(operation) ? "zero" : "identity";
+};
+
+/**
  * The header a wallet signs for itself: keyType 1 with its own address
  * word, no session reference, self-paid with bounded fee and work, no tip,
  * a window the chain takes. With `nowMs`, also still valid and not starting
@@ -184,7 +203,7 @@ const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
 function readHeader(
   value: unknown,
   wallet: Address,
-  principalZero: boolean,
+  rule: PrincipalRule,
   nowMs: number | null
 ): NetworkHeader {
   const header = struct(value, HEADER_FIELDS);
@@ -198,8 +217,9 @@ function readHeader(
   const maxWork = uint(header["maxWork"], 64);
   const nonceLane = uint(header["nonceLane"], 32);
   uint(header["nonce"], 64);
+  const principalZero = isZeroWord(principal);
   const ok =
-    isZeroWord(principal) === principalZero &&
+    (rule === "either" || principalZero === (rule === "zero")) &&
     uint(header["keyType"], 8) === WALLET_KEY_TYPE &&
     keyId === walletWord &&
     isZeroWord(word(header["authRef"])) &&
@@ -258,7 +278,10 @@ export type NetworkTitle =
   | "SettlementRequest.one"
   | "BalanceTransfer"
   | "IdentityRemove"
-  | "IdentityJoin";
+  | "IdentityJoin"
+  | "DelegationSet.identity"
+  | "DelegationSet.wallet"
+  | "DelegationRevoke";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -267,6 +290,7 @@ interface BodyResult {
   readonly grant?: NetworkGrant;
   readonly recipient?: Hex;
   readonly joining?: Hex;
+  readonly delegation?: NetworkDelegation;
 }
 
 function identityCreate(body: Json): BodyResult {
@@ -577,6 +601,134 @@ function identityJoin(body: Json, wallet: Address): BodyResult {
   };
 }
 
+/** What a delegation change does, for the page's sentence and warnings. */
+export interface NetworkDelegation {
+  readonly delegate: Hex;
+  readonly collection: Hex;
+  readonly useCase: number;
+  /** Null: every token of the collection. */
+  readonly tokenId: bigint | null;
+  /** Seconds; 0 never expires; null for a revoke. */
+  readonly expiry: bigint | null;
+  /** A use case the page warns about (`highImpactUseCases`). */
+  readonly highImpact: boolean;
+}
+
+/** The delegation key both operations carry; `useCases` bounds the use case. */
+function delegationKey(
+  body: Json,
+  isUseCase: (useCase: number) => boolean
+): Omit<NetworkDelegation, "expiry" | "highImpact"> {
+  const collection = address(body["collection"]);
+  const delegate = address(body["delegate"]);
+  const useCase = Number(uint(body["useCase"], 16));
+  const allTokens = uint(body["allTokens"], 8);
+  const tokenId = word(body["tokenId"]);
+  const ok =
+    collection !== ZERO_ADDRESS &&
+    delegate !== ZERO_ADDRESS &&
+    isUseCase(useCase) &&
+    (allTokens === 0n || (allTokens === 1n && isZeroWord(tokenId)));
+  if (!ok) return fail();
+  return {
+    collection,
+    delegate,
+    useCase,
+    tokenId: allTokens === 1n ? null : BigInt(tokenId),
+  };
+}
+
+const isHighImpact = (useCase: number): boolean =>
+  (NETWORK_DELEGATION.highImpactUseCases as readonly number[]).includes(
+    useCase
+  );
+
+/** The delegation's summary values: ids as text for the sentence. */
+const delegationSummary = (delegation: NetworkDelegation): Summary => ({
+  delegate: delegation.delegate,
+  collection: delegation.collection,
+  useCase: String(delegation.useCase),
+});
+
+/**
+ * DELEGATION_SET (0x0120) as the Delegation Center on the 6529 Network
+ * writes it: one of its collections and use cases, a non-zero delegate that
+ * is not the signing wallet, every token or one token, and an expiry of 0
+ * (never) or a time up to `maxExpiry` that, by the page's clock, has not
+ * passed. Principal zero is the wallet's own record; p, its identity's.
+ */
+function delegationSet(
+  body: Json,
+  header: NetworkHeader,
+  wallet: Address,
+  nowMs: number | null
+): BodyResult {
+  const key = delegationKey(body, (useCase) =>
+    (NETWORK_DELEGATION.useCases as readonly number[]).includes(useCase)
+  );
+  const expiry = uint(body["expiry"], 64);
+  const ok =
+    (NETWORK_DELEGATION.collections as readonly string[]).includes(
+      key.collection
+    ) &&
+    key.delegate !== wallet.toLowerCase() &&
+    (expiry === 0n ||
+      (expiry <= NETWORK_DELEGATION.maxExpiry &&
+        (nowMs === null || expiry * 1000n > BigInt(nowMs))));
+  if (!ok) return fail();
+  const delegation = { ...key, expiry, highImpact: isHighImpact(key.useCase) };
+  return {
+    title:
+      header.principal === null
+        ? "DelegationSet.wallet"
+        : "DelegationSet.identity",
+    summary: delegationSummary(delegation),
+    delegation,
+  };
+}
+
+const DELEGATION_SCOPE_IDENTITY = 1n;
+const DELEGATION_SCOPE_WALLET = 2n;
+
+/**
+ * DELEGATION_REVOKE (0x0121) as the chain takes it: the wallet's own record
+ * (principal zero, scope 2, holder = this wallet's word), or for the
+ * identity its record (scope 1, holder = p) or one of its wallets' records
+ * (scope 2, holder an address word). Any non-zero collection and use cases
+ * 1 to 998, so imported records can be revoked.
+ */
+function delegationRevoke(
+  body: Json,
+  header: NetworkHeader,
+  wallet: Address
+): BodyResult {
+  const scope = uint(body["scope"], 8);
+  const holder = word(body["holder"]);
+  const key = delegationKey(
+    body,
+    (useCase) => useCase >= 1 && useCase <= NETWORK_DELEGATION.maxRevokeUseCase
+  );
+  const walletWord = `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
+  const isAddressWord =
+    holder.startsWith(`0x${"00".repeat(12)}`) && !isZeroWord(holder);
+  const ok =
+    header.principal === null
+      ? scope === DELEGATION_SCOPE_WALLET && holder === walletWord
+      : (scope === DELEGATION_SCOPE_IDENTITY && holder === header.principal) ||
+        (scope === DELEGATION_SCOPE_WALLET && isAddressWord);
+  if (!ok) return fail();
+  const delegation = {
+    ...key,
+    expiry: null,
+    highImpact: isHighImpact(key.useCase),
+  };
+  return {
+    title: "DelegationRevoke",
+    summary: delegationSummary(delegation),
+    delegation,
+  };
+}
+
 /**
  * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
  * lane only.
@@ -593,7 +745,8 @@ function readBody(
   operation: NetworkOperation,
   body: Json,
   header: NetworkHeader,
-  wallet: Address
+  wallet: Address,
+  nowMs: number | null
 ): BodyResult {
   switch (operation) {
     case "IdentityCreate":
@@ -624,6 +777,10 @@ function readBody(
       return identityRemove(body, wallet);
     case "IdentityJoin":
       return identityJoin(body, wallet);
+    case "DelegationSet":
+      return delegationSet(body, header, wallet, nowMs);
+    case "DelegationRevoke":
+      return delegationRevoke(body, header, wallet);
   }
 }
 
@@ -647,6 +804,8 @@ export interface NetworkSignature {
   readonly recipient: Hex | null;
   /** The wallet a join adds (lower case); null for every other change. */
   readonly joining: Hex | null;
+  /** A delegation's set or revoke; null for every other change. */
+  readonly delegation: NetworkDelegation | null;
 }
 
 type NetworkCheck =
@@ -691,6 +850,7 @@ export function checkNetworkMessage(
           grant: null,
           recipient: null,
           joining: null,
+          delegation: null,
         },
       };
     }
@@ -719,12 +879,12 @@ export function checkNetworkMessage(
     const header = readHeader(
       headerValue,
       wallet,
-      PRINCIPAL_ZERO_OPERATIONS.has(primaryType),
+      principalRule(primaryType),
       nowMs
     );
     checkLane(primaryType, header);
     const body = struct(outer["body"], bodyFields);
-    const read = readBody(primaryType, body, header, wallet);
+    const read = readBody(primaryType, body, header, wallet, nowMs);
     return {
       ok: true,
       value: {
@@ -737,6 +897,7 @@ export function checkNetworkMessage(
         grant: read.grant ?? null,
         recipient: read.recipient ?? null,
         joining: read.joining ?? null,
+        delegation: read.delegation ?? null,
       },
     };
   } catch {

@@ -1,6 +1,20 @@
 {
-  "sha256": "b756befde83b2f6e333dd77c13980b4f85b377199389a79482528e6ce602c479",
+  "sha256": "4387bfac3cc48e0486d403004a978f2a706890e8627b5d0a6a7591dc6004e195",
   "canonical": {
+    "delegation": {
+      "collections": [
+        "0x8888888888888888888888888888888888888888",
+        "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
+        "0x0c58ef43ff3032005e472cb5709f8908acb00205"
+      ],
+      "highImpactUseCases": [1, 2, 3, 17, 997, 998],
+      "maxExpiry": "64060588800",
+      "maxRevokeUseCase": 998,
+      "useCases": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 997, 998
+      ]
+    },
     "domain": {
       "name": "6529 Network",
       "salt": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
@@ -21,6 +35,8 @@
     },
     "opLanes": {
       "BalanceTransfer": 0,
+      "DelegationRevoke": 0,
+      "DelegationSet": 0,
       "IdentityJoin": 1,
       "IdentityRemove": 0
     },
@@ -295,6 +311,218 @@
           },
           {
             "name": "p2pSeqCutoff",
+            "type": "uint64"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "DelegationRevoke": {
+        "DelegationRevoke": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "DelegationRevokeBody"
+          }
+        ],
+        "DelegationRevokeBody": [
+          {
+            "name": "scope",
+            "type": "uint8"
+          },
+          {
+            "name": "holder",
+            "type": "bytes32"
+          },
+          {
+            "name": "collection",
+            "type": "address"
+          },
+          {
+            "name": "delegate",
+            "type": "address"
+          },
+          {
+            "name": "useCase",
+            "type": "uint16"
+          },
+          {
+            "name": "allTokens",
+            "type": "uint8"
+          },
+          {
+            "name": "tokenId",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "DelegationSet": {
+        "DelegationSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "DelegationSetBody"
+          }
+        ],
+        "DelegationSetBody": [
+          {
+            "name": "collection",
+            "type": "address"
+          },
+          {
+            "name": "delegate",
+            "type": "address"
+          },
+          {
+            "name": "useCase",
+            "type": "uint16"
+          },
+          {
+            "name": "allTokens",
+            "type": "uint8"
+          },
+          {
+            "name": "tokenId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expiry",
             "type": "uint64"
           }
         ],

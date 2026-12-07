@@ -10,6 +10,12 @@ import {
   NETWORK_VECTOR_WALLET,
   type NetworkVector,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
+import {
+  DELEGATION_USE_CASES,
+  PRIMARY_ADDRESS_USE_CASE,
+  SUB_DELEGATION_USE_CASE,
+  SUPPORTED_COLLECTIONS,
+} from "@/components/delegation/delegation-constants";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
@@ -20,6 +26,7 @@ import {
 } from "@/lib/desktop/wallet-network/rules";
 import {
   canonicalNetworkJson,
+  NETWORK_DELEGATION,
   NETWORK_GRANT_OPS,
   NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
@@ -312,6 +319,57 @@ describe("6529 Network signatures", () => {
     expect(describeVector(vector("identity-join-joiner-signature"))).toEqual({
       ok: false,
       refusal: "wrong-wallet",
+    });
+  });
+
+  it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
+    const described = describeVector(vector("delegation-set-wallet-one-token"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "DelegationSet",
+      title: "DelegationSet.wallet",
+      principal: null,
+      delegation: {
+        delegate: "0x4444444444444444444444444444444444444444",
+        collection: "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        useCase: 5,
+        tokenId: 0n,
+        highImpact: false,
+      },
+    });
+    const identity = describeVector(vector("delegation-set-identity"));
+    if (!identity.ok || identity.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(identity.value.network.delegation).toMatchObject({
+      useCase: 2,
+      tokenId: null,
+      expiry: 0n,
+      highImpact: true,
+    });
+  });
+
+  it("offers the Delegation Center's own collections and use cases", () => {
+    expect([...NETWORK_DELEGATION.collections].sort()).toEqual(
+      SUPPORTED_COLLECTIONS.map((item) => item.contract.toLowerCase()).sort()
+    );
+    expect([...NETWORK_DELEGATION.useCases].sort((a, b) => a - b)).toEqual(
+      [
+        ...DELEGATION_USE_CASES,
+        PRIMARY_ADDRESS_USE_CASE,
+        SUB_DELEGATION_USE_CASE,
+      ]
+        .map((item) => item.use_case)
+        .sort((a, b) => a - b)
+    );
+  });
+
+  it("refuses a delegation whose expiry has passed by the page's clock", () => {
+    expect(describeVector(vector("delegation-set-expired"))).toEqual({
+      ok: false,
+      refusal: "network-rule",
     });
   });
 
