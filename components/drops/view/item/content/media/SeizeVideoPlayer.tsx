@@ -13,6 +13,7 @@ import clsx from "clsx";
 import frameStyles from "./SeizeVideoFrame.module.css";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { useVideoProgress } from "./useVideoProgress";
 import { useVideoPlaybackMemory } from "./useVideoPlaybackMemory";
 import { useVideoSizing } from "./useVideoSizing";
@@ -79,6 +80,8 @@ interface SeizeVideoPlayerProps {
   readonly showActions?: boolean | undefined;
   readonly showFullscreen?: boolean | undefined;
   readonly onDownload?: (() => void) | undefined;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
   readonly onOpen?: (() => void) | undefined;
   readonly openLabel?: string | undefined;
   readonly isDownloading?: boolean | undefined;
@@ -124,6 +127,7 @@ export default function SeizeVideoPlayer({
   showActions = true,
   showFullscreen = true,
   onDownload,
+  onShare,
   onOpen,
   openLabel,
   isDownloading = false,
@@ -141,6 +145,7 @@ export default function SeizeVideoPlayer({
   const isAppActive = useMobileAppActivity();
   const isMobileEnvironment = useMobileBatterySavings();
   const { isCapacitor } = useCapacitor();
+  const hasShare = Boolean(onShare);
   const [openedSource, setOpenedSource] = useState<string | undefined>();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const internalVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -584,10 +589,13 @@ export default function SeizeVideoPlayer({
   const labels = useMemo<SeizeVideoLabels>(
     () => ({
       captions: t(locale, "media.video.captions"),
-      // The phone apps hand the video to the system share panel.
+      // The phone apps hand the video to the system share panel, unless
+      // they save to the device and pass a separate share action.
       download: t(
         locale,
-        isCapacitor ? "media.saveOrShareMedia" : "media.video.download"
+        isCapacitor && !hasShare
+          ? "media.saveOrShareMedia"
+          : "media.video.download"
       ),
       downloading: t(locale, "media.video.downloading"),
       exitFullscreen: t(locale, "media.video.exitFullscreen"),
@@ -598,10 +606,11 @@ export default function SeizeVideoPlayer({
       player: t(locale, "media.video.player"),
       playPreview: t(locale, "media.video.playPreview"),
       seek: t(locale, "media.video.seek"),
+      share: t(locale, "saveToDevice.shareMedia"),
       unmute: t(locale, "media.video.unmute"),
       unsupported: t(locale, "media.video.unsupported"),
     }),
-    [isCapacitor, locale]
+    [hasShare, isCapacitor, locale]
   );
   const resolvedCaptionsLabel = captionsLabel ?? labels.captions;
 
@@ -751,6 +760,7 @@ export default function SeizeVideoPlayer({
             labels={labels}
             onControlsFocus={revealControls}
             onDownloadClick={onDownload ? stopAndRun(onDownload) : undefined}
+            onShareClick={onShare ? stopAndRun(onShare) : undefined}
             onFullscreenClick={requestFullscreen}
             onMuteClick={toggleMuted}
             onOpenClick={onOpen ? stopAndRun(onOpen) : undefined}

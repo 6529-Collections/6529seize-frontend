@@ -12,6 +12,7 @@
   "museum.onchain.textGroup.contributing": "Contributing",
   "museum.onchain.textGroup.other": "Other texts",
   "museum.onchain.unverified.heading": "Records not verified",
+  "museum.onchain.registry.successor": "The registry is frozen, so no new records can be published to it. Its owner has named the contract at {address} as its successor.",
   "museum.onchain.unlistedCode": "Unlisted value: {code}",
   "museum.onchain.entityGroup.work": "Works",
   "museum.onchain.entityGroup.artist": "Artists",
