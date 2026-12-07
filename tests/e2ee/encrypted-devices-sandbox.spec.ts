@@ -116,7 +116,12 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await openConversationFromList(bobLaptop.page, "alice");
-    await expect(notice(alice.page, "bob added a device")).toBeVisible({
+    // Every member sees the new device by name, and so does bob on the
+    // device that added it (D258).
+    await expect(notice(alice.page, "bob added a new device:")).toBeVisible({
+      timeout: E2EE_SYNC_TIMEOUT_MS,
+    });
+    await expect(notice(bobPhone.page, "You added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await expect(
@@ -185,7 +190,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(enrollmentHeading(bobPhone.page)).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await expect(notice(alice.page, "bob removed a device")).toBeVisible({
+    await expect(notice(alice.page, "bob removed a device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await sendMessage(alice.page, "Only the laptop now.");
@@ -396,7 +401,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     // now on and never receives the history it lost.
     await openConversation(bob.page, g);
     await openConversationFromListWithin(aliceAgain.page, "bob");
-    await expect(notice(bob.page, "alice added a device")).toBeVisible({
+    await expect(notice(bob.page, "alice added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await sendMessage(bob.page, "Welcome back, alice.");

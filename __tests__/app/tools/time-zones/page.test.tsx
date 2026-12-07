@@ -9,6 +9,21 @@ import { publicEnv } from "@/config/env";
 
 const domain = new URL(publicEnv.BASE_ENDPOINT).hostname;
 
+// The page reads the clock, so the tests pin it: they then pass at any hour
+// and on any machine. At 07:05 UTC Honolulu is still on the previous day.
+const HONOLULU_PREVIOUS_DAY = new Date("2026-12-07T07:05:00.000Z");
+const HONOLULU_SAME_DAY = new Date("2026-12-07T22:30:00.000Z");
+// The page speaks a keyboard selection once the keys pause this long.
+const ANNOUNCEMENT_DELAY_MS = 600;
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: HONOLULU_PREVIOUS_DAY });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 async function renderLoadedPage() {
   // The map data is a dynamic import; let it resolve inside act.
   await act(async () => {
@@ -114,12 +129,51 @@ describe("World Time Zones page", () => {
 
     // Keyboard moves are announced once, after the keys pause, with the time.
     const city = zoneD.getAttribute("aria-label")?.split(", ")[0] ?? "";
-    expect(
-      await screen.findByText(
-        new RegExp(String.raw`^${escapeRegExp(city)} \(.+\): .+ local time$`)
-      )
-    ).toBeInTheDocument();
+    const announcement = new RegExp(
+      String.raw`^${escapeRegExp(city)} \(.+\): .+ local time$`
+    );
+    act(() => {
+      jest.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS - 1);
+    });
+    expect(screen.queryByText(announcement)).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.getByText(announcement)).toBeInTheDocument();
   });
+
+  it.each([
+    ["the previous day", HONOLULU_PREVIOUS_DAY, "9:05", "PM", "Sun, Dec 6"],
+    ["the same day", HONOLULU_SAME_DAY, "12:30", "PM", "Mon, Dec 7"],
+  ])(
+    "gives Honolulu's own time and date when it is on %s as UTC",
+    async (_day, now, clock, period, date) => {
+      jest.setSystemTime(now);
+      const { map } = await renderLoadedPage();
+      const honolulu = within(map).getByRole("option", {
+        name: /^Honolulu, /,
+      });
+      fireEvent.click(honolulu);
+      fireEvent.focus(map);
+      fireEvent.keyDown(map, { key: "ArrowLeft" });
+      fireEvent.keyDown(map, { key: "ArrowRight" });
+      expect(map).toHaveAttribute("aria-activedescendant", honolulu.id);
+
+      act(() => {
+        jest.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+      });
+      expect(
+        screen.getByText(
+          new RegExp(
+            String.raw`^Honolulu \(.+\): ${clock}\s${period} local time$`
+          )
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Selected zone" })
+      ).toHaveTextContent(date);
+    }
+  );
 
   it("filters and sorts the table", async () => {
     await renderLoadedPage();

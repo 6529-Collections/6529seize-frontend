@@ -2,7 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import {
+  DevicePhoneMobileIcon,
+  ExclamationTriangleIcon,
+} from "@heroicons/react/24/outline";
 import { memo, useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
@@ -21,9 +24,11 @@ import {
   findMember,
   formatE2eeDateTime,
   formatE2eeTimestamp,
+  getE2eeIsoDateTime,
   getDmPeer,
   getMemberName,
   getNoticeText,
+  isDeviceNotice,
 } from "../e2eeFormat";
 import { E2eeMessageAvatar, E2eeMessageIdentity } from "./E2eeMessageIdentity";
 import { E2eeImageGallery } from "./E2eeImageGallery";
@@ -230,31 +235,77 @@ function Reactions({
   );
 }
 
+const NOTICE_PILL =
+  "tw-m-0 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-center tw-text-xs tw-text-iron-400";
+
 function NoticeItem({
   message,
   conversation,
   selfProfileId,
   inViewportRow,
+  onVerify,
 }: {
   readonly message: E2eeMessage;
   readonly conversation: E2eeConversation;
   readonly selfProfileId: string | null;
   readonly inViewportRow: boolean;
+  readonly onVerify?: (() => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const Container = inViewportRow ? "div" : "li";
+  const text = getNoticeText(
+    locale,
+    message,
+    conversation.members,
+    selfProfileId
+  );
+  const date = formatE2eeDateTime(locale, message.serverTs, zone);
+  if (!isDeviceNotice(message)) {
+    return (
+      <Container
+        id={inViewportRow ? undefined : getMessageDomId(message.id)}
+        className="tw-flex tw-justify-center tw-px-4 tw-py-1.5"
+      >
+        <p className={NOTICE_PILL}>
+          {text}
+          <span className="tw-sr-only"> {date}</span>
+        </p>
+      </Container>
+    );
+  }
+  // D258: a device added to or removed from the chat, named, with its time.
+  // The icon and the words carry the meaning; color only repeats it.
+  const unverified = message.notice?.unverified === true;
+  const Icon = unverified ? ExclamationTriangleIcon : DevicePhoneMobileIcon;
   return (
     <Container
       id={inViewportRow ? undefined : getMessageDomId(message.id)}
       className="tw-flex tw-justify-center tw-px-4 tw-py-1.5"
     >
-      <p className="tw-m-0 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-center tw-text-xs tw-text-iron-400">
-        {getNoticeText(locale, message, conversation.members, selfProfileId)}
-        <span className="tw-sr-only">
-          {" "}
-          {formatE2eeDateTime(locale, message.serverTs, zone)}
+      <p
+        className={`tw-m-0 tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-1.5 tw-gap-y-1 tw-rounded-2xl tw-border tw-border-solid tw-px-3 tw-py-1.5 tw-text-center tw-text-xs ${
+          unverified
+            ? "tw-border-amber-500/30 tw-bg-amber-950/40 tw-text-amber-100"
+            : "tw-border-iron-800 tw-bg-iron-900 tw-text-iron-300"
+        }`}
+      >
+        <Icon aria-hidden="true" className="tw-size-3.5 tw-flex-shrink-0" />
+        <span className="tw-min-w-0 tw-overflow-hidden tw-break-words">
+          {text}
         </span>
+        <span aria-hidden="true">·</span>
+        <time dateTime={getE2eeIsoDateTime(message.serverTs)}>{date}</time>
+        {onVerify ? (
+          <button
+            type="button"
+            onClick={onVerify}
+            aria-label={t(locale, "e2ee.notice.verifyLabel")}
+            className="hover:tw-text-primary-200 tw-ml-1 tw-min-h-6 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1.5 tw-text-xs tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          >
+            {t(locale, "e2ee.notice.verify")}
+          </button>
+        ) : null}
       </p>
     </Container>
   );
@@ -469,6 +520,7 @@ function E2eeMessageItemComponent({
         conversation={conversation}
         selfProfileId={selfProfileId}
         inViewportRow={inViewportRow}
+        onVerify={actions.onVerifySafetyCode}
       />
     );
   }
