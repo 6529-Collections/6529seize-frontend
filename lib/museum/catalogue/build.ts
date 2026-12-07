@@ -39,7 +39,7 @@ import type {
   CatalogueSeries,
   CatalogueWork,
 } from "./types";
-import { buildWorks } from "./works";
+import { buildWorks, networkApprovalsOf } from "./works";
 
 /* ----------------------------------------------------------- the build */
 
@@ -198,7 +198,8 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
   const acquisitions = buildAcquisitions(
     context,
     workBySubject,
-    new Set(artists.map((artist) => artist.href))
+    new Set(artists.map((artist) => artist.href)),
+    networkApprovalsOf(context)
   );
   mapProgramRoutes(context);
   const series = buildSeries(context, works);

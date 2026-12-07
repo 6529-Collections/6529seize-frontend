@@ -503,7 +503,7 @@ function mechanismData(catalogue: Catalogue): {
     const anyInCollection = group.works.some(
       (work) => workStage(work) === "collection"
     );
-    const voted = votedAcquisitionCounts(group.acquisitions, decisions);
+    const voted = votedAcquisitionCounts(group.acquisitions);
     return {
       path: group.path,
       acquisitionSlugs: group.acquisitions.map(

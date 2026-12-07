@@ -329,6 +329,7 @@ function catalogueAcquisition(
   context: CatalogueContext,
   workBySubject: ReadonlyMap<string, CatalogueWork>,
   builtArtists: ReadonlySet<string>,
+  networkApproval: CatalogueAcquisition["networkApproval"],
   group: readonly Rec[],
   index: number
 ): CatalogueAcquisition {
@@ -393,9 +394,7 @@ function catalogueAcquisition(
     path,
     source: donorLink(context, credit, builtArtists),
     decisions: drafts.map((draft) => decisionLink(context, draft)),
-    authorityDecisions: drafts
-      .filter((draft) => draft.authorityGroups.includes(index))
-      .map((draft) => museumRoutes.decision(decisionId(draft))),
+    networkApproval,
     steps,
     funding,
     works: groupWorks,
@@ -414,14 +413,26 @@ function catalogueAcquisition(
   };
 }
 
-/** One acquisition per group; maps each set record's address as it goes. */
+/**
+ * One acquisition per group; maps each set record's address as it goes.
+ * `networkApprovals` gives each group's `networkApproval`, read from its
+ * works' path lines (`networkApprovalsOf`).
+ */
 export function buildAcquisitions(
   context: CatalogueContext,
   workBySubject: ReadonlyMap<string, CatalogueWork>,
-  builtArtists: ReadonlySet<string>
+  builtArtists: ReadonlySet<string>,
+  networkApprovals: readonly CatalogueAcquisition["networkApproval"][]
 ): CatalogueAcquisition[] {
   return context.groups.map((group, index) =>
-    catalogueAcquisition(context, workBySubject, builtArtists, group, index)
+    catalogueAcquisition(
+      context,
+      workBySubject,
+      builtArtists,
+      networkApprovals[index] ?? null,
+      group,
+      index
+    )
   );
 }
 

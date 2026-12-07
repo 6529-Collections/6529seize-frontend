@@ -342,37 +342,33 @@ export function moreWorksHref(
 }
 
 interface VotedCounts {
-  /** Acquisitions an adopted decision of the 6529 Network names by itself. */
+  /**
+   * Acquisitions with an adopted 6529 Network vote on the acquisition
+   * itself (`networkApproval` `voted`).
+   */
   readonly voted: number;
-  /** Acquisitions whose only Network decisions approved them in advance. */
+  /**
+   * Acquisitions with no such vote that an adopted Network governance
+   * decision approved in advance (`networkApproval` `advance`).
+   */
   readonly advance: number;
 }
 
 /**
- * How many of the acquisitions rest on an adopted vote of the 6529 Network:
- * one the Network voted on, or one it approved in advance (a decision that
- * names it only as its authority). An open or rejected vote does not count,
- * and the others rest on no adopted vote of the Network.
+ * How many of the acquisitions the 6529 Network voted on, and how many more
+ * it approved in advance, as each acquisition's `networkApproval` gives it:
+ * the same tests its works' path lines read. One both voted on and approved
+ * in advance counts as voted on, as those lines read it. An open or rejected
+ * vote counts as neither, as does a Network decision of any other kind.
  */
 export function votedAcquisitionCounts(
-  acquisitions: readonly CatalogueAcquisition[],
-  decisions: ReadonlyMap<string, CatalogueDecision>
+  acquisitions: readonly CatalogueAcquisition[]
 ): VotedCounts {
   let voted = 0;
   let advance = 0;
   for (const acquisition of acquisitions) {
-    const network = acquisition.decisions.filter((link) => {
-      const decision = decisions.get(link.href);
-      return (
-        decision?.decidedBy === "network" && decision.outcome === "adopted"
-      );
-    });
-    if (network.length === 0) continue;
-    const onItself = network.some(
-      (link) => !acquisition.authorityDecisions.includes(link.href)
-    );
-    if (onItself) voted += 1;
-    else advance += 1;
+    if (acquisition.networkApproval === "voted") voted += 1;
+    else if (acquisition.networkApproval === "advance") advance += 1;
   }
   return { voted, advance };
 }

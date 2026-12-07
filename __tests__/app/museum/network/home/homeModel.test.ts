@@ -342,104 +342,68 @@ describe("votedAcquisitionCounts", () => {
   const vote = decision("1276093", { decidedBy: "network" });
   const preapproval = decision("1052156", { decidedBy: "network" });
   const acceptance = decision("gaa-01", { decidedBy: "museum" });
-  const decisions = new Map(
-    [vote, preapproval, acceptance].map((entry) => [entry.href, entry])
-  );
 
-  it("counts acquisitions that rest on a decision of the 6529 Network", () => {
+  it("counts acquisitions the 6529 Network voted on", () => {
     expect(
-      votedAcquisitionCounts(
-        [
-          acquisition("voted", "gift", [], { decisions: [acceptance, vote] }),
-          acquisition("accepted", "gift", [], { decisions: [acceptance] }),
-          acquisition("none", "gift", []),
-        ],
-        decisions
-      )
+      votedAcquisitionCounts([
+        acquisition("voted", "gift", [], {
+          decisions: [acceptance, vote],
+          networkApproval: "voted",
+        }),
+        acquisition("accepted", "gift", [], { decisions: [acceptance] }),
+        acquisition("none", "gift", []),
+      ])
     ).toEqual({ voted: 1, advance: 0 });
   });
 
-  it("counts an acquisition named only as a decision's authority as approved in advance", () => {
+  it("counts an acquisition the Network approved in advance apart from those it voted on", () => {
     const advance = acquisition("advance", "gift", [], {
       decisions: [preapproval, acceptance],
-      authorityDecisions: [preapproval],
+      networkApproval: "advance",
     });
-    expect(votedAcquisitionCounts([advance], decisions)).toEqual({
+    expect(votedAcquisitionCounts([advance])).toEqual({
       voted: 0,
       advance: 1,
     });
   });
 
-  it("counts an acquisition with any vote on itself as voted on", () => {
+  it("counts each acquisition once, as its network approval gives it", () => {
     expect(
-      votedAcquisitionCounts(
-        [
-          acquisition("both", "gift", [], {
-            decisions: [preapproval, vote],
-            authorityDecisions: [preapproval],
-          }),
-          acquisition("voted", "gift", [], { decisions: [vote] }),
-          acquisition("advance", "gift", [], {
-            decisions: [preapproval],
-            authorityDecisions: [preapproval],
-          }),
-        ],
-        decisions
-      )
+      votedAcquisitionCounts([
+        // Voted on and approved in advance: the catalogue gives `voted`.
+        acquisition("both", "gift", [], {
+          decisions: [preapproval, vote],
+          networkApproval: "voted",
+        }),
+        acquisition("voted", "gift", [], {
+          decisions: [vote],
+          networkApproval: "voted",
+        }),
+        acquisition("advance", "gift", [], {
+          decisions: [preapproval],
+          networkApproval: "advance",
+        }),
+      ])
     ).toEqual({ voted: 2, advance: 1 });
   });
 
-  it("counts no vote that is open or was not adopted", () => {
+  it("counts neither for an open or rejected vote, even beside an approval given in advance", () => {
     const open = decision("1300001", { decidedBy: "network", outcome: "open" });
     const rejected = decision("1300002", {
       decidedBy: "network",
       outcome: "notAdopted",
     });
-    const decisions = new Map(
-      [open, rejected].map((entry) => [entry.href, entry])
-    );
+    // The catalogue gives none of these a network approval: a work's path
+    // line names the vote, open or rejected, before any advance approval.
     expect(
-      votedAcquisitionCounts(
-        [
-          acquisition("open", "gift", [], { decisions: [open] }),
-          acquisition("rejected", "gift", [], { decisions: [rejected] }),
-        ],
-        decisions
-      )
-    ).toEqual({ voted: 0, advance: 0 });
-  });
-
-  it("drops open and rejected votes before telling a vote from an advance approval", () => {
-    const openApproval = decision("1300003", {
-      decidedBy: "network",
-      outcome: "open",
-    });
-    const adoptedApproval = decision("1300004", { decidedBy: "network" });
-    const rejectedVote = decision("1300005", {
-      decidedBy: "network",
-      outcome: "notAdopted",
-    });
-    const decisions = new Map(
-      [openApproval, adoptedApproval, rejectedVote].map((entry) => [
-        entry.href,
-        entry,
+      votedAcquisitionCounts([
+        acquisition("open", "gift", [], { decisions: [open] }),
+        acquisition("rejected", "gift", [], { decisions: [rejected] }),
+        acquisition("rejectedBesideApproval", "gift", [], {
+          decisions: [preapproval, rejected],
+        }),
       ])
-    );
-    expect(
-      votedAcquisitionCounts(
-        [
-          acquisition("openApproval", "gift", [], {
-            decisions: [openApproval],
-            authorityDecisions: [openApproval],
-          }),
-          acquisition("approvedNotVoted", "gift", [], {
-            decisions: [adoptedApproval, rejectedVote],
-            authorityDecisions: [adoptedApproval],
-          }),
-        ],
-        decisions
-      )
-    ).toEqual({ voted: 0, advance: 1 });
+    ).toEqual({ voted: 0, advance: 0 });
   });
 });
 

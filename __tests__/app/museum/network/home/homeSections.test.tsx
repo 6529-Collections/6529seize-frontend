@@ -150,12 +150,15 @@ describe("HomePaths voted line", () => {
   /** Four gifts the Network voted on, and `advance` it approved in advance. */
   function giftCatalogue(advance: number) {
     const voted = Array.from({ length: 4 }, (_, index) =>
-      acquisition(`voted-${index}`, "gift", [], { decisions: [vote] })
+      acquisition(`voted-${index}`, "gift", [], {
+        decisions: [vote],
+        networkApproval: "voted",
+      })
     );
     const approved = Array.from({ length: advance }, (_, index) =>
       acquisition(`advance-${index}`, "gift", [], {
         decisions: [preapproval],
-        authorityDecisions: [preapproval],
+        networkApproval: "advance",
       })
     );
     return catalogue({
@@ -190,7 +193,7 @@ describe("HomePaths voted line", () => {
     const approved = Array.from({ length: 2 }, (_, index) =>
       acquisition(`advance-${index}`, "gift", [], {
         decisions: [preapproval],
-        authorityDecisions: [preapproval],
+        networkApproval: "advance",
       })
     );
     render(

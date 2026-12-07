@@ -944,8 +944,8 @@ function subjectOf(localId: string, recordType = "PRV_ENTITY") {
   return profileSubjectId(NS, recordType, localId);
 }
 
-function acquisition(localId: string) {
-  const found = catalogue.acquisitions.find(
+function acquisition(localId: string, from: Catalogue = catalogue) {
+  const found = from.acquisitions.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
@@ -1134,18 +1134,21 @@ describe("release 3", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("marks a decision that names an acquisition only as its authority, and keeps the link", () => {
+  it("counts a gift a preapproval names as authority as approved in advance, and keeps the link", () => {
     const preapproved = acquisition("6529NM-CA-2026-094");
     const preapproval = decision("1400009");
     expect(preapproved.decisions.map((item) => item.href)).toEqual([
       preapproval.href,
     ]);
-    expect(preapproved.authorityDecisions).toEqual([preapproval.href]);
+    expect(preapproved.networkApproval).toBe("advance");
+    expect(work("6529NM-W-0904").pathFact?.networkDecision).toBe(
+      "advanceApproval"
+    );
     expect(preapproval.acquisitions.map((item) => item.href)).toEqual([
       preapproved.href,
     ]);
     // A vote on the acquisition itself is no authority.
-    expect(acquisition("6529NM-CA-2026-006").authorityDecisions).toEqual([]);
+    expect(acquisition("6529NM-CA-2026-006").networkApproval).toBe("voted");
   });
 
   it("lists only adopted policies, each linked to the decision that adopts it", () => {
@@ -1354,6 +1357,17 @@ describe("release 3", () => {
       contributors: null,
     });
     expect(pathLineText(work("6529NM-W-0001").pathFact!)).toBe("Gift");
+    // So none of the three counts as voted on or approved in advance.
+    for (const id of [
+      "6529NM-CA-2026-098",
+      "6529NM-CA-2026-097",
+      "6529NM-CA-2026-001",
+    ]) {
+      expect({ id, approval: acquisition(id).networkApproval }).toEqual({
+        id,
+        approval: null,
+      });
+    }
   });
 
   it("dates and sources the steps the records establish", () => {
@@ -1637,7 +1651,10 @@ function giftSet(
  * with an open vote, an adopted vote on one of its works and an adopted vote
  * on both, with 29 voters; a gift the Museum accepted before an approval
  * that names it; and a gift named as `authority` by an adopted policy
- * adoption and by a preapproval the Network did not adopt.
+ * adoption and by a preapproval the Network did not adopt. Then three gifts
+ * an adopted preapproval names as `authority`: one it also names through a
+ * work as `primary`, one the Network also voted on, and one whose own vote
+ * the Network did not adopt.
  */
 function advanceApprovalScaffold(): Payload[] {
   return [
@@ -1763,6 +1780,61 @@ function advanceApprovalScaffold(): Payload[] {
       "6529NM-CA-2026-087",
       "2026-06-01T12:00:00Z"
     ),
+    // A preapproval that names a gift as `authority` and one of its works
+    // as `primary`, adopted before the Museum accepted the gift.
+    workPayload("6529NM-W-0064", "A preapproved work it names", null),
+    workPayload("6529NM-W-0065", "A preapproved work beside it", null),
+    giftSet("6529NM-CA-2026-086", "A gift a preapproval names twice", [
+      "6529NM-W-0064",
+      "6529NM-W-0065",
+    ]),
+    museumAcceptance(
+      "6529NM-2026-086-GAA-01",
+      "6529NM-CA-2026-086",
+      "2026-08-01T12:00:00Z"
+    ),
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400020",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+      },
+      {
+        effective_at: "2026-06-01T12:00:00Z",
+        about: [
+          { ref: ref("6529NM-W-0064"), role: "primary" },
+          { ref: ref("6529NM-CA-2026-086"), role: "authority" },
+        ],
+      }
+    ),
+    // A gift approved in advance and also voted on.
+    workPayload("6529NM-W-0066", "A gift approved and voted on", null),
+    giftSet("6529NM-CA-2026-085", "A gift approved and voted on", [
+      "6529NM-W-0066",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400021",
+      "governance",
+      "adopted",
+      "6529NM-CA-2026-085",
+      "2026-06-01T12:00:00Z"
+    ),
+    giftVote("6529NM-GOV-1400022", "adopted", "6529NM-CA-2026-085"),
+    // A gift approved in advance whose own vote was not adopted.
+    workPayload("6529NM-W-0067", "A gift approved and voted down", null),
+    giftSet("6529NM-CA-2026-084", "A gift approved and voted down", [
+      "6529NM-W-0067",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400023",
+      "governance",
+      "adopted",
+      "6529NM-CA-2026-084",
+      "2026-06-01T12:00:00Z"
+    ),
+    giftVote("6529NM-GOV-1400024", "not_adopted", "6529NM-CA-2026-084"),
   ];
 }
 
@@ -1859,6 +1931,72 @@ describe("release 3 with a gift the Network approved in advance", () => {
     expect(pathLineText(fact)).toBe(
       "Offered as a gift and put to a 6529 Network vote"
     );
+  });
+
+  it("gives an acquisition the Network's approval its works' path lines name", () => {
+    expect(acquisition("6529NM-CA-2026-001", approved).networkApproval).toBe(
+      "advance"
+    );
+    // An adopted vote on the gift; one on one of its works; one on a gift
+    // also approved in advance, where the path line names the vote.
+    for (const id of [
+      "6529NM-CA-2026-093",
+      "6529NM-CA-2026-089",
+      "6529NM-CA-2026-085",
+    ]) {
+      expect({
+        id,
+        approval: acquisition(id, approved).networkApproval,
+      }).toEqual({ id, approval: "voted" });
+    }
+    expect(pathLineText(work("6529NM-W-0066", approved).pathFact!)).toBe(
+      "Gift, voted for by the 6529 Network"
+    );
+  });
+
+  it("gives no approval where every work's path line reads only Gift", () => {
+    // An approval after the acceptance, a policy adoption, a gift vote that
+    // names the gift as authority, a governance vote naming it as the
+    // acquisition.
+    for (const [id, workId] of [
+      ["6529NM-CA-2026-092", "6529NM-W-0055"],
+      ["6529NM-CA-2026-091", "6529NM-W-0056"],
+      ["6529NM-CA-2026-087", "6529NM-W-0063"],
+      ["6529NM-CA-2026-088", "6529NM-W-0059"],
+    ] as const) {
+      expect({
+        id,
+        approval: acquisition(id, approved).networkApproval,
+        line: pathLineText(work(workId, approved).pathFact!),
+      }).toEqual({ id, approval: null, line: "Gift" });
+    }
+  });
+
+  it("gives no approval when the gift's own vote was not adopted, though it was approved in advance", () => {
+    const fact = work("6529NM-W-0067", approved).pathFact!;
+    expect(fact.networkDecision).toBe("voteNotAdopted");
+    expect(pathLineText(fact)).toBe(
+      "Offered as a gift; the 6529 Network did not adopt it"
+    );
+    expect(
+      acquisition("6529NM-CA-2026-084", approved).networkApproval
+    ).toBeNull();
+  });
+
+  it("approves in advance a gift a preapproval names as authority and through one of its works", () => {
+    const preapproval = decision("1400020", approved);
+    const gift = acquisition("6529NM-CA-2026-086", approved);
+    expect(gift.decisions.map((item) => item.href)).toContain(preapproval.href);
+    expect(gift.networkApproval).toBe("advance");
+    for (const id of ["6529NM-W-0064", "6529NM-W-0065"]) {
+      expect({
+        id,
+        line: pathLineText(work(id, approved).pathFact!),
+      }).toEqual({
+        id,
+        line: "Gift, from a collection the 6529 Network approved in advance",
+      });
+    }
   });
 });
 

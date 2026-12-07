@@ -124,8 +124,8 @@ export function acquisition(
   works: readonly CatalogueWork[],
   options: {
     readonly decisions?: readonly CatalogueDecision[];
-    /** Those of `decisions` that name it only as their authority. */
-    readonly authorityDecisions?: readonly CatalogueDecision[];
+    /** How the 6529 Network decided on it, as the catalogue reads its works' path lines. */
+    readonly networkApproval?: CatalogueAcquisition["networkApproval"];
     readonly funding?: Partial<Funding> | null;
     readonly status?: CatalogueStatus | null;
   } = {}
@@ -141,9 +141,7 @@ export function acquisition(
       label: decision.title,
       href: decision.href,
     })),
-    authorityDecisions: (options.authorityDecisions ?? []).map(
-      (decision) => decision.href
-    ),
+    networkApproval: options.networkApproval ?? null,
     funding:
       options.funding === undefined || options.funding === null
         ? null

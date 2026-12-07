@@ -56,6 +56,7 @@ import { imageOf, related, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import type {
   AcquisitionPath,
+  CatalogueAcquisition,
   CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueStatus,
@@ -78,15 +79,18 @@ function inCollection(context: CatalogueContext, work: Rec): boolean {
   );
 }
 
-/** Decisions that name the work, directly or through its acquisition. */
+/**
+ * Decisions that name the work, directly or through its acquisition; with
+ * no work, those that name the acquisition.
+ */
 function decisionsFor(
   context: CatalogueContext,
-  work: Rec,
+  work: Rec | null,
   groupIndex: number
 ): DecisionDraft[] {
   return context.decisionDrafts.filter(
     (draft) =>
-      draft.works.has(work.subjectId) ||
+      (work !== null && draft.works.has(work.subjectId)) ||
       (groupIndex !== -1 && draft.groups.includes(groupIndex))
   );
 }
@@ -179,7 +183,7 @@ function timeOf(date: string | null): number | null {
  */
 function acceptedAt(
   context: CatalogueContext,
-  work: Rec,
+  work: Rec | null,
   groupIndex: number
 ): number | null {
   const group = groupIndex === -1 ? [] : (context.groups[groupIndex] ?? []);
@@ -228,20 +232,22 @@ function approvedInAdvance(
 }
 
 /**
- * How the 6529 Network decided on a work's acquisition, for its path line.
- * A vote on the acquisition itself comes first, with its outcome and the
- * number of voters its Wave status gives: an adopted vote before an open
- * one, an open one before one not adopted, and among equals the vote that
- * names the work. A vote that names only other works of the gift is left
- * out. Else an approval given in advance; else neither. An
- * approval given in advance never gives a count: its voters voted on the
- * approval, not on the acquisition.
+ * How the 6529 Network decided on a work's acquisition, for its path line;
+ * with no work, on the acquisition itself. A vote on the acquisition itself
+ * comes first, with its outcome and the number of voters its Wave status
+ * gives: an adopted vote before an open one, an open one before one not
+ * adopted, and among equals the vote that names the work. A vote that names
+ * only other works of the gift is left out. Else an approval given in
+ * advance; else neither. An approval given in advance never gives a count:
+ * its voters voted on the approval, not on the acquisition.
  */
 function networkFactOf(
   context: CatalogueContext,
-  work: Rec,
+  work: Rec | null,
   groupIndex: number
 ): NetworkFact {
+  const namesWork = (draft: DecisionDraft) =>
+    work !== null && draft.works.has(work.subjectId);
   const network = decisionsFor(context, work, groupIndex).filter(
     (draft) => draft.decidedBy === "network"
   );
@@ -252,12 +258,12 @@ function networkFactOf(
         !draft.authorityGroups.includes(groupIndex) &&
         // A vote that names other works of the gift, and not this one, is
         // not a vote on this work.
-        (draft.works.size === 0 || draft.works.has(work.subjectId))
+        (draft.works.size === 0 || work === null || namesWork(draft))
     )
     .map((draft) => ({
       draft,
       state: voteStateOf(draft),
-      namesWork: draft.works.has(work.subjectId),
+      namesWork: namesWork(draft),
     }))
     .sort(
       (left, right) =>
@@ -278,6 +284,38 @@ function networkFactOf(
     networkDecision: approved ? "advanceApproval" : null,
     voters: null,
   };
+}
+
+/**
+ * How the 6529 Network decided on each acquisition, by group index, for the
+ * home page's count. It runs `networkFactOf`, the test behind each work's
+ * path line, for every work whose acquisition it is:
+ * - `voted` when one of those lines names an adopted vote on the acquisition;
+ * - else `advance` when one names an approval given in advance;
+ * - else null, as when the lines name only an open or rejected vote.
+ * Each line tests an approval against its own work's acceptance date
+ * (`acceptedAt`: the earliest the acquisition's records and the Museum's
+ * acceptances give), so the acquisition counts as approved in advance when
+ * the test passes for at least one of its works. A line names an adopted
+ * vote only on an acquisition counted as voted on, and an approval given in
+ * advance only on one counted as voted on or approved in advance. An
+ * acquisition with no works is read by itself, against the date its own
+ * records give.
+ */
+export function networkApprovalsOf(
+  context: CatalogueContext
+): CatalogueAcquisition["networkApproval"][] {
+  const worksByGroup = context.groups.map((): Rec[] => []);
+  for (const work of context.workRecords)
+    worksByGroup[groupOfWork(context, work)]?.push(work);
+  return worksByGroup.map((works, index) => {
+    const read: readonly (Rec | null)[] = works.length === 0 ? [null] : works;
+    const decided = read.map(
+      (work) => networkFactOf(context, work, index).networkDecision
+    );
+    if (decided.includes("voteAdopted")) return "voted";
+    return decided.includes("advanceApproval") ? "advance" : null;
+  });
 }
 
 /** Release 3's credit line: the Museum's acceptance or approval states it (`ext.public_credit`). */
