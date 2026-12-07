@@ -42,6 +42,7 @@ import { EXAMPLE_DEVNET } from "@/lib/chain/codec/network";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   CAPABILITY_GRANT,
+  DECISION_CONFIG,
   DECISION_CREATE,
   IDENTITY_CREATE,
   OPERATIONS,
@@ -412,6 +413,34 @@ describe("DECISION_CREATE agrees with the typed data this site signs", () => {
       struct("DecisionCreateBody") + struct("DecisionConfig") + struct("GroupRef")
     );
   });
+
+  it("gives the transaction id viem gives over the pinned types", () => {
+    const definition = {
+      domain: { name: "6529 Network", version: "1", salt: EXAMPLE_DEVNET.networkId },
+      types: pinnedTypes("DecisionCreate"),
+      primaryType: "DecisionCreate",
+      message: { header: e3Header, body: decisionBody },
+    } as unknown as TypedDataDefinition;
+    expect(txDigests(EXAMPLE_DEVNET.networkId, e3Header, DECISION_CREATE, decisionBody).txId).toBe(
+      hashTypedData(definition)
+    );
+  });
+
+  it("lays out DecisionConfig as the chain does: an absent creditor is one byte", () => {
+    // chain-tx schema.rs `embedded_structs`: kind, creditSource, creditParam,
+    // creditor (absent), creditScope, creditMode, three 8-byte values, five
+    // 8-byte times and the gaps' 4-byte count come before `rolling`.
+    const rollingAt = 1 + 1 + 32 + 1 + 1 + 1 + 8 + 8 + 8 + 8 * 5 + 4;
+    const tail = 8 + 8 + 1 + 1 + 32 + 1 + 8 + 8 + 4;
+    const config = { ...decisionBody.decision, gaps: [], rolling: true, creditor: ZERO32 };
+    const bytes = encodeCe(DECISION_CONFIG, config);
+    expect(bytes[34]).toBe(0);
+    expect(bytes[rollingAt]).toBe(1);
+    expect(bytes.length).toBe(rollingAt + 1 + tail);
+    const withCreditor = encodeCe(DECISION_CONFIG, { ...config, creditor: `0x${"aa".repeat(32)}` });
+    expect(withCreditor[34]).toBe(1);
+    expect(withCreditor.length).toBe(bytes.length + 32);
+  });
 });
 
 describe("P40 §13 worked examples", () => {
@@ -730,6 +759,10 @@ describe("P40 schema rules", () => {
     expect(isRepCategoryName("trail ")).toBe(false);
     expect(isPhase1Cid(e1Body.profileDocCid)).toBe(true);
     expect(isPhase1Cid(`0x0155122000`)).toBe(false);
+    // A two-byte codec varint: 0x80 0x01 is minimal, 0x80 0x00 is not.
+    const digest = "ab".repeat(32);
+    expect(isPhase1Cid(`0x018001${"1220"}${digest}`)).toBe(true);
+    expect(isPhase1Cid(`0x018000${"1220"}${digest}`)).toBe(false);
   });
 
   it("reads REP category names as the network does", () => {
@@ -791,6 +824,11 @@ describe("P40 schema rules", () => {
 
   /** P61 1.16's DecisionConfig rules: each row a body patch and the refusal, or null. */
   const item = (field: number, configField: number) => ((field << 16) | configField) >>> 0;
+  const { BAD_ENUM, FIELD_BOUND, FIELD_RULE } = ChainResultCode;
+  const refused = (code: number, field: number, configField: number) => ({
+    code,
+    detail: item(field, configField),
+  });
   const approve = {
     kind: 2,
     threshold: 5n,
@@ -802,32 +840,44 @@ describe("P40 schema rules", () => {
     maxWinners: 3,
   };
   it.each([
-    ["kind 3 is not a kind", { kind: 3 }, item(6, 1)],
-    ["a rolling series with no gap", { gaps: [] }, item(6, 15)],
-    ["17 winners a result", { winnersPerResult: 17 }, item(6, 19)],
-    ["a gap below an hour", { gaps: [DAY_MS, 59n * 60_000n] }, item(6, 15)],
-    ["no result time with gaps", { firstResult: 0n }, item(6, 14)],
-    ["secret ballots", { ballots: 2 }, item(6, 22)],
-    ["a threshold on RANK", { threshold: 1n }, item(6, 23)],
-    ["a hold", { holdMs: 1n }, item(6, 24)],
-    ["maxWinners on RANK", { maxWinners: 1 }, item(6, 25)],
-    ["REP for every category", { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` }, item(6, 3)],
-    ["APPROVE with no threshold", { ...approve, threshold: 0n }, item(6, 23)],
-    ["APPROVE with a time lock", { ...approve, timeLock: 1n }, item(6, 18)],
-    ["APPROVE with two winners a result", { ...approve, winnersPerResult: 2 }, item(6, 19)],
-    ["APPROVE with a result time", { ...approve, firstResult: DAY_MS }, item(6, 14)],
+    ["kind 3 is not a kind", { kind: 3 }, refused(BAD_ENUM, 6, 1)],
+    ["a rolling series with no gap", { gaps: [] }, refused(FIELD_RULE, 6, 15)],
+    ["17 winners a result", { winnersPerResult: 17 }, refused(FIELD_BOUND, 6, 19)],
+    ["a gap below an hour", { gaps: [DAY_MS, 59n * 60_000n] }, refused(FIELD_BOUND, 6, 15)],
+    ["a gap above 200 years", { gaps: [6_307_200_000_001n] }, refused(FIELD_BOUND, 6, 15)],
+    ["no result time with gaps", { firstResult: 0n }, refused(FIELD_RULE, 6, 14)],
+    ["secret ballots", { ballots: 2 }, refused(BAD_ENUM, 6, 22)],
+    ["a threshold on RANK", { threshold: 1n }, refused(FIELD_RULE, 6, 23)],
+    ["a hold", { holdMs: 1n }, refused(FIELD_RULE, 6, 24)],
+    ["maxWinners on RANK", { maxWinners: 1 }, refused(FIELD_RULE, 6, 25)],
+    [
+      "REP for every category",
+      { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` },
+      refused(FIELD_RULE, 6, 3),
+    ],
+    ["APPROVE with no threshold", { ...approve, threshold: 0n }, refused(FIELD_RULE, 6, 23)],
+    ["APPROVE with a time lock", { ...approve, timeLock: 1n }, refused(FIELD_RULE, 6, 18)],
+    [
+      "APPROVE with two winners a result",
+      { ...approve, winnersPerResult: 2 },
+      refused(FIELD_RULE, 6, 19),
+    ],
+    ["APPROVE with a result time", { ...approve, firstResult: DAY_MS }, refused(FIELD_RULE, 6, 14)],
+    ["a ten-year gap", { gaps: [3_650n * DAY_MS] }, null],
     ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
     ["RANK with no result time", { gaps: [], rolling: false, firstResult: 0n }, null],
     ["APPROVE", approve, null],
-  ] as const)("DECISION_CREATE: %s", (_name, patch, detail) => {
+  ] as const)("DECISION_CREATE: %s", (_name, patch, expected) => {
     const body = { ...decisionBody, decision: { ...decisionBody.decision, ...patch } };
-    expect(checkBodyRules(DECISION_CREATE, body, ctx)?.detail ?? null).toBe(detail);
+    const problem = checkBodyRules(DECISION_CREATE, body, ctx);
+    expect(problem === null ? null : { code: problem.code, detail: problem.detail }).toEqual(
+      expected
+    );
   });
 
   it("DECISION_CREATE: a zero waveId", () => {
-    expect(
-      checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx)?.detail
-    ).toBe(item(1, 0));
+    const problem = checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx);
+    expect({ code: problem?.code, detail: problem?.detail }).toEqual(refused(FIELD_RULE, 1, 0));
   });
 
   it("classifies result codes by P40 §4.1 range", () => {
