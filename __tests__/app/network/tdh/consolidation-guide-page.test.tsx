@@ -31,6 +31,17 @@ jest.mock("next/headers", () => ({
   }),
 }));
 
+// Whether identities live on the 6529 Network now; off unless a test says so.
+let mockChainIdentityActive = false;
+jest.mock("@/lib/chain-identity/active", () => ({
+  ...jest.requireActual("@/lib/chain-identity/active"),
+  isChainIdentityActive: () => mockChainIdentityActive,
+}));
+
+afterEach(() => {
+  mockChainIdentityActive = false;
+});
+
 describe("Your wallets", () => {
   it("opens on the rule, decided and live, with the guided setup", async () => {
     await renderPage();
@@ -175,5 +186,90 @@ describe("Your wallets", () => {
     expect(generateMetadata()).toMatchObject({
       title: expect.stringContaining("Your wallets"),
     });
+  });
+});
+
+describe("Your wallets, by where identities live", () => {
+  it("before the 6529 Network: the guided setup, the merge warning, its cards and questions", async () => {
+    mockChainIdentityActive = false;
+    await renderPage();
+    expect(
+      screen.getAllByRole("link", { name: "Start guided setup" })
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole("link", { name: "Add wallets to your identity" })
+    ).toBeNull();
+    expect(document.querySelector("[data-setup-warn]")).not.toBeNull();
+    const before = document.getElementById("before")!;
+    expect(
+      within(before).getByRole("heading", {
+        level: 3,
+        name: "Profiles merge for good",
+      })
+    ).toBeInTheDocument();
+    expect(
+      document.getElementById("faq")!.querySelectorAll("details")
+    ).toHaveLength(6);
+  });
+
+  it("on the 6529 Network: wallets join the identity, with main's steps, cautions and questions", async () => {
+    mockChainIdentityActive = true;
+    await renderPage();
+    // In the hero, and again under the steps.
+    const joins = screen.getAllByRole("link", {
+      name: "Add wallets to your identity",
+    });
+    expect(joins).toHaveLength(2);
+    for (const join of joins) {
+      expect(join).toHaveAttribute("href", "/network/identity");
+    }
+    expect(
+      screen.queryByRole("link", { name: "Start guided setup" })
+    ).toBeNull();
+    // No profiles merge, so no warning that they do.
+    expect(document.querySelector("[data-setup-warn]")).toBeNull();
+
+    const add = document.getElementById("add")!;
+    expect(
+      within(add).getByRole("heading", { level: 2, name: "How to set it up" })
+    ).toBeInTheDocument();
+    expect(add).toHaveTextContent("Add each wallet");
+    expect(add).toHaveTextContent(
+      "Add one wallet at a time: a new join can start once the last one has ended."
+    );
+    expect(
+      within(add).getByRole("heading", { level: 3, name: "Changing it later" })
+    ).toBeInTheDocument();
+    expect(add).toHaveTextContent(
+      "Lost or hacked wallet: your other wallets can't remove it yet."
+    );
+    expect(
+      within(add).queryByRole("figure", { name: "The safe signing order" })
+    ).toBeNull();
+
+    const before = document.getElementById("before")!;
+    expect(within(before).queryByRole("heading", { level: 3 })).toBeNull();
+    expect(before).toHaveTextContent(
+      "A wallet belongs to one identity at a time."
+    );
+
+    const details = document.getElementById("faq")!.querySelectorAll("details");
+    expect(
+      Array.from(details, (item) => item.querySelector("summary")?.textContent)
+    ).toEqual([
+      "What does it cost?+–",
+      "Do I need to move my NFTs?+–",
+      "Can I combine with a friend or another collector?+–",
+      "Where can I see my combined wallets?+–",
+      "Does it expire?+–",
+    ]);
+    // The anchors of the old consolidation guide still land.
+    for (const id of [
+      "consolidation-steps",
+      "consolidation-before",
+      "consolidation-faq",
+    ]) {
+      expect(document.getElementById(id)).not.toBeNull();
+    }
   });
 });

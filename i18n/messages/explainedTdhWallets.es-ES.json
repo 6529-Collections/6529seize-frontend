@@ -116,5 +116,14 @@
   "explained.tdh.wallets.hwk.modelBody": "La agrupación del motor de TDH v1.4, ejecutada en tu navegador; supera los {pass} vectores de agrupación de P26.",
   "explained.tdh.wallets.hwk.setup": "La configuración guiada",
   "explained.tdh.wallets.hwk.setupBody": "Las herramientas de consolidación de 6529.io y sus textos: coste, orden y managers; que los perfiles de las wallets se fusionan para siempre y el de la valoración NIC más alta conserva su nombre; y que una wallet de otra consolidación la abandona.",
-  "explained.tdh.wallets.setupWarn": "Tus perfiles de 6529.io se fusionan para siempre: lee primero {before}."
+  "explained.tdh.wallets.setupWarn": "Tus perfiles de 6529.io se fusionan para siempre: lee primero {before}.",
+  "explained.tdh.wallets.net.stepsTitle": "Cómo configurarlo",
+  "explained.tdh.wallets.net.doneTitle": "Listo",
+  "explained.tdh.wallets.net.changeTitle": "Cambiarlo más adelante",
+  "explained.tdh.wallets.net.costQ": "¿Cuánto cuesta?",
+  "explained.tdh.wallets.net.moveQ": "¿Tengo que mover mis NFT?",
+  "explained.tdh.wallets.net.moveA": "No. Tus NFT permanecen donde están. Consolidar solo registra que las carteras pertenecen al mismo coleccionista.",
+  "explained.tdh.wallets.net.friendQ": "¿Puedo consolidar con un amigo u otro coleccionista?",
+  "explained.tdh.wallets.net.seeQ": "¿Dónde puedo ver mis carteras consolidadas?",
+  "explained.tdh.wallets.net.expiryQ": "¿Caduca?"
 }

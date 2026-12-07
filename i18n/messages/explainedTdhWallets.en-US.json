@@ -116,5 +116,14 @@
   "explained.tdh.wallets.hwk.modelBody": "The TDH v1.4 engine's grouping, run in your browser; it passes all {pass} of P26's grouping vectors.",
   "explained.tdh.wallets.hwk.setup": "The guided setup",
   "explained.tdh.wallets.hwk.setupBody": "6529.io's consolidation tools and their copy: cost, order and managers; that profiles merge permanently, the one with the highest NIC rating keeping its handle; and that a wallet in another consolidation leaves it.",
-  "explained.tdh.wallets.setupWarn": "Your 6529.io profiles merge for good: read {before} first."
+  "explained.tdh.wallets.setupWarn": "Your 6529.io profiles merge for good: read {before} first.",
+  "explained.tdh.wallets.net.stepsTitle": "How to set it up",
+  "explained.tdh.wallets.net.doneTitle": "Done",
+  "explained.tdh.wallets.net.changeTitle": "Changing it later",
+  "explained.tdh.wallets.net.costQ": "What does it cost?",
+  "explained.tdh.wallets.net.moveQ": "Do I need to move my NFTs?",
+  "explained.tdh.wallets.net.moveA": "No. Your NFTs stay where they are. Combining only records that the wallets belong to the same collector.",
+  "explained.tdh.wallets.net.friendQ": "Can I combine with a friend or another collector?",
+  "explained.tdh.wallets.net.seeQ": "Where can I see my combined wallets?",
+  "explained.tdh.wallets.net.expiryQ": "Does it expire?"
 }

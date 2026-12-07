@@ -116,5 +116,14 @@
   "explained.tdh.wallets.hwk.modelBody": "Die Gruppierung der Engine von TDH v1.4, ausgeführt in Ihrem Browser; sie besteht alle {pass} Gruppierungsvektoren von P26.",
   "explained.tdh.wallets.hwk.setup": "Die geführte Einrichtung",
   "explained.tdh.wallets.hwk.setupBody": "Die Konsolidierungswerkzeuge von 6529.io und ihre Texte: Kosten, Reihenfolge und Manager; dass die Profile der Wallets dauerhaft zusammengeführt werden und das mit der höchsten NIC-Bewertung seinen Handle behält; und dass eine Wallet aus einer anderen Konsolidierung diese verlässt.",
-  "explained.tdh.wallets.setupWarn": "Ihre 6529.io-Profile verschmelzen endgültig: Lesen Sie zuerst {before}."
+  "explained.tdh.wallets.setupWarn": "Ihre 6529.io-Profile verschmelzen endgültig: Lesen Sie zuerst {before}.",
+  "explained.tdh.wallets.net.stepsTitle": "So richtest du es ein",
+  "explained.tdh.wallets.net.doneTitle": "Fertig",
+  "explained.tdh.wallets.net.changeTitle": "Später ändern",
+  "explained.tdh.wallets.net.costQ": "Was kostet das?",
+  "explained.tdh.wallets.net.moveQ": "Muss ich meine NFTs verschieben?",
+  "explained.tdh.wallets.net.moveA": "Nein. Deine NFTs bleiben, wo sie sind. Die Konsolidierung hält nur fest, dass die Wallets demselben Sammler gehören.",
+  "explained.tdh.wallets.net.friendQ": "Kann ich mit einem Freund oder anderen Sammler konsolidieren?",
+  "explained.tdh.wallets.net.seeQ": "Wo sehe ich meine konsolidierten Wallets?",
+  "explained.tdh.wallets.net.expiryQ": "Läuft das ab?"
 }

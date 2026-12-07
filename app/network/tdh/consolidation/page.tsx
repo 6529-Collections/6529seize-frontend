@@ -33,7 +33,9 @@ import {
   You,
 } from "@/components/explained/layout/rows";
 import { rich } from "@/components/explained/rich";
-import { wt, type WalletsKey } from "./copy";
+import { NETWORK_IDENTITY_HREF } from "@/components/delegation/safe-collecting/network-links";
+import { isChainIdentityActive } from "@/lib/chain-identity/active";
+import { nt, wt, type NetworkGuideKey, type WalletsKey } from "./copy";
 import PairPicture from "./PairPicture";
 import SignOrder from "./SignOrder";
 import WalletsLens from "./WalletsLens";
@@ -51,6 +53,94 @@ const ROUTE = "/network/tdh/consolidation";
 const GUIDED_SETUP_HREF = "/safe-collecting/build-consolidation";
 const DESIGN_HREF = "/network/tdh/consolidation/design";
 
+/** Before you start: each card's title and body. */
+const WALLET_BEFORE = [
+  [
+    "explained.tdh.wallets.before.profileTitle",
+    "explained.tdh.wallets.before.profile",
+  ],
+  ["explained.tdh.wallets.before.keyTitle", "explained.tdh.wallets.before.key"],
+  [
+    "explained.tdh.wallets.before.votesTitle",
+    "explained.tdh.wallets.before.votes",
+  ],
+  [
+    "explained.tdh.wallets.before.managerTitle",
+    "explained.tdh.wallets.before.manager",
+  ],
+] as const;
+
+/** Questions: each question and its answer. */
+const WALLET_FAQ = [
+  ["explained.tdh.wallets.faq.roundQ", "explained.tdh.wallets.faq.roundA"],
+  ["explained.tdh.wallets.faq.oldQ", "explained.tdh.wallets.faq.oldA"],
+  ["explained.tdh.wallets.faq.laterQ", "explained.tdh.wallets.faq.laterA"],
+  ["explained.tdh.wallets.faq.whenQ", "explained.tdh.wallets.faq.whenA"],
+  ["explained.tdh.wallets.faq.expireQ", "explained.tdh.wallets.faq.expireA"],
+  [
+    "explained.tdh.wallets.faq.validatorsQ",
+    "explained.tdh.wallets.faq.validatorsA",
+  ],
+] as const;
+
+/*
+ * On the 6529 Network a wallet joins or leaves an identity: main's
+ * consolidation guide's steps, ways to change it later, cautions and five
+ * questions, with its copy (safeCollectingNetwork.guide; the titles it shares
+ * with the guide's own copy are explained.tdh.wallets.net).
+ */
+const NETWORK_STEPS = [
+  [
+    "safeCollectingNetwork.guide.steps.list.title",
+    "safeCollectingNetwork.guide.steps.list.body",
+  ],
+  [
+    "safeCollectingNetwork.guide.steps.sign.title",
+    "safeCollectingNetwork.guide.steps.sign.body",
+  ],
+  [
+    "explained.tdh.wallets.net.doneTitle",
+    "safeCollectingNetwork.guide.steps.done.body",
+  ],
+] as const;
+
+const NETWORK_CHANGES = [
+  "safeCollectingNetwork.guide.change.add",
+  "safeCollectingNetwork.guide.change.remove",
+  "safeCollectingNetwork.guide.change.lost",
+] as const;
+
+const NETWORK_BEFORE = [
+  "safeCollectingNetwork.guide.before.keys",
+  "safeCollectingNetwork.guide.before.merge",
+  "safeCollectingNetwork.guide.before.public",
+] as const;
+
+const NETWORK_FAQ: ReadonlyArray<
+  readonly [WalletsKey, WalletsKey | NetworkGuideKey]
+> = [
+  [
+    "explained.tdh.wallets.net.costQ",
+    "safeCollectingNetwork.guide.faq.cost.body",
+  ],
+  ["explained.tdh.wallets.net.moveQ", "explained.tdh.wallets.net.moveA"],
+  [
+    "explained.tdh.wallets.net.friendQ",
+    "safeCollectingNetwork.guide.faq.friend.body",
+  ],
+  [
+    "explained.tdh.wallets.net.seeQ",
+    "safeCollectingNetwork.guide.faq.see.body",
+  ],
+  [
+    "explained.tdh.wallets.net.expiryQ",
+    "safeCollectingNetwork.guide.faq.expiry.body",
+  ],
+];
+
+const isWalletsKey = (key: WalletsKey | NetworkGuideKey): key is WalletsKey =>
+  key.startsWith("explained.tdh.wallets.");
+
 /**
  * 2 Your wallets (TDH-DESIGN.md §4.3): why a number changed, first; the
  * four-wallet rule (D136) with its model; the safe way to add a fourth
@@ -64,6 +154,19 @@ export default async function TdhYourWalletsPage({
   readonly searchParams: Promise<ExplainedParams>;
 }) {
   const locale = await resolveExplainedLocale(await searchParams);
+  // Once identities live on the 6529 Network, a wallet joins an identity
+  // there: the buttons, the steps, the cautions and the questions switch to
+  // that copy, as main's consolidation guide does.
+  const network = isChainIdentityActive();
+  const setup = network ? (
+    <Link className={EX_BUTTON.cta} href={NETWORK_IDENTITY_HREF}>
+      {nt(locale, "safeCollectingNetwork.guide.cta")}
+    </Link>
+  ) : (
+    <Link className={EX_BUTTON.cta} href={GUIDED_SETUP_HREF}>
+      {wt(locale, "explained.tdh.wallets.setup")}
+    </Link>
+  );
   const book = await loadFactBook();
   const gate = book.get<string>("rules.gateActivation");
   const when = gateText(gate, locale);
@@ -161,6 +264,46 @@ export default async function TdhYourWalletsPage({
     },
   ];
 
+  // Before you start: titled cards, or main's three cautions for the 6529
+  // Network, where no profiles merge and no links are signed.
+  const before: ReadonlyArray<{
+    key: string;
+    title: string | null;
+    body: string;
+  }> = network
+    ? NETWORK_BEFORE.map((key) => ({
+        key,
+        title: null,
+        body: nt(locale, key),
+      }))
+    : WALLET_BEFORE.map(([title, body]) => ({
+        key: title,
+        title: wt(locale, title),
+        body: wt(locale, body),
+      }));
+
+  // Questions: this page's six, or main's five for the 6529 Network.
+  const faq: ReadonlyArray<{
+    key: string;
+    question: ReactNode;
+    answer: string;
+  }> = network
+    ? NETWORK_FAQ.map(([question, answerKey]) => ({
+        key: question,
+        question: wt(locale, question),
+        answer: isWalletsKey(answerKey)
+          ? wt(locale, answerKey)
+          : nt(locale, answerKey),
+      }))
+    : WALLET_FAQ.map(([question, answerKey]) => ({
+        key: question,
+        question:
+          question === "explained.tdh.wallets.faq.oldQ"
+            ? rich(locale, question, { date: day(when.day) })
+            : wt(locale, question),
+        answer: wt(locale, answerKey),
+      }));
+
   return (
     <ExplainedShell
       chapter="tdh"
@@ -233,27 +376,33 @@ export default async function TdhYourWalletsPage({
           </div>
           {/* On a phone the three are one column of equal buttons. */}
           <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-2.5 sm:tw-flex sm:tw-flex-wrap md:tw-mt-[30px] max-sm:[&>*]:tw-justify-center">
-            <Link className={EX_BUTTON.cta} href={GUIDED_SETUP_HREF}>
-              {wt(locale, "explained.tdh.wallets.setup")}
-            </Link>
+            {setup}
             <Link className={EX_BUTTON.secondary} href="/network/tdh#explain">
               {wt(locale, "explained.tdh.wallets.explain")}
             </Link>
             {/* The steps a collector adding a wallet comes for, one jump away. */}
             <a className={EX_BUTTON.secondary} href="#add">
-              {wt(locale, "explained.tdh.wallets.add.label")}
+              {wt(
+                locale,
+                network
+                  ? "explained.tdh.wallets.net.stepsTitle"
+                  : "explained.tdh.wallets.add.label"
+              )}
             </a>
           </div>
-          {/* The one consequence that cannot be undone, beside the button. */}
-          <p className={`tw-m-0 tw-mt-3 ${EX_TEXT.cap}`} data-setup-warn="">
-            {rich(locale, "explained.tdh.wallets.setupWarn", {
-              before: (
-                <a className={EX_LINK} href="#before">
-                  {wt(locale, "explained.tdh.wallets.before.label")}
-                </a>
-              ),
-            })}
-          </p>
+          {/* The one consequence that cannot be undone, beside the button.
+              On the 6529 Network no profiles merge, so there is none. */}
+          {network ? null : (
+            <p className={`tw-m-0 tw-mt-3 ${EX_TEXT.cap}`} data-setup-warn="">
+              {rich(locale, "explained.tdh.wallets.setupWarn", {
+                before: (
+                  <a className={EX_LINK} href="#before">
+                    {wt(locale, "explained.tdh.wallets.before.label")}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
         </PageHead>
 
         <Section id="why" afterHero>
@@ -372,90 +521,94 @@ export default async function TdhYourWalletsPage({
 
         <Section id="add">
           <span id="consolidation-steps" />
-          <EdRow
-            no="03"
-            label={wt(locale, "explained.tdh.wallets.add.label")}
-            wide
-          >
-            <h2 className={EX_TEXT.h2}>
-              {wt(locale, "explained.tdh.wallets.add.title")}
-            </h2>
-            <ol className="tw-m-0 tw-mt-6 tw-grid tw-max-w-[760px] tw-list-none tw-gap-4 tw-p-0">
-              {(
-                [
+          {network ? (
+            <NetworkSteps locale={locale} setup={setup} />
+          ) : (
+            <EdRow
+              no="03"
+              label={wt(locale, "explained.tdh.wallets.add.label")}
+              wide
+            >
+              <h2 className={EX_TEXT.h2}>
+                {wt(locale, "explained.tdh.wallets.add.title")}
+              </h2>
+              <ol className="tw-m-0 tw-mt-6 tw-grid tw-max-w-[760px] tw-list-none tw-gap-4 tw-p-0">
+                {(
                   [
-                    "explained.tdh.wallets.add.oneLead",
-                    "explained.tdh.wallets.add.one",
-                  ],
-                  [
-                    "explained.tdh.wallets.add.twoLead",
-                    "explained.tdh.wallets.add.two",
-                  ],
-                ] as const
-              ).map(([lead, rest], index) => (
-                <li
-                  key={lead}
-                  className="tw-relative tw-pl-[42px] md:tw-pl-[46px]"
-                >
-                  <span
-                    className="tw-absolute tw-left-0 tw-top-0 tw-grid tw-size-[30px] tw-place-items-center tw-rounded-full tw-border-[1.5px] tw-border-solid tw-border-primary-400 tw-text-sm tw-font-bold tw-text-primary-300"
-                    aria-hidden="true"
+                    [
+                      "explained.tdh.wallets.add.oneLead",
+                      "explained.tdh.wallets.add.one",
+                    ],
+                    [
+                      "explained.tdh.wallets.add.twoLead",
+                      "explained.tdh.wallets.add.two",
+                    ],
+                  ] as const
+                ).map(([lead, rest], index) => (
+                  <li
+                    key={lead}
+                    className="tw-relative tw-pl-[42px] md:tw-pl-[46px]"
                   >
-                    {index + 1}
-                  </span>
-                  <p className={`tw-m-0 ${EX_TEXT.body}`}>
-                    <b className={B}>{wt(locale, lead)}</b> {wt(locale, rest)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-            <SignOrder locale={locale} />
-            <dl className="tw-m-0 tw-mt-8 tw-grid tw-grid-cols-1 tw-border-0 tw-border-t tw-border-solid tw-border-iron-700 tw-text-base tw-leading-[26px] md:tw-grid-cols-[max-content_minmax(0,1fr)] md:tw-text-[18px] md:tw-leading-[29px]">
-              {(
-                [
-                  [
-                    "explained.tdh.wallets.add.costLabel",
-                    wt(locale, "explained.tdh.wallets.add.cost"),
-                  ],
-                  [
-                    "explained.tdh.wallets.add.resignLabel",
-                    rich(locale, "explained.tdh.wallets.add.resign", {
-                      date: day(when.dayYear),
-                    }),
-                  ],
-                  [
-                    "explained.tdh.wallets.add.avoidLabel",
-                    wt(locale, "explained.tdh.wallets.add.avoid"),
-                  ],
-                ] as const
-              ).map(([term, text]) => (
-                <div key={term} className="tw-contents">
-                  <dt className="tw-m-0 tw-pt-3 tw-text-iron-400 md:tw-border-0 md:tw-border-b md:tw-border-solid md:tw-border-iron-900 md:tw-py-3 md:tw-pr-7">
-                    {wt(locale, term)}
-                  </dt>
-                  <dd className="tw-m-0 tw-border-0 tw-border-b tw-border-solid tw-border-iron-900 tw-pb-3 tw-pt-0.5 md:tw-py-3">
-                    <p className="tw-m-0 tw-max-w-[760px] tw-text-base tw-leading-[26px] tw-text-iron-50 md:tw-text-[18px] md:tw-leading-[29px]">
-                      {text}
+                    <span
+                      className="tw-absolute tw-left-0 tw-top-0 tw-grid tw-size-[30px] tw-place-items-center tw-rounded-full tw-border-[1.5px] tw-border-solid tw-border-primary-400 tw-text-sm tw-font-bold tw-text-primary-300"
+                      aria-hidden="true"
+                    >
+                      {index + 1}
+                    </span>
+                    <p className={`tw-m-0 ${EX_TEXT.body}`}>
+                      <b className={B}>{wt(locale, lead)}</b> {wt(locale, rest)}
                     </p>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="tw-m-0 tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
-              <Link className={EX_BUTTON.cta} href={GUIDED_SETUP_HREF}>
-                {wt(locale, "explained.tdh.wallets.setup")}
-              </Link>
-              <span className="tw-text-[15px] tw-leading-6 tw-text-iron-400">
-                {rich(locale, "explained.tdh.wallets.add.setupNote", {
-                  before: (
-                    <a className={EX_LINK} href="#before">
-                      {wt(locale, "explained.tdh.wallets.before.label")}
-                    </a>
-                  ),
-                })}
-              </span>
-            </p>
-          </EdRow>
+                  </li>
+                ))}
+              </ol>
+              <SignOrder locale={locale} />
+              <dl className="tw-m-0 tw-mt-8 tw-grid tw-grid-cols-1 tw-border-0 tw-border-t tw-border-solid tw-border-iron-700 tw-text-base tw-leading-[26px] md:tw-grid-cols-[max-content_minmax(0,1fr)] md:tw-text-[18px] md:tw-leading-[29px]">
+                {(
+                  [
+                    [
+                      "explained.tdh.wallets.add.costLabel",
+                      wt(locale, "explained.tdh.wallets.add.cost"),
+                    ],
+                    [
+                      "explained.tdh.wallets.add.resignLabel",
+                      rich(locale, "explained.tdh.wallets.add.resign", {
+                        date: day(when.dayYear),
+                      }),
+                    ],
+                    [
+                      "explained.tdh.wallets.add.avoidLabel",
+                      wt(locale, "explained.tdh.wallets.add.avoid"),
+                    ],
+                  ] as const
+                ).map(([term, text]) => (
+                  <div key={term} className="tw-contents">
+                    <dt className="tw-m-0 tw-pt-3 tw-text-iron-400 md:tw-border-0 md:tw-border-b md:tw-border-solid md:tw-border-iron-900 md:tw-py-3 md:tw-pr-7">
+                      {wt(locale, term)}
+                    </dt>
+                    <dd className="tw-m-0 tw-border-0 tw-border-b tw-border-solid tw-border-iron-900 tw-pb-3 tw-pt-0.5 md:tw-py-3">
+                      <p className="tw-m-0 tw-max-w-[760px] tw-text-base tw-leading-[26px] tw-text-iron-50 md:tw-text-[18px] md:tw-leading-[29px]">
+                        {text}
+                      </p>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="tw-m-0 tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
+                <Link className={EX_BUTTON.cta} href={GUIDED_SETUP_HREF}>
+                  {wt(locale, "explained.tdh.wallets.setup")}
+                </Link>
+                <span className="tw-text-[15px] tw-leading-6 tw-text-iron-400">
+                  {rich(locale, "explained.tdh.wallets.add.setupNote", {
+                    before: (
+                      <a className={EX_LINK} href="#before">
+                        {wt(locale, "explained.tdh.wallets.before.label")}
+                      </a>
+                    ),
+                  })}
+                </span>
+              </p>
+            </EdRow>
+          )}
         </Section>
 
         <Section id="before">
@@ -467,39 +620,24 @@ export default async function TdhYourWalletsPage({
             labelIsHeading
           >
             <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2 md:tw-gap-5">
-              {(
-                [
-                  [
-                    "explained.tdh.wallets.before.profileTitle",
-                    "explained.tdh.wallets.before.profile",
-                  ],
-                  [
-                    "explained.tdh.wallets.before.keyTitle",
-                    "explained.tdh.wallets.before.key",
-                  ],
-                  [
-                    "explained.tdh.wallets.before.votesTitle",
-                    "explained.tdh.wallets.before.votes",
-                  ],
-                  [
-                    "explained.tdh.wallets.before.managerTitle",
-                    "explained.tdh.wallets.before.manager",
-                  ],
-                ] as const
-              ).map(([title, body]) => (
+              {before.map(({ key, title, body }) => (
                 <div
-                  key={title}
+                  key={key}
                   className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-px-[22px] tw-py-5"
                 >
-                  <h3
-                    className={`${EX_TEXT.h4} md:tw-text-[20px] md:tw-leading-7`}
-                  >
-                    {wt(locale, title)}
-                  </h3>
+                  {title === null ? null : (
+                    <h3
+                      className={`${EX_TEXT.h4} md:tw-text-[20px] md:tw-leading-7`}
+                    >
+                      {title}
+                    </h3>
+                  )}
                   {/* Card bodies, answers and the FAQ all read at body
                       size, one size for the page's text. */}
-                  <p className={`${EX_TEXT.body} tw-m-0 tw-mt-2`}>
-                    {wt(locale, body)}
+                  <p
+                    className={`${EX_TEXT.body} tw-m-0 ${title === null ? "" : "tw-mt-2"}`}
+                  >
+                    {body}
                   </p>
                 </div>
               ))}
@@ -516,47 +654,16 @@ export default async function TdhYourWalletsPage({
             wide
             labelIsHeading
           >
-            {(
-              [
-                [
-                  "explained.tdh.wallets.faq.roundQ",
-                  "explained.tdh.wallets.faq.roundA",
-                ],
-                [
-                  "explained.tdh.wallets.faq.oldQ",
-                  "explained.tdh.wallets.faq.oldA",
-                ],
-                [
-                  "explained.tdh.wallets.faq.laterQ",
-                  "explained.tdh.wallets.faq.laterA",
-                ],
-                [
-                  "explained.tdh.wallets.faq.whenQ",
-                  "explained.tdh.wallets.faq.whenA",
-                ],
-                [
-                  "explained.tdh.wallets.faq.expireQ",
-                  "explained.tdh.wallets.faq.expireA",
-                ],
-                [
-                  "explained.tdh.wallets.faq.validatorsQ",
-                  "explained.tdh.wallets.faq.validatorsA",
-                ],
-              ] as const
-            ).map(([question, answerKey], index) => (
+            {faq.map(({ key, question, answer: text }, index) => (
               <details
-                key={question}
+                key={key}
                 // The two commonest collector questions, the one D136
-                // raised among them.
+                // raised among them; on the 6529 Network, cost and moving.
                 open={index < 2}
                 className="tw-group tw-border-0 tw-border-t tw-border-solid tw-border-iron-900"
               >
                 <summary className="tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-items-center tw-justify-between tw-gap-3 tw-py-4 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 [&::-webkit-details-marker]:tw-hidden">
-                  <span>
-                    {question === "explained.tdh.wallets.faq.oldQ"
-                      ? rich(locale, question, { date: day(when.day) })
-                      : wt(locale, question)}
-                  </span>
+                  <span>{question}</span>
                   <span
                     className="tw-flex-none tw-font-medium tw-text-iron-400 group-open:tw-hidden"
                     aria-hidden="true"
@@ -573,7 +680,7 @@ export default async function TdhYourWalletsPage({
                 <p
                   className={`${EX_TEXT.body} tw-m-0 tw-hidden tw-max-w-[600px] tw-pb-4 group-open:tw-block`}
                 >
-                  {wt(locale, answerKey)}
+                  {text}
                 </p>
               </details>
             ))}
@@ -680,5 +787,61 @@ function WhyAnswer({
       <p className={`${EX_TEXT.body} tw-m-0 tw-mt-3`}>{body}</p>
       {extra}
     </div>
+  );
+}
+
+/**
+ * 03 on the 6529 Network: each wallet joins the identity with two signatures,
+ * one wallet at a time, and the ways to change it later; then the button to
+ * the identity page.
+ */
+function NetworkSteps({
+  locale,
+  setup,
+}: {
+  readonly locale: SupportedLocale;
+  readonly setup: ReactNode;
+}) {
+  const text = (key: WalletsKey | NetworkGuideKey) =>
+    isWalletsKey(key) ? wt(locale, key) : nt(locale, key);
+  return (
+    <EdRow
+      no="03"
+      label={wt(locale, "explained.tdh.wallets.net.stepsTitle")}
+      wide
+      labelIsHeading
+    >
+      <Para>{nt(locale, "safeCollectingNetwork.guide.steps.description")}</Para>
+      <ol className="tw-m-0 tw-mt-6 tw-grid tw-max-w-[760px] tw-list-none tw-gap-4 tw-p-0">
+        {NETWORK_STEPS.map(([title, body], index) => (
+          <li key={title} className="tw-relative tw-pl-[42px] md:tw-pl-[46px]">
+            <span
+              className="tw-absolute tw-left-0 tw-top-0 tw-grid tw-size-[30px] tw-place-items-center tw-rounded-full tw-border-[1.5px] tw-border-solid tw-border-primary-400 tw-text-sm tw-font-bold tw-text-primary-300"
+              aria-hidden="true"
+            >
+              {index + 1}
+            </span>
+            <p className={`tw-m-0 ${EX_TEXT.body}`}>
+              <b className="tw-font-semibold tw-text-iron-50">{text(title)}</b>{" "}
+              {text(body)}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className={`tw-m-0 tw-mt-6 tw-max-w-[760px] ${EX_TEXT.body}`}>
+        {nt(locale, "safeCollectingNetwork.guide.steps.order")}
+      </p>
+      <h3 className={`${EX_TEXT.h4} tw-mt-8`}>
+        {wt(locale, "explained.tdh.wallets.net.changeTitle")}
+      </h3>
+      <ul className="tw-m-0 tw-mt-3 tw-grid tw-max-w-[760px] tw-list-disc tw-gap-2 tw-pl-5 marker:tw-text-iron-500">
+        {NETWORK_CHANGES.map((key) => (
+          <li key={key} className={EX_TEXT.body}>
+            {nt(locale, key)}
+          </li>
+        ))}
+      </ul>
+      <p className="tw-m-0 tw-mt-6">{setup}</p>
+    </EdRow>
   );
 }

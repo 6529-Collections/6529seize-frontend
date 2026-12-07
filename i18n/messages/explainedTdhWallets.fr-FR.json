@@ -116,5 +116,14 @@
   "explained.tdh.wallets.hwk.modelBody": "Le regroupement du moteur de TDH v1.4, exécuté dans votre navigateur ; il passe les {pass} vecteurs de regroupement de P26.",
   "explained.tdh.wallets.hwk.setup": "La configuration guidée",
   "explained.tdh.wallets.hwk.setupBody": "Les outils de consolidation de 6529.io et leurs textes : coût, ordre et managers ; que les profils des wallets fusionnent définitivement et que celui à la plus haute note NIC garde son nom ; et qu'un wallet d'une autre consolidation la quitte.",
-  "explained.tdh.wallets.setupWarn": "Vos profils 6529.io fusionnent pour de bon : lisez d'abord {before}."
+  "explained.tdh.wallets.setupWarn": "Vos profils 6529.io fusionnent pour de bon : lisez d'abord {before}.",
+  "explained.tdh.wallets.net.stepsTitle": "Comment configurer",
+  "explained.tdh.wallets.net.doneTitle": "Terminé",
+  "explained.tdh.wallets.net.changeTitle": "Modifier plus tard",
+  "explained.tdh.wallets.net.costQ": "Combien cela coûte-t-il ?",
+  "explained.tdh.wallets.net.moveQ": "Faut-il déplacer mes NFT ?",
+  "explained.tdh.wallets.net.moveA": "Non. Vos NFT restent à leur place. La consolidation enregistre seulement que les portefeuilles appartiennent au même collectionneur.",
+  "explained.tdh.wallets.net.friendQ": "Puis-je consolider avec un ami ou un autre collectionneur ?",
+  "explained.tdh.wallets.net.seeQ": "Où voir mes portefeuilles consolidés ?",
+  "explained.tdh.wallets.net.expiryQ": "Cela expire-t-il ?"
 }

@@ -12,3 +12,16 @@ export function wt(
 ): string {
   return fill(locale, key, params);
 }
+
+/**
+ * A consolidation guide string for when identities live on the 6529 Network
+ * (`safeCollectingNetwork.guide.*`), the same copy main's guide switches to.
+ */
+export type NetworkGuideKey = Extract<
+  MessageKey,
+  `safeCollectingNetwork.guide.${string}`
+>;
+
+export function nt(locale: SupportedLocale, key: NetworkGuideKey): string {
+  return fill(locale, key);
+}
