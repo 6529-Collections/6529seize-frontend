@@ -244,6 +244,38 @@ describe("buildOnchainMuseum with profile records", () => {
     expect(museum.counts.verified).toBe(0);
   }
 
+  it.each([
+    ["kind", '"kind":"declaration"', '"kind":"registry"'],
+    ["local ID", '"local_id":"declaration"', '"local_id":"registry"'],
+  ])(
+    "shows no record when the one declaration has another %s",
+    async (_field, from, to) => {
+      // The same payload with one field changed, its digest and raw CID
+      // recomputed so that it is still the bytes the registry names.
+      const text = new TextDecoder()
+        .decode(payloadBytes("declaration"))
+        .replace(from, to);
+      const bytes = encoder.encode(text);
+      const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
+      const store = fixtureStore();
+      store.set(cid.toLowerCase(), bytes);
+      const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
+        ...subject,
+        version: {
+          ...subject.version,
+          contentHash: {
+            ...subject.version.contentHash,
+            digest: keccak256(bytes),
+          },
+          cid,
+        },
+      }));
+      const museum = await build(snapshot, store);
+      expect(museum.declaration.state).toBe("mismatch");
+      expectAllWithheld(museum);
+    }
+  );
+
   it("shows no record when the registry holds no declaration", async () => {
     const base = registry();
     const declaration = subjectOf(base, "declaration");

@@ -102,7 +102,11 @@ export function createCidFetcher(
             index === 0 ? RESOLVER_TIMEOUT_MS : FALLBACK_TIMEOUT_MS
           ),
         });
-        if (!response.ok) continue;
+        if (!response.ok) {
+          // The error page's body is not read; release it before the next gateway.
+          await response.body?.cancel().catch(() => undefined);
+          continue;
+        }
         const bytes = await readLimited(response);
         if (bytes === null) continue;
         const host = new URL(url).host;

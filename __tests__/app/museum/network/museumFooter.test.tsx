@@ -41,9 +41,11 @@ describe("MuseumFooter", () => {
     expect(screen.queryByText(/frozen/u)).toBeNull();
   });
 
-  it("shows the block's hash shortened, in full to assistive technology, linked to the block", () => {
+  it("shows the block's hash shortened, named by its visible text, linked to the block", () => {
     render(<MuseumFooter source={source} />);
-    const link = screen.getByRole("link", { name: BLOCK_HASH });
+    // The link's name is the text it shows, so a voice command can use it;
+    // the full hash is its title.
+    const link = screen.getByRole("link", { name: "0x0656…fad1" });
     expect(link).toHaveAttribute(
       "href",
       "https://sepolia.etherscan.io/block/9000000"

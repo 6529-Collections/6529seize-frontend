@@ -56,7 +56,6 @@ function BlockHash({
       href={registryBlockUrl(blockNumber)}
       rel="noreferrer"
       title={blockHash}
-      aria-label={blockHash}
       className={`${TEXT_LINK} tw-font-mono`}
     >
       {shortenValue(blockHash)}

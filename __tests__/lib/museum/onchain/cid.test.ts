@@ -22,6 +22,11 @@ describe("cidFromText", () => {
     expect(cidFromText(text.slice(0, -1) + sibling)).toBeNull();
   });
 
+  it("refuses a text form with a whole spare character", () => {
+    expect(cidFromText(cidToText(CID) + "a")).toBeNull();
+    expect(cidFromText("ba")).toBeNull();
+  });
+
   it("refuses upper case and other alphabets", () => {
     expect(cidFromText(cidToText(CID).toUpperCase())).toBeNull();
     expect(

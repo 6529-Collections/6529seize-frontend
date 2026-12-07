@@ -45,8 +45,8 @@ export function cidToText(cid: Hex): string {
 
 /**
  * The bytes of a multibase base32 CIDv1 (`b...`), or null if it is not one.
- * Only the canonical form decodes: the bits left over after the last whole
- * byte must be zero, so each CID has one text form.
+ * Only the canonical form decodes: what is left after the last whole byte
+ * must be fewer than five bits, all zero, so each CID has one text form.
  */
 export function cidFromText(text: string): Hex | null {
   if (!text.startsWith("b") || text.length < 2) return null;
@@ -64,6 +64,8 @@ export function cidFromText(text: string): Hex | null {
     }
     buffer &= (1 << bits) - 1;
   }
-  if (buffer !== 0) return null;
+  // A whole spare character, or a spare bit that is set, is a second text for
+  // the same bytes.
+  if (bits >= 5 || buffer !== 0) return null;
   return bytesToHex(Uint8Array.from(bytes));
 }

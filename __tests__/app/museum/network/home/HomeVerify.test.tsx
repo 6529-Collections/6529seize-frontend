@@ -6,12 +6,13 @@ import type {
   VerifyResult,
 } from "@/app/museum/network/_home/verifyInBrowser";
 
-const mockVerify = jest.fn<Promise<VerifyResult>, []>();
+const mockVerify = jest.fn<Promise<VerifyResult>, [unknown]>();
 
 // The real module reads the chain; the component only needs its result or its error.
 jest.mock("@/app/museum/network/_home/verifyInBrowser", () => ({
-  verifyInBrowser: () => mockVerify(),
-  isAbortError: () => false,
+  verifyInBrowser: (options: unknown) => mockVerify(options),
+  isAbortError: (error: unknown) =>
+    error instanceof DOMException && error.name === "AbortError",
   registryTrustFailureOf: (error: unknown) =>
     (error as { failure?: string }).failure ?? null,
 }));
@@ -55,6 +56,39 @@ function statusLine(text: string): HTMLElement {
 
 describe("HomeVerify", () => {
   beforeEach(() => mockVerify.mockReset());
+
+  it("stops a run, and the next run shows its own result", async () => {
+    // Run A reports progress, then ends with an AbortError when stopped.
+    mockVerify.mockImplementationOnce(
+      (options) =>
+        new Promise<VerifyResult>((_resolve, reject) => {
+          const { signal, onProgress } = options as {
+            signal: AbortSignal;
+            onProgress: (progress: unknown) => void;
+          };
+          onProgress({ phase: "records", done: 10, total: 3476 });
+          signal.addEventListener("abort", () =>
+            reject(new DOMException("Verification stopped", "AbortError"))
+          );
+        })
+    );
+    mockVerify.mockResolvedValueOnce(result([]));
+    render(<HomeVerify />);
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(
+      (await screen.findAllByText(/^Stopped after 10 of 3,476 records\.$/u))
+        .length
+    ).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
+    await screen.findByRole("button", { name: "Verify again" });
+    expect(
+      statusLine("Verified 3,476 of 3,476 records in 8 seconds.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Stopped after/u)).toBeNull();
+    expect(mockVerify).toHaveBeenCalledTimes(2);
+  });
 
   it("reports a full pass in the result's own tone, with no list", async () => {
     mockVerify.mockResolvedValue(result([]));
@@ -131,7 +165,7 @@ describe("HomeVerify", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent)
       ).toEqual([
-        "Record 1: its contents match the digest, but the check accepts no registry declaration",
+        "Record 1: its contents match the digest, but the registry declaration check failed",
         "Record 2: its contents do not match the digest stored on chain",
       ]);
     }

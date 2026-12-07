@@ -26,7 +26,10 @@ export interface OnchainFileIndexState {
   readonly cidText: string | null;
   readonly servedBy: string | null;
   readonly fileCount: number;
-  /** Raw-CID entries whose CID names a different SHA-256 than the entry. */
+  /**
+   * Entries withheld: a CID that does not decode, or a raw CID that names
+   * another SHA-256 than the entry.
+   */
   readonly cidMismatches: readonly string[];
 }
 
@@ -138,10 +141,12 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   for (const entry of entries) {
     const cid = cidFromText(entry.cid);
     const rawDigest = cid === null ? null : sha256FromRawCid(cid);
-    // A CID that does not decode names no bytes, so its entry is withheld. A
-    // decodable CID that is not raw (UnixFS dag-pb, used for files over
-    // 1 MiB) is kept: such files are only linked as sources, never shown,
-    // and the link fetches them from IPFS by that CID.
+    // A second guard behind the toolkit's verifyFileIndex, which already
+    // refuses an index holding either case: an entry whose CID does not
+    // decode, or whose raw CID names other bytes, is withheld. A decodable
+    // CID that is not raw (UnixFS dag-pb, used for files over 1 MiB) is
+    // kept: an image is still checked against the entry's SHA-256 and size
+    // before it is shown, and a source link fetches the file by that CID.
     if (
       cid === null ||
       (rawDigest !== null && rawDigest.slice(2).toLowerCase() !== entry.sha256)
@@ -171,7 +176,8 @@ function unusedIndex(
  * as the toolkit's `verifyFileIndex` does: the bytes must give the root CID
  * (a single raw block, or a UnixFS file rebuilt with CIDv1, raw leaves and
  * 1 MiB chunks, as an index over 1 MiB is stored) and be a file index in
- * RFC 8785 form. Entries whose raw CID names another SHA-256 are dropped.
+ * RFC 8785 form. Entries whose CID does not decode, or whose raw CID names
+ * another SHA-256, are dropped.
  */
 async function loadFileIndex(
   release: RegistryRelease | null,
