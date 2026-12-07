@@ -194,6 +194,7 @@ export function ImageMediaModal({
   onOpen,
   openLabel,
   onDownload,
+  onShare,
   isDownloading,
   onFullscreen,
   fullscreenTargetAvailable = true,
@@ -209,6 +210,7 @@ export function ImageMediaModal({
   readonly onOpen?: (() => void) | undefined;
   readonly openLabel?: string | undefined;
   readonly onDownload: () => void;
+  readonly onShare?: (() => void) | undefined;
   readonly isDownloading: boolean;
   readonly onFullscreen: () => void;
   readonly fullscreenTargetAvailable?: boolean | undefined;
@@ -505,6 +507,7 @@ export function ImageMediaModal({
           onOpen={onOpen}
           openLabel={openLabel}
           onDownload={onDownload}
+          onShare={onShare}
           isDownloading={isDownloading}
           onFullscreen={handleFullscreen}
           fullscreenTargetAvailable={

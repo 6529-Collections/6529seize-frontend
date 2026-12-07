@@ -28,11 +28,14 @@ import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
 import { dripMessage } from "@/lib/chain-identity/drip";
 import {
   capabilityRevoke,
+  DELEGATION_SCOPE,
+  delegationRevoke,
   delegationSet,
   fundIdentity,
   handleClaim,
   identityCreate,
   identityJoin,
+  identityRemove,
   profileReplace,
   ratingSet,
   sessionKeyGrant,
@@ -745,6 +748,457 @@ function settleRefusals(): NetworkVector[] {
   ];
 }
 
+const FAKE6529 = 10n ** 18n;
+/** The most one transfer moves: 10,000 $fake6529. */
+const TRANSFER_CAP = 10_000n * FAKE6529;
+/** $6529 (ASSET_6529), an asset a transfer never names. */
+const ASSET_6529: Hex =
+  "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d";
+
+/**
+ * BALANCE_TRANSFER as the website writes it (`fundIdentity`): $fake6529
+ * from the wallet's own account (principal zero) to an identity, on lane 0.
+ */
+const transfer = (amount: bigint = 25n * FAKE6529) =>
+  fundIdentity(wallet, PRINCIPAL, CURRENCY, amount);
+
+const TRANSFER_HEADER: HeaderOptions = { principal: ZERO_WORD, feeMode: 0 };
+
+/** Transfers both sides accept. */
+function transferAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "balance-transfer",
+      signed(transfer(), TRANSFER_HEADER),
+      ok("BalanceTransfer")
+    ),
+    typedVector(
+      "balance-transfer-one-unit",
+      signed(transfer(1n), TRANSFER_HEADER),
+      ok("BalanceTransfer")
+    ),
+    typedVector(
+      "balance-transfer-at-cap",
+      signed(transfer(TRANSFER_CAP), { ...TRANSFER_HEADER, feeMode: 3 }),
+      ok("BalanceTransfer")
+    ),
+  ];
+}
+
+/** Transfers each rule refuses. */
+function transferRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(transfer(), { ...TRANSFER_HEADER, body: change(patch) }),
+      rule
+    );
+  const refusedHeader = (name: string, options: HeaderOptions) =>
+    typedVector(
+      name,
+      signed(transfer(), { ...TRANSFER_HEADER, ...options }),
+      rule
+    );
+  return [
+    refusedBody("balance-transfer-above-cap", {
+      amount: (TRANSFER_CAP + 1n).toString(),
+    }),
+    refusedBody("balance-transfer-zero-amount", { amount: "0" }),
+    refusedBody("balance-transfer-other-asset", { assetId: ASSET_6529 }),
+    refusedBody("balance-transfer-zero-asset", { assetId: ZERO_WORD }),
+    refusedBody("balance-transfer-to-address", {
+      recipientKind: "2",
+      recipient: walletWord(OTHER_WALLET),
+    }),
+    refusedBody("balance-transfer-unknown-recipient-kind", {
+      recipientKind: "0",
+    }),
+    refusedBody("balance-transfer-zero-recipient", { recipient: ZERO_WORD }),
+    refusedBody("balance-transfer-memo", { memo: TARGET }),
+    // From the identity's account: the website moves only the wallet's own.
+    refusedHeader("balance-transfer-from-identity", { principal: PRINCIPAL }),
+    refusedHeader("balance-transfer-join-lane-1", { nonceLane: 1 }),
+    refusedHeader("balance-transfer-settle-lane-4", { nonceLane: 4 }),
+    refusedHeader("balance-transfer-safety-lane-8", { nonceLane: 8 }),
+    refusedHeader("balance-transfer-fee-above-cap", {
+      maxFee: 10n * FAKE6529 + 1n,
+    }),
+    typedVector(
+      "balance-transfer-session-key",
+      signed(transfer(), {
+        ...TRANSFER_HEADER,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "balance-transfer-extra-field",
+      signed(transfer(), {
+        ...TRANSFER_HEADER,
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
+/** IDENTITY_REMOVE as the website writes it: the wallet leaves, on lane 0. */
+const leave = (leaving: Hex = wallet) =>
+  identityRemove(PRINCIPAL, wallet, leaving);
+
+/** A wallet leaving its identity, both sides accept. */
+function leaveAccepted(): NetworkVector[] {
+  return [
+    typedVector("identity-remove", signed(leave()), ok("IdentityRemove")),
+    // The address in the signed field may be checksummed: same digest.
+    typedVector(
+      "identity-remove-checksummed",
+      signed(leave(), {
+        body: (body) => ({ ...body, wallet: NETWORK_VECTOR_WALLET }),
+      }),
+      ok("IdentityRemove")
+    ),
+  ];
+}
+
+/** A wallet leaving, each rule refuses. */
+function leaveRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  return [
+    // Another wallet of the identity: never forwarded.
+    typedVector(
+      "identity-remove-other-wallet",
+      signed(leave(OTHER_WALLET)),
+      rule
+    ),
+    typedVector(
+      "identity-remove-zero-wallet",
+      signed(leave(), {
+        body: (body) => ({ ...body, wallet: `0x${"00".repeat(20)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-no-identity",
+      signed(leave(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-join-lane-1",
+      signed(leave(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-safety-lane-8",
+      signed(leave(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-session-key",
+      signed(leave(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-remove-extra-field",
+      signed(leave(), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
+/**
+ * IDENTITY_JOIN, the identity's wallet signing first (`draftJoin`): held on
+ * lane 1 with a 23-hour window while the other wallet signs.
+ */
+const join = (joining: Hex = OTHER_WALLET) =>
+  identityJoin(PRINCIPAL, wallet, joining);
+const JOIN_HEADER: HeaderOptions = {
+  nonceLane: 1,
+  expiresAt: NOT_BEFORE + 23n * 3_600_000n,
+};
+
+/** Joins both sides accept. */
+function joinAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "identity-join",
+      signed(join(), JOIN_HEADER),
+      ok("IdentityJoin")
+    ),
+  ];
+}
+
+/** Joins each rule refuses. */
+function joinRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  return [
+    // The wallet adding itself.
+    typedVector("identity-join-self", signed(join(wallet), JOIN_HEADER), rule),
+    typedVector(
+      "identity-join-zero-wallet",
+      signed(join(), {
+        ...JOIN_HEADER,
+        body: (body) => ({ ...body, wallet: `0x${"00".repeat(20)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-join-no-identity",
+      signed(join(), { ...JOIN_HEADER, principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "identity-join-money-lane-0",
+      signed(join(), { ...JOIN_HEADER, nonceLane: 0 }),
+      rule
+    ),
+    typedVector(
+      "identity-join-safety-lane-8",
+      signed(join(), { ...JOIN_HEADER, nonceLane: 8 }),
+      rule
+    ),
+    // The joining wallet's own signature: the header names the identity's
+    // wallet, not the one asked to sign. It signs on 6529.io instead.
+    typedVector(
+      "identity-join-joiner-signature",
+      signed(identityJoin(PRINCIPAL, OTHER_WALLET, wallet), {
+        ...JOIN_HEADER,
+        keyId: walletWord(OTHER_WALLET),
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-join-session-key",
+      signed(join(), {
+        ...JOIN_HEADER,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-join-extra-field",
+      signed(join(), {
+        ...JOIN_HEADER,
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
+/** An address that is no Delegation Center collection. */
+const TARGET_ADDRESS: Hex = "0x5555555555555555555555555555555555555555";
+const MEMES_COLLECTION: Hex = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
+const GRADIENT_COLLECTION: Hex = "0x0c58ef43ff3032005e472cb5709f8908acb00205";
+/** NFTDelegation's "never" the page caps an expiry at (the year 3000). */
+const MAX_DELEGATION_EXPIRY = 64_060_588_800n;
+/** An expiry 30 days after the vectors' clock, in seconds. */
+const DELEGATION_EXPIRY = BigInt(NETWORK_VECTOR_NOW / 1000 + 30 * 86_400);
+
+type DelegationFields = Parameters<typeof delegationSet>[2];
+
+const DELEGATION: DelegationFields = {
+  collection: MEMES_COLLECTION,
+  delegate: OTHER_WALLET,
+  useCase: 2,
+  tokenId: null,
+};
+
+/** DELEGATION_SET as the Delegation Center writes it, on lane 0. */
+const setDelegation = (
+  principal: Hex | null,
+  change: Partial<DelegationFields> = {},
+  expiry: bigint = 0n
+) => delegationSet(principal, wallet, { ...DELEGATION, ...change }, expiry);
+
+/** DELEGATION_REVOKE: the identity's record unless `record` says otherwise. */
+const revokeDelegation = (
+  principal: Hex | null,
+  record: Partial<Parameters<typeof delegationRevoke>[2]> = {}
+) =>
+  delegationRevoke(principal, wallet, {
+    ...DELEGATION,
+    scope: DELEGATION_SCOPE.IDENTITY,
+    holder: PRINCIPAL,
+    ...record,
+  });
+
+const WALLET_RECORD: HeaderOptions = { principal: ZERO_WORD };
+
+/** Delegations both sides accept. */
+function delegationAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "delegation-set-identity",
+      signed(setDelegation(PRINCIPAL)),
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-set-wallet-one-token",
+      signed(
+        setDelegation(
+          null,
+          { collection: GRADIENT_COLLECTION, useCase: 5, tokenId: 0n },
+          DELEGATION_EXPIRY
+        ),
+        WALLET_RECORD
+      ),
+      ok("DelegationSet.wallet")
+    ),
+    typedVector(
+      "delegation-set-expiry-at-cap",
+      signed(setDelegation(PRINCIPAL, {}, MAX_DELEGATION_EXPIRY)),
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-revoke-identity",
+      signed(revokeDelegation(PRINCIPAL)),
+      ok("DelegationRevoke")
+    ),
+    typedVector(
+      "delegation-revoke-own-wallet",
+      signed(
+        revokeDelegation(null, {
+          scope: DELEGATION_SCOPE.WALLET,
+          holder: wallet,
+        }),
+        WALLET_RECORD
+      ),
+      ok("DelegationRevoke")
+    ),
+    typedVector(
+      "delegation-revoke-identity-wallet-record",
+      signed(
+        revokeDelegation(PRINCIPAL, {
+          scope: DELEGATION_SCOPE.WALLET,
+          holder: OTHER_WALLET,
+        })
+      ),
+      ok("DelegationRevoke")
+    ),
+    // An imported record: any collection, a use case the center no longer offers.
+    typedVector(
+      "delegation-revoke-imported-record",
+      signed(
+        revokeDelegation(PRINCIPAL, {
+          collection: TARGET_ADDRESS,
+          useCase: 500,
+        })
+      ),
+      ok("DelegationRevoke")
+    ),
+  ];
+}
+
+/** Delegations each rule refuses. */
+function delegationRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedSet = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(setDelegation(PRINCIPAL), { body: change(patch) }),
+      rule
+    );
+  const refusedRevoke = (name: string, patch: Body, header?: HeaderOptions) =>
+    typedVector(
+      name,
+      signed(revokeDelegation(PRINCIPAL), { ...header, body: change(patch) }),
+      rule
+    );
+  return [
+    refusedSet("delegation-set-other-collection", {
+      collection: TARGET_ADDRESS,
+    }),
+    refusedSet("delegation-set-zero-delegate", {
+      delegate: `0x${"00".repeat(20)}`,
+    }),
+    refusedSet("delegation-set-to-self", {
+      delegate: wallet.toLowerCase(),
+    }),
+    refusedSet("delegation-set-use-case-0", { useCase: "0" }),
+    refusedSet("delegation-set-use-case-18", { useCase: "18" }),
+    refusedSet("delegation-set-consolidation-999", { useCase: "999" }),
+    refusedSet("delegation-set-all-tokens-2", { allTokens: "2" }),
+    refusedSet("delegation-set-all-tokens-with-id", {
+      tokenId: `0x${"00".repeat(31)}05`,
+    }),
+    refusedSet("delegation-set-expiry-above-cap", {
+      expiry: (MAX_DELEGATION_EXPIRY + 1n).toString(),
+    }),
+    typedVector(
+      "delegation-set-expired",
+      signed(setDelegation(PRINCIPAL, {}, BigInt(NETWORK_VECTOR_NOW / 1000))),
+      rule,
+      // 6529 Desktop has no clock: only the page refuses an expiry that passed.
+      ok("DelegationSet.identity")
+    ),
+    typedVector(
+      "delegation-set-join-lane-1",
+      signed(setDelegation(PRINCIPAL), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "delegation-set-session-key",
+      signed(setDelegation(PRINCIPAL), {
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "delegation-set-extra-field",
+      signed(setDelegation(PRINCIPAL), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+    // Revokes: who holds the record must match who signs.
+    refusedRevoke(
+      "delegation-revoke-wallet-scope-1",
+      { scope: "1", holder: PRINCIPAL },
+      WALLET_RECORD
+    ),
+    refusedRevoke(
+      "delegation-revoke-wallet-other-holder",
+      { scope: "2", holder: walletWord(OTHER_WALLET) },
+      WALLET_RECORD
+    ),
+    refusedRevoke("delegation-revoke-other-identity", { holder: TARGET }),
+    refusedRevoke("delegation-revoke-holder-not-a-wallet", {
+      scope: "2",
+      holder: TARGET,
+    }),
+    refusedRevoke("delegation-revoke-scope-3", { scope: "3" }),
+    refusedRevoke("delegation-revoke-zero-collection", {
+      collection: `0x${"00".repeat(20)}`,
+    }),
+    refusedRevoke("delegation-revoke-zero-delegate", {
+      delegate: `0x${"00".repeat(20)}`,
+    }),
+    refusedRevoke("delegation-revoke-use-case-999", { useCase: "999" }),
+    refusedRevoke("delegation-revoke-use-case-0", { useCase: "0" }),
+    refusedRevoke("delegation-revoke-all-tokens-with-id", {
+      tokenId: `0x${"00".repeat(31)}05`,
+    }),
+    refusedRevoke("delegation-revoke-zero-holder", {
+      scope: "2",
+      holder: ZERO_WORD,
+    }),
+    refusedRevoke("delegation-revoke-join-lane-1", {}, { nonceLane: 1 }),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -926,6 +1380,10 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ok("SubmissionWithdraw")
     ),
     ...settleAccepted(),
+    ...transferAccepted(),
+    ...leaveAccepted(),
+    ...joinAccepted(),
+    ...delegationAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -933,33 +1391,6 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       expect: ok("networkDrip"),
     },
     // Refused on both sides.
-    typedVector(
-      "balance-transfer",
-      signed(fundIdentity(wallet, PRINCIPAL, CURRENCY, 1_000n), created),
-      refused("unknown-typed-data")
-    ),
-    typedVector(
-      "identity-join",
-      signed(identityJoin(PRINCIPAL, wallet, OTHER_WALLET)),
-      refused("unknown-typed-data")
-    ),
-    typedVector(
-      "delegation-set",
-      signed(
-        delegationSet(
-          PRINCIPAL,
-          wallet,
-          {
-            collection: OTHER_WALLET,
-            delegate: OTHER_WALLET,
-            useCase: 1,
-            tokenId: null,
-          },
-          0n
-        )
-      ),
-      refused("unknown-typed-data")
-    ),
     typedVector(
       "other-network",
       signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
@@ -1173,6 +1604,14 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...bodyRefusals(),
     // Settle rules (nonce lane, principal, decision, entries).
     ...settleRefusals(),
+    // Transfer rules (asset, recipient, memo, amount, account, lane).
+    ...transferRefusals(),
+    // Leave rules (only the signing wallet, for an identity, lane 0).
+    ...leaveRefusals(),
+    // Join rules (another non-zero wallet, the identity's wallet first, lane 1).
+    ...joinRefusals(),
+    // Delegation rules (collections, use cases, tokens, expiry, holder, lane).
+    ...delegationRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

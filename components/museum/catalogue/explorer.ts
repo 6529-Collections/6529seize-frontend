@@ -1,7 +1,8 @@
 import { ipfsGatewayHref } from "@/lib/museum/catalogue/sourceFiles";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 
-/** The registry lives on Sepolia; its explorer is Sepolia Etherscan. */
-const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io";
+/** The registry's explorer, on the network `ONCHAIN_MUSEUM_NETWORK` names. */
+const REGISTRY_EXPLORER = ONCHAIN_MUSEUM_NETWORK.explorerUrl;
 
 /** The Museum's tokens live on Ethereum mainnet; its explorer is Etherscan. */
 const ETHERSCAN = "https://etherscan.io";
@@ -10,16 +11,22 @@ export function ethereumAddressUrl(address: string): string {
   return `${ETHERSCAN}/address/${address}`;
 }
 
-export function sepoliaAddressUrl(address: string): string {
-  return `${SEPOLIA_ETHERSCAN}/address/${address}`;
+/** A transaction on Ethereum mainnet, on Etherscan. */
+export function ethereumTransactionUrl(hash: string): string {
+  return `${ETHERSCAN}/tx/${hash}`;
 }
 
-export function sepoliaTransactionUrl(hash: string): string {
-  return `${SEPOLIA_ETHERSCAN}/tx/${hash}`;
+/** An address on the registry's network, such as the registry itself. */
+export function registryAddressUrl(address: string): string {
+  return `${REGISTRY_EXPLORER}/address/${address}`;
 }
 
-export function sepoliaBlockUrl(block: number): string {
-  return `${SEPOLIA_ETHERSCAN}/block/${block}`;
+export function registryTransactionUrl(hash: string): string {
+  return `${REGISTRY_EXPLORER}/tx/${hash}`;
+}
+
+export function registryBlockUrl(block: number): string {
+  return `${REGISTRY_EXPLORER}/block/${block}`;
 }
 
 /** A CID on 6529's IPFS gateway, the one the loader reads records through. */
