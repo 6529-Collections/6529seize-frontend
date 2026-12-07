@@ -99,7 +99,7 @@
   "browserConnector.network.delegation.never": "Never",
   "browserConnector.network.delegation.highImpact": "This is a high-impact use case: the delegate can act in your place for it. Delegate only to a wallet you control or trust.",
   "browserConnector.network.title.WavePolicyReplace": "Change the settings of the wave {wave} on the 6529 Network.",
-  "browserConnector.network.after.WavePolicyReplace": "The wave's controller or any member of its admin group can change these settings again later. 6529.io shows the change once it has copied it from the 6529 Network.",
+  "browserConnector.network.after.WavePolicyReplace": "The wave's managers on the 6529 Network can change these settings again later: its controller, anyone holding its admin role, and the members of its admin group, unless that group admits everyone. 6529.io shows the change once it has copied it from the 6529 Network.",
   "browserConnector.network.names.settingsWave": "Wave: “{name}”",
   "browserConnector.network.wave.heading": "What changes, from 6529 Network data (the wave's current and new documents):",
   "browserConnector.network.wave.name": "Name: “{before}” to “{after}”",
@@ -117,9 +117,11 @@
   "browserConnector.network.wave.repliesUnder": "Under each post",
   "browserConnector.network.wave.repliesInline": "In the chat",
   "browserConnector.network.wave.slowModeOn": "{seconds} s between posts",
-  "browserConnector.network.wave.noName": "(no name)",
   "browserConnector.network.wave.checking": "Checking this change against the wave on the 6529 Network…",
-  "browserConnector.network.wave.stale": "This wave isn't open, or changed on the 6529 Network after this change was made, so this page offers nothing to sign. Nothing was signed.",
-  "browserConnector.network.wave.other": "This change does more to the wave than the settings this page can show, so this page offers nothing to sign. Nothing was signed.",
-  "browserConnector.network.wave.unavailable": "This page couldn't check this change against the wave on the 6529 Network, so it offers nothing to sign yet. Nothing was signed."
+  "browserConnector.network.wave.stale": "This change doesn't match the wave on the 6529 Network (it isn't open, or its version or groups differ), so this page offers nothing to sign. Nothing was signed.",
+  "browserConnector.network.wave.other": "This page can't show everything this change does to the wave, so it offers nothing to sign. Nothing was signed.",
+  "browserConnector.network.wave.unavailable": "This page couldn't check this change against the wave on the 6529 Network, so it offers nothing to sign yet. Nothing was signed.",
+  "browserConnector.network.wave.slowModeHours": "{hours} h between posts",
+  "browserConnector.network.wave.slowModeMinutes": "{minutes} min between posts",
+  "browserConnector.network.wave.notSet": "Not set in the wave's document (6529.io keeps its own)"
 }

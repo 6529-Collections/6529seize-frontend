@@ -382,14 +382,10 @@ function waveSettingValue(
 ): string {
   switch (change.field) {
     case "name":
-      return typeof value === "string"
-        ? value
-        : t(locale, "browserConnector.network.wave.noName");
+      return String(value);
     case "slowMode":
       return typeof value === "number"
-        ? t(locale, "browserConnector.network.wave.slowModeOn", {
-            seconds: formatDecimalString(locale, String(value / 1000)),
-          })
+        ? slowModeText(locale, value)
         : t(locale, "browserConnector.network.wave.off");
     case "linksDisabled":
       return t(
@@ -399,18 +395,18 @@ function waveSettingValue(
           : "browserConnector.network.wave.linksAllowed"
       );
     case "repliesOpen":
-      return t(
+      return replyText(
         locale,
-        value === true
-          ? "browserConnector.network.wave.repliesEveryone"
-          : "browserConnector.network.wave.repliesChat"
+        value,
+        "browserConnector.network.wave.repliesEveryone",
+        "browserConnector.network.wave.repliesChat"
       );
     case "repliesCollapsed":
-      return t(
+      return replyText(
         locale,
-        value === true
-          ? "browserConnector.network.wave.repliesUnder"
-          : "browserConnector.network.wave.repliesInline"
+        value,
+        "browserConnector.network.wave.repliesUnder",
+        "browserConnector.network.wave.repliesInline"
       );
     case "adminDropDeletion":
       return t(
@@ -420,6 +416,43 @@ function waveSettingValue(
           : "browserConnector.network.wave.off"
       );
   }
+}
+
+const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
+
+/** Slow mode in the largest whole unit: hours, minutes or seconds. */
+function slowModeText(locale: Locale, ms: number): string {
+  if (ms % HOUR_MS === 0) {
+    return t(locale, "browserConnector.network.wave.slowModeHours", {
+      hours: formatDecimalString(locale, String(ms / HOUR_MS)),
+    });
+  }
+  if (ms % MINUTE_MS === 0) {
+    return t(locale, "browserConnector.network.wave.slowModeMinutes", {
+      minutes: formatDecimalString(locale, String(ms / MINUTE_MS)),
+    });
+  }
+  return t(locale, "browserConnector.network.wave.slowModeOn", {
+    seconds: formatDecimalString(locale, String(ms / 1000)),
+  });
+}
+
+/** A reply setting; null when the document holds none (6529.io keeps its own). */
+function replyText(
+  locale: Locale,
+  value: WaveSettingChange["before"],
+  onKey:
+    | "browserConnector.network.wave.repliesEveryone"
+    | "browserConnector.network.wave.repliesUnder",
+  offKey:
+    | "browserConnector.network.wave.repliesChat"
+    | "browserConnector.network.wave.repliesInline"
+): string {
+  if (value === null) {
+    return t(locale, "browserConnector.network.wave.notSet");
+  }
+  return t(locale, value === true ? onKey : offKey);
 }
 
 /**
@@ -457,7 +490,9 @@ function WavePolicyNotice({
           {changes.map((change) => (
             <li key={change.field}>
               {tRich(locale, WAVE_CHANGE_KEYS[change.field], {
-                before: nameNode(waveSettingValue(locale, change, change.before)),
+                before: nameNode(
+                  waveSettingValue(locale, change, change.before)
+                ),
                 after: nameNode(waveSettingValue(locale, change, change.after)),
               })}
             </li>

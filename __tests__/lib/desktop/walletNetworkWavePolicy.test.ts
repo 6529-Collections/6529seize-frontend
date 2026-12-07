@@ -1,5 +1,6 @@
 import { sha256, stringToBytes, type Hex } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import {
   readWavePolicyChange,
   type WavePolicySigned,
@@ -24,9 +25,8 @@ const ADMIN: Hex = `0x${"41".repeat(32)}`;
 
 /** A wave document as the website writes it: canonical JSON and a newline. */
 const docBytes = (doc: object): Uint8Array =>
-  stringToBytes(`${JSON.stringify(doc)}\n`);
-const cidOf = (bytes: Uint8Array): Hex =>
-  `0x01551220${sha256(bytes).slice(2)}`;
+  stringToBytes(`${canonicalJson(doc)}\n`);
+const cidOf = (bytes: Uint8Array): Hex => `0x01551220${sha256(bytes).slice(2)}`;
 
 const CURRENT = {
   admin_drop_deletion_enabled: false,
@@ -42,7 +42,10 @@ const CURRENT = {
 const CURRENT_BYTES = docBytes(CURRENT);
 const CURRENT_CID = cidOf(CURRENT_BYTES);
 
-const signedFor = (metadataCid: Hex, expectedVersion = 1): WavePolicySigned => ({
+const signedFor = (
+  metadataCid: Hex,
+  expectedVersion = 1
+): WavePolicySigned => ({
   waveId: WAVE,
   expectedVersion,
   readGroup: { groupId: ZERO, version: 0 },
@@ -65,10 +68,7 @@ const chainWave = (over: Record<string, unknown> = {}) => ({
 });
 
 /** The gateway: the wave at its head, and documents by CID. */
-function gateway(
-  wave: unknown,
-  docs: Record<string, Uint8Array>
-): void {
+function gateway(wave: unknown, docs: Record<string, Uint8Array>): void {
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input));
     if (url.pathname === `/v1/waves/${WAVE}`) {
@@ -119,6 +119,103 @@ describe("a wave settings change on the browser wallet page", () => {
     });
   });
 
+  /** The page's answer for a new document given as bytes. */
+  const answerFor = async (next: Uint8Array) => {
+    gateway(chainWave(), {
+      [CURRENT_CID]: CURRENT_BYTES,
+      [cidOf(next)]: next,
+    });
+    return read(signedFor(cidOf(next)));
+  };
+  const withChat = (chat: Record<string, unknown>) => ({
+    ...CURRENT,
+    admin_drop_deletion_enabled: true,
+    chat: { ...CURRENT.chat, ...chat },
+  });
+
+  it.each([
+    ["a string slow mode", withChat({ slow_mode_cooldown_ms: "31536000000" })],
+    [
+      "a slow mode in a list",
+      withChat({ slow_mode_cooldown_ms: [31_536_000_000] }),
+    ],
+    // 2^60 is past a safe integer: the page and 6529.io could read it apart.
+    ["a huge slow mode", withChat({ slow_mode_cooldown_ms: 2 ** 60 })],
+    ["a zero slow mode", withChat({ slow_mode_cooldown_ms: 0 })],
+    ["a string flag", withChat({ links_disabled: "true" })],
+    ["a number flag", { ...CURRENT, admin_drop_deletion_enabled: 1 }],
+    ["replies that aren't an object", withChat({ replies: true })],
+    ["an empty name", { ...CURRENT, name: " " }],
+    ["a name over 250 characters", { ...CURRENT, name: "x".repeat(251) }],
+  ])(
+    "doesn't describe a document with %s, so nothing is signed",
+    async (_name, doc) => {
+      await expect(answerFor(docBytes(doc))).resolves.toEqual({
+        kind: "other",
+      });
+    }
+  );
+
+  it("doesn't describe a document that isn't canonical", async () => {
+    const doc = { ...CURRENT, admin_drop_deletion_enabled: true };
+    await expect(
+      answerFor(stringToBytes(`${JSON.stringify(doc, null, 1)}\n`))
+    ).resolves.toEqual({ kind: "other" });
+  });
+
+  it("doesn't describe a document with a __proto__ key", async () => {
+    // Canonical, and JSON.parse keeps the key as the document's own.
+    const rest = canonicalJson({
+      ...CURRENT,
+      admin_drop_deletion_enabled: true,
+    });
+    const source = `{"__proto__":{"links_disabled":true},${rest.slice(1)}\n`;
+    await expect(answerFor(stringToBytes(source))).resolves.toEqual({
+      kind: "other",
+    });
+  });
+
+  it("refuses a rename that would look the same, such as a hidden character", async () => {
+    await expect(
+      answerFor(docBytes({ ...CURRENT, name: "Casa\u200b NUA" }))
+    ).resolves.toEqual({ kind: "other" });
+  });
+
+  it("shows a long rename in full", async () => {
+    const name = `Casa NUA ${"x".repeat(120)}`;
+    await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
+      kind: "changes",
+      changes: [{ field: "name", before: "Casa NUA", after: name }],
+    });
+  });
+
+  it("refuses a key that appears with the same meaning on 6529.io", async () => {
+    // 6529.io reads an absent slow mode and a null one alike: off.
+    await expect(
+      answerFor(docBytes(withChat({ slow_mode_cooldown_ms: null })))
+    ).resolves.toEqual({ kind: "other" });
+  });
+
+  it("shows a reply setting the document didn't hold as not set", async () => {
+    const before = {
+      ...CURRENT,
+      chat: { enabled: true, links_disabled: false },
+    };
+    const beforeBytes = docBytes(before);
+    const next = docBytes({
+      ...before,
+      chat: { ...before.chat, replies: { open: false } },
+    });
+    gateway(chainWave({ metadataCid: cidOf(beforeBytes) }), {
+      [cidOf(beforeBytes)]: beforeBytes,
+      [cidOf(next)]: next,
+    });
+    await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
+      kind: "changes",
+      changes: [{ field: "repliesOpen", before: null, after: false }],
+    });
+  });
+
   it("refuses a change to anything else in the document", async () => {
     const next = docBytes({ ...CURRENT, picture: "https://example.com/p.png" });
     gateway(chainWave(), {
@@ -143,7 +240,10 @@ describe("a wave settings change on the browser wallet page", () => {
 
   it.each([
     ["a newer version", chainWave({ version: 2 })],
-    ["another admin group", chainWave({ adminGroup: { groupId: ZERO, version: 0 } })],
+    [
+      "another admin group",
+      chainWave({ adminGroup: { groupId: ZERO, version: 0 } }),
+    ],
     ["a closed wave", chainWave({ status: "closed" })],
   ])("refuses %s than the change signs", async (_name, wave) => {
     const next = docBytes({ ...CURRENT, admin_drop_deletion_enabled: true });

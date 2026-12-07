@@ -1182,6 +1182,8 @@ function waveSettingsRefusals(): NetworkVector[] {
   return [
     refusedBody("wave-policy-replace-zero-wave", { waveId: ZERO_WORD }),
     refusedBody("wave-policy-replace-version-zero", { expectedVersion: "0" }),
+    // A decision id alone, with the hub's config version 0.
+    refusedBody("wave-policy-replace-decision-id", { decisionId: DECISION }),
     refusedBody("wave-policy-replace-decision-scope", {
       decisionId: DECISION,
       expectedConfigVersion: "1",

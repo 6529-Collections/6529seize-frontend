@@ -1069,8 +1069,8 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
 
     it.each([
-      ["stale", /changed on the 6529 Network after this change was made/],
-      ["other", /does more to the wave than the settings/],
+      ["stale", /doesn't match the wave on the 6529 Network/],
+      ["other", /can't show everything this change does/],
     ] as const)(
       "offers nothing to sign when the check says %s",
       async (kind, line) => {

@@ -50,9 +50,7 @@ export const isWaveTarget = (network: NetworkSignature): boolean =>
 export const hasNameableIds = (network: NetworkSignature): boolean =>
   network.principal !== null ||
   network.recipient !== null ||
-  ["target", "decision", "entry", "wave"].some(
-    (key) => key in network.summary
-  );
+  ["target", "decision", "entry", "wave"].some((key) => key in network.summary);
 
 async function readNames(
   network: NetworkSignature,
@@ -215,10 +213,7 @@ export function useNetworkFeeCurrency(enabled: boolean): {
  * offers to sign only on "changes", which lists them; `retry` asks again.
  * With no settings change (`wave` null) it is "none" and reads nothing.
  */
-export type WavePolicyState =
-  | "none"
-  | "checking"
-  | WavePolicyCheck["kind"];
+export type WavePolicyState = "none" | "checking" | WavePolicyCheck["kind"];
 
 export function useWavePolicyCheck(wave: NetworkWavePolicy | null): {
   readonly state: WavePolicyState;
