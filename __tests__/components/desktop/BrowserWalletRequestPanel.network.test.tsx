@@ -1066,7 +1066,9 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText("0x4444444444444444444444444444444444444444")
+      screen.getByText("0x4444444444444444444444444444444444444444", {
+        selector: ".tw-sr-only",
+      })
     ).toHaveClass("tw-sr-only");
     expect(
       screen.getByText(/This is the first of two signatures\./)

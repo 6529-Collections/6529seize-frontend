@@ -2,6 +2,8 @@
 
 Parent: [Desktop index](README.md)
 
+## Overview
+
 6529 Desktop cannot use browser extensions such as MetaMask or Rabby directly.
 If you signed in with **Use a browser wallet**, 6529 Desktop sends the
 signatures it needs to your web browser, where your browser wallet signs them,
@@ -122,8 +124,8 @@ signed. When the refusal says to continue on the website, the page offers
 Before it offers a 6529 Network change for signing, the page checks that the
 network still charges fees in $fake6529. While it checks, Sign is not offered.
 If the network charges another token or the check fails, the page says so and
-offers nothing to sign. After a failed check it offers **Check again** and
-**Continue on 6529.io**. For a settle it offers no **Continue on 6529.io**, and
+offers nothing to sign. It then offers **Continue on 6529.io**, and after a failed
+check also **Check again**. For a settle it offers no **Continue on 6529.io**, and
 says to start the settle again in 6529 Desktop.
 
 A move of $fake6529 to your identity shows the exact amount and that it comes
@@ -132,8 +134,8 @@ its handle where 6529 Network data has one, and says a transfer can't be taken
 back. Before it offers to sign, the page checks in 6529 Network data that this
 wallet belongs to that identity. While it checks, Sign is not offered. If the
 wallet belongs to another identity or to none, or the check fails, the page says
-so and offers nothing to sign. After a failed check it offers **Check again**
-and **Continue on 6529.io**. The page signs only a move of $fake6529 from the
+so and offers nothing to sign. It then offers **Continue on 6529.io**, and after
+a failed check also **Check again**. The page signs only a move of $fake6529 from the
 wallet's own account to an identity, on nonce lane 0, with no memo. It refuses a
 transfer of another token, to an address, from your identity's account, above
 10,000 $fake6529, or on another nonce lane.
@@ -227,7 +229,7 @@ costs no gas: the action happens when enough signers approve and someone
 executes it. A 6529 Desktop build that does not sign Safe transactions shows
 "Update 6529 Desktop, or continue in your browser".
 
-## Sign a request
+## User Journey
 
 1. In 6529 Desktop, start an action that needs a signature (for example, vote
    in a decision). A **Signature request** dialog opens with a request code such
