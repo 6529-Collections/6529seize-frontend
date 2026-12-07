@@ -77,7 +77,8 @@ const FLASHING_WORK = {
   gifCid: "QmTcTzTPgCyvF933oeFvB4GkPgaXtF6dKuQgvg32qqLYGF",
   label: "Still from the animation, frame 1 of 8",
   /** The label while it plays, with the size limit the record sets. */
-  playingLabel: /^The animation, shown no larger than (\d+) pixels on each side$/u,
+  playingLabel:
+    /^The animation, shown no larger than (\d+) pixels on each side$/u,
   /** The display record's outer limit; a larger size needs a new flash review. */
   reviewedCeilingPx: 512,
 } as const;
@@ -482,20 +483,18 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       await expect(page.getByText(/^Flashing imagery\./u)).toHaveCount(0);
       return;
     }
-    // The warning is on the page, beside Play, before it is used.
-    const warningId = await play.getAttribute("aria-describedby");
-    expect(warningId).not.toBeNull();
-    await expect(page.locator(`[id="${warningId ?? ""}"]`)).toContainText(
-      "Flashing imagery."
-    );
+    // The warning is on the page, beside Play, and describes it before use.
+    await expect(play).toHaveAccessibleDescription(/^Flashing imagery\./u);
     await play.click();
-    const stage = page.locator("[data-animation-stage]");
+    const stage = page.getByRole("main").locator("[data-animation-stage]");
     await expect(stage).toBeVisible({ timeout: 90_000 });
     // The limit shown is the record's; the frame holds to it.
     const playingLabel = page.getByText(FLASHING_WORK.playingLabel);
     await expect(playingLabel).toBeVisible();
     const limit = Number(
-      FLASHING_WORK.playingLabel.exec((await playingLabel.textContent()) ?? "")?.[1]
+      FLASHING_WORK.playingLabel.exec(
+        (await playingLabel.textContent()) ?? ""
+      )?.[1]
     );
     expect(limit).toBeGreaterThan(0);
     expect(limit).toBeLessThanOrEqual(FLASHING_WORK.reviewedCeilingPx);
