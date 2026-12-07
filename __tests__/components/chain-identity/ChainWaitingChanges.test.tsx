@@ -13,7 +13,11 @@ import type {
   ChainIdentity,
   ChainIdentityControl,
 } from "@/lib/chain-identity/gateway";
-import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  draftOperation,
+  submitAndAwait,
+} from "@/lib/chain-identity/operation";
 import {
   CHANGE_ID,
   cancelDraft,
@@ -47,6 +51,10 @@ const mockSign = jest.fn(async () => "0x5151");
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
+let mockDesktopWallet = false;
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => mockDesktopWallet,
+}));
 
 const identity = {
   principalId: JOIN_PRINCIPAL,
@@ -75,6 +83,7 @@ function renderList(control: ChainIdentityControl, onChanged = jest.fn()) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockDesktopWallet = false;
   (draftOperation as jest.Mock).mockResolvedValue(cancelDraft());
 });
 
@@ -118,10 +127,58 @@ it("lists every waiting change from the control read, with its wallet and day", 
     "Your identity's first signing rules apply on December 15, 2026, after 00:00 UTC."
   );
   for (const row of rows) {
-    expect(
-      within(row).getByRole("button", { name: "Cancel change" })
-    ).toBeEnabled();
+    const button = within(row).getByRole("button", { name: "Cancel change" });
+    expect(button).toBeEnabled();
+    // Each Cancel names the change it cancels.
+    expect(button).toHaveAccessibleDescription(
+      row.querySelector("span")?.textContent ?? ""
+    );
   }
+});
+
+it("says it is this wallet when a waiting change removes it", () => {
+  renderList(
+    controlRead({
+      pending: [
+        waitingChange({
+          kind: "remove",
+          proposer: OTHER_WALLET,
+          wallet: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  expect(screen.getByRole("listitem")).toHaveTextContent(
+    "This wallet is removed from your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
+  );
+});
+
+it("says in plain words that the change no longer waits when the cancel comes too late", async () => {
+  (submitAndAwait as jest.Mock).mockRejectedValue(
+    new ChainOperationError("failed", "refused", "NOT_FOUND")
+  );
+  renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The change didn't go through, and its fee was still charged. That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it."
+  );
+  expect(document.body.textContent).not.toMatch(/NOT_FOUND/);
+});
+
+it("in 6529 Desktop's browser wallet, says a cancel needs a browser", () => {
+  mockDesktopWallet = true;
+  renderList(controlRead({ pending: [waitingChange()] }));
+  expect(
+    screen.queryByRole("button", { name: "Cancel change" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      /6529 Desktop's wallet can't sign a cancel yet\. To cancel one, open 6529\.io in a browser with this wallet\.$/
+    )
+  ).toBeInTheDocument();
 });
 
 it("cancels with POLICY_CANCEL kind 4 of that change, signed by this wallet alone", async () => {
@@ -213,11 +270,12 @@ it("says in words why a change didn't apply, never the node's code", () => {
     screen.queryByRole("heading", { name: "Waiting changes" })
   ).not.toBeInTheDocument();
   const rows = screen.getAllByRole("listitem");
+  // The UTC day, as the waiting rows give it.
   expect(rows[0]).toHaveTextContent(
-    /^Adding 0x000000…0000bb didn't apply on .+\. The wallet already belonged to an identity\.$/
+    "Adding 0x000000…0000bb didn't apply on December 15, 2026. The wallet already belonged to an identity."
   );
   expect(rows[1]).toHaveTextContent(
-    /^Removing 0x000000…0000cc didn't apply on .+\. The wallet that started it had left your identity\.$/
+    "Removing 0x000000…0000cc didn't apply on December 15, 2026. The wallet that started it had left your identity."
   );
   expect(rows[2]).toHaveTextContent(/The 6529 Network didn't say why\.$/);
   const text = document.body.textContent ?? "";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -31,6 +31,7 @@ import {
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
+import { findChange, joinChangeId } from "@/lib/chain-identity/controlChanges";
 import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
@@ -45,6 +46,7 @@ import {
 import { ChainSection, shortHex } from "./chainIdentityUi";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { appliesOnText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -304,8 +306,11 @@ function JoinRequestCard({
   // The card goes as soon as the identity reads at the head with this
   // wallet, so the page shows where the join stands from then.
   const [handedOff, setHandedOff] = useState(false);
+  // A join the identity control rule holds stays on this card, which says
+  // the day it joins: the page's own status would call it done.
+  const joinWaits = useRef(false);
   const handOff = (final: boolean) => {
-    if (onIncluded) {
+    if (onIncluded && !joinWaits.current) {
       setHandedOff(true);
       onIncluded(op.tx_id, final);
     }
@@ -341,6 +346,27 @@ function JoinRequestCard({
     enabled: op.principal !== null,
     staleTime: 30_000,
   });
+  // The requester identity's control read (rule version 11): with two or
+  // more long-standing wallets, a join one of them signs waits.
+  const control = useQuery({
+    queryKey: [QueryKey.CHAIN_IDENTITY, "control", op.principal],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityControl(op.principal as Hex, signal),
+    enabled: op.principal !== null,
+    staleTime: 5_000,
+  });
+  const waitMs =
+    control.data?.decides === true &&
+    control.data.atOnceSigners !== null &&
+    control.data.atOnceSigners > 1
+      ? control.data.memberChangeDelayMs
+      : null;
+  useEffect(() => {
+    joinWaits.current = waitMs !== null;
+  }, [waitMs]);
+  const waitingChange = control.data
+    ? findChange(control.data.pending, joinChangeId(op.tx_id))
+    : null;
   const nowMs = useChainClock();
   const checkedDraft = checkedJoin(op, wallet);
   const readiness = readinessFor(
@@ -505,9 +531,16 @@ function JoinRequestCard({
       </div>
       <ChainActionStatus
         state={shownBeforeHandOff(action.state, handedOff)}
-        note={t(locale, "chainIdentity.requests.joinNote", {
-          identity: names.mid,
-        })}
+        note={
+          waitMs === null
+            ? t(locale, "chainIdentity.requests.joinNote", {
+                identity: names.mid,
+              })
+            : t(locale, "chainIdentity.requests.joinNoteWaits", {
+                identity: names.mid,
+                date: appliesOnText(locale, nowMs + waitMs),
+              })
+        }
         feeText={(amount) =>
           t(locale, "chainIdentity.requests.feeFromIdentity", { amount })
         }
@@ -517,6 +550,17 @@ function JoinRequestCard({
       {ended && (
         <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
           {t(locale, "chainIdentity.requests.ended")}
+        </p>
+      )}
+      {waitingChange && (
+        <p
+          role="status"
+          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "chainIdentity.requests.joinWaiting", {
+            identity: names.mid,
+            date: appliesOnText(locale, waitingChange.dueMs),
+          })}
         </p>
       )}
       {resendText && (

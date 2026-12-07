@@ -25,9 +25,9 @@ import {
 } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import { appliesOnText, lapsedReasonText } from "./ChainWaitingChanges";
 import { chainErrorMessage } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
+import { appliesOnText, lapsedReasonText } from "./controlWords";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -56,10 +56,16 @@ interface RowInput {
   readonly lastError: string | null;
   /** The chain's answer once sent; null when it doesn't know the join. */
   readonly tx: ChainTxStatus | null | undefined;
-  /** The day the sent join applies, while it waits on the chain. */
+  /** The day the join applies, while the control read lists it waiting. */
   readonly waitingOn: string | null;
-  /** Why the sent join didn't apply when it came due. */
+  /** Why the join didn't apply, while the control read lists it lapsed. */
   readonly lapsedReason: string | null;
+  /**
+   * A block took the join, and a control read from that block on lists it
+   * neither waiting nor lapsed, without the wallet: it was cancelled, or
+   * it lapsed and a later change cleared it.
+   */
+  readonly notAdded: boolean;
 }
 
 /** Why a sent join the chain ran didn't go through. */
@@ -78,6 +84,34 @@ function rowState(
 ): { readonly text: string; readonly actions: RowActions } {
   const { status, relayError, tx } = input;
   const sent = status === "SUBMITTED";
+  // The control read is the chain's own word on a join it holds, after
+  // the relay's signing window too.
+  if (input.lapsedReason !== null) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedLapsed", {
+        wallet: input.wallet,
+        reason: input.lapsedReason,
+      }),
+      actions: "dismiss",
+    };
+  }
+  if (input.waitingOn !== null) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedWaiting", {
+        wallet: input.wallet,
+        date: input.waitingOn,
+      }),
+      actions: "dismiss",
+    };
+  }
+  if (input.notAdded) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedNotAdded", {
+        wallet: input.wallet,
+      }),
+      actions: "dismiss",
+    };
+  }
   // Expired unsent, unknown to the relay, withdrawn, or sent and then
   // unknown to the network after it expired.
   const ended =
@@ -115,24 +149,6 @@ function rowState(
           : t(locale, "chainIdentity.wallets.startedRefused", {
               reason: refusedReason(locale, tx),
             }),
-      actions: "dismiss",
-    };
-  }
-  if (sent && input.lapsedReason !== null) {
-    return {
-      text: t(locale, "chainIdentity.wallets.startedLapsed", {
-        wallet: input.wallet,
-        reason: input.lapsedReason,
-      }),
-      actions: "dismiss",
-    };
-  }
-  if (sent && input.waitingOn !== null) {
-    return {
-      text: t(locale, "chainIdentity.wallets.startedWaiting", {
-        wallet: input.wallet,
-        date: input.waitingOn,
-      }),
       actions: "dismiss",
     };
   }
@@ -174,10 +190,12 @@ function rowState(
  * follows the transaction on the 6529 Network until it is final, and
  * refreshes the identity each time it moves. Done once a block holds it:
  * the identity read at the head has the wallet, and the row says it is
- * final in a few minutes. It goes once the block is final. A join the
- * identity control rule holds (rule version 11) says the day it applies
- * while the identity's control read lists it as waiting, or why it didn't
- * apply. It can always be taken off this list.
+ * final in a few minutes. It goes once the block is final. Under the
+ * identity control rule (rule version 11) the identity's control read
+ * decides first, before the relay's window: a join it lists as waiting
+ * says the day it applies, one it lists as lapsed says why it didn't, and
+ * one a block took that it no longer lists says the wallet wasn't added.
+ * It can always be taken off this list.
  */
 export default function ChainStartedJoin({
   join,
@@ -201,6 +219,15 @@ export default function ChainStartedJoin({
   );
   const nowMs = useChainClock();
   const expired = join.expiresAtMs <= nowMs;
+  // Where the identity's control read has this join: waiting (only while
+  // the rule decides: under a policy it is sure to lapse), or lapsed.
+  const changeId = control ? joinChangeId(join.txId) : null;
+  const waitingChange =
+    control?.decides === true ? findChange(control.pending, changeId) : null;
+  const lapsedChange = control ? findChange(control.lapsed, changeId) : null;
+  const listed =
+    lapsedChange !== null ||
+    (control !== null && findChange(control.pending, changeId) !== null);
 
   const relay = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "relay", join.txId],
@@ -220,8 +247,9 @@ export default function ChainStartedJoin({
     queryFn: ({ signal }) => chainGateway.getTx(join.txId, signal),
     // Followed until final, also once the identity has the wallet (after a
     // reload too, when the relay isn't read): a block that isn't kept
-    // takes it out again.
-    enabled: status === "SUBMITTED" || joined,
+    // takes it out again. Read too once the relay's window has passed, or
+    // while the control read lists it: a block may hold it all the same.
+    enabled: status === "SUBMITTED" || joined || listed || expired,
     refetchInterval: (query) => {
       const data = query.state.data;
       // Final, refused in a final block, or gone from the network after the
@@ -301,9 +329,19 @@ export default function ChainStartedJoin({
       setBusy(false);
     }
   };
-  const changeId = control ? joinChangeId(join.txId) : null;
-  const waitingChange = control ? findChange(control.pending, changeId) : null;
-  const lapsedChange = control ? findChange(control.lapsed, changeId) : null;
+  // A final, kept join the control read, made at its block or later,
+  // lists neither as a change nor among the identity's wallets.
+  const notAdded =
+    control?.decides === true &&
+    !listed &&
+    tx.data?.status === "final" &&
+    tx.data.height !== undefined &&
+    control.readHeight !== undefined &&
+    control.readHeight !== null &&
+    control.readHeight >= tx.data.height &&
+    !control.wallets.some(
+      (item) => item.wallet.toLowerCase() === join.joiningWallet.toLowerCase()
+    );
   const { text, actions } = rowState(locale, {
     wallet,
     expired,
@@ -319,6 +357,7 @@ export default function ChainStartedJoin({
     lapsedReason: lapsedChange
       ? lapsedReasonText(locale, lapsedChange.reasonCode)
       : null,
+    notAdded,
   });
 
   return (

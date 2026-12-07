@@ -53,6 +53,9 @@ jest.mock("@/lib/chain-identity/relay", () => ({
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: async () => "0x5151" }),
 }));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => false,
+}));
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 const DAY = 86_400_000;
@@ -461,6 +464,46 @@ describe("under the identity control rule", () => {
     expect(
       screen.queryByRole("heading", { name: "Waiting changes" })
     ).not.toBeInTheDocument();
+  });
+
+  it("marks the identity's long-standing wallets in the list", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "senior" },
+          { wallet: OTHER_WALLET, standing: "probation" },
+        ],
+        seniors: 1,
+        atOnceSigners: 1,
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    const rows = within(screen.getAllByRole("list")[0]!).getAllByRole(
+      "listitem"
+    );
+    await waitFor(() => expect(rows[0]).toHaveTextContent("Long-standing"));
+    expect(rows[0]).toHaveTextContent("This wallet");
+    expect(rows[1]).not.toHaveTextContent("Long-standing");
+  });
+
+  it("says no wallet can start a change while none is long-standing", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        wallets: [
+          { wallet: IDENTITY_WALLET, standing: "junior" },
+          { wallet: OTHER_WALLET, standing: "probation" },
+        ],
+        seniors: 0,
+        atOnceSigners: null,
+      })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+    expect(
+      await screen.findByText(
+        "None of your identity's wallets is long-standing yet, so no wallet can start a change until one is."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
   });
 
   it("starts nothing when the control read fails", async () => {

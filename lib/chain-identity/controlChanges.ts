@@ -5,7 +5,7 @@ import type {
   ChainDraft,
   ChainIdentityControl,
 } from "./gateway";
-import { CANCEL_CONTROL, controlCancel } from "./identityOps";
+import { CANCEL_CONTROL, controlCancel, WORD } from "./identityOps";
 import { ChainOperationError, draftOperation, verifyDraft } from "./operation";
 
 /**
@@ -24,7 +24,7 @@ export const MAX_WAITING_PER_WALLET = 2;
 /** The most pending changes of one identity. */
 export const MAX_WAITING_PER_IDENTITY = 32;
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const OP_IDENTITY_JOIN = 0x010f;
 const OP_POLICY_CANCEL = 0x010b;
 
@@ -38,8 +38,6 @@ const same = (a: string | null | undefined, b: string | null | undefined) =>
  */
 export const appliesFromMs = (dueMs: number): number =>
   (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS;
-
-const WORD = /^0x[0-9a-fA-F]{64}$/;
 
 /**
  * The id of the pending change a join's transaction makes,
@@ -118,8 +116,8 @@ export function joinStart(
   };
 }
 
-/** chain-exec `control::lapse`'s reasons, by code, as message key parts. */
-const LAPSE_REASONS: Readonly<Record<number, string>> = {
+/** chain-exec `control::lapse`'s reasons, by code. */
+const LAPSE_REASONS = {
   1: "identity",
   2: "policy",
   3: "proposer",
@@ -130,11 +128,23 @@ const LAPSE_REASONS: Readonly<Record<number, string>> = {
   8: "lastWallet",
   9: "memberGone",
   10: "walletRule",
-};
+} as const satisfies Readonly<Record<number, string>>;
 
-/** The message key part for a lapsed change's reason code, or null. */
-export const lapseReason = (code: number): string | null =>
-  LAPSE_REASONS[code] ?? null;
+export type LapseReason = (typeof LAPSE_REASONS)[keyof typeof LAPSE_REASONS];
+
+/** A lapsed change's reason, by its code; null for a code not known here. */
+export const lapseReason = (code: number): LapseReason | null =>
+  (LAPSE_REASONS as Readonly<Record<number, LapseReason>>)[code] ?? null;
+
+/** The kinds of change the control read lists, and "other" for any more. */
+export type ControlKind = "join" | "remove" | "firstPolicy" | "other";
+
+export const controlKind = (change: ChainControlChange): ControlKind =>
+  change.kind === "join" ||
+  change.kind === "remove" ||
+  change.kind === "firstPolicy"
+    ? change.kind
+    : "other";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

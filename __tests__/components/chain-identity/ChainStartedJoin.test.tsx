@@ -369,8 +369,17 @@ it("keeps waiting while the network doesn't know a sent join that hasn't expired
     ).toBeInTheDocument();
   }));
 
-describe("a sent join the identity control rule holds", () => {
-  const renderWith = (control: ReturnType<typeof controlRead>) => {
+describe("a join the identity control rule holds", () => {
+  const changeId = joinChangeId(op.tx_id)!;
+  // The relay's 23-hour window long gone: a later visit, during the wait.
+  const pastWindow: StartedJoin = {
+    ...join,
+    expiresAtMs: Date.UTC(2026, 10, 1),
+  };
+  const renderWith = (
+    control: ReturnType<typeof controlRead>,
+    started: StartedJoin = join
+  ) => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -378,7 +387,7 @@ describe("a sent join the identity control rule holds", () => {
       <QueryClientProvider client={client}>
         <ul>
           <ChainStartedJoin
-            join={join}
+            join={started}
             identity={identity([IDENTITY_WALLET])}
             control={control}
             onChanged={jest.fn()}
@@ -394,11 +403,7 @@ describe("a sent join the identity control rule holds", () => {
   });
 
   it("says the day it joins while the control read lists it as waiting", async () => {
-    renderWith(
-      controlRead({
-        pending: [waitingChange({ changeId: joinChangeId(op.tx_id)! })],
-      })
-    );
+    renderWith(controlRead({ pending: [waitingChange({ changeId })] }));
     expect(
       await screen.findByText(
         "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
@@ -406,25 +411,72 @@ describe("a sent join the identity control rule holds", () => {
     ).toBeInTheDocument();
   });
 
-  it("says in words why it didn't apply", async () => {
+  it("says the day it joins after the relay's window, without asking the relay", async () => {
     renderWith(
-      controlRead({
-        lapsed: [lapsedChange({ changeId: joinChangeId(op.tx_id)! })],
-      })
+      controlRead({ pending: [waitingChange({ changeId })] }),
+      pastWindow
     );
     expect(
       await screen.findByText(
-        "The join of 0x000000…0000bb didn't apply. The wallet already belonged to an identity. Take it off this list to start again."
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
       )
+    ).toBeInTheDocument();
+    expect(relay["get"]).not.toHaveBeenCalled();
+    expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
+  });
+
+  it("says in words why it didn't apply, once it came due", async () => {
+    renderWith(
+      controlRead({ lapsed: [lapsedChange({ changeId })] }),
+      pastWindow
+    );
+    expect(
+      await screen.findByText(
+        "Adding 0x000000…0000bb didn't apply. The wallet already belonged to an identity. Take it off this list."
+      )
+    ).toBeInTheDocument();
+    expect(relay["get"]).not.toHaveBeenCalled();
+  });
+
+  it("says the wallet wasn't added when a read from its block on no longer lists it", async () => {
+    renderWith(
+      controlRead({ pending: [waitingChange()], readHeight: 9 }),
+      pastWindow
+    );
+    expect(
+      await screen.findByText(
+        "0x000000…0000bb wasn't added: a long-standing wallet cancelled the join, or it didn't apply. Take it off this list."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Take off this list" })
     ).toBeInTheDocument();
   });
 
-  it("keeps saying it waits for the network while the read doesn't list it", async () => {
-    renderWith(controlRead({ pending: [waitingChange()] }));
+  it("claims nothing from a read made before the join's block", async () => {
+    renderWith(controlRead({ pending: [waitingChange()], readHeight: 8 }));
     expect(
       await screen.findByText(
         "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
       )
     ).toBeInTheDocument();
+    expect(screen.queryByText(/wasn't added/)).not.toBeInTheDocument();
+  });
+
+  it("gives no day for a waiting join under signing rules: it can't apply", async () => {
+    renderWith(
+      controlRead({
+        decides: false,
+        policyInForce: true,
+        pending: [waitingChange({ changeId })],
+        readHeight: 9,
+      })
+    );
+    expect(
+      await screen.findByText(
+        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/December 15/)).not.toBeInTheDocument();
   });
 });

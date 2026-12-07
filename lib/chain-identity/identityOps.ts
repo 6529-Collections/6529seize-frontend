@@ -240,7 +240,8 @@ export const identityRemove = (
  */
 export const CANCEL_CONTROL = 4;
 
-const WORD = /^0x[0-9a-f]{64}$/;
+/** A 32-byte word as hex, in either case. */
+export const WORD = /^0x[0-9a-fA-F]{64}$/;
 
 /**
  * POLICY_CANCEL kind 4: one senior wallet of an identity with no policy in

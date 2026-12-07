@@ -284,6 +284,11 @@ export interface ChainIdentityControl {
   readonly memberChangeDelayMs: number;
   readonly pending: readonly ChainControlChange[];
   readonly lapsed: readonly ChainLapsedControlChange[];
+  /**
+   * The height the node read it at, from the answer's stamp (not the
+   * node's data): null when the answer carried none.
+   */
+  readonly readHeight?: number | null;
 }
 
 interface ChainStateRecord {
@@ -474,12 +479,23 @@ export const chainGateway = {
    * The identity control rule's view of an identity, at the head; null where
    * the gateway doesn't serve it.
    */
-  getIdentityControl: (principalId: Hex, signal?: AbortSignal) =>
-    request<ChainIdentityControl | null>(
-      "GET",
-      `/v1/identities/${lower(principalId)}/control`,
-      { signal, nullOn404: true, query: { at: "head" } }
-    ),
+  getIdentityControl: async (
+    principalId: Hex,
+    signal?: AbortSignal
+  ): Promise<ChainIdentityControl | null> => {
+    const answer = await request<{
+      readonly data?: ChainIdentityControl;
+      readonly read?: { readonly height?: number };
+    } | null>("GET", `/v1/identities/${lower(principalId)}/control`, {
+      signal,
+      nullOn404: true,
+      bare: true,
+      query: { at: "head" },
+    });
+    return answer?.data
+      ? { ...answer.data, readHeight: count(answer.read?.height) }
+      : null;
+  },
 
   /** The import's state: `import.completed` once every record is written. */
   getMembership: (signal?: AbortSignal) =>

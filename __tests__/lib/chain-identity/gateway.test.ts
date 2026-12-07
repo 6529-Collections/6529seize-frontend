@@ -80,15 +80,24 @@ describe("gateway requests", () => {
   it("reads an identity's control at the head, and 404 as none", async () => {
     const principal = `0x${"AB".repeat(32)}` as const;
     const control = { principalId: principal.toLowerCase(), decides: true };
-    fetchMock.mockResolvedValue(answer(200, { read: {}, data: control }));
-    await expect(chainGateway.getIdentityControl(principal)).resolves.toEqual(
-      control
+    fetchMock.mockResolvedValue(
+      answer(200, { read: { at: "head", height: 66_150 }, data: control })
     );
+    // With the height the node read it at, from the answer's stamp.
+    await expect(chainGateway.getIdentityControl(principal)).resolves.toEqual({
+      ...control,
+      readHeight: 66_150,
+    });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
       `${BASE}/v1/identities/${principal.toLowerCase()}/control?at=head`
     );
     expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+    fetchMock.mockResolvedValue(answer(200, { read: {}, data: control }));
+    await expect(chainGateway.getIdentityControl(principal)).resolves.toEqual({
+      ...control,
+      readHeight: null,
+    });
     fetchMock.mockResolvedValue(answer(404, { error: { code: "not_found" } }));
     await expect(
       chainGateway.getIdentityControl(principal)

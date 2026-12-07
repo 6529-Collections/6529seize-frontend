@@ -8,11 +8,12 @@ import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate, formatUtcDate } from "@/i18n/format";
+import { formatDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
+  isSenior,
   joinStart,
   MAX_WAITING_PER_IDENTITY,
   MAX_WAITING_PER_WALLET,
@@ -52,6 +53,7 @@ import {
 } from "./chainIdentityUi";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { utcDayText, waitDaysText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -105,13 +107,12 @@ function addWalletHint(
   return input.error === null ? null : chainErrorMessage(locale, input.error);
 }
 
-const DAY_MS = 86_400_000;
-
 /** Why this wallet can't start a join now, or null when it can. */
 function joinBlockedText(
   locale: SupportedLocale,
   start: JoinStart | null,
-  unread: boolean
+  unread: boolean,
+  noLongStanding: boolean
 ): string | null {
   if (unread) {
     return t(locale, "chainIdentity.wallets.controlUnread");
@@ -121,7 +122,12 @@ function joinBlockedText(
   }
   switch (start.kind) {
     case "tooNew":
-      return t(locale, "chainIdentity.wallets.tooNew");
+      return t(
+        locale,
+        noLongStanding
+          ? "chainIdentity.wallets.noneLongStanding"
+          : "chainIdentity.wallets.tooNew"
+      );
     case "walletLimit":
       return t(locale, "chainIdentity.wallets.walletLimit", {
         count: MAX_WAITING_PER_WALLET,
@@ -248,13 +254,12 @@ export default function ChainIdentityWallets({
   const blockedText = joinBlockedText(
     locale,
     start,
-    control.isError && control.data === undefined
+    control.isError && control.data === undefined,
+    control.data?.seniors === 0
   );
   const waits = start?.kind === "waits" ? start : null;
   const waitDate =
-    waits === null
-      ? null
-      : formatUtcDate(locale, waits.appliesFromMs, { dateStyle: "long" });
+    waits === null ? null : utcDayText(locale, waits.appliesFromMs);
   // In place of the form: the join already started, or why none can start.
   const joinHint = waiting
     ? t(locale, "chainIdentity.wallets.oneAtATime", {
@@ -276,14 +281,18 @@ export default function ChainIdentityWallets({
     identity.wallets.length > 1 &&
     identity.wallets.some((item) => sameWallet(item, wallet));
 
-  const readinessText = addWalletHint(locale, {
-    typed,
-    typedOk,
-    readiness,
-    principalId: identity.principalId,
-    checking: membership.isFetching,
-    error: membership.isError ? membership.error : null,
-  });
+  // A wallet free to join waits on the control read too before Add.
+  const readinessText =
+    control.isPending && typedOk && readiness?.kind === "free"
+      ? t(locale, "chainIdentity.wallets.checking")
+      : addWalletHint(locale, {
+          typed,
+          typedOk,
+          readiness,
+          principalId: identity.principalId,
+          checking: membership.isFetching,
+          error: membership.isError ? membership.error : null,
+        });
 
   const startLeave = () => {
     setLeaveHandedOff(false);
@@ -356,6 +365,11 @@ export default function ChainIdentityWallets({
                   {t(locale, "chainIdentity.wallets.current")}
                 </span>
               )}
+              {control.data?.decides && isSenior(control.data, item) && (
+                <span className="tw-ml-2 tw-font-sans tw-text-xs tw-text-iron-400">
+                  {t(locale, "chainIdentity.wallets.longStanding")}
+                </span>
+              )}
             </span>
             {canLeave && sameWallet(item, wallet) && (
               <Button
@@ -405,7 +419,7 @@ export default function ChainIdentityWallets({
           <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">
             {t(locale, "chainIdentity.wallets.joinWaits", {
               count: waits.seniors,
-              days: Math.round(waits.delayMs / DAY_MS),
+              days: waitDaysText(locale, waits.delayMs),
               date: waitDate,
             })}
           </p>

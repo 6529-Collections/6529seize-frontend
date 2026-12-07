@@ -3,6 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainJoinRequests from "@/components/chain-identity/ChainJoinRequests";
+import { joinChangeId } from "@/lib/chain-identity/controlChanges";
+import {
+  controlRead,
+  waitingChange,
+} from "../../lib/chain-identity/controlFixture";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   awaitFinal,
@@ -35,7 +40,11 @@ jest.mock("@/services/auth/auth.utils", () => ({
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentity: jest.fn(), getWalletMembership: jest.fn() },
+  chainGateway: {
+    getIdentity: jest.fn(),
+    getWalletMembership: jest.fn(),
+    getIdentityControl: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
@@ -97,6 +106,8 @@ beforeEach(() => {
     leftAt: null,
   });
   relay["waiting"]!.mockResolvedValue([heldJoin()]);
+  // A gateway without the control read: the card works as before it.
+  gateway["getIdentityControl"]!.mockResolvedValue(null);
 });
 
 it("asks the wallet to sign in before it can see requests", async () => {
@@ -250,6 +261,63 @@ it("hands a join a block took to the page, which shows where it stands", async (
   expect(
     screen.queryByText("Done. Final in a few minutes.")
   ).not.toBeInTheDocument();
+});
+
+it("says from the joining wallet's side the day a join that waits joins", async () => {
+  const op = heldJoin();
+  relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  // The asking identity has two long-standing wallets; once a block took
+  // the join, its control read lists it as waiting.
+  gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+  const onIncluded = jest.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ChainJoinRequests
+        wallet={JOINING_WALLET}
+        config={{} as Config}
+        rejoinWaitMs={86_400_000}
+        onChanged={() => void client.invalidateQueries()}
+        onIncluded={onIncluded}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\.$/
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({
+          changeId: joinChangeId(op.tx_id)!,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+  expect(
+    await screen.findByText(
+      "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it."
+    )
+  ).toBeInTheDocument();
+  // The card keeps it: the page's own status would call the join done.
+  expect(onIncluded).not.toHaveBeenCalled();
 });
 
 it("says why when the chain refuses the join through the relay", async () => {
