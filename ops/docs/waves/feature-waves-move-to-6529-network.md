@@ -200,17 +200,27 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 - The wave's name (from the header), and chat links, slow mode, replies (who
   may reply and where replies show) and Admins can delete posts, in the
   wave's Configuration panel.
-- The editors open for whoever the 6529 Network lets change the wave: its
-  controller or a member of its admin group (not a group of everyone). 6529.io's
-  own admin list doesn't decide it in a moved wave. Someone 6529.io lists as an
-  admin whom the network doesn't let sign sees, under Access: On the 6529
-  Network, only this wave's controller or a member of its admin group can
-  change its settings.
+- On the 6529 Network a wave's managers can change it: its controller, anyone
+  holding its admin role, and the members of its admin group unless that group
+  admits everyone. The editors open for the controller and the admin group's
+  members (this site doesn't read admin roles, so someone holding only that
+  role finds them closed). 6529.io's own admin list doesn't decide it in a
+  moved wave. Someone 6529.io lists as an admin whom the network doesn't let
+  sign sees, under Access: On the 6529 Network, this wave's managers can change its settings: its controller, anyone holding its admin role, and the members of its admin group unless that group admits everyone. This site opens them for the controller and the admin group's members.
 - Before any prompt the page reads the wave and its document on the network,
-  checks the document against the wave's CID, keeps every other field as it
-  is, stores the new document in the network's document store and reads the
-  wave again. If another change landed in between, it stops and says so;
-  nothing is signed.
+  checks the document against the wave's CID, and checks both against
+  6529.io's own wave: the document must be this wave's (its `legacy_id` is
+  the wave's 6529.io id), and the view, chat and admin groups must be set or
+  open to everyone as they are on 6529.io (the chat group only while chat is
+  on). On a mismatch it says the two records don't match and signs nothing.
+  It keeps every other field of the document as it is, stores the new
+  document in the network's document store and reads the wave again. If
+  another change landed in between, it stops and says so; nothing is signed.
+  The groups and the document's other fields are signed as the 6529 Network
+  gateway reports them; these checks catch a wrong answer that would open a
+  wave or swap its document, not every wrong answer.
+- One settings change per wave at a time: while one is on its way, another
+  row's save says to wait.
 - The wallet signs and pays the fee in $fake6529. Once a block holds the
   change, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror

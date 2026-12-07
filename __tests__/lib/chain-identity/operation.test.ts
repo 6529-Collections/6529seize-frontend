@@ -7,6 +7,11 @@ import {
   verifyDraft,
 } from "@/lib/chain-identity/operation";
 import { ratingSet } from "@/lib/chain-identity/identityOps";
+import {
+  accepts as fixtureAccepts,
+  gatewayBody,
+  ZERO_DECISION,
+} from "../chain-waves/wavePolicyDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
@@ -28,7 +33,9 @@ describe("checking a draft before signing it", () => {
 
   it("accepts the draft of the operation that was asked for", () => {
     const { request, primaryType } = walletRequest();
-    expect(() => verifyDraft(ratingDraft(), request, primaryType)).not.toThrow();
+    expect(() =>
+      verifyDraft(ratingDraft(), request, primaryType)
+    ).not.toThrow();
   });
 
   it("accepts a session key's draft naming its key and grant", () => {
@@ -37,7 +44,13 @@ describe("checking a draft before signing it", () => {
     const { request, primaryType } = ratingSet(
       RATER,
       { kind: "session", keyId, grantId },
-      { matter: "REP", target: TARGET, category: "Art", value: 5n, priorVersion: 0 }
+      {
+        matter: "REP",
+        target: TARGET,
+        category: "Art",
+        value: 5n,
+        priorVersion: 0,
+      }
     );
     const draft = ratingDraft({ keyType: 2, keyId, authRef: grantId });
     expect(() => verifyDraft(draft, request, primaryType)).not.toThrow();
@@ -110,7 +123,7 @@ describe("wallet signatures", () => {
     const highS = n - 5n;
     const signature = `0x${r}${highS.toString(16)}1b` as const;
     expect(normalizeWalletSignature(signature)).toBe(
-      `0x${r}${(5n).toString(16).padStart(64, "0")}1c`
+      `0x${r}${5n.toString(16).padStart(64, "0")}1c`
     );
   });
 
@@ -183,7 +196,13 @@ describe("what the signature is bound to", () => {
     const { request, primaryType } = ratingSet(
       RATER,
       { kind: "session", keyId, grantId },
-      { matter: "REP", target: TARGET, category: "Art", value: 5n, priorVersion: 0 }
+      {
+        matter: "REP",
+        target: TARGET,
+        category: "Art",
+        value: 5n,
+        priorVersion: 0,
+      }
     );
     const draft = ratingDraft({ keyType: 2, keyId, authRef: grantId });
     const sign = jest.fn();
@@ -229,5 +248,28 @@ describe("what the signature is bound to", () => {
       },
     };
     expect(() => verifyDraft(v2, request, primaryType)).toThrow();
+  });
+});
+
+describe("an absent optional in the request (null)", () => {
+  // The gateway writes an absent optional as its zero value (chain-spec
+  // 2.8): false for a bool, and every field zero for a struct.
+  it("takes false and a struct of zeros as zero", () => {
+    expect(fixtureAccepts(gatewayBody())).toBe(true);
+  });
+
+  it.each([
+    ["a non-zero field in the struct", { ...ZERO_DECISION, kind: 1 }],
+    ["a negative field in the struct", { ...ZERO_DECISION, minVote: "-1" }],
+    ["true in the struct", { ...ZERO_DECISION, rolling: true }],
+    ["a non-empty list in the struct", { ...ZERO_DECISION, gaps: ["0"] }],
+  ])("refuses %s", (_name, decision) => {
+    expect(fixtureAccepts(gatewayBody({ decision }))).toBe(false);
+  });
+
+  it("refuses a struct where a 32-byte value is expected", () => {
+    // The request has null there; a struct of zeros is not a bytes32, so the
+    // pinned types give no digest and the draft is refused.
+    expect(fixtureAccepts(gatewayBody({ newController: {} }))).toBe(false);
   });
 });

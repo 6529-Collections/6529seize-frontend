@@ -5,8 +5,8 @@ import {
   readWaveDocument,
 } from "@/lib/chain-waves/waveDocument";
 
-// The shape of an imported wave's document on the 6529 Network (live
-// Casa NUA document, description shortened).
+// The shape of an imported wave's document on the 6529 Network (made-up
+// values).
 const DOC = {
   admin_drop_deletion_enabled: false,
   chat: {
@@ -14,15 +14,15 @@ const DOC = {
     links_disabled: false,
     replies: { collapsed: false, open: false },
   },
-  created_at: 1762189160595,
-  description: [{ content: "Gm everyone!", media: [] }],
-  description_drop_id: "855d891a-ea04-4731-a503-c40711b1c78c",
+  created_at: 1760000000000,
+  description: [{ content: "Hello, garden.", media: [] }],
+  description_drop_id: "6a7b8c9d-0e1f-4a2b-9c3d-4e5f6a7b8c9d",
   kind: "wave",
-  legacy_id: "3412d63f-2fb2-4dbe-a2de-b0eeb34e302b",
-  name: "Casa NUA - Domínio PúbliCC0",
+  legacy_id: "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8",
+  name: "Garden Wave - Público",
   parent_wave: null,
   picture: "https://example.com/logo.gif",
-  serial_no: 4593,
+  serial_no: 101,
   v: 1,
 };
 
@@ -106,9 +106,7 @@ describe("editWaveDocument", () => {
   });
 
   it("renames the wave, within 6529.io's 1 to 250 characters", () => {
-    expect(editWaveDocument(DOC, { name: "Casa NUA" })?.["name"]).toBe(
-      "Casa NUA"
-    );
+    expect(editWaveDocument(DOC, { name: "Garden" })?.["name"]).toBe("Garden");
     expect(() => editWaveDocument(DOC, { name: "  " })).toThrow(
       ChainOperationError
     );
@@ -122,6 +120,15 @@ describe("editWaveDocument", () => {
     const next = editWaveDocument(doc, { adminDropDeletionEnabled: true });
     expect(next?.["metadata"]).toEqual({ rules: "Be kind" });
     expect(next?.["future"]).toEqual([1, 2]);
+  });
+
+  it("takes slow mode from 6529.io's floor of one second", () => {
+    expect(() => editWaveDocument(DOC, { slowModeCooldownMs: 999 })).toThrow(
+      ChainOperationError
+    );
+    expect(
+      editWaveDocument(DOC, { slowModeCooldownMs: 1000 })?.["chat"]
+    ).toMatchObject({ slow_mode_cooldown_ms: 1000 });
   });
 
   it("refuses a slow mode that isn't a positive whole number of ms", () => {

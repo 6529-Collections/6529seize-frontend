@@ -22,7 +22,9 @@ export async function saveWaveSettingsOnChain(
     setToast,
     locale,
   }: {
-    readonly save: (edit: WaveDocumentEdit) => Promise<ChainWaveSettingsReceipt>;
+    readonly save: (
+      edit: WaveDocumentEdit
+    ) => Promise<ChainWaveSettingsReceipt>;
     readonly setToast: (toast: AppToastInput) => void;
     readonly locale: SupportedLocale;
   }
@@ -54,14 +56,13 @@ export async function saveWaveSettingsOnChain(
       setToast({ type: "info", message: error.message });
       return true;
     }
-    const { chainWriteDetails, chainWriteFailure } = await import(
-      "@/components/chain-waves/chainWavesErrorMessage"
-    );
+    const { chainWriteDetails, chainWriteFailure } =
+      await import("@/components/chain-waves/chainWavesErrorMessage");
     const fallback = t(locale, "waves.chainSettings.saveFailed");
     setToast({
       type: "error",
       title: fallback,
-      description: chainWriteFailure(locale, error, fallback),
+      description: chainWriteFailure(locale, error, fallback, "settings"),
       details: chainWriteDetails(error),
     });
     return false;

@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { docBytes, docCid } from "./docs";
 
@@ -65,8 +66,12 @@ export function readWaveDocument(bytes: Uint8Array, cid: Hex): WaveDocument {
   return doc;
 }
 
+/** Slow mode as 6529.io takes it: off, or a whole number of ms from 1000. */
 function checkedSlowMode(value: number | null): number | null {
-  if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) {
+  if (
+    value !== null &&
+    (!Number.isSafeInteger(value) || value < SLOW_MODE_MIN_MS)
+  ) {
     throw new ChainOperationError(
       "rejected",
       "That slow mode isn't one this site can set."

@@ -1,9 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import {
-  chainGateway,
-  chainGatewayGet,
-} from "@/lib/chain-identity/gateway";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { docBytes, storeDoc } from "./docs";
 import { isGroupMember } from "./entryGateway";
@@ -28,8 +25,9 @@ import {
  * document. The wallet signs; the chain takes it only from the wave's
  * manager (P40 5.4, P61 1.15): its controller, a member of its admin group
  * (not a group of everyone), or a live ADMIN role. Only the controller may
- * change the admin group (W2). A refusal in a block still costs the fee, so
- * every check runs before the wallet is asked.
+ * change the admin group (P61 1.15, WAVE_POLICY_REPLACE check 3). A refusal
+ * in a block still costs the fee, so every check runs before the wallet is
+ * asked.
  */
 
 /** The wave as a settings change reads it: its groups and its document. */
@@ -65,7 +63,10 @@ const UNREADABLE_WAVE =
   "The 6529 Network gateway answered with a wave this site can't read. Nothing was signed.";
 
 function groupRefOf(value: unknown): ChainGroupRef {
-  const ref = value as { readonly groupId?: unknown; readonly version?: unknown };
+  const ref = value as {
+    readonly groupId?: unknown;
+    readonly version?: unknown;
+  };
   if (
     typeof value !== "object" ||
     value === null ||
@@ -190,13 +191,64 @@ export async function chainWaveManager(
   }
   const wave = hubOf(await resolveWave(waveId, signal));
   if (wave.status !== "open") {
-    return { principalId: identity.principalId, controller: false, manager: false };
+    return {
+      principalId: identity.principalId,
+      controller: false,
+      manager: false,
+    };
   }
   return managerOf(wave, identity.principalId, signal);
 }
 
 const sameRef = (a: ChainGroupRef, b: ChainGroupRef): boolean =>
   a.groupId === b.groupId && a.version === b.version;
+
+/**
+ * What 6529.io itself says of the wave, to check the 6529 Network's answer
+ * against before anything is signed: the wave's 6529.io id when it is an
+ * imported wave's (a UUID, which its document carries as `legacy_id`), and
+ * whether each group is set (true) or open to everyone (false). The chat
+ * group is null while chat is off, when the import may have given the
+ * wave a post group 6529.io has no row of.
+ */
+export interface WaveOn6529io {
+  readonly legacyId: string | null;
+  readonly readGroup: boolean;
+  readonly postGroup: boolean | null;
+  readonly adminGroup: boolean;
+}
+
+const MISMATCH =
+  "The 6529 Network's record of this wave doesn't match 6529.io's, so nothing was signed. Reload the page and try again.";
+
+const isGroupSet = (ref: ChainGroupRef): boolean => !ZERO_ID.test(ref.groupId);
+
+/**
+ * Refuses a wave or document that doesn't match 6529.io's own wave: a
+ * document from another wave, or a group the gateway reports open (or set)
+ * where 6529.io has it set (or open). The writer signs the groups and the
+ * document's other fields as the gateway reports them, so a wrong answer
+ * stops here instead of widening a wave's access or replacing its
+ * document.
+ */
+function assertMatches(
+  wave: ChainWaveHub,
+  doc: Readonly<Record<string, unknown>>,
+  on6529io: WaveOn6529io
+): void {
+  const legacyId = doc["legacy_id"];
+  const ok =
+    (on6529io.legacyId === null ||
+      (typeof legacyId === "string" &&
+        lower(legacyId) === lower(on6529io.legacyId))) &&
+    isGroupSet(wave.readGroup) === on6529io.readGroup &&
+    (on6529io.postGroup === null ||
+      isGroupSet(wave.postGroup) === on6529io.postGroup) &&
+    isGroupSet(wave.adminGroup) === on6529io.adminGroup;
+  if (!ok) {
+    throw new ChainOperationError("rejected", MISMATCH);
+  }
+}
 
 export interface ChainWaveSettingsReceipt {
   /** False when the edit changed nothing, so nothing was sent. */
@@ -206,8 +258,9 @@ export interface ChainWaveSettingsReceipt {
 }
 
 /**
- * Changes a moved wave's document fields (chat settings, admin post
- * deletion): reads the wave and its document (checked against its CID),
+ * Changes a moved wave's document fields (name, chat settings, admin post
+ * deletion): reads the wave and its document (checked against its CID, and
+ * both against 6529.io's own wave: its id and which groups are set),
  * applies the edit and keeps the new document in the gateway's store, then
  * sends WAVE_POLICY_REPLACE with the wave's groups unchanged, against the
  * wave read just before the draft. Returns once a block holds it; 6529.io
@@ -219,6 +272,7 @@ export async function writeChainWaveSettings(
   input: {
     readonly waveId: string;
     readonly edit: WaveDocumentEdit;
+    readonly on6529io: WaveOn6529io;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   },
   signal?: AbortSignal
@@ -239,7 +293,7 @@ export async function writeChainWaveSettings(
   if (!manager) {
     throw new ChainOperationError(
       "rejected",
-      "Only this wave's controller or a member of its admin group can change its settings."
+      "This site lets this wave's controller and the members of its admin group on the 6529 Network change its settings."
     );
   }
   if (wave.metadataCid === null) {
@@ -252,6 +306,7 @@ export async function writeChainWaveSettings(
     await chainGateway.getDoc(wave.metadataCid, signal),
     wave.metadataCid
   );
+  assertMatches(wave, doc, input.on6529io);
   const next = editWaveDocument(doc, input.edit);
   if (next === null) {
     return { changed: false, txId: null, metadataCid: wave.metadataCid };

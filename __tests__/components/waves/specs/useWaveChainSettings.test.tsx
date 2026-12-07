@@ -1,0 +1,214 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import {
+  useWaveChainSettings,
+  waveOn6529io,
+} from "@/components/waves/specs/useWaveChainSettings";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import {
+  chainWaveManager,
+  writeChainWaveSettings,
+} from "@/lib/chain-waves/waveSettings";
+import { createMockApiWave } from "@/__tests__/utils/mockFactories";
+
+const viewer = {
+  wallet: "0x1111111111111111111111111111111111111111" as string | null,
+};
+jest.mock("@/components/chain-waves/useChainViewer", () => ({
+  useChainViewer: () => viewer.wallet,
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => true,
+  useWaveMovedToChain: () => true,
+}));
+jest.mock("wagmi", () => {
+  const { createContext } = jest.requireActual("react");
+  return { WagmiContext: createContext({ config: true }) };
+});
+jest.mock("@/lib/chain-waves/waveSettings", () => ({
+  chainWaveManager: jest.fn(),
+  writeChainWaveSettings: jest.fn(),
+}));
+
+const UUID = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
+const PRINCIPAL = `0x${"11".repeat(32)}`;
+
+const waveWith = (over: Partial<ApiWave> = {}): ApiWave =>
+  createMockApiWave({
+    id: UUID,
+    visibility: { scope: { group: null } } as unknown as ApiWave["visibility"],
+    chat: {
+      enabled: true,
+      scope: { group: null },
+    } as unknown as ApiWave["chat"],
+    wave: {
+      admin_group: { group: { id: "admins" } },
+    } as unknown as ApiWave["wave"],
+    ...over,
+  });
+
+function setup(ask?: boolean) {
+  const queryClient = new QueryClient();
+  const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  const wave = waveWith();
+  const hook = renderHook(
+    () => useWaveChainSettings(wave, ask === undefined ? undefined : { ask }),
+    { wrapper }
+  );
+  return { ...hook, invalidate, wave };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  viewer.wallet = "0x1111111111111111111111111111111111111111";
+});
+
+describe("useWaveChainSettings", () => {
+  it("lets the wave's manager sign once the 6529 Network says so", async () => {
+    jest.mocked(chainWaveManager).mockResolvedValue({
+      principalId: PRINCIPAL,
+      controller: false,
+      manager: true,
+    } as never);
+    const { result } = setup();
+    expect(result.current.manager).toBe("loading");
+    expect(result.current.canSign).toBe(false);
+    await waitFor(() => expect(result.current.manager).toBe("yes"));
+    expect(result.current.canSign).toBe(true);
+  });
+
+  it.each([
+    ["no", null],
+    ["no", { principalId: PRINCIPAL, controller: false, manager: false }],
+    ["unknown", { principalId: PRINCIPAL, controller: false, manager: null }],
+  ] as const)("says %s for %j", async (state, answer) => {
+    jest.mocked(chainWaveManager).mockResolvedValue(answer as never);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.manager).toBe(state));
+    expect(result.current.canSign).toBe(false);
+  });
+
+  it("says unknown when the 6529 Network can't be read", async () => {
+    jest.mocked(chainWaveManager).mockRejectedValue(new Error("down"));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.manager).toBe("unknown"), {
+      timeout: 4000,
+    });
+  });
+
+  it("reads nothing when asked not to", () => {
+    const { result } = setup(false);
+    expect(result.current.manager).toBe("none");
+    expect(chainWaveManager).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing with no wallet connected", () => {
+    viewer.wallet = null;
+    const { result } = setup();
+    expect(result.current.manager).toBe("none");
+    expect(chainWaveManager).not.toHaveBeenCalled();
+  });
+
+  it("saves with what 6529.io says of the wave, then reads the manager again", async () => {
+    jest.mocked(chainWaveManager).mockResolvedValue(null as never);
+    jest.mocked(writeChainWaveSettings).mockResolvedValue({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    } as never);
+    const { result, invalidate } = setup();
+    await act(async () => {
+      await result.current.save({ adminDropDeletionEnabled: true });
+    });
+    expect(writeChainWaveSettings).toHaveBeenCalledWith(
+      expect.anything(),
+      viewer.wallet,
+      expect.objectContaining({
+        waveId: UUID,
+        edit: { adminDropDeletionEnabled: true },
+        on6529io: {
+          legacyId: UUID,
+          readGroup: false,
+          postGroup: false,
+          adminGroup: true,
+        },
+      })
+    );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["chain-wave-manager", UUID],
+    });
+  });
+
+  it("sends one settings change per wave at a time", async () => {
+    jest.mocked(chainWaveManager).mockResolvedValue(null as never);
+    let finish: () => void = () => undefined;
+    jest.mocked(writeChainWaveSettings).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              changed: true,
+              txId: "0x01",
+              metadataCid: "0x02",
+            } as never);
+        })
+    );
+    const { result } = setup();
+    let first: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      first = result.current.save({ linksDisabled: true });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(writeChainWaveSettings).toHaveBeenCalled());
+    await expect(
+      result.current.save({ adminDropDeletionEnabled: true })
+    ).rejects.toThrow(/on its way/);
+    await act(async () => {
+      finish();
+      await first;
+    });
+    expect(writeChainWaveSettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("waveOn6529io", () => {
+  it("names an imported wave's id and which groups are set", () => {
+    expect(
+      waveOn6529io(
+        waveWith({
+          visibility: {
+            scope: { group: { id: "viewers" } },
+          } as unknown as ApiWave["visibility"],
+        })
+      )
+    ).toEqual({
+      legacyId: UUID,
+      readGroup: true,
+      postGroup: false,
+      adminGroup: true,
+    });
+  });
+
+  it("doesn't check the chat group while chat is off, nor an id that isn't a UUID", () => {
+    expect(
+      waveOn6529io(
+        waveWith({
+          id: `0x${"05".repeat(32)}`,
+          chat: {
+            enabled: false,
+            scope: { group: null },
+          } as unknown as ApiWave["chat"],
+        })
+      )
+    ).toEqual({
+      legacyId: null,
+      readGroup: false,
+      postGroup: null,
+      adminGroup: true,
+    });
+  });
+});

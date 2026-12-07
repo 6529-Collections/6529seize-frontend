@@ -11,10 +11,31 @@ import {
   useWaveMovedToChain,
 } from "@/hooks/useWavesMovePhase";
 import type { WaveDocumentEdit } from "@/lib/chain-waves/waveDocument";
-import type { ChainWaveSettingsReceipt } from "@/lib/chain-waves/waveSettings";
+import type {
+  ChainWaveSettingsReceipt,
+  WaveOn6529io,
+} from "@/lib/chain-waves/waveSettings";
 
 const MANAGER_KEY = "chain-wave-manager";
 const MANAGER_STALE_MS = 60_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The waves with a settings write on its way in this page, whichever row
+ * sent it: a second write would sign against the same wave version, and
+ * the chain would refuse it in a block and still take the fee.
+ */
+const writesInFlight = new Set<string>();
+
+/** What 6529.io says of the wave, for the writer to check the chain against. */
+export function waveOn6529io(wave: ApiWave): WaveOn6529io {
+  return {
+    legacyId: UUID.test(wave.id) ? wave.id : null,
+    readGroup: wave.visibility.scope.group !== null,
+    postGroup: wave.chat.enabled ? wave.chat.scope.group !== null : null,
+    adminGroup: wave.wave.admin_group.group !== null,
+  };
+}
 
 interface WaveChainSettings {
   /**
@@ -24,7 +45,8 @@ interface WaveChainSettings {
   readonly onChain: boolean;
   /**
    * The connected wallet's identity may sign the wave's settings: its
-   * controller or a member of its admin group. False while it is read.
+   * controller or a member of its admin group (this site doesn't read
+   * admin roles). False while it is read.
    */
   readonly canSign: boolean;
   /**
@@ -58,9 +80,8 @@ export function useWaveChainSettings(
   const { data, isPending, isError } = useQuery({
     queryKey: [MANAGER_KEY, wave.id, viewer],
     queryFn: async ({ signal }) => {
-      const { chainWaveManager } = await import(
-        "@/lib/chain-waves/waveSettings"
-      );
+      const { chainWaveManager } =
+        await import("@/lib/chain-waves/waveSettings");
       return chainWaveManager(wave.id, viewer as Hex, signal);
     },
     enabled,
@@ -85,30 +106,37 @@ export function useWaveChainSettings(
 
   const save = useCallback(
     async (edit: WaveDocumentEdit): Promise<ChainWaveSettingsReceipt> => {
-      const { ChainOperationError } = await import(
-        "@/lib/chain-identity/operation"
-      );
+      const { ChainOperationError } =
+        await import("@/lib/chain-identity/operation");
       if (!config || viewer === null) {
         throw new ChainOperationError(
           "signer_mismatch",
           "Connect your wallet to change this wave's settings on the 6529 Network."
         );
       }
-      const { writeChainWaveSettings } = await import(
-        "@/lib/chain-waves/waveSettings"
-      );
+      if (writesInFlight.has(wave.id)) {
+        throw new ChainOperationError(
+          "rejected",
+          "Another change to this wave's settings is on its way. Wait for it to finish, then try again."
+        );
+      }
+      writesInFlight.add(wave.id);
       try {
+        const { writeChainWaveSettings } =
+          await import("@/lib/chain-waves/waveSettings");
         return await writeChainWaveSettings(config, viewer as Hex, {
           waveId: wave.id,
           edit,
+          on6529io: waveOn6529io(wave),
         });
       } finally {
+        writesInFlight.delete(wave.id);
         await queryClient.invalidateQueries({
           queryKey: [MANAGER_KEY, wave.id],
         });
       }
     },
-    [config, queryClient, viewer, wave.id]
+    [config, queryClient, viewer, wave]
   );
 
   return { onChain, canSign: manager === "yes", manager, save };

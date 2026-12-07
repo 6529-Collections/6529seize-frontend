@@ -47,7 +47,7 @@ describe("WaveChainSettingsNote", () => {
     chainSettings.manager = "no";
     renderNote(adminWave());
     expect(
-      screen.getByText(/only this wave's controller or a member of its admin group/)
+      screen.getByText(/this wave's managers can change its settings/)
     ).toBeInTheDocument();
   });
 

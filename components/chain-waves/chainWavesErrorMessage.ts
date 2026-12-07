@@ -47,7 +47,13 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
 };
 
 /** Which write a refusal answers, for the sentences that differ by write. */
-type ChainWavesWrite = "vote" | "ballot" | "rating" | "entry" | "withdrawal";
+type ChainWavesWrite =
+  | "vote"
+  | "ballot"
+  | "rating"
+  | "entry"
+  | "withdrawal"
+  | "settings";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -69,6 +75,14 @@ const BY_WRITE: Readonly<
     ENTRY_LIMIT:
       "You already have as many entries in this decision as it allows.",
     ACTIVE_ENTRY_LIMIT: "This decision has as many entries as it can take.",
+  },
+  settings: {
+    NOT_FOUND: "This wave isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "The 6529 Network didn't take this change from you: only this wave's managers there can change its settings.",
+    NO_CHANGE: "This doesn't change any of the wave's settings.",
+    STALE_VERSION:
+      "This wave's settings changed on the 6529 Network since this page read them. Reload and try again.",
   },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",

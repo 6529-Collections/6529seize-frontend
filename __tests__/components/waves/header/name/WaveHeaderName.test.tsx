@@ -27,12 +27,16 @@ jest.mock(
 
 // Outside a wave that moved to the 6529 Network unless a test says so.
 const chainSettings = { onChain: false, canSign: false };
+/** The `ask` each render passed: whether the 6529 Network was asked. */
+const asked: (boolean | undefined)[] = [];
 jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
-  useWaveChainSettings: () => ({
-    ...chainSettings,
-    manager: "none",
-    save: jest.fn(),
-  }),
+  useWaveChainSettings: (
+    _wave: unknown,
+    options?: { readonly ask?: boolean }
+  ) => {
+    asked.push(options?.ask);
+    return { ...chainSettings, manager: "none", save: jest.fn() };
+  },
 }));
 
 jest.mock("@/helpers/waves/waves.helpers", () => ({
@@ -55,7 +59,18 @@ describe("WaveHeaderName", () => {
   afterEach(() => {
     chainSettings.onChain = false;
     chainSettings.canSign = false;
+    asked.length = 0;
   });
+
+  it.each([true, false])(
+    "asks the 6529 Network only for someone 6529.io lists as an admin (%s)",
+    (listedAdmin) => {
+      (canEditWave as jest.Mock).mockReturnValue(listedAdmin);
+      render(<WaveHeaderName wave={wave} />);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((ask) => ask === listedAdmin)).toBe(true);
+    }
+  );
 
   it.each([true, false])(
     "in a moved wave, offers the rename only when the 6529 Network lets sign (%s)",

@@ -1,9 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import {
-  chainGateway,
-  chainGatewayGet,
-} from "@/lib/chain-identity/gateway";
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { docBytes, docCid } from "@/lib/chain-waves/docs";
 import { isGroupMember } from "@/lib/chain-waves/entryGateway";
@@ -40,14 +37,22 @@ const WALLET: Hex = "0x1111111111111111111111111111111111111111";
 const ME: Hex = `0x${"11".repeat(32)}`;
 const CONTROLLER: Hex = `0x${"cc".repeat(32)}`;
 const WAVE_ID: Hex = `0x${"05".repeat(32)}`;
-const LEGACY = "3412d63f-2fb2-4dbe-a2de-b0eeb34e302b";
+const LEGACY = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
 const ADMIN_GROUP: Hex = `0x${"41".repeat(32)}`;
 const DOC = {
   admin_drop_deletion_enabled: false,
   chat: { enabled: true, links_disabled: false },
   kind: "wave",
-  name: "Casa NUA",
+  legacy_id: LEGACY,
+  name: "Garden Wave",
   v: 1,
+};
+/** 6529.io's own wave: public, chat open to all, with an admin group. */
+const ON_6529IO = {
+  legacyId: LEGACY,
+  readGroup: false,
+  postGroup: false,
+  adminGroup: true,
 };
 const DOC_BYTES = docBytes(DOC);
 const CID = docCid(DOC_BYTES);
@@ -91,6 +96,7 @@ const write = () =>
   writeChainWaveSettings(config, WALLET, {
     waveId: LEGACY,
     edit: { adminDropDeletionEnabled: true },
+    on6529io: ON_6529IO,
   });
 
 const refusalOf = async (promise: Promise<unknown>) => {
@@ -102,7 +108,9 @@ const refusalOf = async (promise: Promise<unknown>) => {
 describe("writeChainWaveSettings", () => {
   it("sends the new document with the wave's groups unchanged, for an admin-group member", async () => {
     const receipt = await write();
-    const newCid = docCid(docBytes({ ...DOC, admin_drop_deletion_enabled: true }));
+    const newCid = docCid(
+      docBytes({ ...DOC, admin_drop_deletion_enabled: true })
+    );
     expect(receipt).toEqual({
       changed: true,
       txId: `0x${"77".repeat(32)}`,
@@ -142,7 +150,9 @@ describe("writeChainWaveSettings", () => {
   it("refuses someone outside the admin group before storing or signing", async () => {
     jest.mocked(isGroupMember).mockResolvedValue(false);
     const error = await refusalOf(write());
-    expect(error.message).toMatch(/controller or a member of its admin group/);
+    expect(error.message).toMatch(
+      /controller and the members of its admin group/
+    );
     expect(chainGateway.uploadDoc).not.toHaveBeenCalled();
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
@@ -167,6 +177,7 @@ describe("writeChainWaveSettings", () => {
     const receipt = await writeChainWaveSettings(config, WALLET, {
       waveId: LEGACY,
       edit: { adminDropDeletionEnabled: false },
+      on6529io: ON_6529IO,
     });
     expect(receipt.changed).toBe(false);
     expect(chainGateway.uploadDoc).not.toHaveBeenCalled();
@@ -190,6 +201,63 @@ describe("writeChainWaveSettings", () => {
     const error = await refusalOf(write());
     expect(error.reason).toBe("draft_mismatch");
     expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "another wave's document",
+      {
+        on6529io: {
+          ...ON_6529IO,
+          legacyId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        },
+      },
+    ],
+    [
+      "a view group 6529.io has set",
+      { on6529io: { ...ON_6529IO, readGroup: true } },
+    ],
+    [
+      "a chat group 6529.io has set",
+      { on6529io: { ...ON_6529IO, postGroup: true } },
+    ],
+    [
+      "no admin group where 6529.io has one",
+      { wave: { adminGroup: { groupId: ZERO, version: 0 } } },
+    ],
+  ] as const)("refuses %s before storing or signing", async (_name, change) => {
+    if ("wave" in change) {
+      jest
+        .mocked(resolveWave)
+        .mockResolvedValue(chainWave(change.wave) as never);
+      jest
+        .mocked(chainGateway.getIdentityByWallet)
+        .mockResolvedValue({ principalId: CONTROLLER } as never);
+    }
+    const error = await refusalOf(
+      writeChainWaveSettings(config, WALLET, {
+        waveId: LEGACY,
+        edit: { adminDropDeletionEnabled: true },
+        on6529io: "on6529io" in change ? change.on6529io : ON_6529IO,
+      })
+    );
+    expect(error.message).toMatch(/doesn't match 6529\.io's/);
+    expect(chainGateway.uploadDoc).not.toHaveBeenCalled();
+    expect(sendWalletWrite).not.toHaveBeenCalled();
+  });
+
+  it("doesn't check the chat group while chat is off", async () => {
+    jest
+      .mocked(resolveWave)
+      .mockResolvedValue(
+        chainWave({ postGroup: { groupId: ADMIN_GROUP, version: 0 } }) as never
+      );
+    await writeChainWaveSettings(config, WALLET, {
+      waveId: LEGACY,
+      edit: { adminDropDeletionEnabled: true },
+      on6529io: { ...ON_6529IO, postGroup: null },
+    });
+    expect(sendWalletWrite).toHaveBeenCalled();
   });
 
   it("refuses a closed wave", async () => {
