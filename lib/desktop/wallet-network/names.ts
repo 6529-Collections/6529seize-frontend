@@ -9,8 +9,9 @@
  * any failure is simply no name.
  */
 
-import type { Hex } from "viem";
+import { sha256, type Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { canonicalJson } from "@/lib/desktop/wallet-transactions/hash";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { isNetworkHandle } from "./rules";
 
@@ -191,4 +192,201 @@ export async function readFeeCurrency(
   return asset !== null && ID.test(asset.toLowerCase())
     ? asset.toLowerCase()
     : null;
+}
+
+/** A wave setting a settings change shows, before and after. */
+export type WaveSettingChange =
+  | {
+      readonly field: "name";
+      readonly before: string | null;
+      readonly after: string | null;
+    }
+  | {
+      readonly field:
+        | "adminDropDeletion"
+        | "linksDisabled"
+        | "repliesOpen"
+        | "repliesCollapsed";
+      readonly before: boolean;
+      readonly after: boolean;
+    }
+  | {
+      readonly field: "slowMode";
+      /** Milliseconds between posts; null for off. */
+      readonly before: number | null;
+      readonly after: number | null;
+    };
+
+/**
+ * What a wave settings change does, from 6529 Network data: "changes", the
+ * settings its new document changes; "stale", the wave isn't open or its
+ * version or groups aren't the ones signed; "other", a document that
+ * isn't a wave's, doesn't match its CID, or changes anything besides the
+ * settings the website changes there; "unavailable", no answer.
+ */
+export type WavePolicyCheck =
+  | { readonly kind: "changes"; readonly changes: readonly WaveSettingChange[] }
+  | { readonly kind: "stale" | "other" | "unavailable" };
+
+/** The wave as the change signs it, for the check against the wave. */
+export interface WavePolicySigned {
+  readonly waveId: Hex;
+  readonly expectedVersion: number;
+  readonly readGroup: { readonly groupId: Hex; readonly version: number };
+  readonly postGroup: { readonly groupId: Hex; readonly version: number };
+  readonly adminGroup: { readonly groupId: Hex; readonly version: number };
+  readonly metadataCid: Hex;
+}
+
+const RAW_SHA256_CID = /^0x01551220[0-9a-f]{64}$/;
+
+/** A wave document's bytes, only when they hash to its CID. */
+async function readWaveDocument(
+  cid: string,
+  signal: AbortSignal
+): Promise<Json | null> {
+  const base = getChainGatewayUrl();
+  if (base === null || !RAW_SHA256_CID.test(cid) || signal.aborted) {
+    return null;
+  }
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, TIMEOUT_MS);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    const response = await fetch(`${base}/v1/docs/${cid}`, {
+      signal: controller.signal,
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (`0x01551220${sha256(bytes).slice(2)}` !== cid) return null;
+    const doc: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+    );
+    return isRecord(doc) && doc["kind"] === "wave" && doc["v"] === 1
+      ? doc
+      : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+const sameRef = (
+  value: unknown,
+  signed: { readonly groupId: Hex; readonly version: number }
+): boolean =>
+  isRecord(value) &&
+  typeof value["groupId"] === "string" &&
+  value["groupId"].toLowerCase() === signed.groupId &&
+  value["version"] === signed.version;
+
+const recordOf = (value: unknown): Json => (isRecord(value) ? value : {});
+
+/** A document without the settings the website changes there. */
+function withoutSettings(doc: Json): Json {
+  const { name: _name, admin_drop_deletion_enabled: _admin, ...rest } = doc;
+  if (!isRecord(doc["chat"])) return rest;
+  const {
+    links_disabled: _links,
+    slow_mode_cooldown_ms: _slow,
+    replies,
+    ...chat
+  } = doc["chat"];
+  const { open: _open, collapsed: _collapsed, ...otherReplies } =
+    recordOf(replies);
+  return {
+    ...rest,
+    chat:
+      Object.keys(otherReplies).length > 0
+        ? { ...chat, replies: otherReplies }
+        : chat,
+  };
+}
+
+const flag = (value: unknown): boolean => value === true;
+
+const slowMode = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? value
+    : null;
+
+/** The settings a new document changes, in the page's order. */
+function settingChanges(before: Json, after: Json): WaveSettingChange[] {
+  const changes: WaveSettingChange[] = [];
+  const beforeName = waveName(before["name"]);
+  const afterName = waveName(after["name"]);
+  if (before["name"] !== after["name"]) {
+    changes.push({ field: "name", before: beforeName, after: afterName });
+  }
+  const flags = [
+    ["adminDropDeletion", before, after, "admin_drop_deletion_enabled"],
+    ["linksDisabled", recordOf(before["chat"]), recordOf(after["chat"]), "links_disabled"],
+    [
+      "repliesOpen",
+      recordOf(recordOf(before["chat"])["replies"]),
+      recordOf(recordOf(after["chat"])["replies"]),
+      "open",
+    ],
+    [
+      "repliesCollapsed",
+      recordOf(recordOf(before["chat"])["replies"]),
+      recordOf(recordOf(after["chat"])["replies"]),
+      "collapsed",
+    ],
+  ] as const;
+  for (const [field, from, to, key] of flags) {
+    if (flag(from[key]) !== flag(to[key])) {
+      changes.push({ field, before: flag(from[key]), after: flag(to[key]) });
+    }
+  }
+  const slowBefore = slowMode(recordOf(before["chat"])["slow_mode_cooldown_ms"]);
+  const slowAfter = slowMode(recordOf(after["chat"])["slow_mode_cooldown_ms"]);
+  if (slowBefore !== slowAfter) {
+    changes.push({ field: "slowMode", before: slowBefore, after: slowAfter });
+  }
+  return changes;
+}
+
+/**
+ * Checks a wave settings change against the wave at the head: open, the
+ * version and the three groups signed, and a new document (checked against
+ * its CID, as is the current one) that differs from the current one only in
+ * the settings the website changes there (name, links, slow mode, replies,
+ * admin post deletion), which it lists.
+ */
+export async function readWavePolicyChange(
+  signed: WavePolicySigned,
+  signal: AbortSignal
+): Promise<WavePolicyCheck> {
+  const wave = await gatewayRecord("waves", signed.waveId, signal);
+  if (wave === null) return { kind: "unavailable" };
+  if (
+    wave["status"] !== "open" ||
+    wave["version"] !== signed.expectedVersion ||
+    !sameRef(wave["readGroup"], signed.readGroup) ||
+    !sameRef(wave["postGroup"], signed.postGroup) ||
+    !sameRef(wave["adminGroup"], signed.adminGroup)
+  ) {
+    return { kind: "stale" };
+  }
+  const currentCid = text(wave["metadataCid"])?.toLowerCase() ?? "";
+  if (!RAW_SHA256_CID.test(currentCid)) return { kind: "other" };
+  const [before, after] = await Promise.all([
+    readWaveDocument(currentCid, signal),
+    readWaveDocument(signed.metadataCid, signal),
+  ]);
+  if (before === null || after === null) return { kind: "unavailable" };
+  if (
+    canonicalJson(withoutSettings(before)) !==
+    canonicalJson(withoutSettings(after))
+  ) {
+    return { kind: "other" };
+  }
+  const changes = settingChanges(before, after);
+  return changes.length === 0 ? { kind: "other" } : { kind: "changes", changes };
 }

@@ -281,7 +281,8 @@ export type NetworkTitle =
   | "IdentityJoin"
   | "DelegationSet.identity"
   | "DelegationSet.wallet"
-  | "DelegationRevoke";
+  | "DelegationRevoke"
+  | "WavePolicyReplace";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -291,6 +292,7 @@ interface BodyResult {
   readonly recipient?: Hex;
   readonly joining?: Hex;
   readonly delegation?: NetworkDelegation;
+  readonly wave?: NetworkWavePolicy;
 }
 
 function identityCreate(body: Json): BodyResult {
@@ -730,6 +732,130 @@ function delegationRevoke(
   };
 }
 
+/** A wave group reference: the group (zero for none) and a version (0 follows the group). */
+export interface NetworkGroupRef {
+  readonly groupId: Hex;
+  readonly version: number;
+}
+
+/** What a wave settings change signs, for the page's check against the wave. */
+export interface NetworkWavePolicy {
+  readonly waveId: Hex;
+  readonly expectedVersion: number;
+  readonly readGroup: NetworkGroupRef;
+  readonly postGroup: NetworkGroupRef;
+  readonly adminGroup: NetworkGroupRef;
+  /** The new wave document: a raw sha2-256 CIDv1. */
+  readonly metadataCid: Hex;
+}
+
+function groupRef(value: unknown): NetworkGroupRef {
+  const ref = struct(value, ["groupId", "version"]);
+  return {
+    groupId: word(ref["groupId"]),
+    version: Number(uint(ref["version"], 32)),
+  };
+}
+
+const isZeroGroupRef = (ref: NetworkGroupRef): boolean =>
+  isZeroWord(ref.groupId) && ref.version === 0;
+
+/** DecisionConfig's fields (rule version 7's 25), each zero when absent. */
+const DECISION_CONFIG_FIELDS = [
+  "kind",
+  "creditSource",
+  "creditParam",
+  "creditor",
+  "creditScope",
+  "creditMode",
+  "minVote",
+  "maxVote",
+  "perEntryCap",
+  "participationStart",
+  "participationEnd",
+  "votingStart",
+  "votingEnd",
+  "firstResult",
+  "gaps",
+  "rolling",
+  "scheduleEnd",
+  "timeLock",
+  "winnersPerResult",
+  "maxEntriesPerAuthor",
+  "outcomeTemplateHash",
+  "ballots",
+  "threshold",
+  "holdMs",
+  "maxWinners",
+] as const;
+
+const WORD_FIELDS: ReadonlySet<string> = new Set([
+  "creditParam",
+  "creditor",
+  "outcomeTemplateHash",
+]);
+const SIGNED_FIELDS: ReadonlySet<string> = new Set([
+  "minVote",
+  "maxVote",
+  "threshold",
+]);
+
+/** A DecisionConfig that is absent: every field zero, no gaps, not rolling. */
+function isAbsentDecision(value: unknown): boolean {
+  const config = struct(value, DECISION_CONFIG_FIELDS);
+  return DECISION_CONFIG_FIELDS.every((name) => {
+    const field = config[name];
+    if (name === "gaps") return list(field).length === 0;
+    if (name === "rolling") return field === false;
+    if (WORD_FIELDS.has(name)) return isZeroWord(word(field));
+    if (SIGNED_FIELDS.has(name)) return int64(field) === 0n;
+    return uint(field, 64) === 0n;
+  });
+}
+
+/** The CIDs the website writes wave documents under: CIDv1, raw, sha2-256. */
+const RAW_SHA256_CID = /^0x01551220[0-9a-f]{64}$/;
+
+/**
+ * WAVE_POLICY_REPLACE (0x0502) as the website writes it for a moved wave's
+ * settings (`settingsOps.ts`): the wave's own scope, so every field of a
+ * decision's scope is zero or absent, the controller stays, and a new wave
+ * document under a raw sha2-256 CID. The wave's three groups are signed as
+ * they are; the browser page checks, from 6529 Network data, that they and
+ * the wave's version are the wave's own and shows what the new document
+ * changes before it offers to sign. 6529 Desktop, which reads no chain
+ * state, applies the rest.
+ */
+function wavePolicyReplace(body: Json): BodyResult {
+  const waveId = word(body["waveId"]);
+  const expectedVersion = uint(body["expectedVersion"], 32);
+  const metadataCid = cid(body["metadataCid"]);
+  const wave: NetworkWavePolicy = {
+    waveId,
+    expectedVersion: Number(expectedVersion),
+    readGroup: groupRef(body["readGroup"]),
+    postGroup: groupRef(body["postGroup"]),
+    adminGroup: groupRef(body["adminGroup"]),
+    metadataCid,
+  };
+  const ok =
+    !isZeroWord(waveId) &&
+    expectedVersion >= 1n &&
+    isZeroWord(word(body["decisionId"])) &&
+    uint(body["expectedConfigVersion"], 32) === 0n &&
+    isZeroWord(word(body["newController"])) &&
+    isZeroGroupRef(groupRef(body["submitGroup"])) &&
+    isZeroGroupRef(groupRef(body["voteGroup"])) &&
+    RAW_SHA256_CID.test(metadataCid) &&
+    isAbsentDecision(body["decision"]);
+  if (!ok) return fail();
+  return {
+    title: "WavePolicyReplace",
+    summary: { wave: waveId, document: metadataCid },
+    wave,
+  };
+}
+
 /**
  * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
  * lane only.
@@ -782,6 +908,8 @@ function readBody(
       return delegationSet(body, header, wallet, nowMs);
     case "DelegationRevoke":
       return delegationRevoke(body, header, wallet);
+    case "WavePolicyReplace":
+      return wavePolicyReplace(body);
   }
 }
 
@@ -807,6 +935,8 @@ export interface NetworkSignature {
   readonly joining: Hex | null;
   /** A delegation's set or revoke; null for every other change. */
   readonly delegation: NetworkDelegation | null;
+  /** A wave settings change; null for every other change. */
+  readonly wave: NetworkWavePolicy | null;
 }
 
 type NetworkCheck =
@@ -852,6 +982,7 @@ export function checkNetworkMessage(
           recipient: null,
           joining: null,
           delegation: null,
+          wave: null,
         },
       };
     }
@@ -899,6 +1030,7 @@ export function checkNetworkMessage(
         recipient: read.recipient ?? null,
         joining: read.joining ?? null,
         delegation: read.delegation ?? null,
+        wave: read.wave ?? null,
       },
     };
   } catch {

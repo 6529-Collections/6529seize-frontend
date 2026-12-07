@@ -40,7 +40,11 @@ import BrowserWalletNetworkView, {
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
-import { useNetworkFeeCurrency, useTransferRecipient } from "./useNetworkNames";
+import {
+  useNetworkFeeCurrency,
+  useTransferRecipient,
+  useWavePolicyCheck,
+} from "./useNetworkNames";
 import {
   useExpired,
   useVerifiedRequest,
@@ -382,19 +386,24 @@ export default function BrowserWalletRequestPanel({
   );
 
   // A 6529 Network change is offered only once the fee token is confirmed,
-  // a transfer only once its recipient is too, and a join only once the user
-  // ticks that they control the wallet. The Sign button is disabled while
-  // any of these holds, and sign() refuses as well.
+  // a transfer only once its recipient is too, a join only once the user
+  // ticks that they control the wallet, and a wave settings change only once
+  // it is checked against the wave and shows what it changes. The Sign
+  // button is disabled while any of these holds, and sign() refuses as well.
   const networkChange =
     verified.kind === "ready" && verified.description.kind === "network"
       ? verified.description.network
       : null;
+  const wavePolicy = useWavePolicyCheck(networkChange?.wave ?? null);
   const feeBlocked =
     (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
   const recipientBlocked = transferRecipient.state !== "same";
   const joinBlocked =
     (networkChange?.joining ?? null) !== null && !joinConfirmed;
-  const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
+  const waveBlocked =
+    wavePolicy.state !== "none" && wavePolicy.state !== "changes";
+  const networkBlocked =
+    feeBlocked || recipientBlocked || joinBlocked || waveBlocked;
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
@@ -636,7 +645,8 @@ export default function BrowserWalletRequestPanel({
     // Known to be wrong or not checkable: nothing to sign, so no Sign button.
     const feeRefused =
       (feeBlocked && feeCurrency.state !== "checking") ||
-      (recipientBlocked && transferRecipient.state !== "checking");
+      (recipientBlocked && transferRecipient.state !== "checking") ||
+      (waveBlocked && wavePolicy.state !== "checking");
     content = (
       <>
         <p className="tw-m-0 tw-text-sm [overflow-wrap:anywhere]">
@@ -655,6 +665,8 @@ export default function BrowserWalletRequestPanel({
             onRetryRecipient={transferRecipient.retry}
             joinConfirmed={joinConfirmed}
             onJoinConfirmedChange={setJoinConfirmed}
+            wavePolicy={wavePolicy}
+            onRetryWavePolicy={wavePolicy.retry}
           />
         ) : (
           <>

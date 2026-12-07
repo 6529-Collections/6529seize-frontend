@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type {
+  NetworkSignature,
+  NetworkWavePolicy,
+} from "@/lib/desktop/wallet-network/check";
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
   readDecisionWaveName,
@@ -10,7 +13,10 @@ import {
   readIdentityName,
   readWalletIdentity,
   readWaveName,
+  readWavePolicyChange,
   type NetworkEntryName,
+  type WavePolicyCheck,
+  type WaveSettingChange,
 } from "@/lib/desktop/wallet-network/names";
 
 /** Names for the ids a signature names, from 6529 Network data. */
@@ -22,6 +28,8 @@ export interface NetworkNames {
   readonly entry: NetworkEntryName | null;
   /** The identity a transfer credits. */
   readonly recipient: string | null;
+  /** The wave whose settings a change replaces. */
+  readonly wave: string | null;
 }
 
 const NONE: NetworkNames = {
@@ -30,6 +38,7 @@ const NONE: NetworkNames = {
   decisionWave: null,
   entry: null,
   recipient: null,
+  wave: null,
 };
 
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
@@ -41,7 +50,9 @@ export const isWaveTarget = (network: NetworkSignature): boolean =>
 export const hasNameableIds = (network: NetworkSignature): boolean =>
   network.principal !== null ||
   network.recipient !== null ||
-  ["target", "decision", "entry"].some((key) => key in network.summary);
+  ["target", "decision", "entry", "wave"].some(
+    (key) => key in network.summary
+  );
 
 async function readNames(
   network: NetworkSignature,
@@ -51,13 +62,14 @@ async function readNames(
   const target = summary["target"];
   const decision = summary["decision"];
   const entry = summary["entry"];
+  const wave = summary["wave"];
   const readTarget = (): Promise<string | null> => {
     if (target === undefined) return Promise.resolve(null);
     return isWaveTarget(network)
       ? readWaveName(target, signal)
       : readIdentityName(target as `0x${string}`, signal);
   };
-  const [identity, targetName, decisionWave, entryName, recipient] =
+  const [identity, targetName, decisionWave, entryName, recipient, waveName] =
     await Promise.all([
       network.principal === null
         ? Promise.resolve(null)
@@ -72,6 +84,7 @@ async function readNames(
       network.recipient === null
         ? Promise.resolve(null)
         : readIdentityName(network.recipient, signal),
+      wave === undefined ? Promise.resolve(null) : readWaveName(wave, signal),
     ]);
   return {
     identity,
@@ -79,6 +92,7 @@ async function readNames(
     decisionWave,
     entry: entryName,
     recipient,
+    wave: waveName,
   };
 }
 
@@ -191,6 +205,55 @@ export function useNetworkFeeCurrency(enabled: boolean): {
   if (result.currency === null) return { state: "unavailable", retry };
   return {
     state: result.currency === NETWORK_FEE_ASSET ? "same" : "other",
+    retry,
+  };
+}
+
+/**
+ * For a wave settings change: what it does to the wave, from 6529 Network
+ * data (`readWavePolicyChange`), "checking" while the reads run. The page
+ * offers to sign only on "changes", which lists them; `retry` asks again.
+ * With no settings change (`wave` null) it is "none" and reads nothing.
+ */
+export type WavePolicyState =
+  | "none"
+  | "checking"
+  | WavePolicyCheck["kind"];
+
+export function useWavePolicyCheck(wave: NetworkWavePolicy | null): {
+  readonly state: WavePolicyState;
+  readonly changes: readonly WaveSettingChange[];
+  readonly retry: () => void;
+} {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    readonly wave: NetworkWavePolicy;
+    readonly attempt: number;
+    readonly check: WavePolicyCheck;
+  } | null>(null);
+  useEffect(() => {
+    if (wave === null) return undefined;
+    const controller = new AbortController();
+    readWavePolicyChange(wave, controller.signal)
+      .then((check) => {
+        if (!controller.signal.aborted) setResult({ wave, attempt, check });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setResult({ wave, attempt, check: { kind: "unavailable" } });
+        }
+      });
+    return () => controller.abort();
+  }, [wave, attempt]);
+  const retry = () => setAttempt((value) => value + 1);
+  if (wave === null) return { state: "none", changes: [], retry };
+  // An answer for another change or attempt is never used.
+  if (result?.wave !== wave || result.attempt !== attempt) {
+    return { state: "checking", changes: [], retry };
+  }
+  return {
+    state: result.check.kind,
+    changes: result.check.kind === "changes" ? result.check.changes : [],
     retry,
   };
 }

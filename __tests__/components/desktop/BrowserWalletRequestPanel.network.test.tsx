@@ -12,6 +12,7 @@ import {
   NETWORK_VECTOR_WALLET,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
+import * as networkNames from "@/lib/desktop/wallet-network/names";
 import {
   buildWalletRequestFragment,
   WALLET_REQUEST_TTL_MS,
@@ -1032,6 +1033,76 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
           screen.getByRole("button", { name: "Sign in wallet" })
         ).not.toBeDisabled()
       );
+    });
+  });
+
+  describe("a wave settings change", () => {
+    it("shows what the new document changes, then signs it", async () => {
+      jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
+        kind: "changes",
+        changes: [
+          { field: "adminDropDeletion", before: false, after: true },
+          { field: "slowMode", before: null, after: 30_000 },
+        ],
+      });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Change the settings of the wave 0x0505…0505 on the 6529 Network."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Admins can delete posts:/)
+      ).toBeInTheDocument();
+      expect(screen.getByText("30 s between posts")).toBeInTheDocument();
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "WavePolicyReplace" })
+      );
+    });
+
+    it.each([
+      ["stale", /changed on the 6529 Network after this change was made/],
+      ["other", /does more to the wave than the settings/],
+    ] as const)(
+      "offers nothing to sign when the check says %s",
+      async (kind, line) => {
+        jest
+          .spyOn(networkNames, "readWavePolicyChange")
+          .mockResolvedValue({ kind });
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("wave-policy-replace")}
+          />
+        );
+        expect(await screen.findByText(line)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Sign in wallet" })
+        ).not.toBeInTheDocument();
+        expect(signTypedDataAsync).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the change against the wave on the 6529 Network", async () => {
+      // The vector's document isn't in the store: nothing to sign yet.
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(/couldn't check this change against the wave/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
     });
   });
 

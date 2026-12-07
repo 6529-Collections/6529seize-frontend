@@ -12,6 +12,7 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type { WaveSettingChange } from "@/lib/desktop/wallet-network/names";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import {
   hasNameableIds,
@@ -20,6 +21,7 @@ import {
   type FeeCurrencyState,
   type NetworkNames,
   type RecipientState,
+  type WavePolicyState,
 } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -94,6 +96,7 @@ const AFTER_KEYS = {
   "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
   "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
+  WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -119,8 +122,9 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
   (network.recipient === null ? 0 : 1) +
-  ["target", "entry", "decision"].filter((key) => key in network.summary)
-    .length;
+  ["target", "entry", "decision", "wave"].filter(
+    (key) => key in network.summary
+  ).length;
 
 /**
  * The names box's height for that many lines, so it keeps its place while
@@ -223,7 +227,8 @@ type NameKey =
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
   | "browserConnector.network.names.decision"
-  | "browserConnector.network.names.recipient";
+  | "browserConnector.network.names.recipient"
+  | "browserConnector.network.names.settingsWave";
 
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
@@ -259,6 +264,7 @@ function nameLines(
   }
   add("browserConnector.network.names.decision", names.decisionWave);
   add("browserConnector.network.names.recipient", names.recipient);
+  add("browserConnector.network.names.settingsWave", names.wave);
   return lines;
 }
 
@@ -356,6 +362,119 @@ function RetryButton({
     >
       {t(locale, "browserConnector.network.feeCurrencyRetry")}
     </button>
+  );
+}
+
+const WAVE_CHANGE_KEYS = {
+  name: "browserConnector.network.wave.name",
+  adminDropDeletion: "browserConnector.network.wave.adminDropDeletion",
+  linksDisabled: "browserConnector.network.wave.linksDisabled",
+  repliesOpen: "browserConnector.network.wave.repliesOpen",
+  repliesCollapsed: "browserConnector.network.wave.repliesCollapsed",
+  slowMode: "browserConnector.network.wave.slowMode",
+} as const;
+
+/** A setting's value as the page says it. */
+function waveSettingValue(
+  locale: Locale,
+  change: WaveSettingChange,
+  value: WaveSettingChange["before"]
+): string {
+  switch (change.field) {
+    case "name":
+      return typeof value === "string"
+        ? value
+        : t(locale, "browserConnector.network.wave.noName");
+    case "slowMode":
+      return typeof value === "number"
+        ? t(locale, "browserConnector.network.wave.slowModeOn", {
+            seconds: formatDecimalString(locale, String(value / 1000)),
+          })
+        : t(locale, "browserConnector.network.wave.off");
+    case "linksDisabled":
+      return t(
+        locale,
+        value === true
+          ? "browserConnector.network.wave.linksBlocked"
+          : "browserConnector.network.wave.linksAllowed"
+      );
+    case "repliesOpen":
+      return t(
+        locale,
+        value === true
+          ? "browserConnector.network.wave.repliesEveryone"
+          : "browserConnector.network.wave.repliesChat"
+      );
+    case "repliesCollapsed":
+      return t(
+        locale,
+        value === true
+          ? "browserConnector.network.wave.repliesUnder"
+          : "browserConnector.network.wave.repliesInline"
+      );
+    case "adminDropDeletion":
+      return t(
+        locale,
+        value === true
+          ? "browserConnector.network.wave.on"
+          : "browserConnector.network.wave.off"
+      );
+  }
+}
+
+/**
+ * For a wave settings change: what its new document changes, once the page
+ * has checked it against the wave on the 6529 Network; while it checks, or
+ * when the wave changed since, the change does more than those settings or
+ * no answer came, what it says instead. Only "changes" offers to sign.
+ */
+function WavePolicyNotice({
+  locale,
+  state,
+  changes,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: WavePolicyState;
+  readonly changes: readonly WaveSettingChange[];
+  readonly onRetry: () => void;
+}) {
+  if (state === "none") return null;
+  if (state === "checking") {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.wave.checking")}
+      </p>
+    );
+  }
+  if (state === "changes") {
+    return (
+      <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
+        <p className="tw-m-0 tw-text-iron-400">
+          {t(locale, "browserConnector.network.wave.heading")}
+        </p>
+        <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
+          {changes.map((change) => (
+            <li key={change.field}>
+              {tRich(locale, WAVE_CHANGE_KEYS[change.field], {
+                before: nameNode(waveSettingValue(locale, change, change.before)),
+                after: nameNode(waveSettingValue(locale, change, change.after)),
+              })}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div role="alert" className={ALERT_BOX_CLASS}>
+      <p className="tw-m-0">
+        {t(locale, `browserConnector.network.wave.${state}`)}
+      </p>
+      {state === "unavailable" && (
+        <RetryButton locale={locale} onRetry={onRetry} />
+      )}
+    </div>
   );
 }
 
@@ -594,6 +713,8 @@ export default function BrowserWalletNetworkView({
   onRetryRecipient,
   joinConfirmed,
   onJoinConfirmedChange,
+  wavePolicy,
+  onRetryWavePolicy,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -607,6 +728,12 @@ export default function BrowserWalletNetworkView({
   /** For a join: whether the user ticked that they control the wallet. */
   readonly joinConfirmed: boolean;
   readonly onJoinConfirmedChange: (confirmed: boolean) => void;
+  /** For a wave settings change: its check against the wave, and what it changes. */
+  readonly wavePolicy: {
+    readonly state: WavePolicyState;
+    readonly changes: readonly WaveSettingChange[];
+  };
+  readonly onRetryWavePolicy: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -730,6 +857,12 @@ export default function BrowserWalletNetworkView({
           onRetry={onRetryRecipient}
         />
       )}
+      <WavePolicyNotice
+        locale={locale}
+        state={wavePolicy.state}
+        changes={wavePolicy.changes}
+        onRetry={onRetryWavePolicy}
+      />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}

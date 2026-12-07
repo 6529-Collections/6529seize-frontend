@@ -69,6 +69,9 @@ your browser wallet too:
   any record your identity or this wallet holds, including imported ones. A
   delegation to this wallet itself (for example a primary address naming this
   wallet) shows **Continue in your browser**.
+- A moved wave's settings that live in its document (its name, chat links, slow
+  mode, replies and **Admins can delete posts**), in 6529 Desktop 0.1.0-rc.6 and
+  later, by the wave's controller or a member of its admin group. See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
@@ -123,8 +126,21 @@ wallet's own account to an identity, on nonce lane 0, with no memo: a transfer
 of another token, to an address, from your identity's account, above 10,000
 $fake6529 or on another lane is refused.
 
-Other transfers, the added wallet's own signature, and wave, group or decision
-settings are not sent this way: they show
+A moved wave's settings change names the wave (with its name where 6529 Network
+data has one). Before it offers to sign, the page reads the wave on the 6529
+Network: it must be open, with the version and the three groups (view, chat,
+admin) the change signs; and it reads the wave's current document and the new
+one, each checked against its content id. It then lists what changes, each from
+its old value to its new one: the name, links in chat, slow mode, who can reply,
+where replies show, and **Admins can delete posts**. While it checks, Sign is
+not offered. If the wave isn't open or changed since, if the new document
+changes anything else, or if the check fails, the page says so and offers
+nothing to sign (with **Check again** after a failed check, and **Continue on
+6529.io**). The page signs only a change at the wave's own scope: no decision,
+no new controller, and a new document under a raw content id, on nonce lane 0.
+
+Other transfers, the added wallet's own signature, a wave's groups or
+controller, and group or decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.

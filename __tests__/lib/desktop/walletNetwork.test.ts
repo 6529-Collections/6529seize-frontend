@@ -245,6 +245,7 @@ describe("6529 Network signatures", () => {
       recipient: null,
       joining: null,
       delegation: null,
+      wave: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -275,6 +276,7 @@ describe("6529 Network signatures", () => {
       recipient: `0x${"11".repeat(32)}`,
       joining: null,
       delegation: null,
+      wave: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -324,6 +326,39 @@ describe("6529 Network signatures", () => {
       ok: false,
       refusal: "wrong-wallet",
     });
+  });
+
+  it("describes a wave settings change: the wave, its groups as signed and the new document, on lane 0", () => {
+    const described = describeVector(vector("wave-policy-replace"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "WavePolicyReplace",
+      title: "WavePolicyReplace",
+      summary: { wave: `0x${"05".repeat(32)}` },
+      principal: `0x${"11".repeat(32)}`,
+      wave: {
+        waveId: `0x${"05".repeat(32)}`,
+        expectedVersion: 1,
+        readGroup: { groupId: `0x${"00".repeat(32)}`, version: 0 },
+        postGroup: { groupId: `0x${"00".repeat(32)}`, version: 0 },
+        adminGroup: { groupId: `0x${"41".repeat(32)}`, version: 0 },
+        metadataCid: `0x01551220${"e5".repeat(32)}`,
+      },
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ WavePolicyReplace: 0 });
+    // Never a decision's scope, a new controller or a decision config.
+    for (const name of [
+      "wave-policy-replace-decision-scope",
+      "wave-policy-replace-new-controller",
+      "wave-policy-replace-decision-rolling",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
   });
 
   it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
