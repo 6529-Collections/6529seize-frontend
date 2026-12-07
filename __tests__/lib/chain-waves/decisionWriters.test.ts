@@ -12,6 +12,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import { createdDecisionId } from "@/lib/chain-waves/decisionOps";
 import {
+  chainDecisionNow,
   openChainDecision,
   writeChainDecision,
 } from "@/lib/chain-waves/decisionWriters";
@@ -259,6 +260,62 @@ describe("writeChainDecision", () => {
       waveId: WAVE,
     });
   });
+
+  it("tells the page step 1 as soon as the wallet signs it, and carries its expiresAt when no block holds it in time", async () => {
+    run.mockReset();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock(CREATE_TX, "DecisionCreate").draft);
+        throw new ChainOperationError("timeout", "Stopped waiting.");
+      }
+    );
+    const onSigned = jest.fn();
+    const onCreated = jest.fn();
+    const failure: unknown = await writeChainDecision(config, WALLET, {
+      waveId: WAVE,
+      scope: WAVE_UUID,
+      draft: draft(),
+      onSigned,
+      onCreated,
+    }).catch((error: unknown) => error);
+
+    expect(onSigned).toHaveBeenCalledWith({
+      decisionId: DECISION,
+      createTxId: CREATE_TX,
+      expiresAt: 1_896_410_000_000,
+    });
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(failure).toMatchObject({
+      reason: "timeout",
+      step: 1,
+      receipt: { decisionId: DECISION, createTxId: CREATE_TX, waveId: WAVE },
+      expiresAt: 1_896_410_000_000,
+    });
+  });
+});
+
+describe("chainDecisionNow", () => {
+  it.each([
+    ["a draft that can still be opened", draftDecision(), "draft"],
+    [
+      "a draft past its first result time",
+      draftDecision({ config: { firstResult: String(Date.now() - DAY) } }),
+      "too_late",
+    ],
+    [
+      "a published decision",
+      draftDecision({ status: "published" }),
+      "published",
+    ],
+    ["no decision", null, null],
+  ])("says where %s stands", async (_name, decision, now) => {
+    gateway.getDecision.mockResolvedValue(decision);
+    await expect(chainDecisionNow(DECISION)).resolves.toBe(now);
+  });
 });
 
 describe("openChainDecision", () => {
@@ -286,6 +343,12 @@ describe("openChainDecision", () => {
         scope: WAVE_UUID,
       })
     ).rejects.toThrow("first result time has passed");
+    await expect(
+      openChainDecision(config, WALLET, {
+        decisionId: DECISION,
+        scope: WAVE_UUID,
+      })
+    ).rejects.toMatchObject({ tooLate: true });
     expect(run).not.toHaveBeenCalled();
   });
 

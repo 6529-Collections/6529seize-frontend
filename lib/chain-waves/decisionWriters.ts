@@ -13,7 +13,7 @@ import {
 import { createdDecisionId, decisionCreate, decisionOpen } from "./decisionOps";
 import { freshDocNonce, storeDoc } from "./docs";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
-import { wavesGateway, type ChainWave } from "./gateway";
+import { wavesGateway, type ChainDecision, type ChainWave } from "./gateway";
 import { chainIdOf, LegacyObjectKind, resolveGroup, resolveWave } from "./ids";
 import { identityOfWallet, walletSigning } from "./signing";
 
@@ -40,6 +40,17 @@ interface ChainDecisionReceipt {
 }
 
 /**
+ * A step 1 the wallet signed: the decision it makes, its transaction, and
+ * when that transaction's time to go into a block ends (ms; null when its
+ * draft gives none).
+ */
+interface ChainDecisionSent {
+  readonly decisionId: Hex;
+  readonly createTxId: Hex;
+  readonly expiresAt: number | null;
+}
+
+/**
  * A step the 6529 Network took but that no block held when the wait ended.
  * It may still land, and the page says so. After step 1 it offers step 2
  * alone, on the decision `receipt` names, never a second step 1; after
@@ -49,7 +60,9 @@ class ChainDecisionPendingError extends ChainOperationError {
   constructor(
     message: string,
     readonly step: ChainDecisionStep,
-    readonly receipt: ChainDecisionReceipt | null
+    readonly receipt: ChainDecisionReceipt | null,
+    /** The step's expiresAt (ms), or null when its draft gave none. */
+    readonly expiresAt: number | null = null
   ) {
     super("timeout", message);
     this.name = "ChainDecisionPendingError";
@@ -61,6 +74,21 @@ const CREATE_PENDING =
 const OPEN_PENDING =
   "Opening your decision was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
 const NOT_MANAGER = "Only a wave manager can create or open a decision here.";
+const TOO_LATE =
+  "This draft's first result time has passed, so it can't be opened. Changing its schedule isn't on this site yet.";
+
+/**
+ * A DRAFT that can't be opened any more: its first result time has passed.
+ * The page that made it may publish the decision again.
+ */
+class ChainDecisionTooLateError extends ChainOperationError {
+  readonly tooLate = true;
+  constructor() {
+    super("rejected", TOO_LATE);
+    this.name = "ChainDecisionTooLateError";
+  }
+}
+
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
 const NO_GROUP: GroupRef = { groupId: ZERO_WORD, version: 0 };
 /** A clock a little off leaves the edge of a time to the chain. */
@@ -135,6 +163,12 @@ const timeOf = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+/** Whether a DRAFT's first result time has passed, so it can't be opened. */
+const tooLateToOpen = (decision: ChainDecision): boolean => {
+  const firstResult = timeOf(decision.config["firstResult"]);
+  return firstResult !== 0 && firstResult <= Date.now() + CLOCK_MARGIN_MS;
+};
+
 /**
  * Step 2: opens the DRAFT `decisionId`, signed by the wallet. Returns the
  * transaction a block holds, or null when the decision was already open.
@@ -171,11 +205,8 @@ async function openDecision({
       "This draft changed on the 6529 Network since you opened it. Reload the page."
     );
   }
-  const firstResult = timeOf(decision.config["firstResult"]);
-  if (firstResult !== 0 && firstResult <= Date.now() + CLOCK_MARGIN_MS) {
-    refuse(
-      "This draft's first result time has passed, so it can't be opened. Changing its schedule isn't on this site yet."
-    );
+  if (tooLateToOpen(decision)) {
+    throw new ChainDecisionTooLateError();
   }
   const wave = await wavesGateway.getWave(decision.waveId, signal);
   if (wave === null) {
@@ -221,6 +252,8 @@ export async function writeChainDecision(
     readonly scope: string;
     readonly draft: ApiCompetitionDraftInput;
     readonly onProgress?: Report | undefined;
+    /** Hears step 1 once the wallet signs it, before it is sent. */
+    readonly onSigned?: ((sent: ChainDecisionSent) => void) | undefined;
     readonly onCreated?: ((receipt: ChainDecisionReceipt) => void) | undefined;
     readonly onInBlock?: OnInBlock | undefined;
   },
@@ -264,9 +297,20 @@ export async function writeChainDecision(
     (actor) => decisionCreate(author.principalId, actor, body),
     walletSigning(config, wallet),
     {
-      pending: (txId) =>
-        new ChainDecisionPendingError(CREATE_PENDING, 1, receiptOf(txId)),
+      pending: (txId, expiresAt) =>
+        new ChainDecisionPendingError(
+          CREATE_PENDING,
+          1,
+          receiptOf(txId),
+          expiresAt
+        ),
       onStage: (stage) => report(1, stage),
+      onSigned: (txId, expiresAt) =>
+        input.onSigned?.({
+          decisionId: createdDecisionId(txId),
+          createTxId: txId,
+          expiresAt,
+        }),
       signal,
       about: { scope: input.scope },
     }
@@ -321,18 +365,22 @@ export async function openChainDecision(
 
 /**
  * Where a decision this browser made stands at the head of the 6529
- * Network: still a draft, published (or past that), or null when no block
- * holds it.
+ * Network: a draft that can still be opened, a draft whose first result
+ * time has passed (`too_late`), published (or past that), or null when no
+ * block holds it.
  */
 export async function chainDecisionNow(
   decisionId: Hex,
   signal?: AbortSignal
-): Promise<"draft" | "published" | null> {
+): Promise<"draft" | "too_late" | "published" | null> {
   const decision = await wavesGateway.getDecision(decisionId, signal);
   if (decision === null) {
     return null;
   }
-  return decision.status === "draft" ? "draft" : "published";
+  if (decision.status !== "draft") {
+    return "published";
+  }
+  return tooLateToOpen(decision) ? "too_late" : "draft";
 }
 
 /**
