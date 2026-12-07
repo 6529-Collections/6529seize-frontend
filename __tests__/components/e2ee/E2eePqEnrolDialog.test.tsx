@@ -51,8 +51,11 @@ const CODE =
 function backupManager(phase: E2eeBackupSnapshot["phase"]) {
   const secret = new Uint8Array(32).fill(7);
   const prepared = { code: CODE, secret: new Uint8Array(32).fill(9) };
+  // A stable snapshot, as the real manager's: useSyncExternalStore loops on
+  // a new object per read.
+  const snapshot = { phase } as E2eeBackupSnapshot;
   const manager = {
-    getSnapshot: () => ({ phase }) as E2eeBackupSnapshot,
+    getSnapshot: () => snapshot,
     subscribe: () => () => undefined,
     unlockRecoverySecret: jest.fn(async () => secret),
     prepareBackup: jest.fn(async () => prepared),

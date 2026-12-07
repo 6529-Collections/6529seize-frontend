@@ -16,8 +16,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 7, 12, 0);
 const STORAGE_KEY = `6529:e2ee:pq-nudge:${SELF_ID}`;
 
+// A stable snapshot, as the real manager's: useSyncExternalStore loops on a
+// new object per read.
+const BACKUP_ON = { phase: "on" } as E2eeBackupSnapshot;
 const backup = {
-  getSnapshot: () => ({ phase: "on" }) as E2eeBackupSnapshot,
+  getSnapshot: () => BACKUP_ON,
   subscribe: () => () => undefined,
 } as unknown as E2eeBackupManager;
 
