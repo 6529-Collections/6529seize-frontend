@@ -118,6 +118,35 @@ describe("chainWavesErrorMessage", () => {
     );
   });
 
+  it.each([
+    [
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "Only a wave manager can create a decision here.",
+    ],
+    ["NOT_FOUND", "This wave or decision isn't on the 6529 Network."],
+    ["DECISION_LIMIT", "This wave has as many decisions as it can hold."],
+    [
+      "GROUP_NOT_FOUND",
+      "A group this decision uses isn't on the 6529 Network yet.",
+    ],
+    [
+      "SCHEDULE_IN_PAST",
+      "This draft's first result time has passed, so it can't be opened.",
+    ],
+    [
+      "DECISION_NOT_DRAFT",
+      "This draft changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+    [
+      "STALE_VERSION",
+      "This changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+  ])("words %s for a decision", (name, sentence) => {
+    expect(chainWavesErrorMessage("en-US", refused(name), "decision")).toBe(
+      `${CHARGED} ${sentence}`
+    );
+  });
+
   it("keeps a vote's wording for the names entries word their own way", () => {
     expect(chainWavesErrorMessage("en-US", refused("ENTRY_NOT_ACTIVE"))).toBe(
       `${CHARGED} This entry no longer takes votes.`

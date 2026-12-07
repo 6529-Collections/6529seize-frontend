@@ -16,6 +16,8 @@ import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetition
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import { ApiCompetitionRulesInputTypeEnum } from "@/generated/models/ApiCompetitionRulesInput";
 import { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfig";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useCompetitionDraftSave } from "@/hooks/competitions/useCompetitionDraftSave";
@@ -27,7 +29,11 @@ import CreateWaveDisplaySettings from "@/components/waves/create-wave/overview/C
 import RankScheduleModeSelector from "@/components/waves/create-wave/overview/type/RankScheduleModeSelector";
 import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
 import CreateWaveDropdown from "@/components/waves/create-wave/utils/CreateWaveDropdown";
-import { CreateWaveStep, CreateWaveGroupConfigType } from "@/types/waves.types";
+import {
+  CreateWaveStep,
+  CreateWaveGroupConfigType,
+  type CreateWaveConfig,
+} from "@/types/waves.types";
 import { getCreateWaveValidationErrors } from "@/helpers/waves/create-wave.validation";
 import {
   competitionDraftToForm,
@@ -59,6 +65,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import CompetitionDraftEditorFooter from "./CompetitionDraftEditorFooter";
 import CompetitionDraftEditorLayout, {
   DecisionNameField,
@@ -68,6 +75,7 @@ import CompetitionDraftEditorLayout, {
   useDisplaySettingsDisclosure,
 } from "./CompetitionDraftEditorLayout";
 import { CompetitionState, COMPETITION_BUTTON } from "./CompetitionState";
+import { useChainDecisionPublisher } from "./ChainDecisionPublish";
 
 const EDITOR_INPUT =
   "tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 hover:tw-border-iron-600 focus:tw-border-primary-400 focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 sm:tw-text-sm";
@@ -97,6 +105,39 @@ function getSaveStatus(
       ? "competitions.savedLocally"
       : "competitions.unsaved"
   );
+}
+
+/** A form for the 6529 Network starts on a credit it takes: TDH unless REP. */
+function chainDecisionForm(form: CreateWaveConfig): CreateWaveConfig {
+  return form.voting.type === ApiWaveCreditType.Tdh ||
+    form.voting.type === ApiWaveCreditType.Rep
+    ? form
+    : { ...form, voting: { ...form.voting, type: ApiWaveCreditType.Tdh } };
+}
+
+/**
+ * A draft for the 6529 Network leaves out what it can't take, which its
+ * editor doesn't show: entries are never anonymous, and an approval has no
+ * time weighting and no threshold hold.
+ */
+function chainDecisionDraft(
+  draft: ApiCompetitionDraftInput
+): ApiCompetitionDraftInput {
+  const participation = {
+    ...draft.participation,
+    anonymous_submissions: false,
+  };
+  return draft.rules.type === ApiCompetitionRulesInputTypeEnum.Approve
+    ? {
+        ...draft,
+        participation,
+        rules: {
+          ...draft.rules,
+          time_lock_ms: null,
+          winning_threshold_min_duration_ms: null,
+        },
+      }
+    : { ...draft, participation };
 }
 
 /** Edit competition rules while retaining the parent Wave's shared chat settings. */
@@ -134,11 +175,14 @@ function DraftForm({
   const anonymityLocked =
     competition !== undefined &&
     competition.lifecycle !== ApiCompetitionLifecycle.Draft;
+  // In a wave that moved, a new decision is published on the 6529 Network.
+  const chain = useChainDecisionPublisher(wave);
+  const onChain = chain !== null;
   const controller = useWaveConfig({
     initialViewGroupId: wave.visibility.scope.group?.id ?? null,
     initialWaveType: ApiWaveType.Rank,
-    initialConfigTransform: (defaults) =>
-      seed
+    initialConfigTransform: (defaults) => {
+      const form = seed
         ? competitionDraftToForm(seed, defaults, wave)
         : {
             ...defaults,
@@ -146,7 +190,9 @@ function DraftForm({
               ...defaults.groups,
               admin: wave.wave.admin_group.group?.id ?? null,
             },
-          },
+          };
+      return onChain ? chainDecisionForm(form) : form;
+    },
   });
   const { config, step } = controller;
   const [description, setDescription] = useState(seed?.description ?? "");
@@ -198,6 +244,7 @@ function DraftForm({
         voting: { ...initial.voting, scope: draft.voting.scope },
       };
     const voting = { ...draft.voting, signature_required: voteSignature };
+    if (onChain) return chainDecisionDraft({ ...draft, voting });
     if (preservePublishedRules && initial)
       return {
         ...draft,
@@ -239,6 +286,7 @@ function DraftForm({
     lockVotingCredits,
     anonymousSubmissions,
     anonymityLocked,
+    onChain,
   ]);
   const fingerprint = JSON.stringify(input);
   const [initialFingerprint] = useState(initial ? fingerprint : "");
@@ -249,7 +297,10 @@ function DraftForm({
     competition,
     restored,
     initialFingerprint,
-    canSave: !votingInvalid && Boolean(input.title.trim()),
+    // 6529.io's API doesn't take decisions in a wave that moved: the draft
+    // stays in this browser until it's published on the 6529 Network.
+    canSave: !onChain && !votingInvalid && Boolean(input.title.trim()),
+    finished: chain?.done === true,
     requestAuth,
   });
   const busy = submitting;
@@ -293,6 +344,10 @@ function DraftForm({
 
   const close = async (requireSaved = false) => {
     if (inFlight.current) return;
+    if (chain?.done) {
+      onClose();
+      return;
+    }
     inFlight.current = true;
     setSubmitting(true);
     try {
@@ -318,6 +373,10 @@ function DraftForm({
     if (invalidStep !== undefined) {
       void controller.onStep({ step: invalidStep, direction: "backward" });
       setSaveErrorFocusRequest((value) => value + 1);
+      return;
+    }
+    if (chain) {
+      await publishOnChain(chain);
       return;
     }
     inFlight.current = true;
@@ -355,6 +414,21 @@ function DraftForm({
       setSubmitting(false);
     }
   };
+  const publishOnChain = async (
+    publisher: NonNullable<typeof chain>
+  ): Promise<void> => {
+    if (publisher.done || publisher.created) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      // Published: this browser's copy of the draft goes.
+      if (await publisher.publish(input)) persistence.clear();
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
+  };
   const saveConflictCopy = async () => {
     if (inFlight.current) return;
     if (!validateVotingForSave()) return;
@@ -386,6 +460,8 @@ function DraftForm({
   const onInlineGroupCreate = async (
     payload: Parameters<typeof submitGroup>[0]["payload"]
   ) => {
+    // Group writes on the 6529 Network aren't on this page yet.
+    if (onChain) return null;
     const result = await submitGroup({
       payload,
       currentHandle: connectedProfile?.handle ?? null,
@@ -448,23 +524,25 @@ function DraftForm({
             onChange={(event) => setDescription(event.target.value)}
           />
         </label>
-        <div className="tw-space-y-2">
-          <CreateWaveToggle
-            variant="decision"
-            displayLabel
-            label={t(locale, "competitions.anonymousSubmissions")}
-            enabled={anonymousSubmissions}
-            onChange={setAnonymousSubmissions}
-            disabled={anonymityLocked}
-            describedBy="competition-anonymity-description"
-          />
-          <p
-            id="competition-anonymity-description"
-            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
-          >
-            {t(locale, "competitions.anonymityDescription")}
-          </p>
-        </div>
+        {!onChain && (
+          <div className="tw-space-y-2">
+            <CreateWaveToggle
+              variant="decision"
+              displayLabel
+              label={t(locale, "competitions.anonymousSubmissions")}
+              enabled={anonymousSubmissions}
+              onChange={setAnonymousSubmissions}
+              disabled={anonymityLocked}
+              describedBy="competition-anonymity-description"
+            />
+            <p
+              id="competition-anonymity-description"
+              className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
+            >
+              {t(locale, "competitions.anonymityDescription")}
+            </p>
+          </div>
+        )}
         {!lockedRules && config.overview.type === ApiWaveType.Rank && (
           <RankScheduleModeSelector
             isCompetition
@@ -491,6 +569,11 @@ function DraftForm({
         <p className="tw-text-sm tw-text-iron-400">
           {t(locale, "competitions.configHint")}
         </p>
+        {onChain && (
+          <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+            {t(locale, "chainIdentity.waves.decision.groupCreateOff")}
+          </p>
+        )}
         {[
           CreateWaveGroupConfigType.CAN_DROP,
           CreateWaveGroupConfigType.CAN_VOTE,
@@ -535,6 +618,7 @@ function DraftForm({
         lockSubmissionStrategy={preservePublishedRules}
         lockOutcomeDefinitions={preservePublishedRules}
         lockVotingCredits={lockVotingCredits}
+        chainDecision={onChain}
         chatRestricted={wave.chat.scope.group !== null}
         controller={{
           ...controller,
@@ -569,6 +653,7 @@ function DraftForm({
       index={index}
       stepCount={steps.length}
       published={published}
+      publishDone={chain !== null && (chain.done || chain.created)}
       busy={busy}
       conflict={displayedError === "conflict"}
       validationFeedback={validationFeedback.footer}
@@ -603,9 +688,16 @@ function DraftForm({
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
         {t(locale, "competitions.overlap")}
       </p>
+      {onChain && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {t(locale, "chainIdentity.waves.decision.notYet")}
+        </p>
+      )}
       <RulesLockedNote locale={locale} show={lockedRules} />
       <fieldset
-        disabled={busy || displayedError === "conflict"}
+        disabled={
+          busy || displayedError === "conflict" || chain?.done === true
+        }
         className="tw-min-w-0 tw-border-0 tw-p-0"
       >
         {content}
@@ -624,6 +716,7 @@ function DraftForm({
       <div className="tw-contents max-md:tw-hidden">
         {validationFeedback.body}
       </div>
+      {chain !== null && index === steps.length - 1 && chain.status}
       {displayedError && (
         <p role="alert" className="tw-m-0 tw-text-red">
           {t(
