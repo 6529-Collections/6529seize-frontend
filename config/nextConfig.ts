@@ -158,6 +158,8 @@ export function sharedConfig(
     assetPrefix,
     reactCompiler: true,
     reactStrictMode: false,
+    // Measurement only: maps let perf-budget name the root layout modules.
+    productionBrowserSourceMaps: true,
     htmlLimitedBots: HTML_LIMITED_METADATA_BOTS,
     compress: true,
     allowedDevOrigins: getAllowedDevOrigins(),
