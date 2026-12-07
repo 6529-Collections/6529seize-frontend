@@ -499,14 +499,15 @@ describe("6529 Network table", () => {
     for (const operation of NETWORK_OPERATIONS) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
     }
-    // Forwarded from rc.6: the transfer, leaving, a join's first signature
-    // and delegations, each with its pinned types.
+    // Forwarded from rc.6: the transfer, leaving, a join's first signature,
+    // delegations and a moved wave's settings, each with its pinned types.
     for (const operation of [
       "BalanceTransfer",
       "IdentityRemove",
       "IdentityJoin",
       "DelegationSet",
       "DelegationRevoke",
+      "WavePolicyReplace",
     ]) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
       expect(networkOperationTypes(operation)).not.toBeNull();
