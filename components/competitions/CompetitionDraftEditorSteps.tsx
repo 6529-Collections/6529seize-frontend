@@ -204,9 +204,11 @@ export function DraftGroupsStep({
           adminCanDeleteDrops={false}
           setChatEnabled={() => undefined}
           setDropsAdminCanDelete={() => undefined}
-          onGroupSelect={(group) =>
-            controller.onGroupSelect({ group, groupType })
-          }
+          onGroupSelect={(group) => {
+            // A group picked: the answer to a create press there goes.
+            setCreateTried((tried) => (tried === groupType ? null : tried));
+            controller.onGroupSelect({ group, groupType });
+          }}
           onCriteriaReplacementChange={() => undefined}
           onGroupResolutionChange={() => undefined}
           onInlineGroupCreate={

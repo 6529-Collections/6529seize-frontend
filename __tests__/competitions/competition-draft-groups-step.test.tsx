@@ -4,16 +4,19 @@ import { DraftGroupsStep } from "@/components/competitions/CompetitionDraftEdito
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 
-// Each group picker as a create button and the error it is given.
+// Each group picker as a create button, a group to pick and the error it
+// is given.
 jest.mock("@/components/waves/create-wave/groups/CreateWaveGroup", () => ({
   __esModule: true,
   default: ({
     groupType,
     onInlineGroupCreate,
+    onGroupSelect,
     errorMessage,
   }: {
     readonly groupType: string;
     readonly onInlineGroupCreate?: (payload: unknown) => Promise<unknown>;
+    readonly onGroupSelect: (group: unknown) => void;
     readonly errorMessage: string | null;
   }) => (
     <section aria-label={groupType}>
@@ -22,6 +25,9 @@ jest.mock("@/components/waves/create-wave/groups/CreateWaveGroup", () => ({
         onClick={() => void onInlineGroupCreate?.({ name: "New group" })}
       >
         Create and use
+      </button>
+      <button type="button" onClick={() => onGroupSelect({ id: "group-1" })}>
+        Pick a group
       </button>
       {errorMessage && <p role="alert">{errorMessage}</p>}
     </section>
@@ -59,14 +65,15 @@ const renderStep = (onChain: boolean, create: jest.Mock) =>
     />
   );
 
-/** Presses the create button in the picker for `groupType`. */
-const createIn = (groupType: string) =>
+/** Presses `button` in the picker for `groupType`. */
+const pressIn = (groupType: string, button: string) =>
   fireEvent.click(
     within(screen.getByRole("region", { name: groupType })).getByRole(
       "button",
-      { name: "Create and use" }
+      { name: button }
     )
   );
+const createIn = (groupType: string) => pressIn(groupType, "Create and use");
 
 it("answers a new group's create button on the 6529 Network, in that picker only", async () => {
   const create = jest.fn();
@@ -90,4 +97,20 @@ it("leaves a new group to 6529.io where writes stay there", () => {
 
   expect(create).toHaveBeenCalledWith({ name: "New group" });
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("takes the answer away once a group is picked in that picker, not in another", async () => {
+  renderStep(true, jest.fn());
+  createIn("CAN_VOTE");
+  expect(await screen.findByRole("alert")).toHaveTextContent(GROUP_CREATE_OFF);
+
+  pressIn("CAN_DROP", "Pick a group");
+  expect(screen.getByRole("alert")).toHaveTextContent(GROUP_CREATE_OFF);
+
+  pressIn("CAN_VOTE", "Pick a group");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(controller.onGroupSelect).toHaveBeenLastCalledWith({
+    group: { id: "group-1" },
+    groupType: "CAN_VOTE",
+  });
 });
