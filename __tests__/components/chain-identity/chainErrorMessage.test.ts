@@ -123,6 +123,29 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
+    const notFinal = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: false, height: 3 } }
+    );
+    expect(chainFailureText(L, notFinal)).toBe(
+      "This changed since the page loaded. Reload and try again."
+    );
+    const final = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: true, height: 3 } }
+    );
+    expect(chainFailureText(L, final)).toBe(
+      "The change didn't go through, and its fee was still charged. This changed since the page loaded. Reload and try again."
+    );
+  });
+
   it("knows a create refused for its handle, and only that", () => {
     const refusal = (message: string) =>
       new ChainGatewayError(422, "inadmissible", message);

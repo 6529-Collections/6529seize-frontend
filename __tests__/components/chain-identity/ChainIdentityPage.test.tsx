@@ -55,6 +55,24 @@ jest.mock("@/lib/chain-identity/operation", () => ({
   draftOperation: jest.fn(),
   submitAndAwait: jest.fn(async () => ({ status: "final" })),
 }));
+// The follower and its moves, driven by the tests.
+type MockListener = (record: Record<string, unknown>) => void;
+const mockListeners: MockListener[] = [];
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  writeOutcome: jest.fn(() => new Promise(() => undefined)),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  subscribeInBlock: (listener: MockListener) => {
+    mockListeners.push(listener);
+    return () => {
+      const at = mockListeners.indexOf(listener);
+      if (at >= 0) {
+        mockListeners.splice(at, 1);
+      }
+    };
+  },
+}));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: async () => "0x5151" }),
   sessionSigner: jest.fn(),
@@ -155,11 +173,192 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
 
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   await waitFor(() =>
-    expect(submitAndAwait).toHaveBeenCalledWith(draft, [
-      { role: 0, keyType: 1, sig: "0x5151" },
-    ])
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      draft,
+      [{ role: 0, keyType: 1, sig: "0x5151" }],
+      undefined,
+      "included"
+    )
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("keeps saying where a create stands after the identity appears and its section goes", async () => {
+  // No identity, until a block holds the create: read at the head, the
+  // identity is there from then.
+  let created = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    created
+      ? {
+          principalId: PRINCIPAL,
+          handle: "tester_two",
+          wallets: [WALLET],
+          level: { level: 1, tdh: "0" },
+        }
+      : null
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    created = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  await screen.findByRole("heading", { name: "Create your identity" });
+  fireEvent.change(screen.getByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  expect(await screen.findByText("Available.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The create section goes once the identity reads; the page says it is
+  // done and final in a few minutes, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Create your identity" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+});
+
+it("offers no second create while the first may still go in, and offers it again once its time passed", async () => {
+  let created = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    created
+      ? {
+          principalId: PRINCIPAL,
+          handle: "tester_two",
+          wallets: [WALLET],
+          level: { level: 1, tdh: "0" },
+        }
+      : null
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    created = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  await screen.findByRole("heading", { name: "Create your identity" });
+  fireEvent.change(screen.getByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  expect(await screen.findByText("Available.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Create your identity" })
+    ).not.toBeInTheDocument()
+  );
+  // The block that held the create isn't kept: the identity reads without
+  // it again, but the create may still go into a later block.
+  created = false;
+  const record = (phase: string) => ({
+    txId: draft.txId,
+    primaryType: "IdentityCreate",
+    expiresAt: 0,
+    height: 5,
+    block: null,
+    phase,
+    resultName: null,
+    scope: null,
+    amount: null,
+    wallet: null,
+    seenAt: 0,
+    misses: 0,
+    lapses: 0,
+  });
+  await waitFor(() => expect(mockListeners.length).toBeGreaterThan(0));
+  act(() => {
+    for (const listener of [...mockListeners]) {
+      listener(record("waiting"));
+    }
+  });
+  expect(await screen.findByText("Waiting for a block.")).toBeInTheDocument();
+  // The page reads the identity again on the move, without it now.
+  await waitFor(() =>
+    expect(
+      (gateway["getIdentityByWallet"] as jest.Mock).mock.calls.length
+    ).toBeGreaterThanOrEqual(3)
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(
+    screen.queryByRole("heading", { name: "Create your identity" })
+  ).not.toBeInTheDocument();
+  // Nor the join requests; the page says when they come back.
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
+  ).toBeInTheDocument();
+  // Its time to go into a block passed: create is offered again.
+  act(() => {
+    for (const listener of [...mockListeners]) {
+      listener(record("lapsed"));
+    }
+  });
+  expect(
+    await screen.findByRole("heading", { name: "Create your identity" })
+  ).toBeInTheDocument();
+});
+
+it("offers no create or join request while a leave may still go in, and says why", async () => {
+  const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
+  // Two wallets, until a block holds the leave: read at the head, this
+  // wallet has no identity from then.
+  let left = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    left
+      ? null
+      : {
+          principalId: PRINCIPAL,
+          handle: "tester_one",
+          wallets: [WALLET, OTHER_WALLET],
+          profile: null,
+        }
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    left = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Leave this identity" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The wallets section goes once the identity reads without this wallet;
+  // the page says where the leave stands, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Wallets" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+  // Neither create nor the join requests while the leave may still go in.
+  expect(
+    screen.queryByRole("heading", { name: "Create your identity" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
+  ).toBeInTheDocument();
 });
 
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
