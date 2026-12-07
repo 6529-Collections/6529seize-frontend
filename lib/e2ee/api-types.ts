@@ -65,7 +65,7 @@ export interface ApiE2eeDevice {
 }
 
 /** The server's summary of a device's latest KeyGrant v3 (contract 7). */
-export interface ApiE2eeDevicePq {
+interface ApiE2eeDevicePq {
   grant_id: string;
   approval_key_hash: string;
   signer_key_hash: string;
@@ -429,7 +429,7 @@ export interface ApiE2eePqGrant {
   created_at: number;
 }
 
-export interface ApiE2eePqPreviousEnrolment {
+interface ApiE2eePqPreviousEnrolment {
   id: string;
   root_key_hash: string;
   created_at: number;
@@ -437,7 +437,7 @@ export interface ApiE2eePqPreviousEnrolment {
 }
 
 /** A device of the profile as approval validity needs it. */
-export interface ApiE2eePqProfileDevice {
+interface ApiE2eePqProfileDevice {
   device_key: string;
   created_at: number;
   revoked_at: number | null;
