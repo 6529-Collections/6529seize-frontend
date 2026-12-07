@@ -117,11 +117,11 @@ does not name answers 404.
 
 The buttons pick the installers by name (`lib/desktop-releases/releaseFiles.ts`):
 
-| System  | File name ends in                               | Shown as                                                                                                               |
-| ------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Windows | `_windows-x64-setup.exe`                        | Download for Windows: "Windows, 64-bit Intel or AMD"                                                                   |
-| Mac     | `_macos-universal.dmg`, else `_macos-arm64.dmg` | Download for Mac: "Mac (Apple silicon and Intel), macOS 13.5 or later", or "Mac with Apple silicon" for an arm64 image |
-| Linux   | `_linux-x86_64.AppImage`                        | Download for Linux: "Linux, 64-bit Intel or AMD, without calls"                                                        |
+| System  | File name ends in                               | Shown as                                                                                                                                    |
+| ------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows | `_windows-x64-setup.exe`                        | Download for Windows: "Windows, 64-bit Intel or AMD"                                                                                        |
+| Mac     | `_macos-universal.dmg`, else `_macos-arm64.dmg` | Download for Mac: "Mac (Apple silicon and Intel), macOS 13.5 or later", or "Mac with Apple silicon, macOS 13.5 or later" for an arm64 image |
+| Linux   | `_linux-x86_64.AppImage`                        | Download for Linux: "Linux, 64-bit Intel or AMD, without calls"                                                                             |
 
 The big button is the visitor's system, from the User-Agent. A Linux
 visitor gets the AppImage first only when the release lists one and the
@@ -155,16 +155,19 @@ file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
   - the Linux visitor's note: no calls, no self-install of updates, and a
     link to the guide;
   - the code-signature fact: "none on Linux";
-  - the guide's **Install on Linux** section: `libfuse2t64` on Ubuntu
-    24.04, `chmod +x`, a Secret Service credential store such as GNOME
+  - the guide's **Install on Linux** section: FUSE 2 on Ubuntu
+    (`libfuse2` on 22.04, `libfuse2t64` on 24.04 and later), `chmod +x`, a Secret Service credential store such as GNOME
     Keyring or KWallet to sign in, and opening it once after moving the
     file;
   - Linux lines under **Update**, **Find the logs** and **Uninstall**;
   - known issue 6, "Linux: no calls, and updates by hand".
 - With the universal image listed: known issue 7 becomes "Macs need macOS
-  13.5 or later", and the all-files table says "Apple silicon and Intel"
-  for the universal image and "Apple silicon only" for an older
+  13.5 or later" (without it, "Macs with Apple silicon only, macOS 13.5 or
+  later"), and the all-files table says "Apple silicon and Intel" for the
+  universal image and "Apple silicon only" for an older
   Apple-silicon-only one.
+- Every Mac phrase says macOS 13.5 or later, whatever the newest release
+  is.
 
 The guide and the known issues read the list at request time for this
 (`connection()`), as the download page does.
@@ -199,10 +202,13 @@ The known issues are the ones verified for the first signed test builds;
 update them with each release. Entry 8, under **Coming from 6529 Desktop
 Classic**, says what Classic did that 6529 Desktop does not carry over
 (seed wallets, the IPFS node and local indexers, running in the
-background). Entry 7 names the first release with the universal Mac image,
-which needs macOS 13.5 or later, and says what an Apple silicon Mac on
-macOS 13.0 to 13.4 should do: an earlier release can install it there by
-itself, and macOS then does not open it.
+background).
+
+Entry 7 says the Mac app needs macOS 13.5 or later. On an older macOS, an
+installed release that works there can install a newer one by itself, and
+macOS then does not open it. The entry tells people to update macOS first
+or turn off **Install updates automatically**. It names no release,
+because the updater installs whichever release is newest.
 
 The guide's **Find the logs** section names `web-server.log` and
 `web-server.previous.log` and their folder per system: Windows
