@@ -981,7 +981,7 @@ describe("E2eeConversationView", () => {
       ]);
       const log = screen.getByRole("list", { name: "Messages" });
       const words = within(log).getByText(
-        `alice added a new device that isn’t verified for bob on this device: ${iso("Firefox on Linux")}`
+        `alice added a new device for bob: ${iso("Firefox on Linux")}. It isn’t verified for bob on this device`
       );
       expect(words.closest("p")).toHaveClass("tw-text-amber-100");
     });
