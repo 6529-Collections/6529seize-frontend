@@ -129,7 +129,11 @@ export function hasDesktopInstaller(
     : false;
 }
 
-/** Every file of a release for the table: the installers, then SHA256SUMS. */
+/**
+ * Every file of a release for the table: the installers, then SHA256SUMS.
+ * A Mac installer that is not the universal image (every release before
+ * Intel Macs) is listed as the Apple silicon one it is.
+ */
 export function listDesktopReleaseFiles(
   release: DesktopRelease
 ): readonly DesktopFileEntry[] {
@@ -138,6 +142,11 @@ export function listDesktopReleaseFiles(
   const others: DesktopFileEntry[] = release.files
     .filter((file) => !installers.some((entry) => entry.file === file))
     .map((file) => ({ kind: otherKind(file, mac), file }));
+  const rows: DesktopFileEntry[] = installers.map((entry) =>
+    entry.kind === "macos" && !isUniversalMacFile(entry.file)
+      ? { kind: "macos-arm64", file: entry.file }
+      : entry
+  );
   // SHA256SUMS first, then the rest in name order. The names are machine
   // identifiers shown as written, so they sort the same in every locale.
   others.sort(
@@ -145,7 +154,7 @@ export function listDesktopReleaseFiles(
       Number(a.kind !== "checksums") - Number(b.kind !== "checksums") ||
       a.file.name.localeCompare(b.file.name, "en")
   );
-  return [...installers, ...others];
+  return [...rows, ...others];
 }
 
 /**

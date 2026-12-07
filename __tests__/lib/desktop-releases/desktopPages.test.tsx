@@ -519,6 +519,7 @@ describe("the /desktop pages", () => {
     const html = renderToStaticMarkup(await DesktopGuideRoute());
     expect(html).toContain("on Windows, a Mac or Linux, with what to check");
     expect(html).toContain("Install on Linux");
+    expect(html).toContain("sudo apt install libfuse2t64");
     expect(html).toContain(`chmod +x ${APPIMAGE}`);
     expect(html).toContain(
       "To sign in, 6529 Desktop needs a running credential store that offers Secret Service, such as GNOME Keyring or KWallet. Without one, you cannot sign in."
@@ -587,13 +588,61 @@ describe("the /desktop pages", () => {
     expect(guide).toContain(
       "Windows (64-bit, Intel or AMD) and Macs (Apple silicon or Intel) with macOS 13.5 or later. Linux comes later."
     );
-    const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    const issues = renderToStaticMarkup(
+      await DesktopKnownIssuesRoute()
+    ).replaceAll("&#x27;", "'");
     expect(issues).toContain("7. Macs need macOS 13.5 or later");
     expect(issues).toContain(
-      "The Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later."
+      "From 0.1.0-rc.6, the Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later, and macOS does not open it on an older version. Earlier releases were for Macs with Apple silicon and asked for macOS 12 or later."
+    );
+    expect(issues).toContain(
+      "If your Mac runs macOS 13.0 to 13.4 and an earlier release of 6529 Desktop works on it, that release can install 0.1.0-rc.6 by itself, and macOS then does not open the new version."
+    );
+    expect(issues).toMatch(
+      /turn off <strong[^>]*>Install updates automatically<\/strong>, and don't install the update\./
     );
     expect(issues).not.toContain("Macs with Apple silicon only");
     expect(issues).toContain(NO_LINUX);
+  });
+
+  it("name the first release with the universal image as the one that needs macOS 13.5", async () => {
+    const rc7 = {
+      ...UNIVERSAL_LIST.releases[2]!,
+      version: "0.1.0-rc.7",
+      date: "2026-12-21",
+      files: UNIVERSAL_LIST.releases[2]!.files.map((file) => ({
+        ...file,
+        name: file.name.replace("0.1.0-rc.6", "0.1.0-rc.7"),
+      })),
+    };
+    storeHasSignedList({
+      ...UNIVERSAL_LIST,
+      releases: [...UNIVERSAL_LIST.releases, rc7],
+    });
+    const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(issues).toContain("From 0.1.0-rc.6, the Mac app runs on Macs");
+    expect(issues).not.toContain("From 0.1.0-rc.7");
+  });
+
+  it("tell Apple silicon images from universal ones in the release history", async () => {
+    storeHasSignedList(UNIVERSAL_LIST);
+    const html = renderToStaticMarkup(await DesktopReleasesRoute());
+    const rc6 = html.slice(
+      html.indexOf('id="0.1.0-rc.6"'),
+      html.indexOf('id="0.1.0-rc.2"')
+    );
+    const rc2 = html.slice(
+      html.indexOf('id="0.1.0-rc.2"'),
+      html.indexOf('id="0.1.0-rc.1"')
+    );
+    expect(rc6).toContain(UNIVERSAL_DMG);
+    expect(rc6).toContain("App (.dmg), Apple silicon and Intel");
+    expect(rc6).toContain(
+      "The same disk image under its earlier name, for updates from earlier versions"
+    );
+    expect(rc2).toContain(DMG);
+    expect(rc2).toContain("App (.dmg), Apple silicon only");
+    expect(rc2).not.toContain("Apple silicon and Intel");
   });
 
   it("keep the Apple silicon words while the newest release has no universal image", async () => {
@@ -611,8 +660,11 @@ describe("the /desktop pages", () => {
     expect(html).toContain("6. Linux: no calls, and updates by hand");
     expect(html).toContain("The Linux version has no calls.");
     expect(html).toContain(
-      "It is built on Ubuntu 22.04 for 64-bit Intel or AMD processors (x86-64); older distributions may not run it."
+      "It needs a 64-bit Intel or AMD processor (x86-64) and glibc 2.35 or later, as in Ubuntu 22.04, Debian 12 and Fedora 36 or later."
     );
+    expect(html).toContain("install the <code");
+    expect(html).toContain("libfuse2t64");
+    expect(html).not.toMatch(/\bmay not\b/);
     expect(html).not.toContain(NO_LINUX);
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
@@ -804,12 +856,15 @@ describe("the /desktop pages", () => {
     );
     expect(items).toEqual([
       "Seed wallets. 6529 Desktop never holds your keys. Before you uninstall Classic, open each seed wallet there, write down its recovery phrase or private key, and import it into a wallet you control. Then sign in to 6529 Desktop with that wallet, in your browser or with a phone wallet.",
-      "The IPFS node and the local indexers. Classic could run its own IPFS node and index Ethereum and TDH on your computer. 6529 Desktop does neither: it loads media through public IPFS gateways and shows the same figures as 6529.io.",
-      "Running in the background. Classic kept those services running after you closed its window. 6529 Desktop quits when you close it.",
+      "The IPFS node and the local indexers. Classic could run its own IPFS node and index Ethereum and TDH on your computer. 6529 Desktop does neither: it loads media and shows figures the way 6529.io does.",
+      "Running in the background. Classic could keep those services running after you closed its window. 6529 Desktop quits when you close it.",
     ]);
-    expect(classic).toMatch(
-      /open the menu under your identity in Classic, choose <strong[^>]*>Connect Device<\/strong>, then <strong[^>]*>Connect 6529 Desktop<\/strong>\./
+    expect(classic).toContain(
+      "Your identity, waves, messages and notifications are the same as on 6529.io."
     );
+    // No step in Classic that Classic does not offer: its Connect Device
+    // menu offers only Mobile inside the app.
+    expect(classic).not.toMatch(/Connect Device|Connect 6529 Desktop/);
     // Only what the code does today: no promise about where the IPFS node
     // and indexers go, and "identity", never "profile".
     expect(classic).not.toMatch(/6529 AI|\bprofile\b/i);

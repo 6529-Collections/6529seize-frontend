@@ -233,12 +233,19 @@ export function getDesktopGuideSections(
 /**
  * The known issues of the test release, as the release notes verify them.
  * The entries about systems follow the newest release: what it offers for
- * Linux, and whether its Mac image runs on Intel Macs too. The last entry
- * tells Classic users what 6529 Desktop does not carry over.
+ * Linux, and whether its Mac image runs on Intel Macs too, with the first
+ * release that has the universal image (it raised the minimum macOS). The
+ * last entry tells Classic users what 6529 Desktop does not carry over.
+ *
+ * @param releases the verified list's releases, highest version first.
  */
 export function getDesktopKnownIssuesMarkdown(
-  release: DesktopRelease | undefined
+  releases: readonly DesktopRelease[]
 ): string {
+  const release = releases[0];
+  const firstUniversal = releases.findLast((entry) =>
+    hasUniversalMacInstaller(entry)
+  );
   return [
     t(LOCALE, "desktopPage.knownIssues.body", {
       publisher: DESKTOP_WINDOWS_PUBLISHER,
@@ -250,12 +257,11 @@ export function getDesktopKnownIssuesMarkdown(
         ? "desktopPage.knownIssues.linux.listed"
         : "desktopPage.knownIssues.linux.none"
     ),
-    t(
-      LOCALE,
-      hasUniversalMacInstaller(release)
-        ? "desktopPage.knownIssues.mac.universal"
-        : "desktopPage.knownIssues.mac.appleSilicon"
-    ),
+    hasUniversalMacInstaller(release) && firstUniversal
+      ? t(LOCALE, "desktopPage.knownIssues.mac.universal", {
+          version: firstUniversal.version,
+        })
+      : t(LOCALE, "desktopPage.knownIssues.mac.appleSilicon"),
     t(LOCALE, "desktopPage.knownIssues.classic"),
   ].join("\n\n");
 }
