@@ -24,6 +24,7 @@ import {
 import {
   CatalogueUnavailable,
   LinkList,
+  ProjectLine,
   RecordBlock,
   Section,
   WorkGrid,
@@ -128,6 +129,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
             <LinkList links={series.artists} className={TEXT_LINK} />
           </p>
         )}
+        <ProjectLine project={series.platformProject} />
       </header>
       {exhibition ? (
         <>

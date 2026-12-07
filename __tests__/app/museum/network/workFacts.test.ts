@@ -6,6 +6,8 @@ import {
   formatCatalogueDate,
   largestImageUrl,
   mediaCheckText,
+  platformProjectParts,
+  platformProjectText,
   recordLineLabel,
   rightsHolderUnnamed,
   rightsText,
@@ -22,7 +24,9 @@ import {
   seriesDescription,
   seriesJsonLd,
 } from "@/app/museum/network/series/_lib/seriesFacts";
+import { platformProjectOf } from "@/lib/museum/catalogue/platformProject";
 import type {
+  CataloguePlatformProject,
   CatalogueArtist,
   CatalogueRecordLine,
   CatalogueSeries,
@@ -412,6 +416,129 @@ describe("the Record block's words", () => {
         copyright: null,
       })
     ).toBe(false);
+  });
+});
+
+describe("the platform project line", () => {
+  // Each project's `platform_project`, as the release builder writes it.
+  const project = (
+    field: Record<string, unknown>
+  ): CataloguePlatformProject => {
+    const parsed = platformProjectOf({
+      platform: "Art Blocks",
+      status: "verified",
+      as_of: "2026-12-06T23:12:23Z",
+      ...field,
+    });
+    if (parsed === null) throw new Error("fixture does not parse");
+    return parsed;
+  };
+  const squiggle = project({
+    contract: "eip155:1:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a",
+    contract_name: "Art Blocks",
+    project_id: 0,
+    art_blocks: {
+      vertical_name: "curated",
+      vertical_display_name: "curated",
+      heritage_curation_status: "curated series 1",
+      ab500: true,
+    },
+  });
+  const emptyRooms = project({
+    contract: "eip155:1:0x145789247973c5d612bf121e9e4eef84b63eb707",
+    contract_name: "Art Blocks x Bright Moments",
+    project_id: 1,
+    art_blocks: {
+      vertical_name: "artblocksxbrightmoments",
+      vertical_display_name: "Art Blocks × Bright Moments",
+      heritage_curation_status: "ab500",
+      ab500: true,
+    },
+  });
+  const themesAndVariations = project({
+    contract: "eip155:1:0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    contract_name: "Sothebys Gen Art",
+    project_id: 0,
+    art_blocks: {
+      vertical_name: "flex",
+      vertical_display_name: "flex",
+      heritage_curation_status: null,
+      ab500: false,
+    },
+  });
+  const exNihilo = project({
+    contract: "eip155:1:0x0000000c687daed0fba60d1dba4e5f6149e8b894",
+    contract_name: "Art Blocks Studio | 92",
+    project_id: 0,
+    art_blocks: {
+      vertical_name: "studio",
+      vertical_display_name: "studio",
+      heritage_curation_status: null,
+      ab500: false,
+    },
+  });
+
+  it("writes the Chromie Squiggle's project, its Curated Series in place of the category", () => {
+    expect(platformProjectText(squiggle)).toBe(
+      "Art Blocks project 0 on the contract “Art Blocks” (0x059e…ac3a) · Curated Series 1 · Art Blocks 500"
+    );
+  });
+
+  it("writes 923 EMPTY ROOMS' project with Art Blocks' name for the collaboration", () => {
+    expect(platformProjectText(emptyRooms)).toBe(
+      "Art Blocks project 1 on the contract “Art Blocks x Bright Moments” (0x1457…b707) · Art Blocks × Bright Moments · Art Blocks 500"
+    );
+  });
+
+  it("writes Themes and Variations' Engine project, without the Art Blocks 500 mark", () => {
+    expect(platformProjectText(themesAndVariations)).toBe(
+      "Art Blocks project 0 on the contract “Sothebys Gen Art” (0xe034…aa5d) · Engine"
+    );
+  });
+
+  it("writes Ex Nihilo (Cosmos)'s Studio project", () => {
+    expect(platformProjectText(exNihilo)).toBe(
+      "Art Blocks project 0 on the contract “Art Blocks Studio | 92” (0x0000…b894) · Studio"
+    );
+  });
+
+  it("leaves out what the record does not give", () => {
+    expect(
+      platformProjectText(
+        project({
+          contract: "eip155:1:0x99a9b7c1116f9ceeb1652de04d5969cce509b069",
+          project_id: 383,
+        })
+      )
+    ).toBe("Art Blocks project 383 on the contract 0x99a9…b069");
+    expect(
+      platformProjectText({ ...squiggle, contractName: null, category: null })
+    ).toBe(
+      "Art Blocks project 0 on the contract 0x059e…ac3a · Curated Series 1 · Art Blocks 500"
+    );
+    expect(platformProjectText({ ...squiggle, heritageSeries: null })).toBe(
+      "Art Blocks project 0 on the contract “Art Blocks” (0x059e…ac3a) · Curated · Art Blocks 500"
+    );
+    expect(
+      platformProjectText({
+        ...squiggle,
+        category: null,
+        heritageSeries: null,
+      })
+    ).toBe(
+      "Art Blocks project 0 on the contract “Art Blocks” (0x059e…ac3a) · Art Blocks 500"
+    );
+  });
+
+  it("hands the page the short and the full address", () => {
+    const parts = platformProjectParts(themesAndVariations, (short, full) => ({
+      short,
+      full,
+    }));
+    expect(parts).toContainEqual({
+      short: "0xe034…aa5d",
+      full: "0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    });
   });
 });
 

@@ -177,6 +177,17 @@ const molnar = {
   liveView: "https://generator.artblocks.io/1/0xa7d8/210",
   copyright: null,
   rights: null,
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    address: "0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    chainId: 1,
+    contractName: "Sothebys Gen Art",
+    projectId: 0,
+    category: "Engine",
+    ab500: false,
+    heritageSeries: null,
+  },
 } as unknown as CatalogueWork;
 
 /** Release 3's shape: the token's source is its generator page, played as HTML. */
@@ -351,6 +362,17 @@ const century = {
     proof: proof("6"),
   },
   works: [century31],
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    address: "0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    chainId: 1,
+    contractName: "Art Blocks",
+    projectId: 100,
+    category: "Curated",
+    ab500: true,
+    heritageSeries: "Curated Series 3",
+  },
   proof: proof("5"),
 } as unknown as CatalogueSeries;
 
@@ -557,6 +579,43 @@ describe("Work page", () => {
     expect(html).toContain("© Example Artist 2025");
   });
 
+  it("gives the work's platform project in the Record, after the token", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0029" }),
+      })
+    );
+    expect(html).toContain(">Project</dt>");
+    expect(html).toContain(
+      "Art Blocks project 0 on the contract “Sothebys Gen Art” ("
+    );
+    // The address is short on screen, in full on hover and for screen readers.
+    expect(html).toContain(
+      '<span aria-hidden="true" title="0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d">0xe034…aa5d</span>'
+    );
+    expect(html).toMatch(
+      /<span class="tw-sr-only"> (?:<!-- -->)?0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d<\/span>\) · Engine/u
+    );
+    expect(html).not.toContain("Art Blocks 500");
+    expect(html).not.toContain("etherscan.io/address");
+    expect(html.indexOf(">Token</dt>")).toBeLessThan(
+      html.indexOf(">Project</dt>")
+    );
+    expect(html.indexOf(">Project</dt>")).toBeGreaterThan(
+      html.indexOf(">Record</h2>")
+    );
+  });
+
+  it("gives no project row when the record names no project", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(html).not.toContain(">Project</dt>");
+    expect(html).not.toContain("Art Blocks project");
+  });
+
   it("runs a generator first and shows its still below, labelled", async () => {
     const html = renderToStaticMarkup(
       await MuseumWorkPage({
@@ -711,6 +770,43 @@ describe("Collection and Series pages", () => {
       html.indexOf("About the series")
     );
     expect(html).toContain('href="#essay-method"');
+  });
+
+  it("gives the series' platform project under its artists", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(
+      "Art Blocks project 100 on the contract “Art Blocks” ("
+    );
+    expect(html).toContain(
+      'title="0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270">0xa7d8…d270</span>'
+    );
+    expect(html).toMatch(
+      /0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270<\/span>\) · Curated Series 3 · Art Blocks 500/u
+    );
+    const line = html.indexOf("Art Blocks project 100");
+    expect(line).toBeGreaterThan(html.indexOf(">Casey Reas</a>"));
+    expect(line).toBeLessThan(html.indexOf("</header>"));
+    expect(line).toBeLessThan(html.indexOf(">Works</h2>"));
+    // The series page has no Project row in its Record.
+    expect(html).not.toContain(">Project</dt>");
+  });
+
+  it("shows no project line for a series whose record names none", async () => {
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue,
+        seriesBySlug: (slug: string) =>
+          slug === "century" ? { ...century, platformProject: null } : null,
+      } as unknown as Catalogue,
+    });
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(">CENTURY</h1>");
+    expect(html).not.toContain("Art Blocks project");
   });
 
   it("starts a card's generator only in the browser, once the card is in view", async () => {
