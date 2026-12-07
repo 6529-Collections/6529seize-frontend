@@ -13,6 +13,7 @@ import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
+import { MUSEUM_SQUIGGLE_MESSAGES } from "@/i18n/namespaces/museum-squiggle";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
@@ -55,6 +56,7 @@ export const EN_US_MESSAGES = {
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
+  ...MUSEUM_SQUIGGLE_MESSAGES,
   ...NETWORK_TDH_MESSAGES,
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
   ...NFT_DELEGATION_MOVE_MESSAGES,
