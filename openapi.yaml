@@ -38164,24 +38164,6 @@ components:
           type: integer
           format: int64
           minimum: 1
-    ApiDropForgeManualProgress:
-      type: object
-      required:
-        - hash
-        - state
-      properties:
-        hash:
-          type: string
-        state:
-          type: string
-          enum:
-            - SUBMITTED
-            - MINED
-            - CONFIRMED
-            - REVERTED
-            - NEEDS_REVIEW
-        error:
-          type: string
     ApiDropForgeAction:
       type: object
       required:
@@ -38469,6 +38451,24 @@ components:
         next_offset:
           type: integer
           nullable: true
+    ApiDropForgeManualProgress:
+      type: object
+      required:
+        - hash
+        - state
+      properties:
+        hash:
+          type: string
+        state:
+          type: string
+          enum:
+            - SUBMITTED
+            - MINED
+            - CONFIRMED
+            - REVERTED
+            - NEEDS_REVIEW
+        error:
+          type: string
     ApiDropForgeManualRequest:
       type: object
       additionalProperties: false
