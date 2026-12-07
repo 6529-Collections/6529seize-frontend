@@ -342,7 +342,7 @@ export function moreWorksHref(
 }
 
 interface VotedCounts {
-  /** Acquisitions a decision of the 6529 Network names by itself. */
+  /** Acquisitions an adopted decision of the 6529 Network names by itself. */
   readonly voted: number;
   /** Acquisitions whose only Network decisions approved them in advance. */
   readonly advance: number;
@@ -351,8 +351,8 @@ interface VotedCounts {
 /**
  * How many of the acquisitions rest on an adopted vote of the 6529 Network:
  * one the Network voted on, or one it approved in advance (a decision that
- * names it only as its authority). An open or rejected vote does not count;
- * the others were decided by the Museum alone.
+ * names it only as its authority). An open or rejected vote does not count,
+ * and the others rest on no adopted vote of the Network.
  */
 export function votedAcquisitionCounts(
   acquisitions: readonly CatalogueAcquisition[],

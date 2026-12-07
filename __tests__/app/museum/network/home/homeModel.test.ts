@@ -390,16 +390,11 @@ describe("votedAcquisitionCounts", () => {
   });
 
   it("counts no vote that is open or was not adopted", () => {
-    const open: CatalogueDecision = {
-      ...decision("1300001"),
-      decidedBy: "network",
-      outcome: "open",
-    };
-    const rejected: CatalogueDecision = {
-      ...decision("1300002"),
+    const open = decision("1300001", { decidedBy: "network", outcome: "open" });
+    const rejected = decision("1300002", {
       decidedBy: "network",
       outcome: "notAdopted",
-    };
+    });
     const decisions = new Map(
       [open, rejected].map((entry) => [entry.href, entry])
     );
@@ -412,6 +407,39 @@ describe("votedAcquisitionCounts", () => {
         decisions
       )
     ).toEqual({ voted: 0, advance: 0 });
+  });
+
+  it("drops open and rejected votes before telling a vote from an advance approval", () => {
+    const openApproval = decision("1300003", {
+      decidedBy: "network",
+      outcome: "open",
+    });
+    const adoptedApproval = decision("1300004", { decidedBy: "network" });
+    const rejectedVote = decision("1300005", {
+      decidedBy: "network",
+      outcome: "notAdopted",
+    });
+    const decisions = new Map(
+      [openApproval, adoptedApproval, rejectedVote].map((entry) => [
+        entry.href,
+        entry,
+      ])
+    );
+    expect(
+      votedAcquisitionCounts(
+        [
+          acquisition("openApproval", "gift", [], {
+            decisions: [openApproval],
+            authorityDecisions: [openApproval],
+          }),
+          acquisition("approvedNotVoted", "gift", [], {
+            decisions: [adoptedApproval, rejectedVote],
+            authorityDecisions: [adoptedApproval],
+          }),
+        ],
+        decisions
+      )
+    ).toEqual({ voted: 0, advance: 1 });
   });
 });
 
