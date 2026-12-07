@@ -6,6 +6,7 @@ const path = require("path");
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const DIGIT = new Map([...B64].map((c, i) => [c, i]));
+const MAP_COMMENT = /\/\/[#@] sourceMappingURL=(\S+)\s*$/;
 
 function decodeSegment(text) {
   const values = [];
@@ -60,17 +61,27 @@ function addBytesPerSource(map, lines, perSource, lineOffset, columnOffset) {
   });
 }
 
+/** The file's map: named by its own sourceMappingURL comment, else <file>.map. */
+function mapPathOf(jsPath, code) {
+  const named = MAP_COMMENT.exec(code);
+  if (named && !named[1].startsWith("data:")) {
+    return { mapPath: path.join(path.dirname(jsPath), decodeURIComponent(named[1])), named: named[1] };
+  }
+  return { mapPath: `${jsPath}.map`, named: named ? "data:" : null };
+}
+
 function rootModules(nextDir, files) {
   const perSource = new Map();
   for (const file of files) {
     const jsPath = path.join(nextDir, ...file.split("/"));
-    const mapPath = `${jsPath}.map`;
+    const code = fs.readFileSync(jsPath, "utf8");
+    const { mapPath, named } = mapPathOf(jsPath, code);
     if (!fs.existsSync(mapPath)) {
-      perSource.set(`(no map) ${file}`, fs.statSync(jsPath).size);
+      perSource.set(`(no map; comment ${named ?? "none"}) ${file}`, code.length);
       continue;
     }
     const map = JSON.parse(fs.readFileSync(mapPath, "utf8"));
-    const lines = fs.readFileSync(jsPath, "utf8").split("\n");
+    const lines = code.split("\n");
     if (Array.isArray(map.sections)) {
       for (const section of map.sections) {
         if (section.map) {
