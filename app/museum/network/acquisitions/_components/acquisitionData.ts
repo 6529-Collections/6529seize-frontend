@@ -67,7 +67,8 @@ const STEP_COUNT_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
 
 /**
  * Which of two steps with the same date comes first: the order a work
- * travels them on an open call (approve, pay, mint, receive).
+ * travels them on an open call (approve, pay, mint, receive). `orderedSteps`
+ * says when kind decides.
  */
 const STEP_ORDER: readonly PathStep["step"][] = [
   "proposed",
@@ -138,41 +139,39 @@ function dayOf(date: string | null): string | null {
 /** A date that gives only the day, such as `2026-11-29`. */
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
 
-/**
- * Two step dates in time order, equal when they name the same instant, or
- * the same day when either gives only the day. A step with no date comes
- * after every dated one: the records give it no place in time, and setting
- * it between two dated steps would claim one.
- */
-function compareStepDates(left: string | null, right: string | null): number {
-  if (left === null || right === null) {
-    if (left === right) return 0;
-    return left === null ? 1 : -1;
-  }
-  if (DAY_ONLY.test(left) || DAY_ONLY.test(right)) {
-    return (dayOf(left) ?? left).localeCompare(dayOf(right) ?? right);
-  }
-  return (timeOf(left) ?? 0) - (timeOf(right) ?? 0);
-}
-
-function compareSteps(
-  left: Pick<PathStep, "step" | "date">,
-  right: Pick<PathStep, "step" | "date">
-): number {
-  return (
-    compareStepDates(left.date, right.date) ||
-    STEP_ORDER.indexOf(left.step) - STEP_ORDER.indexOf(right.step)
-  );
+function kindRank(step: PathStep["step"]): number {
+  return STEP_ORDER.indexOf(step);
 }
 
 /**
- * The steps the records establish, in date order. Their kind decides only
- * between steps with equal dates, as `STEP_ORDER` lists them.
+ * The steps the records establish, in date order: by day, then within a day
+ * by instant, with kind (as `STEP_ORDER` lists it) deciding equal instants.
+ * On a day where any step gives only the day, the instants cannot place it,
+ * so kind decides first and instants second. Deciding this per day, not per
+ * pair, keeps the order one order whatever order the steps arrive in. A
+ * step with no date comes after every dated one, in kind order: the records
+ * give it no place in time, and setting it between two dated steps would
+ * claim one.
  */
 export function orderedSteps(steps: readonly PathStep[]): PathStep[] {
-  return [...steps]
-    .filter((step) => STEP_ORDER.includes(step.step))
-    .sort(compareSteps);
+  const known = steps.filter((step) => STEP_ORDER.includes(step.step));
+  const dayOnlyDays = new Set(
+    known
+      .map((step) => step.date)
+      .filter((date): date is string => date !== null && DAY_ONLY.test(date))
+  );
+  return [...known].sort((left, right) => {
+    const byKind = kindRank(left.step) - kindRank(right.step);
+    if (left.date === null || right.date === null) {
+      if (left.date !== right.date) return left.date === null ? 1 : -1;
+      return byKind;
+    }
+    const leftDay = dayOf(left.date) ?? left.date;
+    const rightDay = dayOf(right.date) ?? right.date;
+    if (leftDay !== rightDay) return leftDay < rightDay ? -1 : 1;
+    const byInstant = (timeOf(left.date) ?? 0) - (timeOf(right.date) ?? 0);
+    return dayOnlyDays.has(leftDay) ? byKind || byInstant : byInstant || byKind;
+  });
 }
 
 /** Steps of one kind on one calendar day, shown as one row of the ledger. */
@@ -350,16 +349,18 @@ export function formatEthExact(
 }
 
 /**
- * What the funders paid in, when two or more amounts make it up: the Meme
- * Card proceeds and each funder's transfers. Null for a single amount,
- * which its own row already gives.
+ * What the funders paid in: the Meme Card proceeds and every funder's
+ * transfers, including a transfer that names more than one funder and so
+ * gives none of them an amount. Null when one row already shows that sum.
  */
 export function fundingTotalWei(funding: Funding): string | null {
-  const amounts = [
+  const shown = [
     funding.totalWei,
     ...funding.funders.map((funder) => funder.amountWei),
   ].filter((amount) => amount !== null);
-  return amounts.length > 1 ? funding.fundedWei : null;
+  return shown.length === 1 && shown[0] === funding.fundedWei
+    ? null
+    : funding.fundedWei;
 }
 
 /** Whether a funding record establishes anything to show. */

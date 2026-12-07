@@ -37,11 +37,11 @@ function byAccession(
 }
 
 /**
- * Whether a statement's title names a deed of gift, as whole words. The
- * pattern on main held two backspace characters where word boundaries were
- * meant, so it matched no title.
+ * The instrument of a deed of gift, as its record states it. A title can
+ * name a gift without the statement being the deed, as a donor's statement
+ * of gift does.
  */
-const DEED_OF_GIFT = /\bdeed of gift\b/iu;
+const DEED_OF_GIFT = "deed_of_gift";
 
 /**
  * Where the home page sends a reader to check a signature: the first
@@ -59,8 +59,8 @@ export function signedStatementLink(
     .filter((acquisition) => acquisition.statements.length > 0)
     .sort(byAccession);
   for (const acquisition of signed) {
-    const deed = acquisition.statements.find((statement) =>
-      DEED_OF_GIFT.test(statement.title)
+    const deed = acquisition.statements.find(
+      (statement) => statement.instrument === DEED_OF_GIFT
     );
     if (deed !== undefined) {
       return {

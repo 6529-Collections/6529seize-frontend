@@ -36,13 +36,6 @@ const ETHER = "eip155:1/slip44:60";
 const MUSEUM = "6529NM-I-0001";
 const WEI_DIGITS = 18;
 const FUNDER_ROLE = /fund|donor|contribut|sponsor/u;
-/** Roles in a funding transfer that hold or spend the money rather than give it. */
-const AGENT_ROLES = new Set([
-  "museum_safe",
-  "purchasing_agent",
-  "acquisition_agent",
-  "meme_card_proceeds",
-]);
 
 interface Participant {
   readonly agent: unknown;
@@ -243,17 +236,27 @@ function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
 /** A funder's name and page, as `Funder` holds them. */
 export type FunderName = Pick<Funder, "label" | "href">;
 
+/** One funder however often the records name it: by page, else by label. */
+function funderKey(name: FunderName): string {
+  return name.href ?? name.label;
+}
+
 /** An account a participant names, such as `eip155:1:0x…`. */
 const ACCOUNT = /^eip155:\d+:(0x[0-9a-fA-F]{40})$/u;
 
-/** Who paid in: the sender of ether into the Safe, or a participant whose role names funding. */
+/**
+ * Who paid in: a participant whose role names funding, or the plain `payer`
+ * of ether that moves through the Museum Safe. Only the paying side counts:
+ * when the Safe pays out, its payee received the Museum's money and gave
+ * none.
+ */
 function isFunder(record: Rec, item: Participant): boolean {
   if (isMuseum(item.agent)) return false;
   return (
     FUNDER_ROLE.test(item.role) ||
     (isEtherTransfer(record) &&
       hasRole(record, "museum_safe") &&
-      !AGENT_ROLES.has(item.role))
+      item.role === "payer")
   );
 }
 
@@ -302,19 +305,25 @@ export function fundingOf(
   const funded = [...proceeds];
   const byFunder = new Map<string, FunderName & { wei: bigint | null }>();
   for (const record of unique) {
-    const names = participantsOf(record)
-      .filter((item) => isFunder(record, item))
-      .map((item) => funderName(view, item.agent, nameFor))
-      .filter((name): name is FunderName => name !== null);
+    const names = uniqueBy(
+      participantsOf(record)
+        .filter((item) => isFunder(record, item))
+        .map((item) => funderName(view, item.agent, nameFor))
+        .filter((name): name is FunderName => name !== null),
+      funderKey
+    );
     if (names.length === 0) continue;
     const wei = isEtherTransfer(record) ? eventWei(record) : null;
     if (wei !== null) funded.push(record);
+    // A transfer from two or more funders does not say who gave what: it
+    // counts in `fundedWei` and gives none of them an amount.
+    const share = names.length === 1 ? wei : null;
     for (const name of names) {
-      const key = name.href ?? name.label;
+      const key = funderKey(name);
       const tally = byFunder.get(key) ?? { ...name, wei: null };
       byFunder.set(key, {
         ...tally,
-        wei: wei === null ? tally.wei : (tally.wei ?? 0n) + wei,
+        wei: share === null ? tally.wei : (tally.wei ?? 0n) + share,
       });
     }
   }

@@ -340,7 +340,9 @@ interface FundingValues {
 function fundingValues(funding: Funding | null): FundingValues {
   return {
     contributors: funding?.contributors ?? null,
-    raised: formatEther(funding?.totalWei ?? null),
+    // Everything paid in, funders without a page included, as the
+    // acquisition's Total funding row gives it.
+    raised: formatEther(funding?.fundedWei ?? null),
     price: formatEther(funding?.priceWei ?? null),
     // The home page links its funders; the acquisition's page lists them all.
     funders: (funding?.funders ?? []).filter(

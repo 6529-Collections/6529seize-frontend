@@ -51,7 +51,6 @@ import {
   acquisitionJsonLd,
   datedStep,
   formatEthExact,
-  formatEthFromWei,
   fundingTotalWei,
   groupedSteps,
   hasFunding,
@@ -174,8 +173,9 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   return facts;
 }
 
-function eth(wei: string | null): string | null {
-  const amount = formatEthFromWei(locale, wei);
+/** An amount of ether in full, so the funding rows add up as shown. */
+function ethExact(wei: string | null): string | null {
+  const amount = formatEthExact(locale, wei);
   return amount === null
     ? null
     : t(locale, "museum.catalogue.acquisitions.eth", { amount });
@@ -183,13 +183,14 @@ function eth(wei: string | null): string | null {
 
 /**
  * What was paid for the works: one sale's price; for an open call, what the
- * artists were paid, in how many payments of how much each.
+ * artists were paid, in how many payments of how much each. In full, as the
+ * other funding rows are.
  */
 function paidFact(acquisition: CatalogueAcquisition, priceWei: string): Fact {
   const payments = paymentsOf(acquisition.steps);
-  const amount = formatEthFromWei(locale, priceWei);
-  const each = formatEthFromWei(locale, payments.eachWei);
-  let value = eth(priceWei);
+  const amount = formatEthExact(locale, priceWei);
+  const each = formatEthExact(locale, payments.eachWei);
+  let value = ethExact(priceWei);
   if (amount !== null && payments.count > 1) {
     value =
       each === null
@@ -223,14 +224,6 @@ function WorkLinks({
       links={works.map((work) => ({ label: work.title, href: work.href }))}
     />
   );
-}
-
-/** An amount of ether in full, so the funding rows add up as shown. */
-function ethExact(wei: string | null): string | null {
-  const amount = formatEthExact(locale, wei);
-  return amount === null
-    ? null
-    : t(locale, "museum.catalogue.acquisitions.eth", { amount });
 }
 
 /**
@@ -303,7 +296,7 @@ function fundingFacts(
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
-  if (funding.priceWei !== null && eth(funding.priceWei) !== null) {
+  if (funding.priceWei !== null && ethExact(funding.priceWei) !== null) {
     facts.push(paidFact(acquisition, funding.priceWei));
   }
   const unpaid = unpaidWorks(acquisition);
@@ -398,14 +391,15 @@ function Steps({
   );
 }
 
-const DEED_OF_GIFT = /deed of gift/iu;
+/** The instrument of a signed statement that transfers title. */
+const DEED_OF_GIFT = "deed_of_gift";
 
-/** "Deed of gift" over a single deed; "Signed statements" otherwise. */
+/** "Deed of gift" over a single deed, by its instrument; "Signed statements" otherwise. */
 function statementsTitle(
   statements: readonly CatalogueSignedStatement[]
 ): string {
   return statements.length === 1 &&
-    statements.every((statement) => DEED_OF_GIFT.test(statement.title))
+    statements.every((statement) => statement.instrument === DEED_OF_GIFT)
     ? t(locale, "museum.catalogue.acquisitions.deedOfGift")
     : t(locale, "museum.catalogue.acquisitions.signedStatements");
 }

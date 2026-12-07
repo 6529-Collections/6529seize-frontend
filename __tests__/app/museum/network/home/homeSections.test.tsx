@@ -52,11 +52,44 @@ function pathsCatalogue() {
             contributors: 12,
             totalWei: "1500000000000000000",
             priceWei: "1250000000000000000",
+            fundedWei: "1500000000000000000",
           },
         }
       ),
     ],
   });
+}
+
+/**
+ * Lot 6529NM.2026.006's funding, as the registry gives it: 2.513665 ETH of
+ * Meme Card proceeds and a donor's 0.5 ETH from an account with no page.
+ */
+function memeCardFundingCatalogue() {
+  return catalogue({
+    acquisitions: [
+      acquisition(
+        "chromie-squiggle-6529",
+        "memeCardFunding",
+        [work("w4", { title: "Chromie Squiggle #6529", artists: ["Artist"] })],
+        {
+          funding: {
+            totalWei: "2513665000000000000",
+            priceWei: "3010000000000000000",
+            funders: [
+              { label: "Donor", href: null, amountWei: "500000000000000000" },
+            ],
+            fundedWei: "3013665000000000000",
+          },
+        }
+      ),
+    ],
+  });
+}
+
+/** The value of the fact a home funding card labels `label`. */
+function factValue(facts: HTMLElement, label: string): string | null {
+  const term = within(facts).getByText(label, { selector: "dt" });
+  return term.nextElementSibling?.textContent ?? null;
 }
 
 describe("HomePaths", () => {
@@ -95,6 +128,14 @@ describe("HomePaths", () => {
     expect(within(facts).getByText("1.25 ETH")).toBeInTheDocument();
     expect(within(facts).getByText("12")).toBeInTheDocument();
     expect(within(facts).getByText("1 voter")).toBeInTheDocument();
+  });
+
+  it("counts every funder in Raised, the ones without a page included", () => {
+    render(<HomePaths catalogue={memeCardFundingCatalogue()} />);
+    const facts = screen.getByRole("region", { name: "Meme Card funding" });
+    // The proceeds alone would read 2.513665 ETH.
+    expect(factValue(facts, "Raised")).toBe("3.013665 ETH");
+    expect(factValue(facts, "Price")).toBe("3.01 ETH");
   });
 
   it("gives an untravelled path its definition and nothing invented", () => {

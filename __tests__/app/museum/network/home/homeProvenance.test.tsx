@@ -32,10 +32,13 @@ const source: CatalogueSource = {
   custodyAccount: null,
 };
 
-function statement(title: string): CatalogueSignedStatement {
+function statement(
+  title: string,
+  instrument = "signed_statement"
+): CatalogueSignedStatement {
   return {
     title,
-    instrument: "deed_of_gift",
+    instrument,
     message: deed.message_utf8,
     signature: deed.signature as `0x${string}`,
     scheme: "eip191",
@@ -74,7 +77,7 @@ function acquisition(
 }
 
 const agentStatement = statement("Purchasing agent's statement");
-const deedStatement = statement(deed.instrument);
+const deedStatement = statement(deed.instrument, "deed_of_gift");
 
 describe("signedStatementLink", () => {
   it("names the deed of gift's signer, checksummed, with its acquisition", () => {
@@ -103,6 +106,25 @@ describe("signedStatementLink", () => {
       deedSigner: null,
     });
     expect(signedStatementLink([], [])).toBeNull();
+  });
+
+  it("finds the deed by its record's instrument, not by words in its title", () => {
+    // A donor's statement whose title names a deed of gift does not move
+    // title; a deed whose title does not say so still does.
+    const named = statement("Donor, Deed of Gift reference");
+    const untitled = statement("Transfer of title", "deed_of_gift");
+    expect(
+      signedStatementLink(
+        [named, untitled],
+        [
+          acquisition("named", "6529NM.2026.001", [named]),
+          acquisition("untitled", "6529NM.2026.002", [untitled]),
+        ]
+      )
+    ).toEqual({
+      href: "/museum/network/acquisitions/untitled#statements",
+      deedSigner: DONOR,
+    });
   });
 });
 

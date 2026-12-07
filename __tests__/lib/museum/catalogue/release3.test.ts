@@ -1967,6 +1967,104 @@ describe("release 3 with lot 6529NM.2026.006's signed statements and gift", () =
   });
 });
 
+/** The Museum Safe, as lot 6529NM.2026.006's funding transfers name it. */
+const LOT_SAFE = "0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c";
+
+/** An ether transfer on lot 6529NM.2026.006, in release 3's shape (SCAFFOLD). */
+function lotEtherTransfer(
+  localId: string,
+  participants: readonly { readonly account: string; readonly role: string }[],
+  ether: string
+): Payload {
+  return payload(
+    "PRV_EVENT",
+    "transfer",
+    localId,
+    {
+      objects: ["eip155:1/slip44:60"],
+      participants: participants.map(({ account, role }) => ({
+        agent: `eip155:1:${account}`,
+        role,
+      })),
+      summary: { en: `${ether} ETH transferred for 6529NM.2026.006.` },
+      when: "2026-10-17T10:00:00Z",
+    },
+    {
+      effective_at: "2026-10-17T10:00:00Z",
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+    }
+  );
+}
+
+describe("release 3 funding: who paid in", () => {
+  it("never counts the payee of a payment out of the Museum Safe as a funder", async () => {
+    // The builder puts the Safe on the paying side (`museum_safe`) and the
+    // other account on the receiving side (`payee`). That payee received the
+    // Museum's 0.25 ETH; it gave none.
+    const payee = `0x${"e1".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.04",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: payee, role: "payee" },
+        ],
+        "0.25"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
+  it("names each funder once, and gives no amount from a transfer that names two funders", async () => {
+    const second = `0x${"c1".repeat(20)}`;
+    const third = `0x${"c2".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      // One transfer from two contributors: the record does not say who gave what.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.05",
+        [
+          { account: second, role: "contributor" },
+          { account: third, role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+      // One transfer that names the donor twice.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.06",
+        [
+          { account: LOT_DONOR, role: "contributor" },
+          { account: LOT_DONOR, role: "donor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(3);
+    expect(funding?.funders).toEqual(
+      expect.arrayContaining([
+        // FUNDS.03's 0.5 ETH and FUNDS.06's 0.1 ETH, counted once.
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "600000000000000000",
+        },
+        { label: getAddress(second), href: null, amountWei: null },
+        { label: getAddress(third), href: null, amountWei: null },
+      ])
+    );
+    // The proceeds, 0.5, 0.2 and 0.1 ETH.
+    expect(funding?.fundedWei).toBe("3313665000000000000");
+  });
+});
+
 describe("release 3 vote tallies", () => {
   const TALLIES = [
     "6529NM-GOV-1336667.TALLY-01",

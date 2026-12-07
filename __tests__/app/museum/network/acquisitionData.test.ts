@@ -327,6 +327,36 @@ describe("orderedSteps", () => {
     ).toEqual(["received", "voted"]);
   });
 
+  it("gives one order for a day of mixed precision, whatever order the steps arrive in", () => {
+    // 19 Oct holds a day-only mint and three instants. The day-only date
+    // makes kind decide on that day, and instants decide between the two
+    // payments. Pairwise rules sorted these steps differently by input order.
+    const day = [
+      step("minted", "2026-10-19"),
+      step("received", "2026-10-19T01:00:00Z"),
+      step("paid", "2026-10-19T23:00:00Z"),
+      step("paid", "2026-10-19T05:00:00Z"),
+    ];
+    const permutations = (items: readonly PathStep[]): PathStep[][] =>
+      items.length <= 1
+        ? [[...items]]
+        : items.flatMap((item, index) =>
+            permutations(items.filter((_, other) => other !== index)).map(
+              (rest) => [item, ...rest]
+            )
+          );
+    for (const input of permutations(day)) {
+      expect(orderedSteps(input).map((item) => [item.step, item.date])).toEqual(
+        [
+          ["paid", "2026-10-19T05:00:00Z"],
+          ["paid", "2026-10-19T23:00:00Z"],
+          ["minted", "2026-10-19"],
+          ["received", "2026-10-19T01:00:00Z"],
+        ]
+      );
+    }
+  });
+
   it("puts the steps the records give no date after the dated ones, in kind order", () => {
     expect(
       kinds(
@@ -428,6 +458,25 @@ describe("fundingTotalWei", () => {
       })
     ).toBeNull();
     expect(fundingTotalWei(emptyFunding)).toBeNull();
+  });
+
+  it("totals a transfer that names two funders, which gives neither an amount", () => {
+    expect(
+      fundingTotalWei({
+        ...emptyFunding,
+        funders: [
+          { label: "Donor", href: null, amountWei: null },
+          { label: "Second donor", href: null, amountWei: null },
+        ],
+        fundedWei: HALF_ETH,
+      })
+    ).toBe(HALF_ETH);
+    expect(
+      fundingTotalWei({
+        ...squiggle,
+        funders: [{ label: "Donor", href: null, amountWei: null }],
+      })
+    ).toBe("3013665000000000000");
   });
 });
 
