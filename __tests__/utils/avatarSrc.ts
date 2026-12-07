@@ -14,3 +14,10 @@ export const scaledAvatarPath = (scale: ImageScale) =>
  */
 export const getRequestedImageSrc = (image: Element | null): string =>
   decodeURIComponent(image?.getAttribute("src") ?? "");
+
+/**
+ * A well-formed CIDv0 that is no one's picture: the base58 sha2-256
+ * multihash of the text "example profile picture".
+ */
+export const EXAMPLE_PICTURE_CID =
+  "Qmca9FerqAwLcmGooZqFEAaRZWrLjLWGZLrEhx8UUuu4jx";

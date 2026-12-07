@@ -76,7 +76,12 @@ const century31 = {
   series: [centuryLink],
   decision: null,
   path: "gift",
-  pathFact: { path: "gift", voters: 45, contributors: null },
+  pathFact: {
+    path: "gift",
+    networkDecision: "advanceApproval",
+    voters: null,
+    contributors: null,
+  },
   image: null,
   liveView: "https://generator.artblocks.io/1/0xa7d8/100000031",
   token: {

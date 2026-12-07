@@ -1,18 +1,25 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { getAddress } from "viem";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import {
+  ALL_USE_CASES,
+  SUPPORTED_COLLECTIONS,
+} from "@/components/delegation/delegation-constants";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import {
   hasNameableIds,
   isWaveTarget,
   useNetworkNames,
   type FeeCurrencyState,
   type NetworkNames,
+  type RecipientState,
 } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -35,13 +42,40 @@ const shortId = (value: string): string =>
 
 /**
  * What the signature can cost: nothing for an identity document; the fee
- * for a change; and for a session-key grant, the fee plus the key's budget.
+ * for a change; for a session-key grant, the fee plus the key's budget; and
+ * for a transfer, the amount moved plus the fee.
  */
 function safetyKey(network: NetworkSignature) {
   if (network.maxFee === null) return "browserConnector.wallet.safety";
+  if (network.operation === "BalanceTransfer") {
+    return "browserConnector.network.safetyTransfer";
+  }
   return network.grant === null
     ? "browserConnector.network.safety"
     : "browserConnector.network.safetyGrant";
+}
+
+const FAKE6529_UNIT = 10n ** 18n;
+const FAKE6529_DECIMALS = 18;
+
+/**
+ * A $fake6529 amount given in base units, with every decimal it has (never
+ * rounded: a transfer shows exactly what it moves), in the reader's locale.
+ */
+function exactFake6529(locale: Locale, baseUnits: string): string {
+  const value = BigInt(baseUnits);
+  const whole = (value / FAKE6529_UNIT).toString();
+  const digits = (value % FAKE6529_UNIT)
+    .toString()
+    .padStart(FAKE6529_DECIMALS, "0");
+  // The decimals without their trailing zeros.
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === "0") end -= 1;
+  const fraction = digits.slice(0, end);
+  return formatDecimalString(
+    locale,
+    fraction === "" ? whole : `${whole}.${fraction}`
+  );
 }
 
 /** Whether (and how) each change can be changed afterwards (chain rules). */
@@ -57,6 +91,12 @@ const AFTER_KEYS = {
   "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
   SettlementRequest: "browserConnector.network.after.SettlementRequest",
   "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
+  BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
+  IdentityRemove: "browserConnector.network.after.IdentityRemove",
+  IdentityJoin: "browserConnector.network.after.IdentityJoin",
+  "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
+  "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
+  DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -77,10 +117,11 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 
 /**
  * How many name lines a signature can show: its identity, the rated
- * identity or wave, the entry and the decision.
+ * identity or wave, the entry, the decision and a transfer's recipient.
  */
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
+  (network.recipient === null ? 0 : 1) +
   ["target", "entry", "decision"].filter((key) => key in network.summary)
     .length;
 
@@ -126,6 +167,20 @@ function grantOpNames(locale: Locale, ops: readonly number[]): string {
   );
 }
 
+/** A delegation use case by number and its name in the Delegation Center. */
+function labelUseCase(locale: Locale, id: string): string {
+  const known = ALL_USE_CASES.find((item) => String(item.use_case) === id);
+  return known
+    ? t(locale, "browserConnector.tx.useCase", { id, name: known.display })
+    : id;
+}
+
+/** A delegation collection by its Delegation Center name, else its address. */
+const collectionLabel = (address: string): string =>
+  SUPPORTED_COLLECTIONS.find(
+    (item) => item.contract.toLowerCase() === address.toLowerCase()
+  )?.title ?? getAddress(address);
+
 /** The sentence's values, with ids shortened and numbers localized. */
 function sentenceValues(
   locale: Locale,
@@ -135,6 +190,14 @@ function sentenceValues(
   for (const [key, value] of Object.entries(summary)) {
     if (NUMBER_KEYS.has(key)) {
       values[key] = formatDecimalString(locale, value);
+    } else if (key === "tokens") {
+      values[key] = exactFake6529(locale, value);
+    } else if (key === "useCase") {
+      values[key] = labelUseCase(locale, value);
+    } else if (key === "collection") {
+      values[key] = collectionLabel(value);
+    } else if (key === "delegate") {
+      values[key] = getAddress(value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
     } else {
@@ -162,7 +225,8 @@ type NameKey =
   | "browserConnector.network.names.identity"
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
-  | "browserConnector.network.names.decision";
+  | "browserConnector.network.names.decision"
+  | "browserConnector.network.names.recipient";
 
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
@@ -197,6 +261,7 @@ function nameLines(
     });
   }
   add("browserConnector.network.names.decision", names.decisionWave);
+  add("browserConnector.network.names.recipient", names.recipient);
   return lines;
 }
 
@@ -272,14 +337,172 @@ function FeeCurrencyNotice({
         </p>
       )}
       {state === "unavailable" && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-        >
-          {t(locale, "browserConnector.network.feeCurrencyRetry")}
-        </button>
+        <RetryButton locale={locale} onRetry={onRetry} />
       )}
+    </div>
+  );
+}
+
+/** "Check again", inside a red alert box. */
+function RetryButton({
+  locale,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly onRetry: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+    >
+      {t(locale, "browserConnector.network.feeCurrencyRetry")}
+    </button>
+  );
+}
+
+/**
+ * What the page says while it checks that a transfer goes to the identity
+ * this wallet belongs to, and when it is another identity or can't be
+ * checked ("same" says nothing). Only "same" offers to sign.
+ */
+function RecipientNotice({
+  locale,
+  state,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: RecipientState;
+  readonly onRetry: () => void;
+}) {
+  if (state === "checking") {
+    return (
+      <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.recipientChecking")}
+      </output>
+    );
+  }
+  if (state === "same") return null;
+  return (
+    <div role="alert" className={ALERT_BOX_CLASS}>
+      <p className="tw-m-0">
+        {t(
+          locale,
+          state === "other"
+            ? "browserConnector.network.recipientOther"
+            : "browserConnector.network.recipientUnavailable"
+        )}
+      </p>
+      {state === "unavailable" && (
+        <RetryButton locale={locale} onRetry={onRetry} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A delegation's tokens (every token, or one by id) and, for a new one,
+ * when it ends (never, or a date).
+ */
+function DelegationRows({
+  locale,
+  delegation,
+}: {
+  readonly locale: Locale;
+  readonly delegation: NonNullable<NetworkSignature["delegation"]>;
+}) {
+  return (
+    <>
+      <div>
+        <dt className="tw-text-iron-400">
+          {t(locale, "browserConnector.network.delegation.tokens")}
+        </dt>
+        <dd className="tw-m-0 tw-break-all tw-text-iron-100">
+          {delegation.tokenId === null
+            ? t(locale, "browserConnector.network.delegation.allTokens")
+            : t(locale, "browserConnector.network.delegation.token", {
+                id: delegation.tokenId.toString(),
+              })}
+        </dd>
+      </div>
+      {delegation.expiry !== null && (
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.delegation.expiry")}
+          </dt>
+          <dd className="tw-m-0 tw-text-iron-100">
+            {delegation.expiry === 0n
+              ? t(locale, "browserConnector.network.delegation.never")
+              : formatDate(locale, Number(delegation.expiry) * 1000, DATE_TIME)}
+          </dd>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Whose account the change is for: a settle and a transfer are paid from
+ * the wallet's own $fake6529 (a transfer also names the identity it goes
+ * to, in full); every other change names its identity.
+ */
+function AccountRows({
+  locale,
+  network,
+}: {
+  readonly locale: Locale;
+  readonly network: NetworkSignature;
+}) {
+  if (network.operation === "SettlementRequest") {
+    return (
+      <div>
+        <dt className="tw-text-iron-400">
+          {t(locale, "browserConnector.network.payer")}
+        </dt>
+        <dd className="tw-m-0 tw-text-iron-100">
+          {t(locale, "browserConnector.network.payerWallet")}
+        </dd>
+      </div>
+    );
+  }
+  if (network.recipient !== null) {
+    return (
+      <>
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.transferFrom")}
+          </dt>
+          <dd className="tw-m-0 tw-text-iron-100">
+            {t(locale, "browserConnector.network.transferFromWallet")}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.transferTo")}
+          </dt>
+          <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+            {network.recipient}
+          </dd>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div>
+      <dt className="tw-text-iron-400">
+        {t(locale, "browserConnector.network.identity")}
+      </dt>
+      <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+        {network.principal ??
+          t(
+            locale,
+            // A delegation with no identity is the wallet's own record.
+            network.delegation === null
+              ? "browserConnector.network.newIdentity"
+              : "browserConnector.network.walletOnly"
+          )}
+      </dd>
     </div>
   );
 }
@@ -359,9 +582,10 @@ function GrantKey({
 /**
  * A 6529 Network change for the browser page: what it does in one sentence,
  * names for its ids from 6529 Network data, whether it can be changed later,
- * the identity (for a settle, that the wallet itself pays), the most fee it
- * allows and how long the signature can be used, a notice for a session-key
- * grant, and every signed field.
+ * the identity (for a settle or a transfer, that the wallet itself pays),
+ * the most fee it allows and how long the signature can be used, a notice
+ * for a session-key grant, the check of a transfer's recipient, and every
+ * signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -369,6 +593,10 @@ export default function BrowserWalletNetworkView({
   details,
   feeCurrency,
   onRetryFeeCurrency,
+  recipient,
+  onRetryRecipient,
+  joinConfirmed,
+  onJoinConfirmedChange,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -376,6 +604,12 @@ export default function BrowserWalletNetworkView({
   /** Whether the network's fee token is confirmed as $fake6529. */
   readonly feeCurrency: FeeCurrencyState;
   readonly onRetryFeeCurrency: () => void;
+  /** For a transfer: whether it goes to this wallet's own identity. */
+  readonly recipient: RecipientState;
+  readonly onRetryRecipient: () => void;
+  /** For a join: whether the user ticked that they control the wallet. */
+  readonly joinConfirmed: boolean;
+  readonly onJoinConfirmedChange: (confirmed: boolean) => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -418,25 +652,9 @@ export default function BrowserWalletNetworkView({
         <p className="tw-m-0 tw-text-sm tw-text-iron-200">{t(locale, after)}</p>
       )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-        {network.operation === "SettlementRequest" ? (
-          <div>
-            <dt className="tw-text-iron-400">
-              {t(locale, "browserConnector.network.payer")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-100">
-              {t(locale, "browserConnector.network.payerWallet")}
-            </dd>
-          </div>
-        ) : (
-          <div>
-            <dt className="tw-text-iron-400">
-              {t(locale, "browserConnector.network.identity")}
-            </dt>
-            <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-              {network.principal ??
-                t(locale, "browserConnector.network.newIdentity")}
-            </dd>
-          </div>
+        <AccountRows locale={locale} network={network} />
+        {network.delegation !== null && (
+          <DelegationRows locale={locale} delegation={network.delegation} />
         )}
         {network.maxFee !== null && (
           <div>
@@ -469,6 +687,24 @@ export default function BrowserWalletNetworkView({
           </div>
         )}
       </dl>
+      {network.delegation?.highImpact === true &&
+        network.operation === "DelegationSet" && (
+          <p
+            role="alert"
+            className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-sm tw-text-amber-100"
+          >
+            {t(locale, "browserConnector.network.delegation.highImpact")}
+          </p>
+        )}
+      {network.joining !== null && (
+        <BrowserWalletJoinWallet
+          locale={locale}
+          joining={network.joining}
+          confirmed={joinConfirmed}
+          onConfirmedChange={onJoinConfirmedChange}
+          checkboxId="browser-wallet-join-confirm"
+        />
+      )}
       {grant !== null && (
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-sm tw-text-amber-100">
           <p className="tw-m-0">
@@ -490,6 +726,13 @@ export default function BrowserWalletNetworkView({
         onRetry={onRetryFeeCurrency}
         settle={network.operation === "SettlementRequest"}
       />
+      {network.recipient !== null && (
+        <RecipientNotice
+          locale={locale}
+          state={recipient}
+          onRetry={onRetryRecipient}
+        />
+      )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}

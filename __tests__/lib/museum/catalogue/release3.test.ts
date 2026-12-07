@@ -14,6 +14,7 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { pathLineText } from "@/components/museum/catalogue/PathLine";
 import { buildCatalogue } from "@/lib/museum/catalogue/build";
 import {
   exportStandard,
@@ -826,7 +827,8 @@ const TEXTS: Record<string, string> = {
 
 let catalogue: Catalogue;
 
-beforeAll(async () => {
+/** The catalogue the examples and the scaffold give, with `extra` records added. */
+async function catalogueOf(extra: readonly Payload[] = []): Promise<Catalogue> {
   const base = await buildOnchainMuseum(
     fixtureRegistrySnapshot(profileFixture),
     storeFetcher(fixtureStore()),
@@ -835,7 +837,8 @@ beforeAll(async () => {
   );
   const template = base.records[0];
   if (template === undefined) throw new Error("empty fixture");
-  const records = [...examplePayloads(), ...scaffold(), ...aboutScaffold()].map(
+  const more = [...aboutScaffold(), ...extra];
+  const records = [...examplePayloads(), ...scaffold(), ...more].map(
     (item): OnchainMuseumRecord => {
       const profile = readProfileCore(item);
       if (profile === null) throw new Error(JSON.stringify(item["subject"]));
@@ -865,7 +868,7 @@ beforeAll(async () => {
       };
     }
   );
-  catalogue = buildCatalogue(
+  return buildCatalogue(
     buildOnchainMuseumView(
       {
         ...base,
@@ -901,6 +904,10 @@ beforeAll(async () => {
       { labeler, compare: (left, right) => left.localeCompare(right, "en-US") }
     )
   );
+}
+
+beforeAll(async () => {
+  catalogue = await catalogueOf();
 });
 
 function subjectOf(localId: string, recordType = "PRV_ENTITY") {
@@ -915,16 +922,16 @@ function acquisition(localId: string) {
   return found;
 }
 
-function work(localId: string) {
-  const found = catalogue.works.find(
+function work(localId: string, from: Catalogue = catalogue) {
+  const found = from.works.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
   return found;
 }
 
-function decision(id: string) {
-  const found = catalogue.decisionById(id);
+function decision(id: string, from: Catalogue = catalogue) {
+  const found = from.decisionById(id);
   if (found === null) throw new Error(id);
   return found;
 }
@@ -1268,9 +1275,41 @@ describe("release 3", () => {
     );
     expect(work("6529NM-W-0036").pathFact).toEqual({
       path: "communityPurchase",
+      networkDecision: "voteAdopted",
       voters: 25,
       contributors: null,
     });
+  });
+
+  it("names a gift vote by its outcome, and only Gift with no Network decision", () => {
+    const open = work("6529NM-W-0050").pathFact!;
+    expect(open).toEqual({
+      path: "gift",
+      networkDecision: "voteOpen",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(open)).toBe(
+      "Offered as a gift and put to a 6529 Network vote"
+    );
+    const declined = work("6529NM-W-0051").pathFact!;
+    expect(declined).toEqual({
+      path: "gift",
+      networkDecision: "voteNotAdopted",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(declined)).toBe(
+      "Offered as a gift; the 6529 Network did not adopt it"
+    );
+    // Lot .001 here has only the Museum's decisions.
+    expect(work("6529NM-W-0001").pathFact).toEqual({
+      path: "gift",
+      networkDecision: null,
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(work("6529NM-W-0001").pathFact!)).toBe("Gift");
   });
 
   it("dates and sources the steps the records establish", () => {
@@ -1448,6 +1487,334 @@ describe("release 3", () => {
       )
     ).toBe(policy?.href);
     expect(catalogue.hrefForPath("records/missing.md")).toBeNull();
+  });
+});
+
+const MUSEUM_WAVE =
+  "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d";
+
+/** A Wave status read of a decision, with its count of voters (SCAFFOLD). */
+function waveStatus(
+  decisionId: string,
+  status: string,
+  voters: number
+): Payload {
+  return payload(
+    "PRV_OBSERVATION",
+    "api_status",
+    `${decisionId}.API-01`,
+    {
+      method: { name: "wave_api_drop_readback" },
+      observed_from: "2026-11-29T17:57:48Z",
+      observed_to: "2026-11-29T17:57:48Z",
+      result: {
+        drop_type: status,
+        raters_count: voters,
+        wave_serial: decisionId.replace("6529NM-GOV-", ""),
+      },
+    },
+    { about: [{ ref: ref(decisionId, "PRV_DECISION"), role: "primary" }] }
+  );
+}
+
+/** A Wave decision about one gift or one work, with its outcome (SCAFFOLD). */
+function giftVote(localId: string, outcome: string, about: string): Payload {
+  return payload(
+    "PRV_DECISION",
+    "gift_acceptance",
+    localId,
+    { decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }], outcome },
+    { about: [{ ref: ref(about), role: "primary" }] }
+  );
+}
+
+/** A Wave decision that names an acquisition as `authority` (SCAFFOLD). */
+function authorityDecision(
+  localId: string,
+  kind: string,
+  outcome: string,
+  acquisitionId: string,
+  effectiveAt: string
+): Payload {
+  return payload(
+    "PRV_DECISION",
+    kind,
+    localId,
+    { decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }], outcome },
+    {
+      effective_at: effectiveAt,
+      about: [{ ref: ref(acquisitionId), role: "authority" }],
+    }
+  );
+}
+
+/** The Museum's formal acceptance of a gift, on a stated date (SCAFFOLD). */
+function museumAcceptance(
+  localId: string,
+  acquisitionId: string,
+  date: string
+): Payload {
+  return payload(
+    "PRV_DECISION",
+    "gift_acceptance",
+    localId,
+    {
+      decided_by: [
+        { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+      ],
+      outcome: "formally_accepted",
+    },
+    {
+      about: [{ ref: ref(acquisitionId), role: "acquisition" }],
+      ext: { [NS]: { formal_acceptance_date: date } },
+    }
+  );
+}
+
+/** A gift acquisition with its works (SCAFFOLD). */
+function giftSet(
+  localId: string,
+  title: string,
+  works: readonly string[]
+): Payload {
+  return entity("set", localId, {
+    label: { en: title },
+    classified_as: [AAT_LOTS, AAT_GIFT],
+    members: works.map((item) => ref(item)),
+  });
+}
+
+/**
+ * The 5 June 2026 preapproval of gifts from Art Blocks collections as the
+ * registry publishes it: a Network decision of kind `governance` that names
+ * lot .001's acquisition with role `authority`, its Wave status with 21
+ * voters, and the Museum's acceptance of the gift on 1 August 2026. Around
+ * it (SCAFFOLD): a Wave status with 12 voters for the open gift vote; a gift
+ * with an open vote, an adopted vote on one of its works and an adopted vote
+ * on both, with 29 voters; a gift the Museum accepted before an approval
+ * that names it; and a gift named as `authority` by an adopted policy
+ * adoption and by a preapproval the Network did not adopt.
+ */
+function advanceApprovalScaffold(): Payload[] {
+  return [
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1052156",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+        text: {
+          en: "The Network brought Art Blocks collections within the Collection's scope.",
+        },
+      },
+      {
+        effective_at: "2026-06-05T05:25:15Z",
+        about: [
+          {
+            ref: `${MUSEUM_WAVE}?drop=2e88273f-013c-4fdd-bea3-7de5451098e8`,
+            role: "primary",
+          },
+          { ref: ref("6529NM-CA-2026-001"), role: "authority" },
+        ],
+        evidence: [
+          {
+            class: "B",
+            label: "Wave API status WINNER",
+            ref: ref("6529NM-GOV-1052156.API-01", "PRV_OBSERVATION"),
+            supports: "wave_status",
+          },
+        ],
+      }
+    ),
+    waveStatus("6529NM-GOV-1052156", "WINNER", 21),
+    museumAcceptance(
+      "6529NM.2026.001.GAA-01",
+      "6529NM-CA-2026-001",
+      "2026-08-01T22:55:00Z"
+    ),
+    waveStatus("6529NM-GOV-1400001", "PARTICIPATORY", 12),
+    // Listed in this order, so the adopted vote on both works comes last.
+    workPayload("6529NM-W-0053", "A voted gift", null),
+    workPayload("6529NM-W-0054", "A second voted gift", null),
+    giftSet("6529NM-CA-2026-093", "A voted gift", [
+      "6529NM-W-0053",
+      "6529NM-W-0054",
+    ]),
+    giftVote("6529NM-GOV-1400012", "open", "6529NM-CA-2026-093"),
+    giftVote("6529NM-GOV-1400013", "adopted", "6529NM-W-0054"),
+    waveStatus("6529NM-GOV-1400013", "WINNER", 5),
+    giftVote("6529NM-GOV-1400011", "adopted", "6529NM-CA-2026-093"),
+    waveStatus("6529NM-GOV-1400011", "WINNER", 29),
+    // Accepted on 1 July 2026; the approval that names it came on 1 September.
+    workPayload("6529NM-W-0055", "A gift accepted first", null),
+    giftSet("6529NM-CA-2026-092", "A gift accepted first", ["6529NM-W-0055"]),
+    museumAcceptance(
+      "6529NM-2026-092-GAA-01",
+      "6529NM-CA-2026-092",
+      "2026-07-01T12:00:00Z"
+    ),
+    authorityDecision(
+      "6529NM-GOV-1400014",
+      "governance",
+      "adopted",
+      "6529NM-CA-2026-092",
+      "2026-09-01T12:00:00Z"
+    ),
+    // Named as `authority` only by decisions that are no advance approval.
+    workPayload("6529NM-W-0056", "A gift with no preapproval", null),
+    giftSet("6529NM-CA-2026-091", "A gift with no preapproval", [
+      "6529NM-W-0056",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400015",
+      "policy_adoption",
+      "adopted",
+      "6529NM-CA-2026-091",
+      "2026-06-01T12:00:00Z"
+    ),
+    authorityDecision(
+      "6529NM-GOV-1400016",
+      "governance",
+      "not_adopted",
+      "6529NM-CA-2026-091",
+      "2026-06-01T12:00:00Z"
+    ),
+    // A gift whose only adopted vote names its other work, not this one.
+    workPayload("6529NM-W-0057", "A gift beside a voted one", null),
+    workPayload("6529NM-W-0058", "The voted one", null),
+    giftSet("6529NM-CA-2026-089", "A gift beside a voted one", [
+      "6529NM-W-0057",
+      "6529NM-W-0058",
+    ]),
+    giftVote("6529NM-GOV-1400017", "adopted", "6529NM-W-0058"),
+    waveStatus("6529NM-GOV-1400017", "WINNER", 7),
+    // An adopted governance decision that names a gift, but not as authority.
+    workPayload("6529NM-W-0059", "A gift a governance vote names", null),
+    giftSet("6529NM-CA-2026-088", "A gift a governance vote names", [
+      "6529NM-W-0059",
+    ]),
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400018",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+      },
+      {
+        effective_at: "2026-06-01T12:00:00Z",
+        about: [{ ref: ref("6529NM-CA-2026-088"), role: "acquisition" }],
+      }
+    ),
+    // A gift vote that names a gift as authority, not as what it decides.
+    workPayload("6529NM-W-0063", "A gift a gift vote cites", null),
+    giftSet("6529NM-CA-2026-087", "A gift a gift vote cites", [
+      "6529NM-W-0063",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400019",
+      "gift_acceptance",
+      "adopted",
+      "6529NM-CA-2026-087",
+      "2026-06-01T12:00:00Z"
+    ),
+  ];
+}
+
+describe("release 3 with a gift the Network approved in advance", () => {
+  let approved: Catalogue;
+
+  beforeAll(async () => {
+    approved = await catalogueOf(advanceApprovalScaffold());
+  });
+
+  it("links the work to the approval, which keeps its own voters", () => {
+    expect(work("6529NM-W-0001", approved).decision?.href).toBe(
+      "/museum/network/decisions/1052156"
+    );
+    expect(decision("1052156", approved)).toMatchObject({
+      type: "governance",
+      decidedBy: "network",
+      outcome: "adopted",
+      voters: 21,
+    });
+  });
+
+  it("names the approval on the path line and gives no count, since no vote on the gift is recorded", () => {
+    const fact = work("6529NM-W-0001", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "advanceApproval",
+      voters: null,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Gift, from a collection the 6529 Network approved in advance"
+    );
+  });
+
+  it("says only Gift when the approval came after the acceptance, is no preapproval, or was not adopted", () => {
+    for (const id of ["6529NM-W-0055", "6529NM-W-0056"]) {
+      const fact = work(id, approved).pathFact!;
+      expect(fact).toEqual({
+        path: "gift",
+        networkDecision: null,
+        voters: null,
+        contributors: null,
+      });
+      expect(pathLineText(fact)).toBe("Gift");
+    }
+  });
+
+  it("counts no vote that names only another work of the gift", () => {
+    expect(work("6529NM-W-0058", approved).pathFact?.networkDecision).toBe(
+      "voteAdopted"
+    );
+    const fact = work("6529NM-W-0057", approved).pathFact!;
+    expect(fact.networkDecision).toBeNull();
+    expect(pathLineText(fact)).toBe("Gift");
+  });
+
+  it("reads authority only from an adopted governance approval, and never as a vote", () => {
+    // A governance vote naming the gift in another role, and a gift vote
+    // naming it as authority, are neither an advance approval nor a vote.
+    for (const id of ["6529NM-W-0059", "6529NM-W-0063"]) {
+      const fact = work(id, approved).pathFact!;
+      expect({ id, networkDecision: fact.networkDecision }).toEqual({
+        id,
+        networkDecision: null,
+      });
+      expect(pathLineText(fact)).toBe("Gift");
+    }
+  });
+
+  it("counts everyone who took part in an adopted vote on the gift itself", () => {
+    // The adopted vote that names this work comes before the open vote,
+    // which is listed first; the adopted vote on W-0054 alone is left out.
+    const fact = work("6529NM-W-0053", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "voteAdopted",
+      voters: 29,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Gift, voted for by the 6529 Network; 29 voters took part"
+    );
+  });
+
+  it("gives no count for an open vote, though its Wave status has one", () => {
+    const fact = work("6529NM-W-0050", approved).pathFact!;
+    expect(fact).toEqual({
+      path: "gift",
+      networkDecision: "voteOpen",
+      voters: 12,
+      contributors: null,
+    });
+    expect(pathLineText(fact)).toBe(
+      "Offered as a gift and put to a 6529 Network vote"
+    );
   });
 });
 
