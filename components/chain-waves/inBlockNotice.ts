@@ -3,6 +3,7 @@ import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   isRefusedInBlock,
