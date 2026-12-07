@@ -39,7 +39,7 @@ export class ApiNotificationAdditionalContextV2 {
     'submitted_at'?: number;
     'reason'?: ApiVotingCreditReleaseReason;
     /**
-    * Submission title saved before winning or deletion.
+    * Submission title when the credit was released: before a win or deletion, or the edited title after an edit.
     */
     'submission_title'?: string;
     /**
