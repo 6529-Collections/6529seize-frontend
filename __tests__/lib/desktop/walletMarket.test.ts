@@ -69,7 +69,7 @@ describe("6529 Desktop market table", () => {
     };
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: walletMarketHash() })
-    ).toEqual(["buy", "cancel", "list", "offer"]);
+    ).toEqual(["buy", "cancel", "list", "offer", "approve"]);
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: "0".repeat(64) })
     ).toEqual([]);
@@ -108,6 +108,12 @@ describe("6529 Desktop market vectors", () => {
       "cancel-listing",
       "cancel-weth-listing",
       "cancel-offer",
+      "approve-weth",
+      "approve-weth-at-cap",
+      "approve-gradient-token",
+      "approve-nextgen-token",
+      "approve-memes-collection",
+      "approve-meme-lab-collection",
       "list-gradient",
       "list-memes-partial",
       "list-in-weth",

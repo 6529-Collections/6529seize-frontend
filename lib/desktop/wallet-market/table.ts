@@ -43,7 +43,13 @@ export const MARKET_ORDER_DOMAIN = {
 } as const;
 
 /** The trades 6529 Desktop forwards (each later item adds its action). */
-export const MARKET_ACTIONS = ["buy", "cancel", "list", "offer"] as const;
+export const MARKET_ACTIONS = [
+  "buy",
+  "cancel",
+  "list",
+  "offer",
+  "approve",
+] as const;
 
 export type MarketAction = (typeof MARKET_ACTIONS)[number];
 
@@ -102,10 +108,16 @@ export const MARKET_CURRENCIES: readonly MarketCurrency[] = [
 /** The canonical Solidity signatures of the Seaport calls (listings and offers are signatures). */
 const ORDER_PARAMETERS =
   "(address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)";
-export const MARKET_FUNCTIONS: Readonly<Record<"buy" | "cancel", string>> = {
+export const MARKET_FUNCTIONS: Readonly<
+  Record<"buy" | "cancel" | "approve" | "approveAll", string>
+> = {
   buy: `fulfillAdvancedOrder((${ORDER_PARAMETERS},uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)`,
   // `OrderComponents[]`: the same tuple, with `counter` last.
   cancel: `cancel(${ORDER_PARAMETERS}[])`,
+  // Approvals for the conduit only: a WETH amount, one ERC-721 token, or
+  // all of an ERC-1155 collection.
+  approve: "approve(address,uint256)",
+  approveAll: "setApprovalForAll(address,bool)",
 };
 
 /** The table as plain data, before canonical ordering. */

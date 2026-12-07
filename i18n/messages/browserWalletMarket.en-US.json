@@ -48,5 +48,14 @@
   "browserConnector.market.order.ended": "This order ended on {date}. Signing it now would do nothing.",
   "browserConnector.market.confirmList": "I want to list this for {amount} {currency}.",
   "browserConnector.market.confirmOffer": "I want to offer {amount} {currency} for this.",
-  "browserConnector.market.orderSafety": "This page and 6529 Desktop read these terms from the order itself and checked them against 6529 Desktop's market rules: fees at most 15% of the price, at most 30 days. Check them here and again in your wallet before you sign."
+  "browserConnector.market.orderSafety": "This page and 6529 Desktop read these terms from the order itself and checked them against 6529 Desktop's market rules: fees at most 15% of the price, at most 30 days. Check them here and again in your wallet before you sign.",
+  "browserConnector.market.title.approveCurrency": "Let the OpenSea conduit take up to {amount} WETH from this wallet",
+  "browserConnector.market.title.approveToken": "Let the OpenSea conduit move {collection} #{tokenId}",
+  "browserConnector.market.title.approveCollection": "Let the OpenSea conduit move all your {collection} tokens",
+  "browserConnector.market.approveIntro": "6529 Desktop asks {address} to send this approval, which the Collect market needs before your order or purchase can go through:",
+  "browserConnector.market.approve.contract": "Approved contract",
+  "browserConnector.market.approve.currencyEffect": "This sets the WETH the conduit may take to this amount, in place of any earlier amount. Seaport uses it when an order you signed or a purchase you send is filled.",
+  "browserConnector.market.approve.nftEffect": "Seaport uses this approval to move the item when an order you signed or a purchase you send is filled. It stays until you revoke it in your wallet.",
+  "browserConnector.market.approve.collectionWarning": "This covers every {collection} token in this wallet, now and later. Any Seaport order you sign for them through this conduit, on any site, can then be filled. Sign orders only where you trust the site.",
+  "browserConnector.market.approve.confirm": "I understand that this approval covers all my {collection} tokens."
 }

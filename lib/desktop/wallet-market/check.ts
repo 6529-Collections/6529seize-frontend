@@ -21,12 +21,19 @@
  * most `maxSpendWei`) for one exact table NFT delivered to the signer.
  * Fees are at most `maxFeeBps` of the price and the order runs at most
  * `maxOrderSeconds`.
+ *
+ * Approve (a call to WETH or a table collection whose spender or operator
+ * is the OpenSea conduit; any other approval stays with the transaction
+ * allow-list, which refuses it): WETH `approve` for 1 wei to `maxSpendWei`
+ * (never unlimited), an ERC-721 `approve` of one token, or an ERC-1155
+ * `setApprovalForAll(conduit, true)`; value 0.
  */
 
 import {
   decodeFunctionData,
   encodeFunctionData,
   type Hex,
+  parseAbi,
   toFunctionSelector,
 } from "viem";
 import {
@@ -113,7 +120,24 @@ interface MarketOrder {
   readonly endTime: bigint;
 }
 
-export type MarketTrade = MarketBuy | MarketCancel | MarketOrder;
+/** A checked approval for the OpenSea conduit. */
+interface MarketApproval {
+  readonly action: "approve";
+  /** WETH up to an amount, one ERC-721 token, or a whole ERC-1155 collection. */
+  readonly kind: "currency" | "token" | "collection";
+  /** The approved contract: WETH or a table collection. */
+  readonly contract: string;
+  /** The WETH amount (currency), else 0. */
+  readonly amountWei: bigint;
+  /** The token (token), else 0. */
+  readonly tokenId: bigint;
+}
+
+export type MarketTrade =
+  | MarketBuy
+  | MarketCancel
+  | MarketOrder
+  | MarketApproval;
 
 type Checked =
   | { readonly ok: true; readonly value: MarketTrade }
@@ -128,14 +152,24 @@ interface MarketTransaction {
 
 const BUY_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.buy);
 const CANCEL_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.cancel);
+const APPROVE_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.approve);
+const APPROVE_ALL_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.approveAll);
+const APPROVAL_ABI = parseAbi([
+  "function approve(address spender, uint256 amount)",
+  "function setApprovalForAll(address operator, bool approved)",
+]);
+/** The conduit as the first argument word of an approval. */
+const CONDUIT_WORD = `000000000000000000000000${MARKET_CONDUIT.slice(2)}`;
 const BURN = "0x000000000000000000000000000000000000dead";
 const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
 const MAX_COPIES = BigInt(MARKET_LIMITS.maxCopies);
 
 class Refusal extends Error {}
 
+const MARKET_RULE = "market-rule";
+
 function rule(condition: unknown): asserts condition {
-  if (!Boolean(condition)) throw new Refusal("market-rule");
+  if (!Boolean(condition)) throw new Refusal(MARKET_RULE);
 }
 
 const lower = (value: string): string => value.toLowerCase();
@@ -571,9 +605,69 @@ export function checkMarketOrder(
       problem:
         error instanceof Refusal && error.message === "wrong-wallet"
           ? "wrong-wallet"
-          : "market-rule",
+          : MARKET_RULE,
     };
   }
+}
+
+/**
+ * Whether a call is an approval for the conduit on WETH or a table
+ * collection (the market checks it); any other approval is left to the
+ * transaction allow-list.
+ */
+function isConduitApproval(to: string, data: Hex): boolean {
+  const target = lower(to);
+  const selector = data.slice(0, 10);
+  return (
+    (target === MARKET_WETH ||
+      MARKET_COLLECTIONS.some((item) => item.address === target)) &&
+    (selector === APPROVE_SELECTOR || selector === APPROVE_ALL_SELECTOR) &&
+    data.slice(10, 74) === CONDUIT_WORD
+  );
+}
+
+function checkApproval(tx: MarketTransaction): MarketApproval {
+  const decoded = decodeFunctionData({ abi: APPROVAL_ABI, data: tx.data });
+  rule(
+    lower(encodeFunctionData({ abi: APPROVAL_ABI, ...decoded })) === tx.data
+  );
+  rule(tx.value === 0n && lower(decoded.args[0]) === MARKET_CONDUIT);
+  const contract = lower(tx.to);
+  const collection = MARKET_COLLECTIONS.find(
+    (item) => item.address === contract
+  );
+  if (decoded.functionName === "setApprovalForAll") {
+    // All of an ERC-1155 collection (listing several copies needs it).
+    rule(collection?.standard === "erc1155" && decoded.args[1] === true);
+    return {
+      action: "approve",
+      kind: "collection",
+      contract,
+      amountWei: 0n,
+      tokenId: 0n,
+    };
+  }
+  const amount = decoded.args[1];
+  if (contract === MARKET_WETH) {
+    // A WETH amount, never unlimited.
+    rule(amount > 0n && amount <= MAX_SPEND);
+    return {
+      action: "approve",
+      kind: "currency",
+      contract,
+      amountWei: amount,
+      tokenId: 0n,
+    };
+  }
+  // One ERC-721 token.
+  rule(collection?.standard === "erc721");
+  return {
+    action: "approve",
+    kind: "token",
+    contract,
+    amountWei: 0n,
+    tokenId: amount,
+  };
 }
 
 /** Each listed Seaport function's check, by selector. */
@@ -583,9 +677,20 @@ const CHECKS: ReadonlyMap<string, (tx: MarketTransaction) => MarketTrade> =
     [CANCEL_SELECTOR, checkCancel],
   ]);
 
-/** True when the transaction is a call to Seaport on the market's chain. */
-export function isMarketTransaction(to: string, chainId: number): boolean {
-  return chainId === MARKET_CHAIN_ID && lower(to) === MARKET_SEAPORT;
+/**
+ * True when the market checks the transaction: a call to Seaport, or an
+ * approval for the conduit on WETH or a table collection, on the market's
+ * chain.
+ */
+export function isMarketTransaction(
+  to: string,
+  data: Hex,
+  chainId: number
+): boolean {
+  return (
+    chainId === MARKET_CHAIN_ID &&
+    (lower(to) === MARKET_SEAPORT || isConduitApproval(to, data))
+  );
 }
 
 /**
@@ -597,14 +702,21 @@ export function checkMarketTransaction(
   tx: MarketTransaction,
   chainId: number
 ): Checked {
-  if (!isMarketTransaction(tx.to, chainId)) {
+  if (!isMarketTransaction(tx.to, tx.data, chainId)) {
     return { ok: false, problem: "unknown-transaction" };
+  }
+  if (isConduitApproval(tx.to, tx.data)) {
+    try {
+      return { ok: true, value: checkApproval(tx) };
+    } catch {
+      return { ok: false, problem: MARKET_RULE };
+    }
   }
   const check = CHECKS.get(tx.data.slice(0, 10));
   if (check === undefined) return { ok: false, problem: "unknown-transaction" };
   try {
     return { ok: true, value: check(tx) };
   } catch {
-    return { ok: false, problem: "market-rule" };
+    return { ok: false, problem: MARKET_RULE };
   }
 }

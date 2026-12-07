@@ -1059,6 +1059,324 @@
       }
     },
     {
+      "name": "approve-weth",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c7100000000000000000000000000000000000000000000000006f05b59d3b20000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "currency",
+        "contract": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "amountWei": "500000000000000000",
+        "tokenId": "0"
+      }
+    },
+    {
+      "name": "approve-weth-at-cap",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000008ac7230489e80000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "currency",
+        "contract": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "amountWei": "10000000000000000000",
+        "tokenId": "0"
+      }
+    },
+    {
+      "name": "approve-gradient-token",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c71000000000000000000000000000000000000000000000000000000000000002a",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "token",
+        "contract": "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        "amountWei": "0",
+        "tokenId": "42"
+      }
+    },
+    {
+      "name": "approve-nextgen-token",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x45882f9bc325e14fbb298a1df930c43a874b83ae",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c7100000000000000000000000000000000000000000000000000000002540be42a",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "token",
+        "contract": "0x45882f9bc325e14fbb298a1df930c43a874b83ae",
+        "amountWei": "0",
+        "tokenId": "10000000042"
+      }
+    },
+    {
+      "name": "approve-memes-collection",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "data": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "collection",
+        "contract": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "amountWei": "0",
+        "tokenId": "0"
+      }
+    },
+    {
+      "name": "approve-meme-lab-collection",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
+        "data": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": true,
+        "action": "approve",
+        "kind": "collection",
+        "contract": "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
+        "amountWei": "0",
+        "tokenId": "0"
+      }
+    },
+    {
+      "name": "approve-weth-unlimited",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c71ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-weth-over-cap",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000008ac7230489e80001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-weth-zero",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-weth-with-value",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "value": "0x1"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-memes-revoke",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "data": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-gradient-collection",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        "data": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-memes-token",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000007",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-weth-for-all",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-not-strict",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000de0b6b3a764000000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "market-rule"
+      }
+    },
+    {
+      "name": "approve-weth-other-spender",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b300000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
+      "name": "approve-memes-other-operator",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "data": "0xa22cb46500000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000001",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
+      "name": "approve-seaport-directly",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        "data": "0x095ea7b30000000000000000000000000000000000000068f116a894984e2db1123eb395000000000000000000000000000000000000000000000000000000000000002a",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
+      "name": "approve-other-nft",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0x4444444444444444444444444444444444444444",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c71000000000000000000000000000000000000000000000000000000000000002a",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
+      "name": "increase-weth-allowance",
+      "chainId": 1,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x395093510000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
+      "name": "approve-weth-on-sepolia",
+      "chainId": 11155111,
+      "tx": {
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "data": "0x095ea7b30000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "value": "0x0"
+      },
+      "verdict": {
+        "ok": false,
+        "problem": "unknown-transaction"
+      }
+    },
+    {
       "name": "seaport-increment-counter",
       "chainId": 1,
       "tx": {

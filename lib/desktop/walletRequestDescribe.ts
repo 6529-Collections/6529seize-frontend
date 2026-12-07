@@ -514,9 +514,9 @@ function describeTransaction(
 ): DescribedWalletRequest {
   const { from, to, data, value } = request.transaction;
   const amount = BigInt(value);
-  // A call to Seaport on the market's chain is a trade, checked by the
-  // market rules alone.
-  if (isMarketTransaction(to, request.chainId)) {
+  // A call to Seaport, or an approval for its conduit, on the market's
+  // chain is a trade, checked by the market rules alone.
+  if (isMarketTransaction(to, data, request.chainId)) {
     const trade = checkMarketTransaction(
       { from, to, data, value: amount },
       request.chainId

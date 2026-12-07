@@ -12,6 +12,7 @@
 import {
   encodeFunctionData,
   getAddress,
+  parseAbi,
   getTypesForEIP712Domain,
   hashTypedData,
   type Hex,
@@ -20,6 +21,7 @@ import {
 } from "viem";
 import {
   MARKET_ABI,
+  MARKET_CONDUIT,
   MARKET_ORDER_TYPES,
   MARKET_CONDUIT_KEY,
   MARKET_SEAPORT,
@@ -891,6 +893,109 @@ function orderCases(): OrderCase[] {
   ];
 }
 
+const MEME_LAB = "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb";
+const NEXTGEN = "0x45882f9bc325e14fbb298a1df930c43a874b83ae";
+const APPROVALS = parseAbi([
+  "function approve(address spender, uint256 amount)",
+  "function setApprovalForAll(address operator, bool approved)",
+  "function increaseAllowance(address spender, uint256 amount)",
+]);
+
+function approvalCases(): Case[] {
+  const tx = (
+    name: string,
+    to: string,
+    data: Hex,
+    value = 0n,
+    chainId?: number
+  ): Case => ({
+    name,
+    tx: { from: MARKET_VECTOR_FROM, to, data, value: numberToHex(value) },
+    ...(chainId === undefined ? {} : { chainId }),
+  });
+  const approve = (spender: string, amount: bigint) =>
+    encodeFunctionData({
+      abi: APPROVALS,
+      functionName: "approve",
+      args: [h(spender), amount],
+    });
+  const approveAll = (operator: string, approved: boolean) =>
+    encodeFunctionData({
+      abi: APPROVALS,
+      functionName: "setApprovalForAll",
+      args: [h(operator), approved],
+    });
+  const MAX = 2n ** 256n - 1n;
+  return [
+    tx("approve-weth", MARKET_WETH, approve(MARKET_CONDUIT, ETH / 2n)),
+    tx("approve-weth-at-cap", MARKET_WETH, approve(MARKET_CONDUIT, 10n * ETH)),
+    tx("approve-gradient-token", GRADIENT, approve(MARKET_CONDUIT, 42n)),
+    tx(
+      "approve-nextgen-token",
+      NEXTGEN,
+      approve(MARKET_CONDUIT, 10_000_000_042n)
+    ),
+    tx("approve-memes-collection", MEMES, approveAll(MARKET_CONDUIT, true)),
+    tx(
+      "approve-meme-lab-collection",
+      MEME_LAB,
+      approveAll(MARKET_CONDUIT, true)
+    ),
+    // Refused by the market rules.
+    tx("approve-weth-unlimited", MARKET_WETH, approve(MARKET_CONDUIT, MAX)),
+    tx(
+      "approve-weth-over-cap",
+      MARKET_WETH,
+      approve(MARKET_CONDUIT, 10n * ETH + 1n)
+    ),
+    tx("approve-weth-zero", MARKET_WETH, approve(MARKET_CONDUIT, 0n)),
+    tx(
+      "approve-weth-with-value",
+      MARKET_WETH,
+      approve(MARKET_CONDUIT, ETH),
+      1n
+    ),
+    tx("approve-memes-revoke", MEMES, approveAll(MARKET_CONDUIT, false)),
+    tx(
+      "approve-gradient-collection",
+      GRADIENT,
+      approveAll(MARKET_CONDUIT, true)
+    ),
+    tx("approve-memes-token", MEMES, approve(MARKET_CONDUIT, 7n)),
+    tx("approve-weth-for-all", MARKET_WETH, approveAll(MARKET_CONDUIT, true)),
+    {
+      name: "approve-not-strict",
+      tx: {
+        from: MARKET_VECTOR_FROM,
+        to: MARKET_WETH,
+        data: h(`${approve(MARKET_CONDUIT, ETH)}00`),
+        value: "0x0",
+      },
+    },
+    // Not the market's: left to the transaction allow-list, which refuses them.
+    tx("approve-weth-other-spender", MARKET_WETH, approve(SELLER, ETH)),
+    tx("approve-memes-other-operator", MEMES, approveAll(SELLER, true)),
+    tx("approve-seaport-directly", GRADIENT, approve(MARKET_SEAPORT, 42n)),
+    tx("approve-other-nft", OTHER_NFT, approve(MARKET_CONDUIT, 42n)),
+    tx(
+      "increase-weth-allowance",
+      MARKET_WETH,
+      encodeFunctionData({
+        abi: APPROVALS,
+        functionName: "increaseAllowance",
+        args: [h(MARKET_CONDUIT), ETH],
+      })
+    ),
+    tx(
+      "approve-weth-on-sepolia",
+      MARKET_WETH,
+      approve(MARKET_CONDUIT, ETH),
+      0n,
+      SEPOLIA
+    ),
+  ];
+}
+
 /** Transactions that are not a listed Seaport function at all. */
 function rawCases(): Case[] {
   const tx = (name: string, data: string, chainId?: number): Case => ({
@@ -923,6 +1028,15 @@ const text = (value: bigint): string => value.toString();
 
 /** A verdict as plain JSON (amounts as decimal strings). */
 function verdict(trade: MarketTrade) {
+  if (trade.action === "approve")
+    return {
+      ok: true,
+      action: trade.action,
+      kind: trade.kind,
+      contract: trade.contract,
+      amountWei: text(trade.amountWei),
+      tokenId: text(trade.tokenId),
+    };
   const common = {
     ok: true,
     action: trade.action,
@@ -960,22 +1074,25 @@ function verdict(trade: MarketTrade) {
 
 /** Every vector with the website's verdict. */
 export function buildMarketVectors() {
-  const transactions = [...cases(), ...cancelCases(), ...rawCases()].map(
-    ({ name, tx, chainId = 1 }) => {
-      const checked = checkMarketTransaction(
-        { ...tx, value: BigInt(tx.value) },
-        chainId
-      );
-      return {
-        name,
-        chainId,
-        tx,
-        verdict: checked.ok
-          ? verdict(checked.value)
-          : { ok: false, problem: checked.problem },
-      };
-    }
-  );
+  const transactions = [
+    ...cases(),
+    ...cancelCases(),
+    ...approvalCases(),
+    ...rawCases(),
+  ].map(({ name, tx, chainId = 1 }) => {
+    const checked = checkMarketTransaction(
+      { ...tx, value: BigInt(tx.value) },
+      chainId
+    );
+    return {
+      name,
+      chainId,
+      tx,
+      verdict: checked.ok
+        ? verdict(checked.value)
+        : { ok: false, problem: checked.problem },
+    };
+  });
   const orders = orderCases().map(
     ({ name, typedData, digest, chainId = 1 }) => {
       const parsed = parseWalletRequest(

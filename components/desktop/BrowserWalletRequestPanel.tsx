@@ -46,9 +46,8 @@ import {
   useVerifiedRequest,
   type Verified,
 } from "./useVerifiedWalletRequest";
-import BrowserWalletMarketView, {
-  BrowserWalletMarketOrderView,
-} from "./BrowserWalletMarketView";
+import BrowserWalletMarketOrderView from "./BrowserWalletMarketOrderView";
+import BrowserWalletMarketView from "./BrowserWalletMarketView";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
@@ -600,7 +599,8 @@ export default function BrowserWalletRequestPanel({
     verified.kind === "ready" &&
     verified.description.kind === "market" &&
     (verified.description.trade.action === "buy" ||
-      verified.description.trade.action === "cancel") &&
+      verified.description.trade.action === "cancel" ||
+      verified.description.trade.action === "approve") &&
     verified.fragment.request.method === "eth_sendTransaction"
   ) {
     const { request, envelope } = verified.fragment;

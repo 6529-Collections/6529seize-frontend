@@ -107,19 +107,21 @@ wallet:
   any size always fit) and sealing it.
 
 - Buying one listed item on the Collect market (The Memes, Meme Lab, 6529
-  Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase). A
-  listing priced in WETH also needs a WETH approval, which is not sent from
-  here yet.
+  Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase).
 - Cancelling one of your own Collect market listings or offers.
+
+- The approvals the Collect market asks for first, for the OpenSea conduit only:
+  a WETH amount (up to 10 WETH, never unlimited), one 6529 Gradient or NextGen
+  token, or all your The Memes or Meme Lab tokens. The last shows a warning
+  that it covers every token of that collection and needs an **I understand**
+  box.
 
 Listing an item and making an offer on the Collect market are signatures, not
 transactions: the browser page asks your wallet to sign the order (see "Market
-listings and offers" below). If the market first needs an approval (letting the
-marketplace move your NFT, or a WETH allowance), that approval is not sent from
-here yet: use **Continue in your browser** for it once.
+listings and offers" below).
 
-Other market trades (accepting an offer, approvals and buying several items at
-once) and validator sessions are not sent to the
+Other market trades (accepting an offer and buying several items at once) and
+validator sessions are not sent to the
 browser: those pages show **Continue in your browser** and open the same page on
 the website, where your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
 different The Memes or Meme Lab tokens of one collection, and a transfer to your
