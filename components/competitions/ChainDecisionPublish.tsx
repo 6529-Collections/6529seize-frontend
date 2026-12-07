@@ -295,7 +295,9 @@ export function useChainDecisionPublisher(
     run(async () => {
       txOf.current.clear();
       setCreatedId(null);
-      setSteps({ 1: "preparing", 2: "idle" });
+      // Step 1 is the one under way, so a wallet missing now fails it.
+      setSteps(IDLE);
+      setStep(1, "preparing");
       const wallet = connectedWallet();
       const { writeChainDecision } = await import(
         "@/lib/chain-waves/decisionWriters"
@@ -318,9 +320,11 @@ export function useChainDecisionPublisher(
     run(async () => {
       txOf.current.delete(2);
       setSteps((previous) => ({
+        ...previous,
         1: previous[1] === "idle" ? "final" : previous[1],
-        2: "preparing",
       }));
+      // Step 2 is the one under way, so a wallet missing now fails it.
+      setStep(2, "preparing");
       const wallet = connectedWallet();
       const { openChainDecision } = await import(
         "@/lib/chain-waves/decisionWriters"

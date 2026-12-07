@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
+import { getAccount } from "wagmi/actions";
 import {
   ChainDecisionDraftPanel,
   useChainDecisionPublisher,
@@ -41,9 +42,9 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
   }),
 }));
 jest.mock("wagmi/actions", () => ({
-  getAccount: () => ({
+  getAccount: jest.fn(() => ({
     address: "0x1111111111111111111111111111111111111111",
-  }),
+  })),
 }));
 jest.mock("@/lib/chain-waves/decisionWriters", () => ({
   writeChainDecision: jest.fn(),
@@ -550,4 +551,57 @@ it("opens a draft the 6529 Network holds with one signature", async () => {
   );
   expect(write).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
+});
+
+it("fails step 2, not step 1, when opening a draft finds no wallet", async () => {
+  jest.mocked(getAccount).mockReturnValueOnce({ address: undefined } as never);
+  render(
+    <WagmiContext.Provider value={{ chains: [] } as never}>
+      <ChainDecisionDraftPanel wave={wave} decisionId={DECISION} />
+    </WagmiContext.Provider>
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: OPEN }));
+
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent(/Connect your wallet/)
+  );
+  expect(steps()).toEqual([
+    "Step 1 of 2: Create the decision: Final",
+    "Step 2 of 2: Open it: Didn't go in",
+  ]);
+  expect(open).not.toHaveBeenCalled();
+});
+
+it("fails step 1 when publishing again finds no wallet, after step 2 was the last one tried", async () => {
+  outcomes({ [CREATE_TX]: "lapsed" });
+  write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+    input.onCreated?.(RECEIPT);
+    input.onInBlock?.(1, CREATE_TX);
+    input.onProgress?.(2, "wallet");
+    throw Object.assign(new Error("User rejected the request."), {
+      code: 4001,
+    });
+  });
+  renderPublisher();
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+  await waitFor(() =>
+    expect(steps()).toEqual([
+      "Step 1 of 2: Create the decision: The block it was in wasn't kept",
+      "Step 2 of 2: Open it: Didn't go in",
+    ])
+  );
+  jest.mocked(getAccount).mockReturnValueOnce({ address: undefined } as never);
+
+  // Step 1 didn't stand, so Publish is back.
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent(/Connect your wallet/)
+  );
+  expect(steps()).toEqual([
+    "Step 1 of 2: Create the decision: Didn't go in",
+    "Step 2 of 2: Open it: After step 1",
+  ]);
+  expect(write).toHaveBeenCalledTimes(1);
 });
