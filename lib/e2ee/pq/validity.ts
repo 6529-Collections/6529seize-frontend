@@ -5,8 +5,9 @@
  *
  * Validity walks the grants of the current enrolment in server order and
  * keeps the map K of signer keys: the root key (never bound to a device),
- * the control key (bound to the device of the first valid grant naming it)
- * and each approval key a valid grant introduces. A grant is valid when it
+ * the control key (bound to the device of the first valid grant naming it,
+ * and until then signing only that grant) and each approval key a valid
+ * grant introduces. A grant is valid when it
  * chains to the enrolment, its signer is in K and was not revoked when the
  * grant was stored, its fields hold at that time, its SLH-DSA signature
  * verifies and the approval key it names is the device's announced one. A
@@ -71,8 +72,10 @@ export interface PqDeviceFacts {
   readonly approval_key_signature?: string | null;
   /**
    * The device's registered wallet-grant suites. When given, a grant must
-   * name exactly these (contract 2.2); the pq listing does not carry them,
-   * so the server's check at storage time stands in otherwise.
+   * name exactly these (contract 2.2). Only a check of a grant being posted
+   * passes them: replays of stored grants never compare them with the
+   * device's current registration (contract v1.2 section 10.2), and the pq
+   * listing does not carry them.
    */
   readonly ciphersuites?: readonly number[];
 }
@@ -86,6 +89,7 @@ export type PqGrantProblem =
   | PqGrantFieldProblem
   | "unknown-signer"
   | "signer-revoked"
+  | "control-key-unbound"
   | "unknown-device"
   | "ciphersuites-mismatch"
   | "approval-key-not-announced"
@@ -257,7 +261,12 @@ function checkRecord(
   return id === lower(grant.id) ? { id } : { problem: "id-mismatch" };
 }
 
-/** The signer: its key hashes to signerKeyHash, is in K and was active. */
+/**
+ * The signer: its key hashes to signerKeyHash, is in K and was active. A
+ * control key not yet bound to a device signs only its own binding grant,
+ * the one naming it as the approval key (contract v1.2 section 10.1); that
+ * the device announced it is checked with the device.
+ */
 function checkSigner(walk: Walk, grant: ApiE2eePqGrant): PqGrantProblem | null {
   const signerHash = lower(grant.signer_key_hash);
   if (
@@ -268,7 +277,11 @@ function checkSigner(walk: Walk, grant: ApiE2eePqGrant): PqGrantProblem | null {
   }
   const signer = walk.keys.get(signerHash);
   if (signer === undefined) return "unknown-signer";
-  return isActiveAt(walk, signer, grant.created_at) ? null : "signer-revoked";
+  if (!isActiveAt(walk, signer, grant.created_at)) return "signer-revoked";
+  const unboundControl = signer.role === "control" && signer.deviceKey === null;
+  return unboundControl && lower(grant.approval_key_hash) !== signerHash
+    ? "control-key-unbound"
+    : null;
 }
 
 /** The device and the approval key the grant names (announced, unbound). */

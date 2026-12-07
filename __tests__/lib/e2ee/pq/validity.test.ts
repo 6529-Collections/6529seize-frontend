@@ -245,6 +245,46 @@ describe("validity: the shared vectors", () => {
   });
 });
 
+describe("validity: the unbound control key (v1.2, 10.1)", () => {
+  it("signs nothing before its binding grant", async () => {
+    // Grant 2 (signed by the control key, naming key 2) stored first: the
+    // control key is still unbound then, so only grant 1 binds it.
+    const result = await run({ grants: [stored(G2, 1), stored(G1, 2)] });
+    expect(result.grants.map((verdict) => verdict.reason)).toEqual([
+      "control-key-unbound",
+      null,
+    ]);
+    expect(result.keys.get(A1_HASH)?.deviceKey).toBe(D1);
+    expect(result.keys.has(A2_HASH)).toBe(false);
+    expect([...result.approved]).toEqual([D1]);
+  });
+
+  it("refuses a ZERO32 grant it signs while unbound", async () => {
+    const zero = forged(
+      { ...G3.fields, signer_key_hash: A1_HASH },
+      key("approval_1_public_key")
+    );
+    await expect(
+      reasons({ grants: [stored(zero, 1), stored(G1, 2)] })
+    ).resolves.toEqual(["control-key-unbound", null]);
+  });
+
+  it("binds only a device that announced the control key", async () => {
+    await expect(
+      reasons({
+        grants: [stored(G1, 1), stored(G2, 2)],
+        devices: devices({ [D1]: { approval_public_key: null } }),
+      })
+    ).resolves.toEqual(["approval-key-not-announced", "control-key-unbound"]);
+  });
+
+  it("signs for other devices once it is bound", async () => {
+    await expect(
+      reasons({ grants: [stored(G1, 1), stored(G2, 2)] })
+    ).resolves.toEqual([null, null]);
+  });
+});
+
 describe("validity: the enrolment", () => {
   it("approves nothing without an enrolment", async () => {
     const result = await run({ enrolment: null });
@@ -290,9 +330,18 @@ describe("validity: the enrolment", () => {
     grants[2] = { ...at(grants, 2), profile_id: "someone-else" };
     await expect(reasons({ grants })).resolves.toEqual([
       "other-enrolment",
-      // Approval key 1 (the control key) is still unbound: it may sign.
-      null,
+      // Approval key 1 (the control key) stays unbound, so it signs only
+      // its own binding grant (v1.2, 10.1).
+      "control-key-unbound",
       "profile",
+    ]);
+    // Grant 2 alone is refused for the other enrolment, not its signer.
+    const other = vectorGrants();
+    other[1] = { ...at(other, 1), enrolment_id: `0x${"99".repeat(32)}` };
+    await expect(reasons({ grants: other })).resolves.toEqual([
+      null,
+      "other-enrolment",
+      null,
     ]);
   });
 
@@ -508,12 +557,13 @@ describe("validity: devices and fields", () => {
     });
     expect(result.grants.map((verdict) => verdict.reason)).toEqual([
       "issued-in-future",
-      // The control key stays unbound, so it still signs grant 2.
-      null,
+      // The control key stays unbound, and an unbound control key signs
+      // only its own binding grant (v1.2, 10.1).
+      "control-key-unbound",
       null,
     ]);
     expect(result.keys.get(A1_HASH)?.deviceKey).toBeNull();
-    expect([...result.approved].sort()).toEqual([D2, D3].sort());
+    expect([...result.approved]).toEqual([D3]);
   });
 
   it("ends an approval when its grant expires", async () => {
@@ -602,7 +652,19 @@ describe("validity: the verified-grant cache", () => {
   it("treats a verifier that throws as a bad signature", async () => {
     await expect(
       reasons({ verify: () => Promise.reject(new Error("wasm")) })
-    ).resolves.toEqual(["bad-signature", "bad-signature", "bad-signature"]);
+    ).resolves.toEqual([
+      "bad-signature",
+      // Grant 1 did not bind the control key, so grant 2 fails before its
+      // signature is checked (v1.2, 10.1).
+      "control-key-unbound",
+      "bad-signature",
+    ]);
+    await expect(
+      reasons({
+        grants: [stored(G3, 1)],
+        verify: () => Promise.reject(new Error("wasm")),
+      })
+    ).resolves.toEqual(["bad-signature"]);
   });
 });
 

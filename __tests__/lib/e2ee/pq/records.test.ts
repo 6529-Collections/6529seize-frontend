@@ -346,7 +346,9 @@ describe("KeyGrant v3", () => {
   );
 
   it("expires 180 days after its minute", () => {
-    expect(grantExpiresAt(1_796_000_010)).toBe(1_796_000_010 - 10 + 15_552_000);
+    // 1_796_000_010 is 30 s past its minute (1_796_000_000 mod 60 is 20).
+    expect(grantExpiresAt(1_796_000_010)).toBe(1_796_000_010 - 30 + 15_552_000);
+    expect(grantExpiresAt(1_795_999_980)).toBe(1_811_551_980);
     for (const grant of vectors.grants) {
       expect(grant.fields.expires_at).toBe(
         grantExpiresAt(grant.fields.issued_at)

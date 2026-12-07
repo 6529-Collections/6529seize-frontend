@@ -349,7 +349,7 @@ describe("fake delivery service: post-quantum device approval", () => {
       );
       expect(response).toMatchObject({
         status: 409,
-        body: { code: "E2EE_PQ_KEY_EXISTS" },
+        body: { code: "E2EE_PQ_CONFLICT", reason: "approval_key_announced" },
       });
       const forged = await call(
         "POST",
@@ -367,6 +367,11 @@ describe("fake delivery service: post-quantum device approval", () => {
   });
 
   describe("enrolment", () => {
+    // The enrolling device (the control key's) announced its key first.
+    beforeEach(async () => {
+      await announce(0);
+    });
+
     it("stores the vector enrolment and reports it", async () => {
       const record = await ok("POST", "e2ee/pq/enrolments", enrolmentBody());
       expect(record).toMatchObject({
@@ -391,17 +396,21 @@ describe("fake delivery service: post-quantum device approval", () => {
       });
     });
 
-    it.each<[string, (body: ReturnType<typeof enrolmentBody>) => unknown]>([
+    it.each<
+      [string, (body: ReturnType<typeof enrolmentBody>) => unknown, string]
+    >([
       [
         "another profile's",
         (body) => ({
           ...body,
           enrolment: { ...body.enrolment, profile: "other" },
         }),
+        "profile",
       ],
       [
         "a device set other than its keys",
         (body) => ({ ...body, device_keys: body.device_keys.slice(1) }),
+        "device_set",
       ],
       [
         "a device of another profile",
@@ -409,8 +418,9 @@ describe("fake delivery service: post-quantum device approval", () => {
           ...body,
           device_keys: [...body.device_keys, `0x${"ee".repeat(32)}`],
         }),
+        "device_set",
       ],
-    ])("refuses %s enrolment", async (_name, change) => {
+    ])("refuses %s enrolment", async (_name, change, reason) => {
       const response = await call(
         "POST",
         "e2ee/pq/enrolments",
@@ -418,7 +428,20 @@ describe("fake delivery service: post-quantum device approval", () => {
       );
       expect(response).toMatchObject({
         status: 400,
-        body: { code: "E2EE_PQ_BAD_ENROLMENT" },
+        body: { code: "E2EE_BAD_PQ_ENROLMENT", reason },
+      });
+    });
+
+    it("refuses an enrolment whose control key no listed device announced", async () => {
+      ds.state["devices"].get(DEV1.deviceKey).approval_public_key = null;
+      await expect(
+        call("POST", "e2ee/pq/enrolments", enrolmentBody())
+      ).resolves.toMatchObject({
+        status: 400,
+        body: {
+          code: "E2EE_BAD_PQ_ENROLMENT",
+          reason: "control_key_not_listed",
+        },
       });
     });
 
@@ -429,7 +452,10 @@ describe("fake delivery service: post-quantum device approval", () => {
         "e2ee/pq/enrolments",
         enrolmentBody()
       );
-      expect(response.body.code).toBe("E2EE_PQ_BAD_ENROLMENT");
+      expect(response.body).toMatchObject({
+        code: "E2EE_BAD_PQ_ENROLMENT",
+        reason: "issued_too_long_ago",
+      });
     });
 
     it("refuses a signature by another wallet", async () => {
@@ -443,7 +469,7 @@ describe("fake delivery service: post-quantum device approval", () => {
       });
       expect(response).toMatchObject({
         status: 400,
-        body: { code: "E2EE_BAD_SIGNATURE" },
+        body: { code: "E2EE_BAD_PQ_ENROLMENT", reason: "signer_mismatch" },
       });
     });
 
@@ -456,7 +482,7 @@ describe("fake delivery service: post-quantum device approval", () => {
       );
       expect(response).toMatchObject({
         status: 409,
-        body: { code: "E2EE_PQ_ENROLLED" },
+        body: { code: "E2EE_PQ_CONFLICT", reason: "enrolled" },
       });
     });
   });
@@ -485,7 +511,7 @@ describe("fake delivery service: post-quantum device approval", () => {
         })
       ).resolves.toMatchObject({
         status: 400,
-        body: { code: "E2EE_PQ_INVALID_GRANT", reason: "bad-signature" },
+        body: { code: "E2EE_BAD_PQ_GRANT", reason: "signature" },
       });
       await ok("POST", "e2ee/pq/grants", vectorGrant(1));
       await ok("POST", "e2ee/pq/grants", vectorGrant(2));
@@ -509,7 +535,7 @@ describe("fake delivery service: post-quantum device approval", () => {
       [
         "a signer public key that is not signerKeyHash's",
         (g) => ({ ...g, signer_public_key: key("approval_2_public_key") }),
-        "signer-key-hash",
+        "signer_key_hash",
       ],
       [
         "a signer outside K",
@@ -518,7 +544,7 @@ describe("fake delivery service: post-quantum device approval", () => {
           grant: { ...g.grant, signer_key_hash: key("approval_2_key_hash") },
           signer_public_key: key("approval_2_public_key"),
         }),
-        "unknown-signer",
+        "signer_unknown",
       ],
       [
         "another enrolment",
@@ -526,12 +552,12 @@ describe("fake delivery service: post-quantum device approval", () => {
           ...g,
           grant: { ...g.grant, enrolment: `0x${"99".repeat(32)}` },
         }),
-        "other-enrolment",
+        "enrolment",
       ],
       [
         "other suites than the device's",
         (g) => ({ ...g, grant: { ...g.grant, ciphersuites: [0x4f] } }),
-        "ciphersuites",
+        "ciphersuites_mismatch",
       ],
       [
         "an issue time far ahead",
@@ -539,15 +565,43 @@ describe("fake delivery service: post-quantum device approval", () => {
           ...g,
           grant: { ...g.grant, issued_at: g.grant.issued_at + 3_600 },
         }),
-        "issued-in-future",
+        "issued_in_future",
       ],
     ])("refuses %s", async (_name, change, reason) => {
+      // A changed field changes the grant id, so the vector signature no
+      // longer verifies and the backend (as here) refuses it for that
+      // first. Without the verifier the rule behind it shows.
+      ds.setPqVerify(null);
       await expect(
         call("POST", "e2ee/pq/grants", change(vectorGrant(0)))
       ).resolves.toMatchObject({
         status: 400,
-        body: { code: "E2EE_PQ_INVALID_GRANT", reason },
+        body: { code: "E2EE_BAD_PQ_GRANT", reason },
       });
+    });
+
+    it("refuses a changed grant for its signature first, as the backend does", async () => {
+      await expect(
+        call("POST", "e2ee/pq/grants", {
+          ...vectorGrant(0),
+          grant: { ...vectorGrant(0).grant, ciphersuites: [0x4f] },
+        })
+      ).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_PQ_GRANT", reason: "signature" },
+      });
+    });
+
+    it("refuses a grant by the unbound control key other than its binding grant", async () => {
+      // Grant 2 is signed by the control key, which grant 1 binds (v1.2).
+      await expect(
+        call("POST", "e2ee/pq/grants", vectorGrant(1))
+      ).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_PQ_GRANT", reason: "control_key_unbound" },
+      });
+      await ok("POST", "e2ee/pq/grants", vectorGrant(0));
+      await ok("POST", "e2ee/pq/grants", vectorGrant(1));
     });
 
     it("refuses an approval key the device did not announce", async () => {
@@ -556,7 +610,10 @@ describe("fake delivery service: post-quantum device approval", () => {
       await expect(
         call("POST", "e2ee/pq/grants", vectorGrant(1))
       ).resolves.toMatchObject({
-        body: { reason: "approval-key-not-announced" },
+        body: {
+          code: "E2EE_BAD_PQ_GRANT",
+          reason: "approval_key_not_announced",
+        },
       });
     });
 
@@ -565,7 +622,9 @@ describe("fake delivery service: post-quantum device approval", () => {
       ds.state["devices"].get(DEV1.deviceKey).revoked_at = clock - 1;
       await expect(
         call("POST", "e2ee/pq/grants", vectorGrant(1))
-      ).resolves.toMatchObject({ body: { reason: "signer-revoked" } });
+      ).resolves.toMatchObject({
+        body: { code: "E2EE_BAD_PQ_GRANT", reason: "signer_revoked" },
+      });
     });
   });
 
@@ -623,7 +682,7 @@ describe("fake delivery service: post-quantum device approval", () => {
         commitAdding(group, commitKey, late.deviceKey)
       ).resolves.toMatchObject({
         status: 400,
-        body: { code: "E2EE_PQ_NOT_APPROVED" },
+        body: { code: "E2EE_BAD_REQUEST" },
       });
       await expect(
         commitAdding(group, commitKey, DEV2.deviceKey)
@@ -660,7 +719,7 @@ describe("fake delivery service: post-quantum device approval", () => {
         call("POST", "e2ee/pq/enrolments", await secondEnrolmentBody())
       ).resolves.toMatchObject({
         status: 409,
-        body: { code: "E2EE_PQ_RESET_BLOCKED" },
+        body: { code: "E2EE_PQ_CONFLICT", reason: "reset_blocked" },
       });
     });
 

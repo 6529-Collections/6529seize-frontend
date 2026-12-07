@@ -5,6 +5,7 @@ import {
   commonApiFetch,
   commonApiPost,
   commonApiPut,
+  getStructuredApiErrorBody,
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
@@ -172,12 +173,14 @@ export function toE2eeApiError(error: unknown): unknown {
     return existing;
   }
   const status = getStructuredApiErrorStatus(error);
+  const reason = getStructuredApiErrorBody(error)?.["reason"];
   return new E2eeApiError({
     message: error instanceof Error ? error.message : "E2EE request failed",
     status: status ?? 0,
     code: getStructuredApiErrorCode(error) ?? null,
     currentEpoch: readCurrentEpoch(error),
     retryAfterMs: lookupRetryAfterMs(error, Date.now()),
+    reason: typeof reason === "string" ? reason : null,
   });
 }
 

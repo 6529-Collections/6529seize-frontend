@@ -19,22 +19,29 @@
  * - Enrolment wallet signatures: EOA recovery only (no EIP-1271), and the
  *   wallet must be one `setWallets` allows when a list is set (no
  *   consolidation lookup).
- * - Validity is kept incrementally: only valid grants are stored (an
- *   invalid one is refused with 400 E2EE_PQ_INVALID_GRANT and a `reason`),
- *   so K and each device's latest grant are updated as grants arrive
- *   instead of re-running section 3 over the whole list.
- * - A repeated enrolment with the same id returns the stored one. A second
- *   one is refused (409 E2EE_PQ_ENROLLED) unless `setPqWalletReset(true)`;
- *   then it is a reset, refused (409 E2EE_PQ_RESET_BLOCKED) while an
- *   approved device was seen in the last 7 days.
+ * - Validity is kept incrementally: only valid grants are stored, so K and
+ *   each device's latest grant are updated as grants arrive instead of
+ *   re-running section 3 over the whole list.
+ * - Errors carry the backend's codes and reasons (e2ee-errors.ts,
+ *   e2ee-pq.service.ts): 400 E2EE_BAD_PQ_ENROLMENT and 400
+ *   E2EE_BAD_PQ_GRANT with a `reason`; 409 E2EE_PQ_CONFLICT with reason
+ *   `approval_key_announced` (another key announced), `enrolled` (a second
+ *   enrolment while resets are off) or `reset_blocked` (a reset while a
+ *   device approved under the current enrolment was seen in the last 7
+ *   days). A repeated enrolment or grant with the same id returns the stored
+ *   one. Resets are off unless `setPqWalletReset(true)`.
  * - The cutoff (`options.pqCutoffAt`, `setPqCutoff(ms | null)`): from then
  *   on claims leave out every device not approved under its profile's
  *   current enrolment, and commits refuse such a device in `roster_add`
- *   (400 E2EE_PQ_NOT_APPROVED); roster repair and eligibility counts are
- *   unchanged. Before it, claims without `pq_aware` leave out unapproved
- *   devices of enrolled profiles and devices of reset profiles.
+ *   (400 E2EE_BAD_REQUEST, as the backend); roster repair and eligibility
+ *   counts are unchanged. Before it, claims without `pq_aware` leave out
+ *   unapproved devices of enrolled profiles and devices of reset profiles.
  * - E2EE_PQ_CHANGED { profile_id } goes to the profile and the profiles
- *   sharing a roster with its active devices.
+ *   sharing a roster with its active devices, on enrolments, grants and
+ *   approval-key announcements.
+ * - `options.pqEnabled: false` (`setPqEnabled`) is a server from before
+ *   device approval: GET e2ee/me has no pq fields, the pq routes answer 404
+ *   and claims and roster adds ignore approvals.
  */
 
 const crypto = require("node:crypto");
@@ -390,6 +397,18 @@ const pqAnnouncementDigest = (deviceKey, approvalKeyHash) =>
     ["bytes32", approvalKeyHash],
   ]);
 
+// The pq routes, which a server from before device approval lacks.
+const PQ_KEY_ROUTE = /^e2ee\/devices\/(0x[0-9a-f]+)\/pq-key$/;
+const PQ_ENROLMENT_ROUTE = /^e2ee\/pq\/enrolments$/;
+const PQ_GRANT_ROUTE = /^e2ee\/pq\/grants$/;
+const PQ_PROFILE_ROUTE = /^e2ee\/profiles\/([^/]+)\/pq$/;
+const PQ_ROUTES = new Set([
+  PQ_KEY_ROUTE,
+  PQ_ENROLMENT_ROUTE,
+  PQ_GRANT_ROUTE,
+  PQ_PROFILE_ROUTE,
+]);
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
@@ -406,6 +425,12 @@ class HttpError extends Error {
 const fail = (status, code, extra) => {
   throw new HttpError(status, code, extra);
 };
+
+/** 400 E2EE_BAD_PQ_ENROLMENT with the rule it broke (backend badPqEnrolment). */
+const badEnrolment = (reason) => fail(400, "E2EE_BAD_PQ_ENROLMENT", { reason });
+
+/** 409 E2EE_PQ_CONFLICT (backend pqConflict). */
+const pqConflict = (reason) => fail(409, "E2EE_PQ_CONFLICT", { reason });
 
 // ---------------------------------------------------------------------------
 // Service
@@ -448,6 +473,7 @@ function createFakeDeliveryService(options = {}) {
     // An API from before replace_one_time refuses the field (unknown key).
     replaceOneTime: options.replaceOneTime !== false,
     // D258(b): post-quantum device approval (see the header).
+    pqEnabled: options.pqEnabled !== false,
     pqCutoffAt: options.pqCutoffAt ?? null,
     pqWalletReset: options.pqWalletReset === true,
     pqVerify: options.pqVerify || null,
@@ -745,8 +771,26 @@ function createFakeDeliveryService(options = {}) {
     ) {
       fail(400, "E2EE_BAD_SIGNATURE");
     }
+    // v1.2 (10.4): on an enrolled profile, only the device itself or an
+    // approved device revokes an approved one. (The backend's code for this
+    // refusal is not settled yet; 403 E2EE_FORBIDDEN stands in.)
+    if (
+      revoker !== target &&
+      s.pqEnabled &&
+      s.pqEnrolments.has(profileId) &&
+      pqApproved(device) &&
+      !pqApproved(revokerDevice)
+    ) {
+      fail(403, "E2EE_FORBIDDEN");
+    }
     const sharing = rosterProfilesSharing([target]);
-    device.revoked_at = now();
+    // v1.2 (10.3): never before the profile's latest grant, so no stored
+    // grant is signed by a key revoked before it.
+    const latestGrant = pqGrantsOf(s.pqEnrolments.get(profileId)).reduce(
+      (latest, grant) => Math.max(latest, grant.created_at),
+      0
+    );
+    device.revoked_at = Math.max(now(), latestGrant + 1);
     device.revocation = {
       revoker_device_key: revoker,
       revoked_at: body.revoked_at,
@@ -768,7 +812,8 @@ function createFakeDeliveryService(options = {}) {
 
   // -- post-quantum device approval (D258(b)) --------------------------------
 
-  const pqCutoffPassed = () => s.pqCutoffAt !== null && now() >= s.pqCutoffAt;
+  const pqCutoffPassed = () =>
+    s.pqEnabled && s.pqCutoffAt !== null && now() >= s.pqCutoffAt;
 
   const pqGrantsOf = (enrolment) =>
     enrolment ? s.pqGrants.get(enrolment.id) || [] : [];
@@ -813,6 +858,9 @@ function createFakeDeliveryService(options = {}) {
 
   /** Contract 6: which devices a claim may hand out. */
   function pqClaimable(device, pqAware) {
+    if (!s.pqEnabled) {
+      return true;
+    }
     const enrolment = s.pqEnrolments.get(device.profile_id) || null;
     const approved = enrolment !== null && pqApproved(device);
     if (pqCutoffPassed() && !approved) {
@@ -836,7 +884,9 @@ function createFakeDeliveryService(options = {}) {
         !s.pqEnrolments.has(device.profile_id) ||
         !pqApproved(device)
       ) {
-        fail(400, "E2EE_PQ_NOT_APPROVED");
+        fail(400, "E2EE_BAD_REQUEST", {
+          error: `Device ${key} has no post-quantum approval`,
+        });
       }
     }
   }
@@ -870,76 +920,134 @@ function createFakeDeliveryService(options = {}) {
     }
     if (device.approval_public_key !== null) {
       if (device.approval_public_key !== publicKey) {
-        fail(409, "E2EE_PQ_KEY_EXISTS");
+        pqConflict("approval_key_announced");
       }
       return device;
     }
     device.approval_public_key = publicKey;
     s.pqAnnouncements.set(device.device_key, lower(body.signature));
+    emitPqChanged(profileId);
     return device;
   }
 
-  const badEnrolment = () => fail(400, "E2EE_PQ_BAD_ENROLMENT");
+  /** The backend's enrolment field rules (findE2eePqEnrolmentProblem). */
+  function pqEnrolmentFieldProblem(fields) {
+    const hex32 = (value) =>
+      typeof value === "string" && /^0x[0-9a-f]{64}$/.test(value);
+    if (!/^0x[0-9a-f]{40}$/.test(fields.wallet || "")) return "wallet_format";
+    if (!fields.profile) return "profile";
+    if (fields.key_type !== PQ_KEY_TYPE) return "key_type";
+    const hashes = [
+      fields.root_key_hash,
+      fields.control_key_hash,
+      fields.previous_root_key_hash,
+      fields.device_set,
+      fields.nonce,
+    ];
+    if (!hashes.every(hex32)) return "hash_format";
+    if (!Number.isSafeInteger(fields.issued_at) || fields.issued_at <= 0) {
+      return "time_format";
+    }
+    if (fields.root_key_hash === ZERO32 || fields.control_key_hash === ZERO32) {
+      return "zero_key_hash";
+    }
+    if (fields.root_key_hash === fields.control_key_hash) return "same_keys";
+    if (fields.previous_root_key_hash !== ZERO32) {
+      return "previous_root_key_hash";
+    }
+    if (fields.nonce === ZERO32) return "nonce";
+    const nowSeconds = Math.floor(now() / 1000);
+    if (fields.issued_at > nowSeconds + PQ_AHEAD_MS / 1000) {
+      return "issued_in_future";
+    }
+    if (fields.issued_at < nowSeconds - PQ_ENROLMENT_WINDOW_MS / 1000) {
+      return "issued_too_long_ago";
+    }
+    return null;
+  }
 
-  function checkPqEnrolmentFields(profileId, fields, deviceKeys) {
-    const nonzero = (value) =>
-      isHex(lower(value), 32) && lower(value) !== ZERO32;
+  /** The backend's device set rule (findE2eePqDeviceSetProblem). */
+  function pqDeviceSetProblem(fields, deviceKeys) {
     if (
-      !fields ||
-      !isHex(lower(fields.wallet), 20) ||
-      fields.profile !== profileId ||
-      fields.key_type !== PQ_KEY_TYPE ||
-      !nonzero(fields.root_key_hash) ||
-      !nonzero(fields.control_key_hash) ||
-      lower(fields.root_key_hash) === lower(fields.control_key_hash) ||
-      lower(fields.previous_root_key_hash) !== ZERO32 ||
-      !isHex(lower(fields.nonce), 32) ||
-      !Number.isSafeInteger(fields.issued_at)
+      !Array.isArray(deviceKeys) ||
+      deviceKeys.length < 1 ||
+      deviceKeys.length > PQ_MAX_ENROLMENT_DEVICES ||
+      !deviceKeys.every(
+        (key) => typeof key === "string" && /^0x[0-9a-f]{64}$/.test(key)
+      ) ||
+      new Set(deviceKeys).size !== deviceKeys.length
     ) {
-      badEnrolment();
+      return "device_keys";
     }
-    const issuedMs = fields.issued_at * 1000;
-    if (
-      issuedMs < now() - PQ_ENROLMENT_WINDOW_MS ||
-      issuedMs > now() + PQ_AHEAD_MS
-    ) {
-      badEnrolment();
+    return pqDeviceSet(deviceKeys) === fields.device_set ? null : "device_set";
+  }
+
+  /**
+   * Section 2.1, in the backend's order: profile, device set, fields, the
+   * wallet's EOA signature, the wallet belongs to the profile.
+   */
+  async function verifyPqEnrolment(profileId, body) {
+    const fields = body.enrolment;
+    if (!fields || fields.profile !== profileId) {
+      badEnrolment("profile");
     }
-    const keys = Array.isArray(deviceKeys) ? deviceKeys.map(lower) : [];
-    if (
-      keys.length < 1 ||
-      keys.length > PQ_MAX_ENROLMENT_DEVICES ||
-      new Set(keys).size !== keys.length ||
-      !keys.every((key) => {
-        const device = s.devices.get(key);
-        return (
-          isHex(key, 32) && device?.profile_id === profileId && isActive(device)
-        );
-      }) ||
-      pqDeviceSet(keys) !== lower(fields.device_set)
-    ) {
-      badEnrolment();
+    const setProblem = pqDeviceSetProblem(fields, body.device_keys);
+    if (setProblem) badEnrolment(setProblem);
+    const fieldProblem = pqEnrolmentFieldProblem(fields);
+    if (fieldProblem) badEnrolment(fieldProblem);
+    const signature = lower(body.wallet_signature);
+    if (!/^0x([0-9a-f]{2})*$/.test(signature)) {
+      badEnrolment("signature_format");
+    }
+    const typed = pqEnrolmentTypedData(fields);
+    const signer = await recoverTypedDataAddress({
+      ...typed,
+      signature,
+    }).catch(() => null);
+    if (!signer || lower(signer) !== fields.wallet) {
+      badEnrolment("signer_mismatch");
     }
     const allowed = s.wallets.get(profileId);
-    if (allowed && !allowed.has(lower(fields.wallet))) {
-      badEnrolment();
+    if (allowed && !allowed.has(fields.wallet)) {
+      badEnrolment("wallet_not_in_profile");
     }
-    return [...keys].sort((a, b) => (a < b ? -1 : Number(a > b)));
+    return { fields, signature, enrolmentId: lower(hashTypedData(typed)) };
+  }
+
+  /** Every listed key an active own device; one announced the control key. */
+  function requirePqEnrolmentDevices(profileId, fields, deviceKeys) {
+    const devices = deviceKeys.map((key) => s.devices.get(key));
+    if (
+      devices.some(
+        (device) =>
+          !device || device.profile_id !== profileId || !isActive(device)
+      )
+    ) {
+      badEnrolment("device_not_active");
+    }
+    if (
+      !devices.some(
+        (device) =>
+          device.approval_public_key !== null &&
+          pqKeyHash(device.approval_public_key) === fields.control_key_hash
+      )
+    ) {
+      badEnrolment("control_key_not_listed");
+    }
   }
 
   /** Contract 4: a reset needs no approved device seen in the last 7 days. */
   function supersede(profileId, current) {
     if (!s.pqWalletReset) {
-      fail(409, "E2EE_PQ_ENROLLED");
+      pqConflict("enrolled");
     }
     const recent = activeDevicesOf(profileId).some(
       (device) =>
         pqApproved(device) &&
-        device.last_seen_at !== null &&
-        now() - device.last_seen_at < PQ_RESET_QUIET_MS
+        (device.last_seen_at ?? device.created_at) >= now() - PQ_RESET_QUIET_MS
     );
     if (recent) {
-      fail(409, "E2EE_PQ_RESET_BLOCKED");
+      pqConflict("reset_blocked");
     }
     const previous = s.pqPrevious.get(profileId) || [];
     previous.push({
@@ -952,44 +1060,40 @@ function createFakeDeliveryService(options = {}) {
     return current.id;
   }
 
-  /** POST e2ee/pq/enrolments (contract 2.1, 4). */
+  /** POST e2ee/pq/enrolments (contract 2.1, 4). Idempotent on the id. */
   async function createPqEnrolment(profileId, body) {
-    const fields = body.enrolment;
-    const deviceKeys = checkPqEnrolmentFields(
+    const { fields, signature, enrolmentId } = await verifyPqEnrolment(
       profileId,
-      fields,
-      body.device_keys
+      body
     );
-    const typed = pqEnrolmentTypedData(fields);
-    const signer = await recoverTypedDataAddress({
-      ...typed,
-      signature: body.wallet_signature,
-    }).catch(() => null);
-    if (!signer || lower(signer) !== lower(fields.wallet)) {
-      fail(400, "E2EE_BAD_SIGNATURE");
+    const existing = [...s.pqEnrolments.values()].find(
+      (record) => record.id === enrolmentId
+    );
+    if (existing) {
+      return existing;
     }
-    const enrolmentId = lower(hashTypedData(typed));
+    if (s.pqNonces.has(fields.nonce)) {
+      badEnrolment("nonce_reused");
+    }
+    const deviceKeys = [...body.device_keys].sort((a, b) =>
+      a < b ? -1 : Number(a > b)
+    );
+    requirePqEnrolmentDevices(profileId, fields, deviceKeys);
     const current = s.pqEnrolments.get(profileId) || null;
-    if (current?.id === enrolmentId) {
-      return current;
-    }
-    if (s.pqNonces.has(lower(fields.nonce))) {
-      badEnrolment();
-    }
     const resetOf = current ? supersede(profileId, current) : null;
     const record = {
       id: enrolmentId,
       profile_id: profileId,
-      wallet: lower(fields.wallet),
+      wallet: fields.wallet,
       key_type: fields.key_type,
-      root_key_hash: lower(fields.root_key_hash),
-      control_key_hash: lower(fields.control_key_hash),
-      previous_root_key_hash: lower(fields.previous_root_key_hash),
-      device_set: lower(fields.device_set),
-      nonce: lower(fields.nonce),
+      root_key_hash: fields.root_key_hash,
+      control_key_hash: fields.control_key_hash,
+      previous_root_key_hash: fields.previous_root_key_hash,
+      device_set: fields.device_set,
+      nonce: fields.nonce,
       device_keys: deviceKeys,
       issued_at: fields.issued_at,
-      wallet_signature: lower(body.wallet_signature),
+      wallet_signature: signature,
       verified_via: "eoa",
       created_at: now(),
       reset_of: resetOf,
@@ -1008,8 +1112,7 @@ function createFakeDeliveryService(options = {}) {
     return record;
   }
 
-  const invalidGrant = (reason) =>
-    fail(400, "E2EE_PQ_INVALID_GRANT", { reason });
+  const invalidGrant = (reason) => fail(400, "E2EE_BAD_PQ_GRANT", { reason });
 
   /** The device's registered wallet-grant suites. */
   const registeredSuites = (device) =>
@@ -1017,64 +1120,89 @@ function createFakeDeliveryService(options = {}) {
       ? device.grant.ciphersuites
       : [device.grant.ciphersuite];
 
-  function checkPqGrantFields(grant, device) {
-    const suites = registeredSuites(device);
+  /** The backend's grant field rules (findE2eePqGrantFieldProblem), then expiry. */
+  function checkPqGrantFields(grant) {
+    if (grant.version !== 3) {
+      invalidGrant("version");
+    }
+    const hashes = [
+      grant.enrolment,
+      grant.device_key,
+      grant.approval_key_hash,
+      grant.signer_key_hash,
+    ];
     if (
-      !Array.isArray(grant.ciphersuites) ||
-      !isCanonicalSuites(grant.ciphersuites) ||
-      grant.ciphersuites.length !== suites.length ||
-      grant.ciphersuites.some((suite, index) => suite !== suites[index])
+      !hashes.every(
+        (value) => typeof value === "string" && /^0x[0-9a-f]{64}$/.test(value)
+      )
     ) {
+      invalidGrant("hash_format");
+    }
+    if (!isCanonicalSuites(grant.ciphersuites)) {
       invalidGrant("ciphersuites");
     }
     const { issued_at: issuedAt, expires_at: expiresAt } = grant;
-    if (
-      !Number.isSafeInteger(issuedAt) ||
-      !Number.isSafeInteger(expiresAt) ||
-      expiresAt <= issuedAt
-    ) {
-      invalidGrant("times");
+    if (!Number.isSafeInteger(issuedAt) || !Number.isSafeInteger(expiresAt)) {
+      invalidGrant("time_format");
+    }
+    if (issuedAt <= 0 || expiresAt <= issuedAt) {
+      invalidGrant("time_order");
     }
     if (expiresAt % 60 !== 0) {
-      invalidGrant("not-minute-aligned");
+      invalidGrant("expiry_alignment");
     }
     if (expiresAt - issuedAt > GRANT_MAX_LIFETIME_S) {
-      invalidGrant("too-long");
+      invalidGrant("lifetime");
     }
     if (issuedAt * 1000 > now() + PQ_AHEAD_MS) {
-      invalidGrant("issued-in-future");
+      invalidGrant("issued_in_future");
+    }
+    if (expiresAt * 1000 <= now()) {
+      invalidGrant("expired");
     }
   }
 
   /** Section 3 for one grant appended to the stored (all valid) ones. */
-  function checkPqGrantChain(grant, device, signerPublicKey, keys) {
-    if (pqKeyHash(signerPublicKey) !== lower(grant.signer_key_hash)) {
-      invalidGrant("signer-key-hash");
+  function checkPqGrantChain(grant, device, keys) {
+    const suites = registeredSuites(device);
+    if (
+      grant.ciphersuites.length !== suites.length ||
+      grant.ciphersuites.some((suite, index) => suite !== suites[index])
+    ) {
+      invalidGrant("ciphersuites_mismatch");
     }
-    const signer = keys.get(lower(grant.signer_key_hash));
+    const signer = keys.get(grant.signer_key_hash);
     if (!signer) {
-      invalidGrant("unknown-signer");
+      invalidGrant("signer_unknown");
     }
     const signerDevice = signer.device ? s.devices.get(signer.device) : null;
     if (signerDevice && signerDevice.revoked_at !== null) {
-      invalidGrant("signer-revoked");
+      invalidGrant("signer_revoked");
     }
-    const approvalHash = lower(grant.approval_key_hash);
+    const approvalHash = grant.approval_key_hash;
+    // v1.2 (10.1): an unbound control key signs only its binding grant.
+    if (
+      signer.role === "control" &&
+      !signer.device &&
+      approvalHash !== grant.signer_key_hash
+    ) {
+      invalidGrant("control_key_unbound");
+    }
     if (approvalHash === ZERO32) {
       return;
     }
-    if (device.approval_public_key === null) {
-      invalidGrant("approval-key-not-announced");
-    }
-    if (pqKeyHash(device.approval_public_key) !== approvalHash) {
-      invalidGrant("approval-key-mismatch");
+    if (
+      device.approval_public_key === null ||
+      pqKeyHash(device.approval_public_key) !== approvalHash
+    ) {
+      invalidGrant("approval_key_not_announced");
     }
     const bound = keys.get(approvalHash);
     if (bound?.role === "root") {
-      invalidGrant("approval-key-is-root");
+      invalidGrant("approval_key_is_root");
     }
     if (bound?.device && bound.device !== device.device_key) {
-      invalidGrant("approval-key-bound");
+      invalidGrant("approval_key_bound");
     }
   }
 
@@ -1086,7 +1214,7 @@ function createFakeDeliveryService(options = {}) {
         ? unb64(signature)
         : new Uint8Array(0);
     if (bytes.length !== PQ_SIGNATURE_BYTES) {
-      invalidGrant("bad-signature");
+      invalidGrant("signature");
     }
     if (!s.pqVerify) {
       return;
@@ -1099,66 +1227,70 @@ function createFakeDeliveryService(options = {}) {
       )
     ).catch(() => false);
     if (!ok) {
-      invalidGrant("bad-signature");
+      invalidGrant("signature");
     }
   }
 
-  /** POST e2ee/pq/grants (contract 2.2, 3): stores only valid grants. */
+  /**
+   * POST e2ee/pq/grants (contract 2.2, 3), in the backend's order: fields,
+   * idempotence on the id, the signer key, the signature, then the chain.
+   * Only valid grants are stored.
+   */
   async function createPqGrant(profileId, body) {
-    const grant = body.grant;
-    if (!grant || grant.version !== 3) {
-      invalidGrant("version");
-    }
-    if (grant.profile !== profileId) {
+    const grant = body.grant
+      ? {
+          ...body.grant,
+          enrolment: lower(body.grant.enrolment),
+          device_key: lower(body.grant.device_key),
+          approval_key_hash: lower(body.grant.approval_key_hash),
+          signer_key_hash: lower(body.grant.signer_key_hash),
+        }
+      : null;
+    if (!grant || grant.profile !== profileId) {
       invalidGrant("profile");
     }
-    const enrolment = s.pqEnrolments.get(profileId);
-    if (!enrolment) {
-      invalidGrant("no-enrolment");
-    }
-    if (lower(grant.enrolment) !== enrolment.id) {
-      invalidGrant("other-enrolment");
-    }
-    for (const field of [
-      "device_key",
-      "approval_key_hash",
-      "signer_key_hash",
-    ]) {
-      if (!isHex(lower(grant[field]), 32)) {
-        invalidGrant(field.replaceAll("_", "-"));
+    checkPqGrantFields(grant);
+    const grantId = lower(hashTypedData(keyGrantTypedData(grant)));
+    for (const grants of s.pqGrants.values()) {
+      const stored = grants.find((item) => item.id === grantId);
+      if (stored) {
+        return stored;
       }
     }
     const signerPublicKey = lower(body.signer_public_key);
-    if (!isHex(signerPublicKey, 32)) {
-      invalidGrant("signer-key-hash");
+    if (
+      !isHex(signerPublicKey, 32) ||
+      pqKeyHash(signerPublicKey) !== grant.signer_key_hash
+    ) {
+      invalidGrant("signer_key_hash");
+    }
+    await checkPqSignature(signerPublicKey, grantId, body.signature);
+    const enrolment = s.pqEnrolments.get(profileId);
+    if (!enrolment) {
+      invalidGrant("not_enrolled");
+    }
+    if (grant.enrolment !== enrolment.id) {
+      invalidGrant("enrolment");
     }
     const device = requireOwnDevice(profileId, grant.device_key);
-    checkPqGrantFields(grant, device);
-    const grantId = lower(hashTypedData(keyGrantTypedData(grant)));
-    const grants = s.pqGrants.get(enrolment.id);
-    const stored = grants.find((item) => item.id === grantId);
-    if (stored) {
-      return stored;
-    }
     const keys = s.pqKeys.get(enrolment.id);
-    checkPqGrantChain(grant, device, signerPublicKey, keys);
-    await checkPqSignature(signerPublicKey, grantId, body.signature);
+    checkPqGrantChain(grant, device, keys);
     const record = {
       id: grantId,
       seq: s.pqNextSeq++,
       profile_id: profileId,
       enrolment_id: enrolment.id,
       device_key: device.device_key,
-      approval_key_hash: lower(grant.approval_key_hash),
+      approval_key_hash: grant.approval_key_hash,
       ciphersuites: [...grant.ciphersuites],
       issued_at: grant.issued_at,
       expires_at: grant.expires_at,
-      signer_key_hash: lower(grant.signer_key_hash),
+      signer_key_hash: grant.signer_key_hash,
       signer_public_key: signerPublicKey,
       signature: body.signature,
       created_at: now(),
     };
-    grants.push(record);
+    s.pqGrants.get(enrolment.id).push(record);
     if (record.approval_key_hash !== ZERO32) {
       const existing = keys.get(record.approval_key_hash);
       keys.set(record.approval_key_hash, {
@@ -1288,8 +1420,12 @@ function createFakeDeliveryService(options = {}) {
         .map((d) => keyPackageStatus(d.device_key)),
       max_devices: MAX_DEVICES,
       attachments_enabled: s.attachmentsEnabled,
-      pq_cutoff_at: s.pqCutoffAt,
-      pq_enrolment_id: s.pqEnrolments.get(profileId)?.id ?? null,
+      ...(s.pqEnabled
+        ? {
+            pq_cutoff_at: s.pqCutoffAt,
+            pq_enrolment_id: s.pqEnrolments.get(profileId)?.id ?? null,
+          }
+        : {}),
     };
   }
 
@@ -2188,18 +2324,14 @@ function createFakeDeliveryService(options = {}) {
     ["POST", /^e2ee\/reports$/, (c) => report(c.profileId, c.body)],
     [
       "POST",
-      /^e2ee\/devices\/(0x[0-9a-f]+)\/pq-key$/,
+      PQ_KEY_ROUTE,
       (c, [key]) => announcePqKey(c.profileId, key, c.body),
     ],
-    [
-      "POST",
-      /^e2ee\/pq\/enrolments$/,
-      (c) => createPqEnrolment(c.profileId, c.body),
-    ],
-    ["POST", /^e2ee\/pq\/grants$/, (c) => createPqGrant(c.profileId, c.body)],
+    ["POST", PQ_ENROLMENT_ROUTE, (c) => createPqEnrolment(c.profileId, c.body)],
+    ["POST", PQ_GRANT_ROUTE, (c) => createPqGrant(c.profileId, c.body)],
     [
       "GET",
-      /^e2ee\/profiles\/([^/]+)\/pq$/,
+      PQ_PROFILE_ROUTE,
       (c, [pid]) => getProfilePq(decodeURIComponent(pid)),
     ],
     // History backup: the sandbox reports "no backup", so the devices page
@@ -2265,7 +2397,7 @@ function createFakeDeliveryService(options = {}) {
     refreshPqSummaries();
     for (const [routeMethod, pattern, run] of routes) {
       const match = routeMethod === method ? pattern.exec(path) : null;
-      if (!match) {
+      if (!match || (!s.pqEnabled && PQ_ROUTES.has(pattern))) {
         continue;
       }
       try {
@@ -2458,6 +2590,10 @@ function createFakeDeliveryService(options = {}) {
     devicesOf(profileId) {
       return [...s.devices.values()].filter((d) => d.profile_id === profileId);
     },
+    /** false: a server from before device approval (see the header). */
+    setPqEnabled(enabled) {
+      s.pqEnabled = enabled;
+    },
     /** D258(b) cutoff (ms), or null for none. */
     setPqCutoff(cutoffAt) {
       s.pqCutoffAt = cutoffAt;
@@ -2486,6 +2622,7 @@ function apiError(status, body) {
   error.code = body && typeof body.code === "string" ? body.code : null;
   error.currentEpoch =
     body && typeof body.current_epoch === "number" ? body.current_epoch : null;
+  error.reason = body && typeof body.reason === "string" ? body.reason : null;
   return error;
 }
 

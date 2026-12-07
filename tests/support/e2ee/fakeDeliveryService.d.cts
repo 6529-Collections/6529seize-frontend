@@ -113,6 +113,11 @@ export interface FakeDeliveryService {
     deviceKey: string,
     signed: { grant: unknown; wallet_signature: string }
   ): Promise<{ device_key: string; grant_id: string }>;
+  /**
+   * false: a server from before device approval (no pq fields on
+   * GET e2ee/me, 404 on the pq routes, approvals ignored).
+   */
+  setPqEnabled(enabled: boolean): void;
   /** D258(b): the cutoff (ms), or null for none. */
   setPqCutoff(cutoffAt: number | null): void;
   /** E2EE_PQ_WALLET_RESET: true lets a wallet enrolment replace the current one. */
@@ -128,6 +133,8 @@ export function createFakeDeliveryService(options?: {
   v1GrantsAccepted?: boolean;
   /** false: an API from before replace_one_time, which refuses it (400). */
   replaceOneTime?: boolean;
+  /** false: a server from before device approval (on by default). */
+  pqEnabled?: boolean;
   /** D258(b): the cutoff (ms); none by default. */
   pqCutoffAt?: number | null;
   /** E2EE_PQ_WALLET_RESET on (off by default). */

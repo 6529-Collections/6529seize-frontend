@@ -59,11 +59,11 @@ export const generateApprovalSeed = (): Uint8Array => randomBytes(SEED_BYTES);
 
 const lower = (value: string): string => value.toLowerCase();
 
-function assertSeed(seed: Uint8Array): void {
-  if (seed.length !== SEED_BYTES) {
-    throw new Error("An approval key seed is 48 bytes");
-  }
-}
+/** Why a seed cannot be stored, or null. */
+const seedProblem = (seed: Uint8Array): Error | null =>
+  seed.length === SEED_BYTES
+    ? null
+    : new Error("An approval key seed is 48 bytes");
 
 async function withPublicKey(
   signer: Pick<PqSigner, "publicKeyFromSeed">,
@@ -134,7 +134,11 @@ class MemoryPqApprovalKeyStore implements PqApprovalKeyStore {
     deviceKey: string,
     seed: Uint8Array
   ): Promise<Uint8Array> {
-    assertSeed(seed);
+    // An async API: a wrong length rejects, as the IndexedDB store's does.
+    const problem = seedProblem(seed);
+    if (problem) {
+      return Promise.reject(problem);
+    }
     const key = MemoryPqApprovalKeyStore.key(profileId, deviceKey);
     const existing = this.seeds.get(key);
     if (existing) {
@@ -334,7 +338,10 @@ class IndexedDbPqApprovalKeyStore implements PqApprovalKeyStore {
     deviceKey: string,
     seed: Uint8Array
   ): Promise<Uint8Array> {
-    assertSeed(seed);
+    const problem = seedProblem(seed);
+    if (problem) {
+      throw problem;
+    }
     const device = lower(deviceKey);
     // Seal first: a transaction must not span non-IndexedDB awaits.
     const sealed = await sealBytes(
