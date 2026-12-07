@@ -6,129 +6,57 @@
  * result says in plain values what the signature does, read only from the
  * signed message. 6529 Desktop applies the same rules before it opens the
  * browser.
+ *
+ * This module reads the header and hands the body to its operation's rule:
+ * `checkIdentity.ts` (identities, handles, details, ratings, session keys,
+ * leaving and joining), `checkWaves.ts` (votes, polls, entries, settles),
+ * `checkTransfer.ts` and `checkDelegation.ts`. `checkValues.ts` holds the
+ * value readers and types they share.
  */
 
 import type { Address, Hex } from "viem";
 import {
-  isNetworkCategoryName as isRepCategoryName,
-  isNetworkCid as isPhase1Cid,
-  isNetworkHandle as isHandle,
-  networkCategoryId as repCategoryId,
-  networkKeyId as publicKeyId,
-  networkSettleLane as settleLane,
-} from "./rules";
+  DECIMAL,
+  fail,
+  integer,
+  isZeroWord,
+  struct,
+  uint,
+  word,
+  type BodyResult,
+  type Json,
+  type NetworkGrant,
+  type NetworkHeader,
+  type NetworkTitle,
+  type NetworkDelegation,
+  type Summary,
+} from "./checkValues";
+import { delegationRevoke, delegationSet } from "./checkDelegation";
 import {
-  NETWORK_DELEGATION,
-  NETWORK_FEE_ASSET,
-  NETWORK_GRANT_OPS,
+  capabilityGrant,
+  capabilityRevoke,
+  handleClaim,
+  identityCreate,
+  identityJoin,
+  identityRemove,
+  profileReplace,
+  ratingSet,
+} from "./checkIdentity";
+import { balanceTransfer } from "./checkTransfer";
+import {
+  pollBallotSet,
+  settlementRequest,
+  submissionCreate,
+  submissionWithdraw,
+  voteSet,
+} from "./checkWaves";
+import {
   NETWORK_LIMITS,
   NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
   PROFILE_DOCUMENT,
   type NetworkOperation,
 } from "./table";
-
-type Json = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A failed rule; callers turn it into a refusal. */
-class NetworkRuleError extends Error {}
-
-const fail = (): never => {
-  throw new NetworkRuleError();
-};
-
-const DECIMAL = /^(0|[1-9]\d*)$/;
-const SIGNED_DECIMAL = /^(0|-?[1-9]\d*)$/;
-
-/** A safe JSON integer, or a decimal string matching `pattern`, as a bigint. */
-function integer(value: unknown, pattern: RegExp): bigint | null {
-  const isNumber = typeof value === "number" && Number.isSafeInteger(value);
-  const isText = typeof value === "string" && pattern.test(value);
-  return isNumber || isText ? BigInt(value) : null;
-}
-
-/** An unsigned integer of `bits`: a safe JSON number or a canonical decimal string. */
-function uint(value: unknown, bits: number): bigint {
-  const parsed = integer(value, DECIMAL);
-  if (parsed === null || parsed < 0n || parsed >= 1n << BigInt(bits)) {
-    return fail();
-  }
-  return parsed;
-}
-
-const INT64_MAX = (1n << 63n) - 1n;
-
-/** An int64 within +-(2^63 - 1), as the website writes it. */
-function int64(value: unknown): bigint {
-  const parsed = integer(value, SIGNED_DECIMAL);
-  if (parsed === null || parsed > INT64_MAX || parsed < -INT64_MAX) {
-    return fail();
-  }
-  return parsed;
-}
-
-const HEX_DIGITS = /^[0-9a-fA-F]*$/;
-
-/** `0x` and whole bytes, lower-cased. */
-function bytes(value: unknown): Hex {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("0x") ||
-    value.length % 2 !== 0 ||
-    !HEX_DIGITS.test(value.slice(2))
-  ) {
-    return fail();
-  }
-  return value.toLowerCase() as Hex;
-}
-
-/** `0x` and exactly `size` bytes of hex, lower-cased. */
-function fixedBytes(value: unknown, size: number): Hex {
-  const hex = bytes(value);
-  return hex.length === 2 + size * 2 ? hex : fail();
-}
-
-const word = (value: unknown): Hex => fixedBytes(value, 32);
-
-function address(value: unknown): Hex {
-  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(value)) {
-    return fail();
-  }
-  return value.toLowerCase() as Hex;
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : fail();
-}
-
-const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
-const isZeroWord = (value: Hex): boolean => value === ZERO_WORD;
-
-/** The struct's own keys are exactly `names` (no field the wallet would not hash). */
-function struct(value: unknown, names: readonly string[]): Json {
-  if (!isRecord(value)) return fail();
-  const keys = Object.keys(value);
-  if (
-    keys.length !== names.length ||
-    !names.every((name) => Object.hasOwn(value, name))
-  ) {
-    return fail();
-  }
-  return value;
-}
-
-function list(value: unknown): readonly unknown[] {
-  return Array.isArray(value) ? value : fail();
-}
-
-/** A binary CIDv1 with a sha2-256 multihash (36 or 37 bytes). */
-function cid(value: unknown): Hex {
-  const hex = bytes(value);
-  return isPhase1Cid(hex) ? hex : fail();
-}
 
 const HEADER_FIELDS = [
   "ruleVersion",
@@ -154,15 +82,6 @@ const SELF_PAID_FEE_MODES = new Set([0n, 3n]);
 const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
 const MAX_START_AHEAD_MS = 10n * 60_000n;
-
-interface NetworkHeader {
-  /** The identity the change is for; null for principal zero. */
-  readonly principal: Hex | null;
-  readonly nonceLane: bigint;
-  readonly maxFee: bigint;
-  readonly notBefore: bigint;
-  readonly expiresAt: bigint;
-}
 
 /**
  * The operations signed with principal zero: creating an identity, a
@@ -243,490 +162,6 @@ function readHeader(
     maxFee,
     notBefore,
     expiresAt,
-  };
-}
-
-/** What a session-key grant allows, for the page's notice. */
-export interface NetworkGrant {
-  readonly ops: readonly number[];
-  readonly expiresAtMs: bigint;
-  readonly feeBudget: bigint;
-  readonly feeAsset: Hex;
-}
-
-type Summary = Readonly<Record<string, string>>;
-
-/** The sentence the page shows for a signature (an i18n key suffix). */
-export type NetworkTitle =
-  | "IdentityCreate"
-  | "IdentityCreate.noHandle"
-  | "HandleClaim"
-  | "HandleClaim.first"
-  | "ProfileReplace"
-  | "ProfileDocument"
-  | "RatingSet.rep"
-  | "RatingSet.nic"
-  | "RatingSet.waveRep"
-  | "RatingSet.waveRepNoCategory"
-  | "CapabilityGrant"
-  | "CapabilityRevoke"
-  | "VoteSet"
-  | "PollBallotSet"
-  | "SubmissionCreate"
-  | "SubmissionWithdraw"
-  | "SettlementRequest"
-  | "SettlementRequest.one"
-  | "BalanceTransfer"
-  | "IdentityRemove"
-  | "IdentityJoin"
-  | "DelegationSet.identity"
-  | "DelegationSet.wallet"
-  | "DelegationRevoke";
-
-interface BodyResult {
-  /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
-  readonly title: NetworkTitle;
-  readonly summary: Summary;
-  readonly grant?: NetworkGrant;
-  readonly recipient?: Hex;
-  readonly joining?: Hex;
-  readonly delegation?: NetworkDelegation;
-}
-
-function identityCreate(body: Json): BodyResult {
-  const handle = text(body["handle"]);
-  const docCid = bytes(body["profileDocCid"]);
-  const ok =
-    fixedBytes(body["legacyId"], 16) === `0x${"00".repeat(16)}` &&
-    (handle === "" || isHandle(handle)) &&
-    (docCid === "0x" || isPhase1Cid(docCid));
-  if (!ok) return fail();
-  return handle === ""
-    ? { title: "IdentityCreate.noHandle", summary: {} }
-    : { title: "IdentityCreate", summary: { handle } };
-}
-
-function handleClaim(body: Json): BodyResult {
-  const handle = text(body["handle"]);
-  const current = text(body["expectedCurrent"]);
-  if (!isHandle(handle) || (current !== "" && !isHandle(current))) {
-    return fail();
-  }
-  return current === ""
-    ? { title: "HandleClaim.first", summary: { handle } }
-    : { title: "HandleClaim", summary: { handle, current } };
-}
-
-function profileReplace(body: Json): BodyResult {
-  const expected = uint(body["expectedVersion"], 32);
-  cid(body["docCid"]);
-  return {
-    title: "ProfileReplace",
-    summary: { version: (expected + 1n).toString() },
-  };
-}
-
-const RATING_REP = 1n;
-const RATING_NIC = 2n;
-const TARGET_IDENTITY = 1n;
-const TARGET_WAVE = 2n;
-
-/**
- * A REP rating names its category by name and id, except 6529.io's
- * uncategorised wave REP (no name, id zero).
- */
-function repTitle(
-  targetKind: bigint,
-  category: Hex,
-  categoryName: string
-): NetworkTitle {
-  const wave = targetKind === TARGET_WAVE;
-  if (wave && categoryName === "" && isZeroWord(category)) {
-    return "RatingSet.waveRepNoCategory";
-  }
-  const named =
-    isRepCategoryName(categoryName) && repCategoryId(categoryName) === category;
-  if (!named) return fail();
-  return wave ? "RatingSet.waveRep" : "RatingSet.rep";
-}
-
-function ratingSet(body: Json, principal: Hex | null): BodyResult {
-  const matter = uint(body["matter"], 8);
-  const targetKind = uint(body["targetKind"], 8);
-  const target = word(body["target"]);
-  const category = word(body["category"]);
-  const categoryName = text(body["categoryName"]);
-  const value = int64(body["value"]);
-  uint(body["priorVersion"], 64);
-  const targetOk =
-    !isZeroWord(target) &&
-    (targetKind === TARGET_WAVE ||
-      (targetKind === TARGET_IDENTITY && target !== principal));
-  if (!targetOk) return fail();
-  if (matter === RATING_NIC) {
-    if (targetKind !== TARGET_IDENTITY || !isZeroWord(category)) return fail();
-    if (categoryName !== "") return fail();
-    return {
-      title: "RatingSet.nic",
-      summary: { target, value: value.toString() },
-    };
-  }
-  if (matter !== RATING_REP) return fail();
-  return {
-    title: repTitle(targetKind, category, categoryName),
-    summary: { target, category: categoryName, value: value.toString() },
-  };
-}
-
-const GRANTEE_KEY = 1n;
-const SESSION_KEY_TYPE = 2n;
-const ACCEPT_NONE = 1n;
-const BUDGET_FEE = 4n;
-const BUDGET_KINDS = [1n, 2n, BUDGET_FEE] as const;
-
-function capabilityGrant(body: Json, header: NetworkHeader): BodyResult {
-  const grantee = word(body["grantee"]);
-  const publicKey = bytes(body["granteePublicKey"]);
-  const ops = list(body["ops"]).map((op) => Number(uint(op, 16)));
-  const scopes = list(body["scopes"]);
-  const budgets = list(body["budgets"]).map((entry) => {
-    const budget = struct(entry, ["kind", "assetId", "limit"]);
-    return {
-      kind: uint(budget["kind"], 8),
-      assetId: word(budget["assetId"]),
-      limit: uint(budget["limit"], 128),
-    };
-  });
-  const expiresAt = uint(body["expiresAt"], 64);
-  const ascending = ops.every(
-    (op, index) => index === 0 || op > (ops[index - 1] ?? 0)
-  );
-  // Exactly REP and NIC (no asset, up to RATING_SET's bound) and FEE (an
-  // asset, up to the cap), in that order.
-  const fee = budgets.find((budget) => budget.kind === BUDGET_FEE);
-  const budgetsOk =
-    budgets.length === BUDGET_KINDS.length &&
-    budgets.every(
-      (budget, index) =>
-        budget.kind === BUDGET_KINDS[index] &&
-        budget.limit > 0n &&
-        (budget.kind === BUDGET_FEE
-          ? budget.assetId === NETWORK_FEE_ASSET &&
-            budget.limit <= NETWORK_LIMITS.grantFeeBudget
-          : isZeroWord(budget.assetId) &&
-            budget.limit <= NETWORK_LIMITS.grantRatingBudget)
-    );
-  const ok =
-    uint(body["granteeKind"], 8) === GRANTEE_KEY &&
-    uint(body["granteeKeyType"], 8) === SESSION_KEY_TYPE &&
-    publicKey.length === 2 + 64 &&
-    publicKeyId(Number(SESSION_KEY_TYPE), publicKey) === grantee &&
-    ops.length > 0 &&
-    ascending &&
-    ops.every((op) => (NETWORK_GRANT_OPS as readonly number[]).includes(op)) &&
-    uint(body["flags"], 16) === 0n &&
-    scopes.length === 0 &&
-    budgetsOk &&
-    uint(body["notBefore"], 64) === 0n &&
-    uint(body["acceptMode"], 8) === ACCEPT_NONE &&
-    expiresAt > header.notBefore &&
-    expiresAt <= header.expiresAt + NETWORK_LIMITS.grantLifetimeMs;
-  if (!ok || fee === undefined) return fail();
-  return {
-    title: "CapabilityGrant",
-    summary: { key: grantee },
-    grant: {
-      ops,
-      expiresAtMs: expiresAt,
-      feeBudget: fee.limit,
-      feeAsset: fee.assetId,
-    },
-  };
-}
-
-function capabilityRevoke(body: Json): BodyResult {
-  const grantId = word(body["grantId"]);
-  uint(body["expectedVersion"], 32);
-  if (uint(body["p2pSeqCutoff"], 64) !== 0n) return fail();
-  return { title: "CapabilityRevoke", summary: { grant: grantId } };
-}
-
-function voteSet(body: Json): BodyResult {
-  const decision = word(body["decisionId"]);
-  const entry = word(body["entryId"]);
-  const amount = int64(body["amount"]);
-  uint(body["priorVoteVersion"], 64);
-  const scope = uint(body["budgetScope"], 8);
-  if (
-    uint(body["expectedConfigVersion"], 32) < 1n ||
-    (scope !== 1n && scope !== 2n)
-  ) {
-    return fail();
-  }
-  return {
-    title: "VoteSet",
-    summary: { amount: amount.toString(), entry, decision },
-  };
-}
-
-const MAX_POLL_OPTIONS = 32;
-
-function pollBallotSet(body: Json): BodyResult {
-  const poll = word(body["pollId"]);
-  const selection = uint(body["selection"], 32);
-  uint(body["priorVersion"], 32);
-  const wallet = address(body["wallet"]);
-  if (selection === 0n) return fail();
-  const options: number[] = [];
-  for (let option = 0; option < MAX_POLL_OPTIONS; option += 1) {
-    if ((selection >> BigInt(option)) & 1n) options.push(option + 1);
-  }
-  return {
-    title: "PollBallotSet",
-    summary: { poll, options: options.join(", "), wallet },
-  };
-}
-
-function submissionCreate(body: Json): BodyResult {
-  const decision = word(body["decisionId"]);
-  const manifest = word(body["manifestHash"]);
-  cid(body["contentCid"]);
-  if (uint(body["expectedConfigVersion"], 32) < 1n || isZeroWord(manifest)) {
-    return fail();
-  }
-  return { title: "SubmissionCreate", summary: { decision } };
-}
-
-function submissionWithdraw(body: Json): BodyResult {
-  const entry = word(body["entryId"]);
-  if (uint(body["expectedVersion"], 32) < 1n) return fail();
-  return { title: "SubmissionWithdraw", summary: { entry } };
-}
-
-/**
- * SETTLEMENT_REQUEST (0x0609): counts at most `maxEntries` entries of a
- * decision's due result `occurrence` (counted from 0). The decision is not
- * zero and at least one entry is counted (the chain's step 6), and the
- * request signs on the decision's settle lane, so two settles of one
- * decision never take each other's nonce and none takes the money lane or
- * a safety lane.
- */
-function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
-  const decision = word(body["decisionId"]);
-  const occurrence = uint(body["occurrence"], 32);
-  const entries = uint(body["maxEntries"], 16);
-  if (
-    isZeroWord(decision) ||
-    entries < 1n ||
-    header.nonceLane !== BigInt(settleLane(decision))
-  ) {
-    return fail();
-  }
-  // `result` numbers the decision's results from 1 for the sentence; the
-  // signed `occurrence` (from 0) is listed with every signed field.
-  return {
-    title: entries === 1n ? "SettlementRequest.one" : "SettlementRequest",
-    summary: {
-      decision,
-      result: (occurrence + 1n).toString(),
-      entries: entries.toString(),
-    },
-  };
-}
-
-const RECIPIENT_PRINCIPAL = 1n;
-
-/**
- * BALANCE_TRANSFER (0x0901) as the website writes it (`fundIdentity`):
- * $fake6529 from the wallet's own account (principal zero) to an identity
- * (recipient kind 1, PRINCIPAL), with no memo, at least one base unit and at
- * most the transfer cap. Never another asset or an address recipient. The
- * browser page also checks, from 6529 Network data, that the identity is
- * the one this wallet belongs to before it offers to sign.
- */
-function balanceTransfer(body: Json): BodyResult {
-  const asset = word(body["assetId"]);
-  const amount = uint(body["amount"], 128);
-  const recipientKind = uint(body["recipientKind"], 8);
-  const recipient = word(body["recipient"]);
-  const memo = word(body["memo"]);
-  if (
-    asset !== NETWORK_FEE_ASSET ||
-    recipientKind !== RECIPIENT_PRINCIPAL ||
-    isZeroWord(recipient) ||
-    !isZeroWord(memo) ||
-    amount < 1n ||
-    amount > NETWORK_LIMITS.transferCap
-  ) {
-    return fail();
-  }
-  return {
-    title: "BalanceTransfer",
-    summary: { tokens: amount.toString(), recipient },
-    recipient,
-  };
-}
-
-/**
- * IDENTITY_REMOVE (0x0110) as the website writes it ("Leave this
- * identity"): the signing wallet takes itself out of its identity. Never
- * another wallet: the website removes only the signing wallet, so a
- * signature here can't take a wallet away from anyone else (the 6529
- * Network itself may let a wallet propose removing another one).
- */
-function identityRemove(body: Json, wallet: Address): BodyResult {
-  const leaving = address(body["wallet"]);
-  if (leaving !== wallet.toLowerCase()) return fail();
-  return { title: "IdentityRemove", summary: { wallet: leaving } };
-}
-
-const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
-
-/**
- * IDENTITY_JOIN (0x010F), the first of its two signatures, as the website
- * writes it (`draftJoin`): the identity's own wallet asks for another,
- * non-zero wallet to join. The joining wallet's own signature (the header
- * then names the identity's wallet, not it) is never forwarded: it signs on
- * 6529.io. The browser page names the joining wallet in full and asks the
- * user to confirm that they control it before it offers to sign.
- */
-function identityJoin(body: Json, wallet: Address): BodyResult {
-  const joining = address(body["wallet"]);
-  if (joining === ZERO_ADDRESS || joining === wallet.toLowerCase()) {
-    return fail();
-  }
-  return {
-    title: "IdentityJoin",
-    summary: { wallet: joining },
-    joining,
-  };
-}
-
-/** What a delegation change does, for the page's sentence and warnings. */
-export interface NetworkDelegation {
-  readonly delegate: Hex;
-  readonly collection: Hex;
-  readonly useCase: number;
-  /** Null: every token of the collection. */
-  readonly tokenId: bigint | null;
-  /** Seconds; 0 never expires; null for a revoke. */
-  readonly expiry: bigint | null;
-  /** A use case the page warns about (`highImpactUseCases`). */
-  readonly highImpact: boolean;
-}
-
-/** The delegation key both operations carry; `useCases` bounds the use case. */
-function delegationKey(
-  body: Json,
-  isUseCase: (useCase: number) => boolean
-): Omit<NetworkDelegation, "expiry" | "highImpact"> {
-  const collection = address(body["collection"]);
-  const delegate = address(body["delegate"]);
-  const useCase = Number(uint(body["useCase"], 16));
-  const allTokens = uint(body["allTokens"], 8);
-  const tokenId = word(body["tokenId"]);
-  const ok =
-    collection !== ZERO_ADDRESS &&
-    delegate !== ZERO_ADDRESS &&
-    isUseCase(useCase) &&
-    (allTokens === 0n || (allTokens === 1n && isZeroWord(tokenId)));
-  if (!ok) return fail();
-  return {
-    collection,
-    delegate,
-    useCase,
-    tokenId: allTokens === 1n ? null : BigInt(tokenId),
-  };
-}
-
-const isHighImpact = (useCase: number): boolean =>
-  (NETWORK_DELEGATION.highImpactUseCases as readonly number[]).includes(
-    useCase
-  );
-
-/** The delegation's summary values: ids as text for the sentence. */
-const delegationSummary = (delegation: NetworkDelegation): Summary => ({
-  delegate: delegation.delegate,
-  collection: delegation.collection,
-  useCase: String(delegation.useCase),
-});
-
-/**
- * DELEGATION_SET (0x0120) as the Delegation Center on the 6529 Network
- * writes it: one of its collections and use cases, a non-zero delegate that
- * is not the signing wallet, every token or one token, and an expiry of 0
- * (never) or a time up to `maxExpiry` that, by the page's clock, has not
- * passed. Principal zero is the wallet's own record; p, its identity's.
- */
-function delegationSet(
-  body: Json,
-  header: NetworkHeader,
-  wallet: Address,
-  nowMs: number | null
-): BodyResult {
-  const key = delegationKey(body, (useCase) =>
-    (NETWORK_DELEGATION.useCases as readonly number[]).includes(useCase)
-  );
-  const expiry = uint(body["expiry"], 64);
-  const ok =
-    (NETWORK_DELEGATION.collections as readonly string[]).includes(
-      key.collection
-    ) &&
-    key.delegate !== wallet.toLowerCase() &&
-    (expiry === 0n ||
-      (expiry <= NETWORK_DELEGATION.maxExpiry &&
-        (nowMs === null || expiry * 1000n > BigInt(nowMs))));
-  if (!ok) return fail();
-  const delegation = { ...key, expiry, highImpact: isHighImpact(key.useCase) };
-  return {
-    title:
-      header.principal === null
-        ? "DelegationSet.wallet"
-        : "DelegationSet.identity",
-    summary: delegationSummary(delegation),
-    delegation,
-  };
-}
-
-const DELEGATION_SCOPE_IDENTITY = 1n;
-const DELEGATION_SCOPE_WALLET = 2n;
-
-/**
- * DELEGATION_REVOKE (0x0121) as the chain takes it: the wallet's own record
- * (principal zero, scope 2, holder = this wallet's word), or for the
- * identity its record (scope 1, holder = p) or one of its wallets' records
- * (scope 2, holder an address word). Any non-zero collection and use cases
- * 1 to 998, so imported records can be revoked.
- */
-function delegationRevoke(
-  body: Json,
-  header: NetworkHeader,
-  wallet: Address
-): BodyResult {
-  const scope = uint(body["scope"], 8);
-  const holder = word(body["holder"]);
-  const key = delegationKey(
-    body,
-    (useCase) => useCase >= 1 && useCase <= NETWORK_DELEGATION.maxRevokeUseCase
-  );
-  const walletWord = `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
-  const isAddressWord =
-    holder.startsWith(`0x${"00".repeat(12)}`) && !isZeroWord(holder);
-  const ok =
-    header.principal === null
-      ? scope === DELEGATION_SCOPE_WALLET && holder === walletWord
-      : (scope === DELEGATION_SCOPE_IDENTITY && holder === header.principal) ||
-        (scope === DELEGATION_SCOPE_WALLET && isAddressWord);
-  if (!ok) return fail();
-  const delegation = {
-    ...key,
-    expiry: null,
-    highImpact: isHighImpact(key.useCase),
-  };
-  return {
-    title: "DelegationRevoke",
-    summary: delegationSummary(delegation),
-    delegation,
   };
 }
 
