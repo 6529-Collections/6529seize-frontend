@@ -303,6 +303,32 @@ describe("HomeLoop", () => {
     expect(screen.getByText("and 4 more")).toBeInTheDocument();
   });
 
+  it("shows the Safe while the signers cannot be read, and reads them again", async () => {
+    jest.useFakeTimers();
+    try {
+      const read = jest.fn(async () => ({
+        ok: false,
+        json: async () => ({ status: "unavailable" }),
+      }));
+      globalThis.fetch = read as never;
+      renderLoop();
+      for (let index = 0; index < 4; index += 1) {
+        fireEvent.click(navButton("Next station"));
+      }
+      await act(async () => undefined);
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/^The Museum's Safe/u)).toBeInTheDocument();
+      expect(screen.queryByText(/could not be read/u)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("does not move on by itself when the tour is not in view", () => {
     jest.useFakeTimers();
     try {

@@ -24,7 +24,8 @@
  * The work's image in the tour. Below the wide layout it takes its own
  * proportions, up to a share of the screen's height; on wide screens it
  * fills the stage's fixed frame instead. `always` keeps the proportions at
- * every width (the Held station's frame hugs the image).
+ * every width (the Held station's frame hugs the image); on wide screens it
+ * leaves the Held station room for the Safe's signers below the work.
  */
 .ratio,
 .ratioAlways {
@@ -40,6 +41,6 @@
   }
 
   .ratioAlways {
-    max-height: var(--tour-image-max-wide, 28rem);
+    max-height: 18rem;
   }
 }

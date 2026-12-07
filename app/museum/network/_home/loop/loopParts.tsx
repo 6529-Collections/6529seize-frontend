@@ -156,7 +156,8 @@ export function Row({
 export function LoopMap({
   station,
   size,
-}: Readonly<{ station: number; size: number }>) {
+  label,
+}: Readonly<{ station: number; size: number; label: string }>) {
   const radius = size / 2 - (size > 60 ? 10 : 5);
   const centre = size / 2;
   return (
@@ -168,6 +169,7 @@ export function LoopMap({
       viewBox={`0 0 ${size} ${size}`}
       className="tw-shrink-0"
     >
+      <title>{label}</title>
       <circle
         cx={centre}
         cy={centre}

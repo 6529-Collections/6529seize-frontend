@@ -16,7 +16,14 @@ import { publicEnv } from "@/config/env";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import type { LoopRecordCheck, LoopStory } from "../loopModel";
-import { LABEL, LINE_BUTTON, LINK, locale, MONO } from "./loopParts";
+import {
+  LABEL,
+  LINE_BUTTON,
+  LINK,
+  locale,
+  MONO,
+  shortAddress,
+} from "./loopParts";
 
 /*
  * The Proof layer of each station of the home page's tour: the records,
@@ -65,7 +72,7 @@ function ProofItem({
   return (
     <div className="tw-min-w-0">
       <dt className={LABEL}>{label}</dt>
-      <dd className="tw-m-0 tw-mt-0.5 tw-min-w-0 tw-break-all tw-text-sm tw-leading-6 tw-text-iron-100">
+      <dd className="tw-m-0 tw-mt-0.5 tw-min-w-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-100">
         {children}
       </dd>
     </div>
@@ -243,7 +250,6 @@ function fundsProof(context: ProofContext): ProofLine[] {
   }
   return story.transactions.map((transaction) => {
     const date = museumDate(transaction.date);
-    const hash = shortenValue(transaction.hash, 10, 8);
     return {
       key: transaction.hash,
       label:
@@ -251,14 +257,12 @@ function fundsProof(context: ProofContext): ProofLine[] {
           ? "museum.catalogue.home.loop.proof.payment"
           : "museum.catalogue.home.loop.proof.transfer",
       value: (
-        <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
-          {date === null
-            ? hash
-            : t(locale, "museum.catalogue.home.loop.proof.txOn", {
-                date,
-                hash,
-              })}
-        </ProofLink>
+        <>
+          {date === null ? null : <span className="tw-block">{date}</span>}
+          <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
+            <Hash value={transaction.hash} />
+          </ProofLink>
+        </>
       ),
     };
   });
@@ -272,7 +276,7 @@ function heldProof({ story, safe }: ProofContext): ProofLine[] {
       label: "museum.catalogue.home.loop.proof.transfer",
       value: (
         <ProofLink href={ethereumTransactionUrl(story.received.hash)}>
-          {shortenValue(story.received.hash, 10, 8)}
+          <Hash value={story.received.hash} />
         </ProofLink>
       ),
     });
@@ -281,16 +285,22 @@ function heldProof({ story, safe }: ProofContext): ProofLine[] {
     lines.push({
       key: "safe",
       label: "museum.catalogue.home.loop.proof.safe",
-      value: <ProofLink href={ethereumAddressUrl(safe)}>{safe}</ProofLink>,
+      value: (
+        <ProofLink href={ethereumAddressUrl(safe)}>
+          <span className={`${MONO} tw-whitespace-nowrap`} title={safe}>
+            {shortAddress(safe)}
+          </span>
+        </ProofLink>
+      ),
     });
   }
   return lines;
 }
 
-/** A long hash shown short, with the whole value as its title. */
+/** A long hash shown short and on one line, with the whole value as its title. */
 function Hash({ value }: Readonly<{ value: string }>) {
   return (
-    <span className={MONO} title={value}>
+    <span className={`${MONO} tw-whitespace-nowrap`} title={value}>
       {shortenValue(value, 10, 8)}
     </span>
   );
@@ -347,7 +357,7 @@ function recordProof({ story }: ProofContext): ProofLine[] {
       label: "museum.catalogue.home.loop.proof.published",
       value: (
         <ProofLink href={registryTransactionUrl(record.transactionHash)}>
-          {shortenValue(record.transactionHash, 10, 8)}
+          <Hash value={record.transactionHash} />
         </ProofLink>
       ),
     });

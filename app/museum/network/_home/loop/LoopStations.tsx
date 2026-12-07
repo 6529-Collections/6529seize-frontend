@@ -382,29 +382,28 @@ export type SignersState =
   | { readonly kind: "idle" | "reading" | "failed" }
   | { readonly kind: "read"; readonly report: SignersReport };
 
+/** Who holds the work, from the records, while the signers are not yet read. */
+function SafeHolder({ holder }: Readonly<{ holder: string | null }>) {
+  if (holder === null) return null;
+  return (
+    <dl className="tw-m-0">
+      <Row label={t(locale, "museum.catalogue.home.loop.token.owner")}>
+        {t(locale, "museum.catalogue.home.loop.safe")}{" "}
+        <span className={`${MONO} tw-text-iron-400`}>
+          {shortAddress(holder)}
+        </span>
+      </Row>
+    </dl>
+  );
+}
+
 function SignersBlock({
   state,
-  onRetry,
-}: Readonly<{ state: SignersState; onRetry: () => void }>) {
-  if (state.kind === "failed") {
-    return (
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "museum.catalogue.about.page.signers.failed")}
-        </p>
-        <button type="button" onClick={onRetry} className={LINE_BUTTON}>
-          {t(locale, "museum.catalogue.about.page.signers.retry")}
-        </button>
-      </div>
-    );
-  }
-  if (state.kind !== "read") {
-    return (
-      <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {t(locale, "museum.catalogue.about.page.signers.reading")}
-      </p>
-    );
-  }
+  holder,
+}: Readonly<{ state: SignersState; holder: string | null }>) {
+  // Until the signers are read, and if Ethereum cannot be reached, the
+  // station shows the Safe that holds the work; the tour reads again.
+  if (state.kind !== "read") return <SafeHolder holder={holder} />;
   const { report } = state;
   const total = report.signers.length;
   const moreText = (more: number) =>
@@ -429,7 +428,7 @@ function SignersBlock({
       </p>
       <ul
         aria-label={t(locale, "museum.catalogue.about.page.signers.list")}
-        className="tw-m-0 tw-mt-2 tw-list-none tw-p-0"
+        className="tw-m-0 tw-mt-2 tw-list-none tw-p-0 lg:tw-grid lg:tw-grid-cols-2 lg:tw-gap-x-8"
       >
         {namedFirst(report.signers)
           .slice(0, SIGNER_ROWS_WIDE)
@@ -477,25 +476,21 @@ function SignersBlock({
 export function HeldVisual({
   story,
   signers,
-  onRetry,
 }: Readonly<{
   story: LoopStory;
   signers: SignersState;
-  onRetry: () => void;
 }>) {
   return (
-    <div className="tw-flex tw-h-full tw-flex-col tw-gap-5 lg:tw-grid lg:tw-grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:tw-items-center lg:tw-gap-8">
-      <div className="tw-border tw-border-solid tw-border-iron-600 tw-p-1.5">
-        <div className="tw-border tw-border-solid tw-border-iron-800 tw-p-3 sm:tw-p-5">
-          <LoopImage
-            story={story}
-            sizing="always"
-            position="tw-object-center"
-            maxHeight="34svh"
-          />
-        </div>
+    <div className="tw-flex tw-h-full tw-flex-col tw-gap-5">
+      <div className="tw-border tw-border-solid tw-border-iron-600 tw-p-3 sm:tw-p-5">
+        <LoopImage
+          story={story}
+          sizing="always"
+          position="tw-object-center"
+          maxHeight="34svh"
+        />
       </div>
-      <SignersBlock state={signers} onRetry={onRetry} />
+      <SignersBlock state={signers} holder={story.holder} />
     </div>
   );
 }
@@ -546,7 +541,9 @@ function Door({
           : "tw-border tw-border-solid tw-border-iron-700"
       }`}
     >
-      <div className="tw-min-h-0 tw-flex-1 tw-overflow-hidden">{children}</div>
+      <div className="tw-relative tw-min-h-0 tw-flex-1 tw-overflow-hidden">
+        {children}
+      </div>
       <span
         className={`tw-text-xs sm:tw-text-sm ${dark ? "tw-text-iron-600" : "tw-text-iron-300"}`}
       >
@@ -572,7 +569,8 @@ export function DoorsVisual({
       : `$ RELEASE=${record.releaseId} node examples/verify-release.mjs`;
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-3">
-      <ul className="tw-m-0 tw-grid tw-min-h-0 tw-list-none tw-grid-cols-2 tw-grid-rows-[10rem_10rem] tw-gap-2 tw-p-0 sm:tw-grid-rows-[13rem_13rem] sm:tw-gap-3 lg:tw-flex-1 lg:tw-grid-rows-2">
+      {/* Below the wide layout each row grows to fit its doors' text. */}
+      <ul className="tw-m-0 tw-grid tw-min-h-0 tw-list-none tw-auto-rows-[minmax(10rem,auto)] tw-grid-cols-2 tw-gap-2 tw-p-0 sm:tw-auto-rows-[minmax(13rem,auto)] sm:tw-gap-3 lg:tw-flex-1 lg:tw-grid-rows-2">
         <Door label="6529.io" dark={off}>
           {off ? (
             <p className="tw-m-0 tw-text-xs tw-text-iron-600 sm:tw-text-sm">
@@ -611,9 +609,15 @@ export function DoorsVisual({
           </div>
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.raw")}>
-          <pre className="tw-m-0 tw-h-full tw-overflow-y-auto tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
+          {/* The start of the record, fading where the door ends; the
+              whole record is a link in Proof. */}
+          <pre className="tw-absolute tw-inset-0 tw-m-0 tw-overflow-hidden tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
             {record.excerpt ?? ""}
           </pre>
+          <span
+            aria-hidden="true"
+            className="tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-h-10 tw-bg-gradient-to-t tw-from-black tw-to-transparent"
+          />
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.terminal")}>
           <div className="tw-flex tw-h-full tw-flex-col tw-gap-2">
