@@ -111,6 +111,32 @@ describe("wallet asked marker", () => {
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
   });
 
+  it("keeps this tab's newer prompt over an older shared marker after a reload", () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+    markWalletAsked(ID, "a");
+    markWalletRefused(ID, "a");
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(false);
+    const setItem = Storage.prototype.setItem;
+    jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key: string, value: string) {
+        if (this === localStorage) throw new DOMException("full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      });
+    clock.mockReturnValue(now + 1000);
+    markWalletAsked(ID, "b");
+    jest.restoreAllMocks();
+    // The same tab reloads while prompt b is open: memory is gone, the
+    // session copy is not, and the shared copy still says "refused".
+    reload();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+    const shared = Object.keys(localStorage).find((key) => key.startsWith(PREFIX));
+    expect(JSON.parse(localStorage.getItem(shared ?? "") ?? "{}")).toMatchObject({
+      open: ["b"],
+    });
+  });
+
   it("keeps holding in this tab when another tab clears storage", () => {
     markWalletAsked(ID, "a");
     localStorage.clear();

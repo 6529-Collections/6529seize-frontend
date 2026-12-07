@@ -17,6 +17,9 @@
  *   page's wallet prompts) and for lists whose entries leave only by age or
  *   size (late reports, released trades), where the newest copy read errs
  *   on the safe side. Without it, a tab restores only what it wrote itself.
+ * - With `preferOwn`, this tab's copy wins over the shared one when the
+ *   callback says so (for example when it is newer because a shared write
+ *   failed), and is written back to localStorage for the other tabs.
  *
  * Nothing here throws. A deliberate removal must use `removeTabDurable`.
  */
@@ -31,10 +34,23 @@ function attempt<T>(run: () => T, fallback: T): T {
 
 export function readTabDurable(
   key: string,
-  { adopt = false }: { readonly adopt?: boolean } = {}
+  {
+    adopt = false,
+    preferOwn,
+  }: {
+    readonly adopt?: boolean;
+    readonly preferOwn?: (own: string, shared: string) => boolean;
+  } = {}
 ): string | null {
   const shared = attempt(() => localStorage.getItem(key), null);
   if (shared !== null) {
+    const own = preferOwn
+      ? attempt(() => sessionStorage.getItem(key), null)
+      : null;
+    if (own !== null && own !== shared && preferOwn?.(own, shared)) {
+      attempt(() => localStorage.setItem(key, own), undefined);
+      return own;
+    }
     if (adopt) {
       attempt(() => {
         if (sessionStorage.getItem(key) !== shared) {

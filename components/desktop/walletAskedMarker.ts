@@ -92,9 +92,21 @@ function merge(
 export const readWalletAskedMarker = (requestId: string): WalletAskedMarker =>
   read(requestId);
 
+/** Whether this tab's copy was written after the shared one. */
+function ownIsNewer(own: string, shared: string): boolean {
+  const ownAt = parse(own).at;
+  const sharedAt = parse(shared).at;
+  return ownAt !== undefined && sharedAt !== undefined && ownAt > sharedAt;
+}
+
 function read(requestId: string): WalletAskedMarker {
-  // Any copy of a marker only errs towards "may have sent": adopt it.
-  const raw = readTabDurable(storageKey(requestId), { adopt: true });
+  // Adopt the shared copy, unless this tab's is newer: a failed shared write
+  // (a prompt opened after an earlier refusal, say) leaves the older shared
+  // marker, which must not replace this tab's open prompt after a reload.
+  const raw = readTabDurable(storageKey(requestId), {
+    adopt: true,
+    preferOwn: ownIsNewer,
+  });
   const own = memory.get(requestId);
   const cached = snapshots.get(requestId);
   if (cached?.raw === raw && cached.own === own) return cached.value;
