@@ -148,17 +148,17 @@ file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
 `getDesktopSystemsText` in `lib/desktop-releases/`):
 
 - The lead, the **Runs on** fact, the guide's **Before you start** and the
-  note for other systems name the systems as a list, with Intel Macs
-  ("macOS 13.5 or later") and Linux ("without calls") only when listed.
-  Without Linux they keep "Linux comes later".
+  note for other systems name the systems as a list, with Intel Macs and
+  Linux ("without calls") only when listed; both full Mac names say
+  "macOS 13.5 or later". Without Linux they keep "Linux comes later".
 - With Linux listed:
   - the Linux visitor's note: no calls, no self-install of updates, and a
     link to the guide;
   - the code-signature fact: "none on Linux";
   - the guide's **Install on Linux** section: FUSE 2 on Ubuntu
-    (`libfuse2` on 22.04, `libfuse2t64` on 24.04 and later), `chmod +x`, a Secret Service credential store such as GNOME
-    Keyring or KWallet to sign in, and opening it once after moving the
-    file;
+    (`libfuse2` on 22.04, `libfuse2t64` on 24.04 and later), `chmod +x`,
+    a Secret Service credential store such as GNOME Keyring or KWallet to
+    sign in, and opening it once after moving the file;
   - Linux lines under **Update**, **Find the logs** and **Uninstall**;
   - known issue 6, "Linux: no calls, and updates by hand".
 - With the universal image listed: known issue 7 becomes "Macs need macOS
@@ -166,8 +166,8 @@ file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
   later"), and the all-files table says "Apple silicon and Intel" for the
   universal image and "Apple silicon only" for an older
   Apple-silicon-only one.
-- Every Mac phrase says macOS 13.5 or later, whatever the newest release
-  is.
+- The Mac button summaries, the full system names and entry 7 say macOS
+  13.5 or later, whatever the newest release is.
 
 The guide and the known issues read the list at request time for this
 (`connection()`), as the download page does.

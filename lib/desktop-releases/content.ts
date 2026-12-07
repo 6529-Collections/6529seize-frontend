@@ -107,7 +107,10 @@ export function getDesktopSystemsText(
   );
 }
 
-/** "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later." */
+/**
+ * "Windows (64-bit, Intel or AMD) and Macs (Apple silicon) with macOS 13.5
+ * or later. Linux comes later."
+ */
 export function getDesktopRunsOnText(
   release: DesktopRelease | undefined
 ): string {
