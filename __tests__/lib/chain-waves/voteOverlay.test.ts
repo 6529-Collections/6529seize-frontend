@@ -7,7 +7,13 @@ import {
   applyPendingVotes,
   startVoteOverlay,
 } from "@/lib/chain-waves/voteOverlay";
-import { viewerVoteAt } from "@/lib/chain-waves/headBoard";
+import { chainGatewayGet } from "@/lib/chain-identity/gateway";
+import { followDecisionHead, viewerVoteAt } from "@/lib/chain-waves/headBoard";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGatewayGet: jest.fn(),
+}));
 
 let mockFollowed: InBlockRecord[] = [];
 const mockChangeListeners = new Set<() => void>();
@@ -385,5 +391,69 @@ describe("the viewer's votes over 6529.io's lists", () => {
     await settle();
     expect(viewerVoteAt("d1", 110)).toBeNull();
     again();
+  });
+
+  it("doesn't take the head reader's copies for a list 6529.io sent", async () => {
+    // A drop made on the chain, listed under its chain id, and a head read
+    // at block 110 that holds the viewer's final vote of 5 in block 105.
+    const native = `0x${"ab".repeat(32)}`;
+    const decision = `0x${"d1".repeat(32)}` as Hex;
+    const nativeKey = [QueryKey.DROP, { drop_id: native }];
+    const indexedNative = () => ({ ...indexed(), id: native });
+    (chainGatewayGet as jest.Mock).mockResolvedValue({
+      data: {
+        decisionId: decision,
+        timeLock: 0,
+        rows: [
+          {
+            entryId: native,
+            legacyId: null,
+            rank: 1,
+            score: "12",
+            total: "12",
+            lastIncrease: { height: 105 },
+          },
+        ],
+      },
+      read: { height: 110, finalizedHeight: 100, root: "0xaa" },
+    });
+    client.setQueryData(nativeKey, indexedNative());
+    // The head reader watches the cache first, as on a page where the
+    // viewer's wallet connects after the wave is on screen.
+    const stopHead = followDecisionHead(decision, {
+      client,
+      waveId: "w1",
+      ranks: false,
+    });
+    await settle();
+    const stop = startVoteOverlay(client, VIEWER);
+    finalize({ scope: native, height: 105 });
+    await settle();
+    expect(
+      client.getQueryData<ApiDrop>(nativeKey)?.context_profile_context?.rating
+    ).toBe(5);
+    // 6529.io sends the drop again, its index not past the vote yet: the
+    // old vote of 3. The head reader puts its figures, the vote of 5
+    // among them, on that copy before the overlay runs.
+    await client.fetchQuery({
+      queryKey: nativeKey,
+      queryFn: async () => indexedNative(),
+      staleTime: 0,
+    });
+    await settle();
+    // The overlay reads what 6529.io sent, not the head's copy: the vote
+    // stays kept and shown.
+    expect(
+      (
+        JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]") as {
+          dropId: string;
+        }[]
+      ).map((vote) => vote.dropId)
+    ).toEqual([native]);
+    expect(
+      client.getQueryData<ApiDrop>(nativeKey)?.context_profile_context?.rating
+    ).toBe(5);
+    stop();
+    stopHead();
   });
 });

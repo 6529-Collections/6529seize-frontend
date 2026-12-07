@@ -247,8 +247,10 @@ export function startVoteOverlay(
   }
   // This tab's copy, for when storage is blocked.
   let kept: KeptVote[] = readKept(Date.now(), []);
-  // Queries 6529.io answered since the last run, before the overlay.
-  const fresh = new Set<string>();
+  // What 6529.io answered since the last run, by query, as it answered:
+  // by the run, other writes (the overlay's, the head reader's) may have
+  // put votes on those copies that 6529.io didn't send.
+  const fresh = new Map<string, unknown>();
   // The drop objects the cache holds, as last seen while a vote is kept.
   const known = new WeakSet<object>();
   const isViewers = (vote: KeptVote) =>
@@ -269,12 +271,8 @@ export function startVoteOverlay(
     const indexed = new Map<string, number>();
     // Fresh lists are read only while the viewer has a vote kept.
     if (stored.some(isViewers)) {
-      for (const queryHash of fresh) {
-        indexedVotes(
-          queryClient.getQueryCache().get(queryHash)?.state.data,
-          known,
-          indexed
-        );
+      for (const data of fresh.values()) {
+        indexedVotes(data, known, indexed);
       }
     }
     fresh.clear();
@@ -354,7 +352,7 @@ export function startVoteOverlay(
     ) {
       // A list 6529.io sent, not the overlay's own write.
       if (event.action.manual !== true) {
-        fresh.add(event.query.queryHash);
+        fresh.set(event.query.queryHash, event.query.state.data);
       }
       queue();
     }
