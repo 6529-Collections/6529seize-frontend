@@ -33,7 +33,7 @@ import {
   randomHex,
 } from "../bytes";
 import { sortDeviceKeys, TAG } from "../digests";
-import { E2EE_SALT, isCanonicalSuiteSet } from "../grant";
+import { E2EE_SALT, isCanonicalSuiteSet } from "../grant-core";
 import type { PqCallOptions, PqSigner } from "./signer";
 
 type Hex = `0x${string}`;

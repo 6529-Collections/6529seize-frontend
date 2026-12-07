@@ -3,10 +3,8 @@ import {
   hashMessage,
   hashTypedData,
   isAddress,
-  keccak256,
   recoverMessageAddress,
   recoverTypedDataAddress,
-  toBytes,
 } from "viem";
 import {
   type AppGrantFields,
@@ -24,13 +22,12 @@ import {
   isRecognizedGrantHost,
 } from "@/lib/device-signing/grant-origins";
 import type { ApiE2eeDevice, ApiE2eeDeviceGrant } from "./api-types";
+import { E2EE_SALT, isCanonicalSuiteSet } from "./grant-core";
 import { isHex } from "./bytes";
 
 /** Contract section 2: wallet-signed EIP-712 device grants. */
 
-export const E2EE_SALT = keccak256(
-  toBytes("6529 Network pre-genesis interim 1")
-);
+export { E2EE_SALT, isCanonicalSuiteSet };
 /**
  * MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519 (0x004E): the suite of new
  * devices and groups (D172). The same X-Wing key exchange and Ed25519 device
@@ -54,27 +51,6 @@ export const E2EE_GRANT_SUITES: readonly number[] = [E2EE_CIPHERSUITE];
  * empty until decided. Mirrors the backend's E2EE_SUITE_ALIASES.
  */
 const E2EE_SUITE_ALIASES: readonly { from: number; to: number }[] = [];
-
-const MAX_GRANT_SUITES = 4;
-const MAX_UINT16 = 0xffff;
-
-/** 1 to 4 code points, strictly ascending (one encoding per set). */
-export function isCanonicalSuiteSet(value: unknown): value is number[] {
-  if (!Array.isArray(value) || value.length < 1) {
-    return false;
-  }
-  if (value.length > MAX_GRANT_SUITES) {
-    return false;
-  }
-  let previous = 0;
-  for (const suite of value) {
-    if (!Number.isInteger(suite) || suite <= previous || suite > MAX_UINT16) {
-      return false;
-    }
-    previous = suite as number;
-  }
-  return true;
-}
 
 /**
  * The suites a grant covers: a v1 grant only 0x004F, a v2 grant its signed
