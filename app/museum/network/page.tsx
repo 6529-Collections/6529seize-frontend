@@ -14,7 +14,6 @@ import {
   HomeDecisions,
   HomeFigures,
   HomeHero,
-  HomePaths,
 } from "./_home/HomeSections";
 import { HomeProvenance } from "./_home/HomeProvenance";
 import { HomeLoop } from "./_home/HomeLoop";
@@ -94,7 +93,6 @@ export default async function MuseumNetworkHomePage() {
         />
       )}
       <HomeArtists artists={catalogue.artists} />
-      <HomePaths catalogue={catalogue} />
       <HomeProvenance
         source={catalogue.source}
         statements={catalogue.statements}

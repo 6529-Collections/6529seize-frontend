@@ -7,8 +7,8 @@ import {
   ethereumAddressUrl,
   ethereumTransactionUrl,
   ipfsGatewayUrl,
-  sepoliaAddressUrl,
-  sepoliaTransactionUrl,
+  registryAddressUrl,
+  registryTransactionUrl,
   shortenValue,
 } from "@/components/museum/catalogue/explorer";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
@@ -304,7 +304,7 @@ function recordProof({ story }: ProofContext): ProofLine[] {
       key: "tx",
       label: "museum.catalogue.home.loop.proof.published",
       value: (
-        <ProofLink href={sepoliaTransactionUrl(record.transactionHash)}>
+        <ProofLink href={registryTransactionUrl(record.transactionHash)}>
           {shortenValue(record.transactionHash, 10, 8)}
         </ProofLink>
       ),
@@ -341,7 +341,7 @@ function doorsProof({ story, registry }: ProofContext): ProofLine[] {
       key: "door4",
       label: "museum.catalogue.home.loop.proof.door4",
       value: maybeLink(
-        registry === null ? null : sepoliaAddressUrl(registry),
+        registry === null ? null : registryAddressUrl(registry),
         t(locale, "museum.catalogue.home.loop.proof.door4Text")
       ),
     },

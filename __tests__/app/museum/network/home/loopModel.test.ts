@@ -1,4 +1,5 @@
 import {
+  ballotOf,
   chosenOf,
   donorFromCredit,
   fundersFromCredit,
@@ -7,7 +8,6 @@ import {
   openingStory,
   recordExcerpt,
   storyOf,
-  tallyOf,
   tokenParts,
 } from "@/app/museum/network/_home/loopModel";
 import { decisionsByHref } from "@/app/museum/network/_home/homeModel";
@@ -16,6 +16,8 @@ import type {
   Catalogue,
   CatalogueAcquisition,
   CatalogueDecision,
+  CatalogueTally,
+  CatalogueVote,
   CatalogueWork,
   PathStep,
 } from "@/lib/museum/catalogue/types";
@@ -110,6 +112,7 @@ function decision(
     museumActed: true,
     date: options.date === undefined ? "2026-11-06" : options.date,
     voters: options.voters === undefined ? 45 : options.voters,
+    tally: null,
     wave: null,
     statement: null,
     works: [],
@@ -180,17 +183,6 @@ function catalogueOf(
   } as unknown as Catalogue;
 }
 
-function observation(serial: string, result: Record<string, unknown>) {
-  return {
-    recordType: "PRV_OBSERVATION",
-    profile: {
-      recordType: "PRV_OBSERVATION",
-      kind: "api_status",
-      body: { result: { wave_serial: serial, ...result } },
-    },
-  };
-}
-
 describe("tokenParts", () => {
   it("reads the contract and token number from a CAIP-19 address", () => {
     expect(tokenParts(`eip155:1/erc721:${CONTRACT}/56`)).toEqual({
@@ -211,8 +203,7 @@ describe("chosenOf", () => {
   it("names the Network's vote on a gift", () => {
     const vote = decision("1623969");
     const gift = acquisitionOf("a", "gift", [work], [vote]);
-    const catalogue = catalogueOf([gift], [vote]);
-    expect(chosenOf(catalogue, gift, decisionsByHref([vote]))).toMatchObject({
+    expect(chosenOf(gift, decisionsByHref([vote]))).toMatchObject({
       kind: "vote",
       decision: { href: vote.href, voters: 45, date: "2026-11-06" },
     });
@@ -225,10 +216,10 @@ describe("chosenOf", () => {
       voters: 21,
     });
     const gift = acquisitionOf("a", "gift", [work], [preapproval]);
-    const catalogue = catalogueOf([gift], [preapproval]);
-    expect(
-      chosenOf(catalogue, gift, decisionsByHref([preapproval]))
-    ).toMatchObject({ kind: "advance", decision: { date: "2026-06-05" } });
+    expect(chosenOf(gift, decisionsByHref([preapproval]))).toMatchObject({
+      kind: "advance",
+      decision: { date: "2026-06-05" },
+    });
   });
 
   it("names the approving vote of a purchase", () => {
@@ -239,38 +230,29 @@ describe("chosenOf", () => {
       [work],
       [approval]
     );
-    const catalogue = catalogueOf([purchase], [approval]);
-    expect(
-      chosenOf(catalogue, purchase, decisionsByHref([approval]))?.kind
-    ).toBe("vote");
+    expect(chosenOf(purchase, decisionsByHref([approval]))?.kind).toBe("vote");
   });
 
   it("names the vote on the Meme Card that paid for a work", () => {
     const approval = decision("1400081", { type: "approval", voters: 81 });
     const funded = acquisitionOf("a", "memeCardFunding", [work], [approval]);
-    const catalogue = catalogueOf([funded], [approval]);
-    expect(
-      chosenOf(catalogue, funded, decisionsByHref([approval]))
-    ).toMatchObject({ kind: "memeCard", decision: { voters: 81 } });
+    expect(chosenOf(funded, decisionsByHref([approval]))).toMatchObject({
+      kind: "memeCard",
+      decision: { voters: 81 },
+    });
   });
 
   it("names a program for an open call", () => {
     const approval = decision("9", { type: "approval" });
     const call = acquisitionOf("a", "openCall", [work], [approval]);
-    const catalogue = catalogueOf([call], [approval]);
-    expect(chosenOf(catalogue, call, decisionsByHref([approval]))?.kind).toBe(
-      "program"
-    );
+    expect(chosenOf(call, decisionsByHref([approval]))?.kind).toBe("program");
   });
 
   it("gives nothing when only the Museum decided, or the vote failed", () => {
     const museum = decision("m", { decidedBy: "museum" });
     const lost = decision("l", { outcome: "notAdopted" });
     const gift = acquisitionOf("a", "gift", [work], [museum, lost]);
-    const catalogue = catalogueOf([gift], [museum, lost]);
-    expect(
-      chosenOf(catalogue, gift, decisionsByHref([museum, lost]))
-    ).toBeNull();
+    expect(chosenOf(gift, decisionsByHref([museum, lost]))).toBeNull();
   });
 });
 
@@ -418,23 +400,34 @@ describe("credit lines", () => {
   });
 });
 
-describe("tallyOf", () => {
-  it("reads one dot per voter from the decision's tally record", () => {
-    const records = [
-      observation("1336667", {
-        for: 400,
-        against: 50,
-        vote_total: 349,
-        voters: [
-          { handle: "b", direction: "for", counted: 100, cast: 120 },
-          { handle: "a", direction: "for", counted: 300, cast: 300 },
-          { handle: "c", direction: "against", counted: 50, cast: 50 },
-          { handle: "d", direction: "for", counted: 0, cast: 3 },
-          { handle: "e", direction: "withdrawn", counted: 0, cast: 0 },
-        ],
-      }),
-    ];
-    expect(tallyOf(catalogueOf([], [], records), { id: "1336667" })).toEqual({
+describe("ballotOf", () => {
+  function tally(
+    votes: readonly Pick<CatalogueVote, "direction" | "counted">[],
+    totals: { tdhAgainst?: number; storedTotal?: number } = {}
+  ): CatalogueTally {
+    return {
+      votes: votes.map((vote) => ({ ...vote, cast: vote.counted })),
+      tdhFor: 0,
+      tdhAgainst: totals.tdhAgainst ?? 0,
+      storedTotal: totals.storedTotal ?? 0,
+    } as unknown as CatalogueTally;
+  }
+
+  it("draws one dot per vote the Wave counted, largest first", () => {
+    expect(
+      ballotOf(
+        tally(
+          [
+            { direction: "for", counted: 100 },
+            { direction: "for", counted: 300 },
+            { direction: "against", counted: 50 },
+            { direction: "for", counted: 0 },
+            { direction: "withdrawn", counted: 0 },
+          ],
+          { tdhAgainst: 50, storedTotal: 349 }
+        )
+      )
+    ).toEqual({
       voters: [
         { weight: 300, against: false },
         { weight: 100, against: false },
@@ -446,35 +439,21 @@ describe("tallyOf", () => {
   });
 
   it("gives the Wave's own total when no one voted against", () => {
-    const records = [
-      observation("1336667", {
-        for: 97358432,
-        against: 0,
-        vote_total: 97358417,
-        voters: [
-          { handle: "a", direction: "for", counted: 97358432, cast: 1 },
-          { handle: "b", direction: "withdrawn", counted: 0, cast: 0 },
-        ],
-      }),
-    ];
-    expect(tallyOf(catalogueOf([], [], records), { id: "1336667" })).toEqual({
+    expect(
+      ballotOf(
+        tally([{ direction: "for", counted: 97358432 }], {
+          storedTotal: 97358417,
+        })
+      )
+    ).toEqual({
       voters: [{ weight: 97358432, against: false }],
       total: 97358417,
       anyAgainst: false,
     });
   });
 
-  it("gives nothing while the registry holds only totals", () => {
-    const records = [observation("1623969", { raters_count: 45 })];
-    expect(tallyOf(catalogueOf([], [], records), { id: "1623969" })).toBeNull();
-    expect(tallyOf(catalogueOf([], [], records), { id: "other" })).toBeNull();
-  });
-
-  it("gives nothing when a voter has no counted weight", () => {
-    const records = [
-      observation("7", { voters: [{ handle: "a", direction: "for" }] }),
-    ];
-    expect(tallyOf(catalogueOf([], [], records), { id: "7" })).toBeNull();
+  it("gives nothing until the registry holds the tally", () => {
+    expect(ballotOf(null)).toBeNull();
   });
 });
 

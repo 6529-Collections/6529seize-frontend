@@ -2,7 +2,7 @@ import { captionDate } from "@/components/museum/catalogue/captionDate";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { asRecord, bodyOf, familyOf } from "@/lib/museum/onchain/fields";
+import { asRecord } from "@/lib/museum/onchain/fields";
 import type {
   AcquisitionPath,
   Catalogue,
@@ -10,6 +10,7 @@ import type {
   CatalogueDecision,
   CatalogueImage,
   CatalogueLink,
+  CatalogueTally,
   CatalogueWork,
   PathStep,
 } from "@/lib/museum/catalogue/types";
@@ -24,7 +25,7 @@ import { decisionsByHref, visitOrder } from "./homeModel";
  */
 
 /** The ways in the chooser offers, in its order, when a work came that way. */
-export const LOOP_WAYS: readonly AcquisitionPath[] = [
+const LOOP_WAYS: readonly AcquisitionPath[] = [
   "gift",
   "communityPurchase",
   "memeCardFunding",
@@ -57,7 +58,7 @@ export interface LoopTally {
   readonly anyAgainst: boolean;
 }
 
-export interface LoopDecision {
+interface LoopDecision {
   readonly href: string;
   readonly name: string;
   readonly date: string | null;
@@ -182,66 +183,32 @@ export function tokenParts(
   return { contract, tokenId };
 }
 
-function numberIn(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value !== "string" || value.trim() === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 /**
- * One voter's line in a tally record's `voters`: `counted` is the weight
- * the Wave counted at its decision, and `direction` the side.
- */
-function voterOf(entry: unknown): LoopVoter | null {
-  const item = asRecord(entry);
-  const weight = numberIn(item?.["counted"]);
-  if (item === null || weight === null || weight < 0) return null;
-  return { weight, against: item["direction"] === "against" };
-}
-
-/**
- * A vote's per-voter tally, from the decision's tally record (a Wave
- * observation, `<decision>.TALLY-01`, whose `result.voters` lists every
- * voter), when the registry holds one. Null until then; the ballot then
+ * The ballot for a decision whose tally the registry records: one dot per
+ * vote the Wave counted above 0 (a withdrawn vote, or one set too late to
+ * weigh, is not in its voter count), and the Wave's own stored total when
+ * no one voted against. Null until the tally is recorded; the ballot then
  * shows the totals.
  */
-export function tallyOf(
-  catalogue: Pick<Catalogue, "view">,
-  decision: Pick<CatalogueDecision, "id">
-): LoopTally | null {
-  for (const record of catalogue.view.snapshot.records) {
-    if (familyOf(record) !== "PRV_OBSERVATION") continue;
-    const result = asRecord(bodyOf(record)["result"]);
-    const list = result?.["voters"];
-    if (result === null || !Array.isArray(list) || list.length === 0) continue;
-    const serial = result["wave_serial"];
-    const named = typeof serial === "number" ? String(serial) : serial;
-    if (named !== decision.id) continue;
-    const voters = list.map(voterOf);
-    if (voters.some((voter) => voter === null)) return null;
-    // A vote the Wave counted at nothing (withdrawn, or cast too late to
-    // weigh) is not a voter in its count: no dot.
-    const counted = voters.filter(
-      (voter): voter is LoopVoter => voter !== null && voter.weight > 0
-    );
-    const againstTdh = numberIn(result["against"]);
-    const anyAgainst =
-      counted.some((voter) => voter.against) ||
-      (againstTdh !== null && againstTdh > 0);
-    return {
-      voters: counted.sort((left, right) => right.weight - left.weight),
-      total: anyAgainst ? null : numberIn(result["vote_total"]),
-      anyAgainst,
-    };
-  }
-  return null;
+export function ballotOf(tally: CatalogueTally | null): LoopTally | null {
+  if (tally === null) return null;
+  const voters = tally.votes
+    .filter((vote) => vote.counted > 0 && vote.direction !== "withdrawn")
+    .map((vote) => ({
+      weight: vote.counted,
+      against: vote.direction === "against",
+    }))
+    .sort((left, right) => right.weight - left.weight);
+  const anyAgainst =
+    tally.tdhAgainst > 0 || voters.some((voter) => voter.against);
+  return {
+    voters,
+    total: anyAgainst ? null : tally.storedTotal,
+    anyAgainst,
+  };
 }
 
-function loopDecision(
-  catalogue: Pick<Catalogue, "view">,
-  decision: CatalogueDecision
-): LoopDecision {
+function loopDecision(decision: CatalogueDecision): LoopDecision {
   return {
     href: decision.href,
     name: decisionName(decision),
@@ -250,7 +217,7 @@ function loopDecision(
     outcome: decision.outcome,
     wave: decision.wave,
     recordId: decision.proof.subjectId,
-    tally: tallyOf(catalogue, decision),
+    tally: ballotOf(decision.tally),
   };
 }
 
@@ -261,7 +228,6 @@ function loopDecision(
  * reaches it.
  */
 export function chosenOf(
-  catalogue: Pick<Catalogue, "view">,
   acquisition: CatalogueAcquisition,
   decisions: ReadonlyMap<string, CatalogueDecision>
 ): LoopChosen | null {
@@ -279,17 +245,17 @@ export function chosenOf(
       network.find((decision) => decision.type === "approval") ?? network[0];
     return program === undefined
       ? null
-      : { kind: "program", decision: loopDecision(catalogue, program) };
+      : { kind: "program", decision: loopDecision(program) };
   }
   if (acquisition.path === "gift") {
     const own = network.find((decision) => decision.type === "giftAcceptance");
     if (own !== undefined) {
-      return { kind: "vote", decision: loopDecision(catalogue, own) };
+      return { kind: "vote", decision: loopDecision(own) };
     }
     const [advance] = network;
     return advance === undefined
       ? null
-      : { kind: "advance", decision: loopDecision(catalogue, advance) };
+      : { kind: "advance", decision: loopDecision(advance) };
   }
   // A purchase: the vote that approved it, else the first Network decision.
   // For Meme Card funding that vote chose the card, not the work it paid for.
@@ -298,7 +264,7 @@ export function chosenOf(
   if (voted === undefined) return null;
   return {
     kind: acquisition.path === "memeCardFunding" ? "memeCard" : "vote",
-    decision: loopDecision(catalogue, voted),
+    decision: loopDecision(voted),
   };
 }
 
@@ -474,7 +440,7 @@ function loopImage(image: CatalogueImage): CatalogueImage {
 
 /** The story of one work that came by `acquisition`; null when a station has nothing to show. */
 export function storyOf(
-  catalogue: Pick<Catalogue, "view" | "source">,
+  catalogue: Pick<Catalogue, "source">,
   acquisition: CatalogueAcquisition,
   work: CatalogueWork,
   decisions: ReadonlyMap<string, CatalogueDecision>
@@ -485,7 +451,7 @@ export function storyOf(
   if (work.token === null) return null;
   const parts = tokenParts(work.token.caip19);
   if (parts === null) return null;
-  const chosen = chosenOf(catalogue, acquisition, decisions);
+  const chosen = chosenOf(acquisition, decisions);
   const paid = paidOf(acquisition, work);
   if (chosen === null || paid === null) return null;
   const transactions = transactionsFor(acquisition, work);
@@ -534,7 +500,7 @@ export function storyOf(
  * [0, 1), as `Math.random` does.
  */
 export function loopStories(
-  catalogue: Pick<Catalogue, "view" | "source" | "acquisitions" | "decisions">,
+  catalogue: Pick<Catalogue, "source" | "acquisitions" | "decisions">,
   random: () => number
 ): LoopStory[] {
   const decisions = decisionsByHref(catalogue.decisions);
