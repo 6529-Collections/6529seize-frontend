@@ -423,6 +423,9 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
   let now: jest.SpyInstance<number, []>;
 
   beforeEach(() => {
+    // The clock first: a copy cached on the real clock would read as fresh
+    // to the mocked one, and a refetch would be skipped.
+    now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
     client = new QueryClient();
     client.setQueryData(HEAD_KEY, entryDrop(DROP, 3));
     mockFollowed = [];
@@ -432,7 +435,6 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
     mockReadPrincipal.mockReset().mockResolvedValue(PRINCIPAL);
     mockReadOpenDecisions.mockReset().mockResolvedValue([D1]);
     mockReadDecisionVotes.mockReset();
-    now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
   });
 
   afterEach(() => {
