@@ -14,10 +14,7 @@ import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import type {
-  ChainDecisionReceipt,
-  ChainDecisionStep,
-} from "@/lib/chain-waves/decisionWriters";
+import type { ChainDecisionStep } from "@/lib/chain-waves/decisionWriters";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 
@@ -41,6 +38,22 @@ type StepStage =
 type Steps = Readonly<Record<ChainDecisionStep, StepStage>>;
 
 const IDLE: Steps = { 1: "idle", 2: "idle" };
+
+/**
+ * A block held the step, then it didn't stand: refused once final, or its
+ * block wasn't kept and its time to go into another passed.
+ */
+const fell = (stage: StepStage): boolean =>
+  stage === "failed" || stage === "lapsed";
+
+/**
+ * Whether step 2 can be sent (again): it hasn't been, it didn't go in, or
+ * its block didn't stand while step 1's is final.
+ */
+const stepTwoOpen = (steps: Steps): boolean =>
+  steps[2] === "idle" ||
+  steps[2] === "error" ||
+  (steps[1] === "final" && fell(steps[2]));
 
 function stageWords(locale: SupportedLocale, stage: StepStage): string {
   switch (stage) {
@@ -74,10 +87,15 @@ interface ChainDecisionPublisher {
   /** Opens a DRAFT decision on the chain (step 2 alone). */
   readonly open: (decisionId: Hex) => Promise<boolean>;
   readonly busy: boolean;
+  /**
+   * Step 2 is in a block or final. Taken back if that block doesn't
+   * stand, and step 2 is offered again.
+   */
   readonly done: boolean;
   /**
    * Step 1 is in a block: publishing again would make a second decision,
-   * so only step 2 is offered.
+   * so only step 2 is offered. Taken back if that block doesn't stand,
+   * and publishing is offered again.
    */
   readonly created: boolean;
   /** The up-front lines and each step's progress. */
@@ -88,10 +106,19 @@ interface ChainDecisionPublisher {
  * The 6529 Network publisher for `wave`, or null when its writes don't go
  * to the 6529 Network (6529.io's own API publishes then). `stepTwoOnly`:
  * for a draft step 1 already made, which needs one signature, not two.
+ * `whenFinal` runs once step 2's block is final, or step 2 finds the
+ * decision already open; not while it is only in a block, which may not
+ * stand.
  */
 export function useChainDecisionPublisher(
   wave: ApiWave,
-  { stepTwoOnly = false }: { readonly stepTwoOnly?: boolean } = {}
+  {
+    stepTwoOnly = false,
+    whenFinal,
+  }: {
+    readonly stepTwoOnly?: boolean;
+    readonly whenFinal?: (() => void) | undefined;
+  } = {}
 ): ChainDecisionPublisher | null {
   const active = useChainWavesActive();
   const locale = useBrowserLocale();
@@ -99,29 +126,46 @@ export function useChainDecisionPublisher(
   const { activeProfileProxy } = useAuth();
   const [steps, setSteps] = useState<Steps>(IDLE);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<ChainDecisionReceipt | null>(null);
+  /** The decision step 1 made, which step 2 opens. */
+  const [createdId, setCreatedId] = useState<Hex | null>(null);
   const current = useRef<ChainDecisionStep>(1);
-  if (!active || !config) {
-    return null;
-  }
+  /** Each step's transaction now: an outcome for an earlier one is dropped. */
+  const txOf = useRef(new Map<ChainDecisionStep, Hex>());
+  /** What runs once step 2 is final, taken from the last publish or open. */
+  const onFinal = useRef<(() => void) | null>(null);
 
   const setStep = (step: ChainDecisionStep, stage: StepStage) => {
     current.current = step;
     setSteps((previous) => ({ ...previous, [step]: stage }));
   };
+  const settle = (step: ChainDecisionStep, phase: StepStage) => {
+    setSteps((previous) => ({ ...previous, [step]: phase }));
+    if (step === 2 && phase === "final") {
+      const run = onFinal.current;
+      onFinal.current = null;
+      run?.();
+    }
+  };
   const followFinal = (step: ChainDecisionStep, txId: Hex) => {
+    txOf.current.set(step, txId);
     setStep(step, "in_block");
     void import("@/lib/chain-waves/inBlockWatch")
       .then(({ inBlockOutcome }) => inBlockOutcome(txId))
       .then((phase) => {
-        if (phase === "final" || phase === "failed" || phase === "lapsed") {
-          setSteps((previous) => ({ ...previous, [step]: phase }));
+        if (
+          txOf.current.get(step) === txId &&
+          (phase === "final" || phase === "failed" || phase === "lapsed")
+        ) {
+          settle(step, phase);
         }
       })
       .catch(() => undefined);
   };
+  if (!active || !config) {
+    return null;
+  }
+
   const connectedWallet = (): Hex => {
     if (activeProfileProxy) {
       throw new ChainOperationError(
@@ -153,9 +197,9 @@ export function useChainDecisionPublisher(
     }
     setBusy(true);
     setError(null);
+    onFinal.current = whenFinal ?? null;
     try {
       await work();
-      setDone(true);
       return true;
     } catch (failure) {
       fail(failure);
@@ -167,23 +211,30 @@ export function useChainDecisionPublisher(
 
   const publish = (draft: ApiCompetitionDraftInput) =>
     run(async () => {
+      txOf.current.clear();
+      setCreatedId(null);
       setSteps({ 1: "preparing", 2: "idle" });
       const wallet = connectedWallet();
       const { writeChainDecision } = await import(
         "@/lib/chain-waves/decisionWriters"
       );
-      await writeChainDecision(config, wallet, {
+      const { openTxId } = await writeChainDecision(config, wallet, {
         waveId: wave.chain_id ?? wave.id,
         scope: wave.id,
         draft,
         onProgress: setStep,
-        onCreated: setCreated,
+        onCreated: (receipt) => setCreatedId(receipt.decisionId),
         onInBlock: followFinal,
       });
+      if (openTxId === null) {
+        // Already open: nothing more goes in a block.
+        settle(2, "final");
+      }
     });
 
   const open = (decisionId: Hex) =>
     run(async () => {
+      txOf.current.delete(2);
       setSteps((previous) => ({
         1: previous[1] === "idle" ? "final" : previous[1],
         2: "preparing",
@@ -192,16 +243,20 @@ export function useChainDecisionPublisher(
       const { openChainDecision } = await import(
         "@/lib/chain-waves/decisionWriters"
       );
-      await openChainDecision(config, wallet, {
+      const openTxId = await openChainDecision(config, wallet, {
         decisionId,
         scope: wave.id,
         onProgress: setStep,
         onInBlock: followFinal,
       });
+      if (openTxId === null) {
+        settle(2, "final");
+      }
     });
 
-  const stepTwoLeft =
-    created !== null && !done && (steps[2] === "error" || steps[2] === "idle");
+  const done = steps[2] === "in_block" || steps[2] === "final";
+  const created = fell(steps[1]) ? null : createdId;
+  const stepTwoLeft = created !== null && stepTwoOpen(steps);
   const status = (
     <div className="tw-space-y-3 tw-text-sm tw-text-iron-300">
       {!stepTwoOnly && (
@@ -246,7 +301,7 @@ export function useChainDecisionPublisher(
           className={COMPETITION_BUTTON}
           disabled={busy}
           onClick={() => {
-            void open(created.decisionId);
+            void open(created);
           }}
         >
           {t(locale, "chainIdentity.waves.decision.open")}

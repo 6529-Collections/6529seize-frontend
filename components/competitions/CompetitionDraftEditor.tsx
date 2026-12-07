@@ -131,7 +131,11 @@ function DraftForm({
     competition !== undefined &&
     competition.lifecycle !== ApiCompetitionLifecycle.Draft;
   // In a wave that moved, a new decision is published on the 6529 Network.
-  const chain = useChainDecisionPublisher(wave);
+  // Once step 2 is final, this browser's copy of the draft goes; that is
+  // never during this render, so `persistence` below is set by then.
+  const chain = useChainDecisionPublisher(wave, {
+    whenFinal: () => persistence.clear(),
+  });
   const onChain = chain !== null;
   const controller = useWaveConfig({
     initialViewGroupId: wave.visibility.scope.group?.id ?? null,
@@ -377,8 +381,7 @@ function DraftForm({
     setSubmitting(true);
     setError(null);
     try {
-      // Published: this browser's copy of the draft goes.
-      if (await publisher.publish(input)) persistence.clear();
+      await publisher.publish(input);
     } finally {
       inFlight.current = false;
       setSubmitting(false);

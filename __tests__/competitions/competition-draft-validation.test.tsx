@@ -38,8 +38,16 @@ let mockChainPublisher: {
   created: boolean;
   status: ReactNode;
 } | null = null;
+// What the editor gives the publisher: whenFinal drops its copy of the draft.
+let mockPublisherOptions: { whenFinal?: () => void } | undefined;
 jest.mock("@/components/competitions/ChainDecisionPublish", () => ({
-  useChainDecisionPublisher: () => mockChainPublisher,
+  useChainDecisionPublisher: (
+    _wave: unknown,
+    options?: { whenFinal?: () => void }
+  ) => {
+    mockPublisherOptions = options;
+    return mockChainPublisher;
+  },
 }));
 const mockReplace = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -192,6 +200,7 @@ beforeEach(() => {
   mockHasEntries = false;
   mockStepProps = {};
   mockChainPublisher = null;
+  mockPublisherOptions = undefined;
   HTMLElement.prototype.scrollIntoView = jest.fn();
 });
 afterEach(() => jest.useRealTimers());
@@ -322,6 +331,14 @@ it("publishes a new decision on the 6529 Network in a wave that moved, with noth
   expect(updateCompetition).not.toHaveBeenCalled();
   expect(performCompetitionAction).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
+  // This browser's copy of the draft stays until step 2 is final.
+  const copies = () =>
+    Array.from({ length: localStorage.length }, (_, index) =>
+      localStorage.key(index)
+    ).filter((key) => key?.startsWith("competition-editor:"));
+  expect(copies()).toHaveLength(1);
+  act(() => mockPublisherOptions?.whenFinal?.());
+  expect(copies()).toEqual([]);
 });
 
 it.each([
