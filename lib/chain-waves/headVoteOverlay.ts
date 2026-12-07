@@ -16,7 +16,7 @@ import type { InBlockRecord } from "./inBlock";
 /**
  * How long a head vote shows at most after its read, and how long a wave's
  * decisions are kept before they are looked up again: the ten minutes the
- * overlay keeps a final vote.
+ * overlay keeps a final vote, which takes its value from this.
  */
 export const HEAD_VOTE_MS = 10 * 60 * 1000;
 
@@ -40,7 +40,8 @@ export const HEAD_READ_KEYS: readonly unknown[] = [
   QueryKey.DROPS,
 ];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** A plain object: not null and not an array. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The viewer's vote a list shows on a drop, if it shows one. */

@@ -11,6 +11,7 @@ import {
 import {
   HEAD_READ_KEYS,
   HEAD_VOTE_MS,
+  isRecord,
   ownVersions,
   startHeadReads,
   withHeadVotes,
@@ -41,7 +42,7 @@ import { withViewerVote } from "./optimistic";
  * vote only ever cleared by a list at its amount (one changed from another
  * device, or reduced by the chain after a credit change) stays no longer.
  */
-const KEPT_MS = 10 * 60 * 1000;
+const KEPT_MS = HEAD_VOTE_MS;
 
 /** The final votes kept, shared by this browser's tabs and kept on reload. */
 const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
@@ -55,9 +56,6 @@ interface KeptVote extends RecentVote {
   /** The block that set it, to weigh it against a head read. */
   readonly height?: number | undefined;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isKeptVote = (value: unknown): value is KeptVote =>
   isRecord(value) &&
