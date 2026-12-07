@@ -610,3 +610,33 @@ describe("two tabs of the same draft in one browser", () => {
     expect(note()).toEqual(newer);
   });
 });
+
+describe("the slower reads, at their real pace", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("makes one read a 5-minute wait in two tabs past the first 40 reads", async () => {
+    jest.useFakeTimers();
+    noteStepOne({ expiresAt: Date.now() + 3 * HOUR });
+    render(page({ remember: DRAFT_KEY }));
+    // The second tab opens 157 s later, so the two don't read together.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(157_000);
+    });
+    render(page({ remember: DRAFT_KEY }));
+    // Both tabs' first 40 reads, 15 s apart, are over 13 minutes in.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(13 * 60_000 - 157_000);
+    });
+    const before = stepOneNow.mock.calls.length;
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30 * 60_000);
+    });
+
+    // Six 5-minute waits: one read each, from one tab; the other takes it.
+    expect(stepOneNow.mock.calls.length - before).toBeGreaterThanOrEqual(5);
+    expect(stepOneNow.mock.calls.length - before).toBeLessThanOrEqual(7);
+  });
+});
