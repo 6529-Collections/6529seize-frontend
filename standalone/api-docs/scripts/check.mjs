@@ -439,11 +439,74 @@ function literalText(text, start, end) {
   return result;
 }
 
+/** Index of the first character at or after `i` that is not space or a comment. */
+function skipSpace(text, i, end) {
+  while (i < end) {
+    if (/\s/.test(text[i])) {
+      i += 1;
+    } else if (text.startsWith("//", i)) {
+      const lineEnd = text.indexOf("\n", i);
+      i = lineEnd === -1 ? end : lineEnd;
+    } else if (text.startsWith("/*", i)) {
+      const commentEnd = text.indexOf("*/", i + 2);
+      i = commentEnd === -1 ? end : commentEnd + 2;
+    } else {
+      break;
+    }
+  }
+  return i;
+}
+
+/**
+ * The method of a `fetch` call whose URL literal ends at `from` and whose
+ * arguments end at `to`: GET without options or without a `method` key in the
+ * options object, else that key's literal value. Undefined when the check
+ * cannot tell: options that are not an object literal, a spread, or a method
+ * that is not a literal.
+ */
+function fetchMethod(text, from, to) {
+  let i = skipSpace(text, from, to);
+  if (i >= to) return "GET";
+  if (text[i] !== ",") return undefined;
+  i = skipSpace(text, i + 1, to);
+  if (i >= to) return "GET";
+  if (text[i] !== "{") return undefined;
+  const close = codeEnd(text, i + 1, "}");
+  const after = skipSpace(text, close + 1, to);
+  if (after < to && text[after] !== ",") return undefined;
+  // Read the object's own keys: nested objects, such as headers, are skipped.
+  i += 1;
+  while ((i = skipSpace(text, i, close)) < close) {
+    if (text.startsWith("...", i)) return undefined;
+    const key = text
+      .slice(i, close)
+      .match(/^(?:(["'])method\1|method\b)(\s*:\s*)?/);
+    if (key) {
+      if (!key[2]) return undefined;
+      const valueStart = i + key[0].length;
+      const quote = text[valueStart];
+      if (!["'", '"', "`"].includes(quote)) return undefined;
+      const value = text.slice(valueStart + 1, stringEnd(text, valueStart) - 1);
+      return /^[A-Za-z]+$/.test(value) ? value.toUpperCase() : undefined;
+    }
+    // Skip this property to the comma after it.
+    while (i < close && text[i] !== ",") {
+      const char = text[i];
+      if (char === '"' || char === "'" || char === "`") i = stringEnd(text, i);
+      else if (CLOSING_BRACKETS[char])
+        i = codeEnd(text, i + 1, CLOSING_BRACKETS[char]) + 1;
+      else i = skipSpace(text, i + 1, close);
+    }
+    i += 1;
+  }
+  return "GET";
+}
+
 /**
  * The API calls in one JavaScript example. Each API URL must be the first
  * argument of `fetch`, as a string or template literal that it reads to its
- * end; the `method` option after it gives the method (GET when absent). Other
- * API URLs fail, since the check cannot tell how they are used.
+ * end. The options object's own `method` key, a string, gives the method (GET
+ * when absent). Other API URLs, and methods it cannot read, fail.
  */
 function callsInScript(file, { text, starts }) {
   const calls = [];
@@ -464,9 +527,16 @@ function callsInScript(file, { text, starts }) {
     const literal = literalText(text, match.index, end - 1);
     const url = literal.slice(API_ORIGIN.length) || "/";
     const open = opening.index + opening[0].indexOf("(");
-    const options = text.slice(end, codeEnd(text, open + 1, ")"));
-    const method = options.match(/\bmethod:\s*[`"']([A-Za-z]+)[`"']/)?.[1];
-    calls.push({ line, method: method?.toUpperCase() ?? "GET", url });
+    const method = fetchMethod(text, end, codeEnd(text, open + 1, ")"));
+    if (!method) {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} must pass an object literal with ` +
+          "its method as a string, so this check can read the method."
+      );
+      continue;
+    }
+    calls.push({ line, method, url });
   }
   return calls;
 }
