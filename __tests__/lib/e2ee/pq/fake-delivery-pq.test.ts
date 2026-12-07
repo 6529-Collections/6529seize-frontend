@@ -38,6 +38,7 @@ import {
   createFakeDeliveryService,
   entryDigest,
   grantTypedData,
+  revokeDigest,
   type FakeDeliveryService,
 } from "@/tests/support/e2ee/fakeDeliveryService.cjs";
 
@@ -641,6 +642,29 @@ describe("fake delivery service: post-quantum device approval", () => {
       // A device registered with its wallet grant only.
       late = freshEd25519();
       await register(late);
+    });
+
+    it("refuses a revocation of an approved device by an unapproved one, as the backend does", async () => {
+      const revokedAt = Math.floor(clock / 1000);
+      const revoke = (revoker: Ed25519Device, target: string) =>
+        call("POST", `e2ee/devices/${target}/revoke`, {
+          revoker_device_key: revoker.deviceKey,
+          revoked_at: revokedAt,
+          signature: signDigest(
+            revoker,
+            revokeDigest(target, revoker.deviceKey, revokedAt)
+          ),
+        });
+      // v1.2 section 10.4: 403 E2EE_NOT_YOUR_DEVICE, revoker_not_approved.
+      await expect(revoke(late, DEV1.deviceKey)).resolves.toMatchObject({
+        status: 403,
+        body: { code: "E2EE_NOT_YOUR_DEVICE", reason: "revoker_not_approved" },
+      });
+      expect(ds.state["devices"].get(DEV1.deviceKey).revoked_at).toBeNull();
+      // An approved device revokes the unapproved one.
+      await expect(revoke(DEV1, late.deviceKey)).resolves.toMatchObject({
+        status: 200,
+      });
     });
 
     it("hands an unaware claimer only approved devices of an enrolled profile", async () => {

@@ -772,8 +772,8 @@ function createFakeDeliveryService(options = {}) {
       fail(400, "E2EE_BAD_SIGNATURE");
     }
     // v1.2 (10.4): on an enrolled profile, only the device itself or an
-    // approved device revokes an approved one. (The backend's code for this
-    // refusal is not settled yet; 403 E2EE_FORBIDDEN stands in.)
+    // approved device revokes an approved one; the backend refuses any other
+    // with 403 E2EE_NOT_YOUR_DEVICE, reason revoker_not_approved.
     if (
       revoker !== target &&
       s.pqEnabled &&
@@ -781,7 +781,7 @@ function createFakeDeliveryService(options = {}) {
       pqApproved(device) &&
       !pqApproved(revokerDevice)
     ) {
-      fail(403, "E2EE_FORBIDDEN");
+      fail(403, "E2EE_NOT_YOUR_DEVICE", { reason: "revoker_not_approved" });
     }
     const sharing = rosterProfilesSharing([target]);
     // v1.2 (10.3): never before the profile's latest grant, so no stored
