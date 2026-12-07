@@ -37,9 +37,11 @@ const PENDING_HOLD_MS = 5 * 60_000;
 function waveOn6529io(wave: ApiWave): WaveOn6529io {
   return {
     legacyId: UUID.test(wave.id) ? wave.id : null,
-    readGroup: wave.visibility.scope.group !== null,
-    postGroup: wave.chat.enabled ? wave.chat.scope.group !== null : null,
-    adminGroup: wave.wave.admin_group.group !== null,
+    readGroup: wave.visibility.scope.group?.id ?? null,
+    postGroup: wave.chat.enabled
+      ? (wave.chat.scope.group?.id ?? null)
+      : undefined,
+    adminGroup: wave.wave.admin_group.group?.id ?? null,
   };
 }
 

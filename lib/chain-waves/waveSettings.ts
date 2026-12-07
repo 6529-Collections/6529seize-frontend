@@ -11,6 +11,7 @@ import {
 } from "./entryWriters";
 import type { ChainWave } from "./gateway";
 import { isChainId, resolveWave } from "./ids";
+import { chainGroupIdOf } from "./groupIds";
 import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
 import { identityOfWallet, walletSigning } from "./signing";
@@ -208,29 +209,39 @@ const sameRef = (a: ChainGroupRef, b: ChainGroupRef): boolean =>
  * What 6529.io itself says of the wave, to check the 6529 Network's answer
  * against before anything is signed: the wave's 6529.io id when it is an
  * imported wave's (a UUID, which its document carries as `legacy_id`), and
- * whether each group is set (true) or open to everyone (false). The chat
- * group is null while chat is off, when the import may have given the
- * wave a post group 6529.io has no row of.
+ * each group's 6529.io id, or null when the group is open to everyone. The
+ * chat group is undefined while chat is off, when the import may have
+ * given the wave a post group 6529.io has no row of: it isn't checked.
  */
 export interface WaveOn6529io {
   readonly legacyId: string | null;
-  readonly readGroup: boolean;
-  readonly postGroup: boolean | null;
-  readonly adminGroup: boolean;
+  readonly readGroup: string | null;
+  readonly postGroup: string | null | undefined;
+  readonly adminGroup: string | null;
 }
 
 const MISMATCH =
   "The 6529 Network's record of this wave doesn't match 6529.io's, so nothing was signed. Reload the page and try again.";
 
-const isGroupSet = (ref: ChainGroupRef): boolean => !ZERO_ID.test(ref.groupId);
+/**
+ * Whether the group the gateway reports is the one 6529.io names: open on
+ * both sides, or set on both with the chain id derived from 6529.io's id
+ * (`groupIds.ts`). Its pinned version isn't compared.
+ */
+function sameGroup(ref: ChainGroupRef, on6529io: string | null): boolean {
+  if (on6529io === null) {
+    return ZERO_ID.test(ref.groupId);
+  }
+  return ref.groupId === chainGroupIdOf(on6529io);
+}
 
 /**
  * Refuses a wave or document that doesn't match 6529.io's own wave: a group
- * the gateway reports open where 6529.io has one set (or the reverse), and,
- * for a wave imported from 6529.io, another wave's document. The writer
- * signs the groups and the document's other fields as the gateway reports
- * them: a different group, or a made-up document with the right
- * `legacy_id`, still passes.
+ * that isn't the one 6529.io names (open where 6529.io has one set, the
+ * reverse, or another group), and, for a wave imported from 6529.io,
+ * another wave's document. The document's other fields are signed as the
+ * gateway reports them: a made-up document with the right `legacy_id`
+ * still passes, and a wave made on the chain has no `legacy_id` to check.
  */
 function assertMatches(
   wave: ChainWaveHub,
@@ -242,10 +253,10 @@ function assertMatches(
     (on6529io.legacyId === null ||
       (typeof legacyId === "string" &&
         lower(legacyId) === lower(on6529io.legacyId))) &&
-    isGroupSet(wave.readGroup) === on6529io.readGroup &&
-    (on6529io.postGroup === null ||
-      isGroupSet(wave.postGroup) === on6529io.postGroup) &&
-    isGroupSet(wave.adminGroup) === on6529io.adminGroup;
+    sameGroup(wave.readGroup, on6529io.readGroup) &&
+    (on6529io.postGroup === undefined ||
+      sameGroup(wave.postGroup, on6529io.postGroup)) &&
+    sameGroup(wave.adminGroup, on6529io.adminGroup);
   if (!ok) {
     throw new WaveSettingsRefusal("mismatch", MISMATCH);
   }

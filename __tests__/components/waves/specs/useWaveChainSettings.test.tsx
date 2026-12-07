@@ -129,9 +129,9 @@ describe("useWaveChainSettings", () => {
         edit: { adminDropDeletionEnabled: true },
         on6529io: {
           legacyId: UUID,
-          readGroup: false,
-          postGroup: false,
-          adminGroup: true,
+          readGroup: null,
+          postGroup: null,
+          adminGroup: "admins",
         },
       })
     );
@@ -227,7 +227,7 @@ describe("what the writer checks the 6529 Network against", () => {
     ).on6529io;
   }
 
-  it("names an imported wave's id and which groups are set", async () => {
+  it("names an imported wave's id and each group's 6529.io id", async () => {
     await expect(
       on6529ioFor("2b3c4d5e-6f70-4b81-9c92-a3b4c5d6e7f8", {
         visibility: {
@@ -236,9 +236,9 @@ describe("what the writer checks the 6529 Network against", () => {
       })
     ).resolves.toEqual({
       legacyId: "2b3c4d5e-6f70-4b81-9c92-a3b4c5d6e7f8",
-      readGroup: true,
-      postGroup: false,
-      adminGroup: true,
+      readGroup: "viewers",
+      postGroup: null,
+      adminGroup: "admins",
     });
   });
 
@@ -252,9 +252,9 @@ describe("what the writer checks the 6529 Network against", () => {
       })
     ).resolves.toEqual({
       legacyId: null,
-      readGroup: false,
-      postGroup: null,
-      adminGroup: true,
+      readGroup: null,
+      postGroup: undefined,
+      adminGroup: "admins",
     });
   });
 });

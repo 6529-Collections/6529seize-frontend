@@ -4,6 +4,7 @@ import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { docBytes, docCid } from "@/lib/chain-waves/docs";
 import { isGroupMember } from "@/lib/chain-waves/entryGateway";
+import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
 import { sendWalletWrite } from "@/lib/chain-waves/entryWriters";
 import { resolveWave } from "@/lib/chain-waves/ids";
 import {
@@ -38,7 +39,9 @@ const ME: Hex = `0x${"11".repeat(32)}`;
 const CONTROLLER: Hex = `0x${"cc".repeat(32)}`;
 const WAVE_ID: Hex = `0x${"05".repeat(32)}`;
 const LEGACY = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
-const ADMIN_GROUP: Hex = `0x${"41".repeat(32)}`;
+/** An imported admin group: its 6529.io id and the chain id it derives. */
+const ADMIN_6529IO = "garden-admins-4sQ1h7vXyB3mN8pK2rT5wZ";
+const ADMIN_GROUP: Hex = chainGroupIdOf(ADMIN_6529IO);
 const DOC = {
   admin_drop_deletion_enabled: false,
   chat: { enabled: true, links_disabled: false },
@@ -50,9 +53,9 @@ const DOC = {
 /** 6529.io's own wave: public, chat open to all, with an admin group. */
 const ON_6529IO = {
   legacyId: LEGACY,
-  readGroup: false,
-  postGroup: false,
-  adminGroup: true,
+  readGroup: null,
+  postGroup: null,
+  adminGroup: ADMIN_6529IO,
 };
 const DOC_BYTES = docBytes(DOC);
 const CID = docCid(DOC_BYTES);
@@ -215,11 +218,19 @@ describe("writeChainWaveSettings", () => {
     ],
     [
       "a view group 6529.io has set",
-      { on6529io: { ...ON_6529IO, readGroup: true } },
+      { on6529io: { ...ON_6529IO, readGroup: "viewers-x" } },
     ],
     [
       "a chat group 6529.io has set",
-      { on6529io: { ...ON_6529IO, postGroup: true } },
+      { on6529io: { ...ON_6529IO, postGroup: "chatters-x" } },
+    ],
+    [
+      "another admin group than 6529.io's",
+      { on6529io: { ...ON_6529IO, adminGroup: "other-admins-x" } },
+    ],
+    [
+      "an admin group where 6529.io has none",
+      { on6529io: { ...ON_6529IO, adminGroup: null } },
     ],
     [
       "no admin group where 6529.io has one",
@@ -255,7 +266,23 @@ describe("writeChainWaveSettings", () => {
     await writeChainWaveSettings(config, WALLET, {
       waveId: LEGACY,
       edit: { adminDropDeletionEnabled: true },
-      on6529io: { ...ON_6529IO, postGroup: null },
+      on6529io: { ...ON_6529IO, postGroup: undefined },
+    });
+    expect(sendWalletWrite).toHaveBeenCalled();
+  });
+
+  it("takes a group made on the chain, which 6529.io lists under its chain id", async () => {
+    jest
+      .mocked(resolveWave)
+      .mockResolvedValue(
+        chainWave({
+          readGroup: { groupId: `0x${"7e".repeat(32)}`, version: 0 },
+        }) as never
+      );
+    await writeChainWaveSettings(config, WALLET, {
+      waveId: LEGACY,
+      edit: { adminDropDeletionEnabled: true },
+      on6529io: { ...ON_6529IO, readGroup: `0x${"7E".repeat(32)}` },
     });
     expect(sendWalletWrite).toHaveBeenCalled();
   });

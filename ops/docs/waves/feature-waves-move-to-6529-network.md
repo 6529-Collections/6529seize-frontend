@@ -211,18 +211,21 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   checks the document against the wave's CID, and checks both against
   6529.io's own wave: for a wave imported from 6529.io, the document must be
   this wave's (its `legacy_id` is the wave's 6529.io id); for every wave, the
-  view, chat and admin groups must be set or open to everyone as they are on
-  6529.io (the chat group only while chat is on). On a mismatch it says the
-  two records don't match and signs nothing. It keeps every other field of
+  view, chat and admin groups must be the ones 6529.io names (the chat group
+  only while chat is on): open where 6529.io has none, and otherwise the
+  group whose 6529 Network id the page derives from 6529.io's group id (an
+  imported group's id carries its import id; a group made on the chain is
+  listed under its chain id). On a mismatch it says the two records don't
+  match and signs nothing. It keeps every other field of
   the document as it is, stores the new document in the network's document
   store and reads the wave again. If another change landed in between, it
   stops and says so; nothing is signed. The groups and the document's other
   fields are signed as the 6529 Network gateway reports them. These checks
-  catch a group reported open where 6529.io has one set (or the reverse),
-  and, for a wave imported from 6529.io, another wave's document; a
-  different group, or a made-up document with the right `legacy_id`, is
-  still signed as reported. Checking a group by its id needs a mapping from
-  6529.io's group ids to the 6529 Network's, which doesn't exist yet.
+  catch a group that isn't the one 6529.io names (open, set, or another
+  group), and, for a wave imported from 6529.io, another wave's document.
+  Still signed as reported: a made-up document with the right
+  `legacy_id`, the document of a wave made on the chain (it has no 6529.io
+  id to check), and a group reference's pinned version.
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
