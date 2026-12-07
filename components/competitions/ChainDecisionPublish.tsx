@@ -1,12 +1,20 @@
 "use client";
 
 import "@/i18n/namespaces/chain-identity";
-import { useContext, useRef, useState, type ReactNode } from "react";
-import type { Hex } from "viem";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { isHex, type Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
 import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
+import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -16,6 +24,7 @@ import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { ChainDecisionStep } from "@/lib/chain-waves/decisionWriters";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
+import { heldDecisionIn } from "@/lib/chain-waves/heldWrites";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 
 /**
@@ -54,6 +63,25 @@ const stepTwoOpen = (steps: Steps): boolean =>
   steps[2] === "idle" ||
   steps[2] === "error" ||
   (steps[1] === "final" && fell(steps[2]));
+
+/**
+ * The decision a step 1 made that no block held yet when the wait ended,
+ * from the error that says so: it may still land, so step 2 is offered on
+ * it, never a second step 1.
+ */
+function sentDecisionOf(failure: unknown): Hex | null {
+  if (
+    !(failure instanceof ChainOperationError) ||
+    failure.reason !== "timeout"
+  ) {
+    return null;
+  }
+  const { step, receipt } = failure as ChainOperationError & {
+    readonly step?: unknown;
+    readonly receipt?: { readonly decisionId?: unknown } | null;
+  };
+  return step === 1 && isHex(receipt?.decisionId) ? receipt.decisionId : null;
+}
 
 function stageWords(locale: SupportedLocale, stage: StepStage): string {
   switch (stage) {
@@ -124,6 +152,7 @@ export function useChainDecisionPublisher(
   const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
   const { activeProfileProxy } = useAuth();
+  const viewer = useChainViewer();
   const [steps, setSteps] = useState<Steps>(IDLE);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,34 +163,82 @@ export function useChainDecisionPublisher(
   const txOf = useRef(new Map<ChainDecisionStep, Hex>());
   /** What runs once step 2 is final, taken from the last publish or open. */
   const onFinal = useRef<(() => void) | null>(null);
+  /** A publish or open has started: a step 1 found after a reload is left. */
+  const started = useRef(false);
 
-  const setStep = (step: ChainDecisionStep, stage: StepStage) => {
+  const setStep = useCallback((step: ChainDecisionStep, stage: StepStage) => {
     current.current = step;
     setSteps((previous) => ({ ...previous, [step]: stage }));
-  };
-  const settle = (step: ChainDecisionStep, phase: StepStage) => {
+  }, []);
+  const settle = useCallback((step: ChainDecisionStep, phase: StepStage) => {
     setSteps((previous) => ({ ...previous, [step]: phase }));
     if (step === 2 && phase === "final") {
       const run = onFinal.current;
       onFinal.current = null;
       run?.();
     }
-  };
-  const followFinal = (step: ChainDecisionStep, txId: Hex) => {
-    txOf.current.set(step, txId);
-    setStep(step, "in_block");
-    void import("@/lib/chain-waves/inBlockWatch")
-      .then(({ inBlockOutcome }) => inBlockOutcome(txId))
-      .then((phase) => {
-        if (
-          txOf.current.get(step) === txId &&
-          (phase === "final" || phase === "failed" || phase === "lapsed")
-        ) {
-          settle(step, phase);
-        }
-      })
-      .catch(() => undefined);
-  };
+  }, []);
+  const followFinal = useCallback(
+    (
+      step: ChainDecisionStep,
+      txId: Hex,
+      stage: "in_block" | "waiting" = "in_block"
+    ) => {
+      txOf.current.set(step, txId);
+      setStep(step, stage);
+      void import("@/lib/chain-waves/inBlockWatch")
+        .then(({ inBlockOutcome }) => inBlockOutcome(txId))
+        .then((phase) => {
+          if (
+            txOf.current.get(step) === txId &&
+            (phase === "final" || phase === "failed" || phase === "lapsed")
+          ) {
+            settle(step, phase);
+          }
+        })
+        .catch(() => undefined);
+    },
+    [setStep, settle]
+  );
+  useEffect(() => {
+    // A page opened again while its step 1 is in a block, not final:
+    // that decision is the one to open, so Publish isn't offered again.
+    if (!active || stepTwoOnly || viewer === null) {
+      return;
+    }
+    let closed = false;
+    // Read after each wait: the page may have closed, or a publish begun.
+    const left = () => closed || started.current;
+    const look = async (): Promise<void> => {
+      const { followedInBlock, resumeInBlock } = await import(
+        "@/lib/chain-waves/inBlockWatch"
+      );
+      if (closed) {
+        return;
+      }
+      resumeInBlock();
+      const held = heldDecisionIn(followedInBlock(), wave.id, viewer);
+      if (held === null) {
+        return;
+      }
+      const { createdDecisionId } = await import(
+        "@/lib/chain-waves/decisionWriters"
+      );
+      if (left()) {
+        return;
+      }
+      setCreatedId(createdDecisionId(held.txId));
+      followFinal(
+        1,
+        held.txId,
+        held.phase === "waiting" ? "waiting" : "in_block"
+      );
+    };
+    look().catch(() => undefined);
+    return () => {
+      closed = true;
+    };
+  }, [active, stepTwoOnly, viewer, wave.id, followFinal]);
   if (!active || !config) {
     return null;
   }
@@ -186,6 +263,10 @@ export function useChainDecisionPublisher(
     const pending =
       failure instanceof ChainOperationError && failure.reason === "timeout";
     setStep(current.current, pending ? "pending" : "error");
+    const sent = sentDecisionOf(failure);
+    if (sent !== null) {
+      setCreatedId(sent);
+    }
     setError(
       chainWavesErrorMessage(locale, failure, "decision") ??
         t(locale, "chainIdentity.action.declined")
@@ -195,6 +276,7 @@ export function useChainDecisionPublisher(
     if (busy) {
       return false;
     }
+    started.current = true;
     setBusy(true);
     setError(null);
     onFinal.current = whenFinal ?? null;

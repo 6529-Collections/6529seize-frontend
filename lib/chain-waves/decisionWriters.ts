@@ -17,6 +17,9 @@ import { wavesGateway, type ChainWave } from "./gateway";
 import { chainIdOf, LegacyObjectKind, resolveGroup, resolveWave } from "./ids";
 import { identityOfWallet, walletSigning } from "./signing";
 
+/** For the page that finds a step 1 a reload left: the decision it made. */
+export { createdDecisionId } from "./decisionOps";
+
 /**
  * Publishing a decision on the 6529 Network: two transactions, both signed
  * by the connected wallet of a wave manager (the chain takes neither from a
@@ -38,7 +41,9 @@ export interface ChainDecisionReceipt {
 
 /**
  * A step the 6529 Network took but that no block held when the wait ended.
- * It may still land: the page says so and offers no retry of that step.
+ * It may still land, and the page says so. After step 1 it offers step 2
+ * alone, on the decision `receipt` names, never a second step 1; after
+ * step 2 it offers nothing more until the page knows where it stands.
  */
 class ChainDecisionPendingError extends ChainOperationError {
   constructor(
@@ -52,7 +57,7 @@ class ChainDecisionPendingError extends ChainOperationError {
 }
 
 const CREATE_PENDING =
-  "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you publish it again.";
+  "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
 const OPEN_PENDING =
   "Opening your decision was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
 const NOT_MANAGER = "Only a wave manager can create a decision here.";
