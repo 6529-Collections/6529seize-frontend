@@ -5,8 +5,12 @@ Parent: [Documentation](README.md)
 ## Overview
 
 `/desktop` is where people download 6529 Desktop's test release: the
-6529.io experience as an installed app for Windows (64-bit) and macOS
-(Apple silicon). Open the **6529 Desktop** card, labeled Recommended, on
+6529.io experience as an installed app for Windows (64-bit) and macOS. The
+Mac app runs on Apple silicon, and on Intel Macs too from the release that
+lists a universal image; a 64-bit Linux version, without calls, appears
+from the release that lists one (see
+[Systems follow the newest release](#systems-follow-the-newest-release)).
+Open the **6529 Desktop** card, labeled Recommended, on
 [6529 Apps](navigation/feature-6529-apps-page.md), whose separate Known issues
 link opens `/desktop/known-issues`, or search for **6529 Desktop** in site
 search.
@@ -14,8 +18,8 @@ search.
 | Route                                | What it serves                                                                                                    |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `/desktop`                           | What 6529 Desktop is, the newest release's downloads, every file with its SHA-256, how to check one, and feedback |
-| `/desktop/guide`                     | Installing on Windows and a Mac, signing in, signing with a browser wallet, updating and uninstalling             |
-| `/desktop/known-issues`              | What does not work yet in the test release                                                                        |
+| `/desktop/guide`                     | Installing on Windows, a Mac and Linux, signing in, signing with a browser wallet, updating, logs, uninstalling   |
+| `/desktop/known-issues`              | What does not work yet in the test release, and what Classic did that 6529 Desktop does not                       |
 | `/desktop/releases`                  | Every release in the list, newest first, each under its version as anchor (the list's `notes_url`)                |
 | `/desktop/download/<file>`           | For the newest release, a 302 to a presigned S3 URL that works for 5 minutes                                      |
 | `/desktop/download/<version>/<file>` | The same, for any release the list names and does not list as unsafe                                              |
@@ -47,8 +51,10 @@ Until the bucket holds a list:
   still shows what 6529 Desktop is, that Linux comes later, and where to
   give feedback.
 - `/desktop/guide` reads in full, and describes the installers ("the
-  Windows installer you downloaded") instead of naming them.
-- `/desktop/known-issues` reads in full; it needs no list.
+  Windows installer you downloaded") instead of naming them. It has no
+  Linux section.
+- `/desktop/known-issues` reads in full, with the systems entries for a
+  release without Linux or Intel Macs.
 - `/desktop/releases` says no release is published yet.
 - Every `/desktop/download/...` path answers 404, and
   `/desktop/releases.json` and `.sig` answer 404 `No release list yet.`
@@ -109,10 +115,54 @@ while the list names that release and does not list it in
 version's installer that way while it updates. A version or file the list
 does not name answers 404.
 
-The buttons pick the installers by name: `_windows-x64-setup.exe` (Windows)
-and `_macos-arm64.dmg` (Mac). The big button is the visitor's system, from
-the User-Agent; any other system gets both. `SHA256SUMS` opens as text and
+The buttons pick the installers by name (`lib/desktop-releases/releaseFiles.ts`):
+
+| System  | File name ends in                               | Shown as                                                                                                               |
+| ------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Windows | `_windows-x64-setup.exe`                        | Download for Windows: "Windows, 64-bit Intel or AMD"                                                                   |
+| Mac     | `_macos-universal.dmg`, else `_macos-arm64.dmg` | Download for Mac: "Mac (Apple silicon and Intel), macOS 13.5 or later", or "Mac with Apple silicon" for an arm64 image |
+| Linux   | `_linux-x86_64.AppImage`                        | Download for Linux: "Linux, 64-bit Intel or AMD, without calls"                                                        |
+
+The big button is the visitor's system, from the User-Agent. A Linux
+visitor gets the AppImage first only when the release lists one and the
+browser does not say ARM (`aarch64`); otherwise Linux, phone and unknown
+visitors get Windows and Mac, with the rest under **Also available**.
+
+From the release that adds Intel Macs, the release tool publishes the
+universal image twice: as `_macos-universal.dmg` and, for the updaters of
+earlier versions, which update only from that name, as `_macos-arm64.dmg`.
+The page offers the universal name; the all-files table calls the other
+"the same disk image under its earlier name" when the two SHA-256 values
+match, and "App (.dmg), Apple silicon only" when they do not.
+
+The check section prints `Get-FileHash` (Windows), `shasum -a 256` (Mac)
+and `sha256sum` (Linux) for the installers the release lists, and says
+the AppImage is not code-signed. `SHA256SUMS` opens as text and
 `release.json` as JSON; every other file downloads under its name.
+
+### Systems follow the newest release
+
+Copy that names Intel Macs or Linux is chosen from the newest release in
+the verified list, so none of it appears before a release offers that
+file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
+`getDesktopSystemsText` in `lib/desktop-releases/`):
+
+- The lead, the **Runs on** fact, the guide's **Before you start** and the
+  note for other systems name the systems as a list, with Intel Macs
+  ("macOS 13.5 or later") and Linux ("without calls") only when listed.
+  Without Linux they keep "Linux comes later".
+- With Linux listed: the Linux visitor's note (no calls, no self-install
+  of updates, a link to the guide), the code-signature fact ("none on
+  Linux"), the guide's **Install on Linux** section (`chmod +x`, a Secret
+  Service credential store such as GNOME Keyring or KWallet to sign in,
+  open it once after moving the file), Linux lines under **Update**,
+  **Find the logs** and **Uninstall**, and known issue 6 "Linux: no calls,
+  and updates by hand".
+- With the universal image listed: known issue 7 becomes "Macs need macOS
+  13.5 or later".
+
+The guide and the known issues read the list at request time for this
+(`connection()`), as the download page does.
 
 ### Add a release
 
@@ -141,7 +191,16 @@ protocol text for the app, as the validator's and 6529 AI's do. File names, comm
 publisher name and the key's address stay as written in every language.
 
 The known issues are the ones verified for the first signed test builds;
-update them with each release. Feedback goes to the public "6529 Desktop"
+update them with each release. Entry 8, under **Coming from 6529 Desktop
+Classic**, says what Classic did that 6529 Desktop does not carry over
+(seed wallets, the IPFS node and local indexers, running in the
+background) and how to move a sign-in from Classic with **Connect
+Device**.
+
+The guide's **Find the logs** section names `web-server.log` and
+`web-server.previous.log` and their folder per system: Windows
+`%LOCALAPPDATA%\io.6529.desktop\logs`, Mac `~/Library/Logs/io.6529.desktop`,
+and Linux `~/.local/share/io.6529.desktop/logs` once Linux is listed. Feedback goes to the public "6529 Desktop"
 wave, a subwave of Ministry of Validation, with a report template: the
 system and its version, the app version shown in the title bar, what you
 did, what happened, and a screenshot.
