@@ -110,14 +110,26 @@ it("follows a vote with its progress toast: its stages, then in or already the v
   );
   expect(mockStartProgress).toHaveBeenCalledWith("en-US", "vote");
   expect(mockProgress.stage.mock.calls).toEqual([["wallet"], ["sending"]]);
-  expect(mockProgress.done).toHaveBeenCalledTimes(1);
+  expect(mockProgress.done).toHaveBeenCalledWith(3);
 
   (writeChainVote as jest.Mock).mockResolvedValue("unchanged");
   await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
     "unchanged"
   );
-  expect(mockProgress.unchanged).toHaveBeenCalledWith("d1");
+  expect(mockProgress.unchanged).toHaveBeenCalledWith("d1", 3);
   expect(mockProgress.done).toHaveBeenCalledTimes(1);
+  expect(mockProgress.stop).not.toHaveBeenCalled();
+});
+
+it("keeps a vote that went in as in when its toast fails", async () => {
+  (writeChainVote as jest.Mock).mockResolvedValue("sent");
+  mockProgress.done.mockImplementationOnce(() => {
+    throw new Error("toast");
+  });
+  const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+  await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
+    "sent"
+  );
   expect(mockProgress.stop).not.toHaveBeenCalled();
 });
 

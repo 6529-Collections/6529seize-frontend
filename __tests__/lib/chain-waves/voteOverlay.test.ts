@@ -195,8 +195,8 @@ describe("the viewer's votes over 6529.io's lists", () => {
       await settle();
       expect(shownVote(client)).toBe(5);
 
-      // Ten minutes on, the index still has the old vote: still kept.
-      now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+      // Five minutes on, the index still has the old vote: still kept.
+      now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
       await fetchDrop(3);
       await settle();
       expect(shownVote(client)).toBe(5);
@@ -214,7 +214,7 @@ describe("the viewer's votes over 6529.io's lists", () => {
     }
   });
 
-  it("keeps a final vote across a reload and in every tab, and for an hour at most", async () => {
+  it("keeps a final vote across a reload and in every tab, and for ten minutes at most", async () => {
     const now = jest.spyOn(Date, "now");
     try {
       now.mockReturnValue(1_000_000);
@@ -233,8 +233,8 @@ describe("the viewer's votes over 6529.io's lists", () => {
       expect(shownVote(client)).toBe(5);
       second();
 
-      // An hour after final, no list having shown it: no longer kept.
-      now.mockReturnValue(1_000_000 + 60 * 60 * 1000 + 1);
+      // Ten minutes after final, no list having shown it: no longer kept.
+      now.mockReturnValue(1_000_000 + 10 * 60 * 1000 + 1);
       client.setQueryData(DROP_KEY, indexed());
       const third = startVoteOverlay(client, VIEWER);
       await settle();
@@ -243,6 +243,62 @@ describe("the viewer's votes over 6529.io's lists", () => {
     } finally {
       now.mockRestore();
     }
+  });
+
+  it("keeps one vote per drop, the newest, so an older one never comes back", async () => {
+    const stop = startVoteOverlay(client, VIEWER);
+    // 5, then 7, both final before any list shows either.
+    finalize({ txId: `0x${"51".repeat(32)}` as Hex, amount: 5, seenAt: 1_000 });
+    finalize({ txId: `0x${"52".repeat(32)}` as Hex, amount: 7, seenAt: 2_000 });
+    // The first again from another tab, late: still not kept over the 7.
+    finalize({ txId: `0x${"51".repeat(32)}` as Hex, amount: 5, seenAt: 1_000 });
+    await settle();
+    expect(keptCount()).toBe(1);
+    expect(shownVote(client)).toBe(7);
+
+    await fetchDrop(7);
+    await settle();
+    expect(keptCount()).toBe(0);
+    expect(shownVote(client)).toBe(7);
+    stop();
+  });
+
+  it("doesn't take a list's earlier pages, loaded before, for what 6529.io just sent", async () => {
+    const stop = startVoteOverlay(client, VIEWER);
+    finalize();
+    await settle();
+    expect(keptCount()).toBe(1);
+    // Another page loads: the earlier one, with the overlay's 5, is the
+    // same object as before.
+    const query = client.getQueryCache().find({ queryKey: LIST_KEY });
+    const before = query?.state.data as { pages: unknown[] };
+    query?.setData({ pages: [...before.pages, { drops: [] }] });
+    await settle();
+    expect(keptCount()).toBe(1);
+    stop();
+  });
+
+  it("keeps a vote once across two tabs sharing storage, and clears it in both", async () => {
+    const first = startVoteOverlay(client, VIEWER);
+    const otherClient = new QueryClient();
+    otherClient.setQueryData(DROP_KEY, indexed());
+    const second = startVoteOverlay(otherClient, VIEWER);
+    // Both tabs hear the move.
+    finalize();
+    await settle();
+    expect(keptCount()).toBe(1);
+    expect(shownVote(client)).toBe(5);
+    expect(shownVote(otherClient)).toBe(5);
+
+    // One tab's list shows it: the other reads the storage and lets it go.
+    await fetchDrop(5);
+    await settle();
+    expect(keptCount()).toBe(0);
+    otherClient.setQueryData(DROP_KEY, indexed());
+    await settle();
+    expect(shownVote(otherClient)).toBe(3);
+    first();
+    second();
   });
 
   it("drops only the viewer's kept votes by the viewer's lists, and never keeps a refusal", async () => {

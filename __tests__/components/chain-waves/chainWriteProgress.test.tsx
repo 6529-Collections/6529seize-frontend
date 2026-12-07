@@ -17,10 +17,15 @@ jest.mock("@/lib/chain-waves/heldWrites", () => ({
 
 const shown = showAppToast as jest.Mock;
 const dismiss = toast.dismiss as jest.Mock;
+const NOTE = "Final in a few minutes.";
 const AGAIN = "Voting again changes your vote. It doesn't add to it.";
 const inputs = () => shown.mock.calls.map(([input]) => input);
 
 beforeEach(() => {
+  // A page with no write's toast shown yet: the last test's is taken away.
+  const last = startChainWriteProgress("en-US", "vote");
+  last.stage("wallet");
+  last.stop();
   jest.clearAllMocks();
   let id = 0;
   shown.mockImplementation(() => `toast-${++id}`);
@@ -36,7 +41,7 @@ describe("startChainWriteProgress", () => {
     progress.stage("wallet");
     progress.stage("sending");
     progress.stage("sending");
-    progress.done();
+    progress.done(3);
 
     expect(inputs()).toEqual([
       { type: "info", message: "Waiting for your wallet.", autoClose: false },
@@ -91,23 +96,44 @@ describe("startChainWriteProgress", () => {
     );
   });
 
-  it("says a vote that already was the vote is already yours, with the note while its block isn't final", () => {
-    startChainWriteProgress("en-US", "vote").unchanged("d1");
+  it("says a vote taken back to 0 is removed", () => {
+    startChainWriteProgress("en-US", "vote").done(0);
+    expect(inputs()).toEqual([
+      { type: "success", title: "Your vote is removed.", description: NOTE },
+    ]);
+  });
+
+  it("says a vote that already was the vote is already yours, with the note while that vote's block isn't final", () => {
+    startChainWriteProgress("en-US", "vote").unchanged("d1", 3);
     (voteStageOf as jest.Mock).mockReturnValueOnce({
       stage: "in_block",
       amount: 3,
     });
-    startChainWriteProgress("en-US", "vote").unchanged("d1");
+    startChainWriteProgress("en-US", "vote").unchanged("d1", 3);
+    // A vote of another amount in a block: no note for this one.
+    (voteStageOf as jest.Mock).mockReturnValueOnce({
+      stage: "in_block",
+      amount: 5,
+    });
+    startChainWriteProgress("en-US", "vote").unchanged("d1", 3);
 
     expect(inputs()).toEqual([
       { type: "info", title: "That's already your vote.", description: AGAIN },
       {
         type: "info",
         title: "That's already your vote.",
-        description: `Final in a few minutes. ${AGAIN}`,
+        description: `${NOTE} ${AGAIN}`,
       },
+      { type: "info", title: "That's already your vote.", description: AGAIN },
     ]);
     expect(voteStageOf).toHaveBeenCalledWith("d1");
+  });
+
+  it("shows one write's toast at a time when writes follow one another", () => {
+    startChainWriteProgress("en-US", "vote").done(0);
+    startChainWriteProgress("en-US", "vote").done(0);
+    startChainWriteProgress("en-US", "ballot").done();
+    expect(dismiss.mock.calls).toEqual([["toast-1"], ["toast-2"]]);
   });
 
   it("takes its toast away when the write stops", () => {
@@ -117,6 +143,9 @@ describe("startChainWriteProgress", () => {
     progress.stage("wallet");
     progress.stop();
     progress.stop();
+    expect(dismiss.mock.calls).toEqual([["toast-1"]]);
+    // The next write has no toast of this one to take away.
+    startChainWriteProgress("en-US", "vote").stage("wallet");
     expect(dismiss.mock.calls).toEqual([["toast-1"]]);
   });
 });

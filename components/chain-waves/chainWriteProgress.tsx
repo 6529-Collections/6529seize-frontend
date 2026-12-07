@@ -26,10 +26,16 @@ export interface ChainWriteProgress {
    * nothing here.
    */
   readonly stage: (stage: string) => void;
-  /** A block holds the write: it is in. */
-  readonly done: () => void;
-  /** A vote that already was the vote on `dropId`: nothing was sent. */
-  readonly unchanged: (dropId: string) => void;
+  /**
+   * A block holds the write: it is in. A vote passes its `amount`: taken
+   * back to 0, it is removed.
+   */
+  readonly done: (amount?: number) => void;
+  /**
+   * A vote of `amount` that already was the vote on `dropId`: nothing was
+   * sent.
+   */
+  readonly unchanged: (dropId: string, amount: number) => void;
   /** The write stopped: the caller says why. */
   readonly stop: () => void;
 }
@@ -76,10 +82,18 @@ function SendingLine({
 }
 
 /**
+ * The toast the last write showed: every write shows one at a time, so
+ * writes sent one after another (taking back several votes at once) don't
+ * queue a toast each.
+ */
+let lastShown: Id | null = null;
+
+/**
  * One toast per write that follows it: waiting for the wallet, sent and
- * waiting for a block (with the seconds it has waited), then in, with the
- * note until its block is final. Each step takes the last one's place.
- * A vote also says that voting again replaces it.
+ * waiting for a block (with the seconds it has waited), then in (or, for a
+ * vote taken back, removed), with the note until its block is final. Each
+ * step takes the last one's place. A vote also says that voting again
+ * replaces it.
  */
 export function startChainWriteProgress(
   locale: SupportedLocale,
@@ -88,10 +102,11 @@ export function startChainWriteProgress(
   let shown: Id | null = null;
   let current: ChainWriteStage | null = null;
   const show = (input: AppToastInput) => {
-    if (shown !== null) {
-      toast.dismiss(shown);
+    if (lastShown !== null) {
+      toast.dismiss(lastShown);
     }
     shown = showAppToast(input);
+    lastShown = shown;
   };
   const words = inBlockWords(locale);
   const again =
@@ -117,7 +132,15 @@ export function startChainWriteProgress(
         autoClose: false,
       });
     },
-    done: () => {
+    done: (amount) => {
+      if (write === "vote" && amount === 0) {
+        show({
+          type: "success",
+          title: t(locale, "chainIdentity.waves.vote.removed"),
+          description: words.note,
+        });
+        return;
+      }
       show({
         type: "success",
         title: t(locale, "chainIdentity.waves.write.in", {
@@ -126,9 +149,12 @@ export function startChainWriteProgress(
         description: noteFor(true),
       });
     },
-    unchanged: (dropId) => {
-      // Already the vote: the note too while its block isn't final.
-      const description = noteFor(voteStageOf(dropId)?.stage === "in_block");
+    unchanged: (dropId, amount) => {
+      // Already the vote: the note too while that vote's block isn't final.
+      const shownStage = voteStageOf(dropId);
+      const description = noteFor(
+        shownStage?.stage === "in_block" && shownStage.amount === amount
+      );
       show({
         type: "info",
         title: t(locale, "chainIdentity.waves.vote.already"),
@@ -136,10 +162,14 @@ export function startChainWriteProgress(
       });
     },
     stop: () => {
-      if (shown !== null) {
-        toast.dismiss(shown);
-        shown = null;
+      if (shown === null) {
+        return;
       }
+      toast.dismiss(shown);
+      if (lastShown === shown) {
+        lastShown = null;
+      }
+      shown = null;
     },
   };
 }

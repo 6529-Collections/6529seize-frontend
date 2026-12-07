@@ -29,7 +29,8 @@ async function loadWriteProgress(
  * Runs one waves write with its progress toast: `run` gets the stage
  * callback to pass its writer, and the toast says the write is in once
  * `run` resolves (or as `done` says, from its result). A write that stops
- * takes the toast away; the caller says why.
+ * takes the toast away; the caller says why. A write that went in stays
+ * in when its toast fails.
  */
 export async function withWriteProgress<T>(
   locale: SupportedLocale,
@@ -39,12 +40,18 @@ export async function withWriteProgress<T>(
     progress.done()
 ): Promise<T> {
   const progress = await loadWriteProgress(locale, write);
+  let result: T;
   try {
-    const result = await run(progress.stage);
-    done(progress, result);
-    return result;
+    result = await run(progress.stage);
   } catch (error) {
     progress.stop();
     throw error;
   }
+  // The write is in: its toast never turns that into a failure.
+  try {
+    done(progress, result);
+  } catch {
+    // No toast.
+  }
+  return result;
 }

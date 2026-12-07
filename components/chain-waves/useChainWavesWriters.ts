@@ -110,7 +110,9 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
               onStage,
             }),
           (progress, result) =>
-            result === "sent" ? progress.done() : progress.unchanged(dropId)
+            result === "sent"
+              ? progress.done(Number(integer(amount)))
+              : progress.unchanged(dropId, Number(integer(amount)))
         );
       },
       pollBallot: async ({ pollId, optionNumbers }) => {
