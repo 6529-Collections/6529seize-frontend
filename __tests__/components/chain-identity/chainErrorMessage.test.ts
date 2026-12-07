@@ -27,7 +27,65 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
     expect(chainRefusalName(legacy)).toBe("LEGACY_EXPIRED");
     expect(chainErrorMessage(L, legacy)).toBe(
-      "The 6529 Network refused this change. Its reason code is LEGACY_EXPIRED. Reload the page and try again."
+      "The 6529 Network refused this change. Its reason code is LEGACY_EXPIRED."
+    );
+  });
+
+  it("gives a refusal without its own sentence no advice to try again", () => {
+    // The same change is refused again, and from a block charged again.
+    const fallback = chainFailureText(
+      L,
+      new ChainOperationError("failed", "refused", "SOME_NEW_RULE")
+    );
+    expect(fallback).toBe(
+      "The change didn't go through, and its fee was still charged. The 6529 Network refused this change. Its reason code is SOME_NEW_RULE."
+    );
+    expect(fallback).not.toMatch(/try again|reload/i);
+    expect(
+      chainFailureText(
+        L,
+        new ChainGatewayError(422, "inadmissible", "0x2199 SOME_NEW_RULE")
+      )
+    ).toBe(
+      "Nothing changed. The 6529 Network refused this change. Its reason code is SOME_NEW_RULE."
+    );
+  });
+
+  it("still says to try again after a refusal that passes", () => {
+    const passing = (name: string) =>
+      chainErrorMessage(L, new ChainOperationError("rejected", "x", name));
+    expect(passing("NONCE")).toBe(
+      "Another change from this wallet went first. Try again."
+    );
+    expect(passing("MEMPOOL_TTL")).toBe(
+      "The change waited too long and expired. Try again."
+    );
+    expect(passing("PENDING_CAP")).toBe(
+      "Too many changes are waiting on the 6529 Network. Try again in a few minutes."
+    );
+  });
+
+  it("asks for an end date within the next year after DELEGATION_TERM", () => {
+    const sentence =
+      'This delegation needs an end date within the next year. Only Primary Address can be set to "Never".';
+    // DELEGATION_SET's expiry is body field 6.
+    expect(
+      chainErrorMessage(
+        L,
+        new ChainGatewayError(
+          422,
+          "inadmissible",
+          `0x2123 DELEGATION_TERM, detail ${6 * 0x10000}`
+        )
+      )
+    ).toBe(sentence);
+    expect(
+      chainFailureText(
+        L,
+        new ChainOperationError("failed", "refused", "DELEGATION_TERM")
+      )
+    ).toBe(
+      `The change didn't go through, and its fee was still charged. ${sentence}`
     );
   });
 
@@ -120,6 +178,29 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
     expect(chainFailureText(L, refused)).toBe(
       "Nothing changed. That handle is taken."
+    );
+  });
+
+  it("leaves out the fee while the node says the refusing block isn't final", () => {
+    const notFinal = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: false } }
+    );
+    expect(chainFailureText(L, notFinal)).toBe(
+      "This changed since the page loaded. Reload and try again."
+    );
+    const final = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: true } }
+    );
+    expect(chainFailureText(L, final)).toBe(
+      "The change didn't go through, and its fee was still charged. This changed since the page loaded. Reload and try again."
     );
   });
 

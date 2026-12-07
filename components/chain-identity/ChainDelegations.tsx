@@ -14,6 +14,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useScrollToHashOnMount } from "@/hooks/useScrollToHashOnMount";
+import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
@@ -25,7 +26,10 @@ import {
   delegationRevoke,
   delegationSet,
 } from "@/lib/chain-identity/identityOps";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  draftOperation,
+} from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
 import {
@@ -34,6 +38,13 @@ import {
 } from "./chainRuleVersion";
 import { chainErrorMessage } from "./chainErrorMessage";
 import {
+  delegationDateBounds,
+  delegationExpiryOk,
+  delegationNeedsTerm,
+  draftDeadlineMs,
+  expiryFromDate,
+} from "./delegationTerm";
+import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
@@ -41,6 +52,7 @@ import {
   shortHex,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
+import { useChainClock } from "./useChainClock";
 
 /** The use cases the Delegation Center offers today, the chain's too. */
 const USE_CASES = [
@@ -60,11 +72,15 @@ const collectionName = (address: string): string | null =>
     (item) => item.contract.toLowerCase() === address.toLowerCase()
   )?.title ?? null;
 
-/** Seconds from a yyyy-mm-dd date at 00:00 UTC, or null. */
-const expiryFromDate = (date: string): bigint | null => {
-  const ms = Date.parse(`${date}T00:00:00Z`);
-  return Number.isFinite(ms) && ms > Date.now() ? BigInt(ms / 1000) : null;
-};
+const DATE_RANGE_ID = "chain-delegation-date-range";
+
+/** This site's refusal of an end date the 6529 Network would refuse. */
+const termRefusal = () =>
+  new ChainOperationError(
+    "rejected",
+    "That end date is outside the 6529 Network's term. Nothing was signed.",
+    "DELEGATION_TERM"
+  );
 
 /**
  * The Delegation Center on the 6529 Network: DELEGATION_SET and
@@ -79,6 +95,7 @@ export default function ChainDelegations() {
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
+  const nowMs = useChainClock();
   const ruleVersion = useChainRuleVersionQuery(!!wallet);
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -115,11 +132,17 @@ export default function ChainDelegations() {
 
   const principalId = identity.data?.principalId ?? null;
   const useIdentity = scope === "identity" && principalId !== null;
-  // 0 never expires on the 6529 Network.
-  const expiry = never ? 0n : expiryFromDate(date);
+  // Expiry 0 is "never", which the 6529 Network takes for Primary Address
+  // (997) alone: every other use case needs an end date within its term, so
+  // a "never" picked before the use case changed is not sent.
+  const termNeeded = delegationNeedsTerm(useCase);
+  const neverChosen = never && !termNeeded;
+  const expiry = neverChosen ? 0n : expiryFromDate(date);
+  const dateBounds = delegationDateBounds(nowMs);
   const formOk =
     isAddress(delegate.trim()) &&
     expiry !== null &&
+    delegationExpiryOk(useCase, expiry, nowMs) &&
     (allTokens || DIGITS.test(tokenId.trim()));
 
   if (!wallet) {
@@ -160,6 +183,12 @@ export default function ChainDelegations() {
       return;
     }
     void setAction.prepare(async () => {
+      // Checked again with the time now, as a page left open can hold a date
+      // that no longer fits, and on the draft: the change can run until its
+      // expiresAt.
+      if (!delegationExpiryOk(useCase, expiry, Date.now())) {
+        throw termRefusal();
+      }
       const operation = delegationSet(
         useIdentity ? principalId : null,
         wallet,
@@ -171,8 +200,17 @@ export default function ChainDelegations() {
         },
         expiry
       );
+      const draft = await draftOperation(
+        operation.request,
+        operation.primaryType
+      );
+      if (
+        !delegationExpiryOk(useCase, expiry, Date.now(), draftDeadlineMs(draft))
+      ) {
+        throw termRefusal();
+      }
       return {
-        draft: await draftOperation(operation.request, operation.primaryType),
+        draft,
         signer: walletSigner(config, wallet),
         payer: useIdentity ? "identity" : "wallet",
       };
@@ -373,34 +411,51 @@ export default function ChainDelegations() {
           <legend className={CHAIN_LABEL_CLASS}>
             {t(locale, "chainIdentity.chainDelegations.expiry")}
           </legend>
-          <div className="tw-flex tw-flex-wrap tw-gap-4 tw-text-sm tw-text-iron-200">
-            <label className="tw-flex tw-items-center tw-gap-2">
+          {!termNeeded && (
+            <div className="tw-flex tw-flex-wrap tw-gap-4 tw-text-sm tw-text-iron-200">
+              <label className="tw-flex tw-items-center tw-gap-2">
+                <input
+                  type="radio"
+                  name="chain-delegation-expiry"
+                  checked={neverChosen}
+                  onChange={() => setNever(true)}
+                />
+                {t(locale, "chainIdentity.chainDelegations.never")}
+              </label>
+              <label className="tw-flex tw-items-center tw-gap-2">
+                <input
+                  type="radio"
+                  name="chain-delegation-expiry"
+                  checked={!neverChosen}
+                  onChange={() => setNever(false)}
+                />
+                {t(locale, "chainIdentity.chainDelegations.onDate")}
+              </label>
+            </div>
+          )}
+          {!neverChosen && (
+            <>
               <input
-                type="radio"
-                name="chain-delegation-expiry"
-                checked={never}
-                onChange={() => setNever(true)}
+                type="date"
+                aria-label={t(locale, "chainIdentity.chainDelegations.date")}
+                aria-describedby={DATE_RANGE_ID}
+                className={
+                  termNeeded
+                    ? CHAIN_INPUT_CLASS
+                    : `${CHAIN_INPUT_CLASS} tw-mt-2`
+                }
+                min={dateBounds.min}
+                max={dateBounds.max}
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
               />
-              {t(locale, "chainIdentity.chainDelegations.never")}
-            </label>
-            <label className="tw-flex tw-items-center tw-gap-2">
-              <input
-                type="radio"
-                name="chain-delegation-expiry"
-                checked={!never}
-                onChange={() => setNever(false)}
-              />
-              {t(locale, "chainIdentity.chainDelegations.onDate")}
-            </label>
-          </div>
-          {!never && (
-            <input
-              type="date"
-              aria-label={t(locale, "chainIdentity.chainDelegations.date")}
-              className={`${CHAIN_INPUT_CLASS} tw-mt-2`}
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
+              <p id={DATE_RANGE_ID} className={CHAIN_HINT_CLASS}>
+                {t(locale, "chainIdentity.chainDelegations.dateRange", {
+                  from: formatDate(locale, dateBounds.min),
+                  to: formatDate(locale, dateBounds.max),
+                })}
+              </p>
+            </>
           )}
         </fieldset>
         <fieldset className="tw-m-0 tw-border-0 tw-p-0">

@@ -2,14 +2,20 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { formatFake6529 } from "./chainAmount";
 
 /**
  * The 6529 Network's refusals in plain words. The chain names each refusal
  * (its result names, e.g. `0x2702 OVER_RATING_BUDGET`); a name without a
- * sentence here is shown with the general one.
+ * sentence here is shown with the general one, which gives the name and no
+ * advice to try again: the same change is refused again, and from a block
+ * it is charged again. Only the sentences of refusals that pass (a nonce, a
+ * full queue, a wait) say to try again.
  */
 const KNOWN_NAMES = new Set([
   "ADDRESS_BOUND",
@@ -19,6 +25,7 @@ const KNOWN_NAMES = new Set([
   "CLUSTER_BOUND",
   "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
+  "DELEGATION_TERM",
   "EXPIRED",
   "EXPIRED_AT_EXECUTION",
   "FEE_ALLOWANCE_SPENT",
@@ -284,7 +291,8 @@ function siteRefusalMessage(
 
 /**
  * What the page says after a change didn't go through: the reason, and
- * whether the fee was still paid (a change the chain ran and failed).
+ * whether the fee was still paid (a change the chain ran and failed), said
+ * only where that is known.
  */
 export function chainFailureText(
   locale: SupportedLocale,
@@ -306,6 +314,11 @@ export function chainFailureText(
     error instanceof ChainRelayError &&
     (error.status === 0 || error.status >= 500)
   ) {
+    return reason;
+  }
+  // A block refused it, and the node says that block isn't final yet: the
+  // fee isn't certain, so the reason alone, as the wave writes say it.
+  if (isRefusedNotFinal(error)) {
     return reason;
   }
   return error instanceof ChainOperationError && error.reason === "failed"

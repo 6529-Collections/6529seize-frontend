@@ -78,11 +78,23 @@ can't read.
   instead: a toast for REP and NIC, a line by the fee for a profile save.
 - An added wallet has 23 hours to sign. 6529.io holds the first signature
   until then. From one browser, a wallet starts one join at a time.
+- A delegation needs an end date. Only Primary Address can also be set to
+  `Never`. The 6529 Network takes an end date at most 366 days ahead and
+  refuses any other in a block, which still takes the fee. The form offers
+  days (UTC) from the day after tomorrow, because a signed change can wait up to
+  a day to run, to a day inside that limit, in case this device's clock runs
+  ahead. The delegation ends at 00:00 UTC on the day picked. The page checks
+  the date again before your wallet signs, against the draft's own deadline.
 
 ## Troubleshooting
 
 - `Not enough $fake6529 to pay the fee.`: get $fake6529 for fees, and move
   some to your identity for its own changes.
+- `This delegation needs an end date within the next year.`: pick a day the
+  form offers. Only Primary Address can be set to `Never`.
+- `The 6529 Network refused this change. Its reason code is …`: the page has
+  no sentence for that refusal yet. The same change is refused again, so
+  change it before you sign again.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `The 6529 Network is still importing identities.`: the import runs after

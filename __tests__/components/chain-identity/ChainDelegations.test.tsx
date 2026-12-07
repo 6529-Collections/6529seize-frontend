@@ -7,6 +7,19 @@ import { draftOperation } from "@/lib/chain-identity/operation";
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const DELEGATE = "0x00000000000000000000000000000000000000bb";
 const PRINCIPAL = `0x${"0a".repeat(32)}`;
+/** A fixed clock: noon UTC, 10 March 2027. */
+const NOW = Date.parse("2027-03-10T12:00:00Z");
+const DAY_MS = 86_400_000;
+const END_DATE = "2027-06-01";
+const secondsAt = (date: string) =>
+  String(Date.parse(`${date}T00:00:00Z`) / 1000);
+/** A draft whose signed header can run until `expiresAtMs`. */
+const draftUntil = (expiresAtMs: number) => ({
+  fee: { maxFee: "1" },
+  typedData: { message: { header: { expiresAt: String(expiresAtMs) } } },
+});
+const TERM_REFUSED =
+  'Nothing changed. This delegation needs an end date within the next year. Only Primary Address can be set to "Never".';
 
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
@@ -22,16 +35,22 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
-  draftOperation: jest.fn(async () => ({ fee: { maxFee: "1" } })),
+  draftOperation: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: jest.fn() }),
 }));
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
+let clock: jest.SpyInstance<number, []>;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clock = jest.spyOn(Date, "now").mockReturnValue(NOW);
+  // The gateway's draft runs for ten minutes.
+  (draftOperation as jest.Mock).mockImplementation(async () =>
+    draftUntil(NOW + 10 * 60_000)
+  );
   // Rule version 6: an identity pays for the changes signed for it.
   gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 6 });
   gateway["getIdentityByWallet"]!.mockResolvedValue({ principalId: PRINCIPAL });
@@ -58,6 +77,27 @@ beforeEach(() => {
     { scope: "identity", holder: PRINCIPAL, records: [], more: false },
   ]);
 });
+
+afterEach(() => {
+  clock.mockRestore();
+});
+
+const fillDelegate = async () => {
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+};
+const chooseUseCase = (useCase: number) =>
+  fireEvent.change(screen.getByLabelText("Use case"), {
+    target: { value: String(useCase) },
+  });
+const chooseDate = (date: string) =>
+  fireEvent.change(screen.getByLabelText("Expiry date"), {
+    target: { value: date },
+  });
+const registerButton = () =>
+  screen.getByRole("button", { name: "Register delegation" });
 
 it("lists the wallet's delegations and revokes one from the wallet's account", async () => {
   render(<ChainDelegations />);
@@ -86,13 +126,16 @@ it("lists the wallet's delegations and revokes one from the wallet's account", a
   ).toBeInTheDocument();
 });
 
-it("registers a delegation for the whole identity by default, never expiring", async () => {
+it("registers a delegation for the whole identity by default, with an end date", async () => {
   render(<ChainDelegations />);
-  await screen.findByText("For your identity (every wallet in it)");
-  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
-    target: { value: DELEGATE },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  await fillDelegate();
+  // Use case 1 needs an end date: there is no "Never", and no date yet.
+  expect(
+    screen.queryByRole("radio", { name: "Never" })
+  ).not.toBeInTheDocument();
+  expect(registerButton()).toBeDisabled();
+  chooseDate(END_DATE);
+  fireEvent.click(registerButton());
   await waitFor(() => expect(draftOperation).toHaveBeenCalled());
   expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
     opType: "DELEGATION_SET",
@@ -101,7 +144,7 @@ it("registers a delegation for the whole identity by default, never expiring", a
       delegate: DELEGATE,
       useCase: 1,
       allTokens: 1,
-      expiry: "0",
+      expiry: secondsAt(END_DATE),
     },
   });
   expect(
@@ -130,11 +173,9 @@ it("says a failed read, never 'no delegations', and offers no form until it read
 it("names no payer for an identity's delegation while the rule version is unknown", async () => {
   gateway["getStatus"]!.mockRejectedValue(new Error("status unavailable"));
   render(<ChainDelegations />);
-  await screen.findByText("For your identity (every wallet in it)");
-  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
-    target: { value: DELEGATE },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  await fillDelegate();
+  chooseDate(END_DATE);
+  fireEvent.click(registerButton());
   expect(
     await screen.findByText("Fee: at most 0.000001 $fake6529.")
   ).toBeInTheDocument();
@@ -158,4 +199,99 @@ it("still says the wallet pays its own delegation while the rule version is unkn
       "Fee: at most 0.000001 $fake6529, from this wallet's balance."
     )
   ).toBeInTheDocument();
+});
+
+describe("the end date the 6529 Network takes", () => {
+  it("offers Never for Primary Address alone, and sends 0 for it", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    chooseUseCase(997);
+    expect(screen.getByRole("radio", { name: "Never" })).toBeChecked();
+    expect(screen.queryByLabelText("Expiry date")).not.toBeInTheDocument();
+    fireEvent.click(registerButton());
+    await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+    expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+      opType: "DELEGATION_SET",
+      body: { useCase: 997, expiry: "0" },
+    });
+  });
+
+  it("stops sending never once the use case changes from Primary Address", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    chooseUseCase(997);
+    expect(screen.getByRole("radio", { name: "Never" })).toBeChecked();
+    chooseUseCase(2);
+    expect(
+      screen.queryByRole("radio", { name: "Never" })
+    ).not.toBeInTheDocument();
+    expect(registerButton()).toBeDisabled();
+    fireEvent.click(registerButton());
+    expect(draftOperation).not.toHaveBeenCalled();
+    chooseDate(END_DATE);
+    fireEvent.click(registerButton());
+    await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+    expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+      body: { useCase: 2, expiry: secondsAt(END_DATE) },
+    });
+  });
+
+  it("bounds the date picker by the rule, with its margins", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    const input = screen.getByLabelText("Expiry date");
+    // Later than a day from now, and a day inside the 366 days.
+    expect(input).toHaveAttribute("min", "2027-03-12");
+    expect(input).toHaveAttribute("max", "2028-03-09");
+    expect(input).toHaveAccessibleDescription(
+      "Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day."
+    );
+  });
+
+  it("won't sign a typed date outside the bounds", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    for (const date of ["2027-03-11", "2028-03-10", "2030-01-01"]) {
+      chooseDate(date);
+      expect(registerButton()).toBeDisabled();
+      fireEvent.click(registerButton());
+    }
+    expect(draftOperation).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        "Enter a delegate wallet, and a token ID and date where needed."
+      )
+    ).toBeInTheDocument();
+    for (const date of ["2027-03-12", "2028-03-09"]) {
+      chooseDate(date);
+      expect(registerButton()).toBeEnabled();
+    }
+  });
+
+  it("refuses a date that stopped fitting while the page was open, before any draft", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    chooseDate("2027-03-12");
+    expect(registerButton()).toBeEnabled();
+    // A day later, before the page's clock moved on.
+    clock.mockReturnValue(NOW + DAY_MS);
+    fireEvent.click(registerButton());
+    expect(await screen.findByText(TERM_REFUSED)).toBeInTheDocument();
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("refuses before signing when the draft can still run at the end date", async () => {
+    (draftOperation as jest.Mock).mockImplementationOnce(async () =>
+      draftUntil(Date.parse("2027-03-12T00:00:00Z"))
+    );
+    render(<ChainDelegations />);
+    await fillDelegate();
+    chooseDate("2027-03-12");
+    fireEvent.click(registerButton());
+    expect(await screen.findByText(TERM_REFUSED)).toBeInTheDocument();
+    expect(draftOperation).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+  });
 });
