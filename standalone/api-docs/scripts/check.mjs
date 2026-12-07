@@ -460,9 +460,9 @@ function skipSpace(text, i, end) {
 /**
  * The method of a `fetch` call whose URL literal ends at `from` and whose
  * arguments end at `to`: GET without options or without a `method` key in the
- * options object, else that key's literal value. Undefined when the check
- * cannot tell: options that are not an object literal, a spread, or a method
- * that is not a literal.
+ * options object, else that key's value. Undefined when the check cannot
+ * tell: options that are not an object literal, a spread anywhere in them, or
+ * a method value that is not one string literal.
  */
 function fetchMethod(text, from, to) {
   let i = skipSpace(text, from, to);
@@ -474,7 +474,9 @@ function fetchMethod(text, from, to) {
   const close = codeEnd(text, i + 1, "}");
   const after = skipSpace(text, close + 1, to);
   if (after < to && text[after] !== ",") return undefined;
-  // Read the object's own keys: nested objects, such as headers, are skipped.
+  // Read every key of the object itself: nested objects, such as headers, are
+  // skipped. A spread could replace the method, so the check cannot read it.
+  let method = "GET";
   i += 1;
   while ((i = skipSpace(text, i, close)) < close) {
     if (text.startsWith("...", i)) return undefined;
@@ -486,8 +488,16 @@ function fetchMethod(text, from, to) {
       const valueStart = i + key[0].length;
       const quote = text[valueStart];
       if (!["'", '"', "`"].includes(quote)) return undefined;
-      const value = text.slice(valueStart + 1, stringEnd(text, valueStart) - 1);
-      return /^[A-Za-z]+$/.test(value) ? value.toUpperCase() : undefined;
+      const valueEnd = stringEnd(text, valueStart);
+      const value = text.slice(valueStart + 1, valueEnd - 1);
+      // The value must be the string alone, as in `method: "POST",`.
+      const next = skipSpace(text, valueEnd, close);
+      if (!/^[A-Za-z]+$/.test(value) || (next < close && text[next] !== ",")) {
+        return undefined;
+      }
+      method = value.toUpperCase();
+      i = next + 1;
+      continue;
     }
     // Skip this property to the comma after it.
     while (i < close && text[i] !== ",") {
@@ -499,7 +509,7 @@ function fetchMethod(text, from, to) {
     }
     i += 1;
   }
-  return "GET";
+  return method;
 }
 
 /**
