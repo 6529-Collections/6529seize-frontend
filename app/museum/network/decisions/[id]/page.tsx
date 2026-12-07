@@ -8,9 +8,8 @@ import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import {
-  FOCUS_RING,
   LIST_LINK,
-  SCROLL_AREA,
+  QUIET_BUTTON,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
 import { formatInteger, formatNumber, formatTime } from "@/i18n/format";
@@ -25,11 +24,7 @@ import type {
   CatalogueTally,
   CatalogueVote,
 } from "@/lib/museum/catalogue/types";
-import {
-  FactList,
-  WorkGrid,
-  type Fact,
-} from "../../artists/_components/CatalogueParts";
+import { WorkGrid } from "../../artists/_components/CatalogueParts";
 import { findBySegment } from "../../_reading/params";
 import {
   LinkList,
@@ -249,8 +244,13 @@ function FollowedSection({
 const VOTES_SHOWN = 25;
 
 const NOTE = "tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300";
-const CELL = "tw-px-3 tw-py-2 tw-align-top";
+const CELL = "tw-px-2 tw-py-2 tw-align-top sm:tw-px-3";
 const NUMBER_CELL = `${CELL} tw-text-right tw-tabular-nums`;
+const HEADING_CELL = "tw-font-semibold tw-text-iron-100";
+/** Under a phone's width the last vote time moves under the voter's name. */
+const WIDE_CELL = "tw-hidden sm:tw-table-cell";
+const NARROW_LINE = "tw-block sm:tw-hidden";
+const SECOND_LINE = "tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400";
 
 /** An ISO time as a UTC instant; null when it is not one. */
 function utcIsoOf(value: string | null): string | null {
@@ -330,15 +330,21 @@ function numberInWords(value: number): string {
     : `${TENS[Math.floor(value / 10)]!}-${ones}`;
 }
 
+/** A count that opens a sentence: "Ten", in words below a hundred, else "108". */
+function countText(count: number): string {
+  if (count >= 100) return formatInteger(locale, count);
+  const words = numberInWords(count);
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
 /**
- * "twenty-four hours": the span before the decision over which the Wave
- * averages each vote, in words for a whole number of hours below a hundred,
- * else in figures.
+ * "twenty-four hours": a span of the Wave's rules, in words for a whole
+ * number of hours below a hundred, else in figures.
  */
-function timeLockText(milliseconds: number): string {
+function periodText(milliseconds: number): string {
   const hours = milliseconds / 3_600_000;
   if (Number.isInteger(hours) && hours >= 1 && hours < 100) {
-    return hours === 1 ? "hour" : `${numberInWords(hours)} hours`;
+    return hours === 1 ? "one hour" : `${numberInWords(hours)} hours`;
   }
   return formatNumber(locale, hours, {
     style: "unit",
@@ -376,123 +382,175 @@ function VoterLink({ vote }: Readonly<{ vote: CatalogueVote }>) {
   );
 }
 
+/**
+ * The columns every vote table shares, so the rows under the disclosure
+ * line up with those above it: voter, vote, TDH and, from a tablet's width,
+ * the last vote time.
+ */
+function VoteColumns() {
+  return (
+    <colgroup>
+      <col />
+      <col className="tw-w-24" />
+      <col className="tw-w-[7.5rem]" />
+      <col className="tw-hidden tw-w-48 sm:tw-table-column" />
+    </colgroup>
+  );
+}
+
 function VoteRow({
   vote,
-  showCast,
-}: Readonly<{ vote: CatalogueVote; showCast: boolean }>) {
+  votingOpen,
+}: Readonly<{ vote: CatalogueVote; votingOpen: boolean }>) {
   const iso = utcIsoOf(vote.lastVotedAt);
   const time = iso === null ? null : voteTimeText(iso);
+  const stamp = time === null ? null : <time dateTime={iso ?? ""}>{time}</time>;
+  // While voting is open nothing has been counted, so the vote shows as set.
+  const cast = !votingOpen && vote.cast !== vote.counted;
   return (
     <tr className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
       <th scope="row" className={`${CELL} tw-font-normal`}>
         <VoterLink vote={vote} />
+        {stamp === null ? null : (
+          <span className={`${NARROW_LINE} ${SECOND_LINE}`}>{stamp}</span>
+        )}
       </th>
       <td className={CELL}>{directionText(vote)}</td>
-      <td className={NUMBER_CELL}>{formatInteger(locale, vote.counted)}</td>
-      {showCast ? (
-        <td className={NUMBER_CELL}>
-          {vote.cast === vote.counted ? null : formatInteger(locale, vote.cast)}
-        </td>
-      ) : null}
-      <td className={`${CELL} tw-whitespace-nowrap tw-text-iron-300`}>
-        {time === null ? null : <time dateTime={iso ?? ""}>{time}</time>}
+      <td className={NUMBER_CELL}>
+        {formatInteger(locale, vote.counted)}
+        {cast ? (
+          <span className={`tw-block ${SECOND_LINE}`}>
+            {t(locale, "museum.catalogue.decisions.vote.cast", {
+              amount: formatInteger(locale, vote.cast),
+            })}
+          </span>
+        ) : null}
+      </td>
+      <td
+        className={`${CELL} ${WIDE_CELL} tw-whitespace-nowrap tw-text-iron-300`}
+      >
+        {stamp}
       </td>
     </tr>
   );
 }
 
-/** A table of votes in a box that scrolls sideways on a narrow screen. */
+/**
+ * A table of votes. Fixed columns fit a phone's width with no sideways
+ * scroll. The table under the disclosure keeps its header for assistive
+ * technology only, so the list reads as one table.
+ */
 function VoteTable({
   id,
   caption,
-  captionHidden,
+  headed,
   votes,
-  showCast,
+  votingOpen,
 }: Readonly<{
   id: string;
   caption: string;
-  captionHidden: boolean;
+  headed: boolean;
   votes: readonly CatalogueVote[];
-  showCast: boolean;
+  votingOpen: boolean;
 }>) {
-  const headings: MessageKey[] = [
-    "museum.catalogue.decisions.vote.column.voter",
-    "museum.catalogue.decisions.vote.column.vote",
-    "museum.catalogue.decisions.vote.column.counted",
-    ...(showCast
-      ? (["museum.catalogue.decisions.vote.column.cast"] as const)
-      : []),
-    "museum.catalogue.decisions.vote.column.time",
-  ];
-  const numeric = new Set<MessageKey>([
-    "museum.catalogue.decisions.vote.column.counted",
-    "museum.catalogue.decisions.vote.column.cast",
-  ]);
+  const time = t(locale, "museum.catalogue.decisions.vote.column.time");
   return (
-    <div
-      role="region"
-      aria-labelledby={id}
-      tabIndex={0}
-      className={`tw-max-w-full tw-overflow-x-auto ${SCROLL_AREA} ${FOCUS_RING}`}
-    >
-      <table className="tw-w-full tw-min-w-[36rem] tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200">
-        <caption
-          id={id}
-          className={
-            captionHidden
-              ? "tw-sr-only"
-              : "tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300"
-          }
-        >
-          {caption}
-        </caption>
-        <thead>
-          <tr>
-            {headings.map((key) => (
-              <th
-                key={key}
-                scope="col"
-                className={`${numeric.has(key) ? NUMBER_CELL : CELL} tw-font-semibold tw-text-iron-100`}
-              >
-                {t(locale, key)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {votes.map((vote) => (
-            <VoteRow
-              key={vote.profileId ?? vote.wallet ?? vote.handle}
-              vote={vote}
-              showCast={showCast}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table className="tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200">
+      <caption
+        id={id}
+        className={
+          headed
+            ? "tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300"
+            : "tw-sr-only"
+        }
+      >
+        {caption}
+      </caption>
+      <VoteColumns />
+      <thead className={headed ? undefined : "tw-sr-only"}>
+        <tr>
+          <th scope="col" className={`${CELL} ${HEADING_CELL}`}>
+            {t(locale, "museum.catalogue.decisions.vote.column.voter")}
+            <span className={`${NARROW_LINE} ${SECOND_LINE}`}>{time}</span>
+          </th>
+          <th scope="col" className={`${CELL} ${HEADING_CELL}`}>
+            {t(locale, "museum.catalogue.decisions.vote.column.vote")}
+          </th>
+          <th scope="col" className={`${NUMBER_CELL} ${HEADING_CELL}`}>
+            {t(
+              locale,
+              votingOpen
+                ? "museum.catalogue.decisions.vote.column.tdh"
+                : "museum.catalogue.decisions.vote.column.counted"
+            )}
+          </th>
+          <th scope="col" className={`${CELL} ${WIDE_CELL} ${HEADING_CELL}`}>
+            {time}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {votes.map((vote) => (
+          <VoteRow
+            key={vote.profileId ?? vote.wallet ?? vote.handle}
+            vote={vote}
+            votingOpen={votingOpen}
+          />
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-/** The facts of the vote: when it was proposed and decided, who voted, the TDH each way. */
-function voteFacts(tally: CatalogueTally): Fact[] {
-  const facts: Fact[] = [];
-  if (tally.proposedAt !== null) {
-    facts.push({
-      label: t(locale, "museum.catalogue.decisions.vote.proposed"),
-      value: <VoteDate value={tally.proposedAt} />,
-    });
-  }
-  if (tally.decidedAt !== null && !tally.votingOpen) {
-    facts.push({
-      label: t(locale, "museum.catalogue.decisions.vote.decided"),
-      value: <VoteDate value={tally.decidedAt} />,
-    });
-  }
-  facts.push(
-    {
-      label: t(locale, "museum.catalogue.decisions.vote.voters"),
-      value: formatInteger(locale, tally.voters),
-    },
+interface VoteFact {
+  readonly label: string;
+  readonly value: ReactNode;
+}
+
+/**
+ * Labelled figures, each label on its value's baseline. Prominent ones (the
+ * close date and the totals) are set larger than the rest.
+ */
+function VoteFacts({
+  facts,
+  prominent,
+}: Readonly<{ facts: readonly VoteFact[]; prominent: boolean }>) {
+  if (facts.length === 0) return null;
+  return (
+    <dl
+      className={`tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1 ${prominent ? "tw-gap-x-8" : "tw-mt-2 tw-gap-x-6"}`}
+    >
+      {facts.map((fact) => (
+        <div key={fact.label} className="tw-flex tw-items-baseline tw-gap-2">
+          <dt className="tw-text-sm tw-text-iron-400">{fact.label}</dt>
+          <dd
+            className={
+              prominent
+                ? "tw-m-0 tw-text-lg tw-font-semibold tw-tabular-nums tw-text-iron-50"
+                : "tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-200"
+            }
+          >
+            {fact.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** When the Wave decided and the TDH each way: what the eye lands on first. */
+function headlineFacts(tally: CatalogueTally): VoteFact[] {
+  const decided =
+    tally.decidedAt === null || tally.votingOpen
+      ? []
+      : [
+          {
+            label: t(locale, "museum.catalogue.decisions.vote.decided"),
+            value: <VoteDate value={tally.decidedAt} />,
+          },
+        ];
+  return [
+    ...decided,
     {
       label: t(locale, "museum.catalogue.decisions.vote.for"),
       value: tdhText(tally.tdhFor),
@@ -500,18 +558,125 @@ function voteFacts(tally: CatalogueTally): Fact[] {
     {
       label: t(locale, "museum.catalogue.decisions.vote.against"),
       value: tdhText(tally.tdhAgainst),
-    }
-  );
-  return facts;
+    },
+  ];
+}
+
+/** When the proposal was posted, and how many voters the Wave counts. */
+function detailFacts(tally: CatalogueTally): VoteFact[] {
+  const proposed =
+    tally.proposedAt === null
+      ? []
+      : [
+          {
+            label: t(locale, "museum.catalogue.decisions.vote.proposed"),
+            value: <VoteDate value={tally.proposedAt} />,
+          },
+        ];
+  return [
+    ...proposed,
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.voters"),
+      value: formatInteger(locale, tally.voters),
+    },
+  ];
+}
+
+/** The net of the list, the Wave's own total and the gap between them. */
+function totalFacts(tally: CatalogueTally): VoteFact[] {
+  return [
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.net"),
+      value: tdhText(tally.tdhFor - tally.tdhAgainst),
+    },
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.stored"),
+      value: tdhText(tally.storedTotal),
+    },
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.difference"),
+      value: tdhText(Math.abs(tally.listMinusStored)),
+    },
+  ];
+}
+
+/** The approval Wave's rule, and on an open vote where the proposal stood. */
+function ruleText(tally: CatalogueTally): string | null {
+  if (tally.threshold === null) return null;
+  const params = {
+    threshold: formatInteger(locale, tally.threshold.tdh),
+    duration: periodText(tally.threshold.holdMs),
+  };
+  return tally.votingOpen
+    ? t(locale, "museum.catalogue.decisions.vote.ruleOpen", {
+        ...params,
+        total: formatInteger(locale, tally.storedTotal),
+      })
+    : t(locale, "museum.catalogue.decisions.vote.rule", params);
 }
 
 /**
- * The Wave vote voter by voter: its facts, how the Wave weighs a vote, the
- * Wave's own total where the list differs from it, then each vote, the first
- * 25 shown and the rest under a disclosure that needs no script.
+ * Votes set back to 0: how many, what their date means, and that the Wave
+ * leaves them out of its count of voters.
+ */
+function withdrawnText(tally: CatalogueTally): string | null {
+  const count = tally.votes.filter(
+    (vote) => vote.direction === "withdrawn"
+  ).length;
+  if (count === 0) return null;
+  // Before the last hours of a decided vote, under its time lock; an open
+  // vote, or one with no time lock, has no such span to name.
+  const span =
+    tally.votingOpen || tally.timeLockMs === null
+      ? null
+      : periodText(tally.timeLockMs);
+  if (count === 1) {
+    return span === null
+      ? t(locale, "museum.catalogue.decisions.vote.withdrawnOnePlain")
+      : t(locale, "museum.catalogue.decisions.vote.withdrawnOne", {
+          period: span,
+        });
+  }
+  const params = { count: countText(count) };
+  return span === null
+    ? t(locale, "museum.catalogue.decisions.vote.withdrawnManyPlain", params)
+    : t(locale, "museum.catalogue.decisions.vote.withdrawnMany", {
+        ...params,
+        period: span,
+      });
+}
+
+/**
+ * Votes still set above 0 that counted 0 TDH: averaged over the time lock,
+ * each came to less than a whole TDH. Only a decided vote counts.
+ */
+function zeroText(tally: CatalogueTally): string | null {
+  if (tally.votingOpen || tally.timeLockMs === null) return null;
+  const count = tally.votes.filter(
+    (vote) => vote.direction !== "withdrawn" && vote.counted === 0
+  ).length;
+  if (count === 0) return null;
+  const period = periodText(tally.timeLockMs);
+  return count === 1
+    ? t(locale, "museum.catalogue.decisions.vote.zeroOne", { period })
+    : t(locale, "museum.catalogue.decisions.vote.zeroMany", {
+        count: countText(count),
+        period,
+      });
+}
+
+function VoteNote({ text }: Readonly<{ text: string | null }>) {
+  return text === null ? null : <p className={NOTE}>{text}</p>;
+}
+
+/**
+ * The Wave vote voter by voter: when it closed and the TDH each way, then
+ * the Wave's rule, how it weighs a late vote, the Wave's own total where the
+ * list differs from it, the votes that count 0, and each vote, the first 25
+ * shown and the rest under a disclosure that needs no script.
  */
 function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
-  const showCast = tally.votes.some((vote) => vote.cast !== vote.counted);
+  const { votingOpen } = tally;
   const shown = tally.votes.slice(0, VOTES_SHOWN);
   const rest = tally.votes.slice(VOTES_SHOWN);
   const readDate = museumDate(utcIsoOf(tally.readAt));
@@ -520,76 +685,87 @@ function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
       id="vote"
       heading={t(locale, "museum.catalogue.decisions.vote.heading")}
     >
-      <FactList facts={voteFacts(tally)} />
-      {!tally.votingOpen || readDate === null ? null : (
-        <p className={NOTE}>
-          {t(locale, "museum.catalogue.decisions.vote.open", {
-            date: readDate,
-          })}
-        </p>
-      )}
-      {tally.timeLockMs === null ? null : (
-        <p className={NOTE}>
-          {t(locale, "museum.catalogue.decisions.vote.timeLock", {
-            period: timeLockText(tally.timeLockMs),
-          })}
-        </p>
-      )}
+      <VoteFacts facts={headlineFacts(tally)} prominent />
+      <VoteFacts facts={detailFacts(tally)} prominent={false} />
+      <VoteNote
+        text={
+          !votingOpen || readDate === null
+            ? null
+            : t(locale, "museum.catalogue.decisions.vote.open", {
+                date: readDate,
+              })
+        }
+      />
+      <VoteNote text={ruleText(tally)} />
+      <VoteNote
+        text={
+          votingOpen || tally.timeLockMs === null
+            ? null
+            : t(locale, "museum.catalogue.decisions.vote.timeLock", {
+                period: periodText(tally.timeLockMs),
+              })
+        }
+      />
       {tally.listMinusStored === 0 ? null : (
-        <p className={NOTE}>
-          {t(locale, "museum.catalogue.decisions.vote.storedTotal", {
-            stored: formatInteger(locale, tally.storedTotal),
-            listed: formatInteger(locale, tally.tdhFor - tally.tdhAgainst),
-          })}
-        </p>
+        <div className="tw-mt-4">
+          <VoteFacts facts={totalFacts(tally)} prominent={false} />
+          <p className={NOTE}>
+            {t(
+              locale,
+              votingOpen
+                ? "museum.catalogue.decisions.vote.storedOpen"
+                : "museum.catalogue.decisions.vote.storedDecided"
+            )}
+          </p>
+        </div>
       )}
-      {tally.votes.some((vote) => vote.counted === 0) ? (
-        <p className={NOTE}>
-          {t(locale, "museum.catalogue.decisions.vote.zero")}
-        </p>
-      ) : null}
+      <VoteNote text={withdrawnText(tally)} />
+      <VoteNote text={zeroText(tally)} />
       {shown.length === 0 ? null : (
         <div className="tw-mt-6">
           <VoteTable
             id="vote-table"
             caption={t(locale, "museum.catalogue.decisions.vote.caption")}
-            captionHidden={false}
+            headed
             votes={shown}
-            showCast={showCast}
+            votingOpen={votingOpen}
           />
         </div>
       )}
       {rest.length === 0 ? null : (
         <details className="tw-group tw-mt-4">
           <summary
-            className={`hover:tw-text-primary-200 tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-items-center tw-gap-3 tw-text-sm tw-font-medium tw-text-primary-300 [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`}
+            className={`${QUIET_BUTTON} tw-cursor-pointer tw-list-none [&::-webkit-details-marker]:tw-hidden`}
           >
-            <span>
+            <span
+              aria-hidden="true"
+              className="tw-inline-block tw-transition-transform group-open:tw-rotate-90 motion-reduce:tw-transition-none"
+            >
+              ›
+            </span>
+            <span className="group-open:tw-hidden">
               {rest.length === 1
                 ? t(locale, "museum.catalogue.decisions.vote.moreOne")
                 : t(locale, "museum.catalogue.decisions.vote.more", {
                     count: formatInteger(locale, rest.length),
                   })}
             </span>
-            <span
-              aria-hidden="true"
-              className="tw-transition-transform tw-duration-200 group-open:tw-rotate-180 motion-reduce:tw-transition-none"
-            >
-              ▾
+            <span className="tw-hidden group-open:tw-inline">
+              {t(locale, "museum.catalogue.decisions.vote.fewer")}
             </span>
           </summary>
-          <div className="tw-mt-2">
+          <div className="tw-mt-4">
             <VoteTable
               id="vote-table-more"
               caption={t(locale, "museum.catalogue.decisions.vote.moreCaption")}
-              captionHidden
+              headed={false}
               votes={rest}
-              showCast={showCast}
+              votingOpen={votingOpen}
             />
           </div>
         </details>
       )}
-      {readDate === null ? null : (
+      {votingOpen || readDate === null ? null : (
         <p className="tw-m-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
           {t(locale, "museum.catalogue.decisions.vote.names", {
             date: readDate,

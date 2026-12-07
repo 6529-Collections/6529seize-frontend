@@ -167,6 +167,23 @@ function voteOf(value: unknown): CatalogueVote | null {
   };
 }
 
+/**
+ * An approval Wave's rule (`type` `APPROVE`): the TDH a proposal's vote
+ * must reach (`winning_threshold`) and how long it must hold it
+ * (`winning_threshold_min_duration_ms`). Null for a ranking Wave or when
+ * either figure is missing or not a positive whole number.
+ */
+function thresholdOf(
+  wave: Readonly<Record<string, unknown>> | null
+): CatalogueTally["threshold"] {
+  if (own(wave, "type") !== "APPROVE") return null;
+  const tdh = countOf(own(wave, "winning_threshold"));
+  const holdMs = countOf(own(wave, "winning_threshold_min_duration_ms"));
+  return tdh === null || holdMs === null || tdh === 0 || holdMs === 0
+    ? null
+    : { tdh, holdMs };
+}
+
 function sumOf(
   votes: readonly CatalogueVote[],
   direction: CatalogueVote["direction"]
@@ -222,7 +239,8 @@ export function tallyOf(record: Rec): VoteTally | null {
   ) {
     return null;
   }
-  const timeLock = countOf(own(asRecord(own(result, "wave")), "time_lock_ms"));
+  const wave = asRecord(own(result, "wave"));
+  const timeLock = countOf(own(wave, "time_lock_ms"));
   return {
     record,
     decisionLocalId: TALLY_LOCAL_ID.exec(localIdOf(record) ?? "")?.[1] ?? null,
@@ -237,6 +255,7 @@ export function tallyOf(record: Rec): VoteTally | null {
       storedTotal,
       listMinusStored,
       timeLockMs: timeLock === 0 ? null : timeLock,
+      threshold: thresholdOf(wave),
       votes: [...votes].sort((left, right) => right.counted - left.counted),
     },
   };

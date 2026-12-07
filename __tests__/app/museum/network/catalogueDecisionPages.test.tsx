@@ -245,6 +245,7 @@ describe("decision page", () => {
 
 describe("the vote, voter by voter", () => {
   const maxPain = tally("6529NM-GOV-1336667.TALLY-01");
+  const keysAndGates = tally("6529NM-AP-01-OUT-001.TALLY-01");
   const voted = (id: string, vote: CatalogueTally) =>
     decision({
       id,
@@ -253,10 +254,59 @@ describe("the vote, voter by voter", () => {
       type: "approval",
       tally: vote,
     });
+  /** A vote set back to 0 before the time lock began. */
+  const withdrawn = (profileId: string, handle: string) => ({
+    profileId,
+    handle,
+    wallet: null,
+    direction: "withdrawn" as const,
+    counted: 0,
+    cast: 0,
+    lastVotedAt: "2026-07-04T22:38:29.000Z",
+  });
   const extra = [
     voted("1336667", maxPain),
-    voted("ap-01-out-001", tally("6529NM-AP-01-OUT-001.TALLY-01")),
+    voted("ap-01-out-001", keysAndGates),
     voted("1052714", tally("6529NM-GOV-1052714.TALLY-01")),
+    // 1052437's figures: a vote against, and a list 3,546,361 TDH above
+    // the Wave's own total.
+    voted("1052437", {
+      ...maxPain,
+      tdhFor: 89_341_833,
+      tdhAgainst: 144_997,
+      storedTotal: 85_650_475,
+      listMinusStored: 3_546_361,
+      votes: [
+        {
+          profileId: "g",
+          handle: "gpebbles",
+          wallet: null,
+          direction: "for",
+          counted: 19_597_870,
+          cast: 19_597_870,
+          lastVotedAt: "2026-06-02T16:41:05.000Z",
+        },
+        {
+          profileId: "u",
+          handle: "___",
+          wallet: null,
+          direction: "against",
+          counted: 144_997,
+          cast: 420_000,
+          lastVotedAt: "2026-06-04T03:33:12.000Z",
+        },
+      ],
+    }),
+    // Ten votes set back to 0, beside a late vote that counted 0.
+    voted("ap-01-out-008", {
+      ...keysAndGates,
+      votes: [
+        ...keysAndGates.votes,
+        ...Array.from({ length: 10 }, (_, index) =>
+          withdrawn(`w-${index}`, `withdrew${index}`)
+        ),
+      ],
+    }),
     voted("wallets", {
       ...maxPain,
       listMinusStored: 0,
@@ -271,12 +321,7 @@ describe("the vote, voter by voter", () => {
           lastVotedAt: "2026-08-26T08:11:13.000Z",
         },
         {
-          profileId: "b",
-          handle: "GelatoGenesis",
-          wallet: null,
-          direction: "withdrawn",
-          counted: 0,
-          cast: 0,
+          ...withdrawn("b", "GelatoGenesis"),
           lastVotedAt: "2026-06-02T14:02:03.000Z",
         },
       ],
@@ -305,13 +350,15 @@ describe("the vote, voter by voter", () => {
     return heading.closest("section") as HTMLElement;
   }
 
-  function facts(section: HTMLElement): Record<string, string> {
-    const terms = Array.from(section.querySelectorAll("dl dt"));
-    return Object.fromEntries(
-      terms.map((term) => [
-        term.textContent,
-        term.nextElementSibling?.textContent ?? "",
-      ])
+  /** Each labelled figure list in the section, label to value. */
+  function factLists(section: HTMLElement): Record<string, string>[] {
+    return Array.from(section.querySelectorAll("dl")).map((list) =>
+      Object.fromEntries(
+        Array.from(list.querySelectorAll("dt")).map((term) => [
+          term.textContent,
+          term.nextElementSibling?.textContent ?? "",
+        ])
+      )
     );
   }
 
@@ -322,44 +369,57 @@ describe("the vote, voter by voter", () => {
       .map((cell) => cell.textContent ?? "");
   }
 
-  it("gives the dates, the voters and the TDH each way, then every vote", async () => {
+  const RULE =
+    "The Wave adopts a proposal when the TDH for it, less the TDH against it, reaches 69,000,000 and stays at or above that for twenty-four hours.";
+  const TIME_LOCK =
+    "The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.";
+  const STORED =
+    "The Wave's own total is the final vote it recorded when it decided. It keeps that total apart from the list of votes and gives no breakdown of it.";
+
+  it("leads with the close date and the TDH each way, then the rule and every vote", async () => {
     const section = await voteSection("1336667");
-    expect(facts(section)).toEqual({
-      Proposed: "24 August 2026",
+    const [headline, details, totals] = factLists(section);
+    expect(headline).toEqual({
       Decided: "27 August 2026",
-      Voters: "25",
       For: "97,358,432 TDH",
       Against: "0 TDH",
     });
-    expect(
-      within(section).getByText(
-        "The Wave weighs each vote by how long it stood in the twenty-four hours before the decision, so a vote set late counts only in part."
-      )
-    ).toBeInTheDocument();
-    expect(
-      within(section).getByText(
-        "The Wave's own total is 97,358,417 TDH; the votes in the table add up to 97,358,432 TDH. The Wave gives no breakdown of its total."
-      )
-    ).toBeInTheDocument();
+    expect(details).toEqual({ Proposed: "24 August 2026", Voters: "25" });
+    // The close date and the totals are set larger than the rest, each
+    // label on its value's baseline.
+    const [prominent, secondary] = Array.from(section.querySelectorAll("dl"));
+    expect(prominent?.querySelector("dd")).toHaveClass("tw-text-lg");
+    expect(secondary?.querySelector("dd")).toHaveClass("tw-text-sm");
+    expect(prominent?.querySelector("div")).toHaveClass("tw-items-baseline");
+    expect(within(section).getByText(RULE)).toBeInTheDocument();
+    expect(within(section).getByText(TIME_LOCK)).toBeInTheDocument();
+    expect(totals).toEqual({
+      "Net of the listed votes": "97,358,432 TDH",
+      "The Wave's own total": "97,358,417 TDH",
+      Difference: "15 TDH",
+    });
+    expect(within(section).getByText(STORED)).toBeInTheDocument();
     expect(
       within(section).getByText(
         "Voter names are as 6529.io showed them on 6 December 2026."
       )
     ).toBeInTheDocument();
-    expect(within(section).queryByText(/worth 0 TDH/u)).toBeNull();
+    expect(within(section).queryByText(/counted 0 TDH/u)).toBeNull();
 
     const table = within(section).getByRole("table", {
       name: "Votes, largest first",
     });
+    expect(table).toHaveClass("tw-table-fixed");
+    // The last vote time is a column from a tablet's width, and a line
+    // under the voter's name below it.
     expect(
       within(table)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent)
     ).toEqual([
-      "Voter",
+      "VoterLast vote (UTC)",
       "Vote",
       "TDH counted",
-      "TDH cast, if different",
       "Last vote (UTC)",
     ]);
     const rows = within(table).getAllByRole("row").slice(1);
@@ -368,38 +428,64 @@ describe("the vote, voter by voter", () => {
     expect(
       within(ruskin).getByRole("link", { name: "Ruskin" })
     ).toHaveAttribute("href", "/Ruskin");
+    expect(
+      within(ruskin).getByText("26 August 2026, 08:11").parentElement
+    ).toHaveClass("sm:tw-hidden");
     expect(cells(rows[0]!)).toEqual([
       "For",
       "26,040,927",
-      "",
       "26 August 2026, 08:11",
     ]);
+    expect(within(rows[0]!).getAllByRole("cell").at(-1)).toHaveClass(
+      "tw-hidden",
+      "sm:tw-table-cell"
+    );
+    // A vote set late counts in part; what was cast shows under the count.
     const late = within(table)
       .getByRole("link", { name: "SunRunner" })
       .closest("tr") as HTMLElement;
     expect(cells(late)).toEqual([
       "For",
-      "526,707",
-      "4,195,555",
+      "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();
   });
 
-  it("shows the first 25 votes and folds the rest, a vote worth 0 TDH among them", async () => {
+  it("gives the net, the Wave's own total and the difference as figures", async () => {
+    const section = await voteSection("1052437");
+    expect(factLists(section)[2]).toEqual({
+      "Net of the listed votes": "89,196,836 TDH",
+      "The Wave's own total": "85,650,475 TDH",
+      Difference: "3,546,361 TDH",
+    });
+    expect(within(section).getByText(STORED)).toBeInTheDocument();
+    const against = within(section)
+      .getByRole("link", { name: "___" })
+      .closest("tr") as HTMLElement;
+    expect(cells(against)).toEqual([
+      "Against",
+      "144,997cast 420,000",
+      "4 June 2026, 03:33",
+    ]);
+  });
+
+  it("folds the votes after the first 25 into one table, a late vote of 0 TDH among them", async () => {
     const section = await voteSection("ap-01-out-001");
-    expect(facts(section)).toMatchObject({ Voters: "62" });
+    expect(factLists(section)[1]).toMatchObject({ Voters: "62" });
+    // A ranking Wave has no threshold to state.
+    expect(within(section).queryByText(/adopts a proposal/u)).toBeNull();
     expect(
       within(section).getByText(
-        "The table lists votes worth 0 TDH, which the Wave leaves out of its count of voters."
+        "One vote counted 0 TDH because, averaged over the twenty-four hours before the decision, it came to less than one whole TDH. The Wave leaves that voter out of its count of voters."
       )
     ).toBeInTheDocument();
-    expect(
-      within(section).getByText(
-        "The Wave's own total is 18,739,379 TDH; the votes in the table add up to 18,739,373 TDH. The Wave gives no breakdown of its total."
-      )
-    ).toBeInTheDocument();
+    expect(factLists(section)[2]).toEqual({
+      "Net of the listed votes": "18,739,373 TDH",
+      "The Wave's own total": "18,739,379 TDH",
+      Difference: "6 TDH",
+    });
     const first = within(section).getByRole("table", {
       name: "Votes, largest first",
     });
@@ -407,44 +493,91 @@ describe("the vote, voter by voter", () => {
 
     const more = section.querySelector("details") as HTMLElement;
     expect(more).not.toHaveAttribute("open");
-    expect(more.querySelector("summary")).toHaveTextContent(
-      "Show 38 more votes"
+    const summary = more.querySelector("summary") as HTMLElement;
+    // Styled as the page's Show button; the label follows the state.
+    expect(summary).toHaveClass("tw-rounded-md", "tw-border");
+    expect(within(summary).getByText("Show 38 more votes")).toHaveClass(
+      "group-open:tw-hidden"
+    );
+    expect(within(summary).getByText("Show fewer votes")).toHaveClass(
+      "tw-hidden",
+      "group-open:tw-inline"
     );
     const rest = within(more).getByRole("table", {
       name: "More votes, largest first",
       hidden: true,
     });
+    // One header row on screen: the later rows share the first table's
+    // columns, and their own header is for assistive technology only.
+    expect(rest).toHaveClass("tw-table-fixed");
+    expect(rest.querySelector("thead")).toHaveClass("tw-sr-only");
+    expect(first.querySelector("thead")).not.toHaveClass("tw-sr-only");
+    const columns = (table: HTMLElement) =>
+      Array.from(table.querySelectorAll("col")).map((col) => col.className);
+    expect(columns(rest)).toEqual(columns(first));
     const rows = within(rest).getAllByRole("row", { hidden: true }).slice(1);
     expect(rows).toHaveLength(38);
     const zero = within(rest)
       .getByRole("link", { name: "GelatoGenesis", hidden: true })
       .closest("tr") as HTMLElement;
     expect(zero).toBe(rows.at(-1));
-    expect(cells(zero)).toEqual(["For", "0", "1", "8 July 2026, 14:17"]);
+    expect(cells(zero)).toEqual(["For", "0cast 1", "8 July 2026, 14:17"]);
   });
 
-  it("says when the Wave had not decided, and gives the date the Museum read it", async () => {
+  it("names the withdrawn votes, how many, and what their date means", async () => {
+    const section = await voteSection("ap-01-out-008");
+    expect(
+      within(section).getByText(
+        "Ten voters withdrew their votes, setting them back to 0 before the last twenty-four hours of the vote. Their rows show 0 TDH and the time each was set back to 0, and the Wave leaves them out of its count of voters."
+      )
+    ).toBeInTheDocument();
+    // The late vote of 0 TDH is still explained apart from them.
+    expect(
+      within(section).getByText(/^One vote counted 0 TDH/u)
+    ).toBeInTheDocument();
+    expect(within(section).getByText("Show 48 more votes")).toBeInTheDocument();
+  });
+
+  it("says voting was open, gives the rule and the read date once, and counts nothing", async () => {
     const section = await voteSection("1052714");
-    expect(facts(section)).toEqual({
-      Proposed: "2 June 2026",
-      Voters: "20",
+    const [headline, details] = factLists(section);
+    expect(headline).toEqual({
       For: "11,837,051 TDH",
       Against: "9,029,269 TDH",
     });
+    expect(details).toEqual({ Proposed: "2 June 2026", Voters: "20" });
     expect(
       within(section).getByText(
-        "The Wave had not decided when the Museum read these votes on 6 December 2026; each figure is the vote as it stood then."
+        "Voting was open when the Museum read these votes on 6 December 2026; each figure, and each voter's name, is as it stood then."
       )
     ).toBeInTheDocument();
+    expect(
+      within(section).getByText(
+        "The Wave adopts a proposal when the TDH for it, less the TDH against it, reaches 69,000,000 and stays at or above that for twenty-four hours. When the Museum read the votes, the proposal stood at 2,807,782 TDH."
+      )
+    ).toBeInTheDocument();
+    expect(section.textContent).not.toMatch(/counted|before the decision/u);
+    // The notes give the read date once (a vote set that day is dated too).
+    const notes = Array.from(
+      section.querySelectorAll("p"),
+      (note) => note.textContent
+    ).join(" ");
+    expect(notes.match(/6 December 2026/gu)).toHaveLength(1);
     // The list and the Wave's own total agree.
-    expect(within(section).queryByText(/stores its own total/u)).toBeNull();
+    expect(within(section).queryByText("The Wave's own total")).toBeNull();
+    const table = within(section).getByRole("table", {
+      name: "Votes, largest first",
+    });
+    expect(within(table).getAllByRole("columnheader")[2]).toHaveTextContent(
+      /^TDH$/u
+    );
     const david = within(section)
       .getByRole("link", { name: "david" })
       .closest("tr") as HTMLElement;
     expect(cells(david)[0]).toBe("Against");
   });
 
-  it("names a voter without a handle by wallet, and a vote set back to 0 as withdrawn", async () => {
+  it("names a voter without a handle by wallet, and one withdrawn vote", async () => {
     const section = await voteSection("wallets");
     const wallet = within(section).getByRole("link", {
       name: "0x43b0bd27d5016e969193412933387b0dd4cf3e0a",
@@ -453,12 +586,16 @@ describe("the vote, voter by voter", () => {
       "href",
       "/0x43b0bd27d5016e969193412933387b0dd4cf3e0a"
     );
-    const withdrawn = within(section)
+    expect(
+      within(section).getByText(
+        "One voter withdrew a vote, setting it back to 0 before the last twenty-four hours of the vote. The row shows 0 TDH and when the vote was set back to 0, and the Wave leaves that voter out of its count of voters."
+      )
+    ).toBeInTheDocument();
+    const row = within(section)
       .getByRole("link", { name: "GelatoGenesis" })
       .closest("tr") as HTMLElement;
-    // No vote differs from its cast, so there is no cast column.
-    expect(cells(withdrawn)).toEqual(["Withdrawn", "0", "2 June 2026, 14:02"]);
-    expect(within(section).queryByText(/stores its own total/u)).toBeNull();
+    expect(cells(row)).toEqual(["Withdrawn", "0", "2 June 2026, 14:02"]);
+    expect(within(section).queryByText("The Wave's own total")).toBeNull();
   });
 
   it("has no vote section when no record gives the votes", async () => {
