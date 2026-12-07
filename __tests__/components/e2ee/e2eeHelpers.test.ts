@@ -342,7 +342,7 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        `alice added a new device: ${iso("Firefox on Linux")}. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for bob on this device`
+        `alice added a new device for bob: ${iso("Firefox on Linux")}. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for bob on this device`
       );
       expect(
         text(
@@ -354,7 +354,35 @@ describe("format helpers", () => {
           })
         )
       ).toBe(
-        `alice added a new device that isn’t verified for you on this device: ${iso("Firefox on Linux")}`
+        `alice added a new device for you: ${iso("Firefox on Linux")}. It isn’t verified for you on this device`
+      );
+      // Added by its owner: the sentence needs no "for".
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            unverified: true,
+            detail: wallet,
+            devices: [{ label: "Firefox on Linux", platform: "web" }],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso("Firefox on Linux")}. Wallet 0x1111…1111 signed it, and that wallet isn’t verified for alice on this device`
+      );
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            devices: [
+              { label: "A", platform: "web" },
+              { label: "B", platform: "web" },
+            ],
+          })
+        )
+      ).toBe(
+        `alice added 2 new devices for bob: ${iso("A")} and ${iso("B")}. They aren’t verified for bob on this device`
       );
     });
 
@@ -560,6 +588,45 @@ describe("format helpers", () => {
       );
       expect(getE2eeIsoDateTime(1e20)).toBeUndefined();
       expect(getE2eeIsoDateTime(Number.NaN)).toBeUndefined();
+    });
+
+    it("removes marks that only look like quotes", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [{ label: "Phone❞ and ❝Safari on Mac", platform: "web" }],
+          })
+        )
+      ).toBe(`alice added a new device: ${iso("Phone and Safari on Mac")}`);
+      expect(cleanNoticeDeviceLabel("a″b ʺc ｢d｣ ⹂e〃 ❛f❜")).toBe("ab c d e f");
+      const ornament = String.fromCodePoint(0x1f677);
+      expect(cleanNoticeDeviceLabel(`${ornament}Mac${ornament}`)).toBe("Mac");
+    });
+
+    it("treats marks or joiners with nothing to sit on as no name", () => {
+      const joiner = String.fromCodePoint(0x200d);
+      const acute = String.fromCodePoint(0x301);
+      const enclosingCircle = String.fromCodePoint(0x20dd);
+      for (const label of [joiner.repeat(3), acute.repeat(10)]) {
+        expect(
+          text(
+            deviceNotice({
+              type: "device_added",
+              devices: [{ label, platform: "desktop" }],
+            })
+          )
+        ).toBe("alice added a new device: 6529 Desktop");
+      }
+      // A leading mark would draw over the opening quote.
+      expect(cleanNoticeDeviceLabel(`${enclosingCircle}Mac`)).toBe("Mac");
+    });
+
+    it("looks at no more than the start of a huge name", () => {
+      const huge = `Chrome on Windows${"x".repeat(5_000_000)}`;
+      expect(cleanNoticeDeviceLabel(huge)).toBe(
+        `Chrome on Windows${"x".repeat(31)}`
+      );
     });
 
     it("tells device notices apart from other notices and messages", () => {
