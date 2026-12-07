@@ -12,6 +12,7 @@ import {
   generateUniqueKeys,
   mapToExtendedDrops,
 } from "@/helpers/waves/wave-drops.helpers";
+import { isKnownMovingWave } from "@/lib/waves-move/scope";
 import { fetchWaveLeaderboardV2 } from "@/services/api/wave-drops-v2-api";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
@@ -283,6 +284,23 @@ const getVisibleLeaderboardPages = ({
   }));
 };
 
+const rankOf = (drop: { readonly rank: number | null }): number =>
+  drop.rank ?? Number.POSITIVE_INFINITY;
+
+/**
+ * A wave that moved to the 6529 Network takes its ranks from the chain's
+ * head (lib/chain-waves/headBoard.ts), which orders each cached page on its
+ * own; its loaded pages are put in one rank order here, in the view, so no
+ * drop moves between cached pages and none is lost when the window pages
+ * on. Array sort is stable: drops of one rank keep their order.
+ */
+const inHeadRankOrder = <T extends { readonly rank: number | null }>(
+  drops: T[]
+): T[] =>
+  [...drops].sort((a, b) =>
+    rankOf(a) === rankOf(b) ? 0 : rankOf(a) - rankOf(b)
+  );
+
 const getLeaderboardDrops = (pages: readonly VisibleLeaderboardPage[]) => {
   const mappedDrops = mapToExtendedDrops(
     pages.map((page) => ({
@@ -407,10 +425,12 @@ export function useWaveDropsLeaderboard({
     () => getVisibleLeaderboardPages({ data, sort }),
     [data, sort]
   );
-  const drops = useMemo(
-    () => getLeaderboardDrops(visiblePages),
-    [visiblePages]
-  );
+  const drops = useMemo(() => {
+    const listed = getLeaderboardDrops(visiblePages);
+    return sort === WaveDropsLeaderboardSort.RANK && isKnownMovingWave(waveId)
+      ? inHeadRankOrder(listed)
+      : listed;
+  }, [visiblePages, sort, waveId]);
   const pageMetadata = useMemo<WaveDropsLeaderboardPageMetadata[]>(
     () =>
       visiblePages.map((page) => ({

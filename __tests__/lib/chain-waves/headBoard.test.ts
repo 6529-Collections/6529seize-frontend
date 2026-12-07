@@ -295,7 +295,7 @@ describe("the head's figures over the cached drops", () => {
     });
   });
 
-  it("puts the wave's rank leaderboard in the head's order across its loaded pages", () => {
+  it("orders each of the wave's cached rank pages on its own, moving no drop between pages", () => {
     const drop = (id: string, rank: number) => indexed(id, { rank });
     client.setQueryData(boardKey("RANK"), {
       pages: [
@@ -321,9 +321,12 @@ describe("the head's figures over the cached drops", () => {
       client
         .getQueryData<{ pages: { drops: ApiDrop[] }[] }>(key)
         ?.pages.map((page) => page.drops.map((one) => one.id));
+    // Each page keeps its drops: paging on can drop a page from the window,
+    // and a drop moved into it would be lost with it. The view orders the
+    // loaded pages as one (hooks/useWaveDropsLeaderboard.ts).
     expect(order(boardKey("RANK"))).toEqual([
-      ["c", "b"],
-      ["a", "d"],
+      ["b", "a"],
+      ["c", "d"],
     ]);
     expect(
       client.getQueryData<{ pageParams: unknown[] }>(boardKey("RANK"))
@@ -334,26 +337,20 @@ describe("the head's figures over the cached drops", () => {
     expect(order(boardKey("RANK", "other-wave"))).toEqual([["a", "c"]]);
   });
 
-  it("orders each page on its own once the loaded pages fill the list's window", () => {
-    const drop = (id: string, rank: number) => indexed(id, { rank });
+  it("orders a page with no rank last, keeping the order of the rest", () => {
+    const drop = (id: string, rank: number | null) => indexed(id, { rank });
     const data = {
       pages: [
-        { page: 1, drops: [drop("b", 2), drop("a", 1)] },
+        { page: 1, drops: [drop("b", 2), drop("n", null), drop("a", 1)] },
         { page: 2, drops: [drop("d", 4), drop("c", 0.5)] },
       ],
     };
-    const ids = (next: unknown) =>
-      (next as { pages: { drops: ApiDrop[] }[] }).pages.map((page) =>
-        page.drops.map((one) => one.id)
-      );
-    // A window of 10 pages: two loaded, so order across them.
-    expect(ids(inRankOrder(data, 10))).toEqual([
-      ["c", "a"],
-      ["b", "d"],
-    ]);
-    // A window of 2, full: paging on drops a page, so no drop crosses one.
-    expect(ids(inRankOrder(data, 2))).toEqual([
-      ["a", "b"],
+    expect(
+      (inRankOrder(data) as { pages: { drops: ApiDrop[] }[] }).pages.map(
+        (page) => page.drops.map((one) => one.id)
+      )
+    ).toEqual([
+      ["a", "b", "n"],
       ["c", "d"],
     ]);
   });
@@ -737,28 +734,88 @@ describe("following a decision at the head", () => {
     expect(shownTotal()).toBe(20);
   });
 
-  it("ignores a read below the one kept, and skips one at the same height", async () => {
-    get.mockResolvedValueOnce(answer([gatewayRow({ total: "20" })]));
+  it("ignores a read below the one kept, and takes one at the same height and root as the same read", async () => {
+    const at = (height: number, root: string | undefined, total: string) =>
+      answer([gatewayRow({ total })], {}, { height, root });
+    get.mockResolvedValueOnce(at(110, "0xaa", "20"));
     follow();
     await jest.advanceTimersByTimeAsync(0);
     expect(shownTotal()).toBe(20);
     // A node behind the last: block 108.
-    get.mockResolvedValueOnce(
-      answer([gatewayRow({ total: "15" })], {}, { height: 108 })
-    );
+    get.mockResolvedValueOnce(at(108, "0xbb", "15"));
     await jest.advanceTimersByTimeAsync(15_000);
     expect(shownTotal()).toBe(20);
-    // The same block again: no figure is written.
-    const writes = jest.spyOn(client, "setQueryData");
-    get.mockResolvedValueOnce(answer([gatewayRow({ total: "20" })]));
+    // The same block and root is the same state: nothing goes on the lists.
+    get.mockResolvedValueOnce(at(110, "0xaa", "22"));
     await jest.advanceTimersByTimeAsync(15_000);
-    expect(writes).not.toHaveBeenCalled();
-    get.mockResolvedValueOnce(
-      answer([gatewayRow({ total: "25" })], {}, { height: 111 })
-    );
+    expect(shownTotal()).toBe(20);
+    // The same height on another root (the block was replaced) is taken.
+    get.mockResolvedValueOnce(at(110, "0xcc", "23"));
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(shownTotal()).toBe(23);
+    // Without a root, two reads at one height can't be told apart: taken.
+    get.mockResolvedValueOnce(at(110, undefined, "24"));
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(shownTotal()).toBe(24);
+    get.mockResolvedValueOnce(at(110, undefined, "25"));
     await jest.advanceTimersByTimeAsync(15_000);
     expect(shownTotal()).toBe(25);
-    expect(leaderboardReads()).toBe(4);
+    get.mockResolvedValueOnce(at(111, "0xdd", "26"));
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(shownTotal()).toBe(26);
+    expect(leaderboardReads()).toBe(7);
+  });
+
+  it("asks for the rows the wave's loaded leaderboard needs", async () => {
+    const lastLimit = () =>
+      (
+        get.mock.calls
+          .filter(([path]) => String(path).endsWith("/leaderboard"))
+          .at(-1)?.[1] as { query: { limit: number } } | undefined
+      )?.query.limit;
+    get.mockResolvedValue(answer([gatewayRow()]));
+    follow();
+    await jest.advanceTimersByTimeAsync(0);
+    // Nothing loaded: the fewest rows.
+    expect(lastLimit()).toBe(100);
+    client.setQueryData(boardKey("RANK"), {
+      pages: [
+        {
+          page: 1,
+          drops: Array.from({ length: 200 }, (_, index) =>
+            indexed(`loaded-${index}`, { rank: index + 1 })
+          ),
+        },
+      ],
+    });
+    await jest.advanceTimersByTimeAsync(15_000);
+    // 200 loaded and a margin of 50.
+    expect(lastLimit()).toBe(250);
+  });
+
+  it("puts a kept read on the lists as soon as the viewer's vote is in a block it holds", async () => {
+    // The viewer's vote of 5 waits for a block: the head's 19 doesn't
+    // count it, so the copy stays as the overlay shows it.
+    setVoteStages(new Map([[UUID, { stage: "waiting", amount: 5 }]]));
+    get.mockResolvedValue(
+      answer([gatewayRow({ score: "19", total: "19" })], {}, { root: "0xaa" })
+    );
+    follow();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(shownTotal()).toBe(10);
+    // The vote is found in block 105, which the kept read at 110 holds:
+    // no new read is needed, and the next one, at the same height and
+    // root, wouldn't write.
+    setVoteStages(
+      new Map([[UUID, { stage: "in_block", amount: 5, height: 105 }]])
+    );
+    await jest.advanceTimersByTimeAsync(10);
+    expect(client.getQueryData<ApiDrop>(DROP_KEY)).toMatchObject({
+      realtime_rating: 19,
+      context_profile_context: { rating: 5 },
+    });
+    expect(leaderboardReads()).toBe(1);
+    setVoteStages(new Map());
   });
 
   it("puts a read back only until finality could have passed it", async () => {

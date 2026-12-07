@@ -7,7 +7,7 @@ import { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { entryGateway } from "./entryGateway";
 import { setHeadInBlock } from "./headMarks";
-import { voteStageOf } from "./heldWrites";
+import { subscribeVoteStages, voteStageOf } from "./heldWrites";
 import { chainIdOf, isChainId, legacyObjectId, LegacyObjectKind } from "./ids";
 import { withViewerVote } from "./optimistic";
 
@@ -373,17 +373,13 @@ const dropsOf = (page: unknown): unknown[] =>
   (page as { readonly drops: unknown[] }).drops;
 
 /**
- * A leaderboard's loaded pages put in rank order, each page keeping its
- * size; the same object when already in order. Only the loaded window is
- * ordered: a drop ranked past it stays at its end until the list pages on.
- * Once the loaded pages fill the list's window (`pageWindow`, its
- * maxPages), each page is ordered on its own: paging on drops a page from
- * the other end, and a drop moved into it would go with it.
+ * A leaderboard's cached pages, each put in rank order on its own; the same
+ * object when already in order. No drop moves to another page: paging on
+ * drops a page from one end of the list's window, and a drop moved into it
+ * would go with it and not come back when the page is read again. The
+ * list's view orders its loaded pages as one (hooks/useWaveDropsLeaderboard.ts).
  */
-export function inRankOrder(
-  data: unknown,
-  pageWindow: number | null = null
-): unknown {
+export function inRankOrder(data: unknown): unknown {
   if (!isRecord(data) || !Array.isArray(data["pages"])) {
     return data;
   }
@@ -391,18 +387,7 @@ export function inRankOrder(
   if (!pages.every((page) => isRecord(page) && Array.isArray(page["drops"]))) {
     return data;
   }
-  let next: unknown[][];
-  if (pageWindow !== null && pages.length >= pageWindow) {
-    next = pages.map((page) => byRank(dropsOf(page)));
-  } else {
-    const sorted = byRank(pages.flatMap(dropsOf));
-    let offset = 0;
-    next = pages.map((page) => {
-      const size = dropsOf(page).length;
-      offset += size;
-      return sorted.slice(offset - size, offset);
-    });
-  }
+  const next = pages.map((page) => byRank(dropsOf(page)));
   if (
     next.every((drops, index) =>
       drops.every((drop, at) => drop === dropsOf(pages[index])[at])
@@ -419,27 +404,19 @@ export function inRankOrder(
   };
 }
 
-/**
- * The page window of a leaderboard query that lists one of `waveIds`'
- * drops in rank order (null when it has none); undefined for any other
- * query.
- */
-const rankBoardWindow = (
+/** Whether a leaderboard query lists one of `waveIds`' drops in rank order. */
+const isRankBoardOf = (
   queryKey: readonly unknown[],
   waveIds: ReadonlySet<string>
-): number | null | undefined => {
+): boolean => {
   const params = queryKey[1];
-  if (
-    queryKey[0] !== QueryKey.DROPS_LEADERBOARD ||
-    !isRecord(params) ||
-    typeof params["waveId"] !== "string" ||
-    !waveIds.has(params["waveId"]) ||
-    params["sort"] !== WaveDropsLeaderboardSort.RANK
-  ) {
-    return undefined;
-  }
-  const pageWindow = params["page_window"];
-  return typeof pageWindow === "number" ? pageWindow : null;
+  return (
+    queryKey[0] === QueryKey.DROPS_LEADERBOARD &&
+    isRecord(params) &&
+    typeof params["waveId"] === "string" &&
+    waveIds.has(params["waveId"]) &&
+    params["sort"] === WaveDropsLeaderboardSort.RANK
+  );
 };
 
 /**
@@ -463,9 +440,8 @@ export function applyHeadFigures(
       queryKey: [key],
     })) {
       let next = withHeadFigures(data, figures, voteOf);
-      const pageWindow = rankBoardWindow(queryKey, rankWaves);
-      if (pageWindow !== undefined) {
-        next = inRankOrder(next, pageWindow);
+      if (isRankBoardOf(queryKey, rankWaves)) {
+        next = inRankOrder(next);
       }
       // Only a query whose data moves is written: a write tells the
       // query's listeners, this page's overlays among them.
@@ -507,6 +483,24 @@ interface Poll {
 
 const polls = new Map<string, Poll>();
 const cacheStops = new Map<QueryClient, { count: number; stop: () => void }>();
+let stopStages: (() => void) | undefined;
+let stagesQueued = false;
+
+/**
+ * Puts the reads back when the viewer's vote moves (into a block, or on to
+ * final): a read the vote is now held by needn't wait for the next height.
+ */
+function onVoteStages(): void {
+  if (stagesQueued) {
+    return;
+  }
+  stagesQueued = true;
+  setTimeout(() => {
+    stagesQueued = false;
+    applyPolls();
+    publishMarks();
+  }, 0);
+}
 
 const isVisible = (): boolean =>
   typeof document === "undefined" || document.visibilityState === "visible";
@@ -661,8 +655,12 @@ function keepRead(poll: Poll, board: HeadBoard): void {
     return;
   }
   const figures = headFiguresOf(board);
+  // Without a root, two reads at one height can't be told apart.
   const same =
-    kept !== null && board.height === kept.height && board.root === kept.root;
+    kept !== null &&
+    board.height === kept.height &&
+    board.root !== null &&
+    board.root === kept.root;
   poll.kept = {
     figures,
     height: board.height,
@@ -747,8 +745,11 @@ export function followDecisionHead(
       reading: undefined,
     };
     polls.set(id, poll);
-    if (polls.size === 1 && typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", onVisibility);
+    if (polls.size === 1) {
+      stopStages = subscribeVoteStages(onVoteStages);
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", onVisibility);
+      }
     }
   }
   const own = { ...follower };
@@ -771,8 +772,12 @@ export function followDecisionHead(
     clearTimeout(followed.timer);
     followed.reading?.abort();
     polls.delete(id);
-    if (polls.size === 0 && typeof document !== "undefined") {
-      document.removeEventListener("visibilitychange", onVisibility);
+    if (polls.size === 0) {
+      stopStages?.();
+      stopStages = undefined;
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
     }
     publishMarks();
   };
