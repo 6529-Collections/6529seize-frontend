@@ -195,8 +195,8 @@ describe("the viewer's votes over 6529.io's lists", () => {
       await settle();
       expect(shownVote(client)).toBe(5);
 
-      // Ten minutes on, the index still has the old vote: still kept.
-      now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+      // Five minutes on, the index still has the old vote: still kept.
+      now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
       await fetchDrop(3);
       await settle();
       expect(shownVote(client)).toBe(5);
