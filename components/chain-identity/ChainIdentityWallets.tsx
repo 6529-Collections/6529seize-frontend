@@ -43,7 +43,7 @@ import {
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -127,6 +127,7 @@ export default function ChainIdentityWallets({
   identity,
   rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
@@ -137,13 +138,31 @@ export default function ChainIdentityWallets({
    */
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /**
+   * Hears a leave once a block holds it: this section goes as soon as the
+   * identity reads without this wallet, so the page shows where it stands.
+   */
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
-  const leave = useChainAction(onChanged);
+  // Once a block holds a leave, this section goes as soon as the identity
+  // reads without the wallet, and the page shows where the leave stands.
+  const [leaveHandedOff, setLeaveHandedOff] = useState(false);
+  const leave = useChainAction(
+    (draft, final) => {
+      if (onIncluded) {
+        setLeaveHandedOff(true);
+        onIncluded(draft.txId, final);
+      }
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
+  // The join's first signature is held for the new wallet: nothing is sent.
   const join = useChainAction(() => setJoining(""));
   const started = useSyncExternalStore(
     subscribeStartedJoins,
@@ -194,6 +213,7 @@ export default function ChainIdentityWallets({
   });
 
   const startLeave = () => {
+    setLeaveHandedOff(false);
     void leave.prepare(async () => {
       const operation = identityRemove(identity.principalId, wallet, wallet);
       return {
@@ -284,7 +304,7 @@ export default function ChainIdentityWallets({
         </p>
       )}
       <ChainActionStatus
-        state={leave.state}
+        state={shownBeforeHandOff(leave.state, leaveHandedOff)}
         note={leaveText}
         onConfirm={() => void leave.confirm()}
         onCancel={leave.cancel}

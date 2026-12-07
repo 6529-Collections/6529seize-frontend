@@ -157,6 +157,48 @@ describe("what the sender is told as a write a block took moves on", () => {
     );
   });
 
+  it("names an identity change or a REP or NIC rating as a change, in identity words", async () => {
+    // A REP or NIC rating shares RatingSet with wave REP; it names itself.
+    const named = { primaryType: "RatingSet", write: null } as const;
+    expect(
+      await inBlockNotice("en-US", record("waiting", named), "in_block", AFTER)
+    ).toEqual({
+      type: "warning",
+      title: "Your change: Waiting for a block",
+      description: "The block it was in wasn't kept.",
+    });
+    expect(
+      await inBlockNotice("en-US", record("lapsed", named), "waiting", AFTER)
+    ).toEqual({
+      type: "warning",
+      title: "Your change",
+      description:
+        "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again.",
+    });
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("failed", { ...named, resultName: "STALE_VERSION" }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "error",
+      title: "Your change: Failed",
+      description:
+        "The change didn't go through, and its fee was still charged. This changed since the page loaded. Reload and try again.",
+    });
+    // Without a name of its own, RatingSet is wave REP.
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", { primaryType: "RatingSet" }),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your wave REP: Waiting for a block" });
+  });
+
   it("names a write it doesn't know as a change", async () => {
     expect(
       await inBlockNotice(

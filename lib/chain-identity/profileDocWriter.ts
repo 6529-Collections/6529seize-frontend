@@ -8,8 +8,18 @@ import {
   type ProfileDocSigner,
   type ProfileDocWriter,
 } from "@/lib/profile-cms/chain/profile-doc-writer";
+import {
+  followRefusedNotFinal,
+  followWrite,
+  writeOutcome,
+} from "@/lib/chain-waves/followWrite";
+import { isFinalStatus } from "./chainTx";
 import { chainGateway, ChainGatewayError, type ChainIdentity } from "./gateway";
-import { ChainOperationError, submitAndAwait } from "./operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+  submitAndAwait,
+} from "./operation";
 import { prepareProfileReplace, readCurrentProfile } from "./profileSave";
 import { usableSessionKey } from "./session";
 import type { StoredSessionKey } from "./sessionKey";
@@ -162,7 +172,7 @@ async function replaceOnce(
   config: Config,
   edit: (current: ReadonlyMap<string, string> | null) => Map<string, string>,
   signer: ProfileDocSigner
-): Promise<{ readonly txId: string }> {
+): Promise<{ readonly txId: string; readonly final: boolean }> {
   const signedIn = await signedInIdentity();
   const { identity } = signedIn;
   const wallet =
@@ -188,10 +198,46 @@ async function replaceOnce(
     sessionKey,
   });
   const sig = await prepared.signer.sign(prepared.draft);
-  await submitAndAwait(prepared.draft, [
-    { role: 0, keyType: prepared.signer.keyType, sig },
-  ]);
-  return { txId: prepared.draft.txId };
+  // Done once a block holds it; see chainProfileDocWriter.
+  // Named "Your change" in the site's notices, for the signing wallet.
+  const about = { wallet, write: null };
+  try {
+    const status = await submitAndAwait(
+      prepared.draft,
+      [{ role: 0, keyType: prepared.signer.keyType, sig }],
+      undefined,
+      "included"
+    );
+    await followWrite(prepared.draft, status, about);
+    return { txId: prepared.draft.txId, final: isFinalStatus(status) };
+  } catch (error) {
+    await followRefusedNotFinal(error, about);
+    throw error;
+  }
+}
+
+/**
+ * Whether to apply the edit again on the newer document after a version
+ * conflict (STALE_VERSION). A refusal in a block the node says isn't final
+ * may not stand: the retry waits until that block is final, so a change a
+ * block takes after all isn't paid for twice. Gives the write itself when
+ * a block took it after all.
+ */
+async function afterConflict(
+  error: unknown
+): Promise<"retry" | "stop" | { readonly txId: string; readonly final: true }> {
+  if (!isRefusedNotFinal(error) || !(error instanceof ChainOperationError)) {
+    return "retry";
+  }
+  const txId = error.context.draft?.txId;
+  if (txId === undefined) {
+    return "stop";
+  }
+  const outcome = await writeOutcome(txId);
+  if (outcome === "failed") {
+    return "retry";
+  }
+  return outcome === "final" ? { txId, final: true } : "stop";
 }
 
 /**
@@ -239,9 +285,14 @@ function writeErrorOf(
  * The ProfileDocWriter the profile site builder uses (registered with
  * `registerProfileDocWriter`). Each change reads the current document,
  * applies the builder's edit, signs and stores the next version, and
- * submits PROFILE_REPLACE, waiting until it is final. When someone else
- * replaced the profile meanwhile (STALE_VERSION), it reads the newer
- * document and applies the edit once more. `describe` puts the chain's
+ * submits PROFILE_REPLACE. It is done once a block holds it with its
+ * result OK (`final` false: its block is final in a few minutes): the
+ * document and its version are read at the head, which has the change, so
+ * a next change builds on it. It is followed in this browser until its
+ * block is final (inBlockWatch.ts). When someone else replaced the profile
+ * meanwhile (STALE_VERSION), it reads the newer document and applies the
+ * edit once more; only that retry waits for final, when the refusal came
+ * in a block not final yet (`afterConflict`). `describe` puts the chain's
  * refusals in the person's words, as the identity page does.
  */
 export function chainProfileDocWriter(
@@ -269,6 +320,13 @@ export function chainProfileDocWriter(
         } catch (error) {
           if (refusalName(error) !== "STALE_VERSION" || attempt >= ATTEMPTS) {
             throw writeErrorOf(error, signer, describe);
+          }
+          const next = await afterConflict(error);
+          if (next === "stop") {
+            throw writeErrorOf(error, signer, describe);
+          }
+          if (next !== "retry") {
+            return next;
           }
         }
       }
