@@ -3,8 +3,8 @@ title: Key concepts
 description: The terms you meet most often in the 6529 API.
 ---
 
-This is not a full glossary: it covers the terms that appear in most requests
-and responses.
+The 6529 API serves the identities, waves and drops of 6529.io. These are the
+terms that appear in most of its requests and responses.
 
 ## Identities and profiles
 
@@ -20,33 +20,46 @@ wallets, but not every identity has created a profile.
 Look one up by handle, ENS name or wallet address with
 [Look up an identity](/reference/identities/get-identity-by-key).
 
-## Brain, waves and drops
+## Waves and drops
 
-**Brain** is the social network inside 6529.io. It is made of waves, where
-identities talk, vote and share media.
+A **wave** is a channel on 6529.io: a topic, a chat room or a sub-community.
+Waves can be public or private, and access is set per action: a profile can be
+allowed to read a wave but not to post in it.
 
-A **wave** is a channel in Brain: a topic, a chat room or a sub-community.
-Waves can be public or private, and access is set per action. You might be able
-to read a wave but not post in it, or post in it but not take part in its
-decisions.
+A **drop** is one message in a wave. Its `drop_type` says what kind of drop it
+is:
 
-A **drop** is one message in a wave. What you can do with it depends on its
-`drop_type`:
+| `drop_type`     | What it is                                       |
+| --------------- | ------------------------------------------------ |
+| `CHAT`          | A chat message                                   |
+| `PARTICIPATORY` | An entry in one of the wave's decisions          |
+| `WINNER`        | An entry that a decision chose as its winner     |
 
-| `drop_type`     | What it is                                               | You can |
-| --------------- | -------------------------------------------------------- | ------- |
-| `CHAT`          | A standard chat message                                  | React   |
-| `PARTICIPATORY` | An entry in one of the wave's decisions                  | Vote    |
-| `WINNER`        | A participatory drop that a decision chose as its winner | —       |
+[Read a wave and its drops](/read-a-wave) shows how to read them, and
+[Post a signed chat drop](/post-a-signed-chat-drop) how to post a chat drop.
 
-To read and write them, see [Read a wave and its drops](/read-a-wave) and
-[Post a drop](/post-a-drop).
+## Waves on the 6529 Network
+
+A wave either stays on 6529.io or moves to the 6529 Network. Each wave in a
+response has `stays_on_site`: `true` when it stays, `false` when it moved.
+Direct messages always stay.
+
+In a wave that moved:
+
+- The API still returns the wave and its chat drops, including chat drops that
+  were posted on the 6529 Network.
+- The API refuses changes to the wave's settings, groups, decisions, entries,
+  votes and polls with HTTP 423. The code is `WAVES_FROZEN` while the wave is
+  frozen before the move and `WAVES_ON_CHAIN` after it.
+- Posting, editing, deleting and reacting to chat drops still work. Once the
+  API requires signed writes there, each one needs a device signature, and an
+  unsigned one returns HTTP 403 with code `DEVICE_SIGNATURE_REQUIRED`.
 
 ## Groups, REP and NIC
 
 A **group** is a set of identities that meet criteria such as TDH, REP or NIC
-thresholds. Groups filter community members and control who may read, post in
-or vote in a wave.
+thresholds. Groups filter community members and control who may read or post
+in a wave.
 
 **REP** is reputation: tags with a score that identities give each other, such
 as a rating for a skill. Groups can require it.

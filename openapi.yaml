@@ -3486,15 +3486,18 @@ paths:
         - Authentication
       summary: Register an app device grant
       description: >-
-        Registers an EIP-712 device grant (domain "6529 Device Grant", primary
-        type DeviceGrant) that 6529 Mobile or 6529 Desktop had the signed-in
-        wallet sign outside a web sign-in. It grants the device's Ed25519
-        signing key and, when mls_device_key is set, its encrypted-messages key
-        (register that key next with POST /e2ee/devices/login-grant). The server
-        rebuilds the statement from the fields and verifies the wallet signature
-        (EOA, or EIP-1271 on Ethereum mainnet). The grant wallet must be the
-        authenticated wallet. Verification, expiry and revocation work as for
-        sign-in grants. Idempotent on grant id. Not available to proxies.
+        Registers a device grant that the signed-in wallet signed as EIP-712
+        typed data (see ApiAppDeviceGrant). Clients that sign in without a web
+        session use it: 6529 Mobile, 6529 Desktop and scripts. The grant lets
+        the device's Ed25519 key sign drop writes for the wallet's profile (see
+        ApiDeviceSignature). When mls_device_key is set, it also grants the
+        device's encrypted-messages key; register that key next with POST
+        /e2ee/devices/login-grant. The server renders the statement from the
+        fields and verifies the wallet signature (EOA, or EIP-1271 on Ethereum
+        mainnet). The grant wallet must be the authenticated wallet. issued_at
+        must be within the last 24 hours and at most 10 minutes ahead of server
+        time. Verification, expiry and revocation work as for sign-in grants.
+        Idempotent on grant id. Not available to proxies.
       operationId: registerDeviceGrant
       security:
         - bearerAuth: []
@@ -3520,7 +3523,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDeviceGrant"
         "400":
-          description: Invalid grant or signature
+          description: >-
+            Invalid grant or signature. The message starts with "Invalid device
+            grant:" and names the problem, such as signer_mismatch (the
+            signature does not match the grant), lifetime, expiry_alignment,
+            issued_too_long_ago or unrecognized origin.
         "401":
           description: Authentication required
         "403":
@@ -10032,7 +10039,9 @@ paths:
       tags:
         - Drops
       summary: Create a drop
-      description: Requires the user to be authenticated
+      description: >-
+        Requires the user to be authenticated. To sign the drop with a device
+        key, add device_signature (see ApiDeviceSignature).
       operationId: createDrop
       requestBody:
         required: true
@@ -10050,11 +10059,28 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a drop in a wave that moved to
+            the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
             or content.
+        "423":
+          description: >-
+            The wave moved to the 6529 Network and the drop is an entry in a
+            decision (drop_type PARTICIPATORY) or carries a poll. The code is
+            WAVES_FROZEN while the wave is frozen before the move and
+            WAVES_ON_CHAIN after it. Chat drops without a poll are not refused.
   /drop-ids:
     get:
       tags:
@@ -10293,9 +10319,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, an edit in a wave that moved to
+            the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
         "404":
           description: Drop not found
+        "423":
+          description: >-
+            The drop is an entry in a decision of a wave that moved to the 6529
+            Network. The code is WAVES_FROZEN while the wave is frozen before
+            the move and WAVES_ON_CHAIN after it.
     delete:
       tags:
         - Drops
@@ -10318,10 +10360,24 @@ paths:
           description: successful operation
         "400":
           description: >-
-            Invalid request. A rejected device_signature returns a message
-            starting with "Invalid device signature:".
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a delete in a wave that moved
+            to the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
         "404":
           description: Drop not found
+        "423":
+          description: >-
+            The drop is an entry in a decision, or carries a poll, in a wave
+            that moved to the 6529 Network. The code is WAVES_FROZEN while the
+            wave is frozen before the move and WAVES_ON_CHAIN after it.
   /drops/{dropId}/ratings:
     post:
       tags:
@@ -10436,6 +10492,19 @@ paths:
       responses:
         "201":
           description: successful operation
+        "400":
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a reaction in a wave that moved
+            to the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
     delete:
       tags:
         - Drops
@@ -10456,6 +10525,19 @@ paths:
       responses:
         "201":
           description: successful operation
+        "400":
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, removing a reaction in a wave
+            that moved to the 6529 Network is refused once the API requires
+            signed writes there, with code DEVICE_SIGNATURE_REQUIRED. Direct
+            messages and waves that stay on 6529.io (stays_on_site true) never
+            require a signature. A proxy cannot sign for the profile it acts
+            for. The body is {"error": "...", "code": "..."}.
   /drops/signed-events:
     get:
       tags:
@@ -27303,10 +27385,31 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The fields of an EIP-712 DeviceGrant (domain "6529 Device Grant",
-        version 1, or version 2 with `uint16[] ciphersuites` in place of `uint16
-        ciphersuite`; the 6529 pre-genesis salt). The statement is not sent: the
-        server renders it from these fields.
+        The fields of the EIP-712 typed data that the wallet signs. The domain
+        is {"name": "6529 Device Grant", "version": "1", "salt": keccak256("6529
+        Network pre-genesis interim 1")} and the primary type is
+        `DeviceGrant(string statement, address wallet, bytes32 deviceKey, string
+        scopes, bytes32 mlsDeviceKey, uint16 ciphersuite, uint64 issuedAt,
+        uint64 expiresAt, string origin)`. The message holds these fields with
+        scopes joined by commas. A grant without an encrypted-messages key signs
+        32 zero bytes as mlsDeviceKey and 0 as ciphersuite. Version 2 uses
+        domain version "2" and `uint16[] ciphersuites` in place of `uint16
+        ciphersuite`.
+
+
+        The statement is not sent: the server renders it from these fields, and
+        the wallet must sign exactly that text. Without an encrypted-messages
+        key it reads "Turn on signed messages on this device until {date}. This
+        device will sign your {scopes} so anyone can verify they came from your
+        wallet. It can't move funds, change your handle, add devices or act as
+        an admin. No transaction, no gas, no token approvals. (Device key
+        {key})". {date} is the UTC date of expires_at, such as "29 Apr 2027".
+        {scopes} names each scope as posts, edits, deletes, reactions or votes,
+        joined as "posts, edits and reactions". {key} is the first and last 8
+        hex characters of device_key joined by "...".
+
+
+        The grant id is the EIP-712 hash of the typed data, in lowercase hex.
       required:
         - wallet
         - device_key
@@ -27318,13 +27421,18 @@ components:
         wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
+          description: The signing wallet, which must be the signed-in wallet.
         device_key:
           type: string
           pattern: ^0x[0-9a-fA-F]{64}$
-          description: The Ed25519 signing key.
+          description: >-
+            The device's Ed25519 public key: 0x and the 32-byte key in lowercase
+            hex.
         scopes:
           type: array
-          description: Canonical order post, edit, delete, react, vote; must include post.
+          description: >-
+            What the device may sign, from post, edit, delete, react and vote.
+            The list keeps that order and must include post.
           items:
             type: string
         mls_device_key:
@@ -27345,7 +27453,7 @@ components:
           type: integer
           description: >-
             1 (or absent): domain version "1" with `uint16 ciphersuite`. 2:
-            domain version "2" with `uint16[] ciphersuites` (D172).
+            domain version "2" with `uint16[] ciphersuites`.
         ciphersuites:
           type: array
           items:
@@ -27357,15 +27465,23 @@ components:
         issued_at:
           type: integer
           format: int64
-          description: Unix seconds.
+          description: >-
+            Unix seconds. Registration accepts a grant issued within the last 24
+            hours.
         expires_at:
           type: integer
           format: int64
-          description: Unix seconds, minute aligned, at most 181 days after issued_at.
+          description: Unix seconds, a multiple of 60, at most 181 days after issued_at.
         origin:
           type: string
           maxLength: 64
-          description: Printable ASCII, e.g. 6529.io or "6529 Desktop".
+          description: >-
+            Where the wallet signed the grant, in printable ASCII: the web host
+            of the API environment (6529.io for api.6529.io, staging.6529.io for
+            api.staging.6529.io) or a 6529 app's name, such as "6529 Desktop".
+            The API logs an origin it does not recognize for its host and can be
+            set to refuse it. 6529.io does not show drops signed under a grant
+            with an unrecognized origin as verified.
     ApiArchiveProfileCmsPackageRequest:
       type: object
       properties:
@@ -37071,9 +37187,40 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Ed25519 signature by a granted device key over the EIP-712 event id of
-        the write. A rejected signature returns 400 with a message starting with
-        "Invalid device signature:"; the write is then not performed.
+        An Ed25519 signature of a drop write by a device key that the author's
+        wallet granted, with POST /device-grants or at a web sign-in. It is
+        optional in direct messages and in waves that stay on 6529.io. A wave
+        that moved to the 6529 Network can require it: an unsigned write there
+        then returns 403 with code DEVICE_SIGNATURE_REQUIRED.
+
+
+        The device signs the 32-byte event id: the EIP-712 hash of the event,
+        with domain {"name": "6529 Network P2P", "version": "1", "salt":
+        keccak256("6529 Network pre-genesis interim 1")} and primary type
+        `InterimEvent(uint16 kind, uint16 kindVersion, string wave, address
+        author, uint8 keyType, bytes32 deviceKey, bytes32 authRef, uint64 seq,
+        uint64 anchor, uint64 claimedTime, string[] refs, bytes32 bodyHash,
+        uint32 bodySize)`. kind is 1 for a new drop, 2 for an edit, 3 for a
+        delete and 4 for a reaction. kindVersion is 1, keyType is 2 (Ed25519)
+        and anchor is 0. wave is the drop's wave id. author, deviceKey and
+        authRef are the grant's wallet, device key and id. seq and claimedTime
+        are the fields below. refs is [reply_to.drop_id] for a reply, [] for any
+        other new drop, and [dropId] for an edit, a delete or a reaction.
+
+
+        bodyHash is the keccak256 of the signed body as RFC 8785 canonical JSON,
+        and bodySize is its length in UTF-8 bytes. A new drop or an edit signs
+        the request body without device_signature. Adding a reaction signs
+        {"on": true, "reaction": "<reaction>"}, and removing it signs {"on":
+        false}. A delete signs no body: bodyHash is 32 zero bytes and bodySize
+        is 0. A new signed drop takes the first 16 bytes of its event id as its
+        id, written as a UUID.
+
+
+        A rejected signature returns 400 with code INVALID_DEVICE_SIGNATURE and
+        a message starting with "Invalid device signature:", and the write is
+        not performed. The event format is interim, as its domain salt says, and
+        can change.
       required:
         - grant_id
         - seq
@@ -37083,23 +37230,31 @@ components:
         grant_id:
           type: string
           pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The id of the grant that authorizes the device key, as POST
+            /device-grants returns it.
         seq:
           type: integer
           format: int64
           minimum: 1
           maximum: 9007199254740991
-          description: Unique per device key; a reused value is rejected.
+          description: >-
+            A number the device chooses, unique per device key. An event with a
+            seq this key already used is rejected.
         claimed_time:
           type: integer
           format: int64
           minimum: 0
           maximum: 9007199254740991
           description: >-
-            Author clock in epoch milliseconds, within 10 minutes of server
-            time.
+            The device's clock when it signed, in Unix milliseconds. It must be
+            within 10 minutes of server time.
         signature:
           type: string
           pattern: ^0x[0-9a-f]{128}$
+          description: >-
+            The Ed25519 signature of the 32-byte event id: 0x and 64 bytes in
+            lowercase hex.
     ApiDeviceSignedEvent:
       type: object
       required:
@@ -49960,6 +50115,9 @@ components:
           $ref: "#/components/schemas/ApiAppDeviceGrant"
         wallet_signature:
           type: string
+          description: >-
+            The wallet's EIP-712 signature of the grant's typed data, 0x and
+            hex.
         device_label:
           type: string
           description: Sanitized to at most 48 characters of [A-Za-z0-9 ._()-].

@@ -34,6 +34,16 @@
           "operationId": "logoutWalletAuthSession",
           "slug": "logout-wallet-auth-session",
           "title": "Sign out"
+        },
+        {
+          "operationId": "registerDeviceGrant",
+          "slug": "register-device-grant",
+          "title": "Register a device grant"
+        },
+        {
+          "operationId": "revokeDeviceGrant",
+          "slug": "revoke-device-grant",
+          "title": "Revoke a device grant"
         }
       ]
     },
@@ -55,32 +65,11 @@
           "operationId": "createDrop",
           "slug": "create-drop",
           "title": "Create a drop"
-        }
-      ]
-    },
-    {
-      "slug": "media-uploads",
-      "title": "Media Uploads",
-      "operations": [
-        {
-          "operationId": "createMultipartDropMediaUrl",
-          "slug": "create-multipart-drop-media-url",
-          "title": "Start a media upload"
         },
         {
-          "operationId": "uploadPartOfDropMultipartUpload",
-          "slug": "upload-part-of-drop-multipart-upload",
-          "title": "Get a part's upload URL"
-        },
-        {
-          "operationId": "completeDropMultipartUpload",
-          "slug": "complete-drop-multipart-upload",
-          "title": "Complete a media upload"
-        },
-        {
-          "operationId": "getDropMediaUploadStatus",
-          "slug": "get-drop-media-upload-status",
-          "title": "Check an upload's status"
+          "operationId": "getDropSignedEvents",
+          "slug": "get-drop-signed-events",
+          "title": "Get a drop's signed events"
         }
       ]
     }
