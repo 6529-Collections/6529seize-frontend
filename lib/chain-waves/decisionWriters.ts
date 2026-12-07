@@ -120,7 +120,9 @@ async function creditorOf(
       ? null
       : await chainGateway.getIdentity(principalId, signal);
   if (identity === null || principalId === null) {
-    return refuse("This decision's REP giver isn't on the 6529 Network yet.");
+    return refuse(
+      "The identity whose REP this decision counts isn't on the 6529 Network yet."
+    );
   }
   return principalId;
 }

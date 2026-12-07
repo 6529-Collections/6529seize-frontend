@@ -85,7 +85,8 @@ const BY_WRITE: Readonly<
     GROUP_NOT_FOUND: "A group this decision uses isn't on the 6529 Network yet.",
     CATEGORY_NOT_FOUND:
       "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
-    TARGET_INACTIVE: "This decision's REP giver isn't on the 6529 Network yet.",
+    TARGET_INACTIVE:
+      "The identity whose REP this decision counts isn't on the 6529 Network yet.",
     SCHEDULE_IN_PAST:
       "This draft's first result time has passed, so it can't be opened.",
     DECISION_NOT_DRAFT:
