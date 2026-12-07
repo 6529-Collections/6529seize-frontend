@@ -201,7 +201,9 @@ const sentryWrappedConfig = withSentryConfig(nextConfigFactory, {
 
   // Sentry needs build-time maps for symbolication; deployed browser assets do not.
   sourcemaps: {
-    deleteSourcemapsAfterUpload: true,
+    // Measurement only: Sentry leaves the maps alone (no upload, no deletion),
+    // so they stay on disk for perf-budget to read.
+    disable: true,
   },
 
   // Browser events go directly to the configured Sentry DSN so a Next.js outage
