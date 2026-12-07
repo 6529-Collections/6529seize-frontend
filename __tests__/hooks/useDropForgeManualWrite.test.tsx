@@ -156,6 +156,7 @@ it("keeps a registered hash visible until the launch refresh catches up", async 
 
   mockClient.getQueryState.mockReturnValue({
     ...idleLaunchQuery,
+    fetchStatus: "fetching",
     data: {
       manual_pending: true,
       actions: [{ manual_transaction: { hash: "new-hash" } }],
@@ -167,6 +168,45 @@ it("keeps a registered hash visible until the launch refresh catches up", async 
   expect(hook.result.current.submitted).toBeNull();
   expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(2);
   expect(finishForgeManual).toHaveBeenCalledTimes(1);
+});
+
+it("keeps Submitted when a pre-registration launch request finishes late without the hash", async () => {
+  jest.useFakeTimers();
+  mockClient.getQueryState.mockReturnValue({
+    ...idleLaunchQuery,
+    fetchStatus: "fetching",
+  });
+  let finishRefresh!: () => void;
+  mockClient.invalidateQueries.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finishRefresh = resolve;
+      })
+  );
+  const hook = setup();
+  await act(async () => {
+    await hook.result.current.execute(jest.fn(), "phase1");
+    hook.rerender({ hash: "new-hash", error: null, fingerprint: "original" });
+  });
+  expect(finishForgeManual).toHaveBeenCalledTimes(1);
+  expect(mockClient.invalidateQueries).not.toHaveBeenCalled();
+
+  mockClient.getQueryState.mockReturnValue({
+    ...idleLaunchQuery,
+    dataUpdateCount: 2,
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
+  expect(hook.result.current.submitted?.hash).toBe("new-hash");
+  expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(1);
+
+  mockClient.getQueryState.mockReturnValue({
+    ...idleLaunchQuery,
+    dataUpdateCount: 3,
+  });
+  await act(async () => finishRefresh());
+  expect(hook.result.current.submitted).toBeNull();
 });
 
 it.each([401, 403])(

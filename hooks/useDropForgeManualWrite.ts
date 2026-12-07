@@ -52,7 +52,7 @@ type RegisteredSubmission = {
   hash: string;
   attemptId: string | undefined;
   requiresLaunch: boolean;
-  launchUpdates: number;
+  launchUpdates: number | null;
   refreshAttempts: number;
   lastRefreshAt?: number;
 };
@@ -72,7 +72,11 @@ function launchHasCaughtUp(
     )
   )
     return true;
-  if (state.isInvalidated || state.dataUpdateCount <= submitted.launchUpdates)
+  if (
+    submitted.launchUpdates === null ||
+    state.isInvalidated ||
+    state.dataUpdateCount <= submitted.launchUpdates
+  )
     return false;
   // Completed setup can retain its original hash after a manual edit.
   return launch
@@ -312,12 +316,16 @@ function useManualProofRecovery(
           saved.action
         );
         if (stopped) return;
+        const launchState = client.getQueryState(queryKey);
         registeredSubmission.current = {
           key,
           hash: saved.hash,
           attemptId: saved.attempt_id,
           requiresLaunch: typeof saved.lease === "string",
-          launchUpdates: client.getQueryState(queryKey)?.dataUpdateCount ?? 0,
+          launchUpdates:
+            launchState?.fetchStatus === "idle"
+              ? launchState.dataUpdateCount
+              : null,
           refreshAttempts: 0,
         };
         acknowledge(raw, held);
@@ -334,11 +342,13 @@ function useManualProofRecovery(
         finishRefresh(submitted);
         return;
       }
+      if (state.fetchStatus !== "idle") return;
+      // Include any request already in flight at registration in the baseline.
+      submitted.launchUpdates ??= state.dataUpdateCount;
       const interval = dropForgeStatusInterval(state, RECOVERY_INTERVAL);
       if (
         interval === false ||
-        submitted.refreshAttempts >= MAX_LAUNCH_REFRESH_ATTEMPTS ||
-        state.fetchStatus !== "idle"
+        submitted.refreshAttempts >= MAX_LAUNCH_REFRESH_ATTEMPTS
       )
         return;
       const now = Date.now();
