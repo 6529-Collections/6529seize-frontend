@@ -932,6 +932,44 @@ describe("E2eeConversationView", () => {
       ).toBeInTheDocument();
     });
 
+    it("shows a key change with its time and no Verify, and announces it on arrival", () => {
+      const keysChanged = message({
+        id: "pq-keys-replaced-alice-0xenrol",
+        // A local line takes the chat's latest seq.
+        seq: 6,
+        kind: "notice",
+        senderProfileId: ALICE_ID,
+        senderDeviceKey: null,
+        serverTs: Date.UTC(2026, 11, 7, 9, 30),
+        notice: {
+          type: "security_keys_changed",
+          actorProfileId: ALICE_ID,
+          targetProfileIds: [ALICE_ID],
+          detail: "replaced",
+        },
+      });
+      const engine = renderView(conversation(), timeline);
+      act(() =>
+        engine.update({
+          messages: { [GROUP_G]: [...timeline, keysChanged] },
+        })
+      );
+      const log = screen.getByRole("list", { name: "Messages" });
+      const row = within(log)
+        .getByText("alice’s security keys changed")
+        .closest("li");
+      expect(row?.querySelector("time")).toHaveAttribute(
+        "dateTime",
+        "2026-12-07T09:30:00.000Z"
+      );
+      expect(
+        within(row as HTMLElement).queryByRole("button", {
+          name: "Verify this chat’s safety code",
+        })
+      ).toBeNull();
+      expect(liveRegionText()).toContain("alice’s security keys changed");
+    });
+
     it("keeps hiding own-device notices saved before they named devices", () => {
       const legacy = message({
         id: "notice-1-1",
