@@ -22,6 +22,12 @@ const NUMBER_CELL = `${CELL} tw-text-right tw-tabular-nums`;
 const HEADING_CELL = "tw-font-semibold tw-text-iron-100";
 /** Under a phone's width the last vote time moves under the voter's name. */
 const WIDE_CELL = "tw-hidden sm:tw-table-cell";
+/**
+ * The site gives elements an empty ::before and ::after. Inside a table they
+ * become anonymous cells, which a fixed layout widens into empty columns, so
+ * the table, its sections and its rows turn them off.
+ */
+const NO_PSEUDO = "before:tw-content-none after:tw-content-none";
 const NARROW_LINE = "tw-block sm:tw-hidden";
 const SECOND_LINE = "tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400";
 
@@ -181,7 +187,9 @@ function VoteRow({
   // While voting is open nothing has been counted, so the vote shows as set.
   const cast = !votingOpen && vote.cast !== vote.counted;
   return (
-    <tr className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
+    <tr
+      className={`${NO_PSEUDO} tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800`}
+    >
       <th scope="row" className={`${CELL} tw-font-normal`}>
         <VoterLink vote={vote} />
         {stamp === null ? null : (
@@ -228,7 +236,9 @@ function VoteTable({
 }>) {
   const time = t(locale, "museum.catalogue.decisions.vote.column.time");
   return (
-    <table className="tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200">
+    <table
+      className={`${NO_PSEUDO} tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200`}
+    >
       <caption
         id={id}
         className={
@@ -240,8 +250,8 @@ function VoteTable({
         {caption}
       </caption>
       <VoteColumns />
-      <thead className={headed ? undefined : "tw-sr-only"}>
-        <tr>
+      <thead className={headed ? NO_PSEUDO : `${NO_PSEUDO} tw-sr-only`}>
+        <tr className={NO_PSEUDO}>
           <th scope="col" className={`${CELL} ${HEADING_CELL}`}>
             {t(locale, "museum.catalogue.decisions.vote.column.voter")}
             <span className={`${NARROW_LINE} ${SECOND_LINE}`}>{time}</span>
@@ -262,7 +272,7 @@ function VoteTable({
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className={NO_PSEUDO}>
         {votes.map((vote) => (
           <VoteRow
             key={vote.profileId ?? vote.wallet ?? vote.handle}
