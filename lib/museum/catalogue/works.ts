@@ -18,6 +18,7 @@ import {
   accessions,
   authorizes,
   decisionLink,
+  isAdopted,
   isOpenVote,
 } from "./acquisitions";
 import { artistLink } from "./artists";
@@ -28,7 +29,9 @@ import type {
   DecisionDraft,
   TextContext,
 } from "./context";
+import { decisionDate } from "./decisions";
 import { recordLinesFor } from "./events";
+import { isMuseumAct } from "./museumOutcomes";
 import { mintFactOf } from "@/lib/museum/onchain/statements";
 import { playableOf } from "./media";
 import {
@@ -133,6 +136,142 @@ function workDecision(
     drafts[0] ??
     null
   );
+}
+
+/** Network decisions on an acquisition itself: a gift vote, an approval or purchase, a selection. */
+const ACQUISITION_VOTES: ReadonlySet<DecisionDraft["type"]> = new Set([
+  "giftAcceptance",
+  "approval",
+  "purchase",
+  "selection",
+]);
+
+type NetworkFact = Pick<
+  NonNullable<CatalogueWork["pathFact"]>,
+  "networkDecision" | "voters"
+>;
+
+type VoteState = "voteAdopted" | "voteOpen" | "voteNotAdopted";
+
+/** Which vote a path line names first: an adopted one, then an open one, then one not adopted. */
+const VOTE_ORDER: readonly VoteState[] = [
+  "voteAdopted",
+  "voteOpen",
+  "voteNotAdopted",
+];
+
+/** A Network vote's outcome; a vote with no recorded outcome counts as open. */
+function voteStateOf(draft: DecisionDraft): VoteState {
+  if (isAdopted(draft)) return "voteAdopted";
+  return draft.outcome === "notAdopted" ? "voteNotAdopted" : "voteOpen";
+}
+
+/** Milliseconds of an ISO date; null when there is none. */
+function timeOf(date: string | null): number | null {
+  const time = Date.parse(date ?? "");
+  return Number.isNaN(time) ? null : time;
+}
+
+/**
+ * When the Museum accepted the acquisition, as its records state it: the
+ * earliest of its own gift acceptances that acted, and the acceptance dates
+ * the acquisition's records give. Null when none is stated.
+ */
+function acceptedAt(
+  context: CatalogueContext,
+  work: Rec,
+  groupIndex: number
+): number | null {
+  const group = groupIndex === -1 ? [] : (context.groups[groupIndex] ?? []);
+  const stated = group.map((item) =>
+    isoDate(
+      museumExt(item)?.["acceptance_date"] ??
+        museumExt(item)?.["formal_acceptance_date"]
+    )
+  );
+  const decided = decisionsFor(context, work, groupIndex)
+    .filter(
+      (draft) =>
+        draft.decidedBy === "museum" &&
+        draft.type === "giftAcceptance" &&
+        isMuseumAct(draft.recordOutcome)
+    )
+    .map((draft) => decisionDate(draft));
+  const times = [...stated, ...decided]
+    .map(timeOf)
+    .filter((time): time is number => time !== null);
+  return times.length === 0 ? null : Math.min(...times);
+}
+
+/**
+ * An approval the 6529 Network gave in advance: an adopted `governance`
+ * decision (the kind the registry gives a preapproval of gifts from a
+ * collection) that names the acquisition as `authority`. When both dates
+ * are known, the approval comes before the Museum accepted the gift.
+ */
+function approvedInAdvance(
+  draft: DecisionDraft,
+  groupIndex: number,
+  accepted: number | null
+): boolean {
+  if (
+    draft.type !== "governance" ||
+    draft.outcome !== "adopted" ||
+    !draft.authorityGroups.includes(groupIndex)
+  ) {
+    return false;
+  }
+  const approved = timeOf(decisionDate(draft));
+  return approved === null || accepted === null || approved < accepted;
+}
+
+/**
+ * How the 6529 Network decided on a work's acquisition, for its path line.
+ * A vote on the acquisition itself comes first, with its outcome and the
+ * number of voters its Wave status gives: an adopted vote before an open
+ * one, an open one before one not adopted, and among equals the vote that
+ * names the work. Else an approval given in advance; else neither. An
+ * approval given in advance never gives a count: its voters voted on the
+ * approval, not on the acquisition.
+ */
+function networkFactOf(
+  context: CatalogueContext,
+  work: Rec,
+  groupIndex: number
+): NetworkFact {
+  const network = decisionsFor(context, work, groupIndex).filter(
+    (draft) => draft.decidedBy === "network"
+  );
+  const vote = network
+    .filter(
+      (draft) =>
+        ACQUISITION_VOTES.has(draft.type) &&
+        !draft.authorityGroups.includes(groupIndex)
+    )
+    .map((draft) => ({
+      draft,
+      state: voteStateOf(draft),
+      namesWork: draft.works.has(work.subjectId),
+    }))
+    .sort(
+      (left, right) =>
+        VOTE_ORDER.indexOf(left.state) - VOTE_ORDER.indexOf(right.state) ||
+        Number(right.namesWork) - Number(left.namesWork)
+    )[0];
+  if (vote !== undefined) {
+    return {
+      networkDecision: vote.state,
+      voters: vote.draft.observation?.voters ?? null,
+    };
+  }
+  const accepted = acceptedAt(context, work, groupIndex);
+  const approved = network.some((draft) =>
+    approvedInAdvance(draft, groupIndex, accepted)
+  );
+  return {
+    networkDecision: approved ? "advanceApproval" : null,
+    voters: null,
+  };
 }
 
 /** Release 3's credit line: the Museum's acceptance or approval states it (`ext.public_credit`). */
@@ -459,10 +598,7 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
         ? null
         : {
             path,
-            voters:
-              decisionDraft?.decidedBy === "network"
-                ? (decisionDraft.observation?.voters ?? null)
-                : null,
+            ...networkFactOf(context, record, groupIndex),
             contributors: null,
           },
     image: imageOf(view, record),
