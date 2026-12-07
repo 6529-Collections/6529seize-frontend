@@ -486,8 +486,11 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     expect(seen[6]).toBe(
       "Every museum in history has had an owner. This one has a network."
     );
-    // The arrow keys move it too, from any of its controls.
-    await next.press("ArrowLeft");
+    // The arrow keys move it too, from any of its controls. On the last
+    // station Next becomes "Start again", so the key goes to Previous.
+    await tour
+      .getByRole("button", { name: "Previous station", exact: true })
+      .press("ArrowLeft");
     await expect(
       tour.getByText("Station 6 of 7", { exact: true })
     ).toBeVisible();
