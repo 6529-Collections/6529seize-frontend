@@ -6,10 +6,12 @@ Encrypted messages are end-to-end encrypted direct messages and group chats.
 Only the people in a chat can read it: messages are encrypted on the sender's
 device and decrypted on each member's device. 6529.io delivers the encrypted
 data and orders group changes, but it cannot read messages, group names or the
-member list inside a chat. It does say which profile a device belongs to, so
-members' devices add a person's new device on their own only when a wallet
-already trusted for that person signed it and the signature checks out on
-their device (see [Device trust](#device-trust)).
+member list inside a chat. It does say which profile a device belongs to.
+Members' devices therefore add a person's new device on their own only when a
+wallet already trusted for that person signed it and the signature checks out
+on their device (see [Device trust](#device-trust)). Once that person has turned
+on post-quantum protection, one of their devices has to approve it instead
+(see [Post-quantum device approval](#post-quantum-device-approval)).
 
 Chats use the MLS protocol (RFC 9420) through a WebAssembly build of OpenMLS
 that runs in the browser or app. Keys are agreed with a hybrid post-quantum
@@ -586,6 +588,11 @@ Trust on first use cannot catch a wrong device that is already there the first
 time your device sees someone. Compare safety codes and check the wallets in
 **Chat info** when that matters.
 
+For a person who has turned on post-quantum protection, wallets no longer
+decide: a device of theirs is added only once one of their devices, or their
+recovery code, approved it (see
+[Post-quantum device approval](#post-quantum-device-approval)).
+
 ### Banners
 
 - **Group changes are delayed. Messages will send once the change goes
@@ -826,6 +833,139 @@ restore it on a new device.
   chat, and only while the encrypted file is still stored (one year).
 - Only one recovery method exists today (the recovery code). Passkeys and
   other methods may come later.
+
+## Post-quantum device approval
+
+A device joins your encrypted chats on a wallet signature. Whoever can forge
+one, for example with a quantum computer that breaks wallet keys (secp256k1),
+can add their own device to every chat you are in. Post-quantum protection
+closes that gap for your profile. Once it is on, a new device of yours needs
+an approval from one of your devices, or from your recovery code. That
+approval is a post-quantum signature (SLH-DSA-SHAKE-128s, FIPS 205), and your
+other devices and your chat partners trust the new device only with it.
+6529.io keeps the approvals, and every device checks them itself before it
+adds a device to a chat. It appears only where the 6529.io API supports device
+approval; elsewhere nothing changes.
+
+Two kinds of key sign the approvals. The root key is derived from the 32-byte
+secret behind your encrypted backup's recovery code; it is never stored and
+exists only while you type the code. Each device also makes its own approval
+key and keeps it in the browser, encrypted like its message keys. 6529.io
+receives only the public halves and their hashes.
+
+### Turning it on
+
+The **Post-quantum protection** card on **Devices & security**, after
+**Encrypted backup**, reads **Off** with **Turn on**. The encrypted inbox
+also shows **Protect your chats against future attacks on wallet keys** with
+**Turn on** and **Remind me in 7 days**, then **Remind me in 30 days**. Once
+6529.io sets a cutoff date, both show it, and the reminder never hides past
+the day before it.
+
+1. The first step says what protection does, and **Continue** goes on. It
+   needs encrypted backup: with backup off, it says so and **Continue** runs
+   the backup setup steps first (see
+   [Encrypted backup](#encrypted-backup)); their new recovery code is the one
+   used.
+2. With backup on, **Enter your recovery code** asks for it. This browser
+   checks it against your backup; the code itself is never sent. A mistyped
+   code, or one that belongs to another backup, is refused with the same
+   messages as a restore.
+3. **Confirm your devices** lists every active device of your profile, with
+   this device checked and locked. Uncheck any device you don't recognize and
+   select **These are all mine**. Unchecked devices are revoked at the end,
+   once this device is approved; devices whose 180 days have run out aren't
+   listed and are revoked too.
+4. Your wallet asks for one signature. Declining it changes nothing.
+5. **Re-authorizing your devices (1 of 3)** shows this device signing an
+   approval for each kept device, about 2 seconds each on a computer. You can
+   close the dialog: the rest continues in the background, and any approved
+   device of yours finishes it later.
+6. **Post-quantum protection is on** ends it, with how many devices were
+   revoked, if any. Keep your recovery code: it approves a new device when
+   you have no other device.
+
+Each failure says what happened and keeps you on the step that can fix it:
+a declined signature, a wallet that couldn't sign, a device list that
+changed meanwhile, or a request 6529.io refused. If the protection turned on
+but a later step failed, the dialog says so; the remaining devices are
+re-authorized in the background. The card has no control to turn
+protection off.
+
+### Approving a new device
+
+A device you set up after that (with a wallet signature, as before) stays out
+of every chat until it is approved. In its encrypted inbox, **Approve this
+device** shows a 12-character code in three groups, such as `7K2M-QX9D-4HTR`.
+It says "Open 6529.io on a device you already have and enter this code." The
+**Post-quantum protection** card on that device reads **Waiting for approval**
+and shows the same code.
+
+On a device you already have, the encrypted inbox shows **A new device wants
+to join your chats:** with the new device's name, kind and how long ago it
+was set up. Its row on **Devices & security** reads **Waiting for
+approval**. Type the code (dashes, spaces and lowercase are fine; O reads as
+0 and I or L as 1) and select **Approve**; signing takes a few seconds. The
+approving device signs only for the waiting device whose code matches. The
+code is computed from that device's keys as 6529.io lists them, so keys
+changed on the server give a different code and nothing matches. A wrong
+code says "None of your new devices shows that code." A device that can't
+approve (for example one still waiting for approval itself) says to approve
+from another device, or with the recovery code on the new device.
+
+**Use your recovery code instead** on the new device approves it with the
+root key, when no other device is at hand. It needs the code you had when you
+turned protection on: replacing the backup's recovery code later does not
+change the root key, so keep the earlier code as well. A different code says
+so and approves nothing.
+
+While a device waits for approval it can't revoke an approved device:
+**Devices & security** shows "This device can’t revoke an approved device
+until it is approved itself." in place of **Revoke**, and 6529.io refuses
+such a revocation too. Each device renews its own approval in the last 14
+days of its 180, with no prompt.
+
+### The cutoff
+
+6529.io sets a cutoff date as a server setting; until it does, no date shows.
+From the cutoff, a person who hasn't turned protection on can't be added to
+new encrypted chats, and a new device of theirs can't join any chat; their
+devices already in a chat stay. Turning it on after the cutoff remains
+possible, but then each chat partner accepts it once on each of their
+devices.
+
+### What chat partners see
+
+Nothing, for a device approved under a key their device already knows: it is
+added as before, and the timeline notes the new device. Otherwise the chat
+shows one of these banners, once per person:
+
+- **Waiting for {name} to approve their new device on one of their other
+  devices.** The device stays out until they approve it; there is nothing to
+  do here.
+- **{name}’s security key changed.** (their protection was set up again with
+  another root key) or **{name} turned on post-quantum protection after the
+  cutoff.**, with "Accept it only if you have checked with them.",
+  **Accept** and **Ignore**. **Accept** trusts that key for them on this
+  device and adds their approved devices; **Ignore** keeps the device out and
+  hides the banner.
+- **{name} hasn’t turned on post-quantum protection, so their new device
+  can’t join this chat.** Shown after the cutoff.
+
+The first time your device sees a person's protection it keeps their key by
+itself when they turned it on before the cutoff and haven't set it up again
+since. From then on, wallet signatures no longer count for that person, and
+their banners offer no **Add device**.
+
+Limits: the messaging keys inside each chat stay Ed25519, which is not
+post-quantum, and the root key is only as hard to obtain as your recovery
+code. A device you kept in the list when you turned protection on is trusted
+as it stood. The SLH-DSA code in the browser (RustCrypto `slh-dsa` 0.2.0,
+compiled to WebAssembly) and on the server (`@noble/post-quantum` 0.7.1) has
+not been independently audited; the two check each other's signatures. The
+component tests cover these screens with a stand-in engine, and the engine
+tests run enrolment and approval against a local stand-in for the 6529.io
+API.
 
 ## Notifications
 
