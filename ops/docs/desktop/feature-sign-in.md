@@ -50,12 +50,13 @@ Versions before 0.1.0-rc.6 say "profiles" in these notices.
 
 ## Languages
 
-The copy of `DesktopConnectDialog` and `DesktopProfileStorageGate`, the
-`desktopConnect.*` and `desktop.profiles.*` keys, exists only in the `en-US`
-source dictionary. 6529 Desktop users with any other locale see the sign-in
-dialog and the saved sign-in notices in English. The `en-GB`, `fr-FR`,
-`es-ES` and `de-DE` entries for these keys do not exist yet. The frontend
-localization maintainers own adding them.
+The copy of `DesktopConnectDialog`, `DesktopCopyLink` and
+`DesktopProfileStorageGate`, the `desktopConnect.*`, `desktopCopyLink.*` and
+`desktop.profiles.*` keys, exists only in the `en-US` source dictionary.
+6529 Desktop users with any other locale see the sign-in dialog and the saved
+sign-in notices in English. The `en-GB`, `fr-FR`, `es-ES` and `de-DE` entries
+for these keys do not exist yet. The frontend localization maintainers own
+adding them.
 
 ## Related areas
 
