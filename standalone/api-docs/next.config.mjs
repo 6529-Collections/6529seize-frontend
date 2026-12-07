@@ -9,7 +9,7 @@ const docsDir = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   output: "export",
   basePath: API_DOCS_BASE_PATH,
-  // Pages export as `concepts.html`, served at `/api/docs/concepts` by the
+  // Pages export as `concepts.html`, served at `/tools/api/concepts` by the
   // app's rewrites (config/apiDocs.ts). The app has no trailing slashes.
   trailingSlash: false,
   reactStrictMode: true,

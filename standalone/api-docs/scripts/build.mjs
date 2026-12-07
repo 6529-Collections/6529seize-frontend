@@ -21,7 +21,7 @@ const skipCheck = args.has("--skip-check");
 const intoPublic = args.has("--into-public");
 
 const outDir = path.join(docsDir, "out");
-/** Where the app serves the export: `public/api/docs` for `/api/docs`. */
+/** Where the app serves the export: `public/tools/api` for `/tools/api`. */
 const publicTarget = path.join(
   repoRoot,
   "public",

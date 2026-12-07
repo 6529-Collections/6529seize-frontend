@@ -1,6 +1,6 @@
 ---
 name: api-docs
-description: Keep the self-hosted API docs site (standalone/api-docs, served at /api/docs) in step with the root openapi.yaml, and edit its guides and endpoint reference pages. Use after every change to the frontend's openapi.yaml, including copying a backend contract change into the frontend; when `6529 run api-docs:check` or `6529 run api-docs:build` fails; when writing or editing a guide under standalone/api-docs/content/docs, or when asked to change the old API guide in app/tools/api (6529.io/tools/api), which this site replaces; or when adding, removing, retitling or moving an endpoint reference page. Not for the generated models in generated/ (use `6529 run generate`) or for Swagger on api.6529.io, which the backend serves.
+description: Keep the self-hosted API docs site (standalone/api-docs, served at /tools/api) in step with the root openapi.yaml, and edit its guides and endpoint reference pages. Use after every change to the frontend's openapi.yaml, including copying a backend contract change into the frontend; when `6529 run api-docs:check` or `6529 run api-docs:build` fails; when writing or editing a guide under standalone/api-docs/content/docs, or when asked to change the API guide at 6529.io/tools/api; or when adding, removing, retitling or moving an endpoint reference page. Not for the generated models in generated/ (use `6529 run generate`) or for Swagger on api.6529.io, which the backend serves.
 ---
 
 # API Docs
@@ -14,12 +14,11 @@ The site in `standalone/api-docs/` has two kinds of pages:
 - **Guides**: hand-written MDX in `content/docs/` with curl commands,
   JavaScript examples, response excerpts and prose. Nothing regenerates them.
 
-This site replaces the app's old API guide at 6529.io/tools/api
-(`app/tools/api/`). Every guide that was there is here: key concepts, wallet
-sign-in, refresh and sign-out, and posting drops with media. Add new guide
-content here, never to `app/tools/api/`, and never link to the old guide (the
-check fails on it). Until the old pages are retired, keep them accurate when
-the check lists them.
+The app serves the site at 6529.io/tools/api, where it replaced the app's old
+API guide. Add guide content here. Never add an app page under
+`app/tools/api/`: it would shadow the docs page at the same URL. Guides link
+to their own pages by path, such as `/concepts`; the check fails on a full
+6529.io/tools/api URL, which it cannot verify.
 
 ## After A Contract Change
 
@@ -39,7 +38,7 @@ backend contract and runs `6529 run generate`:
    | A guide leaves out a required query parameter                             | Add it; explain it if the reader has to choose the value.                                                                         |
    | A link points to no guide or reference page                               | Point it at the page that now covers the step.                                                                                    |
    | A JavaScript example has an API URL outside `fetch(...)`'s first argument | Pass the full URL straight to `fetch`, with the method in its options.                                                            |
-   | A guide links to 6529.io/tools/api                                        | Link to the page here that covers it; move the content here first if no page does.                                                |
+   | A guide links to one of its pages by a full 6529.io/tools/api URL         | Link to the page by its path, such as `/concepts`.                                                                                |
 
 3. For each operation under **Review needed**, read every file listed for it
    against that operation in `openapi.yaml`: request bodies (in `jq` programs
@@ -86,7 +85,7 @@ backend contract and runs `6529 run generate`:
   `config/apiDocs.ts`; change both (a Jest test checks they match).
 - **How it ships**: deploy builds run `6529 run api-docs:bundle`, which builds
   the site without the guide check and copies it into the app's
-  `public/api/docs/`. The bundle still fails if an operation listed in
+  `public/tools/api/`. The bundle still fails if an operation listed in
   `content/reference.json` is gone from the contract, and that fails the
   deploy. PR CI does not build the docs, so run `api-docs:build` before the PR
   merges. The README's "How the app serves it" covers the routing.
@@ -102,11 +101,11 @@ backend contract and runs `6529 run generate`:
 - `6529 run api-docs:build` passes after any change to a guide,
   `content/reference.json` or the site's code.
 - For visible changes, run `6529 run api-docs:preview` and look at
-  `http://localhost:3529/api/docs`.
+  `http://localhost:3529/tools/api`.
 - After a change to how the app serves the docs (`config/apiDocs.ts`, the
   bundle step or the deploy workflows), run `6529 run api-docs:bundle`, then
-  build and start the app and load `/api/docs`, a guide, a reference page and
-  a missing page (404).
+  build and start the app. Load `/tools/api`, a guide, a reference page and a
+  missing page (404).
 
 ## Anti-Patterns
 
@@ -119,5 +118,5 @@ backend contract and runs `6529 run generate`:
 - Writing a guide's API call so the check cannot see it, such as a base URL
   constant or a helper that takes a URL. Use the plain `curl` form or a direct
   `fetch` with the full URL.
-- Linking to 6529.io/tools/api, or adding content there. This site replaces
-  it.
+- Linking to a page of this site by its full 6529.io/tools/api URL instead
+  of its path, or adding an app page under `app/tools/api/`.

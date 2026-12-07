@@ -851,12 +851,12 @@ const PACKS = [
     "Staging public-content read-only pack.",
     READONLY_SPECS.publicContent
   ),
-  // Staging only until the docs ship to production. PR CI builds leave the
-  // docs out of public/ (only deploy builds bundle them), so no local pack.
+  // No production pack yet. PR CI builds leave the docs out of public/ (only
+  // deploy builds bundle them), so no local pack.
   stagingPack(
     "api-docs-readonly",
     "api-docs-readonly",
-    "Staging API docs at /api/docs.",
+    "Staging API docs at /tools/api.",
     READONLY_SPECS.apiDocs
   ),
   stagingPack(
