@@ -1,3 +1,4 @@
+import { settingsRefusalWords } from "@/components/chain-waves/settingsRefusalWords";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
 import { waveDocumentEditOf } from "@/helpers/waves/wave-chain-settings.helpers";
@@ -9,15 +10,6 @@ import "@/i18n/namespaces/wave-chain-settings";
 import type { WaveSettingsRefusalCode } from "@/lib/chain-waves/settingsRefusal";
 import type { WaveDocumentEdit } from "@/lib/chain-waves/waveDocument";
 import type { ChainWaveSettingsReceipt } from "@/lib/chain-waves/waveSettings";
-
-/** The chain's refusals of a settings change, by name, and their words. */
-const CHAIN_REFUSAL_KEYS: Readonly<Record<string, MessageKey>> = {
-  NOT_AUTHORIZED_FOR_OBJECT: "waves.chainSettings.refusal.chainNotAuthorized",
-  NO_CHANGE: "waves.chainSettings.refusal.chainNoChange",
-  NOT_FOUND: "waves.chainSettings.refusal.chainNotFound",
-  STALE_VERSION: "waves.chainSettings.refusal.stale",
-  WAVE_CLOSED: "waves.chainSettings.refusal.closed",
-};
 
 /**
  * This site's own refusal of a settings change, in the reader's words:
@@ -103,10 +95,13 @@ export async function saveWaveSettingsOnChain(
     const fallback = t(locale, "waves.chainSettings.saveFailed");
     const description =
       (await siteRefusalWords(locale, error)) ??
-      chainWriteFailure(locale, error, fallback, "settings", (name) => {
-        const key = CHAIN_REFUSAL_KEYS[name];
-        return key === undefined ? undefined : t(locale, key);
-      });
+      chainWriteFailure(
+        locale,
+        error,
+        fallback,
+        "settings",
+        settingsRefusalWords(locale)
+      );
     setToast({
       type: "error",
       title: fallback,

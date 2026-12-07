@@ -12,6 +12,7 @@ import {
   type InBlockWrite,
 } from "@/lib/chain-waves/inBlockWords";
 import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
+import { settingsRefusalWords } from "./settingsRefusalWords";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
@@ -22,6 +23,7 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   RatingSet: "rating",
   SubmissionCreate: "entry",
   SubmissionWithdraw: "withdrawal",
+  WavePolicyReplace: "settings",
 };
 
 /**
@@ -88,7 +90,8 @@ export function inBlockNotice(
           "The 6529 Network refused this change.",
           record.resultName
         ),
-        write ?? "vote"
+        write ?? "vote",
+        write === "settings" ? settingsRefusalWords(locale) : undefined
       );
       return {
         type: "error",

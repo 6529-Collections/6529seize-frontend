@@ -310,6 +310,7 @@
   "chainIdentity.waves.inBlock.write.rating": "Your wave REP",
   "chainIdentity.waves.inBlock.write.entry": "Your entry",
   "chainIdentity.waves.inBlock.write.withdrawal": "Your withdrawal",
+  "chainIdentity.waves.inBlock.write.settings": "Your settings change",
   "chainIdentity.waves.inBlock.write.change": "Your change",
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
   "chainIdentity.waves.inBlock.resubmit.inBlockText": "Your original stays until the new version is final. You can withdraw it here then.",
