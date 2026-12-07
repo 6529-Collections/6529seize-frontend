@@ -416,9 +416,7 @@ describe("DesktopConnectDialog", () => {
     expect(copyBrowserConnectorLink).toHaveBeenCalledTimes(1);
     // The result is said in the polite live region; the button keeps its
     // name.
-    const said = await screen.findByText(
-      "Link copied. Paste it into the browser with your wallet."
-    );
+    const said = await screen.findByText("Link copied");
     expect(said.tagName).toBe("OUTPUT");
     expect(said).toHaveAttribute("aria-live", "polite");
     expect(screen.getByRole("button", { name: copyName })).toBeVisible();

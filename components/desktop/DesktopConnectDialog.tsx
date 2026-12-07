@@ -112,8 +112,9 @@ export default function DesktopConnectDialog() {
   // starts only one. Closing clears it; a cleared attempt's result is ignored.
   const startAttempt = useRef<{ picker: number } | null>(null);
   const [startingPicker, setStartingPicker] = useState<number | null>(null);
-  // The last "Copy link" result, said in the live regions below.
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  // The last "Copy link" result (null: none yet), said in the live regions
+  // below.
+  const [copied, setCopied] = useState<boolean | null>(null);
   const picker = getDesktopConnectPickerVersion();
   const isOpen = openWalletConnect !== null;
   const isStarting = isOpen && startingPicker === picker;
@@ -174,7 +175,7 @@ export default function DesktopConnectDialog() {
     startAttempt.current = attempt;
     setStartingPicker(picker);
     setProblem(null);
-    setCopy("idle");
+    setCopied(null);
     const setup = getDesktopWalletSetup();
     startBrowserConnectorSignIn(setup)
       .catch(() => {
@@ -196,12 +197,12 @@ export default function DesktopConnectDialog() {
     alertText = t(locale, "desktopConnect.status.walletConnectFailed");
   } else if (status === "failed" || status === "expired") {
     alertText = t(locale, STATUS_MESSAGES[status]);
-  } else if (status === "waiting" && copy === "failed") {
+  } else if (status === "waiting" && copied === false) {
     alertText = t(locale, "desktopConnect.copyFailed");
   }
   let statusText: string | null = null;
-  if (status === "waiting" && copy === "copied") {
-    statusText = t(locale, "desktopConnect.status.linkCopied");
+  if (status === "waiting" && copied) {
+    statusText = t(locale, "desktop.titleStrip.linkCopied");
   } else if (status === "waiting" || status === "signing-in") {
     statusText = t(locale, STATUS_MESSAGES[status]);
   }
@@ -253,8 +254,8 @@ export default function DesktopConnectDialog() {
               className={SECONDARY_CLASS}
               onClick={() => {
                 copyBrowserConnectorLink()
-                  .then(() => setCopy("copied"))
-                  .catch(() => setCopy("failed"));
+                  .then(() => setCopied(true))
+                  .catch(() => setCopied(false));
               }}
             >
               {t(locale, "desktopConnect.copyLink")}
