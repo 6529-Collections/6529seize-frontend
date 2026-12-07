@@ -33,6 +33,15 @@ jest.mock("@/components/auth/Auth", () => ({
   }),
 }));
 
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
+let mockE2eeEnabled = true;
+jest.mock("@/config/e2eeEnv", () => ({
+  ...jest.requireActual("@/config/e2eeEnv"),
+  isE2eeEnabled: () => mockE2eeEnabled,
+}));
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isActive, isCapacitor }),
@@ -153,6 +162,8 @@ function CaptureActions() {
 describe("DmUnreadStateProvider", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLegacyDmsClosed = false;
+    mockE2eeEnabled = true;
     connectedProfileId = "profile-1";
     jwt = "jwt-profile-1";
     isConnected = false;
@@ -189,6 +200,48 @@ describe("DmUnreadStateProvider", () => {
     expect(screen.getByTestId("conversations")).toHaveTextContent("1");
     expect(screen.getByTestId("wave")).toHaveTextContent("3");
     expect(commonApiFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests no unencrypted unread state once unencrypted DMs are closed", async () => {
+    mockLegacyDmsClosed = true;
+    render(
+      <DmUnreadStateProvider>
+        <Capture />
+      </DmUnreadStateProvider>
+    );
+
+    act(() => {
+      websocketHandlers.get("DM_UNREAD_STATE_CHANGED")?.(
+        state({ profileId: "profile-1", unreadCount: 3, version: 2 })
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(commonApiFetchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("messages")).toHaveTextContent("0");
+  });
+
+  it("requests no unread state in a build with encrypted DMs off", async () => {
+    mockE2eeEnabled = false;
+    render(
+      <DmUnreadStateProvider>
+        <Capture />
+      </DmUnreadStateProvider>
+    );
+
+    act(() => {
+      websocketHandlers.get("DM_UNREAD_STATE_CHANGED")?.(
+        state({ profileId: "profile-1", unreadCount: 3, version: 2 })
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(commonApiFetchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("messages")).toHaveTextContent("0");
   });
 
   it("recovers a missed unread event after an incoming DM drop update", async () => {

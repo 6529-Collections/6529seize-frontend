@@ -363,6 +363,51 @@ describe("SeizeVideoPlayer", () => {
     expect(HTMLMediaElement.prototype.load).toHaveBeenCalled();
   });
 
+  it.each([
+    { native: false, name: "Download media" },
+    // The phone apps hand the video to the system share panel.
+    { native: true, name: "Save or share media" },
+  ])(
+    "labels the download control for its platform (native=$native)",
+    ({ native, name }) => {
+      jest.spyOn(Capacitor, "isNativePlatform").mockReturnValue(native);
+      const observer = installIntersectionObserverMock();
+      render(
+        <SeizeVideoPlayer
+          src="https://example.com/video.mp4"
+          onDownload={jest.fn()}
+        />
+      );
+      observer.trigger(true);
+
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+    }
+  );
+
+  it("offers Download media and Share media where downloads save to the phone", () => {
+    jest.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    const onDownload = jest.fn();
+    const onShare = jest.fn();
+    const observer = installIntersectionObserverMock();
+    render(
+      <SeizeVideoPlayer
+        src="https://example.com/video.mp4"
+        onDownload={onDownload}
+        onShare={onShare}
+      />
+    );
+    observer.trigger(true);
+
+    expect(
+      screen.queryByRole("button", { name: "Save or share media" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Download media" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share media" }));
+    expect(onDownload).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
   it("toggles mute state from the custom control", async () => {
     render(<SeizeVideoPlayer src="https://example.com/video.mp4" />);
 

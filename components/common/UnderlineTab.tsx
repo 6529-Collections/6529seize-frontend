@@ -3,8 +3,8 @@ import clsx from "clsx";
 import TabButton from "./TabButton";
 import {
   getUnderlineTabClasses,
-  type UnderlineTabSize,
   type UnderlineTabInactiveTone,
+  type UnderlineTabSize,
 } from "./underlineTabStyles";
 
 type UnderlineTabProps = ComponentProps<"button"> & {

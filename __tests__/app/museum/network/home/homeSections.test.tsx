@@ -216,22 +216,42 @@ describe("HomePaths stages", () => {
 });
 
 describe("HomeHero", () => {
-  it("carries the copyright line under the caption", () => {
+  it("carries the credit and copyright lines under the caption", () => {
     render(
       <HomeHero
-        work={work("w9", {
-          title: "Patrolling the border",
-          artists: ["David Seymour"],
-          date: "1952",
-          creditLine: "Gift of punk6529, 2026",
-          copyright: "© David Seymour/Magnum Photos 2022 All Rights Reserved",
-        })}
+        works={[
+          work("w9", {
+            title: "Patrolling the border",
+            artists: ["David Seymour"],
+            date: "1952",
+            creditLine: "Gift of punk6529, 2026",
+            copyright: "© David Seymour/Magnum Photos 2022 All Rights Reserved",
+          }),
+        ]}
       />
     );
+    const title = screen.getByRole("link", { name: "Patrolling the border" });
+    expect(title).toHaveAttribute("href", "/museum/network/works/w9");
+    const caption = title.closest("[aria-live]");
+    if (!(caption instanceof HTMLElement)) throw new Error("No caption");
     expect(
-      screen.getByText("© David Seymour/Magnum Photos 2022 All Rights Reserved")
+      within(caption).getByText(
+        "© David Seymour/Magnum Photos 2022 All Rights Reserved"
+      )
     ).toBeInTheDocument();
-    expect(screen.getByText("Gift of punk6529, 2026")).toBeInTheDocument();
+    expect(
+      within(caption).getByText("Gift of punk6529, 2026")
+    ).toBeInTheDocument();
+  });
+
+  it("draws no slideshow when no work qualifies", () => {
+    render(<HomeHero works={[]} />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "6529 Network Museum" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Works from the Collection" })
+    ).toBeNull();
   });
 });
 

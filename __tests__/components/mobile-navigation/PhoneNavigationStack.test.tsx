@@ -63,10 +63,17 @@ it.each([
     if (!list) throw new Error("Expected the root list");
     list.scrollTop = 850;
 
+    expect(list).not.toHaveClass("tw-overflow-clip");
+
     rerender(view({ screen: "conversation", destination: family, family }));
     expect(list).toHaveAttribute("aria-hidden", "true");
     expect(list).toHaveAttribute("inert");
     expect(list.isConnected).toBe(true);
+    // Only hidden screens are clipped; the open page is not.
+    expect(list).toHaveClass("tw-overflow-clip");
+    expect(
+      container.querySelector('[data-phone-navigation-screen="conversation"]')
+    ).not.toHaveClass("tw-overflow-clip");
 
     rerender(view({ screen: nested, destination: family, family }));
     const nestedList = container.querySelector(
@@ -80,6 +87,7 @@ it.each([
     rerender(view(root));
     expect(list).toHaveAttribute("aria-hidden", "false");
     expect(list).not.toHaveAttribute("inert");
+    expect(list).not.toHaveClass("tw-overflow-clip");
     expect(list.scrollTop).toBe(850);
     expect(
       container.querySelector(`[data-phone-navigation-screen="${family}"]`)

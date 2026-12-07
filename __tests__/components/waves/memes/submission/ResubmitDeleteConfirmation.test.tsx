@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ResubmitDeleteConfirmation } from "@/components/waves/memes/submission/ResubmitDeleteConfirmation";
+import {
+  ResubmitDeleteConfirmation,
+  type ResubmitOriginalAction,
+} from "@/components/waves/memes/submission/ResubmitDeleteConfirmation";
 
 const originalDrop = {
   id: "original",
@@ -9,9 +12,7 @@ const originalDrop = {
 } as never;
 const replacementDrop = { title: "New card", metadata: [] };
 
-const renderConfirmation = (
-  action?: "delete" | "withdraw" | "pending" | undefined
-) => {
+const renderConfirmation = (action?: ResubmitOriginalAction | undefined) => {
   const onDeleteOriginal = jest.fn();
   const onKeepBoth = jest.fn();
   render(
@@ -56,7 +57,41 @@ describe("ResubmitDeleteConfirmation", () => {
     expect(onDeleteOriginal).toHaveBeenCalled();
   });
 
-  it("offers nothing for the original while the new version isn't final", async () => {
+  it("says the new version is done and keeps the original while its block isn't final", async () => {
+    const { onDeleteOriginal, onKeepBoth } = renderConfirmation("in_block");
+    expect(
+      screen.getByRole("heading", { name: "Done. Final in a few minutes." })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your original stays until the new version is final. You can withdraw it here then."
+      )
+    ).toBeInTheDocument();
+    // None of the copy for a version no block took yet.
+    expect(screen.queryByText(/may still land/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /original/i })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onKeepBoth).toHaveBeenCalled();
+    expect(onDeleteOriginal).not.toHaveBeenCalled();
+  });
+
+  it("says the new version didn't go in and keeps the original", async () => {
+    const { onDeleteOriginal, onKeepBoth } = renderConfirmation("failed");
+    expect(
+      screen.getByRole("heading", { name: "The new version didn't go in." })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Your original stays.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /original/i })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onKeepBoth).toHaveBeenCalled();
+    expect(onDeleteOriginal).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing for the original while no block took the new version", async () => {
     const { onDeleteOriginal, onKeepBoth } = renderConfirmation("pending");
     expect(
       screen.getByRole("heading", { name: "Your new version isn't final yet" })

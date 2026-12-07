@@ -1,9 +1,9 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Linked Art export of profile V1.1 and V1.2 records. Optional: import it from
+ * Linked Art export of profile V1.1 to V1.3 records. Optional: import it from
  * `@6529-collections/provenance-core/linked-art`; the main entry point does not load it.
  *
  * `exportLinkedArt` maps the records of a release, or any set of verified versions of one registry,
@@ -16,9 +16,17 @@
  * caller verifies each payload first.
  */
 import { lookupText } from "../lang";
-import { profileSubjectId } from "../subjectId";
+import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape";
+import { profileSubjectId, subjectDerives } from "../subjectId";
 import { pinMatchesDigest } from "../pin";
-import { edgeHoldsAt } from "../recordCatalog";
+import { edgeHoldsAt, identifierUri } from "../recordCatalog";
+import {
+  EXPORT_PROFILES,
+  PROFILE_V1_3,
+  entityTokens,
+  isProfileV13,
+  tokenMatchKey,
+} from "../profileVersions";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf";
 import type {
   AgentRole,
@@ -39,8 +47,12 @@ export { edtfToTimeSpan, instantTimeSpan, type LinkedArtTimeSpan } from "./edtf"
 export { AAT, DEFAULT_TERM_BASE, language, type LinkedArtLanguage, type LinkedArtType } from "./vocab";
 
 export const LINKED_ART_CONTEXT = "https://linked.art/ns/v1/linked-art.json";
-/** The profile versions the export maps. V1.2 adds vocabulary terms, which it carries. */
-export const LINKED_ART_PROFILES: readonly string[] = ["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"];
+/**
+ * The profile versions the export maps. V1.2 adds vocabulary terms, which it carries, and V1.3 a
+ * decision's own date, dates as recorded, a price paid, Counterparty assets and two rights kinds.
+ */
+export const LINKED_ART_PROFILES: readonly string[] = EXPORT_PROFILES;
+const PROFILE_SET: ReadonlySet<string> = new Set(LINKED_ART_PROFILES);
 
 export type LinkedArtClass =
   | "HumanMadeObject"
@@ -133,6 +145,13 @@ const USED_OBJECT = new Set<LinkedArtClass>(["HumanMadeObject", "Set"]);
 const SINGLE_WHOLE = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject", "Activity"]);
 // The classes whose API schema has `subject_to`; the rest carry a rights statement as text.
 const RIGHTS_HOLDERS = new Set<LinkedArtClass>(["VisualItem", "LinguisticObject"]);
+// V1.3 rights kinds a Right is named and classified by.
+const KINDS_NAMED = new Set(["moral_rights", "cultural_protocol"]);
+// The schemes whose ID names a vocabulary URI, written as an `equivalent` when it does. A VIAF number
+// or a DOI stays an Identifier.
+const EQUIVALENT_SCHEMES: ReadonlySet<string> = new Set(["ulan", "aat", "tgn", "wikidata"]);
+// The profile terms the JSON-LD page defines, at their own anchors (profile/docs/json-ld.md#terms).
+const JSON_LD = "json-ld.md#";
 // The classes whose API schema has `representation`.
 const REPRESENTED = new Set<LinkedArtClass>([
   "HumanMadeObject",
@@ -153,6 +172,11 @@ interface Entry {
   cited: ProfileVersion[];
 }
 
+// A CAIP-10 account ID: namespace, chain reference and account address.
+const CAIP10 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$/;
+// An eip155 address is hex, which reads the same in any case; other namespaces keep theirs.
+const accountKey = (account: string): string =>
+  account.startsWith("eip155:") ? account.toLowerCase() : account;
 const keyOf = (registry: string, subjectId: string): string =>
   `${registry.toLowerCase()}|${subjectId.toLowerCase()}`;
 const words = (token: string): string => token.replace(/_/g, " ");
@@ -179,6 +203,15 @@ class Exporter {
   private readonly url: (cid: string) => string;
   private readonly asOf: Date;
   private readonly entries = new Map<string, Entry>();
+  /** Person and Group documents by each account their records list as a `caip10` identifier. */
+  private readonly accounts = new Map<string, Entry[]>();
+  /**
+   * The CAIP-19 tokens and CAIP-10 accounts that entities whose payloads lack the profile's types
+   * name (`holdUnread`). Such a record maps to nothing, but a rule that links a token or an account
+   * to the one record that names it does not link one of these.
+   */
+  private readonly unreadTokens = new Set<string>();
+  private readonly unreadAccounts = new Set<string>();
   /** DigitalObject documents for the files that carry a text or show a work, by id. */
   private readonly files = new Map<string, LinkedArtNode>();
   private readonly skipped: LinkedArtSkip[] = [];
@@ -217,6 +250,7 @@ class Exporter {
       const why = this.unusable(v);
       if (why) {
         this.skip(v, why);
+        this.holdUnread(v);
         continue;
       }
       const family = v.payload.record_type;
@@ -224,6 +258,7 @@ class Exporter {
         applied.push(v);
       else this.create(v);
     }
+    for (const e of this.entries.values()) this.indexAccounts(e);
     for (const e of this.entries.values()) this.fill(e);
     for (const e of this.entries.values()) this.linkMembers(e);
     this.linkCarriers();
@@ -237,8 +272,12 @@ class Exporter {
     const p = v.payload;
     if (!isObject(p) || !isObject(p.subject) || typeof p.record_type !== "string")
       return "the payload is not a profile record";
+    // Every value the export copies must have the profile's type: an object where text belongs
+    // could carry JSON-LD keywords such as `@context` into a document.
+    const shape = payloadShapeProblem(p);
+    if (shape !== undefined) return shape;
     if (!LINKED_ART_PROFILES.includes(String(p.profile)))
-      return `profile ${String(p.profile)} is not mapped; only ${LINKED_ART_PROFILES.join(" and ")} are`;
+      return `profile ${String(p.profile)} is not mapped; only ${LINKED_ART_PROFILES.slice(0, -1).join(", ")} and ${LINKED_ART_PROFILES.at(-1)!} are`;
     if (p.visibility !== "public" || !isObject(p.body)) return "a sealed record has no public body to map";
     if (p.status !== "active") return `status ${p.status}: the institution no longer states it as current`;
     const mode = isObject(p["assertion"]) ? p["assertion"]["mode"] : undefined;
@@ -251,6 +290,34 @@ class Exporter {
       return "a registry declaration describes the registry, not a collection";
     if (p.record_type === "PRV_ATTESTATION") return "signed attestations are not mapped";
     return undefined;
+  }
+
+  /**
+   * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, when
+   * it may still be a public, active `PRV_ENTITY` of the subject it was published under. Its kind
+   * decides which: a work's tokens and an agent's or group's accounts, both when the kind is not
+   * text. Only `identifiers` entries whose scheme and value are text are read. A `counterparty`
+   * asset is a token when the payload names V1.3 or a `profile` that is not text.
+   */
+  private holdUnread(v: ProfileVersion): void {
+    const p: unknown = v.payload;
+    if (!isObject(p) || payloadShapeProblem(p) === undefined) return;
+    if (p["record_type"] !== "PRV_ENTITY" || !subjectDerives(p["subject"], p["record_type"], v.subjectId))
+      return;
+    if (!mayBeStated(p) || !mayBePublic(p, PROFILE_SET)) return;
+    const kind = p["kind"];
+    const cls = typeof kind === "string" ? entityClass(kind, true) : undefined;
+    const work = typeof kind !== "string" || cls === "VisualItem";
+    const agent = typeof kind !== "string" || cls === "Person" || cls === "Group";
+    const v13 = p["profile"] === PROFILE_V1_3 || typeof p["profile"] !== "string";
+    for (const id of asArray<unknown>((p["body"] as Record<string, unknown>)["identifiers"])) {
+      if (!isObject(id) || typeof id["value"] !== "string") continue;
+      if (id["scheme"] === "caip19" && work) this.unreadTokens.add(tokenMatchKey("caip19", id["value"]));
+      if (id["scheme"] === "counterparty" && work && v13)
+        this.unreadTokens.add(tokenMatchKey("counterparty", id["value"]));
+      if (id["scheme"] === "caip10" && agent && CAIP10.test(id["value"]))
+        this.unreadAccounts.add(accountKey(id["value"]));
+    }
   }
 
   private skip(v: ProfileVersion, reason: string): void {
@@ -282,7 +349,7 @@ class Exporter {
   }
 
   private names(map: LangMap | undefined): LinkedArtNode[] {
-    return Object.entries(map ?? {}).map(([tag, content]) => ({
+    return textEntries(map).map(([tag, content]) => ({
       type: "Name",
       classified_as: [AAT.primaryName],
       content,
@@ -291,7 +358,7 @@ class Exporter {
   }
 
   private statements(map: LangMap | undefined, type: LinkedArtType): LinkedArtNode[] {
-    return Object.entries(map ?? {}).map(([tag, content]) => ({
+    return textEntries(map).map(([tag, content]) => ({
       type: "LinguisticObject",
       classified_as: [statementType(type)],
       content,
@@ -313,7 +380,35 @@ class Exporter {
     return this.lookup(ref, from).entry;
   }
 
+  /** Indexes a person's or group's `caip10` identifiers, the accounts its record says it holds. */
+  private indexAccounts(e: Entry): void {
+    if (e.cls !== "Person" && e.cls !== "Group") return;
+    for (const id of asArray<{ scheme?: unknown; value?: unknown }>(e.v.payload.body?.["identifiers"])) {
+      if (id.scheme !== "caip10" || typeof id.value !== "string" || !CAIP10.test(id.value)) continue;
+      const key = accountKey(id.value);
+      const holders = this.accounts.get(key) ?? [];
+      if (!holders.includes(e)) this.accounts.set(key, [...holders, e]);
+    }
+  }
+
   private lookup(ref: ProfileRef, from: ProfileVersion): { entry?: Entry; why?: string } {
+    // An account, such as the Safe a token went to, names the one person or group whose record
+    // lists it as a `caip10` identifier.
+    if (typeof ref === "string" && CAIP10.test(ref)) {
+      const account = accountKey(ref);
+      const holders = this.accounts.get(account) ?? [];
+      // An agent record the export cannot read that lists the account may be the one it names.
+      const unread = this.unreadAccounts.has(account);
+      if (holders.length === 1 && !unread) return { entry: holders[0]! };
+      return {
+        why:
+          holders.length > 1
+            ? `is an account that ${holders.length} agent records list as a caip10 identifier`
+            : holders.length === 1
+              ? "is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier"
+              : "is an account that no agent record in the export lists as a caip10 identifier",
+      };
+    }
     if (typeof ref !== "object" || ref === null) return { why: "is not a record in the export" };
     if ("local_id" in ref) {
       const ns = ref.ns ?? from.payload.subject.ns;
@@ -357,8 +452,7 @@ class Exporter {
     const body = p.body ?? {};
     let cls: LinkedArtClass | undefined;
     if (p.record_type === "PRV_ENTITY") {
-      const hasToken = asArray<{ scheme: string }>(body["identifiers"]).some((i) => i.scheme === "caip19");
-      cls = entityClass(p.kind, hasToken);
+      cls = entityClass(p.kind, entityTokens(p).length > 0);
     } else if (p.record_type === "PRV_DOCUMENT") cls = "LinguisticObject";
     else if (p.record_type === "PRV_DECISION" || p.record_type === "PRV_EVENT") cls = "Activity";
     if (!cls) {
@@ -460,7 +554,10 @@ class Exporter {
       else this.note(v, `techniques: a ${e.cls} has no creation in Linked Art`);
     }
     if (typeof b["date"] === "string") {
-      const span = edtfToTimeSpan(b["date"]);
+      const span = edtfToTimeSpan(b["date"], {
+        asRecorded: asLangMap(b["date_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
       const c = this.creation(e);
       if (!span) this.note(v, `date ${b["date"]} is not an EDTF date the export reads`);
       else if (!c) this.note(v, `date ${b["date"]}: a ${e.cls} has no creation in Linked Art`);
@@ -471,20 +568,18 @@ class Exporter {
 
   private identifier(e: Entry, scheme: string, value: string): void {
     const doc = e.doc;
-    const equivalent = (id: string): void => {
-      push(doc, "equivalent", { id, type: e.cls, _label: doc["_label"] });
-    };
+    const uri = EQUIVALENT_SCHEMES.has(scheme) ? identifierUri(scheme, value) : undefined;
     if (scheme === "accession_number") {
       push(doc, "identified_by", {
         type: "Identifier",
         classified_as: [AAT.accessionNumber],
         content: value,
       });
-    } else if (scheme === "ulan" || scheme === "aat" || scheme === "tgn") {
-      equivalent(/^\d+$/.test(value) ? `http://vocab.getty.edu/${scheme}/${value}` : value);
-    } else if (scheme === "wikidata") {
-      equivalent(/^Q\d+$/.test(value) ? `http://www.wikidata.org/entity/${value}` : value);
+    } else if (uri !== undefined) {
+      push(doc, "equivalent", { id: uri, type: e.cls, _label: doc["_label"] });
     } else {
+      // Any other scheme, and a ULAN, AAT, TGN or Wikidata value that names no URI, such as
+      // `not a number` or `_:b0`, is an Identifier: an `equivalent` id must be a URI.
       const label = scheme === "caip19" ? "CAIP-19 asset ID" : words(scheme);
       push(doc, "identified_by", {
         type: "Identifier",
@@ -604,7 +699,17 @@ class Exporter {
     doc["classified_as"] = types;
     const text = this.statements(asLangMap(b["text"]), AAT.description);
     if (text.length) doc["referred_to_by"] = text;
-    doc["timespan"] = instantTimeSpan(p.effective_at);
+    // V1.3: `when` dates the decision itself, and `effective_at` is then when the record of it
+    // takes effect. Without `when`, `effective_at` is when the decision took effect. The shape check
+    // lets a payload without `effective_at` through; such a decision has no TimeSpan.
+    if (typeof b["when"] === "string") {
+      const span = edtfToTimeSpan(b["when"], {
+        asRecorded: asLangMap(b["when_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
+      if (span) doc["timespan"] = span;
+      else this.note(v, `when ${b["when"]} is not an EDTF date the export reads`);
+    } else if (typeof p.effective_at === "string") doc["timespan"] = instantTimeSpan(p.effective_at);
     const agents: Entry[] = [];
     for (const d of asArray<AgentRole>(b["decided_by"])) {
       const a = this.resolve(d.agent, v, "decided_by");
@@ -629,13 +734,11 @@ class Exporter {
   }
 
   /**
-   * Whether an event states a completed transfer of title: a `sale` or `transfer`, about at least
-   * one physical object, naming who gave or received title, and with evidence. The reason when not.
+   * Whether an event states a completed transfer of ownership: a `sale` or `transfer` that names who
+   * gave or received title and cites evidence. The reason when not.
    */
-  private titleTransfer(v: ProfileVersion, objects: Entry[], from: Entry[], to: Entry[]): string | undefined {
+  private titleTransfer(v: ProfileVersion, from: Entry[], to: Entry[]): string | undefined {
     if (!TITLE_EVENTS.has(v.payload.kind)) return `a ${v.payload.kind} event transfers no title`;
-    if (!objects.some((t) => t.cls === "HumanMadeObject"))
-      return "the Linked Art API transfers title of a HumanMadeObject only, and the event names none";
     if (!from.length && !to.length) return "the event names no one who gave or received title";
     if (asArray(v.payload["evidence"]).length === 0) return "the event cites no evidence of the transfer";
     return undefined;
@@ -650,7 +753,10 @@ class Exporter {
     const summary = this.statements(asLangMap(b["summary"]), AAT.description);
     if (summary.length) doc["referred_to_by"] = summary;
     if (typeof b["when"] === "string") {
-      const span = edtfToTimeSpan(b["when"]);
+      const span = edtfToTimeSpan(b["when"], {
+        asRecorded: asLangMap(b["when_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
       if (span) doc["timespan"] = span;
       else this.note(v, `when ${b["when"]} is not an EDTF date the export reads`);
     }
@@ -670,7 +776,20 @@ class Exporter {
       else others.push(a);
     }
     const things = this.objects(v, asArray<ProfileRef>(b["objects"]), "objects");
-    const notTitle = this.titleTransfer(v, things, from, to);
+    const agents = (list: Entry[]) => list.filter((a) => a.cls === "Person" || a.cls === "Group");
+    // V1.3: the price paid, a Payment from whoever receives title to whoever gives it.
+    const price = this.price(v, b["price"]);
+    const payment = (): LinkedArtNode => {
+      const node: LinkedArtNode = { type: "Payment", _label: price!.label, ...price!.amount };
+      if (agents(to).length) node["paid_from"] = agents(to).map((a) => this.refTo(a));
+      if (agents(from).length) node["paid_to"] = agents(from).map((a) => this.refTo(a));
+      return node;
+    };
+    const notTitle =
+      this.titleTransfer(v, from, to) ??
+      (things.some((t) => t.cls === "HumanMadeObject")
+        ? undefined
+        : "the Linked Art API transfers title of a HumanMadeObject only, and the event names none");
     if (notTitle === undefined) {
       // A Provenance Activity whose Acquisition moves title of the objects, from and to the parties.
       doc["classified_as"] = [AAT.provenanceActivity, ...types];
@@ -684,11 +803,36 @@ class Exporter {
       };
       if (from.length) part["transferred_title_from"] = from.map((a) => this.refTo(a));
       if (to.length) part["transferred_title_to"] = to.map((a) => this.refTo(a));
-      doc["part"] = [part];
+      doc["part"] = price ? [part, payment()] : [part];
       if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
       return;
     }
+    const receivers = agents(to);
+    if (this.titleTransfer(v, from, to) === undefined && receivers.length) {
+      // A transfer of ownership of things the API gives no title, such as a token, into a named
+      // receiver: the receiver's acquisition, carried out by the receiver, with the giver taking part.
+      // With a price, the acquisition is also a Provenance Activity, the one Linked Art class whose
+      // parts include a Payment. Its schema has no `participant`: the giver is the one paid.
+      doc["classified_as"] = price
+        ? [AAT.provenanceActivity, AAT.acquisition, ...types]
+        : [AAT.acquisition, ...types];
+      doc["carried_out_by"] = [...receivers, ...agents(others)].map((a) => this.refTo(a));
+      const givers = agents(from);
+      if (price) doc["part"] = [payment()];
+      else if (givers.length) doc["participant"] = givers.map((a) => this.refTo(a));
+      this.concerns(e, things);
+      this.note(
+        v,
+        `no Acquisition: ${notTitle}; the transfer is an Activity classified as acquisition (collections management), carried out by the receiver`,
+      );
+      return;
+    }
     if (TITLE_EVENTS.has(p.kind)) this.note(v, `no Acquisition: ${notTitle}`);
+    if (price) {
+      // No acquisition is stated, so nothing the price pays for: it stays a statement.
+      for (const s of price.statements) push(doc, "referred_to_by", s);
+      this.note(v, "price: no acquisition is stated, so the price is a statement, not a Payment");
+    }
     doc["classified_as"] = p.kind === "exhibition_showing" ? [AAT.exhibiting, ...types] : types;
     if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
     // Parties named for a transfer that is not stated as one took part, and no more.
@@ -728,21 +872,24 @@ class Exporter {
       });
   }
 
-  /** An object and a work that name the same token: the object shows the work. */
+  /**
+   * An object and a work that name the same token: the object shows the work. A token is a CAIP-19
+   * identifier, or under V1.3 a Counterparty asset (`entityTokens`).
+   */
   private linkCarriers(): void {
     const works = new Map<string, Entry[]>();
     const carriers: [Entry, string][] = [];
     for (const e of this.entries.values()) {
       if (e.v.payload.record_type !== "PRV_ENTITY") continue;
-      for (const id of asArray<{ scheme: string; value: string }>(e.v.payload.body?.["identifiers"])) {
-        if (id.scheme !== "caip19") continue;
-        if (e.cls === "VisualItem") works.set(id.value, [...(works.get(id.value) ?? []), e]);
-        else if (CARRIERS.has(e.cls)) carriers.push([e, id.value]);
+      for (const token of entityTokens(e.v.payload)) {
+        if (e.cls === "VisualItem") works.set(token, [...(works.get(token) ?? []), e]);
+        else if (CARRIERS.has(e.cls)) carriers.push([e, token]);
       }
     }
     for (const [c, token] of carriers) {
       const w = works.get(token);
-      if (w?.length !== 1) continue;
+      // A work the export cannot read that names the token may be the one the object shows.
+      if (w?.length !== 1 || this.unreadTokens.has(token)) continue;
       push(c.doc, c.cls === "DigitalObject" ? "digitally_shows" : "shows", this.refTo(w[0]!));
     }
   }
@@ -865,7 +1012,7 @@ class Exporter {
     }
     for (const [k, val] of Object.entries(qualifier))
       if (!(k === "role" && p.kind === "created_by") && !(k === "display_order" && p.kind === "member_of"))
-        this.note(v, `qualifier ${k}=${String(val)} is not mapped`);
+        this.note(v, `qualifier ${k}=${shown(val)} is not mapped`);
     host.cited.push(v);
   }
 
@@ -892,35 +1039,127 @@ class Exporter {
     const bounds = [`scope ${words(scope)}`, `status ${words(status)}`];
     if (typeof b["valid"] === "string") bounds.push(`valid ${b["valid"]}`);
     if (typeof b["jurisdiction"] === "string") bounds.push(`jurisdiction ${b["jurisdiction"]}`);
-    const qualifiers = this.statements(
-      { en: `${words(v.payload.kind)}: ${bounds.join("; ")}` },
-      AAT.licenseStatement,
-    );
+    const kind = v.payload.kind;
+    const qualifiers = this.statements({ en: `${words(kind)}: ${bounds.join("; ")}` }, AAT.licenseStatement);
+    // V1.3: an author's moral rights and a community's protocol are named and classified by their
+    // kind, since their status, such as `asserted`, does not say what they are.
+    const ownKind = KINDS_NAMED.has(kind);
+    const protocol = this.protocol(v, b["protocol"]);
+    // V1.3: the cited protocol, and the validity as its source wrote it, are statements beside the
+    // position: the API's Right refers to texts only by embedded statements, and has no time span.
+    const cited: LinkedArtNode[] = [];
+    if (protocol) cited.push(protocol.statement);
+    if (typeof b["valid"] === "string")
+      cited.push(
+        ...this.statements(
+          asLangMap(b["valid_as_recorded"]),
+          this.term(`${JSON_LD}valid_as_recorded`, "valid as recorded"),
+        ),
+      );
     if (RIGHTS_HOLDERS.has(target.cls)) {
       const types: LinkedArtType[] = [];
+      if (ownKind) types.push(this.kindTerm("PRV_RIGHTS", kind));
       if (licence?.uri) types.push({ id: licence.uri, type: "Type", _label: licence.name });
       types.push(this.term(`families/PRV_RIGHTS.md#status-${status}`, words(status)));
       types.push(this.term(`families/PRV_RIGHTS.md#scope-${scope}`, words(scope)));
       const right: LinkedArtNode = {
         type: "Right",
-        _label: licence?.name ?? words(status),
+        _label: licence?.name ?? protocol?.name ?? (ownKind ? words(kind) : words(status)),
         classified_as: types,
-        referred_to_by: [...qualifiers, ...terms],
+        referred_to_by: [...qualifiers, ...cited, ...terms],
       };
-      if (licence) right["identified_by"] = [{ type: "Name", content: licence.name }];
+      const names = [licence?.name, protocol?.name].filter((n): n is string => n !== undefined);
+      if (names.length) right["identified_by"] = names.map((content) => ({ type: "Name", content }));
       if (holders.length) right["possessed_by"] = holders.map((a) => this.refTo(a));
       push(target.doc, "subject_to", right);
     } else {
       // The API gives this class no `subject_to`: the position is a rights statement about it.
+      const named = licence ? `${licence.name}${licence.uri ? ` (${licence.uri})` : ""}` : undefined;
       const text = [
-        licence ? `${licence.name}${licence.uri ? ` (${licence.uri})` : ""}` : words(status),
+        ...(ownKind ? [words(kind), ...(named ? [named] : [])] : [named ?? words(status)]),
         ...bounds,
         ...holders.map((a) => `held by ${String(a.doc["_label"])}`),
       ].join("; ");
-      for (const s of [...this.statements({ en: text }, AAT.licenseStatement), ...terms])
+      for (const s of [...this.statements({ en: text }, AAT.licenseStatement), ...cited, ...terms])
         push(target.doc, "referred_to_by", s);
     }
     target.cited.push(v);
+  }
+
+  /**
+   * A V1.3 price, `{amount, currency, amount_as_recorded}`. `amount` is what a Payment carries: a
+   * `paid_amount` whose `value` is the decimal amount as a JSON number when one keeps it exactly
+   * (`exactNumber`), named as its source wrote it; otherwise the amount as text, in statements, as
+   * Linked Art keeps a value its numbers cannot hold. `statements` keep the price as text where no
+   * Payment is stated.
+   */
+  private price(
+    v: ProfileVersion,
+    raw: unknown,
+  ): { label: string; amount: LinkedArtNode; statements: LinkedArtNode[] } | undefined {
+    if (raw === undefined) return undefined;
+    if (!isObject(raw) || typeof raw["amount"] !== "string" || typeof raw["currency"] !== "string") {
+      this.note(v, "price has no amount or currency and is not mapped");
+      return undefined;
+    }
+    const label = `${raw["amount"]} ${raw["currency"]}`;
+    const recorded = asLangMap(raw["amount_as_recorded"]);
+    const statements: LinkedArtNode[] = [
+      {
+        type: "LinguisticObject",
+        classified_as: [statementType(this.term(`${JSON_LD}price`, "price"))],
+        content: label,
+      },
+      ...this.statements(recorded, this.term(`${JSON_LD}amount_as_recorded`, "amount as recorded")),
+    ];
+    const value = exactNumber(raw["amount"]);
+    if (value === undefined) {
+      this.note(v, `price ${label}: no JSON number keeps the amount exactly, so it is a statement`);
+      return { label, amount: { referred_to_by: statements }, statements };
+    }
+    const money: LinkedArtNode = { type: "MonetaryAmount", value, currency: this.currency(raw["currency"]) };
+    const names = textEntries(recorded).map(([tag, content]) => ({
+      type: "Name",
+      content,
+      language: [language(tag)],
+    }));
+    if (names.length) money["identified_by"] = names;
+    return { label, amount: { paid_amount: money }, statements };
+  }
+
+  /**
+   * A price's currency: an ISO 4217 code as the profile's term for it, under the term base, or a
+   * crypto asset by its CAIP-19 ID, which is a URI. The label is the code or the ID.
+   */
+  private currency(code: string): LinkedArtNode {
+    const id = /^[A-Z]{3}$/.test(code) ? `${this.termBase}families/PRV_EVENT.md#currency-${code}` : code;
+    return { id, type: "Currency", _label: code };
+  }
+
+  /**
+   * The cultural protocol a V1.3 rights record cites, `{name, uri, labels}`, as a statement that
+   * names it, gives its address and lists the labels applied, such as `TK A`.
+   */
+  private protocol(v: ProfileVersion, raw: unknown): { name: string; statement: LinkedArtNode } | undefined {
+    if (raw === undefined) return undefined;
+    if (!isObject(raw) || typeof raw["name"] !== "string" || typeof raw["uri"] !== "string") {
+      this.note(v, "protocol has no name or address and is not mapped");
+      return undefined;
+    }
+    const labels = asArray<unknown>(raw["labels"]).filter((l): l is string => typeof l === "string");
+    const content = [
+      `${raw["name"]} (${raw["uri"]})`,
+      ...(labels.length ? [`labels ${labels.join(", ")}`] : []),
+    ];
+    return {
+      name: raw["name"],
+      statement: {
+        type: "LinguisticObject",
+        _label: raw["name"],
+        classified_as: [statementType(this.term(`${JSON_LD}protocol`, "protocol"))],
+        content: content.join("; "),
+      },
+    };
   }
 
   private applyObservation(v: ProfileVersion): void {
@@ -995,17 +1234,80 @@ class Exporter {
   }
 }
 
+/**
+ * A decimal amount, such as a V1.3 price's `1500.00`, as the JSON number that states the same
+ * decimal value, or undefined when none does. JSON writes a number in the shortest form that reads
+ * back as the same 64-bit float, so `1500.00` is written `1500` and `0.1` is written `0.1`, while
+ * `0.123456789012345678` would be written `0.12345678901234568`, another amount.
+ */
+export function exactNumber(amount: string): number | undefined {
+  if (!/^\d+(\.\d+)?$/.test(amount)) return undefined;
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return undefined;
+  return plainDecimal(String(n)) === plainDecimal(amount) ? n : undefined;
+}
+
+/** A non-negative decimal or JavaScript number text, without exponent and redundant zeros. */
+function plainDecimal(text: string): string {
+  const m = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(text);
+  if (m === null) return text;
+  let digits = `${m[1]!}${m[2] ?? ""}`;
+  let point = m[1]!.length + Number(m[3] ?? 0);
+  if (point > digits.length) digits = digits.padEnd(point, "0");
+  if (point < 0) {
+    digits = `${"0".repeat(-point)}${digits}`;
+    point = 0;
+  }
+  const whole = digits.slice(0, point).replace(/^0+/, "") || "0";
+  const fraction = digits.slice(point).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
 /** A Sort Value: a position as six digits, so that values sort as text, as Linked Art's examples write them. */
 function sortValue(position: number): string {
   return String(position).padStart(6, "0");
 }
 
+// The JSON text of each value in a list `push` has added to, kept with the list, so an insert
+// costs one stringify and a lookup, not one stringify per value already there.
+const listKeys = new WeakMap<LinkedArtNode[], Set<string>>();
+
 /** Appends to an array property, once: an equal value already there is not added again. */
 function push(node: LinkedArtNode, prop: string, value: LinkedArtNode): void {
   const list = Array.isArray(node[prop]) ? (node[prop] as LinkedArtNode[]) : [];
+  let keys = listKeys.get(list);
+  if (keys === undefined) {
+    // A list assigned whole, such as `identified_by` from a label, is read once.
+    keys = new Set(list.map((x) => JSON.stringify(x)));
+    listKeys.set(list, keys);
+  }
   const json = JSON.stringify(value);
-  if (!list.some((x) => JSON.stringify(x) === json)) list.push(value);
+  if (!keys.has(json)) {
+    keys.add(json);
+    list.push(value);
+  }
   node[prop] = list;
+}
+
+/** A language map's entries whose text is a string; anything else in a payload is not text. */
+function textEntries(map: LangMap | undefined): [string, string][] {
+  return Object.entries(map ?? {}).filter((e): e is [string, string] => typeof e[1] === "string");
+}
+
+/**
+ * A value for a note, as JSON text cut to 200 characters. `String` throws on an object whose
+ * `toString` is not a function, or one with no prototype, as the strict JSON parser makes.
+ */
+function shown(value: unknown): string {
+  if (typeof value === "string") return value.length > 200 ? `${value.slice(0, 200)}...` : value;
+  let text: string | undefined;
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    text = undefined;
+  }
+  text ??= typeof value;
+  return text.length > 200 ? `${text.slice(0, 200)}...` : text;
 }
 
 function describe(ref: ProfileRef | undefined): string {

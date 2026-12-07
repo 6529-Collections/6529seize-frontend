@@ -5,7 +5,11 @@ import {
 import competitionRuleDefaults from "../support/competitionRuleDefaults.json";
 import { writeFile } from "node:fs/promises";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
-import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import {
+  installSurfaceSimulation,
+  isCapacitorSimulationProject,
+  NATIVE_DOWNLOAD_CONTROL_NAME,
+} from "../support/surfaceSimulation";
 import { devices } from "@playwright/test";
 import type {
   Frame,
@@ -34,7 +38,11 @@ import {
   monitorRememberedLeaderboard,
   retainDesktopWaveSidebar,
 } from "../support/waveNavigationContinuity";
-import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  test as sandboxTest,
+} from "../testHelpers";
 import {
   dismissNextDevTools,
   expectNoUnsafeSandboxMutations,
@@ -43,6 +51,13 @@ import {
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
+import { withFailureState } from "../support/failureState";
+
+// A failed test attaches the page state and console tail it ended with.
+const test = sandboxTest.extend({
+  page: async ({ page }, use, testInfo) =>
+    withFailureState(page, use, testInfo),
+});
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const ACCESS_WAVE = "00000000-0000-4000-8000-000000000566";
@@ -137,20 +152,31 @@ async function expectCompactVoteMediaLayout(row: Locator) {
 }
 
 async function toolbarButtonSpacing(button: Locator) {
-  return button.evaluate((element) => {
-    const outer = getComputedStyle(element);
-    const inner = getComputedStyle(element.firstElementChild!);
-    return {
-      height: outer.height,
-      padding: outer.padding,
-      contentHeight: inner.height,
-      contentPadding: inner.padding,
-      contentBorder: inner.borderWidth,
-      fontSize: inner.fontSize,
-      lineHeight: inner.lineHeight,
-      fontWeight: inner.fontWeight,
-    };
-  });
+  const read = () =>
+    button.evaluate((element) => {
+      const outer = getComputedStyle(element);
+      const inner = getComputedStyle(element.firstElementChild!);
+      return {
+        height: outer.height,
+        padding: outer.padding,
+        contentHeight: inner.height,
+        contentPadding: inner.padding,
+        contentBorder: inner.borderWidth,
+        fontSize: inner.fontSize,
+        lineHeight: inner.lineHeight,
+        fontWeight: inner.fontWeight,
+      };
+    });
+  // A re-render can replace the button while it is read, which leaves every
+  // computed value empty. Read the fresh button again until the values exist.
+  let spacing = await read();
+  await expect
+    .poll(async () => {
+      spacing = await read();
+      return spacing.height;
+    })
+    .not.toBe("");
+  return spacing;
 }
 
 async function expectNumericVoteAppearance(input: Locator) {
@@ -680,6 +706,104 @@ async function swipeVertically(page: Page, target: Locator, distance: number) {
     });
   } finally {
     await touch.detach();
+  }
+}
+// Touch scrolling can keep coasting after the finger lifts. Wait until the
+// position holds still for three frames, and return it.
+async function waitForScrollRest(scroller: Locator) {
+  const settled = await scroller.evaluate(
+    (element) =>
+      new Promise<number | null>((resolve) => {
+        const deadline = performance.now() + 5000;
+        let top = element.scrollTop;
+        let stillFrames = 0;
+        const sample = () => {
+          if (element.scrollTop === top) stillFrames += 1;
+          else {
+            top = element.scrollTop;
+            stillFrames = 0;
+          }
+          if (stillFrames === 3) resolve(top);
+          else if (performance.now() > deadline) resolve(null);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      })
+  );
+  if (settled === null) throw new Error("Scrolling did not come to rest");
+  return settled;
+}
+async function swipeWithinScroller(
+  page: Page,
+  scroller: Locator,
+  distance: number
+) {
+  const area = await scroller.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return {
+      x: bounds.x + bounds.width / 2,
+      top: Math.max(bounds.top, 0),
+      bottom: Math.min(bounds.bottom, innerHeight),
+    };
+  });
+  // Start 120 px inside the scroller, where the list content is, and end
+  // 24 px inside it, so every touch point stays on screen.
+  const reach = area.bottom - area.top - 144;
+  expect(reach).toBeGreaterThan(100);
+  const strokes = Math.ceil(Math.abs(distance) / reach);
+  const length = distance / strokes;
+  const start = length < 0 ? area.bottom - 120 : area.top + 120;
+  const nextFrame = () =>
+    page.evaluate(() => new Promise(requestAnimationFrame));
+  const stroke = async () => {
+    expect(
+      await scroller.evaluate(
+        (element, { x, ys }) =>
+          ys.every((y) => element.contains(document.elementFromPoint(x, y))),
+        { x: area.x, ys: [start, start + length] }
+      )
+    ).toBe(true);
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: area.x, y: start, id: 1 }],
+      });
+      // Move at frame cadence and slow to a stop before lifting the finger,
+      // so release does not start a fling.
+      for (let step = 1; step <= 8; step++) {
+        const progress = 1 - (1 - step / 8) ** 3;
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: area.x, y: start + length * progress, id: 1 }],
+        });
+        await nextFrame();
+      }
+      for (let frame = 0; frame < 3; frame++) await nextFrame();
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+    } finally {
+      await touch.detach();
+    }
+  };
+  let position = await waitForScrollRest(scroller);
+  for (let index = 0; index < strokes; index++) {
+    const before = position;
+    await stroke();
+    position = await waitForScrollRest(scroller);
+    // Chromium can spend a touch on stopping a fling instead of scrolling.
+    // Repeat a stroke that left the position unchanged once.
+    if (position === before) {
+      test.info().annotations.push({
+        type: "swipe-retry",
+        description: `Stroke ${index + 1} of ${strokes} left scrollTop at ${before}`,
+      });
+      await stroke();
+      position = await waitForScrollRest(scroller);
+    }
+    expect((before - position) * Math.sign(length)).toBeGreaterThan(0);
   }
 }
 async function openNewCompetition(page: Page) {
@@ -1905,6 +2029,11 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
+  // A shard's first test here opens the wave's Decisions or Chat on a fresh
+  // dev server, and the curation actions test opens a profile's Curations;
+  // compile them before the tests.
+  test.use({ devRoutes: [ROOT, `/waves/${WAVE}`, "/playwright/curations"] });
+
   const permissionLayouts = [
     { canSubmit: true, hasMine: true, version: "both" },
     { canSubmit: true, hasMine: false, version: "create only" },
@@ -13468,6 +13597,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           ? `${ROOT}/alpha?drop=${entryDropId("alpha")}`
           : `${ROOT}/alpha`
       );
+      // The page first renders inside the app layout's loading fallback, and
+      // everything under it remounts once the layout resolves, which closes
+      // an open voting sheet. Vote only inside the resolved phone layout. The
+      // stack is layout state with no accessible role, so read it directly.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () =>
+                document.querySelector("[data-phone-navigation-stack]") !== null
+            ),
+          { timeout: 30000 }
+        )
+        .toBe(true);
       const leaderboardCard = page
         .getByRole("main")
         .locator('[data-competition-entry="entry-alpha"]');
@@ -13485,17 +13628,35 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           : leaderboardCard;
       // Single detail is portaled outside the wave layout. Measure the wave
       // behind it through its leaderboard card for either voting entry point.
-      const background = await leaderboardCard.evaluateHandle((element) => {
-        let parent = element.parentElement;
-        while (
-          parent &&
-          !parent.style.height.includes("--layout-viewport-height")
-        ) {
-          parent = parent.parentElement;
+      // The layout can remount while the sheet opens and closes, so find its
+      // container from the current card on every read instead of holding one.
+      // The open sheet hides the page from assistive tech, so include hidden
+      // elements when finding the card's main.
+      const backgroundCard = page
+        .getByRole("main", { includeHidden: true })
+        .locator('[data-competition-entry="entry-alpha"]');
+      const findBackground = () =>
+        backgroundCard.evaluateHandle((element) => {
+          let parent = element.parentElement;
+          while (
+            parent &&
+            !parent.style.height.includes("--layout-viewport-height")
+          ) {
+            parent = parent.parentElement;
+          }
+          if (!parent) throw new Error("Wave layout container missing");
+          return parent;
+        });
+      const readBackgroundHeight = async () => {
+        const background = await findBackground();
+        try {
+          return await background.evaluate(
+            (element) => element.getBoundingClientRect().height
+          );
+        } finally {
+          await background.dispose();
         }
-        if (!parent) throw new Error("Wave layout container missing");
-        return parent;
-      });
+      };
       await voteSource
         .getByRole("button", { name: "Vote", exact: true })
         .click();
@@ -13509,9 +13670,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expectVoteHeight(dialog, closedVoteHeight);
       const input = dialog.getByRole("spinbutton", { name: "Your vote" });
       await input.fill("25");
-      const backgroundHeight = await background.evaluate(
-        (element) => element.getBoundingClientRect().height
-      );
+      const backgroundHeight = await readBackgroundHeight();
       const emitKeyboard = (eventName: string, keyboardHeight = 0) =>
         emitNativeKeyboard(page, eventName, keyboardHeight);
       const hideKeyboard = async () => {
@@ -13526,7 +13685,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "keyboardWillShow"
         );
       });
-      const sampleMotion = (
+      const sampleMotionFrom = (
+        background: Awaited<ReturnType<typeof findBackground>>,
         eventName: "keyboardWillShow" | "keyboardWillHide",
         keyboardHeight = 300
       ) =>
@@ -13627,6 +13787,17 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           },
           { eventName, background, keyboardHeight }
         );
+      const sampleMotion = async (
+        eventName: "keyboardWillShow" | "keyboardWillHide",
+        keyboardHeight = 300
+      ) => {
+        const background = await findBackground();
+        try {
+          return await sampleMotionFrom(background, eventName, keyboardHeight);
+        } finally {
+          await background.dispose();
+        }
+      };
       const expectAlignedMotion = (
         motion: Awaited<ReturnType<typeof sampleMotion>>
       ) => {
@@ -13671,11 +13842,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         contentType: "application/json",
       });
       expectAlignedMotion(motion);
-      expect(
-        await background.evaluate(
-          (element) => element.getBoundingClientRect().height
-        )
-      ).toBeCloseTo(backgroundHeight, 0);
+      expect(await readBackgroundHeight()).toBeCloseTo(backgroundHeight, 0);
       await expect(input).toBeFocused();
       await emitKeyboard("keyboardDidShow", 300);
       await dialog.getByRole("switch", { name: "Explain vote" }).check();
@@ -13741,11 +13908,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await emitKeyboard("keyboardDidShow", 400);
       await dialog.getByRole("button", { name: /^Close(?: modal)?$/ }).click();
       await expect(dialog).toHaveCount(0);
-      expect(
-        await background.evaluate(
-          (element) => element.getBoundingClientRect().height
-        )
-      ).toBeCloseTo(backgroundHeight, 0);
+      expect(await readBackgroundHeight()).toBeCloseTo(backgroundHeight, 0);
       await emitKeyboard("keyboardWillHide");
       await expect(page.locator("html")).toHaveCSS(
         "--native-keyboard-inset-bottom",
@@ -13761,11 +13924,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       await emitKeyboard("keyboardWillShow", 300);
       await expect
-        .poll(() =>
-          background.evaluate(
-            (element) => element.getBoundingClientRect().height
-          )
-        )
+        .poll(() => readBackgroundHeight())
         .toBeLessThan(backgroundHeight - 200);
       await hideKeyboard();
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -13791,7 +13950,6 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await dialog.getByRole("button", { name: /^Close(?: modal)?$/ }).click();
       await hideKeyboard();
-      await background.dispose();
     });
   }
 
@@ -16472,12 +16630,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "aria-setsize",
           "80"
         );
-        await scroller.evaluate((element) => {
+        const markedScroller = await scroller.evaluateHandle((element) => {
           element.setAttribute("data-scroll-visit", "original");
           element.scrollTo({
             top: element.scrollHeight * 0.6,
             behavior: "instant",
           });
+          return element;
         });
         await expect
           .poll(() => scroller.evaluate((element) => element.scrollTop))
@@ -16537,6 +16696,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "data-leaderboard-logical-index"
         );
         const readsBefore = leaderboardReads;
+        expect(
+          await markedScroller.evaluate((element) => element.isConnected),
+          "the leaderboard scroller was replaced before the touch section"
+        ).toBe(true);
+        await markedScroller.dispose();
         const touch = app ? await page.context().newCDPSession(page) : null;
         if (touch) {
           await scroller.evaluate((element) => {
@@ -16615,16 +16779,61 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         );
         const move = async (direction: -1 | 1) => {
           if (app) {
-            for (let remaining = distance; remaining > 0; remaining -= 500)
-              await swipeVertically(
-                page,
-                scroller,
-                -direction * Math.min(500, remaining)
-              );
+            await swipeWithinScroller(page, scroller, -direction * distance);
           } else {
             await scroller.hover();
+            const before = await scroller.evaluate(
+              (element) => element.scrollTop
+            );
             await page.mouse.wheel(0, direction * distance);
+            // Wait for the wheel scroll to start before waiting for it to end.
+            await expect
+              .poll(() => scroller.evaluate((element) => element.scrollTop))
+              .not.toBe(before);
+            await waitForScrollRest(scroller);
           }
+        };
+        const readScrollPosition = async (dropId?: string) => {
+          const position = await list.evaluate((element, id) => {
+            const container = element.closest(".tw-overflow-y-auto")!;
+            const viewport = container.getBoundingClientRect();
+            const cards = Array.from(
+              element.querySelectorAll<HTMLElement>(
+                "[data-leaderboard-drop-id]"
+              )
+            );
+            // Follow the lowest artwork on screen, which stays rendered while
+            // the list scrolls forward.
+            const card = id
+              ? cards.find(
+                  (candidate) => candidate.dataset["leaderboardDropId"] === id
+                )
+              : cards
+                  .filter((candidate) => {
+                    const bounds = candidate.getBoundingClientRect();
+                    return (
+                      bounds.bottom > viewport.top &&
+                      bounds.top < viewport.bottom
+                    );
+                  })
+                  .sort(
+                    (first, second) =>
+                      second.getBoundingClientRect().top -
+                      first.getBoundingClientRect().top
+                  )[0];
+            const row = card?.closest("[data-index]");
+            return card && row
+              ? {
+                  id: card.dataset["leaderboardDropId"]!,
+                  offset: card.getBoundingClientRect().top - viewport.top,
+                  rowHeight: row.getBoundingClientRect().height,
+                  scrollTop: container.scrollTop,
+                }
+              : null;
+          }, dropId);
+          if (!position)
+            throw new Error("Artwork to measure scrolling missing");
+          return position;
         };
         await move(-1);
         await expect
@@ -16638,8 +16847,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             .getByRole("list", { name: "Leaderboard drops", exact: true })
             .locator('[aria-busy="true"]')
         ).toHaveCount(0);
+        await waitForScrollRest(scroller);
         const reverseIndex = (await readAnchor())!.logicalIndex;
+        const beforeForward = await readScrollPosition();
         await move(1);
+        let afterForward = await readScrollPosition(beforeForward.id);
+        await expect
+          .poll(async () => {
+            afterForward = await readScrollPosition(beforeForward.id);
+            return afterForward.scrollTop - beforeForward.scrollTop;
+          })
+          .toBeGreaterThanOrEqual(beforeForward.rowHeight);
+        const scrolled = afterForward.scrollTop - beforeForward.scrollTop;
+        expect(
+          Math.abs(beforeForward.offset - afterForward.offset - scrolled)
+        ).toBeLessThanOrEqual(1);
         await expect
           .poll(
             async () =>
@@ -21490,6 +21712,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         decision_id: "winner-decision",
         rank: 1,
       };
+      const isMainStage = waveId === MEMES_WAVE;
+      const rating = isMainStage ? 1_272_035_497_118 : 123;
+      const title = isMainStage
+        ? "Direct native winner with a long artwork title that wraps on a phone"
+        : "Direct native winner";
       await page.route(
         `**/v3/waves/${waveId}/competitions/alpha/winners*`,
         (route) => {
@@ -21507,9 +21734,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                     { data_key: "Artist", data_value: "Direct artist" },
                   ],
                   vote_summary: {
-                    rating: 123,
-                    realtime_rating: 123,
-                    rating_prediction: 123,
+                    rating,
+                    realtime_rating: rating,
+                    rating_prediction: rating,
                     user_vote: 1,
                     rank: 1,
                     raters_count: 11,
@@ -21526,15 +21753,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   drop: {
                     ...fixture.drops[0],
                     id: winner.drop_id,
-                    title: "Direct native winner",
-                    media: [],
+                    title,
+                    media: isMainStage
+                      ? [
+                          {
+                            url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS5cAAAAASUVORK5CYII=",
+                            mime_type: "image/png",
+                          },
+                        ]
+                      : [],
                     submission_context: {
                       status: "WINNER",
+                      meme_card_id: isMainStage ? 1 : null,
                       voting: {
                         is_open: false,
-                        total_votes_given: 123,
-                        current_calculated_vote: 123,
-                        predicted_final_vote: 123,
+                        total_votes_given: rating,
+                        current_calculated_vote: rating,
+                        predicted_final_vote: rating,
                         voters_count: 2,
                         place: 1,
                       },
@@ -21563,10 +21798,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       try {
         await page.goto(`/waves/${waveId}/decisions/alpha?tab=decisions`);
-        if (waveId === MEMES_WAVE) {
+        if (isMainStage) {
           const artworkTitle = page
             .getByRole("heading", {
-              name: "Direct native winner",
+              name: title,
               exact: true,
             })
             .first();
@@ -21575,12 +21810,65 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           const voteTotal = page
             .getByRole("main")
             .locator('[data-wave-typography="preserve"].tw-tabular-nums')
-            .filter({ hasText: "123" });
+            .filter({ hasText: "1,272,035,497,118" });
           await expect(voteTotal).toHaveCSS("font-weight", "600");
           await expect(voteTotal).toHaveCSS(
             "font-variant-numeric",
             "tabular-nums"
           );
+
+          const card = page
+            .getByTestId("memes-winner-card")
+            .filter({
+              has: artworkTitle,
+            });
+          const artwork = card.getByTestId("memes-winner-artwork");
+          const author = card.getByRole("link", {
+            name: fixture.drops[0].author.handle,
+            exact: true,
+          });
+          const mintLink = card.getByRole("link", { name: "The Memes #1" });
+          const votersGroup = card.getByTestId("memes-winner-voters");
+          const voters = votersGroup.getByRole("button", {
+            name: "View voters and vote log for 11 voters",
+            exact: true,
+          });
+          await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
+          await expect(voters).toBeVisible();
+          const widths =
+            testInfo.project.name === "web-mobile-chromium"
+              ? [360, 390, 640, 767, 768]
+              : [1440];
+          for (const width of widths) {
+            await page.setViewportSize({ width, height: 1000 });
+            await expect(artwork).toHaveCSS("height", "384px");
+            const artworkBox = (await artwork.boundingBox())!;
+            const titleBox = (await artworkTitle.boundingBox())!;
+            const authorBox = (await author.boundingBox())!;
+            const rail = page.getByTestId("winners-timeline-rail");
+            if (width < 768) {
+              await expect(rail).toBeHidden();
+              expect(titleBox.y).toBeGreaterThan(
+                artworkBox.y + artworkBox.height
+              );
+              expect(authorBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
+            } else {
+              await expect(rail).toBeVisible();
+              expect(titleBox.y).toBeGreaterThan(authorBox.y);
+              expect(artworkBox.y).toBeGreaterThan(
+                titleBox.y + titleBox.height
+              );
+            }
+            if (width === 360) {
+              const totalBox = (await voteTotal.boundingBox())!;
+              const votersGroupBox = (await votersGroup.boundingBox())!;
+              expect(votersGroupBox.y).toBeGreaterThan(
+                totalBox.y + totalBox.height
+              );
+              expect(votersGroupBox.x).toBeCloseTo(totalBox.x, 0);
+            }
+            await expectNoHorizontalOverflow(page);
+          }
         }
         if (waveId === WAVE) {
           const voters = page.getByRole("button", {
@@ -21907,16 +22195,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "rgb(236, 236, 238)"
       );
       await expect(sticky).toBeHidden();
+      // The phone apps label the file action "Save or share" after the share
+      // panel it opens, and a Capacitor project simulates the app on the web
+      // surface too. The voters export reads "Save or share" there as well, so
+      // the label is found inside the file action, named after its file.
+      const showsAppLabels =
+        surface !== "web" ||
+        isCapacitorSimulationProject(testInfo.project.name);
+      const fileActionLabel = showsAppLabels
+        ? overlay
+            .getByRole("button", {
+              name: new RegExp(
+                `^Save or share ${title}(?: for .+)? by @${author.handle}\\.png$`
+              ),
+            })
+            .getByText(NATIVE_DOWNLOAD_CONTROL_NAME, { exact: true })
+        : overlay.getByText("Download", { exact: true });
       for (const label of [
-        "Top voters",
-        "View voters",
-        "Activity log",
-        "Download",
+        overlay.getByText("Top voters", { exact: true }),
+        overlay.getByText("View voters", { exact: true }),
+        overlay.getByText("Activity log", { exact: true }),
+        fileActionLabel,
       ]) {
-        await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
-          "color",
-          "rgba(206, 207, 212, 0.8)"
-        );
+        await expect(label).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
       }
       await expect(overlay.getByText("Media Type:", { exact: true })).toHaveCSS(
         "color",

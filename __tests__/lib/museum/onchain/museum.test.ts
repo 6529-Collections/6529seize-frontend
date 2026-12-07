@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { keccak256, toBytes, type Hex } from "viem";
+import { keccak256, sha256, toBytes, type Hex } from "viem";
 import {
   fixtureRecord,
   fixtureStore,
@@ -11,7 +11,10 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
-import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
+import {
+  buildOnchainMuseum,
+  type OnchainMuseumSnapshot,
+} from "@/lib/museum/onchain/museum";
 import { profileSubjectId } from "@/lib/museum/onchain/profile";
 import type {
   RegistrySnapshot,
@@ -76,6 +79,8 @@ describe("buildOnchainMuseum with profile records", () => {
     const museum = await build();
     expect(museum.counts.verified).toBe(profileFixture.records.length);
     expect(museum.source).toBe("fixture");
+    // The fixture is a slice of the beta.1 registry's release 1, so its declaration names that
+    // registry, not the one ONCHAIN_MUSEUM_SOURCE reads; the snapshot takes its address from it.
     expect(museum.declaration).toMatchObject({
       state: "verified",
       ns: "6529networkmuseum",
@@ -95,11 +100,13 @@ describe("buildOnchainMuseum with profile records", () => {
     });
     expect(document?.text?.text).toMatch(/^# /u);
     expect(document?.label).toBe("Policies and governing sources");
-    // Fifteen of the release's 589 records.
+    // Fifteen records at version 1 in one sealed release that counts them all.
     expect(museum.expected).toEqual({
       releases: 1,
-      records: 589,
-      matches: false,
+      records: 15,
+      versions: 15,
+      releasedVersions: 15,
+      matches: true,
     });
   });
 
@@ -210,6 +217,183 @@ describe("buildOnchainMuseum with profile records", () => {
       state: "nonconforming",
       check: "declaration",
     });
+    // The other records count only under a declaration that verified.
+    expect(museum.counts.verified).toBe(0);
+  });
+
+  /** Every record, by state and check. */
+  function outcomes(museum: OnchainMuseumSnapshot) {
+    return museum.records.map(({ state, check }) => ({ state, check }));
+  }
+
+  /** The records other than the declaration, all withheld for it. */
+  function expectAllWithheld(museum: OnchainMuseumSnapshot) {
+    const declarationId = fixtureRecord("declaration").subjectId.toLowerCase();
+    const others = museum.records.filter(
+      (record) => record.subjectId.toLowerCase() !== declarationId
+    );
+    expect(others).toHaveLength(profileFixture.records.length - 1);
+    for (const record of others) {
+      expect(record).toMatchObject({
+        state: "nonconforming",
+        check: "declaration",
+        content: null,
+        profile: null,
+      });
+    }
+    expect(museum.counts.verified).toBe(0);
+  }
+
+  /**
+   * The registry with the declaration's payload changed from `from` to `to`,
+   * its digest and raw CID recomputed so that it is still the bytes the
+   * registry names, and optionally filed under `subjectId`.
+   */
+  function withDeclarationPayload(from: string, to: string, subjectId?: Hex) {
+    const text = new TextDecoder()
+      .decode(payloadBytes("declaration"))
+      .replace(from, to);
+    expect(text).toContain(to);
+    const bytes = encoder.encode(text);
+    const cid = `0x01551220${sha256(bytes).slice(2)}` as Hex;
+    const store = fixtureStore();
+    store.set(cid.toLowerCase(), bytes);
+    const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
+      ...subject,
+      subjectId: subjectId ?? subject.subjectId,
+      version: {
+        ...subject.version,
+        contentHash: {
+          ...subject.version.contentHash,
+          digest: keccak256(bytes),
+        },
+        cid,
+      },
+    }));
+    return { snapshot, store };
+  }
+
+  it("shows no record when the one declaration has another kind", async () => {
+    const { snapshot, store } = withDeclarationPayload(
+      '"kind":"declaration"',
+      '"kind":"registry"'
+    );
+    const { museum, record } = await recordOf(snapshot, "declaration", store);
+    expect(museum.declaration.state).toBe("mismatch");
+    expect(record).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the one declaration has another local ID", async () => {
+    // Filed under the subject ID its new local ID derives to, so the record
+    // passes its own subject check and only the declaration check refuses it.
+    const subjectId = profileSubjectId(
+      "6529networkmuseum",
+      "PRV_REGISTRY",
+      "registry"
+    ) as Hex;
+    const { snapshot, store } = withDeclarationPayload(
+      '"local_id":"declaration"',
+      '"local_id":"registry"',
+      subjectId
+    );
+    const museum = await build(snapshot, store);
+    expect(museum.declaration.state).toBe("mismatch");
+    const declaration = museum.records.find(
+      (item) => item.subjectId.toLowerCase() === subjectId.toLowerCase()
+    );
+    expect(declaration).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    const others = museum.records.filter((item) => item !== declaration);
+    expect(others).toHaveLength(profileFixture.records.length - 1);
+    for (const item of others) {
+      expect(item).toMatchObject({
+        state: "nonconforming",
+        check: "declaration",
+      });
+    }
+    expect(museum.counts.verified).toBe(0);
+  });
+
+  it("shows no record when the registry holds no declaration", async () => {
+    const base = registry();
+    const declaration = subjectOf(base, "declaration");
+    const museum = await build({
+      ...base,
+      subjects: base.subjects.filter((subject) => subject !== declaration),
+    });
+    expect(museum.declaration).toMatchObject({
+      state: "missing",
+      subjectId: null,
+    });
+    expect(outcomes(museum)).toEqual(
+      museum.records.map(() => ({
+        state: "nonconforming",
+        check: "declaration",
+      }))
+    );
+    expect(museum.counts.verified).toBe(0);
+  });
+
+  it("counts a deleted declaration as missing", async () => {
+    const snapshot = replaceSubject(registry(), "declaration", (subject) => ({
+      ...subject,
+      deleted: true,
+      version: { ...subject.version, deleted: true, deletionId: 1 },
+    }));
+    const { museum, record } = await recordOf(snapshot, "declaration");
+    expect(museum.declaration.state).toBe("missing");
+    expect(record.state).toBe("deleted");
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the declaration's payload cannot be fetched", async () => {
+    const store = fixtureStore();
+    store.delete(fixtureRecord("declaration").rawCid.toLowerCase());
+    const { museum, record } = await recordOf(registry(), "declaration", store);
+    expect(museum.declaration).toMatchObject({
+      state: "mismatch",
+      subjectId: fixtureRecord("declaration").subjectId,
+    });
+    expect(record.state).toBe("unavailable");
+    expectAllWithheld(museum);
+  });
+
+  it("shows no record when the registry holds two declarations", async () => {
+    const base = registry();
+    const declaration = subjectOf(base, "declaration");
+    // A second PRV_REGISTRY subject, here under another namespace's subject ID.
+    const second: RegistrySubject = {
+      ...declaration,
+      subjectId: profileSubjectId("another", "PRV_REGISTRY", "declaration"),
+    };
+    const museum = await build({
+      ...base,
+      subjects: [...base.subjects, second],
+    });
+    expect(museum.declaration).toMatchObject({
+      state: "multiple",
+      subjectId: null,
+      ns: null,
+    });
+    const first = museum.records.find(
+      (record) => record.subjectId === declaration.subjectId
+    );
+    expect(first).toMatchObject({
+      state: "nonconforming",
+      check: "declaration",
+    });
+    expectAllWithheld({
+      ...museum,
+      records: museum.records.filter(
+        (record) => record.subjectId !== second.subjectId
+      ),
+    });
   });
 
   it("shows a document's facts but not a text whose bytes do not match", async () => {
@@ -241,5 +425,68 @@ describe("buildOnchainMuseum with profile records", () => {
     const { record } = await recordOf(snapshot, "6529NM-W-0001");
     expect(record.state).toBe("deleted");
     expect(record.content).toBeNull();
+  });
+
+  it("does not call a live version with an Arweave ID and no CID deleted", async () => {
+    // The registry takes an empty CID when an Arweave ID is given.
+    const snapshot = replaceSubject(registry(), "6529NM-W-0001", (subject) => ({
+      ...subject,
+      version: {
+        ...subject.version,
+        cid: "0x",
+        arweaveId: keccak256(toBytes("arweave transaction")),
+      },
+    }));
+    const { museum, record } = await recordOf(snapshot, "6529NM-W-0001");
+    expect(record).toMatchObject({
+      state: "unsupported",
+      check: "arweave_only",
+      content: null,
+    });
+    expect(museum.counts.deleted).toBe(0);
+  });
+
+  /** The payload of 6529NM-W-0001 served under `cid` instead of its raw SHA-256 CID. */
+  async function underCid(cid: Hex) {
+    const store = fixtureStore();
+    store.set(cid.toLowerCase(), payloadBytes("6529NM-W-0001"));
+    const snapshot = replaceSubject(registry(), "6529NM-W-0001", (subject) => ({
+      ...subject,
+      version: { ...subject.version, cid },
+    }));
+    return (await recordOf(snapshot, "6529NM-W-0001", store)).record;
+  }
+
+  it("verifies a payload under a raw Keccak-256 CID, as the toolkit does", async () => {
+    const cid =
+      `0x01551b20${keccak256(payloadBytes("6529NM-W-0001")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({ state: "verified", cidMatches: true });
+  });
+
+  it("does not show a payload whose CID it cannot tie to the bytes", async () => {
+    // A dag-pb CID over the bytes' SHA-256: the 1 MiB raw-leaf import gives a raw CID for a
+    // payload this small, so another importer made it and only an IPFS node can check it.
+    const cid =
+      `0x01701220${sha256(payloadBytes("6529NM-W-0001")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({
+      state: "unsupported",
+      check: "cid_unchecked",
+      cidMatches: null,
+      content: null,
+    });
+  });
+
+  it("reports a CID whose multihash names other bytes as a mismatch", async () => {
+    const cid =
+      `0x01551b20${keccak256(toBytes("other bytes")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({
+      state: "mismatch",
+      check: "cid_mismatch",
+      cidMatches: false,
+      content: null,
+    });
   });
 });

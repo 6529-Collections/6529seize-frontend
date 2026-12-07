@@ -1,8 +1,10 @@
 import { registerSourceMessages } from "@/i18n/messageRegistry";
+import dropForgeLaunchMessages from "@/i18n/messages/drop-forge-launch.en-US.json";
 import dropForgeSettingsMessages from "@/i18n/messages/drop-forge-settings.en-US.json";
 
 export const DROP_FORGE_MESSAGES = registerSourceMessages({
   ...dropForgeSettingsMessages,
+  ...dropForgeLaunchMessages,
   "dropForge.actionDone": "Completed",
   "dropForge.actionFailed": "Failed",
   "dropForge.actionSubmitted": "Submitted",
@@ -24,6 +26,10 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.cancelManual": "Cancel unsubmitted manual operation",
   "dropForge.resume": "Resume automatic execution",
   "dropForge.pause": "Pause automatic execution",
+  "dropForge.resumeExplanation":
+    "Resume eligible automatic actions for this claim.",
+  "dropForge.pauseExplanation":
+    "Pause new automatic actions for this claim. Manual controls stay available.",
   "dropForge.supply.verified": "RPC and database mint counts agree",
   "dropForge.supply.waiting": "Waiting for verified mint accounting",
   "dropForge.supply.unknown": "Unavailable",
@@ -35,28 +41,6 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
     "Retry eligible at {time} (Europe/Athens). No new transfer is approved while verification is pending.",
   "dropForge.inputsChanged":
     "Inputs changed. Reset the distribution before processing again.",
-  "dropForge.launch": "Launch",
-  "dropForge.launchDescription":
-    "Queue initialization, phase updates, and airdrops.",
-  "dropForge.update": "Update Claim",
-  "dropForge.initializing": "Initializing…",
-  "dropForge.updating": "Updating…",
-  "dropForge.autoLaunch": "Auto Launch",
-  "dropForge.retryNow": "Retry now",
-  "dropForge.walletRetryScheduled": "Next attempt · {date} UTC",
-  "dropForge.walletRetryManual": "No automatic retry scheduled.",
-  "dropForge.inline.waitingInit": "Waiting for initialization",
-  "dropForge.inline.waitingPhase": "Waiting for {phase} update",
-  "dropForge.inline.manualConfirming": "Manual transaction confirming",
-  "dropForge.inline.blocked": "Automation blocked",
-  "dropForge.inline.completedManually": "Completed manually",
-  "dropForge.inline.initialized": "Initialized on-chain",
-  "dropForge.inline.phaseVerified": "Phase update verified",
-  "dropForge.inline.automationOff": "Automatic launch is off",
-  "dropForge.claimInitialized": "Claim initialized",
-  "dropForge.automaticLaunchOff": "Automatic launch is off.",
-  "dropForge.manualPending": "Manual transaction in progress.",
-  "dropForge.publishFirst": "Save and publish Craft changes before continuing.",
   "dropForge.retry": "Retry",
   "dropForge.processing": "Processing and finalizing…",
   "dropForge.processingStep": "Step {step} of {total}",
@@ -76,8 +60,6 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.download": "Download lists",
   "dropForge.downloading": "Downloading…",
   "dropForge.pendingLists": "Process and finalize to make lists available.",
-  "dropForge.automation": "Automatic launch progress",
-  "dropForge.initialized": "Initialized",
   "dropForge.processError": "Unable to start processing",
   "dropForge.launchError": "Unable to request launch",
   "dropForge.controlError": "Unable to change automatic execution",

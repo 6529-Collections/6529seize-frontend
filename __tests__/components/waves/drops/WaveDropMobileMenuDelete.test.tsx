@@ -224,7 +224,8 @@ describe("WaveDropMobileMenuDelete", () => {
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(requestAuth).not.toHaveBeenCalled();
       expect(setToast).toHaveBeenCalledWith({
-        message: "Entry withdrawn.",
+        title: "Entry withdrawn.",
+        description: "Final in a few minutes.",
         type: "warning",
       });
       expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(
@@ -312,6 +313,24 @@ describe("WaveDropMobileMenuDelete", () => {
       );
       expect(setToast).not.toHaveBeenCalled();
       expect(onDropDeleted).not.toHaveBeenCalled();
+    });
+
+    it("withdraws an entry the API still types as chat", async () => {
+      const user = userEvent.setup();
+      renderComponent(true, {
+        ...drop,
+        drop_type: ApiDropType.Chat,
+        competition_entry: { competition_id: "c1", entry_id: "e1" },
+      });
+
+      await user.click(screen.getByText("Withdraw"));
+      await user.click(screen.getByText("Are you sure?"));
+
+      await waitFor(() =>
+        expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "1" })
+      );
+      expect(deleteDrop).not.toHaveBeenCalled();
+      expect(requestAuth).not.toHaveBeenCalled();
     });
 
     it("keeps deleting chat drops on 6529.io", async () => {

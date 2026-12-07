@@ -271,7 +271,7 @@ describe("sync-agent-files", () => {
       consolidationRecords.forEach((consolidationRecord) => {
         expect(consolidationRecord?.facts).toEqual(
           expect.arrayContaining([
-            "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to this consolidation flow when the goal is for 6529 to treat wallets together for supported metrics.",
+            "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to consolidation when the goal is for 6529 to treat wallets together for supported metrics. Since the switch-on on 30 November 2026 that means adding the wallet to your identity at /network/identity, not the Register Consolidation form.",
           ])
         );
         expect(consolidationRecord?.aliases).toEqual(
@@ -318,9 +318,9 @@ describe("sync-agent-files", () => {
         );
         expect(consolidationUseCaseRecord?.facts).toEqual(
           expect.arrayContaining([
-            "6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
-            "The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
-            "Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
+            "Before the freeze on 29 November 2026: 6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
+            "Before the freeze on 29 November 2026: The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
+            "Before the freeze on 29 November 2026: Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
           ])
         );
       });
@@ -371,8 +371,8 @@ describe("sync-agent-files", () => {
           expect.arrayContaining([
             "Connecting another wallet to the site is different from consolidating wallets so 6529 treats them together for supported metrics.",
             "Removing or replacing the currently connected wallet is different from changing an on-chain consolidation record.",
-            "If the goal is to stop wallets being treated together, open Safe Collecting, go to All tools, Manage by Collection, and revoke the relevant consolidation record.",
-            "If the goal is to replace an address on an existing consolidation record, use Update in View/Manage.",
+            "If the goal is to stop wallets being treated together: since the switch-on on 30 November 2026 a wallet leaves the identity at /network/identity by signing for itself. Revoking an NFTDelegation consolidation record in Manage by Collection no longer changes the identity.",
+            "If the goal is to replace an address: since the switch-on on 30 November 2026, add the new wallet to the identity at /network/identity (both wallets sign) and have the old wallet leave by signing for itself. Update in View/Manage changes only the NFTDelegation contract record.",
           ])
         );
         expect(record?.related_paths).toEqual(

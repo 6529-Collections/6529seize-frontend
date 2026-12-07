@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -24,7 +24,6 @@ import {
 } from "./config/builds";
 import {
   append,
-  at,
   blockFor,
   checkCount,
   isRevert,
@@ -91,8 +90,9 @@ export interface RegistryCheck {
 
 /**
  * Checks an address the way the contract's integrator guide describes: ERC-165 detection, then the
- * runtime code hash. With `chainId`, it first throws ChainMismatchError when the client is on
- * another chain. A transport error throws; only a revert counts as "not supported".
+ * runtime code hash, all at one block: `blockNumber`, or the finalized block (`readBlockNumber`).
+ * With `chainId`, it first throws ChainMismatchError when the client is on another chain. A
+ * transport error throws; only a revert counts as "not supported".
  */
 export async function checkRegistry(
   client: PublicClient,
@@ -100,7 +100,8 @@ export async function checkRegistry(
   options: { chainId?: number; blockNumber?: bigint } = {},
 ): Promise<RegistryCheck> {
   if (options.chainId !== undefined) await assertChain(client, options.chainId);
-  const code = await client.getCode({ address, ...at(options.blockNumber) });
+  const blockNumber = await blockFor(client, options.blockNumber);
+  const code = await client.getCode({ address, blockNumber });
   if (!code || code === "0x") return { hasCode: false, codeBytes: 0, interfaces: [] };
   const codeHash = keccak256(code);
   const call = async (id: Hex) => {
@@ -110,7 +111,7 @@ export async function checkRegistry(
         abi,
         functionName: "supportsInterface",
         args: [id],
-        ...at(options.blockNumber),
+        blockNumber,
       });
     } catch (e) {
       if (isRevert(e)) return undefined;
@@ -169,7 +170,10 @@ const OVERVIEW_FIELDS = [
   "publisherChangeCount",
 ] as const;
 
-/** Reads the registry's counters and state. With `chainId`, throws ChainMismatchError first on another chain. */
+/**
+ * Reads the registry's counters and state at one block: `blockNumber`, or the finalized block
+ * (`readBlockNumber`). With `chainId`, throws ChainMismatchError first on another chain.
+ */
 export async function readOverview(
   client: PublicClient,
   address: Address,
@@ -302,7 +306,7 @@ export async function readSubjectPage(
   limit: number,
   blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const ids = (await client.readContract({
     address,
     abi,
@@ -319,7 +323,7 @@ export async function readSubjectSummaries(
   ids: readonly Hex[],
   blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const subjects = await multi<Subject>(
     client,
     ids.map((id) => ({ address, abi, functionName: "subject", args: [id] })),
@@ -340,7 +344,7 @@ export async function readVersions(
   versionCount: number,
   blockNumber?: bigint,
 ): Promise<Version[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const out: Version[] = [];
   const page = 50;
   for (let from = 1; from <= versionCount; from += page) {
@@ -364,7 +368,7 @@ export async function readBuild(
   address: Address,
   blockNumber?: bigint,
 ): Promise<KnownBuild | undefined> {
-  const code = await client.getCode({ address, ...at(blockNumber) });
+  const code = await client.getCode({ address, blockNumber: await blockFor(client, blockNumber) });
   return code ? buildForCodeHash(keccak256(code)) : undefined;
 }
 
@@ -378,7 +382,7 @@ export function releaseHasSealedBy(build: KnownBuild | undefined): boolean {
 
 /**
  * Releases `from` to `from + count - 1`, a page of `pageSize` (500 by default) at a time, all read
- * at one block: `blockNumber`, or the latest block when the first page is read. Memory holds one
+ * at one block: `blockNumber`, or the finalized block when the first page is read. Memory holds one
  * page. `from` and `pageSize` must be at least 1 and `count` at least 0, or it throws a RangeError
  * before any read. A registry of test build 1 or 2 does not record who sealed a release,
  * so `sealedBy` reads as the zero address there.
@@ -477,7 +481,19 @@ export async function readOwnerLog(
 
 export interface IndexedVersion extends Version {
   subjectId: Hex;
-  recordType: Hex;
+  /**
+   * The record type the version was published under, where state shows it, and otherwise
+   * undefined. State holds only the subject's current type, `subjectRecordType`. From
+   * v1.0.0-beta.2 on, the owner can publish a version of another type while no version of the
+   * subject is live, and the type changes for the subject; the earlier versions, all deleted by
+   * then, keep theirs only in their `RecordPublished` events (topic 2). A deleted version is never
+   * live again, so every version from the subject's oldest live version on was published under the
+   * current type. For an earlier version, and for every version of a subject with none live, state
+   * cannot tell, so `recordType` is undefined here.
+   */
+  recordType: Hex | undefined;
+  /** The subject's record type at the block read. */
+  subjectRecordType: Hex;
 }
 
 /** Versions per `getVersions` call. */
@@ -499,10 +515,12 @@ export interface IterateAllVersionsOptions {
 /**
  * Every version of every subject, from state, in subject order, in chunks of at most
  * `maxVersionsPerYield` versions. Memory holds one page of subject IDs and one chunk, however many
- * versions a subject has. Every call reads the same block, `blockNumber` or the latest block when
+ * versions a subject has. Every call reads the same block, `blockNumber` or the finalized block when
  * the first page is read, so a publish during the read cannot mix two states. A chunk's versions
- * are in subject order, not sequence order. `subjectCount` must be at least 0 and the sizes at
- * least 1, or it throws a RangeError before any read.
+ * are in subject order, not sequence order. Each version carries the subject's current record type,
+ * `subjectRecordType`, and the type it was published under, `recordType`, where state shows it.
+ * `subjectCount` must be at least 0 and the sizes at least 1, or it throws a RangeError before any
+ * read.
  */
 export async function* iterateAllVersions(
   client: PublicClient,
@@ -520,11 +538,28 @@ export async function* iterateAllVersions(
   let calls: Call[] = [];
   let owners: { id: Hex; recordType: Hex }[] = [];
   let pending = 0;
+  // A subject's versions arrive in order, across flushes. `liveSeen` says whether one of them so far
+  // is live: from then on each version's type is the subject's (see IndexedVersion.recordType).
+  let lastSubject: Hex | undefined;
+  let liveSeen = false;
   const flush = async () => {
     if (!calls.length) return;
     const pages = await multi<readonly Version[]>(client, calls, block);
     pages.forEach((page, k) => {
-      for (const v of page) out.push({ ...v, subjectId: owners[k]!.id, recordType: owners[k]!.recordType });
+      const { id, recordType } = owners[k]!;
+      if (id !== lastSubject) {
+        lastSubject = id;
+        liveSeen = false;
+      }
+      for (const v of page) {
+        if (!v.deleted) liveSeen = true;
+        out.push({
+          ...v,
+          subjectId: id,
+          recordType: liveSeen ? recordType : undefined,
+          subjectRecordType: recordType,
+        });
+      }
     });
     calls = [];
     owners = [];
@@ -586,6 +621,49 @@ export async function readAllVersions(
   return out;
 }
 
+/** The fields of a version `catalogVersions` reads. */
+export interface CatalogVersionFields {
+  subjectId: Hex;
+  version: number;
+  sequence: number;
+  releaseId: number;
+  deleted: boolean;
+}
+
+export interface CatalogVersionsOptions {
+  /** Take the versions this release published, deleted ones included, in place of the catalog. */
+  releaseId?: number | undefined;
+}
+
+/**
+ * The versions an export reads, in sequence order. By default the current catalog: each subject's
+ * current version, the newest one not deleted, whatever release published it, as the registry's
+ * `current` and `findCurrent` define it. A subject whose versions are all deleted has none. So a
+ * correction published in a later release stands in for the version it corrects, and the records
+ * it refers to, from earlier releases, are there to resolve its references. With `releaseId`, the
+ * versions that one release published, deleted ones included.
+ *
+ * Pass every version of the registry read at one block, such as `readAllVersions` returns.
+ */
+export function catalogVersions<V extends CatalogVersionFields>(
+  versions: readonly V[],
+  o: CatalogVersionsOptions = {},
+): V[] {
+  if (o.releaseId !== undefined) {
+    if (!Number.isSafeInteger(o.releaseId) || o.releaseId < 1)
+      throw new RangeError(`releaseId must be a release number from 1, not ${o.releaseId}.`);
+    return versions.filter((v) => v.releaseId === o.releaseId).sort((a, b) => a.sequence - b.sequence);
+  }
+  const current = new Map<string, V>();
+  for (const v of versions) {
+    if (v.deleted) continue;
+    const key = v.subjectId.toLowerCase();
+    const seen = current.get(key);
+    if (!seen || v.version > seen.version) current.set(key, v);
+  }
+  return [...current.values()].sort((a, b) => a.sequence - b.sequence);
+}
+
 export async function readSchemaDocument(
   client: PublicClient,
   address: Address,
@@ -597,6 +675,6 @@ export async function readSchemaDocument(
     abi,
     functionName: "schemaDocument",
     args: [schemaId],
-    ...at(blockNumber),
+    blockNumber: await blockFor(client, blockNumber),
   })) as Hex;
 }

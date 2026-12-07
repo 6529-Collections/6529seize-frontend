@@ -10,6 +10,7 @@ import React, {
   useMemo,
 } from "react";
 import { usePhoneNavigationScreenActive } from "@/contexts/PhoneNavigationScreenContext";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import type { UnifiedWavesListWavesHandle } from "../left-sidebar/waves/UnifiedWavesListWaves";
 import UnifiedWavesListWaves from "../left-sidebar/waves/UnifiedWavesListWaves";
 import { UnifiedWavesListLoader } from "../left-sidebar/waves/UnifiedWavesListLoader";
@@ -36,6 +37,8 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
   const { hasValidWalletAuth, connectionState } = useSeizeConnectContext();
   const { connectedProfile, fetchingProfile } = useContext(AuthContext);
   const { isApp } = useDeviceInfo();
+  // Closed unencrypted DMs are deleted: no list, loader or empty state.
+  const legacyDmsClosed = useLegacyDmClosed();
 
   const listRef = useRef<UnifiedWavesListWavesHandle>(null);
   const hasFetchedRef = useRef(false);
@@ -126,6 +129,20 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
         />
         <div className="tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center md:tw-items-start md:tw-text-left">
           {placeholderContent}
+        </div>
+      </div>
+    );
+  }
+
+  if (legacyDmsClosed) {
+    // The app's messages screen lists only the encrypted chats above.
+    if (isApp) return null;
+    return (
+      <div className="tw-mb-4">
+        <div className="tw-h-full tw-rounded-xl tw-bg-iron-950 tw-py-4 tw-ring-1 tw-ring-inset tw-ring-iron-800">
+          <div className="tw-px-4">
+            <BrainLeftSidebarCreateADirectMessageButton />
+          </div>
         </div>
       </div>
     );

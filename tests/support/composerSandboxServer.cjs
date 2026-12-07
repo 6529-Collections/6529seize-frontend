@@ -98,6 +98,13 @@ const sandboxRuleGroupWallets = new Map();
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 // Multi-user end-to-end encrypted messages (D109) for the E2EE pack only.
 const isE2eeSandbox = process.env.PLAYWRIGHT_E2EE_SANDBOX === "1";
+// A chain gateway address for the in-block pack: nothing listens there; the
+// spec answers its requests in the browser. The pack runs waves as moved to
+// the 6529 Network, with the sandbox wave among the waves that move.
+const isChainInBlockSandbox =
+  process.env.PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX === "1";
+const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
+const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 const e2eeSandboxApi = isE2eeSandbox
   ? require("./e2ee/e2eeSandboxApi.cjs").createE2eeSandboxApi({ corsHeaders })
   : null;
@@ -403,6 +410,7 @@ const localWaveOverview = {
 
 const localWave = {
   id: SANDBOX_WAVE_ID,
+  ...(isChainInBlockSandbox ? { stays_on_site: false } : {}),
   serial_no: 6529,
   author: localProfile,
   name: localWaveMin.name,
@@ -3674,6 +3682,15 @@ function buildPublicRuntime() {
               ? "false"
               : "true",
           GIPHY_API_KEY: "e2ee-sandbox-fixture",
+        }
+      : {}),
+    ...(isChainInBlockSandbox
+      ? {
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: CHAIN_IN_BLOCK_GATEWAY,
+          NEXT_PUBLIC_CHAIN_NETWORK_ID: CHAIN_IN_BLOCK_NETWORK_ID,
+          NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+          NEXT_PUBLIC_WAVES_FREEZE_AT: "2026-01-01T00:00:00Z",
+          NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-01-02T00:00:00Z",
         }
       : {}),
     // Sandbox packs run the staging chat configuration (gap-only sync and

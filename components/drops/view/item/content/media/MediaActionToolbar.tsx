@@ -1,10 +1,15 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { useFullScreenSupported } from "@/hooks/useFullScreenSupported";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
   ArrowsPointingOutIcon,
+  ShareIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -22,13 +27,6 @@ type MediaActionLabels = {
   readonly downloading?: string | undefined;
   readonly fullscreen?: string | undefined;
 };
-
-const DEFAULT_MEDIA_ACTION_LABELS = {
-  close: "Close media",
-  download: "Download media",
-  downloading: "Downloading media",
-  fullscreen: "Full screen",
-} satisfies Required<MediaActionLabels>;
 
 function ToolbarButton({
   label,
@@ -57,12 +55,25 @@ function ToolbarButton({
   );
 }
 
-function getMediaActionLabels(labels?: MediaActionLabels) {
+function useMediaActionLabels(
+  labels: MediaActionLabels | undefined,
+  hasShare: boolean
+) {
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   return {
-    close: labels?.close ?? DEFAULT_MEDIA_ACTION_LABELS.close,
-    download: labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download,
-    downloading: labels?.downloading ?? DEFAULT_MEDIA_ACTION_LABELS.downloading,
-    fullscreen: labels?.fullscreen ?? DEFAULT_MEDIA_ACTION_LABELS.fullscreen,
+    close: labels?.close ?? t(locale, "media.close"),
+    // Media downloads in the phone apps open the system share panel (see
+    // downloadMediaUrl), so the control says what it does there and, like
+    // "Download media", what it saves. Apps that save to the device pass a
+    // separate share action, and their download control downloads.
+    download:
+      isCapacitor && !hasShare
+        ? t(locale, "media.saveOrShareMedia")
+        : (labels?.download ?? t(locale, "media.video.download")),
+    share: t(locale, "saveToDevice.shareMedia"),
+    downloading: labels?.downloading ?? t(locale, "media.video.downloading"),
+    fullscreen: labels?.fullscreen ?? t(locale, "media.video.fullscreen"),
   };
 }
 
@@ -74,6 +85,7 @@ const stopAndRun =
 
 export function InlineMediaActions({
   onDownload,
+  onShare,
   onOpen,
   onFullscreen,
   openLabel,
@@ -88,6 +100,8 @@ export function InlineMediaActions({
   children,
 }: {
   readonly onDownload?: (() => void) | undefined;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
   readonly onOpen?: (() => void) | undefined;
   readonly onFullscreen?: (() => void) | undefined;
   readonly openLabel?: string | undefined;
@@ -101,7 +115,7 @@ export function InlineMediaActions({
   readonly style?: React.CSSProperties | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels, Boolean(onShare));
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     (variant === "image" || variant === "html") &&
@@ -150,6 +164,15 @@ export function InlineMediaActions({
           <ArrowDownTrayIcon className="tw-size-4" aria-hidden="true" />
         </ToolbarButton>
       )}
+      {onDownload && onShare && (
+        <ToolbarButton
+          label={actionLabels.share}
+          onClick={stopAndRun(onShare)}
+          disabled={isDownloading}
+        >
+          <ShareIcon className="tw-size-4" aria-hidden="true" />
+        </ToolbarButton>
+      )}
     </div>
   );
 }
@@ -157,6 +180,7 @@ export function InlineMediaActions({
 export function ExpandedMediaToolbar({
   onOpen,
   onDownload,
+  onShare,
   onFullscreen,
   onClose,
   openLabel,
@@ -167,6 +191,8 @@ export function ExpandedMediaToolbar({
 }: {
   readonly onOpen?: (() => void) | undefined;
   readonly onDownload: () => void;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShare?: (() => void) | undefined;
   readonly onFullscreen?: (() => void) | undefined;
   readonly onClose: () => void;
   readonly openLabel?: string | undefined;
@@ -175,7 +201,7 @@ export function ExpandedMediaToolbar({
   readonly labels?: MediaActionLabels | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels, Boolean(onShare));
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     Boolean(onFullscreen) &&
@@ -211,6 +237,15 @@ export function ExpandedMediaToolbar({
         >
           <ArrowDownTrayIcon className="tw-size-5" aria-hidden="true" />
         </ToolbarButton>
+        {onShare && (
+          <ToolbarButton
+            label={actionLabels.share}
+            onClick={stopAndRun(onShare)}
+            disabled={isDownloading}
+          >
+            <ShareIcon className="tw-size-5" aria-hidden="true" />
+          </ToolbarButton>
+        )}
       </div>
       <button
         type="button"

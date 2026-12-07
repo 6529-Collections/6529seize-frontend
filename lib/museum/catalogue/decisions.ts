@@ -1,9 +1,12 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   familyOf,
+  museumExt,
 } from "@/lib/museum/onchain/fields";
+import { isWithdrawn } from "@/lib/museum/onchain/presentation";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft, GroupContext } from "./context";
 import {
@@ -15,12 +18,14 @@ import {
   memberWorks,
   programTitlesFor,
 } from "./groups";
+import { isMuseumAct, isMuseumOpen, isMuseumRefusal } from "./museumOutcomes";
 import {
-  isMuseumAct,
-  isMuseumOpen,
-  isMuseumRefusal,
-} from "./museumOutcomes";
-import { observationOf, sourceIds, type Observation } from "./observations";
+  observationOf,
+  sourceIds,
+  tallyOf,
+  type Observation,
+  type VoteTally,
+} from "./observations";
 import {
   aboutRefsWithRole,
   catalogueSlug,
@@ -29,6 +34,7 @@ import {
   isListed,
   isoDate,
   localIdOf,
+  museumProfile,
   proofOf,
   stringOf,
   type Rec,
@@ -52,7 +58,42 @@ const DECISION_TYPES: Record<string, CatalogueDecision["type"]> = {
   grant_award: "grantAward",
   governance: "governance",
   purchase: "purchase",
+  correction: "correction",
 };
+
+/**
+ * Museum record types (`ext.6529networkmuseum.record_type`) of a correction
+ * record that amends rather than corrects: it binds a title or a signed
+ * statement anew. A field correction stays a correction. On the beta.3
+ * registry these keep the kind `correction`, since a subject's kind cannot
+ * change across versions.
+ */
+const AMENDMENT_RECORD_TYPES: ReadonlySet<string> = new Set([
+  "TITLE_BINDING_AMENDMENT",
+  "SIGNED_STATEMENT_AMENDMENT",
+]);
+
+/**
+ * A decision record's type. An amendment is a correction record of an
+ * amending record type, or (where a registry publishes it under its own
+ * kind) an approval whose outcome is `amended`.
+ */
+function decisionTypeOf(
+  record: Rec,
+  stated: string | null
+): CatalogueDecision["type"] {
+  const kind = record.profile?.kind ?? "";
+  const recordType = museumExt(record)?.["record_type"];
+  if (
+    kind === "correction" &&
+    typeof recordType === "string" &&
+    AMENDMENT_RECORD_TYPES.has(recordType)
+  ) {
+    return "amendment";
+  }
+  if (kind === "approval" && stated === "amended") return "amendment";
+  return DECISION_TYPES[kind] ?? "governance";
+}
 
 /** A Wave decision's local ID: `6529NM-GOV-<serial>`. */
 const WAVE_DECISION = /^6529NM-GOV-(\d+)$/u;
@@ -103,6 +144,49 @@ function citedObservation(
     ) ??
     null
   );
+}
+
+/**
+ * The decision a tally counts the votes of: the subject its primary `about`
+ * names (read as its current subject), else the decision its own local ID
+ * `<decision>.TALLY-NN` names.
+ */
+function tallyDecision(context: GroupContext, tally: VoteTally): string | null {
+  for (const ref of aboutRefsWithRole(tally.record, "primary")) {
+    const named = context.view.recordForRef(ref);
+    if (named !== null) return context.currentOf(named).subjectId;
+  }
+  if (tally.decisionLocalId === null) return null;
+  const named = context.view.recordForRef({
+    local_id: tally.decisionLocalId,
+    record_type: "PRV_DECISION",
+  });
+  return named === null ? null : context.currentOf(named).subjectId;
+}
+
+/** When the Museum read the Wave for a tally, in milliseconds. */
+function readTime(tally: VoteTally): number {
+  return Date.parse(tally.vote.readAt);
+}
+
+/**
+ * Each decision's vote tally, by the decision's subject: the latest read
+ * when several count one decision. A superseded or withdrawn tally, or a
+ * malformed one, counts none.
+ */
+function talliesByDecision(context: GroupContext): Map<string, VoteTally> {
+  const byDecision = new Map<string, VoteTally>();
+  for (const record of context.records) {
+    if (!isListed(record)) continue;
+    const tally = tallyOf(record);
+    if (tally === null) continue;
+    const decision = tallyDecision(context, tally);
+    if (decision === null) continue;
+    const held = byDecision.get(decision);
+    if (held === undefined || readTime(tally) > readTime(held))
+      byDecision.set(decision, tally);
+  }
+  return byDecision;
 }
 
 /** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
@@ -186,7 +270,8 @@ function draftOf(
   context: GroupContext,
   record: Rec,
   observation: Observation | null,
-  groups: number[]
+  groups: number[],
+  tally: VoteTally | null = null
 ): Unnamed {
   const decidedBy = decidedByOf(record);
   const stated = stringOf(bodyOf(record)["outcome"]);
@@ -197,11 +282,12 @@ function draftOf(
   return {
     record,
     observation,
+    tally: decidedBy === "network" ? tally : null,
     groups,
     type:
       familyOf(record) === "PRV_OBSERVATION"
         ? observationType(context, groups)
-        : (DECISION_TYPES[record.profile?.kind ?? ""] ?? "governance"),
+        : decisionTypeOf(record, stated),
     decidedBy,
     outcome: decidedBy === "network" ? outcome : museumOutcome(stated),
     works: namedWorks(context, record),
@@ -213,12 +299,16 @@ function draftOf(
  * Decisions: PRV_DECISION records and, for a Network vote no decision record
  * cites, the Wave observation itself. A Museum decision never takes a Wave
  * observation: the Network's vote and the Museum's acceptance are two
- * decisions.
+ * decisions. A vote tally is never a decision: it gives a Network decision
+ * its votes, voter by voter.
  */
 export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
+  // A withdrawn observation neither stands for a vote nor gives an outcome.
   const observations = context.records
+    .filter((record) => !isWithdrawn(record))
     .map((record) => observationOf(record))
     .filter((item): item is Observation => item !== null);
+  const tallies = talliesByDecision(context);
   const decisionRecords = context.records.filter(
     (record) => familyOf(record) === "PRV_DECISION" && isListed(record)
   );
@@ -231,7 +321,8 @@ export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
       context,
       record,
       observation,
-      decisionGroupIndexes(context, record, network)
+      decisionGroupIndexes(context, record, network),
+      tallies.get(record.subjectId) ?? null
     );
   });
   const cited = new Set(
@@ -291,15 +382,78 @@ export function decisionId(draft: DecisionDraft): string {
 /**
  * When it was decided: a Network vote's decision time (the observation's,
  * else a Wave decision record's own effective time), never the time the
- * result was read; a Museum decision's effective time.
+ * result was read; a Museum decision's date as its Museum record states it.
  */
 export function decisionDate(draft: Unnamed): string | null {
   const own =
     familyOf(draft.record) === "PRV_DECISION"
       ? isoDate(draft.record.profile?.effectiveAt ?? null)
       : null;
-  if (draft.decidedBy === "museum") return own;
+  if (draft.decidedBy === "museum") return statedDate(draft) ?? own;
   return draft.observation?.date ?? own;
+}
+
+/** The one-line summary a Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+function recordSummary(record: Rec): string | null {
+  const value = museumExt(record)?.["summary"];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/**
+ * The events and fields in which a Museum record states when its act took
+ * effect, by decision type, as the published records carry them: an
+ * accession's `accession` event; a gift acceptance's
+ * `formal_acceptance_date`.
+ */
+const STATED: Partial<
+  Record<
+    CatalogueDecision["type"],
+    { readonly events: readonly string[]; readonly fields: readonly string[] }
+  >
+> = {
+  accession: { events: ["accession"], fields: [] },
+  giftAcceptance: { events: [], fields: ["formal_acceptance_date"] },
+};
+
+/** The first of `names` that `ext` gives as a date. */
+function firstDate(
+  ext: Record<string, unknown>,
+  names: readonly string[]
+): string | null {
+  for (const name of names) {
+    const date = isoDate(stringOf(ext[name]));
+    if (date !== null) return date;
+  }
+  return null;
+}
+
+/**
+ * A Museum decision's date as its Museum record states it: the event or
+ * field its type names, else the record's `effective_at`. The registry
+ * record's own effective time is that of its newest version, which a later
+ * amendment can move (lot .003's accession of 23 August was re-versioned
+ * on 29 November).
+ */
+function statedDate(draft: Unnamed): string | null {
+  const ext = museumExt(draft.record);
+  if (ext === null) return null;
+  const stated = STATED[draft.type];
+  const events = Array.isArray(ext["events"]) ? ext["events"] : [];
+  const event =
+    stated === undefined
+      ? undefined
+      : events
+          .map((item) => asRecord(item))
+          .find(
+            (item) =>
+              typeof item?.["event_type"] === "string" &&
+              stated.events.includes(item["event_type"])
+          );
+  return (
+    isoDate(stringOf(event?.["occurred_at"])) ??
+    firstDate(ext, stated?.fields ?? []) ??
+    isoDate(stringOf(ext["effective_at"]))
+  );
 }
 
 /** The Wave drop a Network decision was voted in. */
@@ -342,6 +496,79 @@ export function policyAdoptions(
   return adoptions;
 }
 
+/**
+ * The generic labels the registry gives a decision without a title: "Wave
+ * decision 1052148", alone or before a summary of the vote.
+ */
+const GENERIC_DECISION_LABEL = /^wave decision \d+\b/iu;
+/**
+ * An internal ID or code in a label: "Accession 6529NM.2026.001",
+ * "6529NM.2026.001.FIELD-AMD-01", "Keys and Gates OUT-001", "6529NM-POL-004".
+ */
+const INTERNAL_CODE = /\b6529NM[-.]|\b[A-Z]{2,}-\d{2,}\b/u;
+/** Text a title never holds: a decoding error (invalid UTF-8), a control or bidirectional-override character. */
+const UNREADABLE = /[\uFFFD\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
+/** Longer than a title: a summary of the decision, not its name. */
+const TITLE_MAX_LENGTH = 200;
+
+/** A label as a decision's title, or null when it is generic, an ID or not readable text. */
+function readableTitle(
+  value: string | null,
+  localId: string | null
+): string | null {
+  if (value === null || UNREADABLE.test(value)) return null;
+  const title = cleanLabel(value);
+  if (title === "" || title.length > TITLE_MAX_LENGTH) return null;
+  if (GENERIC_DECISION_LABEL.test(title) || INTERNAL_CODE.test(title)) {
+    return null;
+  }
+  return localId !== null && title.includes(localId) ? null : title;
+}
+
+/**
+ * The title a decision record gives itself. The decision schema has no name
+ * field, so a release titles a decision through its current version's
+ * on-chain label, and the payload's `ext.6529networkmuseum.title` repeats it.
+ * Read in that order, after a Museum profile title or `body.label`; a label
+ * that is generic ("Wave decision 1052148"), an ID or not readable is none.
+ */
+function ownTitleOf(record: Rec): string | null {
+  if (familyOf(record) !== "PRV_DECISION") return null;
+  const localId = localIdOf(record);
+  // A record's label is its current version's on-chain label when it has one.
+  const chainLabel = record.version.label.trim() === "" ? null : record.label;
+  const candidates = [
+    stringOf(museumProfile(record)["title"]),
+    bodyText(record, "label"),
+    chainLabel,
+    stringOf(museumExt(record)?.["title"]),
+  ];
+  for (const candidate of candidates) {
+    const title = readableTitle(candidate, localId);
+    if (title !== null) return title;
+  }
+  return null;
+}
+
+/**
+ * The works a selection names, each to the page built for it: an open call
+ * selects its works one by one, so each selection is named for its work.
+ */
+function namedWorkLinks(
+  context: CatalogueContext,
+  draft: DecisionDraft
+): CatalogueLink[] {
+  if (draft.type !== "selection") return [];
+  return context.workRecords
+    .filter((record) => draft.works.has(record.subjectId))
+    .flatMap((record) => {
+      const href = context.subjectHref.get(record.subjectId);
+      return href === undefined
+        ? []
+        : [{ label: titleOf(context.view, record), href }];
+    });
+}
+
 function decisionOf(
   context: CatalogueContext,
   draft: DecisionDraft,
@@ -353,6 +580,7 @@ function decisionOf(
   subjectHref.set(draft.record.subjectId, href);
   if (draft.observation !== null)
     subjectHref.set(draft.observation.record.subjectId, href);
+  if (draft.tally !== null) subjectHref.set(draft.tally.record.subjectId, href);
   const groupTitle =
     draft.groups.length > 0
       ? acquisitionTitleOf(view, context.groups[draft.groups[0]!] ?? [])
@@ -367,6 +595,15 @@ function decisionOf(
     policyHref === null ? [] : [{ label, href: policyHref }]
   );
   const ownLabel = titleOf(view, draft.record);
+  const own = ownTitleOf(draft.record);
+  const named = namedWorkLinks(context, draft);
+  const fallback = /\b6529NM[-.]/u.test(ownLabel) ? null : ownLabel;
+  const title =
+    own ??
+    (named.length === 1 ? named[0]!.label : null) ??
+    groupTitle ??
+    adopted[0]?.label ??
+    fallback;
   const text =
     context.textsFor(
       (home, record) =>
@@ -378,10 +615,9 @@ function decisionOf(
   return {
     id,
     href,
-    title:
-      groupTitle ??
-      adopted[0]?.label ??
-      (/^6529NM/u.test(ownLabel) ? id : ownLabel),
+    title: title ?? id,
+    titled: title !== null,
+    ownTitle: own !== null,
     type: draft.type,
     decidedBy: draft.decidedBy,
     outcome: draft.outcome,
@@ -393,11 +629,18 @@ function decisionOf(
         ? (draft.observation?.voters ?? null)
         : null,
     wave: wave === null ? null : { label: id, href: wave },
+    statement: bodyText(draft.record, "text"),
+    summary: recordSummary(draft.record),
+    works: named,
     text,
     acquisitions: draft.groups
       .map((index) => context.acquisitionLinks[index])
       .filter((item): item is CatalogueLink => item !== undefined),
     policies,
+    tally:
+      draft.tally === null
+        ? null
+        : { ...draft.tally.vote, proof: proofOf(draft.tally.record) },
     proof: proofOf(draft.record),
   };
 }

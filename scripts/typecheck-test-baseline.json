@@ -640,7 +640,7 @@
     "__tests__/components/waves/memes/MemesArtSubmissionTraits.test.tsx": 1,
     "__tests__/components/waves/memes/submission/components/AllowlistBatchManager.test.tsx": 1,
     "__tests__/components/waves/memes/submission/hooks/useArtworkSubmissionForm.test.ts": 2,
-    "__tests__/components/waves/memes/submission/steps/ArtworkStep.test.tsx": 7,
+    "__tests__/components/waves/memes/submission/steps/ArtworkStep.test.tsx": 1,
     "__tests__/components/waves/memes/submission/ui/SubmissionProgress.test.tsx": 1,
     "__tests__/components/waves/memes/submission/utils/buildPreviewDrop.test.ts": 2,
     "__tests__/components/waves/memes/submission/utils/submissionMetadata.test.ts": 4,

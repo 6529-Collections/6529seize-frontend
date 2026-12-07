@@ -4,9 +4,14 @@ import Button from "@/components/utils/button/Button";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DistributionOverview } from "@/generated/models/DistributionOverview";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
-import { faDownload, faUpload } from "@fortawesome/free-solid-svg-icons";
+import {
+  faDownload,
+  faShareNodes,
+  faUpload,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { EyeIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps, ReactNode } from "react";
@@ -117,12 +122,15 @@ export function AirdropAssetRow({
   loadingCount,
   downloading,
   onDownload,
+  onShare,
   ...assetActions
 }: Readonly<{
   phase: DistributionAirdropsPhase;
   overview: DistributionOverview | null;
   downloading: boolean;
   onDownload: () => void;
+  /** Phone apps whose download saves the CSV to the device also share. */
+  onShare?: (() => void) | undefined;
 }> &
   Pick<
     ComponentProps<typeof AssetRow>,
@@ -134,6 +142,7 @@ export function AirdropAssetRow({
     | "onUpload"
   >) {
   const locale = useBrowserLocale();
+  const { isCapacitor } = useCapacitor();
   const isArtist = phase === "artist";
   const label = t(
     locale,
@@ -147,9 +156,13 @@ export function AirdropAssetRow({
     (isArtist
       ? overview?.artist_airdrops_count
       : overview?.team_airdrops_count) ?? 0;
-  const downloadLabel = t(locale, "emma.review.downloadAsset", {
-    asset: label,
-  });
+  // The phone apps hand the file to the system share panel, unless they
+  // save it to the device and offer Share separately.
+  const sharePanelOnly = isCapacitor && !onShare;
+  const downloadLabel = sharePanelOnly
+    ? t(locale, "emma.review.saveOrShareAsset", { asset: label })
+    : t(locale, "emma.review.downloadAsset", { asset: label });
+  const unavailable = loadingCount || count === 0;
 
   return (
     <AssetRow
@@ -158,27 +171,57 @@ export function AirdropAssetRow({
       count={formatAirdropCounts(locale, addresses, count)}
       loadingCount={loadingCount}
       download={
-        <DropActionTooltip
-          content={t(locale, "emma.review.downloadCsv")}
-          disabled={loadingCount || count === 0}
-        >
-          <Button
-            variant="secondary"
-            size={null}
-            className={assetIconClass}
-            onClick={onDownload}
-            disabled={loadingCount || count === 0}
-            loading={downloading}
-            hideChildrenWhenLoading
-            aria-label={downloadLabel}
+        <>
+          <DropActionTooltip
+            content={t(
+              locale,
+              sharePanelOnly
+                ? "emma.review.saveOrShare"
+                : "emma.review.downloadCsv"
+            )}
+            disabled={unavailable}
           >
-            <FontAwesomeIcon
-              icon={faDownload}
-              className="tw-size-3.5"
-              aria-hidden="true"
-            />
-          </Button>
-        </DropActionTooltip>
+            <Button
+              variant="secondary"
+              size={null}
+              className={assetIconClass}
+              onClick={onDownload}
+              disabled={unavailable}
+              loading={downloading}
+              hideChildrenWhenLoading
+              aria-label={downloadLabel}
+            >
+              <FontAwesomeIcon
+                icon={faDownload}
+                className="tw-size-3.5"
+                aria-hidden="true"
+              />
+            </Button>
+          </DropActionTooltip>
+          {onShare && (
+            <DropActionTooltip
+              content={t(locale, "emma.review.share")}
+              disabled={unavailable || downloading}
+            >
+              <Button
+                variant="secondary"
+                size={null}
+                className={assetIconClass}
+                onClick={onShare}
+                disabled={unavailable || downloading}
+                aria-label={t(locale, "emma.review.shareAsset", {
+                  asset: label,
+                })}
+              >
+                <FontAwesomeIcon
+                  icon={faShareNodes}
+                  className="tw-size-3.5"
+                  aria-hidden="true"
+                />
+              </Button>
+            </DropActionTooltip>
+          )}
+        </>
       }
     />
   );

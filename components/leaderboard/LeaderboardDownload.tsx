@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import DownloadUrlWidget from "../downloadUrlWidget/DownloadUrlWidget";
 import { getLeaderboardDownloadFileName } from "./leaderboard_helpers";
 import Pagination from "../pagination/Pagination";
@@ -10,10 +13,13 @@ function LeaderboardDownload(
     block?: number | undefined;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <>
       <DownloadUrlWidget
-        preview="Download Page"
+        preview={t(locale, "leaderboard.downloadPage")}
+        nativePreview={t(locale, "leaderboard.saveOrSharePage")}
+        sharePreview={t(locale, "saveToDevice.sharePage")}
         name={getLeaderboardDownloadFileName(
           props.name,
           props.block ?? 0,
@@ -22,7 +28,9 @@ function LeaderboardDownload(
         url={`${props.url}&download_page=true`}
       />
       <DownloadUrlWidget
-        preview="Download All Pages"
+        preview={t(locale, "leaderboard.downloadAllPages")}
+        nativePreview={t(locale, "leaderboard.saveOrShareAllPages")}
+        sharePreview={t(locale, "saveToDevice.shareAllPages")}
         name={getLeaderboardDownloadFileName(props.name, props.block ?? 0, 0)}
         url={`${props.url}&download_all=true`}
       />
@@ -46,7 +54,7 @@ export default function LeaderboardFooter(
   return (
     <div className="tw-container tw-mx-auto tw-px-3">
       <div className="tw-flex tw-flex-col md:tw-flex-row">
-        <div className="tw-flex tw-w-full tw-justify-center tw-gap-4 tw-pb-3 tw-pt-4 md:tw-w-1/2">
+        <div className="tw-flex tw-w-full tw-flex-wrap tw-justify-center tw-gap-4 tw-pb-3 tw-pt-4 md:tw-w-1/2">
           <LeaderboardDownload
             url={props.url}
             name="network-interactions"

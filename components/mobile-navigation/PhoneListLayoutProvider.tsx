@@ -42,13 +42,16 @@ export default function PhoneListLayoutProvider({
     },
     [measureHeader]
   );
+  // Hidden lists keep measuring too. Their header can still change size, for
+  // example when the header replaces its loading placeholder, and a stale
+  // height would size the list past the bottom of the screen.
   useLayoutEffect(() => {
-    if (!active || !header.current) return;
+    if (!header.current) return;
     const element = header.current;
     const observer = new ResizeObserver(measureHeader);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [active, measureHeader]);
+  }, [measureHeader]);
   const value = useMemo(() => {
     const spaces = {
       ...defaultSpaces,

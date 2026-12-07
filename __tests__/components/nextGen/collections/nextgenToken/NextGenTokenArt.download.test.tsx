@@ -2,7 +2,13 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NextGenTokenArt from "@/components/nextGen/collections/nextgenToken/NextGenTokenArt";
 import type { NextGenCollection, NextGenToken } from "@/entities/INextgen";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
+
+// App versions without the MediaSave plugin keep one share-panel control.
+let mockMediaSaveAvailable = false;
 
 jest.mock("@/components/artwork-share/ArtworkShareButton", () => ({
   __esModule: true,
@@ -10,7 +16,20 @@ jest.mock("@/components/artwork-share/ArtworkShareButton", () => ({
 }));
 
 jest.mock("@capacitor/core", () => ({
-  Capacitor: { isNativePlatform: () => true },
+  Capacitor: {
+    isNativePlatform: () => true,
+    isPluginAvailable: () => mockMediaSaveAvailable,
+  },
+}));
+
+jest.mock("@/components/utils/toast/AppToast", () => ({
+  showAppToast: jest.fn(),
+}));
+
+// The phone apps name the control after the share panel it opens.
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: true }),
 }));
 
 jest.mock("capacitor-secure-storage-plugin", () => ({
@@ -28,6 +47,7 @@ jest.mock("react-use-downloader", () => ({
 
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: jest.fn(),
+  saveFetchedBlobToDeviceInNativeApp: jest.fn(),
 }));
 
 jest.mock("@/hooks/isMobileDevice", () => ({
@@ -59,11 +79,9 @@ const imageResponse = (blob: Blob): Response =>
   ({ ok: true, blob: async () => blob }) as Response;
 
 async function selectDownload() {
-  await userEvent.click(
-    screen.getByRole("button", { name: "Download token image" })
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Save or share" }));
   const menu = screen.getByRole("list", {
-    name: "Download token image options",
+    name: "Save or share options",
   });
   const option = await within(menu).findByRole("button", { name: /^2K/ });
   await waitFor(() => expect(option).toBeEnabled());
@@ -73,7 +91,10 @@ async function selectDownload() {
 describe("NextGen native image downloads", () => {
   const originalFetch = globalThis.fetch;
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockMediaSaveAvailable = false;
+  });
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
@@ -100,11 +121,11 @@ describe("NextGen native image downloads", () => {
     await selectDownload();
 
     expect(
-      screen.queryByRole("list", { name: "Download token image options" })
+      screen.queryByRole("list", { name: "Save or share options" })
     ).not.toBeInTheDocument();
     expect(downloadSignal?.aborted).toBe(false);
     expect(
-      screen.getByRole("button", { name: "Download token image" })
+      screen.getByRole("button", { name: "Save or share" })
     ).toBeDisabled();
     expect(shareFetchedBlobInNativeApp).not.toHaveBeenCalled();
 
@@ -114,9 +135,7 @@ describe("NextGen native image downloads", () => {
     await waitFor(() =>
       expect(shareFetchedBlobInNativeApp).toHaveBeenCalledWith(blob, "7_2K.png")
     );
-    expect(
-      screen.getByRole("button", { name: "Download token image" })
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save or share" })).toBeEnabled();
     expect(downloadSignal?.aborted).toBe(false);
   });
 
@@ -166,9 +185,68 @@ describe("NextGen native image downloads", () => {
     expect(shareFetchedBlobInNativeApp).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Download token image" })
+        screen.getByRole("button", { name: "Save or share" })
       ).toBeEnabled()
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("offers Download and Share menus in apps that save to the phone", async () => {
+    mockMediaSaveAvailable = true;
+    jest.mocked(saveFetchedBlobToDeviceInNativeApp).mockResolvedValue({
+      uri: "content://media/external/images/media/1",
+      collection: "images",
+    });
+    const blob = new Blob(["artwork"], { type: "image/png" });
+    globalThis.fetch = jest.fn((_input, init?: RequestInit) =>
+      Promise.resolve(
+        init?.method === "HEAD"
+          ? ({ ok: true, headers: new Headers() } as Response)
+          : imageResponse(blob)
+      )
+    );
+    render(<NextGenTokenArt token={token} collection={collection} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Download token image" })
+    );
+    const downloadMenu = screen.getByRole("list", {
+      name: "Download token image options",
+    });
+    const downloadOption = await within(downloadMenu).findByRole("button", {
+      name: /^2K/,
+    });
+    await waitFor(() => expect(downloadOption).toBeEnabled());
+    await userEvent.click(downloadOption);
+    await waitFor(() =>
+      expect(saveFetchedBlobToDeviceInNativeApp).toHaveBeenCalledWith(
+        blob,
+        "7_2K.png"
+      )
+    );
+    expect(shareFetchedBlobInNativeApp).not.toHaveBeenCalled();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Share token image" })
+      ).toBeEnabled()
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Share token image" })
+    );
+    const shareMenu = screen.getByRole("list", {
+      name: "Share token image options",
+    });
+    const shareOption = await within(shareMenu).findByRole("button", {
+      name: /^2K/,
+    });
+    await waitFor(() => expect(shareOption).toBeEnabled());
+    await userEvent.click(shareOption);
+    await waitFor(() =>
+      expect(shareFetchedBlobInNativeApp).toHaveBeenCalledWith(blob, "7_2K.png")
+    );
   });
 });

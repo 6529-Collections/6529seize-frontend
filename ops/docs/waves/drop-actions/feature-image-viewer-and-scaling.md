@@ -52,8 +52,13 @@ HD highlights when the original is selected. Choose
    Cards request GIF previews when they come into view.
 3. Click or tap the image to open the modal viewer.
 4. Zoom the image and use modal controls:
-   - `Open in Browser` opens the source URL in a new tab.
-   - `Download` saves the source image.
+   - `Open in new tab` opens the source URL in a new tab; in the native app it
+     is `Open in browser`.
+   - `Download media` saves the source image; in the native app it is
+     `Save or share media` and opens the share sheet. Android app versions
+     that can save to the phone keep `Download media`, which saves the image
+     to the phone's gallery (videos too; other files to Downloads), and add
+     `Share media`, which opens the share sheet.
    - `HD` switches GIFs between original and optimized versions inside the popup.
      In the Memes submission artwork view, it also supports still images and is
      available before opening the popup. HD is the leftmost action in both
@@ -87,8 +92,9 @@ HD highlights when the original is selected. Choose
 
 - Fullscreen control is hidden in native app sessions and when browser fullscreen
   APIs are unavailable.
-- `Open in Browser` and `Download` stay available even when fullscreen is
-  hidden.
+- `Open in new tab` (`Open in browser` in the native app) and `Download media`
+  (`Save or share media` in the native app) stay available even when
+  fullscreen is hidden.
 - Scaled URL rewriting applies to supported hosted raster image URLs
   (`gif`, `webp`, `jpg`, `jpeg`, `png`, `avif` under supported media prefixes).
   External HTTPS images use the site's guarded image-preview service, which
@@ -112,8 +118,12 @@ HD highlights when the original is selected. Choose
   Once processing completes, a delayed update does not return that image to
   the processing placeholder.
 - `Open in browser` / `Open in new tab` and `Download media` deliberately access
-  the original. In the native app, downloads go directly to a temporary native
-  file and the share sheet, without loading the file into the image viewer.
+  the original. In the native app, the download control is labelled
+  `Save or share media`: it goes directly to a temporary native file and the
+  share sheet, without loading the file into the image viewer. In Android app
+  versions that can save to the phone, `Download media` takes the same route
+  to the phone's gallery or Downloads and a short message says where the file
+  went.
 - `Open in browser` / `Open in new tab` appears only for `https:` media (and
   IPFS/Arweave media through the 6529 media resolver). The new tab opens
   without a link back to the page or a referrer.

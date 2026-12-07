@@ -60,6 +60,9 @@
   "museum.catalogue.work.record.heading": "Record",
   "museum.catalogue.work.record.rights": "Rights",
   "museum.catalogue.work.record.token": "Token",
+  "museum.catalogue.work.record.media": "Media",
+  "museum.catalogue.work.record.mediaVideo": "The browser checks each still image against its record before showing it. The video plays without that check.",
+  "museum.catalogue.work.record.mediaHtml": "The browser checks each still image against its record before showing it. This work runs without that check.",
   "museum.catalogue.work.record.lines": "Records",
   "museum.catalogue.work.record.lineDated": "{label}, {date}",
   "museum.catalogue.work.rights.licensed": "Licensed",
@@ -87,5 +90,17 @@
   "museum.catalogue.series.description.listedOne": "The 6529 Network Museum catalogue includes one work from it.",
   "museum.catalogue.series.description.datedOne": "The work is dated {year}.",
   "museum.catalogue.series.description.datedYear": "The works are dated {year}.",
-  "museum.catalogue.series.description.datedRange": "The works are dated {from} to {to}."
+  "museum.catalogue.series.description.datedRange": "The works are dated {from} to {to}.",
+  "museum.catalogue.work.rights.noHolder": "Copyright holder not recorded",
+  "museum.catalogue.work.record.tokenValue": "{standard} token {tokenId}, contract {contract}",
+  "museum.catalogue.work.record.tokenId": "Full token ID",
+  "museum.catalogue.work.record.kind.rights": "Rights record",
+  "museum.catalogue.work.record.kind.payment": "Payment record",
+  "museum.catalogue.work.record.kind.transfer": "Transfer record",
+  "museum.catalogue.work.record.kind.mint": "Mint record",
+  "museum.catalogue.work.record.kind.event": "Event record",
+  "museum.catalogue.work.note.date": "About the date: {basis}",
+  "museum.catalogue.work.note.title": "About the title: {basis}",
+  "museum.catalogue.work.note.source": "Source: {sources}.",
+  "museum.catalogue.work.note.sources": "Sources: {sources}."
 }

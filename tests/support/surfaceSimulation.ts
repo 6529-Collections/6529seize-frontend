@@ -33,6 +33,28 @@ export function isCapacitorSimulationProject(projectName: string) {
   return Object.hasOwn(CAPACITOR_PROJECT_PLATFORMS, projectName);
 }
 
+/**
+ * What a share-panel download control is called in the simulated phone apps.
+ * The simulation registers no MediaSave plugin, like app versions that cannot
+ * save to the phone, so download controls keep this single name there.
+ */
+export const NATIVE_DOWNLOAD_CONTROL_NAME = "Save or share";
+
+/** The media viewer and video controls name what they save. */
+export const NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME = "Save or share media";
+
+/**
+ * The phone apps hand downloads to the system share panel and label those
+ * controls "Save or share"; the web keeps its download label.
+ */
+export function downloadControlName(
+  projectName: string,
+  webName: string,
+  nativeName: string = NATIVE_DOWNLOAD_CONTROL_NAME
+) {
+  return isCapacitorSimulationProject(projectName) ? nativeName : webName;
+}
+
 export function isElectronSimulationProject(projectName: string) {
   return projectName === "electron-shell-sim";
 }

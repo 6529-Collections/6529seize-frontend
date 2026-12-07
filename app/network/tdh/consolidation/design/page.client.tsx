@@ -1,6 +1,9 @@
 "use client";
 
+import { useNftDelegationMoveDate } from "@/components/identity-move/useNftDelegationMoveDate";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import Link from "next/link";
+import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { AboutContentsDropdown } from "@/components/about/AboutContentsDropdown";
 import NetworkReferenceNavigation from "@/components/network/NetworkReferenceNavigation";
 import {
@@ -171,6 +174,7 @@ function activationDate(
 
 export default function TDHConsolidationDesignPage() {
   const locale = useBrowserLocale();
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
   useSetTitle(t(locale, "network.tdhConsolidation.design.pageTitle"));
   useTDHSectionHashFocus(NAVIGATION_IDS);
   const { policy, limits } = useConsolidationPolicy();
@@ -190,6 +194,7 @@ export default function TDHConsolidationDesignPage() {
         withDivider
       />
       <article className="tw-mx-auto tw-max-w-6xl tw-pb-8 tw-pt-7 sm:tw-pt-10">
+        <NftDelegationMoveNotice className="tw-mb-8" />
         <header className="tw-pb-8 sm:tw-pb-10">
           <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl">
             {t(locale, "network.tdhConsolidation.design.title")}
@@ -220,7 +225,13 @@ export default function TDHConsolidationDesignPage() {
         <TDHSection
           id="consolidation-rules"
           title={t(locale, "network.tdhConsolidation.rules.title")}
-          description={t(locale, "network.tdhConsolidation.rules.description")}
+          description={
+            nftDelegationMoveDate === null
+              ? t(locale, "network.tdhConsolidation.rules.description")
+              : t(locale, "network.tdhConsolidation.rules.descriptionMoved", {
+                  moveDate: nftDelegationMoveDate,
+                })
+          }
         >
           <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-4 tw-p-0 sm:tw-grid-cols-2">
             {RULES.map((rule) => (
@@ -374,6 +385,10 @@ export default function TDHConsolidationDesignPage() {
 }
 
 function AddWalletSection({ locale }: { readonly locale: SupportedLocale }) {
+  // Visitors can jump straight here from the section menu, past the notice
+  // above the header, so the section says the registrations no longer count.
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
+  const chainIdentityActive = useChainIdentityActive();
   return (
     <TDHSection
       id="consolidation-add"
@@ -381,6 +396,21 @@ function AddWalletSection({ locale }: { readonly locale: SupportedLocale }) {
       description={t(locale, "network.tdhConsolidation.add.description")}
     >
       <div className="tw-space-y-6">
+        {nftDelegationMoveDate !== null && (
+          <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-px-4 tw-py-3 tw-text-sm tw-leading-6 tw-text-iron-200">
+            {t(locale, "network.tdhConsolidation.add.moved", {
+              moveDate: nftDelegationMoveDate,
+            })}
+            {chainIdentityActive && (
+              <>
+                {" "}
+                <Link className={LINK} href="/network/identity">
+                  {t(locale, "network.tdhConsolidation.add.movedLink")}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
         <ol className="tw-m-0 tw-list-none tw-space-y-4 tw-p-0">
           {(["step1", "step2"] as const).map((step, index) => (
             <li

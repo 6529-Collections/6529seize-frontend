@@ -6,8 +6,10 @@ Parent: [Documentation](README.md)
 
 `/desktop` is where people download 6529 Desktop's test release: the
 6529.io experience as an installed app for Windows (64-bit) and macOS
-(Apple silicon). Open the test-release card on [6529 Apps](navigation/feature-6529-apps-page.md)
-or search for **6529 Desktop** in site search.
+(Apple silicon). Open the **6529 Desktop** card, labeled Recommended, on
+[6529 Apps](navigation/feature-6529-apps-page.md), whose separate Known issues
+link opens `/desktop/known-issues`, or search for **6529 Desktop** in site
+search.
 
 | Route                                | What it serves                                                                                                    |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |

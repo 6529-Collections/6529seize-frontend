@@ -23,6 +23,22 @@ jest.mock("react-use-downloader", () => ({
   default: () => mockUseDownloader(),
 }));
 
+let mockIsCapacitor = false;
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: jest.fn(),
+  }),
+}));
+
 const token = {
   id: 7,
   image_url: "https://img.com/png/file.png",
@@ -31,6 +47,8 @@ const token = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsCapacitor = false;
+  mockCanSaveToDevice = false;
 });
 
 it("downloads image when dropdown item clicked and image exists", async () => {
@@ -112,4 +130,44 @@ it("opens link and downloads via button in main component", async () => {
   );
 
   window.open = origOpen;
+});
+
+it.each([
+  { isCapacitor: false, name: "Download 4K image" },
+  // The phone apps hand the image to the share panel.
+  { isCapacitor: true, name: "Save or share 4K image" },
+])(
+  "names the resolution button for its platform (native=$isCapacitor)",
+  async ({ isCapacitor, name }) => {
+    mockIsCapacitor = isCapacitor;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, headers: { get: () => "2000000" } });
+
+    render(
+      <NextGenTokenDownload token={token} resolution={Resolution["4K"]} />
+    );
+
+    expect(await screen.findByRole("button", { name })).toBeInTheDocument();
+  }
+);
+
+it("offers Download and Share for a resolution in apps that save to the phone", async () => {
+  mockIsCapacitor = true;
+  mockCanSaveToDevice = true;
+  global.fetch = jest
+    .fn()
+    .mockResolvedValue({ ok: true, headers: { get: () => "2000000" } });
+
+  render(<NextGenTokenDownload token={token} resolution={Resolution["4K"]} />);
+
+  expect(
+    await screen.findByRole("button", { name: "Download 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Share 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Save or share 4K image" })
+  ).not.toBeInTheDocument();
 });

@@ -12,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { fetchWaveSearchAuthors } from "@/services/api/wave-search-authors-api";
 import type { WaveSearchAuthor } from "@/services/api/wave-drops-v2.types";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -50,6 +51,8 @@ export default function AdvancedWaveSearchInput({
   const pending = getPendingSearchFilter(query);
   const value = pending?.value ?? "";
   const debouncedValue = useDebouncedValue(value, 200);
+  // Closed unencrypted DMs are deleted: never offer one as a place to search.
+  const legacyDmsClosed = useLegacyDmClosed();
   const suggestions = useQuery<Suggestion[]>({
     queryKey: [
       QueryKey.WAVES_SEARCH,
@@ -59,6 +62,7 @@ export default function AdvancedWaveSearchInput({
         value: debouncedValue,
         waveId: wave?.id,
         readContext,
+        legacyDmsClosed,
       },
     ],
     enabled:
@@ -73,6 +77,7 @@ export default function AdvancedWaveSearchInput({
           endpoint: "waves",
           params: {
             ...(debouncedValue ? { name: debouncedValue } : {}),
+            ...(legacyDmsClosed ? { direct_message: "false" } : {}),
             limit: "10",
           },
           signal,

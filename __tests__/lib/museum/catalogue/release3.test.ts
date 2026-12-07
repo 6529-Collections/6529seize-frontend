@@ -6,12 +6,14 @@
 // connect them: the works, objects and lots the examples name, and two
 // curated acquisitions the examples imply (marked SCAFFOLD below).
 import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
+import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
 import {
   fixtureStore,
   profileFixture,
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
+import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { buildCatalogue } from "@/lib/museum/catalogue/build";
 import {
   exportStandard,
@@ -156,6 +158,47 @@ function vote(
     { about: [{ ref: ref(acquisitionId), role: "acquisition" }] }
   );
 }
+
+/** A Wave decision on collecting scope that names no acquisition (SCAFFOLD). */
+function scope(localId: string, ext?: Payload): Payload {
+  return payload(
+    "PRV_DECISION",
+    "governance",
+    localId,
+    {
+      decided_by: [
+        {
+          agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          role: "tdh_vote",
+        },
+      ],
+      outcome: "adopted",
+      text: { en: "The Network brought a collection within the scope." },
+    },
+    {
+      about: [
+        {
+          ref: `https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=${localId}`,
+          role: "primary",
+        },
+      ],
+      ...(ext === undefined ? {} : { ext: { [NS]: ext } }),
+    }
+  );
+}
+
+/**
+ * Current versions' on-chain labels; every other record's label is its
+ * local ID. A release titles a decision through this label.
+ */
+const CHAIN_LABELS: Record<string, string> = {
+  "6529NM-GOV-1400003": "Funding for the open call",
+  "6529NM-GOV-1400005": "Preapproval of gifts of Autoglyphs",
+  "6529NM-GOV-1400006": "Wave decision 1400006",
+  "6529NM-GOV-1400007": "Wave decision 1400007",
+  // Bytes that are not valid UTF-8 decode with U+FFFD: not a title.
+  "6529NM-GOV-1400008": "Preapproval of gifts of original Rare Pepe \uFFFD",
+};
 
 /** A text filed under About; null `documentClass` names none (SCAFFOLD). */
 function aboutText(
@@ -361,11 +404,190 @@ function scaffold(): Payload[] {
       },
       { about: [{ ref: ref("6529NM-W-0060"), role: "primary" }] }
     ),
+    // A correction of lot .001's records, as the beta.3 registry records one.
+    payload(
+      "PRV_DECISION",
+      "correction",
+      "6529NM.2026.001.FIELD-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The field now carries the hash of the file's bytes." },
+      },
+      {
+        about: [
+          { ref: ref("6529NM.2026.001"), role: "primary" },
+          { ref: ref("6529NM.2026.001.01"), role: "corrects" },
+        ],
+      }
+    ),
+    // A signed-statement amendment: on beta.3 it keeps the kind
+    // `correction` and names its Museum record type in ext.
+    payload(
+      "PRV_DECISION",
+      "correction",
+      "6529NM.2026.001.STMT-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The statement now binds the deed's final text." },
+      },
+      {
+        about: [{ ref: ref("6529NM.2026.001"), role: "primary" }],
+        ext: { [NS]: { record_type: "SIGNED_STATEMENT_AMENDMENT" } },
+      }
+    ),
+    // The same act as a later registry publishes it: an approval that amends.
+    payload(
+      "PRV_DECISION",
+      "approval",
+      "6529NM.2026.001.TITLE-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The title binding now names the token's own title." },
+      },
+      { about: [{ ref: ref("6529NM.2026.001"), role: "primary" }] }
+    ),
+    // Works whose creation date (and, for one, title) carry their own
+    // evidence notes, as the Museum's work records do (SCAFFOLD).
+    {
+      ...workPayload("6529NM-W-0901", "Dated work", null, { date: "1974" }),
+      ext: {
+        [NS]: {
+          profile: {
+            creation_date: {
+              display: "1974",
+              status: "established",
+              evidence_refs: [
+                {
+                  label: "Token metadata",
+                  notes: "The gallery's list dates the work 1974.",
+                  uri: "https://arweave.net/token-metadata",
+                },
+                {
+                  label: "The gallery's list",
+                  uri: "https://example.org/list",
+                },
+                { label: "Object entry", uri: "ipfs://bafkreiobjectentry" },
+                {
+                  label: "Token metadata",
+                  notes: "The gallery's list dates the work 1974.",
+                  uri: "https://arweave.net/token-metadata",
+                },
+              ],
+            },
+            // The schema keeps `title` as plain text; its source is `title_basis`.
+            title: "Dated work",
+            title_basis: {
+              evidence_refs: [
+                {
+                  evidence_class: "B",
+                  label: "Token metadata",
+                  notes: "The title is the token's name.",
+                  observed_at: "2026-11-29T13:17:54Z",
+                  uri: "https://arweave.net/token-metadata",
+                },
+                {
+                  evidence_class: "B",
+                  label: "The gallery's list",
+                  uri: "https://example.org/list",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    // A title given as an object with evidence is read too.
+    {
+      ...workPayload("6529NM-W-0903", "Titled work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            title: {
+              display: "Titled work",
+              evidence_refs: [
+                { label: "Object entry", notes: "The artist titled it." },
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      ...workPayload("6529NM-W-0902", "Undated work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            creation_date: {
+              display: "n.d.",
+              status: "not_established",
+              evidence_refs: [
+                {
+                  label: "Token metadata",
+                  notes: "No date in the token metadata or the cited sources.",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    // Wave decisions a release titles through their on-chain label or
+    // `ext.6529networkmuseum.title`, and ones whose labels are no title
+    // (SCAFFOLD; labels in CHAIN_LABELS).
+    scope("6529NM-GOV-1400005"),
+    scope("6529NM-GOV-1400006", {
+      title: "Preapproval of gifts of Grifters by XCOPY",
+    }),
+    scope("6529NM-GOV-1400007", {
+      title:
+        "Wave decision 1400007: Adopts the Museum Gifts Policy (6529NM-POL-004).",
+    }),
+    scope("6529NM-GOV-1400008"),
+    // A Wave decision that names nothing with a title (SCAFFOLD).
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400004",
+      {
+        decided_by: [
+          {
+            agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+            role: "tdh_vote",
+          },
+        ],
+        outcome: "adopted",
+        text: { en: "The Network brought Autoglyphs within the scope." },
+      },
+      {
+        about: [
+          {
+            ref: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=scope",
+            role: "primary",
+          },
+        ],
+      }
+    ),
     // The accession of lot .001, shaped like the example's accession of .006.
+    // Re-versioned later, like the real one: the registry's effective time
+    // is the newest version's; the Museum record keeps the accession's date.
     edited("6529NM-ACC-2026-006", (source) => ({
       ...source,
       subject: { ns: NS, local_id: "6529NM-ACC-2026-001" },
-      effective_at: "2026-08-02T06:30:00Z",
+      effective_at: "2026-11-29T21:25:57Z",
+      ext: {
+        [NS]: {
+          ...(((source["ext"] as Payload | undefined)?.[NS] as
+            | Payload
+            | undefined) ?? {}),
+          effective_at: "2026-08-02T06:30:00Z",
+          events: [
+            { event_type: "accession", occurred_at: "2026-08-02T06:30:00Z" },
+          ],
+        },
+      },
       about: [
         { ref: ref("6529NM.2026.001"), role: "primary" },
         { ref: ref("6529NM.2026.001.01"), role: "object" },
@@ -397,12 +619,14 @@ function scaffold(): Payload[] {
         },
       }
     ),
+    ...tallyScaffold(),
   ];
 }
 
 /**
  * Texts filed under About (SCAFFOLD): the founding note, which supersedes
- * release 2's policy text, a statement, and a standard that names no class.
+ * release 2's policy text, a statement, a standard that names no class, an
+ * adopted standard and a report.
  */
 function aboutScaffold(): Payload[] {
   return [
@@ -437,6 +661,97 @@ function aboutScaffold(): Payload[] {
       "docs/data-architecture/bagit.md",
       null
     ),
+    aboutText(
+      "6529NM-DOC-0901",
+      "CIDOC CRM",
+      "docs/data-architecture/cidoc-crm.md",
+      "adopted_standard"
+    ),
+    aboutText(
+      "6529NM-DOC-0902",
+      "A gift in the Museum's records",
+      "docs/data-architecture/gift-report.md",
+      "report"
+    ),
+  ];
+}
+
+/** A vote tally of the 6 December 2026 read-back, changed for a case. */
+function tallyPayload(
+  localId: string,
+  change: (source: Payload) => Payload = (source) => source
+): Payload {
+  const found = (tallies as Payload[]).find(
+    (item) => (item["subject"] as Payload)["local_id"] === localId
+  );
+  if (found === undefined) throw new Error(localId);
+  return change(structuredClone(found));
+}
+
+function resultOf(source: Payload): Payload {
+  return (source["body"] as Payload)["result"] as Payload;
+}
+
+/**
+ * Vote tallies: three read from the Wave, an older read of MAX PAIN's vote,
+ * a malformed tally and a withdrawn one (SCAFFOLD for the last three).
+ */
+function tallyScaffold(): Payload[] {
+  const maxPain = "6529NM-GOV-1336667.TALLY-01";
+  const copy = (localId: string, decision: string, source: Payload) => ({
+    ...source,
+    subject: { ns: NS, local_id: localId },
+    about: [{ ref: ref(decision, "PRV_DECISION"), role: "primary" }],
+  });
+  return [
+    tallyPayload(maxPain),
+    tallyPayload("6529NM-AP-01-OUT-001.TALLY-01"),
+    // Named only by its local ID.
+    tallyPayload("6529NM-GOV-1052714.TALLY-01", (source) => ({
+      ...source,
+      about: [],
+    })),
+    // An earlier read, listed after the later one.
+    tallyPayload(maxPain, (source) => {
+      const body = source["body"] as Payload;
+      body["observed_from"] = "2026-12-01T09:00:00Z";
+      body["observed_to"] = "2026-12-01T09:00:05Z";
+      resultOf(source)["voter_count"] = 24;
+      return copy("6529NM-GOV-1336667.TALLY-02", "6529NM-GOV-1336667", source);
+    }),
+    // `for` is not the sum of the votes.
+    tallyPayload(maxPain, (source) => {
+      resultOf(source)["for"] = 1;
+      return copy("6529NM-GOV-1400003.TALLY-01", "6529NM-GOV-1400003", source);
+    }),
+    tallyPayload(maxPain, (source) => ({
+      ...copy("6529NM-GOV-1400005.TALLY-01", "6529NM-GOV-1400005", source),
+      status: "withdrawn",
+    })),
+    // The undecided vote the local-ID tally counts.
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1052714",
+      {
+        decided_by: [
+          {
+            agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+            role: "tdh_vote",
+          },
+        ],
+        outcome: "open",
+        text: { en: "A proposal the Wave has not decided." },
+      },
+      {
+        about: [
+          {
+            ref: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=d91dc46f-68f3-4879-bb78-bf369ae52046",
+            role: "primary",
+          },
+        ],
+      }
+    ),
   ];
 }
 
@@ -444,6 +759,23 @@ function aboutScaffold(): Payload[] {
 function examplePayloads(): Payload[] {
   return (examples as Payload[]).map((source) => {
     const localId = (source["subject"] as Payload)["local_id"];
+    if (localId === "6529NM-GOV-1336667") {
+      // The decision's version that cites its vote tally.
+      const body = source["body"] as Payload;
+      return {
+        ...source,
+        body: { ...body, vote: { for: 97_358_432, against: 0 } },
+        evidence: [
+          ...(source["evidence"] as Payload[]),
+          {
+            class: "B",
+            label: "Wave votes, voter by voter, read 6 December 2026",
+            ref: ref("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
+            supports: "vote_tally",
+          },
+        ],
+      };
+    }
     if (localId === "6529NM-DOC-0282") {
       const ext = {
         path: "docs/curatorial-publication-standard.md",
@@ -488,6 +820,8 @@ const TEXTS: Record<string, string> = {
   "6529NM-DOC-0029": "# Founding and Operating Principles\n\nPrinciples.",
   "6529NM-DOC-0296": "# The Open Museum\n\nStatement text.",
   "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
+  "6529NM-DOC-0901": "# CIDOC CRM\n\nAdopted standard text.",
+  "6529NM-DOC-0902": "# A gift in the Museum's records\n\nReport text.",
 };
 
 let catalogue: Catalogue;
@@ -506,8 +840,10 @@ beforeAll(async () => {
       const profile = readProfileCore(item);
       if (profile === null) throw new Error(JSON.stringify(item["subject"]));
       const text = TEXTS[profile.localId];
+      const label = CHAIN_LABELS[profile.localId] ?? profile.localId;
       return {
         ...template,
+        version: { ...template.version, label },
         subjectId: profileSubjectId(NS, profile.recordType, profile.localId),
         recordType: profile.recordType,
         state: "verified",
@@ -525,7 +861,7 @@ beforeAll(async () => {
                 servedBy: null,
                 text,
               },
-        label: profile.localId,
+        label,
       };
     }
   );
@@ -642,8 +978,10 @@ describe("release 3", () => {
         .sort()
     ).toEqual([
       "/museum/network/about/bagit museumStandard",
+      "/museum/network/about/cidoc-crm adoptedStandard",
       "/museum/network/about/curatorial-publication-standard museumStandard",
       "/museum/network/about/founding-and-operating-principles foundingNote",
+      "/museum/network/about/gift-report report",
       "/museum/network/about/open-museum institutionalStatement",
     ]);
     const essays = new Set(
@@ -722,6 +1060,8 @@ describe("release 3", () => {
       decidedBy: "museum",
       outcome: null,
     });
+    // An accession re-versioned later is dated by its accession event.
+    expect(decision("6529nm-acc-2026-001").date).toBe("2026-08-02T06:30:00Z");
     // A Museum decision that declined takes a word and names no act; one
     // that acted takes no word.
     expect(decision("6529nm-2026-097-gaa-01")).toMatchObject({
@@ -782,6 +1122,131 @@ describe("release 3", () => {
     expect(acquisition("6529NM-CA-2026-097").status).toBeNull();
     expect(acquisition("6529NM-CA-2026-097").steps).toEqual([]);
     expect(decision("1400002").outcome).toBe("notAdopted");
+  });
+
+  it("reads a correction as the Museum's act, with its own text and outcome", () => {
+    // "amended" is the correction's act, as "accessioned" is an accession's:
+    // it takes no outcome word.
+    expect(decision("6529nm-2026-001-field-amd-01")).toMatchObject({
+      type: "correction",
+      decidedBy: "museum",
+      outcome: null,
+      museumActed: true,
+      titled: true,
+      statement: "The field now carries the hash of the file's bytes.",
+    });
+    // A correction is no step on the acquisition's path.
+    expect(
+      acquisition("6529NM-CA-2026-001").steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("reads an amending correction, or an approval that amends, as an amendment", () => {
+    expect(decision("6529nm-2026-001-stmt-amd-01")).toMatchObject({
+      type: "amendment",
+      decidedBy: "museum",
+      outcome: null,
+      museumActed: true,
+    });
+    expect(decision("6529nm-2026-001-title-amd-01")).toMatchObject({
+      type: "amendment",
+      outcome: null,
+    });
+    // A field correction stays a correction.
+    expect(decision("6529nm-2026-001-field-amd-01").type).toBe("correction");
+  });
+
+  it("marks a decision that nothing titles, keeping its identifier out of the title", () => {
+    expect(decision("1400004")).toMatchObject({
+      type: "governance",
+      titled: false,
+      statement: "The Network brought Autoglyphs within the scope.",
+    });
+    expect(decision("1336667").titled).toBe(true);
+  });
+
+  it("titles a decision by its on-chain label, else its ext title, never a generic label", () => {
+    // The label is the title: shown as is, with no kind in front.
+    expect(decision("1400005")).toMatchObject({
+      title: "Preapproval of gifts of Autoglyphs",
+      titled: true,
+      ownTitle: true,
+    });
+    expect(decisionName(decision("1400005"))).toBe(
+      "Preapproval of gifts of Autoglyphs"
+    );
+    // A generic label gives way to the payload's ext title.
+    expect(decision("1400006")).toMatchObject({
+      title: "Preapproval of gifts of Grifters by XCOPY",
+      ownTitle: true,
+    });
+    // A generic label and an ext title that only repeats it name nothing; an
+    // unreadable label (invalid UTF-8) is no title either.
+    for (const id of ["1400007", "1400008"]) {
+      expect(decision(id)).toMatchObject({ titled: false, ownTitle: false });
+      expect(decisionName(decision(id))).toBe("Decision of 29 November 2026");
+    }
+    // A decision's own title wins over its acquisition's.
+    expect(decision("1400003")).toMatchObject({
+      title: "Funding for the open call",
+      ownTitle: true,
+    });
+    // Local IDs, lot numbers and program codes as labels are no titles.
+    expect(decision("6529nm-ap-09-out-001").ownTitle).toBe(false);
+    expect(decision("6529nm-2026-001-field-amd-01").ownTitle).toBe(false);
+    expect(decision("1336667").ownTitle).toBe(false);
+  });
+
+  it("carries a work record's own account of its date and title, with the sources it cites", () => {
+    const dated = work("6529NM-W-0901");
+    expect(dated.title).toBe("Dated work");
+    expect(dated.date).toBe("1974");
+    expect(dated.dateNote).toEqual({
+      text: "The gallery's list dates the work 1974.",
+      sources: [
+        { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+        { label: "The gallery's list", href: "https://example.org/list" },
+        // Linked only over https.
+        { label: "Object entry", href: null },
+      ],
+    });
+    // From `title_basis`, the title's own source; the title stays plain text.
+    expect(dated.titleNote).toEqual({
+      text: "The title is the token's name.",
+      sources: [
+        { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+        { label: "The gallery's list", href: "https://example.org/list" },
+      ],
+    });
+    expect(work("6529NM-W-0903")).toMatchObject({
+      title: "Titled work",
+      titleNote: {
+        text: "The artist titled it.",
+        sources: [{ label: "Object entry", href: null }],
+      },
+    });
+    // No date shown, no note on it; a title given as a plain name has none.
+    const undated = work("6529NM-W-0902");
+    expect(undated.date).toBeNull();
+    expect(undated.dateNote).toBeNull();
+    expect(undated.titleNote).toBeNull();
+    expect(work("6529NM-W-0001").dateNote).toBeNull();
+  });
+
+  it("names a selection, and its step, for the work it selected", () => {
+    const selected = decision("6529nm-ap-09-out-001");
+    expect(selected.title).toBe("A selected work");
+    expect(selected.works).toEqual([
+      { label: "A selected work", href: work("6529NM-W-0060").href },
+    ]);
+    const step = acquisition("6529NM-CA-2026-096").steps.find(
+      (item) => item.step === "authorized"
+    );
+    expect(step?.work).toEqual({
+      label: "A selected work",
+      href: work("6529NM-W-0060").href,
+    });
+    expect(decision("1336667").works).toEqual([]);
   });
 
   it("makes an open-call work Coming only through its own selection", () => {
@@ -981,6 +1446,82 @@ describe("release 3", () => {
       )
     ).toBe(policy?.href);
     expect(catalogue.hrefForPath("records/missing.md")).toBeNull();
+  });
+});
+
+describe("release 3 vote tallies", () => {
+  const TALLIES = [
+    "6529NM-GOV-1336667.TALLY-01",
+    "6529NM-GOV-1336667.TALLY-02",
+    "6529NM-AP-01-OUT-001.TALLY-01",
+    "6529NM-GOV-1052714.TALLY-01",
+    "6529NM-GOV-1400003.TALLY-01",
+    "6529NM-GOV-1400005.TALLY-01",
+  ];
+
+  it("never makes a tally a decision", () => {
+    const decided = new Set(
+      catalogue.decisions.map((item) => item.proof.subjectId)
+    );
+    for (const localId of TALLIES)
+      expect(decided.has(subjectOf(localId, "PRV_OBSERVATION"))).toBe(false);
+    // The Keys and Gates tally's Wave serial names no decision of its own.
+    expect(catalogue.decisionById("1085874")).toBeNull();
+  });
+
+  it("gives a decision the tally its primary about names, the latest read", () => {
+    const vote = decision("1336667");
+    expect(vote.tally).toMatchObject({
+      readAt: "2026-12-06T20:55:52Z",
+      voters: 25,
+      tdhFor: 97_358_432,
+      tdhAgainst: 0,
+      storedTotal: 97_358_417,
+      listMinusStored: 15,
+      proof: {
+        subjectId: subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
+      },
+    });
+    expect(vote.tally?.votes[0]).toMatchObject({
+      handle: "Ruskin",
+      counted: 26_040_927,
+    });
+    expect(
+      catalogue.hrefForSubject(
+        subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION")
+      )
+    ).toBe(vote.href);
+  });
+
+  it("never lets a tally stand for the Wave status", () => {
+    // Outcome, voters and date stay the Wave status observation's.
+    expect(decision("1336667")).toMatchObject({
+      outcome: "adopted",
+      voters: 25,
+      date: "2026-08-27T18:30:18.491Z",
+    });
+    // A decision with a tally and no status observation takes nothing from it.
+    const keys = decision("6529nm-ap-01-out-001");
+    expect(keys).toMatchObject({ outcome: null, voters: null });
+    expect(keys.tally).toMatchObject({ voters: 62, votingOpen: false });
+    expect(keys.tally?.votes).toHaveLength(63);
+  });
+
+  it("finds a tally by its local ID when its about names no decision", () => {
+    const open = decision("1052714");
+    expect(open).toMatchObject({ outcome: "open", voters: null });
+    expect(open.tally).toMatchObject({
+      votingOpen: true,
+      decidedAt: null,
+      tdhAgainst: 9_029_269,
+    });
+  });
+
+  it("ignores a malformed tally and a withdrawn one", () => {
+    expect(decision("1400003").tally).toBeNull();
+    expect(decision("1400005").tally).toBeNull();
+    // A Museum decision takes no tally.
+    expect(decision("6529nm-2026-006-aqa-01").tally).toBeNull();
   });
 });
 

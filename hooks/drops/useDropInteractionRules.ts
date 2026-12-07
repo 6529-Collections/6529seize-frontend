@@ -7,6 +7,10 @@ import { DropVoteState } from "./types";
 import { Time } from "@/helpers/time";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
+import {
+  isEntryDrop,
+  isEntryKnownOutOfRunning,
+} from "@/helpers/waves/entry-drop.helpers";
 
 interface DropInteractionRules {
   canShowVote: boolean; // determines if voting UI should be visible
@@ -136,14 +140,18 @@ export function useDropInteractionRules(drop: ApiDrop): DropInteractionRules {
   const canDeleteAsReplyModerator =
     !!drop.reply_to && drop.wave.authenticated_user_can_delete_replies === true;
   // Deleting an entry withdraws or disqualifies it, which moves to the 6529
-  // Network with the other entry changes. Chat drops stay deletable.
-  const isEntry = drop.drop_type !== ApiDropType.Chat;
+  // Network with the other entry changes. Chat drops stay deletable. An entry
+  // the API still types as chat, before its decision is read, is an entry.
+  const isEntry = isEntryDrop(drop);
   const isEntryDeletePaused = entriesPaused && isEntry;
   // On the 6529 Network an author withdraws their own entry while it is in
-  // the running; a winner stays.
+  // the running; a winner stays, and so does an entry the page's decision
+  // lookup gives any status but active.
   const isChainWithdrawal = isEntry && entryModerationPaused;
   const canDeleteEntryOrDrop = isChainWithdrawal
-    ? isAuthor && drop.drop_type === ApiDropType.Participatory
+    ? isAuthor &&
+      drop.drop_type !== ApiDropType.Winner &&
+      !isEntryKnownOutOfRunning(drop)
     : isAuthor || canDeleteAsAdmin || canDeleteAsReplyModerator;
   // Delete rules
   // A post with a poll can't be deleted here once its wave moves: the poll

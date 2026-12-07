@@ -7,9 +7,11 @@ import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { useCompetitionSignatureFor } from "@/hooks/competitions/useCompetitionSignature";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
@@ -28,6 +30,7 @@ import {
   type ChainWalletPrompt,
 } from "@/lib/chain-waves/entryWriters";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
+import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
 import { invalidateCompetitionWave } from "@/services/api/competitions-api";
 
 export interface ChainEntryWriters {
@@ -54,13 +57,22 @@ export interface ChainEntryWriters {
 /**
  * Entries and withdrawals on the 6529 Network once waves have moved there
  * and this build has the chain flows on; null before that, so 6529.io's
- * own requests run. The connected wallet signs each.
+ * own requests run. The connected wallet signs each. While the page hasn't
+ * confirmed the wave's part in the move, each refuses before any prompt:
+ * a write is never sent to 6529.io on a guess.
  */
 export function useChainEntryWriters(): ChainEntryWriters | null {
   const active = useChainWavesActive();
+  const writeCheck = useWavesMoveWriteCheck();
+  const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
   const { activeProfileProxy } = useAuth();
-  return useMemo(() => {
+  return useMemo<ChainEntryWriters | null>(() => {
+    if (writeCheck !== "known") {
+      const refuse = (): Promise<never> =>
+        Promise.reject(wavesMoveWriteRefusal(locale, writeCheck));
+      return { submitEntry: refuse, withdrawEntry: refuse };
+    }
     if (!active || !config) {
       return null;
     }
@@ -87,7 +99,7 @@ export function useChainEntryWriters(): ChainEntryWriters | null {
       withdrawEntry: async ({ dropId }) =>
         writeChainWithdrawal(config, connectedWallet(), { dropId }),
     };
-  }, [active, activeProfileProxy, config]);
+  }, [active, activeProfileProxy, config, locale, writeCheck]);
 }
 
 export type ChainEntrySubmit = (input: {

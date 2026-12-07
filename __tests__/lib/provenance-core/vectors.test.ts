@@ -5,7 +5,9 @@
 // lib/provenance-core/, the same files the package and the 6529-client Rust core check. The
 // profile's own vectors (profile/vectors/integers.json and depth.json) are not copied here, and
 // vectors/current.json drives readCurrentVersion through the package's scripted-registry test
-// helper, which is not part of the package; the package's tests run all three.
+// helper, which is not part of the package; the package's tests run all three. The profile V1.3
+// vectors (exports-v13.json and token-index.json) are recomputed from the inputs each file holds,
+// as the package's test/v13-vectors.ts does.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -36,14 +38,36 @@ import {
   checkGovernanceSafeTx,
   safeTxTypedDataJson,
 } from "@/lib/provenance-core/governance";
+import { buildIiif } from "@/lib/provenance-core/iiif";
 import { jcsBytes } from "@/lib/provenance-core/jcs";
+import { toLido } from "@/lib/provenance-core/lido";
+import {
+  edtfToTimeSpan,
+  exactNumber,
+  exportLinkedArt,
+  type ProfilePayload,
+} from "@/lib/provenance-core/linkedArt";
 import { maxRecordsWithin } from "@/lib/provenance-core/pack";
+import { toPremis } from "@/lib/provenance-core/premis";
+import {
+  edtfRange,
+  type ProfileRecord,
+} from "@/lib/provenance-core/recordCatalog";
 import { readSenderCapability } from "@/lib/provenance-core/senders";
 import {
   encodeMultiSendTransactions,
   safeTxHash,
   type SafeTx,
 } from "@/lib/provenance-core/safe";
+import {
+  buildTokenIndex,
+  findSubjectsByToken,
+  profileTokens,
+  tokenIndexProblems,
+  tokenKey,
+  tokenLookupProblems,
+  type TokenIndexVersion,
+} from "@/lib/provenance-core/tokenIndex";
 import { normalizeLf, verifyBytes } from "@/lib/provenance-core/verify";
 
 const load = (name: string) =>
@@ -271,4 +295,146 @@ describe("vectors/publish-limits.json", () => {
       ]).toEqual([c.maxCalldataBytes, c.maxRecordsPerCall, c.setsGas]);
     });
   }
+});
+
+// Profile V1.3. Each file holds its inputs and what the package gives for them; the outputs are
+// recomputed here from those inputs. The file's `description` is prose and is not recomputed.
+interface ExportInputs {
+  registry: string;
+  asOf: string;
+  linkedArtBaseUri: string;
+  iiifBaseUri: string;
+  imageSizes: Record<string, { width: number; height: number }>;
+  versions: {
+    subjectId: Hex;
+    version: number;
+    digest: Hex;
+    payload: Record<string, unknown>;
+  }[];
+  edtf: { edtf: string; groupings: boolean }[];
+  amounts: string[];
+}
+
+function exportOutputs(input: ExportInputs) {
+  const asOf = new Date(input.asOf);
+  const catalog = input.versions.map((v) => ({
+    subjectId: v.subjectId,
+    version: v.version,
+    payload: v.payload as unknown as ProfileRecord,
+    contentHash: { algorithm: 1, digest: v.digest },
+  }));
+  const linkedArt = exportLinkedArt(
+    input.versions.map((v) => ({
+      registry: input.registry,
+      subjectId: v.subjectId,
+      version: v.version,
+      digest: v.digest,
+      digestAlgorithm: 1,
+      payload: v.payload as unknown as ProfilePayload,
+    })),
+    { baseUri: input.linkedArtBaseUri, asOf }
+  );
+  const iiif = buildIiif(
+    input.versions.map((v) => ({
+      subjectId: v.subjectId,
+      version: v.version,
+      digest: v.digest,
+      digestAlgorithm: 1,
+      payload: v.payload as never,
+    })),
+    {
+      baseUri: input.iiifBaseUri,
+      registry: input.registry,
+      imageSizes: new Map(Object.entries(input.imageSizes)),
+      asOf,
+    }
+  );
+  const lido = toLido(catalog, {
+    registry: input.registry,
+    kinds: ["work", "object"],
+    asOf,
+  });
+  const premis = toPremis(catalog, { registry: input.registry });
+  return {
+    input,
+    edtf: input.edtf.map((e) => ({
+      ...e,
+      timeSpan: edtfToTimeSpan(e.edtf, { groupings: e.groupings }) ?? null,
+      range: edtfRange(e.edtf, e.groupings),
+    })),
+    amounts: input.amounts.map((amount) => ({
+      amount,
+      value: exactNumber(amount) ?? null,
+    })),
+    linkedArt,
+    iiif: {
+      manifests: iiif.manifests,
+      collections: iiif.collections,
+      index: iiif.index,
+      skipped: iiif.skipped,
+    },
+    lido: { xml: lido.xml, subjects: lido.subjects },
+    premis: {
+      xml: premis.xml,
+      objects: premis.objects,
+      rightsStatements: premis.rightsStatements,
+    },
+  };
+}
+
+interface TokenInputs {
+  keys: string[];
+  payloads: { name: string; payload: Record<string, unknown> }[];
+  release: { subjectId: Hex; payload: Record<string, unknown> }[];
+  manifests: { name: string; manifest: Record<string, unknown> }[];
+  lookups: string[];
+}
+
+function tokenOutputs(input: TokenInputs) {
+  const release: TokenIndexVersion[] = input.release;
+  const tokens = buildTokenIndex(release);
+  const manifest = {
+    kind: "6529-provenance release manifest v1",
+    records: release.map((r) => ({ subject_id: r.subjectId })),
+    tokens,
+  };
+  return {
+    input,
+    keys: input.keys.map((value) => ({ value, key: tokenKey(value) ?? null })),
+    payloads: input.payloads.map((p) => ({
+      name: p.name,
+      tokens: profileTokens(p.payload),
+    })),
+    tokens,
+    manifests: input.manifests.map((m) => ({
+      name: m.name,
+      valid: tokenIndexProblems(m.manifest, release).length === 0,
+    })),
+    lookups: input.lookups.map((token) => {
+      const { subjects } = findSubjectsByToken(manifest, token);
+      return {
+        token,
+        subjects,
+        problems: tokenLookupProblems(token, subjects, release).length,
+      };
+    }),
+  };
+}
+
+describe("vectors/exports-v13.json", () => {
+  const { description: _description, ...expected } = load("exports-v13.json");
+  it("gives the outputs the file holds for its inputs", () => {
+    expect(JSON.parse(JSON.stringify(exportOutputs(expected.input)))).toEqual(
+      expected
+    );
+  });
+});
+
+describe("vectors/token-index.json", () => {
+  const { description: _description, ...expected } = load("token-index.json");
+  it("gives the keys, tokens, member, verdicts and lookups the file holds", () => {
+    expect(JSON.parse(JSON.stringify(tokenOutputs(expected.input)))).toEqual(
+      expected
+    );
+  });
 });

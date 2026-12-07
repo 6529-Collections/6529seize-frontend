@@ -173,7 +173,7 @@
         "Routine background decision refreshes keep established tabs in place. The Decisions tab updates when refreshed decision data or permissions change, not merely because another request starts.",
         "Creating a wave opens shared chat without creating a decision. The Decisions tab is available to wave administrators for management, and to other viewers only when more than one visible decision is established. Users with decision creation permission open Decisions, then + Decision beside the collection filter pills, to configure a decision afterward.",
         "Wave administrators can create Rank or Approve drafts and publish them. Drafts are visible only to wave administrators. Approve requires a whole-number approval threshold greater than zero. Below 768px, decision setup opens in a bottom sheet with its own title and Close control. The sheet shows save status, a segmented progress line for its available steps, on/off switches and navigation actions at the bottom. Decision on/off settings use matching switches on phones and larger screens. The desktop editor uses Close editor without a duplicate All decisions link. Saved drafts keep Archive inside the phone editor sheet, with the same name-confirmation step. If Next finds incomplete required settings, its validation message stays visible above the phone navigation actions. Closing the sheet uses the same draft-preserving action as Close editor. At 768px and above the editor stays inline. Text preview limit and Image on summary card share one group under Appearance and labels. Decision name is required and marked with an asterisk. Decision type starts with Rank selected, and Description is optional. If Next finds an invalid name, the field is highlighted and focused. The decision setup editor saves changes automatically. Incomplete input is retained on this device; valid drafts sync to the server. Next highlights invalid voting settings. Opening a draft goes directly to the setup wizard with saved settings prefilled. Close editor returns to the decision list and preserves the draft without publishing. The final step has Previous, Close editor and Publish; Publish saves the latest edits before publication. Whole decision means one voting budget across that decision’s entries. Decision guidelines apply to its entries and voting; chat guidelines belong to the shared wave. Published types cannot change. For newer decisions, after the first entry, credit, signing, submission, timing, result and outcome rules are fixed, except Approve threshold and hold duration remain editable; the editor then shows a note at the top and omits the fixed steps, so switching voting to REP or another credit type is no longer possible. Original decisions in older waves retain their existing administration permissions through Edit decision rules in Settings. Their type, identity strategy and outcome definitions stay fixed; credit source, scope and negative-vote rules stay fixed after the first vote, including votes later reset or deleted, and the voting step explains why those controls are disabled. Vote caps may only increase or become unlimited; schedule changes must leave the next result in the future and cannot replace unresolved due results, and winner limits cannot fall below completed results. Participation and voting access groups, title, description and presentation can still be updated while published.",
-        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. Decision submissions cannot be edited, including unsigned submissions. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
+        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
         "The wave header and tabs stay visible. Every selected published decision renders directly under the single wave tab row. The collection opens from Decisions. + Decision beside the collection filter pills opens setup directly; existing drafts open from their collection cards. The Decisions tab shows a badge counting active and upcoming decisions, hidden at zero; drafts and completed decisions do not count. The collection offers Active and upcoming, Completed, Drafts for administrators, and All. The app and web views below 768px use compact pills with More for remaining filters; wider web views show all available collection filters as compact pills. On phones, + Curation at the end of the wave tab row opens Create curation directly; New subwave is in More wave actions. Wider screens keep both in Create beside the wave tabs. On desktop, mouse opening leaves actions unhighlighted; keyboard opening and arrow keys highlight options for selection. The separate + Decision action appears only in the Decisions collection for users with decision creation permission. Mobile uses a bottom sheet with action labels; selecting an action closes the sheet before its form opens. Decision cards show the start date and any configured end date, using Starts or Ends for future dates and Started or Ended for past dates. Decision views include Leaderboard, Winners, Outcomes, Votes and Settings. Votes has My Votes, All votes and Activity subtabs scoped to the chosen decision. The leaderboard uses the familiar schedule or approval-status bar, list/grid controls, sorting and rich drop cards with the Drop action. Winners use Rank podium/timeline or Approve result cards; Outcomes use expandable reward cards; My votes uses editable rows and reset controls; All votes shows profile rows and vote totals. Profiles load as their rows approach the visible area. If one profile fails, its row keeps the rank and total and shows Profile unavailable with Try again; retry reloads only that profile. Open Settings for an overview with the decision type, status, name, description and guidelines, followed by Participation, Voting and Winners settings cards. Administrators can use Edit decision details on the overview card to edit the name, description and guidelines together in place, then Save changes or Cancel. Original decisions in older waves also offer Edit decision rules when permitted; that editor preserves existing schedule, entry, voting and winner-limit administration and returns to Settings when closed. Administrators can use the gear beside Participation or Voting Access to edit its criteria, including after entries have been submitted. Access changes preserve existing entries, votes, outcomes and result progress. Administrators can expand Appearance and labels below these cards to edit the submission button label, proposal card display, Approve tab labels and configured outcomes in Settings, with Save changes and Cancel in that section. Approve decisions default to Proposals and Approved; custom tab labels apply to that decision. Drafts also have Finish draft setup for unpublished execution settings. Select Chat to return to the conversation. Decision drop cards in shared chat show the decision name beneath the author, linked to that decision, plus the entry’s current total, your vote, rank, and voter count. The voter dropdown shows the entry’s voters and vote history. Voting credit is independent per decision. Voting on a decision drop from shared chat uses that entry’s decision credit type, available budget, and rules. A budget can be shared across that decision or apply per entry. Zero removes a vote; negative values depend on the rules. Winning or deleting an entry releases its active voting spend. Deleted entries and their votes no longer appear in decision views.",
         "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes, edits and admin/system deletions do not create another notice. Returned credits appear under Reactions and follow existing vote preferences; push requires decision support.",
         "Pause results stops winner selection while otherwise eligible entries and votes remain available. In Settings, Pause results and Resume results sit beside Pause history, alongside the other Settings sections. Pausing requires a non-blank reason in the confirmation dialog. Anyone who can view the decision can see each pause’s dates and reason in Pause history, including after resuming. Older pauses without a reason show No reason recorded. Approve may finalize accepted votes after voting closes when a hold or pause finishes. Administrators can permanently stop a published decision in Settings with Archive and stop decision. This closes submissions and voting and stops future winner selection. A result already being decided finishes first. Archive controls have a red border. The confirmation warns that archival is permanent and cannot be undone. Type the full decision name exactly, including capitals, spaces and punctuation, before Confirm becomes available. Closing and reopening the dialog clears the typed name. This applies to drafts, published and completed decisions. Archiving does not ask for a reason. Archive preserves entries, votes, existing winners and awarded outcomes in history. Drafts expose Archive above the setup editor when reopened from Decisions → Drafts. Completed decisions use Settings → Archive. Terminal decisions can be cloned into new drafts but cannot reopen.",
@@ -262,14 +262,8 @@
       ],
       "canonical_path": "/waves",
       "link_label": "Open Waves",
-      "related_paths": [
-        "/the-memes"
-      ],
-      "tags": [
-        "media",
-        "interactive",
-        "memes"
-      ],
+      "related_paths": ["/the-memes"],
+      "tags": ["media", "interactive", "memes"],
       "source_refs": [
         "components/waves/drop/MemesDropSourceAddress.tsx",
         "components/waves/drop/MemesDropDetailsSection.tsx",
@@ -411,7 +405,7 @@
       "facts": [
         "Individual Meme, 6529 Gradient, and NextGen pages have a share icon labeled Share artwork in their existing media controls. It appears with the controls over the artwork on Meme and Gradient pages, and in the control strip below the artwork on NextGen pages. It opens an artwork-sharing dialog on desktop, mobile web, and the native app, separate from navigation page sharing.",
         "The dialog shows a large preview beside the controls on desktop and above them on mobile. The Image format menu defaults to Feed · 4:5 at 1080x1350. Other formats are Square · 1:1 at 1080x1080, Story · 9:16 at 1080x1920, and Landscape · 1.91:1 at 1200x630. Exports are PNG still images that preserve the artwork proportions and include artwork information and available artist credit.",
-        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet.",
+        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery.",
         "Caption and link starts collapsed. Its adjacent Copy button copies the artwork title, available artist credit, collection, and URL without expanding it. Select Caption and link to inspect or manually copy the full text.",
         "The Share a link section groups X, Facebook, Farcaster, and More apps when system link sharing is available. X, Facebook, and Farcaster open link-sharing destinations where the user reviews and finishes the post. More apps opens the system share sheet for the artwork link. These link actions do not attach the prepared image.",
         "The copy icon beside the Artwork link field copies the main artwork URL on https://6529.io without the current tab, query filters, or profile-return context. The read-only URL can also be selected and copied manually.",
@@ -968,10 +962,12 @@
         "A work's status is In the Collection, Coming or Proposed.",
         "Artists at /museum/network/artists lists artists from A to Z with organizations such as Magnum Photos; each has a page at /museum/network/artists/[slug] or /museum/network/organizations/[slug]. Series such as CENTURY have pages at /museum/network/series/[slug].",
         "Acquisitions at /museum/network/acquisitions shows how works came to the Museum (a gift, a community purchase, Meme Card funding or an open call), with the dated steps, funding and works of each acquisition at /museum/network/acquisitions/[slug].",
-        "Decisions at /museum/network/decisions lists the Network's decisions newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id]. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
-        "Essays at /museum/network/essays holds the Museum's longer texts, such as A field of practice. About at /museum/network/about describes the Museum and how it works; when the registry records them, it also lists the Museum's founding note, statements and standards, each on its own page at /museum/network/about/[slug].",
+        "Decisions at /museum/network/decisions lists the Network's decisions and the Museum's own, newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id] that gives what was decided in the record's own words. When the registry records a Network vote voter by voter, the page adds How the 6529 Network voted: when the proposal was posted and decided, the number of voters, the TDH for and against, and a table of the votes, largest first, with each voter's 6529.io profile; the first 25 votes show and the rest open under Show N more votes. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
+        "Essays at /museum/network/essays has three sections, listed at the top of the page. Essays on the Collection holds essays on works in the Collection or coming to it and stories of how works were given to the Museum or bought for it. It includes texts kept on acquisition and series pages, and marks each entry Essay or Acquisition story. Guides holds the guides to rights for artists, for collectors and in digital art, and The Collection in Museum Standards. Research holds A field of practice and Adjacent practice, then the studies of other institutions behind a disclosure.",
         "The home page explains how the registry becomes the Museum. Verify reads the registry and checks each record's contents against the digest stored on chain, in the visitor's own browser.",
+        "The home page opens with a slideshow of works in the Collection. Each visit starts on a work drawn at random, and the next one fades in after about eight seconds. Previous, Pause and Next sit under the image, with Full screen; the show pauses while the pointer is over it, and it does not play by itself when the device asks for reduced motion.",
         "Every Museum page ends with a Record section showing the registry record behind it (subject ID, version, digest, content ID and transaction), and the footer states how many records the page was computed from and at which block.",
+        "About at /museum/network/about opens with the idea of the Museum in seven sections. The practical layer follows: live counts, how works come in, taking part, using the images, checking the records, how the Museum works, and corrections. In the section on custody, the page shows the signers of the Safe that the Museum's records name, how many must agree, and the Ethereum block they were read at. Each signer shows its ENS name and 6529 profile where there is one. Each server process reads the signers at most once every ten minutes, when a visitor asks, and serves each reading for up to ten minutes. When a new read fails, it serves the last good reading. How the Museum works links the founding note and the statements, each on its own page at /museum/network/about/[slug], the adopted policies, and the Standards page at /museum/network/about/standards, which lists the standards.",
         "Work, artist, organization, series, acquisition and decision pages have an In museum standards section above Record. It lists the authorities and classifications the records give (Getty ULAN and Wikidata IDs, Getty AAT terms such as a work's object type or an artist's role, and a work's EDTF date) and offers the record as Linked Art for every subject, and for a work as LIDO, plus a IIIF manifest and PREMIS when its records name image files. Each document opens in the page with Copy and Download; a work's IIIF manifest is served at /museum/network/works/[work-id]/manifest.json, and Open in a IIIF viewer shows it in a IIIF viewer.",
         "When the registry cannot be read, Museum pages say so and offer Try again.",
         "The earlier GitHub-backed Museum pages and the /museum/network-onchain preview were retired, and their addresses are not redirected. An old address the new Museum does not use, such as /museum/network/projects, /museum/network/objects, /museum/network/research or /museum/network-onchain, shows the not-found page (HTTP 404); use the Museum menu or Search to find the item's new page."
@@ -1086,7 +1082,7 @@
         "In the collapsed web rail, NFTs and About have small right chevrons vertically centered 4px beside their icons; icon and chevron share the muted colour and turn white together on hover. They open on intentional mouse hover while tap, click, and keyboard activation remain available; the flyout stays open while crossing into it and closes after leaving both surfaces or pressing Escape.",
         "Search, Share, Connect Wallet, and Notifications are utility controls; Profile and Connect Device live in the connected account menu.",
         "When a new version is available, desktop web shows a rocket below Share in the middle utility section instead of a toast. Its position does not change when Notifications appears. It has an Update tooltip when collapsed and an Update label when expanded. Selecting it reloads the current route with an Updating to the latest version screen, a static rocket, and three animated dots. Mobile browsers, including tablets in desktop browsing mode, retain the full update toast and show the same updating screen when tapped.",
-        "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due; amber means partial setup or renewal due; neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants."
+        "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due and, for the active profile, encrypted backup on (an inactive profile's backup isn't known in this browser, so it doesn't affect its shield); amber means partial setup, renewal due, or encrypted DMs without backup (the status adds Encrypted backup: off, or not restored here when a backup from another device doesn't include this browser); neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants."
       ],
       "canonical_path": "/waves",
       "related_paths": [
@@ -1284,10 +1280,11 @@
         "Open it from About > About 6529 > 6529 Apps, the About contents menu, site-wide page search, or the site footer's second text-link row.",
         "The footer link is labeled 6529 Apps, appears between License and API, and opens the internal route in the same tab.",
         "The page keeps 6529 Mobile iOS and Android store links together with versioned 6529 Desktop Classic downloads for Windows, macOS, and Linux.",
-        "The 6529 Desktop test-release card links to /desktop for Windows x64 and Apple silicon Macs.",
+        "The 6529 Desktop card is labeled Recommended and links to /desktop. Its description says it is a test release for Windows and Apple silicon Macs. A separate Known issues link below the card opens /desktop/known-issues.",
         "The 6529 Validator section says Read more about 6529 validator and opens /validator in the same tab.",
         "The 6529 AI section says Run open-weights AI models on your own computer, and chat with them in your browser and opens /ai in the same tab.",
         "Signed-in members with a profile see Validator in the primary navigation slot between DMs and 6529 AI and can find it under Pages for validator, 6529 Validator, or /validator. Newcomers see Join 6529 in navigation and search instead.",
+        "The 6529 Desktop Classic card is labeled Being retired and says: On Windows or an Apple silicon Mac, move to 6529 Desktop. On an Intel Mac or Linux, use 6529.io in your browser. The page gives no retirement date.",
         "The 6529 Desktop Classic card starts collapsed. Open it to see Windows, macOS and Linux. Your desktop OS expands automatically when detected. On phones, tablets or unknown devices, choose a platform from the collapsed rows. Windows has x64 and ARM64 EXEs. Linux has x64 AppImage, DEB and RPM installers.",
         "Download opens the installer directly. Each installer shows Arweave mirror · Coming soon until its mirror is published, then shows a clickable Arweave mirror link.",
         "Current Desktop Classic releases require macOS 13+. macOS 12 Monterey has a separate last-compatible release feed, currently 0.3.15, for Intel and Apple silicon. If an update stops opening on macOS 12, reinstall that compatible app and keep existing application data.",
@@ -1295,7 +1292,7 @@
         "Use this page to find official app downloads; the footer does not link directly to a platform download."
       ],
       "canonical_path": "/about/6529-apps",
-      "related_paths": ["/about", "/ai", "/desktop"],
+      "related_paths": ["/about", "/ai", "/desktop", "/desktop/known-issues"],
       "tags": ["about", "apps", "navigation", "mobile", "desktop"],
       "source_refs": [
         "app/about/6529-apps/page.tsx",
@@ -1303,7 +1300,7 @@
         "components/footer/Footer.tsx",
         "ops/docs/navigation/feature-6529-apps-page.md"
       ],
-      "brief_answer": "Yes. **6529 Mobile** is available for iOS and Android. The **6529 Desktop** test release supports Windows x64 and Apple silicon Macs. **6529 Desktop Classic** is available for Windows, macOS, and Linux. Find all three on the official Apps page.",
+      "brief_answer": "Yes. **6529 Mobile** is available for iOS and Android. The recommended **6529 Desktop** is a test release for Windows x64 and Apple silicon Macs. **6529 Desktop Classic** is being retired. On an Intel Mac or Linux, use 6529.io in your browser. Find all three on the official Apps page.",
       "answer_links": [
         {
           "label": "6529 Apps",
@@ -1324,7 +1321,11 @@
         "desktop app",
         "desktop download",
         "6529 desktop test release",
-        "tauri desktop"
+        "tauri desktop",
+        "get started with 6529 desktop",
+        "how to get started with 6529 desktop app",
+        "set up 6529 desktop",
+        "installed 6529 desktop"
       ],
       "keywords": ["desktop", "windows", "macos", "test release", "download"],
       "facts": [
@@ -1344,6 +1345,16 @@
       "source_refs": [
         "app/desktop/page.tsx",
         "ops/docs/desktop-download-page.md"
+      ],
+      "answer_links": [
+        {
+          "label": "6529 Desktop",
+          "url": "https://6529.io/desktop"
+        },
+        {
+          "label": "Install guide",
+          "url": "https://6529.io/desktop/guide"
+        }
       ]
     },
     {
@@ -2374,7 +2385,8 @@
         "From the freeze (Sunday 29 November 2026 00:00 UTC) you can't change them for about 26 hours. Edit profile, Add statement, statement removal, Set primary, Add wallet, Rep and NIC rating, group bulk ratings, Assign Proxy and new Allocate Rep or Allocate NIC proxy actions, and Create profile are paused or hidden, and a request sent anyway shows Paused for the move to the 6529 Network.",
         "From the switch-on (Monday 30 November 2026 02:00 UTC) you change them on the 6529 Network, through this site.",
         "Wave and drop ratings, follows, artwork alerts and profile preferences are not affected.",
-        "From the freeze, new delegations and consolidations on NFTDelegation don't count for 6529. Delegations and consolidations as of the freeze moved to the 6529 Network. The Delegation Center under /safe-collecting says so on every page.",
+        "From the freeze (Sunday 29 November 2026 00:00 UTC), new delegations and consolidations on NFTDelegation don't count for 6529. Delegations and consolidations as of the freeze were copied to the 6529 Network, so nothing was lost. The Delegation Center under /safe-collecting and the consolidation guides say so at the top of the page.",
+        "NFTDelegation itself stays: it is a permanent, open-source contract on Ethereum that anyone can keep using for their own projects. 6529 no longer reads it for identities, consolidations or delegations, except that NextGen mints still read its delegations. nftdelegation.com and its sister domains now redirect to /safe-collecting.",
         "NextGen mints still read delegations from NFTDelegation, not from the 6529 Network."
       ],
       "canonical_path": "/{user}",
@@ -2573,7 +2585,7 @@
         "TDH ranks are consecutive positions starting at 1; equal displayed TDH does not give wallets or consolidations a shared rank.",
         "Overall TDH ranks compare boosted TDH, unboosted TDH, Gradients TDH and NextGen TDH, in that order, highest first.",
         "Memes, Gradients and NextGen collection ranks compare that collection's boosted TDH, unboosted TDH and NFT balance, then total NFT balance, highest first. Owners of an individual Meme card compare that card's TDH, then total boosted TDH, highest first.",
-        "A complete tie uses the lowercase wallet address in ascending order, or the consolidation key made from lowercase wallet addresses sorted in ascending order and joined with hyphens. Backend and native 6529 Desktop use the same ranking rules; tie-breaks change positions without changing holdings, TDH scores or boosts.",
+        "A complete tie uses the lowercase wallet address in ascending order, or the consolidation key made from lowercase wallet addresses sorted in ascending order and joined with hyphens. Backend and native 6529 Desktop Classic use the same ranking rules; tie-breaks change positions without changing holdings, TDH scores or boosts.",
         "Individual Gradient and NextGen token rankings compare token TDH highest first, then numeric token ID lowest first.",
         "A collection rank of -1 means there is no positive boosted TDH for that collection. Empty singleton wallets are omitted from TDH rankings; wallets with eligible NFTs or membership in a multi-wallet consolidation remain included even when TDH is zero."
       ],
@@ -2621,12 +2633,13 @@
       ],
       "facts": [
         "The Combine Your Wallets page at /network/tdh/consolidation is the collector's guide to wallet consolidation: why to combine wallets, which ones, how to set it up with the guided setup, and what to know before starting.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "Combining (consolidating) up to four wallets a collector owns makes them count as one collector: TDH adds up, cards spread over several wallets count toward full sets, seasons and the Genesis, Nakamoto and Gradient boosts, and moving a card between combined wallets keeps its holding time.",
         "Combined wallets share one profile; any of them can sign in. Cards are counted together on the profile, on the collector leaderboards and for Meme Card subscriptions. Nothing moves: NFTs stay in the wallets they are in.",
-        "The recommended safe collecting setup gives each wallet one job: a vault (ideally a SAFE or hardware wallet) that holds NFTs and never connects, a transaction wallet for buying, selling and trading, and a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions. Three wallets is enough to start; the optional fourth is usually a burned or exposed old address combined only so its TDH keeps counting.",
-        "The guided setup at /safe-collecting/build-consolidation accepts Ethereum addresses or ENS names and shows which wallet signs next. ENS names resolve to mainnet addresses before planning; unresolved names and duplicate wallets block the plan. Each wallet signing for itself can register its links in one transaction; a Delegation Manager signs one transaction per link while the vault stays disconnected. The guide shows the current environment’s activation cutoff from backend settings. Guided signing opens ten minutes later; staging can open before production.",
+        "Before the freeze on 29 November 2026: The recommended safe collecting setup gives each wallet one job: a vault (ideally a SAFE or hardware wallet) that holds NFTs and never connects, a transaction wallet for buying, selling and trading, and a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions. Three wallets is enough to start; the optional fourth is usually a burned or exposed old address combined only so its TDH keeps counting.",
+        "Before the freeze on 29 November 2026: The guided setup at /safe-collecting/build-consolidation accepts Ethereum addresses or ENS names and shows which wallet signs next. ENS names resolve to mainnet addresses before planning; unresolved names and duplicate wallets block the plan. Each wallet signing for itself can register its links in one transaction; a Delegation Manager signs one transaction per link while the vault stays disconnected. The guide shows the current environment’s activation cutoff from backend settings. Guided signing opens ten minutes later; staging can open before production.",
         "Every combined wallet can sign in as the profile, change the primary address and choose where airdrops go, so only a collector's own wallets should be combined. Profiles merge permanently; the handle and picture come from the profile with the highest CIC.",
-        "Signing out of order, renewing old return links or sending a joining wallet's links as separate manager transactions can temporarily split the wallets and reduce TDH-wave votes. The guided setup enforces signing order but cannot make separate manager transactions atomic.",
+        "Before the freeze on 29 November 2026: Signing out of order, renewing old return links or sending a joining wallet's links as separate manager transactions can temporarily split the wallets and reduce TDH-wave votes. The guided setup enforces signing order but cannot make separate manager transactions atomic.",
         "The technical rules and the analysis behind the four-wallet design are on a separate page, /network/tdh/consolidation/design."
       ],
       "canonical_path": "/network/tdh/consolidation",
@@ -2666,8 +2679,9 @@
       ],
       "facts": [
         "The How Wallet Consolidation Works page at /network/tdh/consolidation/design sets out the exact rules behind 6529 wallet consolidation, an interactive signing-order simulator and the tested security analysis of the four-wallet design. The simulator models transactions after the displayed environment cutoff, uses the backend wallet limits, and waits when those limits are unavailable.",
-        "Every pair of wallets in a consolidation registers a Consolidation (use case 999) in both directions on the NFTDelegation contract, on Any Collection or The Memes. Two wallets need 2 registrations, three need 6 and four need 12; with batchDelegations each wallet signing for itself signs one transaction; managers send one transaction per link.",
-        "A fourth wallet counts only when its links to the other three were registered in both directions on or after the activation cutoff supplied by this environment’s backend settings. Wallets are grouped from confirmed links, newest first, so completing a link with a new wallet moves a member out of its group.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
+        "Before the freeze on 29 November 2026: Every pair of wallets in a consolidation registers a Consolidation (use case 999) in both directions on the NFTDelegation contract, on Any Collection or The Memes. Two wallets need 2 registrations, three need 6 and four need 12; with batchDelegations each wallet signing for itself signs one transaction; managers send one transaction per link.",
+        "Before the freeze on 29 November 2026: A fourth wallet counts only when its links to the other three were registered in both directions on or after the activation cutoff supplied by this environment’s backend settings. Wallets are grouped from confirmed links, newest first, so completing a link with a new wallet moves a member out of its group.",
         "The page compares the full-mesh rule with cheaper alternatives and shows that only full mesh stops any subset of a collector's wallets from adding an outside wallet."
       ],
       "canonical_path": "/network/tdh/consolidation/design",
@@ -3810,7 +3824,8 @@
         "From the freeze until the switch-on, at the times the notice gives, you can't change them. Vote buttons are disabled, submissions show Submissions Paused, poll ballots show results only, the Wave REP dialog can't save, wave and decision settings have no edit controls, and new waves and decisions can't be created. A request sent anyway shows Paused for the move to the 6529 Network.",
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
         "After the switch-on these changes are made on the 6529 Network; each one opens again on this site as it moves there.",
-        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network."
+        "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
+        "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal and pays its fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves", "/waves/create"],
@@ -3963,7 +3978,7 @@
         "Encrypted messages appear in the bell inbox and All notifications feed even without local keys. Known senders use the normal clickable avatar, handle, level and badges; older entries without sender details use a lock and New encrypted message. The server stores sender identity and opaque chat/message references, never plaintext. A ready device previews only the exact referenced message readable in its local history, with a lock indicator. Missing history or old entries without a sequence stay generic. Without setup the action is Set up Encrypted DMs; otherwise Open encrypted chat. Direct messages and wave activity preferences apply. In-app creation has no 60-second cooldown; pushes are separate. Missing historical notifications are not backfilled.",
         "Reading an encrypted chat on one of your devices marks it read on your other devices too, usually within a minute. Your devices share read positions through a hidden encrypted chat that only your own devices are in; 6529 cannot read it. A device joins once it runs the current version and its wallet is trusted on your other devices; a device added very recently can take a few minutes longer. Encrypted backups include read positions, so a restore brings them back. The bell and app-icon badge work as before.",
         "Encrypted chats catch up when you return to the mobile app, reconnect, or enter encrypted messages. Returning to a browser tab after a longer absence also checks for missed messages. You do not need to reload or tap a push.",
-        "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due; amber means partial setup or renewal due; neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants.",
+        "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due and, for the active profile, encrypted backup on (an inactive profile's backup isn't known in this browser, so it doesn't affect its shield); amber means partial setup, renewal due, or encrypted DMs without backup (the status adds Encrypted backup: off, or not restored here when a backup from another device doesn't include this browser); neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants.",
         "Where available, encrypted chats appear under Messages as an Encrypted section at /messages/encrypted, with devices and encrypted backup in Preferences > Devices & security, which the inbox's Devices & security button opens. Select the plus beside Messages to open the New message page at /messages/new. Select the open chat again in the messages side pane to return to the encrypted inbox. On phones, open All encrypted chats from Messages. In a phone chat, tap the name or avatar in the header to open Chat info. Use the search button to search that chat on this device. The back arrow returns to the list you opened the chat from.",
         "Encrypted direct messages show one list and sidebar entry per person. If a chat was left or replaced, Chat history above the timeline opens earlier histories, including messages imported into them. Search and messages belong to the selected history. Open current chat returns to the active chat; Continue encrypted chat starts a replacement if no usable chat remains, subject to current message preferences and device availability. Old links still open their original history. Histories are not deleted or copied together. Group chats remain separate.",
         "Select Direct Message on someone’s profile or profile card to open New message with that person already selected. Opening the composer creates no conversation. Choose Open chat for an existing encrypted DM, or Start chat to create one when both people can use encrypted messaging.",
@@ -3976,11 +3991,11 @@
         "Encrypted chats support ordinary-chat Markdown formatting: headings, bold, italics, strikethrough, nested lists, task lists, quotes, inline and fenced code with syntax highlighting, tables, separators, links and footnotes. Extra blank lines remain visible through sending and editing. Mentions and custom emoji remain literal inside code. Links to 6529 pages open in the current browser tab or stay inside the app. External links open separately. Private messages display links as text and fetch linked pages only when selected. Markdown images appear as explicit links using their alternative text or a label identifying the image host. Wide tables can be focused with the keyboard and scrolled. Attach or paste an image to encrypt it and show it privately in the chat.",
         "The encrypted chat list and sidebar format the latest message as a single-line preview: bold, italics, strikethrough and monospace code remain visible, blocks collapse into one line, links show labels and Markdown images show alternative text or Image link. Long previews end with an ellipsis. Preview URLs are not fetched or opened separately; selecting the row opens the chat. Custom emoji render compactly in prose and stay literal in code.",
         "Encrypted chats open at their newest saved messages. Load older messages and Load newer messages browse this device's saved history, and New messages returns to the latest. When this device holds nothing older, Load older messages is replaced by No older messages on this device. Photos load near the visible part of a chat. Search, replies and encrypted backups still include older saved messages outside the current view. Previous results and Next results browse long search result lists. A device catching up after being offline must still process messages it has not received yet.",
-        "Encrypted backup is optional. In Preferences > Devices & security the Encrypted backup card shows On or Off (the tab has an amber dot while it is off); select Set up backup to get a recovery code (shown once; copy or download it). Saving the code doesn't turn backup on: tick I saved my recovery code somewhere safe, select Turn on backup, and wait while the dialog says Backing up your history… until the first upload finishes. Your history is then backed up encrypted and incrementally; 6529 cannot read it or recover the code.",
+        "Encrypted backup is optional. In Preferences > Devices & security the Encrypted backup card shows On or Off (the tab has an amber dot while it is off). Set up backup takes four steps: why; save the recovery code shown once in 14 numbered groups (Continue unlocks after Copy code, Download as text file or I wrote it down on paper instead); check two random groups or paste the whole code (checked in your browser) and select Turn on backup; then the upload, which keeps going if you close the dialog while 6529 stays open in that tab. Saving the code alone doesn't turn backup on: it is on once the dialog says Backup is on. The card then shows the last backup, how many chats and messages it holds and the storage used; if the first upload stops, the card says Didn't finish and Try again keeps the same code. Until backup is on, turning on encrypted DMs ends with One more step: back up your messages, the encrypted inbox shows a reminder (Remind me in 7 days, then 30 days), the security status shows Encrypted backup: off (not restored here when a backup from another device exists), and sign-out offers Set up backup first (or Restore messages when a backup from another device exists). 6529 cannot read the backup or recover the code.",
         "On a new device turn on encrypted messages, then in Devices & security select Restore messages and enter the recovery code. Restored chats show From backup and are read-only until someone in the chat adds the new device. Without backup, losing all devices or clearing browser data loses that history.",
         "Replace recovery code replaces the backup with a fresh copy from this browser and makes the old code stop working. After you revoke a device after the backup was set up, the backup section shows Replace your recovery code, since a device that ever restored the backup may still hold its key; several revoked devices are counted in one warning with one action. Turn off backup is in the section's More backup options menu and asks first; it deletes the encrypted backup from 6529. With a backup from another device, Lost your recovery code? asks before starting over, because that deletes the old backup and any messages not on this browser.",
         "In encrypted DMs, the person’s name and avatar in the introduction open their profile. On desktop, the name and avatar in the chat header also open their profile. Message authors have ordinary profile links, desktop profile hover cards, levels, artist badges and profile-wave badges where applicable. Highlighted member mentions also open profiles. Public profile details use ordinary profile data; message contents stay encrypted. Unavailable profile details are omitted without hiding local messages.",
-        "You can attach up to 10 files of up to 25 MB each; they are encrypted on your device like messages. Drop files over the chat or its message input to add them to the draft with the regular drop overlay, then choose Send. The same limits apply; drops are blocked while editing, while the chat is paused or when attachments are switched off. Tap or click an image for the regular popup with zoom and download. Desktop hover reveals full-screen, open-in-new-tab and download controls. In the app, use Download in the popup to save or share; local image links cannot open in an external browser. Decrypted images stay local and never pass through a public image proxy. To attach images you can also paste them (Ctrl+V or Cmd+V) into the encrypted message box; the same limits apply, and text copied with an image is pasted too. If attachments are switched off, the attach control is disabled and pasted images are not attached.",
+        "You can attach up to 10 files of up to 25 MB each; they are encrypted on your device like messages. Drop files over the chat or its message input to add them to the draft with the regular drop overlay, then choose Send. The same limits apply; drops are blocked while editing, while the chat is paused or when attachments are switched off. Tap or click an image for the regular popup with zoom and download. Desktop hover reveals full-screen, open-in-new-tab and download controls. In the app, the popup's download control is labelled Save or share media and opens the system share panel. A file's Save or share action does the same. In Android app versions that can save to the phone, Download saves the decrypted file to the phone (images to the gallery, other files to Downloads) and a separate Share action opens the share panel. Local image links cannot open in an external browser. Decrypted images stay local and never pass through a public image proxy. To attach images you can also paste them (Ctrl+V or Cmd+V) into the encrypted message box; the same limits apply, and text copied with an image is pasted too. If attachments are switched off, the attach control is disabled and pasted images are not attached.",
         "Add GIF in encrypted chats opens public GIPHY search. Searches and previews connect directly to GIPHY and are not end-to-end encrypted. Selecting a GIF downloads it into the attachment draft; choose Send to encrypt it on this device and send it with the message. Recipients view a locally decrypted attachment without connecting to GIPHY. Downloads can be cancelled and picked GIFs can be removed before sending. The regular attachment size and count limits apply. GIF selection is unavailable while editing, sending, or when attachments are switched off.",
         "Add emoji beside the encrypted message box opens a searchable board with standard emojis, skin tones and the 6529 custom collection. A selection goes at the cursor or replaces selected text, including while editing. Encrypted and ordinary messages share a rich-text editor. Custom emojis render as images while composing, editing and after sending. In a message menu choose More reactions for the same full board; select an existing reaction to toggle yours. Encrypted emoji choices are not added to ordinary chats' frequently-used history. Custom assets load as one collection independent of message contents; if they fail, standard emojis remain available, Try again reloads the collection, and custom emojis remain readable as shortcodes.",
         "Keys are agreed with a hybrid post-quantum method (X-Wing: ML-KEM-768 combined with X25519), so messages stay confidential even if one of the two is broken, for example by a future quantum computer. Chats have used MLS ciphersuite 0x004F (AES-128-GCM). Once a device confirms the upgrade to 0x004E (AES-256-GCM), the chats it starts use 0x004E, and earlier chats stay readable but read-only.",
@@ -4038,6 +4053,7 @@
       ],
       "facts": [
         "Direct messages started before encrypted chats are not end-to-end encrypted. 6529 deletes their content from its servers, backups included, on 1 December 2026, except anything 6529 is legally required to keep; from then they are closed and no new unencrypted DM can be started.",
+        "Closed unencrypted conversations disappear from the app: the messages list shows only encrypted chats, with no Direct messages heading or rows for the old ones, no unread count is kept for them, and Quick Chat is no longer offered. An old link to one opens only the closed notice, with no messages, and a link to one of its messages closes at once. Notifications that someone started a DM with you, or about messages in an old DM, are no longer shown, and message search no longer offers old DMs.",
         "When a recipient has not turned on encryption, New message can offer Continue unencrypted with a retention warning until 1 December 2026. For a group, first choose Use unencrypted chat instead. With one selected person and the group option checked, Use unencrypted DM instead continues as a direct message. Recipient messaging preferences still apply.",
         "The full view of each unencrypted conversation shows a notice with Export history, which downloads the messages you can see as a readable HTML page or as JSON data. The file is made in your browser; images and files are listed as links that stop working on the deletion date. Quick Chat hides this notice and its actions; use Open conversation to access them. Quick Chat keeps the same read-only and closure rules.",
         "Once an encrypted chat with exactly the same people exists on your device, the old conversation becomes read-only and offers Move history, which copies the messages you can see into the encrypted chat, oldest first, with their images and files where possible.",
@@ -4618,7 +4634,10 @@
         "can't submit to memes main stage",
         "quick vote memes",
         "uncast power",
-        "change quick vote amount"
+        "change quick vote amount",
+        "edit meme submission",
+        "edit my submission",
+        "change my submission after submitting"
       ],
       "keywords": [
         "memes",
@@ -4644,7 +4663,10 @@
         "collaborator",
         "collab",
         "invitation",
-        "acceptance"
+        "acceptance",
+        "edit",
+        "15 minutes",
+        "reset votes"
       ],
       "facts": [
         "Memes wave docs cover submission, preview/submit states, additional info fields, and quick voting.",
@@ -4657,6 +4679,8 @@
         "Submitted Memes drops show a marked action and its plan in a separate Additional Action section. Resubmitting restores the saved plan and checkbox; artist bio and commentary remain separate. The marker is an artist commitment and does not confirm approval or delivery.",
         "A saved Additional Action plan shows a loading message while metadata loads. If loading fails, use Retry loading plan; a failed request does not mean no plan exists.",
         "Resubmission waits for the saved submission to load before opening its fields, so saved plans and other metadata are preserved. If loading fails, select Retry loading submission or Close and try later.",
+        "For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left on its grid and list cards and in the single-drop details. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Save Changes is signed with the artist's wallet, even where new submissions need no signature, and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused, the details say editing closed, and Resubmit creates a new version instead. The wallet request is a 6529 message with the action ENTRY_CREATE, the entry's ID and the wallet address; it moves no funds and costs no gas.",
+        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. An edit also clears the submission's reactions, curations, bookmarks and other people's subscriptions to it; the artist stays subscribed. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
         "In the Artwork step, Add a proposal card frame (optional) is off by default. Select it and choose Vertical or Horizontal to add a thin animated border with four black-and-white 6529 logos around an image, video, or interactive HTML. It is unavailable for GLB models.",
         "The proposal frame says this is a proposal to do something and the artwork may change. Submitting publishes HTML that embeds the original media and creates a framed still for gallery views. Video and HTML submissions still require a preview image in Additional Information. Select the top-right logo to pause the animation; reduced-motion preferences stop it automatically.",
         "Resubmitting a framed submission restores the original artwork and orientation. Uncheck the proposal frame option to remove it or change orientation without nesting another frame. A preview or frame-publishing failure stops submission and can be retried.",
@@ -4882,12 +4906,16 @@
       ],
       "facts": [
         "Safe Collecting at /safe-collecting (formerly the Delegation Center) explains and sets up 6529's safe collecting system: keep NFTs in a vault that never connects to anything, and use 6529 from a hot wallet, while TDH, delegations, airdrops and subscriptions keep working as if every wallet were one.",
+        "Since the switch-on on 30 November 2026, never add a wallet whose key may be compromised to an identity: it could sign for the identity, and the identity's other wallets can't remove it yet. An old wallet whose address only became public can join if its key is safe. 6529 can't tell whether a wallet's key is compromised; that is the collector's call.",
+        "Since the switch-on on 30 November 2026, the recommended setup is: create your identity from your social wallet, then add your transaction wallet and vault at /network/identity, where each new wallet signs once to join. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity for now; use a hardware-wallet vault. Then set minting and airdrop delegations for the whole identity in the Delegations on the 6529 Network panel on /safe-collecting, which covers the vault without it signing. NextGen mints still read NFTDelegation delegations.",
+        "Since the switch-on on 30 November 2026, the NFTDelegation contract tools on Safe Collecting (register forms, Delegation Manager, guided consolidation builder, primary address, locks, revokes and the Wallet Checker) carry a label saying they no longer count for 6529. NextGen mints still read NFTDelegation delegations, and anyone can keep using the contract.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "The former /delegation URLs permanently redirect to the equivalent /safe-collecting pages, preserving query parameters and section anchors. Wallet Architecture is now /safe-collecting/tap-guide, and the FAQ and its articles are under /safe-collecting/faq.",
-        "It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
-        "The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
+        "Before the freeze on 29 November 2026: It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
+        "Before the freeze on 29 November 2026: The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
         "When a wallet is connected, the Your setup section lists the profile's wallets with TDH, primary and connected badges, which wallet manages which, minting and airdrop delegations, and a checklist with links to fix missing steps.",
         "The page links to every tool: guided consolidation, appointing a manager, minting and airdrop delegations, primary address, locks, revoking, and the Wallet Checker. The original delegation, consolidation and Delegation Manager forms and Manage by Collection are under All tools.",
-        "A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered."
+        "Before the freeze on 29 November 2026: A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered."
       ],
       "canonical_path": "/safe-collecting",
       "related_paths": [
@@ -5019,12 +5047,13 @@
         "999"
       ],
       "facts": [
-        "A consolidation connects wallets you control so 6529 can treat them together for supported metrics such as TDH, total cards, and unique cards; it is consolidation use case #999.",
-        "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to this consolidation flow when the goal is for 6529 to treat wallets together for supported metrics.",
-        "To register a consolidation, open Register Consolidation from Safe Collecting, choose the collection, enter the Consolidating With address, submit, and execute the transaction.",
-        "For TDH consolidation, use Any Collection or The Memes.",
-        "Consolidation must be reciprocal: two wallets each register the link to the other, and groups of 3 or 4 wallets need every pair linked in both directions.",
-        "Each wallet signing for itself can register all of its links in one transaction with the NFTDelegation batchDelegations function (up to 5 links per call). A Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing wallets register their links to it first and the new wallet sends its batch last. Existing return links or a manager sending the new wallet's links individually can still cause a temporary split and reduce TDH-wave votes.",
+        "A consolidation connects wallets you control so 6529 can treat them together for supported metrics such as TDH, total cards, and unique cards. Since the switch-on on 30 November 2026 it is the wallets of one identity on the 6529 Network; before the freeze on 29 November 2026 it was registered as consolidation use case #999 on the NFTDelegation contract.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
+        "Natural phrases such as adding, linking, pairing, or setting up another wallet refer to consolidation when the goal is for 6529 to treat wallets together for supported metrics. Since the switch-on on 30 November 2026 that means adding the wallet to your identity at /network/identity, not the Register Consolidation form.",
+        "Before the freeze on 29 November 2026: To register a consolidation, open Register Consolidation from Safe Collecting, choose the collection, enter the Consolidating With address, submit, and execute the transaction.",
+        "Before the freeze on 29 November 2026: For TDH consolidation, use Any Collection or The Memes.",
+        "Before the freeze on 29 November 2026: Consolidation must be reciprocal: two wallets each register the link to the other, and groups of 3 or 4 wallets need every pair linked in both directions.",
+        "Before the freeze on 29 November 2026: Each wallet signing for itself can register all of its links in one transaction with the NFTDelegation batchDelegations function (up to 5 links per call). A Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing wallets register their links to it first and the new wallet sends its batch last. Existing return links or a manager sending the new wallet's links individually can still cause a temporary split and reduce TDH-wave votes.",
         "A consolidation is not a delegation of NFT utility, but every wallet in it is a full key to the profile, so only consolidate your own wallets."
       ],
       "canonical_path": "/safe-collecting/faq/register-consolidation",
@@ -5066,6 +5095,7 @@
       ],
       "facts": [
         "The Register Consolidation form is a Safe Collecting action for connecting wallets you control for supported 6529 metrics.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "The form requires a connected wallet, Collection, and Consolidating With address.",
         "Add another wallet in the profile’s Wallet section opens the guided Build a Consolidation setup at /safe-collecting/build-consolidation, not this form.",
         "The normal form explains that a consolidation holds up to 4 wallets and every pair of wallets registers a link in both directions, so every wallet signs and needs ETH for gas; the link is public and existing profile data may be combined. NFTs stay in their wallets. It links to the guided setup.",
@@ -5188,9 +5218,11 @@
       ],
       "facts": [
         "/safe-collecting/tap-guide is the TAP Guide tab of the delegation pages: a plain-language guide titled The Three Address Protocol (TAP), the way to never have your grail NFTs phished. It works with any wallet app.",
+        "Since the switch-on on 30 November 2026, never add a wallet whose key may be compromised to an identity: it could sign for the identity, and the identity's other wallets can't remove it yet. An old wallet whose address only became public can join if its key is safe. 6529 can't tell whether a wallet's key is compromised; that is the collector's call.",
+        "Since the switch-on on 30 November 2026, the recommended setup is: create your identity from your social wallet, then add your transaction wallet and vault at /network/identity, where each new wallet signs once to join. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity for now; use a hardware-wallet vault. Then set minting and airdrop delegations for the whole identity in the Delegations on the 6529 Network panel on /safe-collecting, which covers the vault without it signing. NextGen mints still read NFTDelegation delegations.",
         "The one rule: never connect a wallet that holds your NFTs to a link you saw on X or Discord.",
         "TAP gives three wallets three jobs. The vault (ice-cold; ideally a SAFE with hardware-wallet signers, or a hardware wallet) holds the NFTs you are not trading and never connects to anything, not even 6529; if you mint from it, it is not a vault. The transaction wallet (warm; a hardware wallet) holds NFTs you are buying, selling or trading and only connects to recognized marketplaces. The social wallet (hot; any wallet app; older guides call it the minting wallet) holds no NFTs and only a little ETH and is used for signing in to 6529, voting, posting and minting.",
-        "An optional fourth wallet is an old or exposed address, such as a burned hot wallet or a doxxed vault: stop using it and combine it with your other wallets so its TDH keeps counting. Creators should create new work from a dedicated hardware-wallet address.",
+        "Before the freeze on 29 November 2026: An optional fourth wallet is an old or exposed address, such as a burned hot wallet or a doxxed vault: stop using it and combine it with your other wallets so its TDH keeps counting. Creators should create new work from a dedicated hardware-wallet address.",
         "A hardware wallet protects against malware on your computer, but it signs whatever you approve, so it cannot protect you if you connect it to a drainer. TAP protects against that; both together is best.",
         "Good TAP: a wallet app address as the social wallet and two hardware wallet addresses as the transaction wallet and vault. Great TAP uses a SAFE multisig vault, for example 2-of-3 with hardware-wallet signers; Great TAP is how 6529 runs.",
         "On 6529, combining the wallets makes them one collector (TDH, sets, one profile) and any of them can sign in, so the vault never has to. The vault signs once to appoint the transaction wallet as its Delegation Manager, which then registers everything for it; a minting delegation lets the social wallet mint with the vault's eligibility; with no delegation, airdrops go to the wallet with the most TDH, usually the vault.",
@@ -5278,11 +5310,12 @@
       ],
       "facts": [
         "Consolidations help 6529 treat multiple wallets controlled by one collector together for metrics such as total cards, unique cards, TDH, and related collection metrics.",
-        "6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
-        "The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
-        "Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
-        "Each wallet signing for itself can register all of its links in one transaction with batchDelegations; a Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing members register their links to it first and the new wallet sends its batch last. This avoids a temporary split when the new wallet has no existing return links. Old return links, signing out of order, or a manager sending the new wallet's links individually can temporarily split the group, re-run profile merges, and reduce TDH-wave votes above the lower TDH; those votes are not restored.",
-        "To replace a wallet without dropping below three, add the new wallet as the fourth, then remove the old one: if it still has its key, it sends one batch revocation to all the others; if the key is lost, each remaining wallet revokes its link to it.",
+        "Since the switch-on on 30 November 2026, a consolidation is the wallets of one identity on the 6529 Network. A wallet joins at /network/identity, where both wallets sign, and leaves by signing for itself; removing another wallet comes later.",
+        "Before the freeze on 29 November 2026: 6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
+        "Before the freeze on 29 November 2026: The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
+        "Before the freeze on 29 November 2026: Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
+        "Before the freeze on 29 November 2026: Each wallet signing for itself can register all of its links in one transaction with batchDelegations; a Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing members register their links to it first and the new wallet sends its batch last. This avoids a temporary split when the new wallet has no existing return links. Old return links, signing out of order, or a manager sending the new wallet's links individually can temporarily split the group, re-run profile merges, and reduce TDH-wave votes above the lower TDH; those votes are not restored.",
+        "Before the freeze on 29 November 2026: To replace a wallet without dropping below three, add the new wallet as the fourth, then remove the old one: if it still has its key, it sends one batch revocation to all the others; if the key is lost, each remaining wallet revokes its link to it.",
         "Every wallet in a consolidation is a full key to the profile: it can sign in as the profile, set the primary address, and redirect airdrops. Consolidations are for one person's wallets, not for multiple individuals, and consolidation registrations do not expire.",
         "When a consolidation splits, profile retention uses a mature primary-address delegation (50,400 processed blocks, roughly seven days) before TDH fallback. This does not delay primary-address changes. Subscription balances and upcoming choices have separate merge rules; on a split, subscriptions follow the highest-TDH resulting group rather than the profile-retention winner."
       ],
@@ -5363,8 +5396,8 @@
       "facts": [
         "Connecting another wallet to the site is different from consolidating wallets so 6529 treats them together for supported metrics.",
         "Removing or replacing the currently connected wallet is different from changing an on-chain consolidation record.",
-        "If the goal is to stop wallets being treated together, open Safe Collecting, go to All tools, Manage by Collection, and revoke the relevant consolidation record.",
-        "If the goal is to replace an address on an existing consolidation record, use Update in View/Manage.",
+        "If the goal is to stop wallets being treated together: since the switch-on on 30 November 2026 a wallet leaves the identity at /network/identity by signing for itself. Revoking an NFTDelegation consolidation record in Manage by Collection no longer changes the identity.",
+        "If the goal is to replace an address: since the switch-on on 30 November 2026, add the new wallet to the identity at /network/identity (both wallets sign) and have the old wallet leave by signing for itself. Update in View/Manage changes only the NFTDelegation contract record.",
         "If the question is only about the site's currently connected wallet, clarify that it is a connection question rather than a consolidation change."
       ],
       "canonical_path": "/safe-collecting",
@@ -5414,6 +5447,7 @@
         "view"
       ],
       "facts": [
+        "These steps change records on the NFTDelegation contract. Since the freeze on 29 November 2026 they no longer count for 6529 (NextGen mints still read NFTDelegation delegations). To change your identity's wallets, use /network/identity; for delegations that count for 6529, use the Delegations on the 6529 Network panel on /safe-collecting.",
         "To revoke a delegation, delegation manager, or consolidation, open Safe Collecting, go to All tools, Manage by Collection, and choose the relevant collection.",
         "On the Manage/View Collection page, find the address or record you want to revoke and click Revoke.",
         "Execute the transaction to remove the delegation, manager permission, or consolidation record."
@@ -5461,6 +5495,7 @@
         "manage"
       ],
       "facts": [
+        "These steps change records on the NFTDelegation contract. Since the freeze on 29 November 2026 they no longer count for 6529 (NextGen mints still read NFTDelegation delegations). To change your identity's wallets, use /network/identity; for delegations that count for 6529, use the Delegations on the 6529 Network panel on /safe-collecting.",
         "To update a delegation, delegation manager, or consolidation, open Safe Collecting, go to All tools, Manage by Collection, and choose the relevant collection.",
         "Find the address or record you want to update, click Update, adjust the delegated wallet, expiry, or token scope, then submit.",
         "Execute the transaction to apply the update."
@@ -6618,7 +6653,7 @@
         "Open a post's More actions menu (desktop; signed-out visitors use the image button beside Copy link) or long-press a post (touch) and choose Share as image. That post is the first post; select another post to set the last one. Every loaded post between them is included, up to 20 per image.",
         "Next opens the options and a live preview. Times default to UTC; other choices are Time since first post, Hide times, or Another time zone. Choosing the device's own zone shows a warning that the image would reveal it.",
         "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. It is made on the device and nothing is uploaded.",
-        "Copy image, Download image and Share (system share sheet on phones and in the app) export a 1080-pixel-wide PNG. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
+        "Copy image, Download image and Share (system share sheet on phones) export a 1080-pixel-wide PNG. The app shows one Save or share button instead, which opens the system share sheet to save or share the image. Android app versions that can save to the phone show Download image, which saves the image to the phone's gallery, and Share. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
         "Images the browser cannot read appear as dark placeholders with a warning; videos and files are noted but not drawn."
       ],
       "canonical_path": "/waves",
@@ -8288,6 +8323,7 @@
         "The single-result podium shows first place raised in the center, second place on the left, and third place on the right. Card content wraps and grows to fit names, nomination details, vote totals, credit labels, voter counts, and outcomes. Missing places and loading use matching podium placeholders.",
         "Select a podium card outside its controls, or focus its winner button and press Enter or Space, to open the winning drop. Keyboard focus is visible. Profile links, voter details, and Outcome keep their own actions without opening the drop. Hover, keyboard-focus, or tap Outcome to read the awards; Escape or tapping outside closes the tooltip.",
         "Mapped winners in The Memes Main Stage show a The Memes #N link and a viewer-local scheduled Mint date in the Winners tab; the result date above the winner group is separate. The same Meme link appears beside the Minted on The Memes outcome on the dedicated drop view. The frontend never guesses a Meme ID or mint date when the backend mapping is absent.",
+        "On phones, Main Stage winner cards show artwork first under the result date, with the title, any mint date, description, author and vote details below. The voter details control wraps to the left when the vote amounts take up the row. The wider layout shows the timeline line and dots.",
         "Mapped Meme card pages show a Main Stage Submission action beside Distribution Plan in the market overview panel to the right of the artwork; older unmapped cards omit the action."
       ],
       "canonical_path": "/waves",
@@ -9328,7 +9364,7 @@
         "The distribution plan tool helps build mint plans with airdrops, allowlists, and public minting in one or more phases.",
         "An EMMA plan step is encoded in the URL, for example ?step=review. Refreshing or reopening the link restores the requested step if the saved plan is ready for it. Otherwise EMMA opens the first step that needs attention.",
         "In EMMA Review, distribution administrators confirm the token ID and choose Prepare manually or Process and Finalize. This browser remembers the confirmed token for the signed-in profile and plan. Use Change Token ID to update it. The first saved manual action or creation of a background job sets the mode. Reset Subscriptions clears subscriber work and restores both choices while keeping artist and team uploads.",
-        "In EMMA Review, the Artist Airdrops and Team Airdrops rows have View, Upload, and Download CSV icons. Choose a CSV file to fill CSV rows, or paste wallet-and-count data rows directly. Edit the rows before uploading. Files can include the downloaded address,count header. Open CSV format for an example.",
+        "In EMMA Review, the Artist Airdrops and Team Airdrops rows have View, Upload, and Download CSV icons. In the phone apps the download icon reads Save or share; Android app versions that can save to the phone keep Download CSV, which saves to Downloads, and add Share. Choose a CSV file to fill CSV rows, or paste wallet-and-count data rows directly. Edit the rows before uploading. Files can include the downloaded address,count header. Open CSV format for an example.",
         "Process and Finalize recognizes one phase each for 0, 1, and 2. For example, Phase 1, Phase1, P 1, P1, and 1 are equivalent regardless of case. Missing or duplicate phases block processing. Empty phases are accepted and Public is generated automatically.",
         "EMMA Review shows the current step while processing. The blue Download lists icon appears in each phase and Public row after processing completes with matching phase inputs. The preparation row shows Completed with Lists ready to download as secondary text. In manual mode, a red × or green check beside Finalize Distribution shows whether finalization is complete.",
         "If EMMA couldn’t load processing status, use Retry status check. Manual finalization and finalized counts for subscription airdrops and allowlists are in Prepare distribution. Below it, the Distribution Photos row shows an Upload icon when empty and a View (eye) icon when photos exist. In the gallery, add photos, replace all, or use the stacked icons on a thumbnail to replace or remove that photo. To delete every photo, choose Clear all, then Save changes. New and replacement photos are marked New until saved. On narrow screens, baseline JSON, CSV and Manifold downloads are available under Exports.",
@@ -9598,7 +9634,7 @@
         "Drop Forge craft claims live under /drop-forge/craft.",
         "Craft claim detail pages use /drop-forge/craft/{id}.",
         "Craft claims are distinct from launch claims.",
-        "The Craft Launch button requires Automatic launch to be on. After Launch is accepted, Craft shows Initializing… and then Claim initialized. Update Claim appears after publishing new metadata for an initialized claim.",
+        "The Craft Launch button requires Automatic launch to be on. Craft shows the blocker when initialization needs attention and Retry scheduled when a temporary failure can retry automatically. A Launch admin can initialize manually from Launch detail. Update Claim appears after publishing new metadata for an initialized claim.",
         "A winning submission only creates a craft claim after successful media inspection and validation of the computed details. Zero-byte files, empty SHA-256 digests, non-positive image/video dimensions, or video without positive duration and codecs cannot become valid computed media details. The binary media limit is 250 MB (250,000,000 bytes). Editable draft fields may still be incomplete; HTML details are format-only, and GLB does not require video-only details.",
         "GLB binary contents are checked server-side during inspection and before animation publication; renaming another file to .glb does not make it valid. This does not guarantee scene rendering or availability of external resources. Correct invalid or oversized media before retrying publication."
       ],
@@ -9626,8 +9662,8 @@
         "Drop Forge launch claims live under /drop-forge/launch.",
         "Launch claim detail pages use /drop-forge/launch/{id}.",
         "Configured claims admins, creator owner, and approved on-chain admins can use Launch completion tracking on the configured contract. The API verifies creator permissions on the relevant chain.",
-        "The Auto Launch pill identifies a saved automation plan in Craft, the Launch list, and Launch detail.",
-        "Saved plans show inline prerequisite and manual completion statuses beside the manual Launch controls. Authorized operators can use Retry now after fixing a wallet funding or permission block while the safe execution window allows.",
+        "The Auto Launch pill identifies a saved automation plan on Craft and Launch lists and detail pages. On both lists, it appears below the primary claim status.",
+        "Automatic launch progress starts collapsed below On-Chain Claim each time you visit or refresh the Launch detail page. The status pill stays visible. Expand the panel for phase details or to record an already-sent manual transaction when Drop Forge is still waiting for its hash. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls remain available separately and show inline prerequisite and completion statuses.",
         "Phase 2 and Public subscriber airdrops run in separate transactions during the Phase 2 transition. New Auto Launch plans use manual Launch subscription rank and give Phase 2 the first allocation. The last eligible wallet can receive a partial allocation. Each row is marked Completed when the full group is delivered.",
         "Drop Forge Ops reports partial subscriber airdrops and sold-out skips. Mint Watch posts readiness results at 17:20, 18:28, 18:58, and 19:22 Athens time. These checks also cover manual launches and verify sellouts on-chain. Ready and verified sellout posts are untagged. Reports with issues list the findings and tag @dropforgeops.",
         "The signing wallet pays operation gas. Admin approval does not redirect mint revenue. Pay Artist is a direct ETH transfer from the signing wallet's balance plus gas, not a withdrawal from the mint-income wallet or contract.",
@@ -10297,14 +10333,13 @@
     {
       "id": "desktop.getting-started",
       "kind": "workflow",
-      "title": "Get started with 6529 Desktop",
+      "title": "Get started with 6529 Desktop Classic",
       "aliases": [
-        "get started with 6529 desktop",
         "get started in core",
         "getting started with core",
-        "how to get started with 6529 desktop app",
-        "set up 6529 desktop",
-        "set up core"
+        "set up core",
+        "get started with 6529 desktop classic",
+        "set up 6529 desktop classic"
       ],
       "keywords": [
         "desktop",
@@ -10322,13 +10357,13 @@
         "capabilities"
       ],
       "facts": [
-        "6529 Desktop is the Windows, macOS, and Linux app with local wallets, Ethereum indexing workers, independent TDH calculation, and a bundled IPFS node. These 6529 Desktop tools are separate from 6529 Mobile and the desktop-browser website.",
-        "Get the official installer from 6529 Apps, choose your operating system, install, and open the app.",
+        "6529 Desktop Classic is the older Windows, macOS, and Linux app with local wallets, Ethereum indexing workers, independent TDH calculation, and a bundled IPFS node. These 6529 Desktop Classic tools are separate from the new 6529 Desktop, 6529 Mobile, and the desktop-browser website.",
+        "Get the official installer from the 6529 Desktop Classic card on 6529 Apps, choose your operating system, install, and open the app.",
         "Open the dedicated 6529 Desktop sidebar menu (monitor icon). Its entries are Wallets, ETH Transactions, TDH Calculation, My IPFS when available, and About.",
         "First open 6529 Desktop > ETH Transactions > RPC Providers > Providers List. Choose Set Active on a provider, or Add RPC Provider, enter an Ethereum mainnet RPC URL, Test it, give it a Provider Name, Add, then Set Active. Saving a provider alone does not enable it.",
         "With an active RPC provider and the app running, Transactions and NFTDelegation sync automatically, and NFTs discovers and refreshes local NFT data. Initial history sync may take time; inspect worker progress and Logs instead of repeatedly resetting.",
         "Then open 6529 Desktop > TDH Calculation. TDH runs daily at 00:15 UTC; after prerequisite workers catch up you can use the TDH worker Advanced Options > Recalculate TDH Now. Compare Your Node and 6529.io at the same Last Block.",
-        "Wallets lets you create or import a 6529 Desktop wallet for signing, but importing a wallet or seed phrase is not required to run indexing and TDH. My IPFS opens the bundled node WebUI; About shows version, ports, updates, and App Logs.",
+        "Wallets lets you create or import a 6529 Desktop Classic wallet for signing, but importing a wallet or seed phrase is not required to run indexing and TDH. My IPFS opens the bundled node WebUI; About shows version, ports, updates, and App Logs.",
         "The bot can explain these controls but cannot inspect or operate your local node. Never send it wallet passwords, recovery phrases, private keys, or RPC URLs containing credentials."
       ],
       "canonical_path": "/about/6529-apps",
@@ -10343,7 +10378,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/Workers.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/RpcProviders.tsx"
       ],
-      "brief_answer": "Install 6529 Desktop from the Apps page, then open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and **Set Active** on a provider. Keep the app open while its workers sync; TDH calculates automatically once prerequisites are ready. You do not need to import a wallet to run your node. Have you installed the app already?",
+      "brief_answer": "Install 6529 Desktop Classic from the Apps page, then open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and **Set Active** on a provider. Keep the app open while its workers sync; TDH calculates automatically once prerequisites are ready. You do not need to import a wallet to run your node. Have you installed the app already?",
       "answer_links": [
         {
           "label": "6529 Apps",
@@ -10354,12 +10389,12 @@
     {
       "id": "desktop.after-installation",
       "kind": "workflow",
-      "title": "Start your node after installing 6529 Desktop",
+      "title": "Start your node after installing 6529 Desktop Classic",
       "aliases": [
         "installed the desktop app now what",
-        "installed 6529 desktop",
         "installed Core what next",
-        "desktop app first steps"
+        "desktop app first steps",
+        "installed 6529 desktop classic"
       ],
       "keywords": [
         "desktop",
@@ -10376,7 +10411,7 @@
         "First open 6529 Desktop > ETH Transactions > RPC Providers > Providers List. Choose Set Active on a provider, or Add RPC Provider, enter an Ethereum mainnet RPC URL, Test it, give it a Provider Name, Add, then Set Active. Saving a provider alone does not enable it.",
         "With an active RPC provider and the app running, Transactions and NFTDelegation sync automatically, and NFTs discovers and refreshes local NFT data. Initial history sync may take time; inspect worker progress and Logs instead of repeatedly resetting.",
         "Then open 6529 Desktop > TDH Calculation. TDH runs daily at 00:15 UTC; after prerequisite workers catch up you can use the TDH worker Advanced Options > Recalculate TDH Now. Compare Your Node and 6529.io at the same Last Block.",
-        "Wallets lets you create or import a 6529 Desktop wallet for signing, but importing a wallet or seed phrase is not required to run indexing and TDH. My IPFS opens the bundled node WebUI; About shows version, ports, updates, and App Logs.",
+        "Wallets lets you create or import a 6529 Desktop Classic wallet for signing, but importing a wallet or seed phrase is not required to run indexing and TDH. My IPFS opens the bundled node WebUI; About shows version, ports, updates, and App Logs.",
         "The bot can explain these controls but cannot inspect or operate your local node. Never send it wallet passwords, recovery phrases, private keys, or RPC URLs containing credentials.",
         "After installation, start with the RPC provider. Account pairing and wallet import are optional and are not prerequisites for indexing or TDH."
       ],
@@ -10392,13 +10427,13 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/Workers.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/RpcProviders.tsx"
       ],
-      "brief_answer": "Open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and choose **Set Active** on a provider. If you need to add one, use **Add RPC Provider**, enter an Ethereum mainnet RPC URL, **Test**, name it, **Add**, then **Set Active**. Keep the app running while its workers sync; TDH runs automatically on its daily schedule once prerequisites are ready. You do not need to connect an account or import a wallet to run your node.",
+      "brief_answer": "In 6529 Desktop Classic, open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and choose **Set Active** on a provider. If you need to add one, use **Add RPC Provider**, enter an Ethereum mainnet RPC URL, **Test**, name it, **Add**, then **Set Active**. Keep the app running while its workers sync; TDH runs automatically on its daily schedule once prerequisites are ready. You do not need to connect an account or import a wallet to run your node.",
       "answer_links": []
     },
     {
       "id": "desktop.rpc-providers",
       "kind": "workflow",
-      "title": "6529 Desktop RPC provider setup and errors",
+      "title": "6529 Desktop Classic RPC provider setup and errors",
       "aliases": [
         "core rpc",
         "desktop rpc",
@@ -10407,7 +10442,8 @@
         "set active",
         "invalid rpc url",
         "enable rpc",
-        "providers list"
+        "providers list",
+        "desktop classic rpc"
       ],
       "keywords": [
         "desktop",
@@ -10425,14 +10461,14 @@
         "429"
       ],
       "facts": [
-        "In 6529 Desktop open 6529 Desktop > ETH Transactions > RPC Providers and expand Providers List. Workers require an active RPC provider, not merely a saved one.",
+        "In 6529 Desktop Classic open 6529 Desktop > ETH Transactions > RPC Providers and expand Providers List. Workers require an active RPC provider, not merely a saved one.",
         "To use a listed provider, click Set Active and check its Active indicator. Only one provider is active at a time; selecting another deactivates the previous one and recreates the workers with the selected endpoint.",
         "For your own provider, choose Add RPC Provider, paste its Ethereum mainnet RPC URL, click Test, enter a unique Provider Name after validation, click Add, then Set Active in Providers List. The test reads the current block and its logs; passing it does not guarantee historical requests will succeed.",
         "Invalid RPC URL means the test could not read the block/logs. Check the endpoint, network, provider credentials, and service availability. For throttling, rate-limit or history errors, inspect worker Logs and use an endpoint with adequate Ethereum historical log access and request allowance. Do not assume a paid provider is required.",
         "Deactivate leaves that provider saved but inactive. With no active provider, scheduled workers are disabled. Built-in default providers cannot be deleted; an inactive custom provider exposes Delete.",
         "RPC provider configuration is for the local Ethereum workers; it is different from the IPFS RPC port shown in About. The TDH page TestNet Mode Phase 1 label does not mean you should select an Ethereum testnet endpoint.",
         "Do not post your full authenticated RPC URL or API key in chat or logs shared for support. Share the provider name and a redacted error instead.",
-        "Desktop releases with native four-wallet indexing require historical contract-state reads (archive eth_call), not just old transaction logs. A provider can pass the connection test but fail the delegation replay. Check NFTDelegation Logs, select an archive-capable Ethereum RPC and rerun that worker to resume."
+        "6529 Desktop Classic releases with native four-wallet indexing require historical contract-state reads (archive eth_call), not just old transaction logs. A provider can pass the connection test but fail the delegation replay. Check NFTDelegation Logs, select an archive-capable Ethereum RPC and rerun that worker to resume."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10447,12 +10483,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts",
         "https://github.com/6529-Collections/6529-core/blob/2e8b4b2c2e3f5464b9c3639fcbe5fd817b648ed3/ops/docs/native-four-wallet-consolidation.md"
       ],
-      "brief_answer": "Open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and click **Set Active** on your provider. If none is saved, use **Add RPC Provider**, enter an Ethereum mainnet RPC URL, **Test** it, enter a Provider Name, then **Add** and **Set Active**. Saving alone does not activate it; never share a URL containing API credentials."
+      "brief_answer": "In 6529 Desktop Classic, open **6529 Desktop > ETH Transactions > RPC Providers > Providers List** and click **Set Active** on your provider. If none is saved, use **Add RPC Provider**, enter an Ethereum mainnet RPC URL, **Test** it, enter a Provider Name, then **Add** and **Set Active**. Saving alone does not activate it; never share a URL containing API credentials."
     },
     {
       "id": "desktop.workers",
       "kind": "workflow",
-      "title": "6529 Desktop workers and automatic syncing",
+      "title": "6529 Desktop Classic workers and automatic syncing",
       "aliases": [
         "core workers",
         "app workers",
@@ -10461,7 +10497,8 @@
         "nftdelegation worker",
         "nfts worker",
         "worker stopped",
-        "worker idle"
+        "worker idle",
+        "desktop classic workers"
       ],
       "keywords": [
         "desktop",
@@ -10485,7 +10522,7 @@
         "Advanced Options > Run Now requests an immediate run without changing the schedule. Stop ends the current non-TDH execution, but the next scheduled run can start again; it is not a permanent disable switch.",
         "TDH is coordinated with NFT/delegation work and transaction repairs. Respect a busy or queued response rather than repeatedly clicking recovery actions. Transactions must reach the TDH target block, and NFTDelegation must reach it too.",
         "An interrupted transaction reconciliation resumes from its saved range on restart with an active provider. An interrupted TDH calculation reruns from scratch on restart; it does not continue a partially calculated result.",
-        "In desktop releases with the native four-wallet index upgrade, the first NFTDelegation run automatically replays delegation history. Progress is saved and resumes after interruption; live indexed rows remain available until the replay completes. A disabled NFTDelegation worker must be enabled or run manually for the upgrade."
+        "In 6529 Desktop Classic releases with the native four-wallet index upgrade, the first NFTDelegation run automatically replays delegation history. Progress is saved and resumes after interruption; live indexed rows remain available until the replay completes. A disabled NFTDelegation worker must be enabled or run manually for the upgrade."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10499,12 +10536,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/Workers.tsx",
         "https://github.com/6529-Collections/6529-core/blob/2e8b4b2c2e3f5464b9c3639fcbe5fd817b648ed3/ops/docs/native-four-wallet-consolidation.md"
       ],
-      "brief_answer": "With an active RPC provider and the app open, 6529 Desktop workers sync automatically. Check their progress and Logs under **6529 Desktop > ETH Transactions**. Transactions and NFTDelegation must catch up before TDH calculation can finish. Which worker is stalled, and what status or redacted error does it show?"
+      "brief_answer": "With an active RPC provider and the app open, 6529 Desktop Classic workers sync automatically. Check their progress and Logs under **6529 Desktop > ETH Transactions**. Transactions and NFTDelegation must catch up before TDH calculation can finish. Which worker is stalled, and what status or redacted error does it show?"
     },
     {
       "id": "desktop.tdh-calculation",
       "kind": "workflow",
-      "title": "6529 Desktop automatic TDH calculation and validation",
+      "title": "6529 Desktop Classic automatic TDH calculation and validation",
       "aliases": [
         "desktop tdh",
         "core tdh",
@@ -10512,7 +10549,8 @@
         "recalculate tdh now",
         "tdh consensus",
         "testnet mode phase 1",
-        "merkle root"
+        "merkle root",
+        "desktop classic tdh"
       ],
       "keywords": [
         "desktop",
@@ -10554,12 +10592,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/tdh-calculation/TDHValidation.tsx",
         "https://github.com/6529-Collections/6529-core/blob/2e8b4b2c2e3f5464b9c3639fcbe5fd817b648ed3/ops/docs/native-four-wallet-consolidation.md"
       ],
-      "brief_answer": "6529 Desktop calculates TDH automatically at **00:15 UTC** while the app is open and its prerequisites are synced. View it under **6529 Desktop > TDH Calculation**. For a manual run, use the TDH worker’s **Advanced Options > Recalculate TDH Now**; it replaces the local TDH result and does not repair transaction history."
+      "brief_answer": "6529 Desktop Classic calculates TDH automatically at **00:15 UTC** while the app is open and its prerequisites are synced. View it under **6529 Desktop > TDH Calculation**. For a manual run, use the TDH worker’s **Advanced Options > Recalculate TDH Now**; it replaces the local TDH result and does not repair transaction history."
     },
     {
       "id": "desktop.tdh-out-of-sync",
       "kind": "workflow",
-      "title": "6529 Desktop TDH out of sync troubleshooting",
+      "title": "6529 Desktop Classic TDH out of sync troubleshooting",
       "aliases": [
         "tdh out of sync",
         "tdh is out of sync",
@@ -10598,7 +10636,7 @@
         "total"
       ],
       "facts": [
-        "For an out-of-sync 6529 Desktop node, first open 6529 Desktop > TDH Calculation and compare Your Node and 6529.io Last Block, total TDH, and Merkle Root. Different blocks are not a same-snapshot mismatch; missing reference data is not proof of local corruption.",
+        "For an out-of-sync 6529 Desktop Classic node, first open 6529 Desktop > TDH Calculation and compare Your Node and 6529.io Last Block, total TDH, and Merkle Root. Different blocks are not a same-snapshot mismatch; missing reference data is not proof of local corruption.",
         "Check 6529 Desktop > ETH Transactions > Providers List for an Active Ethereum RPC provider, then inspect Transactions, NFTDelegation, and NFTs progress and Logs. Let initial syncing and queued prerequisites finish. Fix provider errors before rebuilding data.",
         "When the inputs are caught up, use TDH Calculation > TDH worker > Advanced Options > Recalculate TDH Now and confirm. Compare again after completion at the same Last Block.",
         "If a same-block mismatch persists and transaction history is suspect, use ETH Transactions > Transactions > Advanced Options > Reconcile. Start with the most recent 25% of the indexed block range, using the local Transactions checkpoint and earliest supported block to calculate the starting block. After reconciliation finishes, recalculate TDH and compare at the same block. If it still differs, widen to 50%, then 75%, then full history, recalculating and checking after each completed run. These percentages refer to scanned blocks, not transaction counts. It compares Ethereum transfer logs through the captured local checkpoint, repairs only missing/inconsistent/orphaned records, and rebuilds affected ownership. Full-history reconciliation can take significant time.",
@@ -10606,7 +10644,7 @@
         "If NFTs or metadata are missing or inconsistent, use NFTs > Advanced Options > Full Refresh first; it refreshes chain/metadata without deleting local NFT rows. If rediscovery is needed, NFTs > Advanced Options > Reset opens Reset All NFTs, which deletes local NFT records and resyncs them. There is no button named Full Recovery.",
         "More disruptive transaction recovery is Transactions > Advanced Options > Reset to Block: it deletes transactions after the chosen block and rebuilds ownership before resync. Use Min Block in that dialog for a full resync from the earliest supported block; Transactions does not expose a separate Reset button. Read the confirmation, choose the smallest justified recovery, allow inputs to catch up, then recalculate TDH. These local repairs do not change on-chain holdings and are not reasons to delete wallets or the app database.",
         "For a persistent failure, share app version and OS from 6529 Desktop > About, the two Last Block values, failing worker/status, and a redacted error or transaction hash. The bot cannot inspect the device; never share wallet secrets or credential-bearing RPC URLs.",
-        "For a desktop build with native four-wallet indexing, first check whether NFTDelegation is upgrading its index. Let an active replay finish; for historical-state errors, select an archive-capable RPC and rerun NFTDelegation. Recalculate TDH after replay, before escalating to transaction reconciliation or resets."
+        "For a 6529 Desktop Classic build with native four-wallet indexing, first check whether NFTDelegation is upgrading its index. Let an active replay finish; for historical-state errors, select an archive-capable RPC and rerun NFTDelegation. Recalculate TDH after replay, before escalating to transaction reconciliation or resets."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10628,7 +10666,7 @@
     {
       "id": "desktop.transaction-reconciliation",
       "kind": "workflow",
-      "title": "6529 Desktop reconcile transaction history",
+      "title": "6529 Desktop Classic reconcile transaction history",
       "aliases": [
         "reconcile transactions",
         "transaction reconciliation",
@@ -10652,7 +10690,7 @@
         "checkpoint"
       ],
       "facts": [
-        "In 6529 Desktop go to 6529 Desktop > ETH Transactions > Transactions > Advanced Options > Reconcile. The dialog is Reconcile Transactions.",
+        "In 6529 Desktop Classic go to 6529 Desktop > ETH Transactions > Transactions > Advanced Options > Reconcile. The dialog is Reconcile Transactions.",
         "Choose Reconcile from a specific block and enter the calculated starting block for the most recent 25% of indexed blocks. If your TDH matched 6529.io before, a block from around that time is another starting point to try; an older log or screenshot may help you find it. You do not need to find an old block to use the calculated 25% range. Widen to 50%, 75%, then 100% only after each completed reconciliation and recalculation still leaves a same-block mismatch. The displayed earliest block is 13360860; full history is the final range, not the default. The run ends at the local transaction checkpoint captured at start; it is not forward sync to the live chain tip.",
         "Reconciliation compares Ethereum transfer logs to the local index and repairs missing, inconsistent, or orphaned records. It rebuilds ownership for affected tokens, and marks TDH for recalculation when repairs are made. It does not blindly delete all history.",
         "Use an active working RPC provider and let active Transactions/TDH work finish; the action can be disabled or rejected while conflicting work runs. Full history can take significant time and RPC requests.",
@@ -10677,7 +10715,7 @@
     {
       "id": "desktop.transaction-reset",
       "kind": "workflow",
-      "title": "6529 Desktop transaction reset and ownership rebuild",
+      "title": "6529 Desktop Classic transaction reset and ownership rebuild",
       "aliases": [
         "reset transactions worker",
         "reset trx worker",
@@ -10707,7 +10745,7 @@
         "Reset to Block rolls back to the chosen block: transactions after it are deleted, ownership is rebuilt at that point, and later syncing reimports forward from there. The dialog offers Min Block for the earliest supported worker block, 13360860. Choose a block based on the observed problem rather than guessing.",
         "To fully resync Transactions from the beginning, use Reset to Block > Min Block and confirm. Transactions does not expose a standalone Reset button. Rolling back to the earliest supported block removes later local history for reimport; this is a more disruptive fallback than reconciliation and requires time and RPC access.",
         "Once repair/resync and prerequisite workers complete, use TDH Calculation > TDH worker > Advanced Options > Recalculate TDH Now. A stale-result warning is expected after history changes until a successful recalculation.",
-        "Worker recovery changes local indexed data, not on-chain NFTs or balances. Do not delete the whole app database or a 6529 Desktop wallet as a transaction-repair step."
+        "Worker recovery changes local indexed data, not on-chain NFTs or balances. Do not delete the whole app database or a 6529 Desktop Classic wallet as a transaction-repair step."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10727,7 +10765,7 @@
     {
       "id": "desktop.nft-recovery",
       "kind": "workflow",
-      "title": "6529 Desktop NFT full refresh and reset recovery",
+      "title": "6529 Desktop Classic NFT full refresh and reset recovery",
       "aliases": [
         "nfts full recovery",
         "nft full recovery",
@@ -10758,7 +10796,7 @@
         "For a missing local NFT history requiring rediscovery, NFTs > Advanced Options > Reset opens Reset All NFTs. Confirming deletes all local NFT rows and starts discovery from the beginning. This is more disruptive than Full Refresh and is not named Full Recovery in the UI.",
         "An NFT can wait for its mint transaction to be indexed. A Waiting for transaction sync message calls for checking Transactions progress/provider/history first; resetting NFTs repeatedly cannot repair missing transfers.",
         "Finish active NFT work and respect TDH worker conflicts before a refresh/reset. Check Logs for RPC or metadata retrieval errors; a failing upstream source needs attention rather than repeated resets.",
-        "After NFT recovery and transaction/delegation sync complete, recalculate TDH if the node result needs rebuilding. NFT refresh/reset does not change your on-chain holdings, delete your 6529 Desktop wallet, or replace a transaction-history reconciliation."
+        "After NFT recovery and transaction/delegation sync complete, recalculate TDH if the node result needs rebuilding. NFT refresh/reset does not change your on-chain holdings, delete your 6529 Desktop Classic wallet, or replace a transaction-history reconciliation."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10776,7 +10814,7 @@
     {
       "id": "desktop.wallets",
       "kind": "workflow",
-      "title": "6529 Desktop wallets creation import and connection",
+      "title": "6529 Desktop Classic wallets creation import and connection",
       "aliases": [
         "core wallets",
         "core wallet",
@@ -10784,7 +10822,8 @@
         "create core wallet",
         "import core wallet",
         "connect core wallet",
-        "delete core wallet"
+        "delete core wallet",
+        "desktop classic wallets"
       ],
       "keywords": [
         "desktop",
@@ -10799,13 +10838,13 @@
         "delete"
       ],
       "facts": [
-        "Open 6529 Desktop > Wallets for 6529 Desktop wallets stored on this computer. These are separate from mobile App Wallets and from connecting an external wallet or sharing a website login session.",
-        "Create Wallet opens Create New Wallet: choose a name and password and select Create. 6529 Desktop generates a wallet and stores its private key and recovery phrase encrypted with that password in the local database.",
+        "Open 6529 Desktop > Wallets for 6529 Desktop Classic wallets stored on this computer. These are separate from mobile App Wallets and from connecting an external wallet or sharing a website login session.",
+        "Create Wallet opens Create New Wallet: choose a name and password and select Create. 6529 Desktop Classic generates a wallet and stores its private key and recovery phrase encrypted with that password in the local database.",
         "Import Wallet offers Mnemonic (the current form accepts 12 words) or Private Key. Enter it only in the trusted local app, Validate, check the resulting address, then Import Wallet with a name and password. Never send a phrase, key, or password to the help bot.",
-        "Use the 6529 Desktop wallet connector in the wallet connection flow to select a saved wallet and unlock it when prompted. Review signature/transaction requests before approving; an unlocked wallet and an authenticated 6529 session are distinct states.",
+        "In 6529 Desktop Classic, use its wallet connector in the wallet connection flow to select a saved wallet and unlock it when prompted. Review signature/transaction requests before approving; an unlocked wallet and an authenticated 6529 session are distinct states.",
         "Wallet details show the address and password-protected reveal/copy controls plus Download Recovery File. That download contains the decrypted private key and available mnemonic in a plaintext text file; keep it private and securely backed up, never send it to the bot. Private-key-only imports have no mnemonic.",
         "Delete removes the saved local wallet record after confirmation; disconnect first if it is the currently connected wallet. It does not erase the Ethereum address or move on-chain funds. There is no documented bot/password-recovery service; the bot cannot decrypt or recover a forgotten wallet password.",
-        "A 6529 Desktop wallet is optional for node indexing and TDH calculation. You can run workers with an active RPC provider without importing any funded wallet, and connecting a wallet does not enable RPC workers."
+        "A 6529 Desktop Classic wallet is optional for node indexing and TDH calculation. You can run workers with an active RPC provider without importing any funded wallet, and connecting a wallet does not enable RPC workers."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -10819,12 +10858,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/core-wallet/SeedWallet.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/db/db.ts"
       ],
-      "brief_answer": "Open **6529 Desktop > Wallets** to create or import a 6529 Desktop wallet for signing. You do not need a wallet to run indexing or TDH calculation. What would you like to do: create, import, or connect one? Never share your recovery phrase or private key here."
+      "brief_answer": "Open **6529 Desktop > Wallets** to create or import a 6529 Desktop Classic wallet for signing. You do not need a wallet to run indexing or TDH calculation. What would you like to do: create, import, or connect one? Never share your recovery phrase or private key here."
     },
     {
       "id": "desktop.wallet-backup",
       "kind": "workflow",
-      "title": "6529 Desktop wallet backup and password problems",
+      "title": "6529 Desktop Classic wallet backup and password problems",
       "aliases": [
         "core wallet backup",
         "forgot core wallet password",
@@ -10860,7 +10899,7 @@
         "export"
       ],
       "facts": [
-        "6529 Desktop wallets live in 6529 Desktop > Wallets on this device. The stored private key and, when present, mnemonic are encrypted with the wallet password; a connected website profile is not a backup.",
+        "6529 Desktop Classic wallets live in 6529 Desktop > Wallets on this device. The stored private key and, when present, mnemonic are encrypted with the wallet password; a connected website profile is not a backup.",
         "Open the saved wallet details and use Download Recovery File after unlocking, or use the password-protected reveal/copy controls. The recovery download is a plaintext text file containing the private key and available mnemonic, not an encrypted wallet backup. Keep it private and securely backed up; never upload it or paste any wallet password, key, or phrase into the bot. Private-key-only imports have no mnemonic.",
         "If you cannot unlock a wallet, verify that you selected the right saved wallet and are entering its wallet password. The bot cannot inspect the wallet, bypass encryption, reset its password, or recover missing secrets.",
         "If you have an independent recovery phrase or private-key backup, the local Import Wallet flow can restore the corresponding address; validate the address before using it. Do not delete the only local copy while investigating a password problem.",
@@ -10877,12 +10916,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/core-wallet/SeedWalletModal.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/db/db.ts"
       ],
-      "brief_answer": "A 6529 Desktop **Download Recovery File** export contains a plaintext mnemonic/private key. Keep it offline and private; never send it here. The bot cannot recover a forgotten password or missing secrets. Do you still have your recovery phrase or an existing backup? Do not delete the wallet or local data while checking."
+      "brief_answer": "A 6529 Desktop Classic **Download Recovery File** export contains a plaintext mnemonic/private key. Keep it offline and private; never send it here. The bot cannot recover a forgotten password or missing secrets. Do you still have your recovery phrase or an existing backup? Do not delete the wallet or local data while checking."
     },
     {
       "id": "desktop.ipfs",
       "kind": "workflow",
-      "title": "6529 Desktop My IPFS node and local files",
+      "title": "6529 Desktop Classic My IPFS node and local files",
       "aliases": [
         "my ipfs",
         "core ipfs",
@@ -10890,7 +10929,8 @@
         "ipfs node",
         "ipfs rpc",
         "ipfs gateway",
-        "ipfs files"
+        "ipfs files",
+        "desktop classic ipfs"
       ],
       "keywords": [
         "desktop",
@@ -10908,9 +10948,9 @@
         "webui"
       ],
       "facts": [
-        "6529 Desktop bundles a local IPFS daemon. Open 6529 Desktop > My IPFS to launch its WebUI when the app has resolved the local IPFS configuration; My IPFS is separate from ETH Transactions and the Ethereum RPC Providers list.",
+        "6529 Desktop Classic bundles a local IPFS daemon. Open 6529 Desktop > My IPFS to launch its WebUI when the app has resolved the local IPFS configuration; My IPFS is separate from ETH Transactions and the Ethereum RPC Providers list.",
         "The app uses a local IPFS API, gateway, and swarm port. Find the actual IPFS Port, IPFS RPC Port, and IPFS Swarm Port in 6529 Desktop > About; do not assume a fixed port or share a localhost URL as a public link.",
-        "The Desktop IPFS file service pins added files and keeps a named entry under /6529-Desktop in the node file system. A CID identifies content; local storage/pinning is not a promise of permanent availability or replication elsewhere.",
+        "The Desktop Classic IPFS file service pins added files and keeps a named entry under /6529-Desktop in the node file system. A CID identifies content; local storage/pinning is not a promise of permanent availability or replication elsewhere.",
         "The bundled node uses configured bootstrap peers with automatic peer discovery/routing features restricted. Do not describe it as an unrestricted network crawler, a backup of every NFT, or proof that TDH consensus has completed.",
         "If My IPFS is missing or the WebUI cannot connect, keep the app open, check About > App Logs for IPFS startup/connection errors and confirm the displayed ports. Restart the app normally if initialization failed; persistent errors need the app version, OS, and redacted log details.",
         "The IPFS API and gateway are bound to loopback. Do not expose the local administrative API publicly, upload wallet secrets, or delete the IPFS repository to fix an unrelated TDH mismatch. IPFS storage and Ethereum transaction indexing are separate concerns."
@@ -10932,7 +10972,7 @@
     {
       "id": "desktop.about-and-logs",
       "kind": "workflow",
-      "title": "6529 Desktop version updates and diagnostic logs",
+      "title": "6529 Desktop and Desktop Classic version updates and diagnostic logs",
       "aliases": [
         "desktop about",
         "core about",
@@ -10958,7 +10998,7 @@
       ],
       "facts": [
         "In the desktop title bar, select App info, then Check for updates. The dialog shows Checking for updates… followed by No updates found, an available-update message, or a check error. Select Check for updates again to retry a failed check. In 0.1.0-rc.2 the title-bar check runs without these status messages.",
-        "In 6529 Core, open 6529 Desktop > About in the sidebar for the installed version, OS/architecture, app scheme, app port, IPFS ports, updater status, and App Logs. Opening this page checks for updates and shows any download or installation progress.",
+        "In 6529 Desktop Classic (formerly 6529 Core), open 6529 Desktop > About in the sidebar for the installed version, OS/architecture, app scheme, app port, IPFS ports, updater status, and App Logs. Opening this page checks for updates and shows any download or installation progress.",
         "In 6529 Desktop builds that install their own updates (after 0.1.0-rc.2), the info button in the title strip opens About 6529 Desktop: the running version, the update state in the app's words, Last checked, Check now, Update now, Restart to update or Try again when they apply, and two switches, Check for new releases and Install updates automatically (on by default; automatic installs need the first). An install that cannot update by itself shows no switches and links the download page. Before installing it shows the release notes. After a release went back there is no Try again; a later release installs by itself when both switches are on, otherwise use Update now. Restart to update waits while a file is uploading or a drop is being sent.",
         "Use ETH Transactions > the affected worker > Logs for a worker-specific failure. Expand Advanced Options for recovery controls. Logs > Locate opens the log file location; selecting log text enables Copy Selection.",
         "For a TDH issue include both Last Block values, the mismatched field, last calculation time, and the failing worker message. For a missing transfer include a public transaction hash and the expected block; distinguish a local-node mismatch from personal website TDH.",
@@ -10976,12 +11016,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/logs-viewer/LogsViewer.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/README.md"
       ],
-      "brief_answer": "In the desktop title bar, select **App info**, then **Check for updates**. In 6529 Core, open **6529 Desktop > About** for **App Logs**. For a stalled worker, check its **Logs** tab under ETH Transactions. Share only a redacted error and your version/OS. Keep wallet secrets and credential-bearing RPC URLs private."
+      "brief_answer": "In the desktop title bar, select **App info**, then **Check for updates**. In 6529 Desktop Classic, open **6529 Desktop > About** for **App Logs**. For a stalled worker, check its **Logs** tab under ETH Transactions. Share only a redacted error and your version/OS. Keep wallet secrets and credential-bearing RPC URLs private."
     },
     {
       "id": "desktop.local-data",
       "kind": "workflow",
-      "title": "6529 Desktop local transaction and NFT data inspection",
+      "title": "6529 Desktop Classic local transaction and NFT data inspection",
       "aliases": [
         "local transactions",
         "local nft data",
@@ -11025,15 +11065,20 @@
     {
       "id": "desktop.overview",
       "kind": "workflow",
-      "title": "What is 6529 Desktop?",
+      "title": "What are 6529 Desktop and 6529 Desktop Classic?",
       "aliases": [
         "what is 6529 desktop",
         "6529 desktop overview",
-        "how does 6529 desktop work"
+        "how does 6529 desktop work",
+        "what is 6529 desktop classic",
+        "6529 desktop classic",
+        "desktop classic"
       ],
       "keywords": ["desktop", "application", "node"],
       "facts": [
-        "6529 Desktop is the official Windows, macOS, and Linux application that runs your own 6529 node with local wallets, Ethereum indexing workers, independent TDH calculation, and a bundled IPFS node. These Desktop tools are separate from 6529 Mobile and the ordinary website."
+        "6529 Desktop is the recommended new app, a test release for Windows and Apple silicon Macs. Its download page has the install guide and known issues.",
+        "6529 Desktop Classic is the older Windows, macOS, and Linux app that runs your own 6529 node with local wallets, Ethereum indexing workers, independent TDH calculation, and a bundled IPFS node. It is being retired. Its tools are separate from 6529 Mobile and the ordinary website.",
+        "On an Intel Mac or Linux, use 6529.io in your browser."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11047,8 +11092,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/Workers.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/RpcProviders.tsx"
       ],
-      "brief_answer": "**6529 Desktop** is the Windows, macOS, and Linux application that runs your own 6529 node: it indexes Ethereum data and calculates TDH locally. It also includes Desktop wallets and an IPFS node. Would you like help getting started?",
+      "brief_answer": "There are two desktop apps. **6529 Desktop** is the recommended new app, a test release for Windows and Apple silicon Macs. **6529 Desktop Classic** is the older app that runs your own 6529 node, with local wallets, indexing workers, TDH calculation and an IPFS node; it is being retired. On an Intel Mac or Linux, use 6529.io in your browser. Which one do you need help with?",
       "answer_links": [
+        {
+          "label": "6529 Desktop",
+          "url": "https://6529.io/desktop"
+        },
         {
           "label": "6529 Apps",
           "url": "https://6529.io/about/6529-apps"
@@ -11062,7 +11111,7 @@
       "aliases": ["desktop support context clarification"],
       "keywords": ["core"],
       "facts": [
-        "Do you mean **6529 Desktop**, **6529 Mobile**, or another app?"
+        "Do you mean **6529 Desktop Classic**, **6529 Mobile**, or another app?"
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11078,12 +11127,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "Do you mean **6529 Desktop**, **6529 Mobile**, or another app?"
+      "brief_answer": "Do you mean **6529 Desktop Classic**, **6529 Mobile**, or another app?"
     },
     {
       "id": "desktop.tdh-after-recalculation",
       "kind": "workflow",
-      "title": "Desktop node still mismatches after recalculation",
+      "title": "Desktop Classic node still mismatches after recalculation",
       "aliases": ["desktop mismatch after recalculation"],
       "keywords": ["core"],
       "facts": [
@@ -11108,11 +11157,11 @@
     {
       "id": "desktop.tdh-same-block-mismatch",
       "kind": "workflow",
-      "title": "Desktop mismatch persists at the same block after recalculation",
+      "title": "Desktop Classic mismatch persists at the same block after recalculation",
       "aliases": ["desktop confirmed same block mismatch"],
       "keywords": ["core"],
       "facts": [
-        "Since recalculation did not resolve the mismatch at the same block, start with the most recent 25% of indexed blocks in **6529 Desktop**. What number appears beside **Latest block in DB** in **ETH Transactions > Transactions > Logs**? Send that checkpoint as a number and I can calculate where to start **Reconcile**. We can widen the range after each completed reconciliation and TDH recalculation if needed."
+        "Since recalculation did not resolve the mismatch at the same block, start with the most recent 25% of indexed blocks in **6529 Desktop Classic**. What number appears beside **Latest block in DB** in **ETH Transactions > Transactions > Logs**? Send that checkpoint as a number and I can calculate where to start **Reconcile**. We can widen the range after each completed reconciliation and TDH recalculation if needed."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11128,12 +11177,12 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "Since recalculation did not resolve the mismatch at the same block, start with the most recent 25% of indexed blocks in **6529 Desktop**. What number appears beside **Latest block in DB** in **ETH Transactions > Transactions > Logs**? Send that checkpoint as a number and I can calculate where to start **Reconcile**. We can widen the range after each completed reconciliation and TDH recalculation if needed."
+      "brief_answer": "Since recalculation did not resolve the mismatch at the same block, start with the most recent 25% of indexed blocks in **6529 Desktop Classic**. What number appears beside **Latest block in DB** in **ETH Transactions > Transactions > Logs**? Send that checkpoint as a number and I can calculate where to start **Reconcile**. We can widen the range after each completed reconciliation and TDH recalculation if needed."
     },
     {
       "id": "desktop.tdh-after-reconciliation",
       "kind": "workflow",
-      "title": "Desktop mismatch persists after history reconciliation",
+      "title": "Desktop Classic mismatch persists after history reconciliation",
       "aliases": ["desktop mismatch after reconciliation"],
       "keywords": ["core"],
       "facts": [
@@ -11158,7 +11207,7 @@
     {
       "id": "desktop.tdh-repair-diagnostics",
       "kind": "workflow",
-      "title": "Desktop node still mismatches after reconciliation and recalculation",
+      "title": "Desktop Classic node still mismatches after reconciliation and recalculation",
       "aliases": ["desktop mismatch repair diagnostics"],
       "keywords": ["core"],
       "facts": [
@@ -11183,7 +11232,7 @@
     {
       "id": "desktop.tdh-block-mismatch",
       "kind": "workflow",
-      "title": "Desktop Last Block values differ",
+      "title": "Desktop Classic Last Block values differ",
       "aliases": ["desktop last block values differ"],
       "keywords": ["core"],
       "facts": [
@@ -11208,7 +11257,7 @@
     {
       "id": "desktop.tdh-check-workers",
       "kind": "workflow",
-      "title": "Check workers before recalculating a same-block Desktop mismatch",
+      "title": "Check workers before recalculating a same-block Desktop Classic mismatch",
       "aliases": [
         "check workers before recalculating a same-block desktop mismatch"
       ],
@@ -11287,9 +11336,10 @@
         "transfer"
       ],
       "facts": [
-        "6529 Desktop wallets are stored in the installed 6529 Desktop application and its 6529 Desktop wallet controls are not available in 6529 Mobile or an ordinary browser.",
+        "6529 Desktop Classic wallets are stored in the installed 6529 Desktop Classic application and its wallet controls are not available in 6529 Mobile or an ordinary browser.",
+        "The new 6529 Desktop keeps no wallet inside the app. You sign in with a wallet app on your phone or a wallet extension in your web browser.",
         "6529 Mobile has separate App Wallets stored in the native app environment. Use Connect > App Wallets or open App Wallets under About > Safe Collecting when app-wallet support is enabled.",
-        "A 6529 Desktop wallet does not automatically appear on mobile. Do not send a recovery phrase, private key, or password to the help bot."
+        "A 6529 Desktop Classic wallet does not automatically appear on mobile. Do not send a recovery phrase, private key, or password to the help bot."
       ],
       "canonical_path": "/tools/app-wallets",
       "related_paths": ["/about/6529-apps"],
@@ -11330,7 +11380,7 @@
         "overview"
       ],
       "facts": [
-        "App Wallets are wallets stored in the 6529 Mobile environment using native secure storage. They are separate from 6529 Desktop wallets in 6529 Desktop and from external wallets offered through the External Wallets connection flow.",
+        "App Wallets are wallets stored in the 6529 Mobile environment using native secure storage. They are separate from 6529 Desktop Classic wallets and from external wallets offered through the External Wallets connection flow.",
         "Open About > Safe Collecting > App Wallets, or open Connect > App Wallets to choose an existing app-local wallet or start Create App Wallet. The App Wallets menu appears only when native app-wallet support is available.",
         "The App Wallets page lists locally stored wallets and provides Create Wallet, Import Wallet, and wallet-detail actions. Never send a wallet password, mnemonic, or private key to the help bot.",
         "A connected App Wallet never signs or sends on its own. Each message, structured-data signature, and transaction first opens an app dialog showing the exact message, or the full recipient address, ETH amount, network, and any contract call. Cancel rejects the request, and signing in shows the sign-in message once for approval."
@@ -11489,7 +11539,7 @@
     {
       "id": "desktop.legacy-core-name",
       "kind": "workflow",
-      "title": "6529 Core was renamed 6529 Desktop",
+      "title": "6529 Core was renamed 6529 Desktop Classic",
       "aliases": [
         "what is core",
         "what is 6529 core",
@@ -11499,8 +11549,8 @@
       ],
       "keywords": ["core", "desktop", "former", "name"],
       "facts": [
-        "6529 Core was the former name of 6529 Desktop. The official current name is 6529 Desktop.",
-        "6529 Desktop is the Windows, macOS, and Linux application for running a local 6529 node, indexing Ethereum data, calculating TDH, managing local wallets, and using the bundled IPFS node.",
+        "6529 Core was the former name of the app now called 6529 Desktop Classic, which is being retired. The new recommended app is 6529 Desktop.",
+        "6529 Desktop Classic is the Windows, macOS, and Linux application for running a local 6529 node, indexing Ethereum data, calculating TDH, managing local wallets, and using the bundled IPFS node.",
         "The official name of the mobile application is 6529 Mobile."
       ],
       "canonical_path": "/about/6529-apps",
@@ -11513,7 +11563,7 @@
         "ops/docs/desktop/flow-getting-started.md",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/README.md"
       ],
-      "brief_answer": "**6529 Core** was the former name of **6529 Desktop**. The official current name is 6529 Desktop; the mobile application is called 6529 Mobile. Would you like help with 6529 Desktop or 6529 Mobile?",
+      "brief_answer": "**6529 Core** was the former name of the app now called **6529 Desktop Classic**, which is being retired. The new recommended app is **6529 Desktop**; the mobile application is called 6529 Mobile. Would you like help with 6529 Desktop Classic, 6529 Desktop, or 6529 Mobile?",
       "answer_links": [
         {
           "label": "6529 Apps",
@@ -11524,7 +11574,7 @@
     {
       "id": "desktop.tdh-reconcile-range",
       "kind": "workflow",
-      "title": "Desktop block-range reconciliation range",
+      "title": "Desktop Classic block-range reconciliation range",
       "aliases": ["Desktop block-range reconciliation range"],
       "keywords": ["core"],
       "facts": [
@@ -11552,11 +11602,11 @@
     {
       "id": "desktop.tdh-reconcile-progress",
       "kind": "workflow",
-      "title": "Desktop block-range reconciliation progress",
+      "title": "Desktop Classic block-range reconciliation progress",
       "aliases": ["Desktop block-range reconciliation progress"],
       "keywords": ["core"],
       "facts": [
-        "In **6529 Desktop**, has reconciliation finished for the **{{percentage}}%** range? If it is still running, let it finish; if it failed, share the redacted worker error. We will recalculate TDH after it finishes.",
+        "In **6529 Desktop Classic**, has reconciliation finished for the **{{percentage}}%** range? If it is still running, let it finish; if it failed, share the redacted worker error. We will recalculate TDH after it finishes.",
         "Percentages apply to the indexed block interval from the supported minimum through the user-reported local transaction checkpoint. Compute starting block as minimum + floor((checkpoint - minimum) * (100 - percentage) / 100). Use the same reported checkpoint while widening from 25% to 50%, 75%, and 100%; rechecking overlapping blocks is expected. Never infer a local checkpoint from the current chain head or TDH snapshot."
       ],
       "canonical_path": "/about/6529-apps",
@@ -11573,14 +11623,14 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "In **6529 Desktop**, has reconciliation finished for the **{{percentage}}%** range? If it is still running, let it finish; if it failed, share the redacted worker error. We will recalculate TDH after it finishes.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "In **6529 Desktop Classic**, has reconciliation finished for the **{{percentage}}%** range? If it is still running, let it finish; if it failed, share the redacted worker error. We will recalculate TDH after it finishes.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
     {
       "id": "desktop.tdh-reconcile-recalculate",
       "kind": "workflow",
-      "title": "Desktop block-range reconciliation recalculate",
+      "title": "Desktop Classic block-range reconciliation recalculate",
       "aliases": ["Desktop block-range reconciliation recalculate"],
       "keywords": ["core"],
       "facts": [
@@ -11608,11 +11658,11 @@
     {
       "id": "desktop.tdh-reconcile-result",
       "kind": "workflow",
-      "title": "Desktop block-range reconciliation result",
+      "title": "Desktop Classic block-range reconciliation result",
       "aliases": ["Desktop block-range reconciliation result"],
       "keywords": ["core"],
       "facts": [
-        "In **6529 Desktop**, do TDH and Merkle Root now match 6529.io at the same Last Block after the **{{percentage}}%** reconciliation and recalculation?",
+        "In **6529 Desktop Classic**, do TDH and Merkle Root now match 6529.io at the same Last Block after the **{{percentage}}%** reconciliation and recalculation?",
         "Percentages apply to the indexed block interval from the supported minimum through the user-reported local transaction checkpoint. Compute starting block as minimum + floor((checkpoint - minimum) * (100 - percentage) / 100). Use the same reported checkpoint while widening from 25% to 50%, 75%, and 100%; rechecking overlapping blocks is expected. Never infer a local checkpoint from the current chain head or TDH snapshot."
       ],
       "canonical_path": "/about/6529-apps",
@@ -11629,18 +11679,18 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "In **6529 Desktop**, do TDH and Merkle Root now match 6529.io at the same Last Block after the **{{percentage}}%** reconciliation and recalculation?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "In **6529 Desktop Classic**, do TDH and Merkle Root now match 6529.io at the same Last Block after the **{{percentage}}%** reconciliation and recalculation?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
     {
       "id": "desktop.tdh-reconcile-success",
       "kind": "workflow",
-      "title": "Desktop block-range reconciliation success",
+      "title": "Desktop Classic block-range reconciliation success",
       "aliases": ["Desktop block-range reconciliation success"],
       "keywords": ["core"],
       "facts": [
-        "Your **6529 Desktop** result now matches. Stop here; there is no need to widen reconciliation or reset the worker.",
+        "Your **6529 Desktop Classic** result now matches. Stop here; there is no need to widen reconciliation or reset the worker.",
         "Percentages apply to the indexed block interval from the supported minimum through the user-reported local transaction checkpoint. Compute starting block as minimum + floor((checkpoint - minimum) * (100 - percentage) / 100). Use the same reported checkpoint while widening from 25% to 50%, 75%, and 100%; rechecking overlapping blocks is expected. Never infer a local checkpoint from the current chain head or TDH snapshot."
       ],
       "canonical_path": "/about/6529-apps",
@@ -11657,7 +11707,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "Your **6529 Desktop** result now matches. Stop here; there is no need to widen reconciliation or reset the worker.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "Your **6529 Desktop Classic** result now matches. Stop here; there is no need to widen reconciliation or reset the worker.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
@@ -11695,7 +11745,7 @@
       "aliases": ["Check resync after transaction reset"],
       "keywords": ["core"],
       "facts": [
-        "After the **transaction reset** in **6529 Desktop**, have Transactions and NFTDelegation both finished syncing? Let any running work finish. If a worker failed or stalled, share its redacted error; do not start another reset while it is recovering."
+        "After the **transaction reset** in **6529 Desktop Classic**, have Transactions and NFTDelegation both finished syncing? Let any running work finish. If a worker failed or stalled, share its redacted error; do not start another reset while it is recovering."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11711,7 +11761,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "After the **transaction reset** in **6529 Desktop**, have Transactions and NFTDelegation both finished syncing? Let any running work finish. If a worker failed or stalled, share its redacted error; do not start another reset while it is recovering.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "After the **transaction reset** in **6529 Desktop Classic**, have Transactions and NFTDelegation both finished syncing? Let any running work finish. If a worker failed or stalled, share its redacted error; do not start another reset while it is recovering.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
@@ -11749,7 +11799,7 @@
       "aliases": ["Compare TDH after transaction reset"],
       "keywords": ["core"],
       "facts": [
-        "After the **transaction reset**, resync, and TDH recalculation in **6529 Desktop**: do TDH and Merkle Root now match 6529.io at the same Last Block?"
+        "After the **transaction reset**, resync, and TDH recalculation in **6529 Desktop Classic**: do TDH and Merkle Root now match 6529.io at the same Last Block?"
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11765,7 +11815,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "After the **transaction reset**, resync, and TDH recalculation in **6529 Desktop**: do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "After the **transaction reset**, resync, and TDH recalculation in **6529 Desktop Classic**: do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
@@ -11776,7 +11826,7 @@
       "aliases": ["Diagnose mismatch after transaction reset"],
       "keywords": ["core"],
       "facts": [
-        "The **transaction reset**, resync, and recalculation have not resolved the mismatch in **6529 Desktop**. Please share your **About** version/OS, the current Last Block values, which result differs, and any redacted worker error for further diagnosis. Do not repeat the reset or delete wallets or the app database. Never share wallet secrets or RPC credentials."
+        "The **transaction reset**, resync, and recalculation have not resolved the mismatch in **6529 Desktop Classic**. Please share your **About** version/OS, the current Last Block values, which result differs, and any redacted worker error for further diagnosis. Do not repeat the reset or delete wallets or the app database. Never share wallet secrets or RPC credentials."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11792,18 +11842,18 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "The **transaction reset**, resync, and recalculation have not resolved the mismatch in **6529 Desktop**. Please share your **About** version/OS, the current Last Block values, which result differs, and any redacted worker error for further diagnosis. Do not repeat the reset or delete wallets or the app database. Never share wallet secrets or RPC credentials.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "The **transaction reset**, resync, and recalculation have not resolved the mismatch in **6529 Desktop Classic**. Please share your **About** version/OS, the current Last Block values, which result differs, and any redacted worker error for further diagnosis. Do not repeat the reset or delete wallets or the app database. Never share wallet secrets or RPC credentials.\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
     {
       "id": "desktop.tdh-reconcile-reset-calculation-pending",
       "kind": "workflow",
-      "title": "Desktop transaction reset calculation pending",
+      "title": "Desktop Classic transaction reset calculation pending",
       "aliases": ["Desktop transaction reset calculation pending"],
       "keywords": ["core"],
       "facts": [
-        "After the **transaction reset** in **6529 Desktop**, resync was reported complete. Let any active TDH calculation finish. If calculation or a worker failed or stalled, check its **Logs** and share the redacted error before trying again. Once calculation finishes, do TDH and Merkle Root now match 6529.io at the same Last Block?"
+        "After the **transaction reset** in **6529 Desktop Classic**, resync was reported complete. Let any active TDH calculation finish. If calculation or a worker failed or stalled, check its **Logs** and share the redacted error before trying again. Once calculation finishes, do TDH and Merkle Root now match 6529.io at the same Last Block?"
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11819,7 +11869,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "After the **transaction reset** in **6529 Desktop**, resync was reported complete. Let any active TDH calculation finish. If calculation or a worker failed or stalled, check its **Logs** and share the redacted error before trying again. Once calculation finishes, do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "After the **transaction reset** in **6529 Desktop Classic**, resync was reported complete. Let any active TDH calculation finish. If calculation or a worker failed or stalled, check its **Logs** and share the redacted error before trying again. Once calculation finishes, do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
@@ -11830,7 +11880,7 @@
       "aliases": ["Handle a failed TDH recalculation during reconciliation"],
       "keywords": ["core"],
       "facts": [
-        "For the **{{percentage}}%** recovery range in **6529 Desktop**, check the TDH worker **Logs** and share the redacted error. Let any active work finish; do not widen reconciliation or start a reset because calculation failed. Once calculation completes successfully, do TDH and Merkle Root now match 6529.io at the same Last Block?"
+        "For the **{{percentage}}%** recovery range in **6529 Desktop Classic**, check the TDH worker **Logs** and share the redacted error. Let any active work finish; do not widen reconciliation or start a reset because calculation failed. Once calculation completes successfully, do TDH and Merkle Root now match 6529.io at the same Last Block?"
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11846,7 +11896,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/scheduled-tasks/scheduled-worker.ts",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/electron-src/index.ts"
       ],
-      "brief_answer": "For the **{{percentage}}%** recovery range in **6529 Desktop**, check the TDH worker **Logs** and share the redacted error. Let any active work finish; do not widen reconciliation or start a reset because calculation failed. Once calculation completes successfully, do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
+      "brief_answer": "For the **{{percentage}}%** recovery range in **6529 Desktop Classic**, check the TDH worker **Logs** and share the redacted error. Let any active work finish; do not widen reconciliation or start a reset because calculation failed. Once calculation completes successfully, do TDH and Merkle Root now match 6529.io at the same Last Block?\n\nRange: {{percentage}}% of blocks {{minimum_block}}–{{checkpoint}}.",
       "reconciliation_min_block": 13360860,
       "answer_links": []
     },
@@ -11945,7 +11995,7 @@
     {
       "id": "desktop.delegation-index-upgrade",
       "kind": "workflow",
-      "title": "Desktop delegation index upgrade and replay",
+      "title": "Desktop Classic delegation index upgrade and replay",
       "aliases": [
         "waiting for valid consolidation settings",
         "desktop tdh settings unavailable",
@@ -11970,13 +12020,13 @@
       ],
       "facts": [
         "Core reads the four-wallet activation cutoff from its selected backend settings. When TDH waits for valid consolidation settings, previous results remain displayed; check connectivity and the backend’s settings availability, then retry Recalculate TDH Now. This wait is separate from historical Ethereum RPC replay. A changed backend or cutoff forces full TDH recalculation rather than mixing older groups with new incremental results.",
-        "This procedure applies to desktop builds containing the native four-wallet delegation-index upgrade. Older installed builds do not gain native four-wallet support from a website renderer update alone.",
+        "This procedure applies to 6529 Desktop Classic builds containing the native four-wallet delegation-index upgrade. Older installed builds do not gain native four-wallet support from a website renderer update alone.",
         "The first NFTDelegation worker run rebuilds its delegation history automatically while preserving live indexed rows and existing displayed TDH. TDH calculations wait for replay completion. Progress is saved; interruption resumes from the last committed chunk.",
         "Keep an archive-capable Ethereum RPC active. If NFTDelegation Logs report historical-state failures, switch to a suitable provider and rerun NFTDelegation to resume. Do not delete wallets or the app database to solve an archive RPC error.",
         "After replay completes, run 6529 Desktop > TDH Calculation > Advanced Options > Recalculate TDH Now or allow the normal scheduled calculation. Compare Last Block before comparing TDH and Merkle Root.",
         "NFTDelegation Reset restarts this upgrade replay; it does not itself scan Ethereum and should not be used merely because a replay is still progressing."
       ],
-      "brief_answer": "In a desktop build with the native four-wallet index upgrade, NFTDelegation replays its history automatically and TDH waits. Let it finish. If Logs show a historical-state error, select an archive-capable Ethereum RPC and rerun NFTDelegation; saved replay progress resumes. Recalculate TDH after completion. Do not delete wallets or the app database.",
+      "brief_answer": "In a 6529 Desktop Classic build with the native four-wallet index upgrade, NFTDelegation replays its history automatically and TDH waits. Let it finish. If Logs show a historical-state error, select an archive-capable Ethereum RPC and rerun NFTDelegation; saved replay progress resumes. Recalculate TDH after completion. Do not delete wallets or the app database.",
       "canonical_path": "/about/6529-apps",
       "tags": ["desktop-core"],
       "source_refs": [

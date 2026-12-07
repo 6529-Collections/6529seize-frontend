@@ -6,23 +6,16 @@ import { getFileInfoFromUrl } from "@/helpers/file.helpers";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
 import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import { ApiAttachmentSafetyStatus } from "@/generated/models/ApiAttachmentSafetyStatus";
 import { FIRST_PARTY_MEDIA_RESOLVER_HOSTS } from "@/lib/media/decentralized-media";
 import { faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  ArrowDownTrayIcon,
-  EllipsisHorizontalIcon,
-  LinkIcon,
-  ShieldCheckIcon,
-} from "@heroicons/react/24/outline";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import clsx from "clsx";
 import { Tooltip } from "react-tooltip";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
 const SAFE_URL_PROTOCOLS = new Set(["https:", "http:", "blob:"]);
@@ -668,112 +661,5 @@ export function AnimatedAttachmentPanel({
         </div>
       </div>
     </div>
-  );
-}
-
-export function AttachmentMoreMenu({
-  isOpen,
-  hasDetails,
-  isDetailsOpen,
-  viewDetailsLabel,
-  hideDetailsLabel,
-  copiedLink,
-  isDownloading,
-  buttonRef,
-  onToggle,
-  onToggleDetails,
-  onCopyLink,
-  onDownload,
-}: {
-  readonly isOpen: boolean;
-  readonly hasDetails: boolean;
-  readonly isDetailsOpen: boolean;
-  readonly viewDetailsLabel: string;
-  readonly hideDetailsLabel: string;
-  readonly copiedLink: boolean;
-  readonly isDownloading: boolean;
-  readonly buttonRef: RefObject<HTMLButtonElement | null>;
-  readonly onToggle: () => void;
-  readonly onToggleDetails: () => void;
-  readonly onCopyLink: () => void;
-  readonly onDownload: () => void;
-}) {
-  const getMenuItemClassName = (active = false) =>
-    clsx(
-      "tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 desktop-hover:hover:tw-bg-iron-800",
-      active
-        ? "tw-text-primary-300 desktop-hover:hover:tw-text-primary-300"
-        : "tw-text-iron-300 desktop-hover:hover:tw-text-iron-300"
-    );
-
-  return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={onToggle}
-        aria-label="Attachment options"
-        title="More"
-        className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-100 tw-transition desktop-hover:hover:tw-bg-iron-700"
-      >
-        <EllipsisHorizontalIcon className="tw-size-4" aria-hidden="true" />
-      </button>
-      <CommonDropdownItemsDefaultWrapper
-        isOpen={isOpen}
-        setOpen={(open) => {
-          if (!open && isOpen) {
-            onToggle();
-          }
-        }}
-        buttonRef={buttonRef}
-      >
-        <li className="tw-list-none">
-          <div className="tw-flex tw-flex-col tw-gap-y-1 tw-py-1">
-            {hasDetails && (
-              <button
-                type="button"
-                onClick={onToggleDetails}
-                className={getMenuItemClassName()}
-              >
-                <ShieldCheckIcon
-                  className="tw-size-4 tw-flex-shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="tw-text-sm tw-font-medium">
-                  {isDetailsOpen ? hideDetailsLabel : viewDetailsLabel}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onCopyLink}
-              className={getMenuItemClassName(copiedLink)}
-            >
-              <LinkIcon
-                className="tw-size-4 tw-flex-shrink-0"
-                aria-hidden="true"
-              />
-              <span className="tw-text-sm tw-font-medium">
-                {copiedLink ? "Copied" : "Copy link"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onDownload}
-              disabled={isDownloading}
-              className={getMenuItemClassName()}
-            >
-              <ArrowDownTrayIcon
-                className="tw-size-4 tw-flex-shrink-0"
-                aria-hidden="true"
-              />
-              <span className="tw-text-sm tw-font-medium">
-                {isDownloading ? "Downloading" : "Download"}
-              </span>
-            </button>
-          </div>
-        </li>
-      </CommonDropdownItemsDefaultWrapper>
-    </>
   );
 }

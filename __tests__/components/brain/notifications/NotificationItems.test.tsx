@@ -38,18 +38,26 @@ jest.mock("@/contexts/EmojiContext", () => ({
   useEmoji: () => ({ findCustomEmoji, findNativeEmoji }),
 }));
 
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
+
 import NotificationItems from "@/components/brain/notifications/NotificationItems";
 import React from "react";
 
 describe("NotificationItems", () => {
   beforeEach(() => {
+    mockLegacyDmsClosed = false;
     NotificationItem.mockClear();
     findCustomEmoji.mockReset().mockReturnValue(null);
-    findNativeEmoji.mockReset().mockImplementation((id) =>
-      id === "heart"
-        ? { id, name: "Heart", keywords: "heart", skins: [{ native: "❤️" }] }
-        : null
-    );
+    findNativeEmoji
+      .mockReset()
+      .mockImplementation((id) =>
+        id === "heart"
+          ? { id, name: "Heart", keywords: "heart", skins: [{ native: "❤️" }] }
+          : null
+      );
   });
 
   it("passes activeDrop only to the related notification row", () => {
@@ -255,4 +263,84 @@ describe("NotificationItems", () => {
     expect(screen.getByText("Unread")).toBeVisible();
     expect(container.querySelector("#feed-item-8")).toHaveTextContent("Unread");
   });
+  it.each([
+    [true, ["feed-item-21", "feed-item-23", "feed-item-group-wave-drop"]],
+    [
+      false,
+      [
+        "feed-item-20",
+        "feed-item-21",
+        "feed-item-22",
+        "feed-item-23",
+        "feed-item-group-dm-drop",
+        "feed-item-group-wave-drop",
+      ],
+    ],
+  ])(
+    "leaves out every notification from a closed unencrypted DM (closed: %s)",
+    (closed, rows) => {
+      mockLegacyDmsClosed = closed;
+      const dropIn = (id: string, isDirectMessage: boolean) =>
+        ({
+          id,
+          wave: { id: `${id}-wave`, is_direct_message: isDirectMessage },
+        }) as GroupedReactionsItem["drop"];
+      const waveCreated = (id: number, isDirectMessage: boolean) =>
+        ({
+          ...unreadNotification,
+          id,
+          cause: ApiNotificationCause.WaveCreated,
+          related_drops: [],
+          related_wave: {
+            id: `wave-${id}`,
+            name: "wave",
+            is_direct_message: isDirectMessage,
+          },
+          additional_context: { wave_id: `wave-${id}` },
+        }) as unknown as INotificationDropReacted;
+      const dropReplied = (id: number, isDirectMessage: boolean) =>
+        ({
+          ...unreadNotification,
+          id,
+          cause: ApiNotificationCause.DropReplied,
+          related_drops: [
+            dropIn(`replied-${id}`, isDirectMessage),
+            dropIn(`reply-${id}`, isDirectMessage),
+          ],
+          additional_context: {
+            reply_drop_id: `reply-${id}`,
+            replied_drop_id: `replied-${id}`,
+            replied_drop_part: "1",
+          },
+        }) as unknown as INotificationDropReacted;
+      const reactions = (dropId: string, isDirectMessage: boolean) =>
+        ({
+          type: "grouped_reactions",
+          id: 30,
+          createdAt: 100,
+          drop: dropIn(dropId, isDirectMessage),
+          notifications: [unreadNotification],
+        }) as unknown as GroupedReactionsItem;
+      const { container } = render(
+        <NotificationItems
+          items={[
+            waveCreated(20, true),
+            waveCreated(21, false),
+            dropReplied(22, true),
+            dropReplied(23, false),
+            reactions("dm-drop", true),
+            reactions("wave-drop", false),
+          ]}
+          activeDrop={null}
+          onReply={jest.fn()}
+        />
+      );
+
+      expect(
+        Array.from(container.querySelectorAll('[id^="feed-item-"]')).map(
+          (row) => row.id
+        )
+      ).toEqual(rows);
+    }
+  );
 });

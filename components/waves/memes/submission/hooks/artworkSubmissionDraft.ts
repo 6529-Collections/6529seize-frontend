@@ -1,7 +1,5 @@
-import type {
-  ExternalMediaState,
-  FormState,
-} from "./artworkSubmissionFormState";
+import type { ExternalMediaState } from "./artworkExternalMediaState";
+import type { FormState } from "./artworkSubmissionFormState";
 
 export type ArtworkDraft = Pick<
   FormState,

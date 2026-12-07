@@ -38,12 +38,26 @@ export class ChainOperationError extends Error {
     /** The chain's result name when it refused the change, e.g. STALE_VERSION. */
     readonly resultName: string | null = null,
     /** Values for the plain sentence the page shows for this error. */
-    readonly values: Readonly<Record<string, string>> = {}
+    readonly values: Readonly<Record<string, string>> = {},
+    /**
+     * For a refusal in a block: the chain's answer (with `final` when the
+     * node says whether that block is final) and the draft refused.
+     */
+    readonly context: {
+      readonly status?: ChainTxStatus | undefined;
+      readonly draft?: ChainDraft | undefined;
+    } = {}
   ) {
     super(message);
     this.name = "ChainOperationError";
   }
 }
+
+/** A block refused it, and the node says that block isn't final yet. */
+export const isRefusedNotFinal = (error: unknown): boolean =>
+  error instanceof ChainOperationError &&
+  error.reason === "failed" &&
+  error.context.status?.final === false;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -320,7 +334,9 @@ export async function awaitFinal(
       throw new ChainOperationError(
         "failed",
         `The 6529 Network refused this change: ${name}.`,
-        status.result?.name ?? null
+        status.result?.name ?? null,
+        {},
+        { status }
       );
     }
     if (
@@ -362,7 +378,9 @@ export async function submitAndAwait(
       throw error;
     }
     try {
-      return await awaitFinal(draft.txId, signal, UNANSWERED_POLLS, until);
+      return await withDraft(draft, () =>
+        awaitFinal(draft.txId, signal, UNANSWERED_POLLS, until)
+      );
     } catch (waited) {
       if (
         waited instanceof ChainOperationError &&
@@ -377,7 +395,30 @@ export async function submitAndAwait(
       throw waited;
     }
   }
-  return awaitFinal(draft.txId, signal, POLL_LIMIT, until);
+  return withDraft(draft, () =>
+    awaitFinal(draft.txId, signal, POLL_LIMIT, until)
+  );
+}
+
+/** A refusal from a block, with the draft it refused. */
+async function withDraft<T>(
+  draft: ChainDraft,
+  wait: () => Promise<T>
+): Promise<T> {
+  try {
+    return await wait();
+  } catch (error) {
+    if (error instanceof ChainOperationError && error.reason === "failed") {
+      throw new ChainOperationError(
+        error.reason,
+        error.message,
+        error.resultName,
+        error.values,
+        { ...error.context, draft }
+      );
+    }
+    throw error;
+  }
 }
 
 /** Signs a checked draft with one signer, submits it, waits until final. */

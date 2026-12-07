@@ -1,12 +1,17 @@
 "use client";
 
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
+import type { NativeFileAction } from "@/helpers/media-download.helpers";
 import {
   getDownloadFileDecision,
   prepareBlobForDownload,
 } from "@/helpers/download-file-type.helpers";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { formatFileSizeLabel } from "@/lib/link-preview/filePreviewI18n";
 import {
   DocumentIcon,
@@ -15,13 +20,13 @@ import {
   TableCellsIcon,
 } from "@heroicons/react/24/outline";
 import useCapacitor from "@/hooks/useCapacitor";
+import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import clsx from "clsx";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import PdfAttachmentPreview from "./PdfAttachmentPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AnimatedAttachmentPanel,
-  AttachmentMoreMenu,
   ATTACHMENT_DOWNLOAD_FETCH_TIMEOUT_MS,
   canPreviewAttachmentInline,
   ATTACHMENT_LOCALE,
@@ -35,6 +40,7 @@ import {
   TrustedAttachmentBadge,
   type AttachmentSafety,
 } from "./DropAttachmentDisplay.view";
+import { AttachmentMoreMenu } from "./DropAttachmentMoreMenu";
 
 export default function DropAttachmentDisplay({
   mimeType,
@@ -58,6 +64,7 @@ export default function DropAttachmentDisplay({
   const downloadAbortRef = useRef<AbortController | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const { isCapacitor } = useCapacitor();
+  const { canSaveToDevice, saveWithFeedback } = useNativeSaveToDevice();
   const { isAppleMobile } = useDeviceInfo();
   const safeAttachmentUrl = useMemo(
     () => getSafeAttachmentUrl(attachmentUrl),
@@ -120,7 +127,7 @@ export default function DropAttachmentDisplay({
     return () => globalThis.window.clearTimeout(timeoutId);
   }, [copiedLink]);
 
-  const handleDownload = async () => {
+  const handleDownload = async (nativeAction: NativeFileAction) => {
     if (isDownloading || !safeAttachmentUrl) {
       return;
     }
@@ -146,7 +153,12 @@ export default function DropAttachmentDisplay({
         fileName,
         declaredType: mimeType,
       });
-      if (isCapacitor) {
+      if (isCapacitor && nativeAction === "save") {
+        // Reports where the file went, or that saving failed, in a toast.
+        await saveWithFeedback(() =>
+          saveFetchedBlobToDeviceInNativeApp(download.blob, download.fileName)
+        );
+      } else if (isCapacitor) {
         await shareFetchedBlobInNativeApp(download.blob, download.fileName);
       } else {
         const objectUrl = URL.createObjectURL(download.blob);
@@ -227,7 +239,13 @@ export default function DropAttachmentDisplay({
   };
 
   const handleMenuDownload = () => {
-    void handleDownload();
+    // Apps that save to the device download for real; Share is separate.
+    void handleDownload(canSaveToDevice ? "save" : "share");
+    setIsMoreMenuOpen(false);
+  };
+
+  const handleMenuShare = () => {
+    void handleDownload("share");
     setIsMoreMenuOpen(false);
   };
 
@@ -290,11 +308,21 @@ export default function DropAttachmentDisplay({
                 hideDetailsLabel={hideSafetyDetailsLabel}
                 copiedLink={copiedLink}
                 isDownloading={isDownloading}
+                downloadLabel={t(
+                  ATTACHMENT_LOCALE,
+                  // The phone apps hand the file to the system share panel,
+                  // unless they save to the device and offer Share as well.
+                  isCapacitor && !canSaveToDevice
+                    ? "media.saveOrShare"
+                    : "media.download"
+                )}
+                shareLabel={t(ATTACHMENT_LOCALE, "saveToDevice.share")}
                 buttonRef={moreButtonRef}
                 onToggle={handleToggleMoreMenu}
                 onToggleDetails={handleToggleDetails}
                 onCopyLink={handleMenuCopyLink}
                 onDownload={handleMenuDownload}
+                onShare={canSaveToDevice ? handleMenuShare : undefined}
               />
             )}
           </div>

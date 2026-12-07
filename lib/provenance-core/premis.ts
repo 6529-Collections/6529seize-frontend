@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/premis.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/premis.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -21,6 +21,7 @@ import {
   pickText,
 } from "./recordCatalog";
 import { type XmlElement, el, textEl, xmlDocument } from "./xml";
+import { isProfileV13 } from "./profileVersions";
 
 /** The PREMIS 3 namespace. */
 export const PREMIS_NAMESPACE = "http://www.loc.gov/premis/v3";
@@ -92,6 +93,9 @@ export interface PremisExport {
  */
 const OWN_MEDIA_ROLES: ReadonlySet<string> = new Set(["component", "manifestation", "derivative"]);
 
+/** V1.3 rights kinds whose rights statement has basis `other`, named by the kind. */
+const OWN_BASIS_KINDS: ReadonlySet<string> = new Set(["moral_rights", "cultural_protocol"]);
+
 const premis = (name: string): string => `premis:${name}`;
 
 /** Identifier element pairs: PREMIS names them `<x>IdentifierType` and `<x>IdentifierValue`. */
@@ -127,7 +131,10 @@ const EXTENSION_TYPES: Readonly<Record<string, string>> = {
 /** The media type of a file from its extension, or `application/octet-stream`. */
 export function mediaTypeOfPath(path: string): string {
   const ext = /\.([A-Za-z0-9]+)$/.exec(path)?.[1]?.toLowerCase();
-  return (ext !== undefined ? EXTENSION_TYPES[ext] : undefined) ?? "application/octet-stream";
+  // An own property only: a file named `x.constructor` has no media type.
+  return ext !== undefined && Object.prototype.hasOwnProperty.call(EXTENSION_TYPES, ext)
+    ? EXTENSION_TYPES[ext]!
+    : "application/octet-stream";
 }
 
 /** The SHA-256 a raw CID carries in its multihash, as hex without `0x`, or `undefined`. */
@@ -157,7 +164,8 @@ interface FileObject {
  * Writes PREMIS 3 for record versions and files. Every version given becomes a file object with
  * its CID and registry identifiers and its fixity: the registry's digest and, for a raw CID, the
  * SHA-256 the CID carries. A sealed, withdrawn or disputed version keeps its object; only its
- * statement feeds no mapping. Each publication with a known time becomes an `ingestion` event, and
+ * statement feeds no mapping. A version whose payload lacks the profile's types
+ * (`payloadShapeProblem`) gets no object, and `omitted` lists it with the reason. Each publication with a known time becomes an `ingestion` event, and
  * each deletion with a known time a `deletion` event, with the owner at that time as authorizer.
  * Each file the file index lists, and each file a current entity names in `body.media`, becomes a
  * file object with its SHA-256.
@@ -174,6 +182,10 @@ interface FileObject {
 export function toPremis(records: readonly CatalogRecord[], options: PremisOptions): PremisExport {
   if (records.length === 0) throw new Error("PREMIS needs at least one object: no records were given");
   const catalog = new RecordCatalog(records, options.registry);
+  if (catalog.records.length === 0)
+    throw new Error(
+      `PREMIS needs at least one object: no payload given has the profile's types (${catalog.omitted()[0]?.reason ?? "none given"})`,
+    );
   const registry = catalog.registry;
   const chain = registry.split(":").slice(0, 2).join(":");
   const lang = options.lang ?? "en";
@@ -287,7 +299,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
 
   // Record versions.
   const recordObjects: XmlElement[] = [];
-  for (const r of records) {
+  for (const r of catalog.records) {
     const ids = r.cid !== undefined ? [objectId(r), versionId(r)] : [versionId(r)];
     const linkedEvents: Ident[] = [];
     const tx = (hash: Hex | undefined): string => (hash === undefined ? "" : ` in transaction ${hash}`);
@@ -498,7 +510,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
-    const range = valid === undefined ? undefined : edtfRange(valid);
+    const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
     // PREMIS needs a start date; an interval open at its start gets none.
     const dates =
       range?.earliest === undefined
@@ -506,7 +518,37 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         : [el(premis("startDate"), undefined, range.earliest), textEl(premis("endDate"), range.latest)];
     let basis: string;
     let info: XmlElement;
-    if (licence !== undefined || status === "licensed") {
+    // V1.3: an author's moral rights and a community's protocol rest on neither a licence nor
+    // copyright, whatever their status, so their basis is `other`, named by the kind.
+    const ownBasis = OWN_BASIS_KINDS.has(r.payload.kind);
+    if (ownBasis) {
+      const cited = b["protocol"] as { name?: unknown; uri?: unknown; labels?: unknown } | undefined;
+      const labels = Array.isArray(cited?.labels)
+        ? cited.labels.filter((l): l is string => typeof l === "string")
+        : [];
+      const protocol =
+        typeof cited?.name === "string"
+          ? [
+              `Protocol: ${cited.name}${typeof cited.uri === "string" ? ` (${cited.uri})` : ""}`,
+              ...(labels.length > 0 ? [`labels ${labels.join(", ")}`] : []),
+            ].join("; ") + "."
+          : undefined;
+      basis = "other";
+      info = el(
+        premis("otherRightsInformation"),
+        undefined,
+        el(premis("otherRightsBasis"), undefined, r.payload.kind.replace(/_/g, " ")),
+        dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
+        textEl(premis("otherRightsNote"), terms),
+        textEl(premis("otherRightsNote"), protocol),
+        el(
+          premis("otherRightsNote"),
+          undefined,
+          `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`,
+        ),
+        el(premis("otherRightsNote"), undefined, about),
+      );
+    } else if (licence !== undefined || status === "licensed") {
       basis = "license";
       info = el(
         premis("licenseInformation"),

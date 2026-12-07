@@ -26,7 +26,7 @@ import {
   ReadingSection,
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
-import { museumDate } from "../_reading/museumText";
+import { markdownExcerpt, museumDate } from "../_reading/museumText";
 import {
   decisionKindWord,
   decisionTypeWord,
@@ -45,7 +45,10 @@ import {
   type DecisionFilters,
   type SearchParams,
 } from "./decisionList";
-import { decisionName } from "@/components/museum/catalogue/decisionName";
+import {
+  decisionName,
+  decisionNameShowsKind,
+} from "@/components/museum/catalogue/decisionName";
 
 const locale = DEFAULT_LOCALE;
 
@@ -161,10 +164,38 @@ function DecisionFilterForm({
   );
 }
 
-/** One decision: its title, then outcome, date, voters and type. */
+/**
+ * The first sentence of what was decided, under a decision its name does not
+ * explain: one nothing titles, a correction or an amendment.
+ */
+function rowSummary(decision: CatalogueDecision): string | null {
+  if (
+    decision.titled &&
+    decision.type !== "correction" &&
+    decision.type !== "amendment"
+  ) {
+    return null;
+  }
+  // The record's own summary first; else the opening of its statement.
+  return (
+    decision.summary ??
+    (decision.statement === null
+      ? null
+      : markdownExcerpt(decision.statement, 220))
+  );
+}
+
+/**
+ * One decision: its name, then outcome, date, voters and type, each said
+ * once. The type follows only a name that does not open with it ("Preapproval
+ * of gifts of Grifters by XCOPY"); the date only a name that does not hold
+ * it ("Decision of 5 June 2026"). Two decisions of one name are told apart
+ * by the date beside them.
+ */
 function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
-  const date = museumDate(decision.date);
+  const date = decision.titled ? museumDate(decision.date) : null;
   const voters = decisionVotersText(decision);
+  const summary = rowSummary(decision);
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-5">
       <Link
@@ -174,6 +205,11 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
       >
         {decisionName(decision)}
       </Link>
+      {summary === null ? null : (
+        <p className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
+          {summary}
+        </p>
+      )}
       <p className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-leading-6 tw-text-iron-400">
         {decision.outcome === null ? null : (
           <StatusLabel status={decision.outcome} />
@@ -182,7 +218,9 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
           <time dateTime={decision.date ?? ""}>{date}</time>
         )}
         {voters === null ? null : <span>{voters}</span>}
-        <span>{decisionKindWord(decision)}</span>
+        {decisionNameShowsKind(decision) ? null : (
+          <span>{decisionKindWord(decision)}</span>
+        )}
       </p>
     </li>
   );

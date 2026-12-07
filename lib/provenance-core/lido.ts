@@ -1,9 +1,9 @@
-// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 //
-// LIDO 1.1 export: one `lido:lido` record per work, from profile V1.1 records and their chain facts.
+// LIDO 1.1 export: one `lido:lido` record per work, from profile V1.1 to V1.3 records and their chain facts.
 // Import it from `@6529-collections/provenance-core/lido`; the main entry point does not include it.
 // docs/standards/lido.md gives the field mapping and what is not mapped.
 import {
@@ -25,6 +25,7 @@ import {
   langEntries,
 } from "./recordCatalog";
 import { type XmlElement, type XmlNode, el, textEl, xmlDocument } from "./xml";
+import { entityTokens, isProfileV13 } from "./profileVersions";
 
 /** The LIDO namespace, the same for LIDO 1.0 and 1.1. */
 export const LIDO_NAMESPACE = "http://www.lido-schema.org";
@@ -220,11 +221,23 @@ function materialsTech(things: CatalogRecord[]): XmlElement | undefined {
     : el(lido("eventMaterialsTech"), undefined, el(lido("materialsTech"), undefined, items));
 }
 
-function dateSet(display: string, range: { earliest?: string; latest?: string }): XmlElement {
+/**
+ * The display dates of an EDTF date: the date as its source wrote it, one per language, when a V1.3
+ * record gives it (LIDO repeats `displayDate` for language variants only); otherwise the date itself.
+ */
+function displays(date: string, asRecorded: unknown): { text: string; lang?: string }[] {
+  const recorded = langEntries(asRecorded);
+  return recorded.length > 0 ? recorded.map(([lang, text]) => ({ text, lang })) : [{ text: date }];
+}
+
+function dateSet(
+  display: readonly { text: string; lang?: string }[],
+  range: { earliest?: string; latest?: string },
+): XmlElement {
   return el(
     lido("eventDate"),
     undefined,
-    el(lido("displayDate"), undefined, display),
+    display.map((d) => el(lido("displayDate"), { "xml:lang": d.lang }, d.text)),
     (range.earliest !== undefined || range.latest !== undefined) &&
       el(
         lido("date"),
@@ -268,13 +281,53 @@ function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
   return [...byKey.values()];
 }
 
-/** `accession` decisions with outcome `accessioned` about any of the things, oldest first. */
+/** A V1.3 decision's own date, `when`, as its earliest bound (or its latest, when open at the start). */
+function whenKey(d: CatalogRecord): string | undefined {
+  const when = bodyOf(d)["when"];
+  if (typeof when !== "string") return undefined;
+  // A UTC time keeps its time, to order against an `effective_at` on the same day.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(when)) return when;
+  const { earliest, latest } = edtfRange(when, isProfileV13(d.payload));
+  return earliest ?? latest;
+}
+
+/** Orders two ISO 8601 dates or times by value, years before 0000 included. */
+function compareDates(a: string, b: string): number {
+  const parts = (s: string): [number, number, number, string] => {
+    const m = /^(-?\d+)(?:-(\d{2}))?(?:-(\d{2}))?(.*)$/.exec(s);
+    return m === null ? [0, 0, 0, s] : [Number(m[1]), Number(m[2] ?? 1), Number(m[3] ?? 1), m[4] ?? ""];
+  };
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] as number) < (y[i] as number) ? -1 : 1;
+  return x[3] < y[3] ? -1 : x[3] > y[3] ? 1 : 0;
+}
+
+/**
+ * A record's `effective_at`, when it is text. Every schema requires it, but the shape check
+ * (`payloadShapeProblem`) lets a payload without it through, so a read never assumes it.
+ */
+function effectiveAt(r: CatalogRecord): string | undefined {
+  const at: unknown = r.payload.effective_at;
+  return typeof at === "string" ? at : undefined;
+}
+
+/**
+ * `accession` decisions with outcome `accessioned` about any of the things, oldest first: by the
+ * V1.3 `when` that dates a decision, and otherwise by `effective_at`. A decision dated by neither
+ * comes last.
+ */
 function accessions(things: CatalogRecord[], ctx: Ctx): CatalogRecord[] {
   const set = new Set(things);
   return ctx.catalog
     .ofType("PRV_DECISION", ["accession"])
     .filter((d) => bodyOf(d)["outcome"] === "accessioned" && ctx.catalog.about(d).some((t) => set.has(t)))
-    .sort((a, b) => (a.payload.effective_at < b.payload.effective_at ? -1 : 1));
+    .sort((a, b) => {
+      const [ka, kb] = [whenKey(a), whenKey(b)];
+      const [da, db] = [ka ?? effectiveAt(a), kb ?? effectiveAt(b)];
+      if (da === undefined || db === undefined) return da === db ? 0 : da === undefined ? 1 : -1;
+      if (ka === undefined && kb === undefined) return da < db ? -1 : 1;
+      return compareDates(da, db);
+    });
 }
 
 function decidedBy(decision: CatalogRecord, ctx: Ctx): Actor[] {
@@ -307,14 +360,29 @@ function eventWrap(
           undefined,
           concept("eventType", LIDO_TERMS.production, "Production", "en"),
           made.map((a) => eventActor(a, ctx, lang)),
-          date !== undefined && dateSet(date, edtfRange(date)),
+          date !== undefined &&
+            dateSet(
+              displays(date, bodyOf(work)["date_as_recorded"]),
+              edtfRange(date, isProfileV13(work.payload)),
+            ),
           madeOf,
         ),
       ),
     );
   }
   for (const d of accessions(things, ctx)) {
-    const day = d.payload.effective_at.slice(0, 10);
+    // V1.3: `when` dates the decision itself, from any year; `effective_at` is then when the record
+    // of it takes effect. A decision with neither has no event: every schema requires
+    // `effective_at`, and the shape check lets a payload without it through.
+    const when = bodyOf(d)["when"];
+    const at = effectiveAt(d);
+    if (typeof when !== "string" && at === undefined) continue;
+    const date =
+      typeof when === "string"
+        ? dateSet(displays(when, bodyOf(d)["when_as_recorded"]), edtfRange(when, isProfileV13(d.payload)))
+        : at !== undefined
+          ? dateSet([{ text: at }], { earliest: at.slice(0, 10), latest: at.slice(0, 10) })
+          : undefined;
     sets.push(
       el(
         lido("eventSet"),
@@ -325,7 +393,7 @@ function eventWrap(
           identifier("eventID", d.subjectId, LIDO_TERMS.local, ctx.registry),
           concept("eventType", LIDO_TERMS.changeOfLegalTitle, "Change of legal title", "en"),
           decidedBy(d, ctx).map((a) => eventActor(a, ctx, lang)),
-          dateSet(d.payload.effective_at, { earliest: day, latest: day }),
+          date,
           langEntries(bodyOf(d)["text"]).map(([l, v]) =>
             el(
               lido("eventDescriptionSet"),
@@ -414,7 +482,7 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
           ? { name: cited.name, uri: typeof cited.uri === "string" ? cited.uri : undefined }
           : undefined;
       const valid = b["valid"] as string | undefined;
-      const range = valid === undefined ? undefined : edtfRange(valid);
+      const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
       const words = (s: string): string => s.replace(/_/g, " ");
       const kind = String(r.payload.kind);
       const status = String(b["status"]);
@@ -424,6 +492,19 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       // so it never reads as the licence.
       const isLicence = kind === "licence" && licence !== undefined;
       const granted = status === "licensed" || status === "public_domain";
+      // V1.3: the cultural protocol a record cites, with its address and its labels.
+      const followed = b["protocol"] as
+        { name?: unknown; uri?: unknown; labels?: unknown } | null | undefined;
+      const labels = Array.isArray(followed?.labels)
+        ? (followed.labels as unknown[]).filter((l): l is string => typeof l === "string")
+        : [];
+      const protocol =
+        typeof followed === "object" && followed !== null && typeof followed.name === "string"
+          ? [
+              `protocol: ${followed.name}${typeof followed.uri === "string" ? ` (${followed.uri})` : ""}`,
+              ...(labels.length > 0 ? [`labels: ${labels.join(", ")}`] : []),
+            ]
+          : [];
       return el(
         lido("rightsWorkSet"),
         undefined,
@@ -436,6 +517,7 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
             isLicence ? licence.name : `${words(kind)}: ${words(status)}`,
             isLicence && !granted ? `status: ${words(status)}` : undefined,
             !isLicence && licence !== undefined ? `licence: ${licence.name}` : undefined,
+            ...protocol,
             typeof b["scope"] === "string" ? `scope: ${words(b["scope"])}` : undefined,
           ]
             .filter((t) => t !== undefined)
@@ -510,6 +592,14 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
   const things = ctx.catalog.sameThing(work);
   const ids = new Map<string, { scheme: string; value: string }>();
   for (const t of things) for (const i of identifiers(t)) ids.set(`${i.scheme} ${i.value}`, i);
+  // The Counterparty assets the things name under V1.3, by name (`entityTokens`).
+  const counterparty = new Set(
+    things.flatMap((t) =>
+      entityTokens(t.payload)
+        .filter((k) => k.startsWith("counterparty "))
+        .map((k) => k.slice("counterparty ".length)),
+    ),
+  );
   const published: XmlElement[] = [];
   const workTypes: XmlElement[] = [];
   for (const i of ids.values()) {
@@ -522,6 +612,9 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
     if (uri !== undefined) published.push(identifier("objectPublishedID", uri, LIDO_TERMS.uri));
     else if (i.scheme === "caip19")
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "CAIP-19"));
+    // V1.3 gives a `counterparty` identifier a Counterparty asset's name.
+    else if (i.scheme === "counterparty" && counterparty.has(i.value))
+      published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "Counterparty"));
   }
   // V1.2: the institution's own classification of the work.
   for (const uri of termsOf(things, "classified_as"))

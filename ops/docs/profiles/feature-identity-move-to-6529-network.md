@@ -55,11 +55,32 @@ profile website studio are not affected.
 ## Delegation Center and NextGen
 
 Every Delegation Center page under `/safe-collecting`, the consolidation
-builder included, shows from the time the setting is present:
+builder included, and the consolidation guides (`/network/tdh/consolidation`
+and its `design` page) show a notice from the time the setting is present.
+Until the switch-on it says:
 
 > From [the freeze's day and time] UTC, new delegations and consolidations on
 > NFTDelegation don't count for 6529. Your delegations and consolidations as of
 > that time moved to the 6529 Network. Make changes there, on this site.
+
+From the switch-on it says:
+
+> 6529 has moved off NFTDelegation. Your identity, consolidations and
+> delegations are now on the 6529 Network. What you had registered on
+> NFTDelegation by the freeze on [the freeze's day] was copied over, so nothing
+> was lost. Registrations made on NFTDelegation since the freeze don't count for
+> 6529.
+>
+> NFTDelegation itself is not going away. It is a permanent, open-source
+> contract on Ethereum, and anyone can keep using it for their own projects.
+> NextGen mints still read it for now.
+
+With the chain flows on, it links to `Your identity on the 6529 Network`
+(`/network/identity`). nftdelegation.com and its sister domains redirect to
+`/safe-collecting?from=nftdelegation`. From the switch-on, with that marker, the
+notice starts with a paragraph of its own: `You followed a link to
+nftdelegation.com. 6529's delegation tools now live here.` Before the
+switch-on the marker changes nothing.
 
 NFTDelegation registrations keep working on Ethereum. The NextGen Minter
 contract still reads them, so the NextGen mint form says under `Mint For`:

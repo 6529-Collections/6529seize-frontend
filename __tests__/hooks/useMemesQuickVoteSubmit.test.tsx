@@ -20,11 +20,15 @@ jest.mock("@/lib/chain-identity/active", () => ({
   isChainIdentityActive: jest.fn(() => false),
 }));
 const post = jest.mocked(commonApiPost);
-const drop = (id: string) =>
+const drop = (id: string, wave: object = { id: "memes-wave" }) =>
   ({
     id,
+    wave,
     context_profile_context: { rating: 0, min_rating: 0, max_rating: 1000 },
   }) as ExtendedDrop;
+/** A drop whose wave moved to the 6529 Network. */
+const movedDrop = (id: string) =>
+  drop(id, { id: "moved-wave", stays_on_site: false });
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((done) => {
@@ -80,7 +84,13 @@ it("settles an already-sent vote in its original scope without sending the remai
   unmount();
   await act(async () => rating.resolve({} as ApiDrop));
   expect(post).toHaveBeenCalledTimes(1);
-  expect(onRatingSuccess).toHaveBeenCalledWith(drop("first"), 100, 900, "vote");
+  expect(onRatingSuccess).toHaveBeenCalledWith(
+    drop("first"),
+    100,
+    900,
+    "vote",
+    false
+  );
   expect(onRatingFailure).not.toHaveBeenCalled();
 });
 
@@ -129,9 +139,9 @@ describe("a quick vote sent to the 6529 Network", () => {
   /** The vote stops where the chain writer looks up the wallet. */
   const voteWithoutIdentity = () => {
     jest.spyOn(chainGateway, "getIdentityByWallet").mockResolvedValue(null);
-    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => undefined);
+    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => "sent" as const);
   };
-  const chainVote = (vote: () => Promise<void>) =>
+  const chainVote = (vote: () => Promise<"sent" | "unchanged">) =>
     jest.mocked(useChainWavesWriters).mockReturnValue({
       vote: jest.fn(vote),
       pollBallot: jest.fn(),
@@ -148,7 +158,7 @@ describe("a quick vote sent to the 6529 Network", () => {
     chainVote(voteWithoutIdentity);
     const { result, setToast, onRatingFailure } = setup();
     await act(async () => {
-      await result.current.submitVote(drop("first"), 100);
+      await result.current.submitVote(movedDrop("first"), 100);
     });
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
@@ -156,7 +166,7 @@ describe("a quick vote sent to the 6529 Network", () => {
       description: "This wallet has no identity on the 6529 Network yet.",
     });
     expect(onRatingFailure).toHaveBeenCalledWith(
-      drop("first"),
+      movedDrop("first"),
       100,
       "vote",
       "This wallet has no identity on the 6529 Network yet."
@@ -169,7 +179,7 @@ describe("a quick vote sent to the 6529 Network", () => {
     chainVote(voteWithoutIdentity);
     const { result, setToast } = setup();
     await act(async () => {
-      await result.current.submitVote(drop("first"), 100);
+      await result.current.submitVote(movedDrop("first"), 100);
     });
     const toast = setToast.mock.calls.at(-1)?.[0] as {
       readonly description: ReactNode;

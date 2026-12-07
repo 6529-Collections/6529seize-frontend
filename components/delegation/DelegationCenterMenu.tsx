@@ -3,6 +3,7 @@
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
+import NftDelegationContractToolsNote from "@/components/identity-move/NftDelegationContractToolsNote";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import dynamic from "next/dynamic";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -38,6 +39,7 @@ import {
   MEME_LAB_COLLECTION,
 } from "./delegation-constants";
 import DelegationHTML from "./html/DelegationHTML";
+import { isDelegationFaqChildArticle } from "./html/delegationContent";
 import SafeCollecting from "./safe-collecting/SafeCollecting";
 import TapGuide from "./tap-guide/TapGuide";
 import WalletCheckerComponent from "./walletChecker/WalletChecker";
@@ -92,6 +94,22 @@ const SECTIONS_WITHOUT_NAVIGATION = new Set<DelegationCenterSection>([
   DelegationCenterSection.GRADIENTS_COLLECTION,
 ]);
 
+// Sections that register on, or read, the NFTDelegation contract. Once
+// identities live on the 6529 Network they are labelled as contract tools.
+const NFT_DELEGATION_TOOL_SECTIONS: ReadonlySet<DelegationCenterSection> =
+  new Set([
+    DelegationCenterSection.REGISTER_DELEGATION,
+    DelegationCenterSection.REGISTER_SUB_DELEGATION,
+    DelegationCenterSection.REGISTER_CONSOLIDATION,
+    DelegationCenterSection.BUILD_CONSOLIDATION,
+    DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
+    DelegationCenterSection.ANY_COLLECTION,
+    DelegationCenterSection.MEMES_COLLECTION,
+    DelegationCenterSection.MEME_LAB_COLLECTION,
+    DelegationCenterSection.GRADIENTS_COLLECTION,
+    DelegationCenterSection.CHECKER,
+  ]);
+
 interface Props {
   section: DelegationCenterSection;
   path?: string[] | undefined;
@@ -102,6 +120,8 @@ interface Props {
   setCollectionQuery(collection: string): void;
   use_case_query: number;
   setUseCaseQuery(use_case: number): void;
+  /** The visitor came from an nftdelegation.com redirect. */
+  fromNftDelegation?: boolean | undefined;
 }
 
 export default function DelegationCenterMenu(props: Readonly<Props>) {
@@ -117,6 +137,19 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
   });
   const showNavigation = !SECTIONS_WITHOUT_NAVIGATION.has(props.section);
   const chainIdentityActive = useChainIdentityActive();
+  const htmlPath = props.path?.[props.path.length - 1];
+  // On a phone, the notice and the menu above a FAQ article would push its
+  // back link and title off the first screen, so the article shows the
+  // notice under its header instead.
+  const noticeUnderFaqArticleHeader =
+    props.section === DelegationCenterSection.HTML &&
+    isDelegationFaqChildArticle(htmlPath);
+  const moveNotice = (
+    <NftDelegationMoveNotice
+      className="tw-mb-6"
+      fromNftDelegation={props.fromNftDelegation ?? false}
+    />
+  );
   const previousConnectedAddress = useRef(connectedAddress);
 
   useEffect(() => {
@@ -308,7 +341,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
       case DelegationCenterSection.HTML:
         return (
           <DelegationHTML
-            path={props.path && props.path[props.path?.length - 1]}
+            path={htmlPath}
+            faqArticleNotice={noticeUnderFaqArticleHeader ? moveNotice : null}
           />
         );
       case DelegationCenterSection.CHECKER:
@@ -362,7 +396,14 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
-      <NftDelegationMoveNotice className="tw-mb-6" />
+      {!noticeUnderFaqArticleHeader && moveNotice}
+      {chainIdentityActive &&
+        NFT_DELEGATION_TOOL_SECTIONS.has(props.section) && (
+          <NftDelegationContractToolsNote
+            className="tw-mb-6"
+            checker={props.section === DelegationCenterSection.CHECKER}
+          />
+        )}
       {chainIdentityActive &&
         props.section === DelegationCenterSection.CENTER && (
           <div className="tw-mb-6">
