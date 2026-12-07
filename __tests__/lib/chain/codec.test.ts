@@ -39,9 +39,10 @@ import {
   tag,
 } from "@/lib/chain/codec/ids";
 import { EXAMPLE_DEVNET } from "@/lib/chain/codec/network";
+import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   CAPABILITY_GRANT,
-  COMPETITION_CREATE,
+  DECISION_CREATE,
   IDENTITY_CREATE,
   OPERATIONS,
   RATING_SET,
@@ -49,7 +50,7 @@ import {
   VOTE_SET,
   WAVE_CREATE,
   type CapabilityGrantBody,
-  type CompetitionCreateBody,
+  type DecisionCreateBody,
   type IdentityCreateBody,
   type OperationSchema,
   type RatingSetBody,
@@ -239,14 +240,14 @@ const submissionBody: SubmissionCreateBody = {
 
 const MAX_VOTE_ABS = 2n ** 53n - 1n;
 
-/** Main Stage's live template as P40 §8.7 describes it. */
-const competitionBody: CompetitionCreateBody = {
+/** Main Stage's live template as P40 §8.7 describes it, in P61 1.16's DecisionConfig. */
+const decisionBody: DecisionCreateBody = {
   waveId: kc("example wave"),
   expectedVersion: 1,
   submitGroup: groupNone,
   voteGroup: groupNone,
   metadataCid: "0x",
-  competition: {
+  decision: {
     kind: 1,
     creditSource: 1,
     creditParam: ZERO32,
@@ -260,14 +261,18 @@ const competitionBody: CompetitionCreateBody = {
     participationEnd: 0n,
     votingStart: 0n,
     votingEnd: 0n,
-    firstDecision: DERIVED.decisionTimeMs,
+    firstResult: DERIVED.decisionTimeMs,
     gaps: [2n * DAY_MS, 2n * DAY_MS, 3n * DAY_MS],
     rolling: true,
     scheduleEnd: 0n,
     timeLock: DAY_MS,
-    winnersPerDecision: 1,
+    winnersPerResult: 1,
     maxEntriesPerAuthor: 3,
     outcomeTemplateHash: ZERO32,
+    ballots: 1,
+    threshold: 0n,
+    holdMs: 0n,
+    maxWinners: 0,
   },
 };
 
@@ -277,7 +282,7 @@ const ALL_BODIES: readonly (readonly [OperationSchema, unknown])[] = [
   [WAVE_CREATE, waveBody],
   [SUBMISSION_CREATE, submissionBody],
   [VOTE_SET, e3Body],
-  [COMPETITION_CREATE, competitionBody],
+  [DECISION_CREATE, decisionBody],
   [RATING_SET, e4Body],
 ];
 
@@ -394,6 +399,18 @@ describe("P40 §3.2 type strings and type hashes", () => {
     expect(expected).toBeDefined();
     expect(encodeType(op.body)).toBe(expected?.bodyType);
     expect(typeHash(primaryStruct(op))).toBe(expected?.typeHash);
+  });
+});
+
+describe("DECISION_CREATE agrees with the typed data this site signs", () => {
+  it("has the body type of the pinned DecisionCreate", () => {
+    const types = pinnedTypes("DecisionCreate");
+    const struct = (name: string) =>
+      `${name}(${(types?.[name] ?? []).map((field) => `${field.type} ${field.name}`).join(",")})`;
+    expect(types).not.toBeNull();
+    expect(encodeType(DECISION_CREATE.body)).toBe(
+      struct("DecisionCreateBody") + struct("DecisionConfig") + struct("GroupRef")
+    );
   });
 });
 
@@ -760,15 +777,45 @@ describe("P40 schema rules", () => {
     expect(rating({ categoryName: "Other Category" })?.code).toBe(ChainResultCode.FIELD_RULE);
     expect(rating({ matter: 2 })?.code).toBe(ChainResultCode.FIELD_RULE);
 
-    const competition = (patch: Partial<CompetitionCreateBody["competition"]>) =>
+    const decision = (patch: Partial<DecisionCreateBody["decision"]>) =>
       checkBodyRules(
-        COMPETITION_CREATE,
-        { ...competitionBody, competition: { ...competitionBody.competition, ...patch } },
+        DECISION_CREATE,
+        { ...decisionBody, decision: { ...decisionBody.decision, ...patch } },
         ctx
       );
-    expect(competition({ kind: 2 })?.detail).toBe(((6 << 16) | 1) >>> 0);
-    expect(competition({ gaps: [] })?.code).toBe(ChainResultCode.FIELD_RULE);
-    expect(competition({ winnersPerDecision: 17 })?.code).toBe(ChainResultCode.FIELD_BOUND);
+    const item = (field: number, configField: number) => ((field << 16) | configField) >>> 0;
+    expect(decision({ kind: 3 })?.detail).toBe(item(6, 1));
+    expect(decision({ kind: 3 })?.code).toBe(ChainResultCode.BAD_ENUM);
+    expect(decision({ gaps: [] })?.code).toBe(ChainResultCode.FIELD_RULE);
+    expect(decision({ winnersPerResult: 17 })?.code).toBe(ChainResultCode.FIELD_BOUND);
+    expect(decision({ maxEntriesPerAuthor: 255 })).toBeNull();
+    expect(decision({ gaps: [], rolling: false, firstResult: 0n })).toBeNull();
+    expect(decision({ firstResult: 0n })?.detail).toBe(item(6, 14));
+    expect(decision({ ballots: 2 })?.detail).toBe(item(6, 22));
+    expect(decision({ threshold: 1n })?.detail).toBe(item(6, 23));
+    expect(decision({ holdMs: 1n })?.detail).toBe(item(6, 24));
+    expect(decision({ maxWinners: 1 })?.detail).toBe(item(6, 25));
+    expect(decision({ creditSource: 4, creditParam: `0x${"ff".repeat(32)}` })?.detail).toBe(
+      item(6, 3)
+    );
+
+    const approve = {
+      kind: 2,
+      threshold: 5n,
+      firstResult: 0n,
+      rolling: false,
+      timeLock: 0n,
+      winnersPerResult: 1,
+      maxWinners: 3,
+    };
+    expect(decision({ ...approve, gaps: [] })).toBeNull();
+    expect(decision({ ...approve, gaps: [], threshold: 0n })?.detail).toBe(item(6, 23));
+    expect(decision({ ...approve, gaps: [], timeLock: 1n })?.detail).toBe(item(6, 18));
+    expect(decision({ ...approve, gaps: [], winnersPerResult: 2 })?.detail).toBe(item(6, 19));
+    expect(decision({ ...approve, gaps: [], firstResult: DAY_MS })?.detail).toBe(item(6, 14));
+    expect(
+      checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx)?.detail
+    ).toBe(item(1, 0));
 
     expect(checkBodyRules(SUBMISSION_CREATE, { ...submissionBody, contentCid: "0x" }, ctx)?.code).toBe(
       ChainResultCode.BAD_CID
