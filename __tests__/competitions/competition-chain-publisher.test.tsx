@@ -212,7 +212,7 @@ it("gives a refusal from a block not final yet in plain words, with no fee and n
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    /^Only a wave manager can create a decision here\.$/
+    /^Only a wave manager can create or open a decision here\.$/
   );
   expect(screen.queryByText(/fee was still charged/)).not.toBeInTheDocument();
   expect(screen.queryByText(DONE)).not.toBeInTheDocument();

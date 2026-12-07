@@ -228,7 +228,7 @@ describe("writeChainDecision", () => {
       isManager: false,
     });
     await expect(publish()).rejects.toThrow(
-      "Only a wave manager can create a decision here."
+      "Only a wave manager can create or open a decision here."
     );
     expect(uploadDoc).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();

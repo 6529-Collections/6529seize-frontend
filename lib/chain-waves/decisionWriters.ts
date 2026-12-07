@@ -60,7 +60,7 @@ const CREATE_PENDING =
   "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
 const OPEN_PENDING =
   "Opening your decision was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
-const NOT_MANAGER = "Only a wave manager can create a decision here.";
+const NOT_MANAGER = "Only a wave manager can create or open a decision here.";
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
 const NO_GROUP: GroupRef = { groupId: ZERO_WORD, version: 0 };
 /** A clock a little off leaves the edge of a time to the chain. */

@@ -78,7 +78,8 @@ const BY_WRITE: Readonly<
   },
   decision: {
     NOT_FOUND: "This wave or decision isn't on the 6529 Network.",
-    NOT_AUTHORIZED_FOR_OBJECT: "Only a wave manager can create a decision here.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can create or open a decision here.",
     STALE_VERSION:
       "This changed on the 6529 Network since you opened it. Reload the page.",
     DECISION_LIMIT: "This wave has as many decisions as it can hold.",
