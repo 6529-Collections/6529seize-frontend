@@ -5,7 +5,7 @@ import { ApiCompetitionRulesInputTypeEnum } from "@/generated/models/ApiCompetit
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { derivedId } from "@/lib/chain/codec/ids";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
   runOperation,
@@ -297,6 +297,60 @@ describe("writeChainDecision", () => {
       receipt: { decisionId: DECISION, createTxId: CREATE_TX, waveId: WAVE },
       expiresAt: 1_896_410_000_000,
     });
+  });
+
+  const signedThen = (error: Error) => {
+    run.mockReset();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock(CREATE_TX, "DecisionCreate").draft);
+        throw error;
+      }
+    );
+    return writeChainDecision(config, WALLET, {
+      waveId: WAVE,
+      scope: WAVE_UUID,
+      draft: draft(),
+    }).catch((caught: unknown) => caught);
+  };
+
+  it.each([500, 501])(
+    "reads a %s from the gateway after step 1 is signed as pending",
+    async (status) => {
+      const failure = await signedThen(
+        new ChainGatewayError(status, "ERROR", "The gateway failed.")
+      );
+      expect(failure).toMatchObject({
+        reason: "timeout",
+        step: 1,
+        receipt: { decisionId: DECISION, createTxId: CREATE_TX },
+        expiresAt: 1_896_410_000_000,
+      });
+    }
+  );
+
+  it("keeps a 422 from the gateway after step 1 is signed a refusal", async () => {
+    const failure = await signedThen(
+      new ChainGatewayError(422, "ERROR", "The gateway refused it.")
+    );
+    expect(failure).toBeInstanceOf(ChainGatewayError);
+  });
+
+  it("keeps a 500 before any signature a plain failure", async () => {
+    run.mockReset();
+    run.mockRejectedValueOnce(
+      new ChainGatewayError(500, "ERROR", "The gateway failed.")
+    );
+    const failure: unknown = await writeChainDecision(config, WALLET, {
+      waveId: WAVE,
+      scope: WAVE_UUID,
+      draft: draft(),
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ChainGatewayError);
   });
 });
 

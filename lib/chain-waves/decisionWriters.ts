@@ -3,7 +3,7 @@ import type { Config } from "wagmi";
 import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import type { DecisionCreateBody, GroupRef } from "@/lib/chain/codec/ops";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   assertDecisionCreatable,
@@ -293,28 +293,44 @@ export async function writeChainDecision(
     createTxId: txId,
     waveId: wave.waveId,
   });
+  const pendingOf = (txId: Hex, expiresAt: number | null) =>
+    new ChainDecisionPendingError(
+      CREATE_PENDING,
+      1,
+      receiptOf(txId),
+      expiresAt
+    );
+  let signed: { readonly txId: Hex; readonly expiresAt: number | null } | null =
+    null;
   const created = await sendWalletWrite(
     (actor) => decisionCreate(author.principalId, actor, body),
     walletSigning(config, wallet),
     {
-      pending: (txId, expiresAt) =>
-        new ChainDecisionPendingError(
-          CREATE_PENDING,
-          1,
-          receiptOf(txId),
-          expiresAt
-        ),
+      pending: pendingOf,
       onStage: (stage) => report(1, stage),
-      onSigned: (txId, expiresAt) =>
+      onSigned: (txId, expiresAt) => {
+        signed = { txId, expiresAt };
         input.onSigned?.({
           decisionId: createdDecisionId(txId),
           createTxId: txId,
           expiresAt,
-        }),
+        });
+      },
       signal,
       about: { scope: input.scope },
     }
-  );
+  ).catch((error: unknown) => {
+    // A 500 or 501 after the gateway took the signed step 1 can come after
+    // it relayed it: step 1 may still land, as after a wait that ends.
+    if (
+      signed !== null &&
+      error instanceof ChainGatewayError &&
+      error.status >= 500
+    ) {
+      throw pendingOf(signed.txId, signed.expiresAt);
+    }
+    throw error;
+  });
   const receipt = receiptOf(created.txId);
   input.onCreated?.(receipt);
   input.onInBlock?.(1, created.txId);
