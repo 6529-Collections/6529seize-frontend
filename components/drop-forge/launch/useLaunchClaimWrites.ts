@@ -67,7 +67,11 @@ interface UseLaunchClaimWritesParams {
   payArtistAmountWei: bigint | null;
   payArtistResolvedAddressTrimmed: string;
   payArtistAddressValid: boolean;
-  executeManual: (write: () => void, label?: string) => Promise<void>;
+  executeManual: (
+    write: () => void,
+    label?: string,
+    configPhase?: string
+  ) => Promise<void>;
   executePayment: (write: () => void, label?: string) => Promise<void>;
   runConnectedAction: RunConnectedAction;
 }
@@ -123,10 +127,12 @@ export function useLaunchClaimWrites({
     async (
       write: () => void,
       actionLabel: string,
-      category: string = actionLabel
+      category: string = actionLabel,
+      configPhase?: LaunchPhaseKey
     ) => {
       try {
-        await executeManual(write, category);
+        if (configPhase) await executeManual(write, category, configPhase);
+        else await executeManual(write, category);
       } catch (error) {
         pendingMintingClaimActionRef.current = null;
         setClaimTxModal((prev) => ({
@@ -258,7 +264,9 @@ export function useLaunchClaimWrites({
               functionName,
               args: [forgeMintingContract, BigInt(claimId), claimParameters],
             }),
-          actionLabel
+          actionLabel,
+          actionLabel,
+          phaseKey
         );
       });
     },
