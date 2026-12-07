@@ -153,9 +153,30 @@ export interface CatalogueWork {
   readonly series: readonly CatalogueLink[];
   readonly decision: CatalogueLink | null;
   readonly path: AcquisitionPath | null;
-  /** One line on how it came: data for "Gift, accepted by 45 voters". */
+  /** One line on how it came: data for "Gift, voted for by the 6529 Network; 45 voters took part". */
   readonly pathFact: {
     readonly path: AcquisitionPath;
+    /**
+     * How the 6529 Network decided on the work's acquisition. A vote on the
+     * acquisition itself (for a gift, a gift vote), by its outcome:
+     * `voteAdopted`, `voteOpen` (open, or no outcome recorded) or
+     * `voteNotAdopted`. Else `advanceApproval`, an adopted preapproval that
+     * names the acquisition and, when both dates are known, came before the
+     * Museum accepted it. Null when
+     * no Network decision does either.
+     */
+    readonly networkDecision:
+      | "voteAdopted"
+      | "voteOpen"
+      | "voteNotAdopted"
+      | "advanceApproval"
+      | null;
+    /**
+     * How many voters took part in that vote, from its Wave status: everyone
+     * who voted, not only those for it. Null when not recorded, and always
+     * null unless `networkDecision` names a vote. A path line gives it only
+     * for an adopted vote.
+     */
     readonly voters: number | null;
     readonly contributors: number | null;
   } | null;
@@ -256,8 +277,8 @@ export interface CatalogueAcquisition {
   readonly decisions: readonly CatalogueLink[];
   /**
    * The addresses of the decisions in `decisions` that name this acquisition
-   * only as their authority (`about` role `authority`): they approved such
-   * acquisitions in advance and did not decide on this one by itself.
+   * as their authority (`about` role `authority`): they approved such
+   * acquisitions in advance, and are no vote on this one by itself.
    */
   readonly authorityDecisions: readonly string[];
   readonly steps: readonly PathStep[];

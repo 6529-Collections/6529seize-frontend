@@ -43,9 +43,9 @@ export interface DecisionDraft {
   readonly tally: VoteTally | null;
   readonly groups: number[];
   /**
-   * The groups among `groups` the decision names only through `about`
-   * entries with role `authority`: it approved such acquisitions in advance
-   * and did not decide on this one by itself.
+   * The acquisitions the decision names in `about` with role `authority`:
+   * those it approved in advance, as the Network's preapproval of gifts from
+   * a collection names a gift it covered. Each is also in `groups`.
    */
   readonly authorityGroups: readonly number[];
   readonly type: CatalogueDecision["type"];

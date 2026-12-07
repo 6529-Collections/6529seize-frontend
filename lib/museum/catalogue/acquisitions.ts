@@ -71,7 +71,7 @@ export function accessions(draft: DecisionDraft): boolean {
  * Whether a decision went the acquisition's way: a Wave vote adopted, an
  * open-call work selected, a Museum acceptance or approval made.
  */
-function isAdopted(draft: DecisionDraft): boolean {
+export function isAdopted(draft: DecisionDraft): boolean {
   if (draft.type === "accession") return accessions(draft);
   if (draft.type === "selection")
     return draft.recordOutcome === "selected" || draft.outcome === "adopted";

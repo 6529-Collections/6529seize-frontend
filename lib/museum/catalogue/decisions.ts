@@ -189,28 +189,24 @@ function talliesByDecision(context: GroupContext): Map<string, VoteTally> {
   return byDecision;
 }
 
-/** The acquisition an `about` item names: the acquisition itself, its program or one of its works. */
-function groupOfNamed(context: GroupContext, item: Rec): number {
-  const index = groupIndexOf(context.groups, item);
-  if (index !== -1) return index;
+/** The acquisition an `about` item names: the acquisition or lot itself, or its program or work; -1 for none. */
+function aboutGroupIndex(context: GroupContext, item: Rec): number {
   const kind = entityKind(item);
-  if (kind === "program") return groupOfProgram(context, item);
-  return kind === "work" ? groupOfWork(context, item) : -1;
+  let index = groupIndexOf(context.groups, item);
+  if (index === -1 && kind === "program") index = groupOfProgram(context, item);
+  if (index === -1 && kind === "work") index = groupOfWork(context, item);
+  return index;
 }
 
-/**
- * Acquisitions a decision names: through `about`, its program or work, or
- * (Museum decisions) source lists. `about` items in `skip` are passed over.
- */
+/** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
 function decisionGroupIndexes(
   context: GroupContext,
   record: Rec,
-  network: boolean,
-  skip: ReadonlySet<string> = new Set()
+  network: boolean
 ): number[] {
   const indexes = new Set<number>();
   for (const item of context.view.aboutOf(record)) {
-    const index = skip.has(item.subjectId) ? -1 : groupOfNamed(context, item);
+    const index = aboutGroupIndex(context, item);
     if (index !== -1) indexes.add(index);
   }
   const local = localIdOf(record);
@@ -226,39 +222,21 @@ function decisionGroupIndexes(
   return [...indexes];
 }
 
-/** The subjects a decision's `about` names with role `authority` and no other role. */
-function authorityOnlySubjects(
-  context: GroupContext,
-  record: Rec
-): Set<string> {
-  const subjects = (authority: boolean) =>
-    new Set(
-      (record.profile?.about ?? [])
-        .filter((entry) => (entry.role === "authority") === authority)
-        .flatMap((entry) => {
-          const named = context.view.recordForRef(entry.ref);
-          return named === null ? [] : [named.subjectId];
-        })
-    );
-  const other = subjects(false);
-  return new Set([...subjects(true)].filter((id) => !other.has(id)));
-}
-
 /**
- * The acquisitions among `groups` a decision reaches only through `about`
- * entries with role `authority`: a decision that approved such acquisitions
- * in advance, such as gifts from a collection, names each one it covered.
+ * Acquisitions a decision names in `about` with role `authority`: those it
+ * approved in advance. The registry names an acquisition this way from a
+ * Network decision that covered it before it came, such as the 5 June 2026
+ * preapproval of gifts from Art Blocks collections, which names The System
+ * in Seven States. Such a decision is no vote on the acquisition itself.
  */
-function authorityGroupIndexes(
-  context: GroupContext,
-  record: Rec,
-  network: boolean,
-  groups: readonly number[]
-): number[] {
-  const authority = authorityOnlySubjects(context, record);
-  if (authority.size === 0) return [];
-  const direct = decisionGroupIndexes(context, record, network, authority);
-  return groups.filter((index) => !direct.includes(index));
+function authorityGroupIndexes(context: GroupContext, record: Rec): number[] {
+  const indexes = new Set<number>();
+  for (const ref of aboutRefsWithRole(record, "authority")) {
+    const item = context.view.recordForRef(ref);
+    const index = item === null ? -1 : aboutGroupIndex(context, item);
+    if (index !== -1) indexes.add(index);
+  }
+  return [...indexes];
 }
 
 /** The works a decision names: a work, the object it is, or a set holding it. */
@@ -315,7 +293,6 @@ function draftOf(
   record: Rec,
   observation: Observation | null,
   groups: number[],
-  authorityGroups: readonly number[] = [],
   tally: VoteTally | null = null
 ): Unnamed {
   const decidedBy = decidedByOf(record);
@@ -329,7 +306,9 @@ function draftOf(
     observation,
     tally: decidedBy === "network" ? tally : null,
     groups,
-    authorityGroups,
+    authorityGroups: authorityGroupIndexes(context, record).filter((index) =>
+      groups.includes(index)
+    ),
     type:
       familyOf(record) === "PRV_OBSERVATION"
         ? observationType(context, groups)
@@ -363,13 +342,11 @@ export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
     const observation = network
       ? citedObservation(context, record, observations)
       : null;
-    const groups = decisionGroupIndexes(context, record, network);
     return draftOf(
       context,
       record,
       observation,
-      groups,
-      authorityGroupIndexes(context, record, network, groups),
+      decisionGroupIndexes(context, record, network),
       tallies.get(record.subjectId) ?? null
     );
   });
