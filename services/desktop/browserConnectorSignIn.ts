@@ -24,6 +24,8 @@ type BrowserConnectorStatus =
 
 interface PendingRequest {
   readonly requestId: string;
+  /** The page the system browser was sent to, for "Copy link". */
+  readonly url: string;
   readonly expiresAt: number;
   readonly timer: ReturnType<typeof setTimeout>;
   readonly setup: DesktopWalletSetup | undefined;
@@ -104,8 +106,15 @@ export async function startBrowserConnectorSignIn(
   clearPending();
   const requestId = createBrowserConnectorRequestId();
   const expiresAt = Date.now() + BROWSER_CONNECTOR_TIMEOUT_MS;
+  const url = buildBrowserConnectorUrl({
+    origin: window.location.origin,
+    scheme,
+    requestId,
+    expiresAt,
+  });
   pending = {
     requestId,
+    url,
     expiresAt,
     setup,
     isCurrent,
@@ -120,20 +129,27 @@ export async function startBrowserConnectorSignIn(
   setup?.onStatus("browser");
   if (!isCurrent()) return;
   try {
-    api.openExternal(
-      buildBrowserConnectorUrl({
-        origin: window.location.origin,
-        scheme,
-        requestId,
-        expiresAt,
-      })
-    );
+    api.openExternal(url);
   } catch (error) {
     // No browser opened: do not leave a request waiting for nothing.
     clearPending();
     setBrowserConnectorStatus("failed");
     throw error;
   }
+}
+
+/**
+ * Copy the waiting request's link, the page the system browser was sent
+ * to, so it can be opened in another browser, where the wallet extension
+ * is. Rejects when no request is waiting or there is no clipboard.
+ */
+export function copyBrowserConnectorLink(): Promise<void> {
+  // Missing outside a secure context, whatever the DOM types say.
+  const clipboard = navigator.clipboard as Clipboard | undefined;
+  if (!pending || !clipboard) {
+    return Promise.reject(new Error("No browser sign-in link to copy"));
+  }
+  return clipboard.writeText(pending.url);
 }
 
 /**

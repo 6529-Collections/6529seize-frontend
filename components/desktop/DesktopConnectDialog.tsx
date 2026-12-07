@@ -12,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
   cancelBrowserConnectorSignIn,
+  copyBrowserConnectorLink,
   getBrowserConnectorStatus,
   getServerBrowserConnectorStatus,
   startBrowserConnectorSignIn,
@@ -76,6 +77,13 @@ function Option({
   );
 }
 
+// "Copy link": before a copy, after one, after a failed one.
+const COPY_LABELS = {
+  idle: "desktopConnect.copyLink",
+  copied: "desktopConnect.linkCopied",
+  failed: "desktopConnect.copyFailed",
+} as const;
+
 const STATUS_MESSAGES = {
   waiting: "desktopConnect.status.waiting",
   "signing-in": "desktopConnect.status.signingIn",
@@ -86,8 +94,10 @@ const STATUS_MESSAGES = {
 /**
  * The 6529 Desktop connect choice: sign in with a browser wallet through the
  * browser connector (it opens the system browser, where extensions such as
- * MetaMask live), or scan a QR code with a phone wallet (WalletConnect). Seed wallets of the older desktop app are not offered: they
- * exposed private keys to the page. Renders nothing until the shared connect
+ * MetaMask live; while it waits, "Copy link" gives the same page for another
+ * browser), or scan a QR code with a phone wallet (WalletConnect). Seed
+ * wallets of the older desktop app are not offered: they exposed private
+ * keys to the page. Renders nothing until the shared connect
  * flow opens it, which happens only inside 6529 Desktop.
  */
 export default function DesktopConnectDialog() {
@@ -109,6 +119,7 @@ export default function DesktopConnectDialog() {
   // starts only one. Closing clears it; a cleared attempt's result is ignored.
   const startAttempt = useRef<{ picker: number } | null>(null);
   const [startingPicker, setStartingPicker] = useState<number | null>(null);
+  const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
   const picker = getDesktopConnectPickerVersion();
   const isOpen = openWalletConnect !== null;
   const isStarting = isOpen && startingPicker === picker;
@@ -169,6 +180,7 @@ export default function DesktopConnectDialog() {
     startAttempt.current = attempt;
     setStartingPicker(picker);
     setProblem(null);
+    setCopy("idle");
     const setup = getDesktopWalletSetup();
     startBrowserConnectorSignIn(setup)
       .catch(() => {
@@ -236,16 +248,30 @@ export default function DesktopConnectDialog() {
           {statusText}
         </output>
         {status === "waiting" && (
-          <button
-            type="button"
-            className={SECONDARY_CLASS}
-            onClick={() => {
-              if (getDesktopWalletSetup()) close();
-              else cancelBrowserConnectorSignIn();
-            }}
-          >
-            {t(locale, "desktopConnect.cancel")}
-          </button>
+          <>
+            {/* For a wallet in a browser other than the default one. */}
+            <button
+              type="button"
+              className={SECONDARY_CLASS}
+              onClick={() => {
+                copyBrowserConnectorLink()
+                  .then(() => setCopy("copied"))
+                  .catch(() => setCopy("failed"));
+              }}
+            >
+              {t(locale, COPY_LABELS[copy])}
+            </button>
+            <button
+              type="button"
+              className={SECONDARY_CLASS}
+              onClick={() => {
+                if (getDesktopWalletSetup()) close();
+                else cancelBrowserConnectorSignIn();
+              }}
+            >
+              {t(locale, "desktopConnect.cancel")}
+            </button>
+          </>
         )}
       </div>
     </MobileWrapperDialog>

@@ -11,6 +11,7 @@ import {
 import {
   __resetBrowserConnectorForTests,
   cancelBrowserConnectorSignIn,
+  copyBrowserConnectorLink,
   getBrowserConnectorStatus,
   startBrowserConnectorSignIn,
 } from "@/services/desktop/browserConnectorSignIn";
@@ -172,6 +173,33 @@ describe("browser connector sign-in in 6529 Desktop", () => {
     expect(url.searchParams.get("scheme")).toBe("localcore6529");
     expect(requestId).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(getBrowserConnectorStatus()).toBe("waiting");
+  });
+
+  it("copies the same link it opened, only while the request waits", async () => {
+    installDesktopShell();
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    try {
+      await expect(copyBrowserConnectorLink()).rejects.toThrow(
+        "No browser sign-in link to copy"
+      );
+      await startBrowserConnectorSignIn();
+      await copyBrowserConnectorLink();
+      expect(writeText).toHaveBeenCalledWith(
+        api.openExternal.mock.calls[0]?.[0]
+      );
+
+      cancelBrowserConnectorSignIn();
+      await expect(copyBrowserConnectorLink()).rejects.toThrow(
+        "No browser sign-in link to copy"
+      );
+      expect(writeText).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("does not leave a request waiting when the browser cannot be opened", async () => {

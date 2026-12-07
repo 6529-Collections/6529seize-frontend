@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import DesktopConnectDialog from "@/components/desktop/DesktopConnectDialog";
 import {
   cancelBrowserConnectorSignIn,
+  copyBrowserConnectorLink,
   startBrowserConnectorSignIn,
 } from "@/services/desktop/browserConnectorSignIn";
 import {
@@ -22,6 +23,7 @@ const setStatus = (status: string) => {
 jest.mock("@/services/desktop/browserConnectorSignIn", () => ({
   startBrowserConnectorSignIn: jest.fn().mockResolvedValue(undefined),
   cancelBrowserConnectorSignIn: jest.fn(),
+  copyBrowserConnectorLink: jest.fn().mockResolvedValue(undefined),
   resetFinishedBrowserConnectorStatus: () => {
     if (mockStatus !== "waiting" && mockStatus !== "signing-in") {
       mockStatus = "idle";
@@ -395,6 +397,60 @@ describe("DesktopConnectDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
+  });
+
+  it("copies the sign-in link for another browser while it waits", async () => {
+    const user = userEvent.setup();
+    render(<DesktopConnectDialog />);
+    open();
+    expect(
+      screen.queryByRole("button", { name: "Copy link for another browser" })
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+    await user.click(
+      screen.getByRole("button", { name: "Copy link for another browser" })
+    );
+    expect(copyBrowserConnectorLink).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByRole("button", { name: "Link copied" })
+    ).toBeVisible();
+    // Copying does not end the wait.
+    expect(cancelBrowserConnectorSignIn).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+
+    // A new attempt starts with the plain label again.
+    setStatus("idle");
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+    expect(
+      screen.getByRole("button", { name: "Copy link for another browser" })
+    ).toBeVisible();
+  });
+
+  it("says when the sign-in link could not be copied", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(copyBrowserConnectorLink)
+      .mockRejectedValueOnce(new Error("no clipboard"));
+    render(<DesktopConnectDialog />);
+    open();
+    await user.click(
+      screen.getByRole("button", { name: /Use a browser wallet/ })
+    );
+    setStatus("waiting");
+
+    await user.click(
+      screen.getByRole("button", { name: "Copy link for another browser" })
+    );
+    expect(
+      await screen.findByRole("button", { name: "Could not copy the link" })
+    ).toBeVisible();
   });
 
   it("announces a failed or expired browser sign-in", () => {
