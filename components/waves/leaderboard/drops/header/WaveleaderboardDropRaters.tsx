@@ -1,4 +1,5 @@
 import React from "react";
+import { ChainHeadStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -60,7 +61,9 @@ export const WaveLeaderboardDropRaters: React.FC<
       <div className="tw-flex tw-items-center tw-gap-x-2 tw-text-sm tw-leading-5">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-medium ${totalVoteClass}`}>
-            {formatNumberWithCommas(totalVote)}
+            <ChainHeadStageDetail dropId={drop.id}>
+              {formatNumberWithCommas(totalVote)}
+            </ChainHeadStageDetail>
           </span>
           <DropVoteProgressing
             current={drop.rating}

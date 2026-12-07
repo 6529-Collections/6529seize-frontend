@@ -1,4 +1,7 @@
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import {
+  ChainHeadStageDetail,
+  ChainVoteStageDetail,
+} from "@/components/chain-waves/ChainStageDetail";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
@@ -76,7 +79,9 @@ export const WaveDropVoteSummary = ({
           data-wave-typography="preserve"
           className="tw-text-sm tw-font-semibold tw-tabular-nums tw-text-white sm:tw-text-base"
         >
-          {formatNumberWithCommas(drop.rating)}
+          <ChainHeadStageDetail dropId={drop.id}>
+            {formatNumberWithCommas(drop.rating)}
+          </ChainHeadStageDetail>
         </span>
         {drop.rating !== progressVote && (
           <>
