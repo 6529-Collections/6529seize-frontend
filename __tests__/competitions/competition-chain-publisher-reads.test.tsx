@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useState } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { useChainDecisionPublisher } from "@/components/competitions/ChainDecisionPublish";
@@ -94,13 +95,22 @@ type HarnessOptions = Pick<
 
 function Harness({ options }: { readonly options: HarnessOptions }) {
   const publisher = useChainDecisionPublisher(wave, options);
+  // As the editor does, Publish can't be pressed while a publish runs.
+  const [submitting, setSubmitting] = useState(false);
   if (publisher === null) {
     return null;
   }
   return (
     <>
       {!publisher.done && !publisher.created && (
-        <button type="button" onClick={() => void publisher.publish(draft)}>
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => {
+            setSubmitting(true);
+            void publisher.publish(draft).finally(() => setSubmitting(false));
+          }}
+        >
           Publish
         </button>
       )}
@@ -305,11 +315,27 @@ describe("when Publish comes back", () => {
 
   it("brings Publish back once the node doesn't hold step 1 an hour past its time", async () => {
     stepOneTimesOut(longAgo());
-    stepOneNow.mockResolvedValue("gone");
+    const read = later<string>();
+    stepOneNow.mockReturnValueOnce(read.promise);
     render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
 
-    await screen.findByRole("button", { name: "Publish" });
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    await waitFor(() =>
+      expect(steps()[0]).toBe(
+        "Step 1 of 2: Create the decision: Sent, not in a block yet"
+      )
+    );
+    noButton("Publish");
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
+    await act(async () => {
+      read.settle("gone");
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
     expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
     noButton(OPEN);
     expect(note()).toBeNull();
@@ -326,7 +352,9 @@ describe("when Publish comes back", () => {
       expect(stepOneNow.mock.calls.length).toBeGreaterThan(40)
     );
     noButton("Publish");
-    await screen.findByRole("button", { name: "Publish" }, { timeout: 5000 });
+    expect(
+      await screen.findByRole("button", { name: "Publish" }, { timeout: 5000 })
+    ).toBeEnabled();
     expect(note()).toBeNull();
   });
 
@@ -349,8 +377,11 @@ describe("when Publish comes back", () => {
     noteStepOne({ expiresAt: longAgo() });
     stepOneNow.mockResolvedValue("gone");
     render(page({ remember: DRAFT_KEY }));
+    noButton("Publish");
 
-    await screen.findByRole("button", { name: "Publish" });
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
     noButton(OPEN);
     expect(note()).toBeNull();
   });
@@ -407,7 +438,9 @@ describe("when Publish comes back", () => {
       refusal.settle("failed");
     });
 
-    await screen.findByRole("button", { name: "Publish" });
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
     noButton(OPEN);
     expect(note()).toBeNull();
   });
@@ -428,11 +461,14 @@ describe("when Publish comes back", () => {
 
     fireEvent.click(screen.getByRole("button", { name: OPEN }));
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    noButton("Publish");
     await act(async () => {
       firstRead.settle("failed");
     });
 
-    await screen.findByRole("button", { name: "Publish" });
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
     expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
     expect(note()).toBeNull();
   });
@@ -470,9 +506,10 @@ describe("a noted draft that can't be opened any more", () => {
     noteStepOne({ expiresAt: soon() });
     decisionNow.mockResolvedValue("too_late");
     render(page({ remember: DRAFT_KEY }));
+    noButton("Publish");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(TOO_LATE);
-    expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
     noButton(OPEN);
     expect(note()).toBeNull();
   });
@@ -492,10 +529,12 @@ describe("a noted draft that can't be opened any more", () => {
     );
     render(page({ remember: DRAFT_KEY }));
 
-    fireEvent.click(await screen.findByRole("button", { name: OPEN }));
+    const openButton = await screen.findByRole("button", { name: OPEN });
+    noButton("Publish");
+    fireEvent.click(openButton);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(TOO_LATE);
-    expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
     noButton(OPEN);
     expect(note()).toBeNull();
   });
