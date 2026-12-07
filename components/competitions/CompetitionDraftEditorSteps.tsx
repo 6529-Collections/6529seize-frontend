@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
+import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfig";
 import CreateWaveGroup from "@/components/waves/create-wave/groups/CreateWaveGroup";
@@ -12,9 +14,12 @@ import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveTog
 import CreateWaveDropdown from "@/components/waves/create-wave/utils/CreateWaveDropdown";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { chainLeftOut } from "./chainDecisionDraft";
 import { DecisionNameField } from "./CompetitionDraftEditorLayout";
 
 const EDITOR_INPUT =
@@ -231,5 +236,50 @@ export function DraftGroupsStep({
         chatRestricted={wave.chat.scope.group !== null}
       />
     </div>
+  );
+}
+
+/** A vote credit as the decision editor names it. */
+const creditName = (credit: ApiWaveCreditType): string =>
+  credit === ApiWaveCreditType.CardSetTdh
+    ? "Memes TDH"
+    : WAVE_VOTING_LABELS[credit];
+
+/**
+ * On the review step of a decision on the 6529 Network: which of `draft`'s
+ * settings, saved before its wave moved, are left out because the network
+ * doesn't take them yet. Nothing when none are.
+ */
+export function ChainLeftOutNote({
+  locale,
+  draft,
+}: {
+  readonly locale: SupportedLocale;
+  readonly draft: ApiCompetitionDraftInput | undefined;
+}) {
+  const left = chainLeftOut(draft);
+  const settings = [
+    left.credit === null
+      ? null
+      : t(locale, "chainIdentity.waves.decision.leftOutCredit", {
+          credit: creditName(left.credit),
+        }),
+    left.anonymous
+      ? t(locale, "chainIdentity.waves.decision.leftOutAnonymous")
+      : null,
+    left.hold ? t(locale, "chainIdentity.waves.decision.leftOutHold") : null,
+    left.timeWeighted
+      ? t(locale, "chainIdentity.waves.decision.leftOutTimeWeighted")
+      : null,
+  ].filter((setting) => setting !== null);
+  if (settings.length === 0) {
+    return null;
+  }
+  return (
+    <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+      {t(locale, "chainIdentity.waves.decision.leftOutNote", {
+        settings: formatList(locale, settings),
+      })}
+    </p>
   );
 }

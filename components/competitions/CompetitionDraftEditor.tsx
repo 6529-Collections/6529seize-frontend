@@ -65,7 +65,11 @@ import CompetitionDraftEditorLayout, {
 import { CompetitionState, COMPETITION_BUTTON } from "./CompetitionState";
 import { useChainDecisionPublisher } from "./ChainDecisionPublish";
 import { chainDecisionDraft, chainDecisionForm } from "./chainDecisionDraft";
-import { DraftGroupsStep, DraftOverviewStep } from "./CompetitionDraftEditorSteps";
+import {
+  ChainLeftOutNote,
+  DraftGroupsStep,
+  DraftOverviewStep,
+} from "./CompetitionDraftEditorSteps";
 
 const subscribeHydration = () => () => undefined;
 
@@ -569,7 +573,12 @@ function DraftForm({
       <div className="tw-contents max-md:tw-hidden">
         {validationFeedback.body}
       </div>
-      {chain !== null && index === steps.length - 1 && chain.status}
+      {chain !== null && index === steps.length - 1 && (
+        <>
+          <ChainLeftOutNote locale={locale} draft={seed} />
+          {chain.status}
+        </>
+      )}
       {displayedError && (
         <p role="alert" className="tw-m-0 tw-text-red">
           {t(
