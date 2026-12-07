@@ -25,6 +25,16 @@ jest.mock(
   () => () => null
 );
 
+// Outside a wave that moved to the 6529 Network unless a test says so.
+const chainSettings = { onChain: false, canSign: false };
+jest.mock("@/components/waves/specs/useWaveChainSettings", () => ({
+  useWaveChainSettings: () => ({
+    ...chainSettings,
+    manager: "none",
+    save: jest.fn(),
+  }),
+}));
+
 jest.mock("@/helpers/waves/waves.helpers", () => ({
   ...jest.requireActual("@/helpers/waves/waves.helpers"),
   canEditWave: jest.fn(),
@@ -41,6 +51,25 @@ describe("WaveHeaderName", () => {
       scope: { group: { is_direct_message: false } },
     } as ApiWave["chat"],
   });
+
+  afterEach(() => {
+    chainSettings.onChain = false;
+    chainSettings.canSign = false;
+  });
+
+  it.each([true, false])(
+    "in a moved wave, offers the rename only when the 6529 Network lets sign (%s)",
+    (canSign) => {
+      chainSettings.onChain = true;
+      chainSettings.canSign = canSign;
+      // 6529.io's own admin list doesn't decide it there.
+      (canEditWave as jest.Mock).mockReturnValue(!canSign);
+      render(<WaveHeaderName wave={wave} />);
+      expect(
+        screen.queryByRole("button", { name: "Edit wave name" }) !== null
+      ).toBe(canSign);
+    }
+  );
 
   it("uses the desktop name as a rename trigger when user can edit", () => {
     (canEditWave as jest.Mock).mockReturnValue(true);

@@ -197,8 +197,9 @@ once 6529.io's index lists them:
 Wave settings that live in the wave's document on the 6529 Network, signed by
 the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 
-- Chat links, slow mode, replies (who may reply and where replies show) and
-  Admins can delete posts, in the wave's Configuration panel.
+- The wave's name (from the header), and chat links, slow mode, replies (who
+  may reply and where replies show) and Admins can delete posts, in the
+  wave's Configuration panel.
 - The editors open for whoever the 6529 Network lets change the wave: its
   controller or a member of its admin group (not a group of everyone). 6529.io's
   own admin list doesn't decide it in a moved wave. Someone 6529.io lists as an
@@ -214,13 +215,13 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   change, a toast says: Saved on the 6529 Network. 6529.io shows the change
   once it has copied it. The panel shows the new value after 6529.io's mirror
   copies the wave from the network.
-- The wave's groups (view, chat, admin), chat on or off, name and picture
-  can't be changed here yet. A manager sees, under Access: This wave's
+- The wave's groups (view, chat, admin), chat on or off and picture can't be
+  changed here yet. A manager sees, under Access: This wave's
   groups and chat status can't be changed on 6529.io yet.
 
 The notice then gives the switch-on day as the day the move happened, and
-goes on: Your votes, poll ballots, wave REP, entries, chat settings and admin
-post deletion go there from this site. Other wave settings can't be changed
+goes on: Your votes, poll ballots, wave REP, entries, wave names, chat
+settings and admin post deletion go there from this site. Other wave settings can't be changed
 here yet. Chat keeps working. Waves and decisions made outside 6529.io show
 here once their documents reach the 6529 Network.
 

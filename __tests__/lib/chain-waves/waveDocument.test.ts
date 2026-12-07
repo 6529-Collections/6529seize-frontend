@@ -105,6 +105,18 @@ describe("editWaveDocument", () => {
     expect(next?.["chat"]).toEqual(DOC.chat);
   });
 
+  it("renames the wave, within 6529.io's 1 to 250 characters", () => {
+    expect(editWaveDocument(DOC, { name: "Casa NUA" })?.["name"]).toBe(
+      "Casa NUA"
+    );
+    expect(() => editWaveDocument(DOC, { name: "  " })).toThrow(
+      ChainOperationError
+    );
+    expect(() => editWaveDocument(DOC, { name: "x".repeat(251) })).toThrow(
+      ChainOperationError
+    );
+  });
+
   it("keeps fields this site doesn't know", () => {
     const doc = { ...DOC, metadata: { rules: "Be kind" }, future: [1, 2] };
     const next = editWaveDocument(doc, { adminDropDeletionEnabled: true });

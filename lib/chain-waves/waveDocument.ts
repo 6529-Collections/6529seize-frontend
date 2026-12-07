@@ -15,6 +15,8 @@ type WaveDocument = Readonly<Record<string, unknown>>;
 
 /** The document fields a settings editor changes; absent ones stay. */
 export interface WaveDocumentEdit {
+  /** The wave's name: 1 to 250 characters, as 6529.io takes it. */
+  readonly name?: string | undefined;
   readonly adminDropDeletionEnabled?: boolean | undefined;
   readonly linksDisabled?: boolean | undefined;
   /** null turns slow mode off. */
@@ -73,6 +75,18 @@ function checkedSlowMode(value: number | null): number | null {
   return value;
 }
 
+const NAME_MAX = 250;
+
+function checkedName(value: string): string {
+  if (value.trim() === "" || value.length > NAME_MAX) {
+    throw new ChainOperationError(
+      "rejected",
+      "A wave's name has 1 to 250 characters."
+    );
+  }
+  return value;
+}
+
 /** `record` with `key` set to `value`, or without `key` when value is null. */
 function withField(
   record: Readonly<Record<string, unknown>>,
@@ -85,14 +99,17 @@ function withField(
 
 /**
  * The document with `edit` applied, or null when the edit changes nothing.
- * Chat fields go under `chat` (replies under `chat.replies`), the admin post
- * deletion flag at the top, as 6529.io's mirror reads them.
+ * Chat fields go under `chat` (replies under `chat.replies`), the name and
+ * the admin post deletion flag at the top, as 6529.io's mirror reads them.
  */
 export function editWaveDocument(
   doc: WaveDocument,
   edit: WaveDocumentEdit
 ): WaveDocument | null {
   let next: Readonly<Record<string, unknown>> = doc;
+  if (edit.name !== undefined) {
+    next = withField(next, "name", checkedName(edit.name));
+  }
   if (edit.adminDropDeletionEnabled !== undefined) {
     next = withField(
       next,

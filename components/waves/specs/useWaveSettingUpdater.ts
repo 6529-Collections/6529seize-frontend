@@ -5,17 +5,14 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import type { ApiUpdateWaveHubChat } from "@/generated/models/ApiUpdateWaveHubChat";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
-import { waveDocumentEditOf } from "@/helpers/waves/wave-chain-settings.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { getWaveChatRepliesUpdate } from "@/helpers/waves/wave-chat-replies.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
-import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/wave-chain-settings";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import type { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
 import { useCallback, useContext, useState } from "react";
+import { saveWaveSettingsOnChain } from "./saveWaveSettingsOnChain";
 import { useWaveChainSettings } from "./useWaveChainSettings";
 
 type WaveChatUpdate = ApiUpdateWaveHubChat;
@@ -45,47 +42,8 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
   const canEditChatStatus = canEdit && !onChain;
 
   const updateWaveOnChain = useCallback(
-    async (body: ApiUpdateWaveHubRequest) => {
-      const edit = waveDocumentEditOf(body);
-      if (edit === null) {
-        setToast({
-          type: "error",
-          message: t(locale, "waves.chainSettings.unsupported"),
-        });
-        return false;
-      }
-      try {
-        const receipt = await saveOnChain(edit);
-        if (receipt.changed) {
-          setToast({
-            type: "success",
-            message: t(locale, "waves.chainSettings.saved"),
-          });
-        }
-        return true;
-      } catch (error) {
-        if (isUserRejectedSigningError(error)) {
-          return false;
-        }
-        const fallback = t(locale, "waves.chainSettings.saveFailed");
-        // Sent, but no block held it before the wait ended: it may still
-        // land, so the page says so instead of a failure.
-        if (error instanceof Error && error.name === "ChainEntryPendingError") {
-          setToast({ type: "info", message: error.message });
-          return true;
-        }
-        const { chainWriteDetails, chainWriteFailure } = await import(
-          "@/components/chain-waves/chainWavesErrorMessage"
-        );
-        setToast({
-          type: "error",
-          title: fallback,
-          description: chainWriteFailure(locale, error, fallback),
-          details: chainWriteDetails(error),
-        });
-        return false;
-      }
-    },
+    (body: ApiUpdateWaveHubRequest) =>
+      saveWaveSettingsOnChain(body, { save: saveOnChain, setToast, locale }),
     [locale, saveOnChain, setToast]
   );
 

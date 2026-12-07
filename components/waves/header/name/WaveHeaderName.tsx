@@ -11,6 +11,7 @@ import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import WaveParentNavigation from "../WaveParentNavigation";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
+import { useWaveChainSettings } from "@/components/waves/specs/useWaveChainSettings";
 
 const NAME_CLASS_NAME =
   "tw-m-0 tw-truncate tw-text-lg tw-font-medium tw-leading-normal tw-tracking-tight tw-text-iron-50";
@@ -25,11 +26,16 @@ export default function WaveHeaderName({
   const informationSheet = useContext(WaveInformationPanelContext);
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
-  const wavesWritesPaused = useWavesWritesPaused();
+  // In a moved wave the name is in the wave's document on the 6529 Network,
+  // which its controller or an admin-group member changes there.
+  const { onChain, canSign } = useWaveChainSettings(wave);
+  const wavesWritesPaused = useWavesWritesPaused("settings");
   const showEdit =
     !wavesWritesPaused &&
     !isDirectMessage &&
-    canEditWave({ connectedProfile, activeProfileProxy, wave });
+    (onChain
+      ? canSign
+      : canEditWave({ connectedProfile, activeProfileProxy, wave }));
   const showReadOnlyLink =
     informationSheet && !informationSheet.plainReadOnlyName;
   const readOnlyName = showReadOnlyLink ? (
