@@ -708,6 +708,44 @@ describe("fetchNotificationsV2", () => {
     }
   );
 
+  it.each([
+    ["AUTHOR_EDITED", 1],
+    ["UNKNOWN_REASON", 0],
+  ])(
+    "keeps returned credits for an author's edit and ignores unknown reasons (%s)",
+    async (reason, kept) => {
+      (commonApiFetch as jest.Mock).mockResolvedValue({
+        unread_count: 1,
+        notifications: [
+          {
+            id: 100,
+            cause: ApiNotificationCause.VotingCreditsReturned,
+            created_at: 1000,
+            read_at: null,
+            related_identity: null,
+            related_drops: [],
+            additional_context: {
+              event_id: "release",
+              reason,
+              wave_id: "wave",
+              competition_id: "competition",
+              competition_title: "Main Stage",
+              entry_id: "entry",
+              drop_id: "drop",
+              submission_title: "Title",
+              credit_type: "TDH",
+              amount: 500,
+              released_at: 900,
+            },
+          },
+        ],
+      });
+      expect(
+        (await fetchNotificationsV2({ limit: "30" })).notifications
+      ).toHaveLength(kept);
+    }
+  );
+
   it.each([0, -5, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
     "ignores malformed returned credit amounts (%s)",
     async (amount) => {
