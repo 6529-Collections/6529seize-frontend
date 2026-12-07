@@ -171,6 +171,7 @@ export function startVoteOverlay(
         seenAt: record.seenAt,
         until: Date.now() + RECENT_MS,
         wallet: record.wallet,
+        height: record.height,
       });
     }
   });

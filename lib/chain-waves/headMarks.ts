@@ -26,5 +26,9 @@ export function subscribeHeadInBlock(listener: () => void): () => void {
   };
 }
 
-/** Whether the drop's total last rose in a block not final yet. */
-export const isHeadInBlock = (dropId: string): boolean => marked.has(dropId);
+/**
+ * Whether the drop's total last rose in a block not final yet. Marks are
+ * kept by lowercase id, as the head reads name drops.
+ */
+export const isHeadInBlock = (dropId: string): boolean =>
+  marked.size > 0 && marked.has(dropId.toLowerCase());

@@ -66,6 +66,7 @@ const board = (
   rows,
   height: 110,
   finalizedHeight: 100,
+  root: null,
   weighted: false,
   ...extra,
 });
@@ -102,7 +103,11 @@ const boardKey = (sort: string, waveId: string = WAVE) => [
 
 const noVote = () => null;
 
-const answer = (rows: readonly object[], extra: object = {}) => ({
+const answer = (
+  rows: readonly object[],
+  extra: object = {},
+  read: object = {}
+) => ({
   data: {
     by: "time_weighted_score",
     count: rows.length,
@@ -111,7 +116,13 @@ const answer = (rows: readonly object[], extra: object = {}) => ({
     timeLock: 0,
     ...extra,
   },
-  read: { at: "head", headHeight: 110, height: 110, finalizedHeight: 100 },
+  read: {
+    at: "head",
+    headHeight: 110,
+    height: 110,
+    finalizedHeight: 100,
+    ...read,
+  },
 });
 
 const gatewayRow = (extra: object = {}) => ({
@@ -170,6 +181,7 @@ describe("the head leaderboard's rows as 6529.io's drops", () => {
       rows: [row({ lastIncrease: { height: 105 } })],
       height: 110,
       finalizedHeight: 100,
+      root: null,
       weighted: false,
     });
     expect(get).toHaveBeenCalledWith(`/v1/decisions/${DECISION}/leaderboard`, {
@@ -417,7 +429,9 @@ describe("the viewer's own vote, counted once", () => {
   });
 
   it("counts a final vote the overlay still keeps once", async () => {
-    setVoteStages(new Map([[UUID, { stage: "final", amount: 5 }]]));
+    setVoteStages(
+      new Map([[UUID, { stage: "final", amount: 5, height: 105 }]])
+    );
     applyHeadFigures(
       client,
       new Map([[UUID, figure({ score: 19, total: 19 })]]),
@@ -448,17 +462,116 @@ describe("the viewer's own vote, counted once", () => {
     stop();
   });
 
-  it("tells whether a head read holds the viewer's vote", () => {
+  it("comes right when a head read lands before the vote overlay's first run", async () => {
+    mockFollowed = [vote()];
+    get.mockResolvedValue(answer([gatewayRow({ score: "19", total: "19" })]));
+    const stopHead = followDecisionHead(DECISION, {
+      client,
+      waveId: WAVE,
+      ranks: false,
+    });
+    await settle();
+    // No overlay yet: the head's figures, with the index's vote of 3.
+    expect(shown()).toMatchObject({
+      realtime_rating: 19,
+      context_profile_context: { rating: 3 },
+    });
+    const stopOverlay = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toMatchObject({
+      realtime_rating: 19,
+      context_profile_context: { rating: 5 },
+    });
+    stopOverlay();
+    stopHead();
+  });
+
+  it("tells whether a head read holds the viewer's vote, by its block", () => {
     expect(viewerVoteAt(UUID, 110)).toBeNull();
     setVoteStages(new Map([[UUID, { stage: "waiting", amount: 5 }]]));
     expect(viewerVoteAt(UUID, 110)).toEqual({ amount: 5, included: false });
-    setVoteStages(new Map([[UUID, { stage: "in_block", amount: 5 }]]));
-    mockFollowed = [vote({ height: 105 })];
+    setVoteStages(
+      new Map([[UUID, { stage: "in_block", amount: 5, height: 105 }]])
+    );
     expect(viewerVoteAt(UUID, 110)).toEqual({ amount: 5, included: true });
     // Read at 104, before the vote's block.
     expect(viewerVoteAt(UUID, 104)).toEqual({ amount: 5, included: false });
-    setVoteStages(new Map([[UUID, { stage: "final", amount: 5 }]]));
-    expect(viewerVoteAt(UUID, 1)).toEqual({ amount: 5, included: true });
+    setVoteStages(
+      new Map([[UUID, { stage: "final", amount: 5, height: 105 }]])
+    );
+    expect(viewerVoteAt(UUID, 110)).toEqual({ amount: 5, included: true });
+    expect(viewerVoteAt(UUID, 104)).toEqual({ amount: 5, included: false });
+    // A stage without a block isn't taken as held.
+    setVoteStages(new Map([[UUID, { stage: "in_block", amount: 5 }]]));
+    expect(viewerVoteAt(UUID, 110)).toEqual({ amount: 5, included: false });
+  });
+
+  it("goes by the viewer's newest vote: 5, then 3, then 5 again, none final", async () => {
+    // The index has the viewer's final vote of 1 in its total of 10. The
+    // viewer then voted 5 (block 100), 3 (block 106) and 5 (block 108);
+    // another wallet in this browser voted 5 in block 100 after them all.
+    mockFollowed = [
+      vote({
+        txId: `0x${"01".repeat(32)}` as Hex,
+        amount: 5,
+        height: 100,
+        seenAt: 1_000,
+      }),
+      vote({
+        txId: `0x${"02".repeat(32)}` as Hex,
+        amount: 3,
+        height: 106,
+        seenAt: 2_000,
+      }),
+      vote({
+        txId: `0x${"03".repeat(32)}` as Hex,
+        amount: 5,
+        height: 108,
+        seenAt: 3_000,
+      }),
+      vote({
+        txId: `0x${"04".repeat(32)}` as Hex,
+        amount: 5,
+        height: 100,
+        seenAt: 4_000,
+        wallet: "0xbbbb",
+      }),
+    ];
+    client.setQueryData(
+      DROP_KEY,
+      indexed(UUID, {
+        context_profile_context: { rating: 1, min_rating: 0, max_rating: 50 },
+      })
+    );
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toMatchObject({
+      realtime_rating: 14,
+      context_profile_context: { rating: 5 },
+    });
+    // A read at 107 counts the viewer's 3: it doesn't hold the newest 5.
+    applyHeadFigures(
+      client,
+      new Map([[UUID, figure({ score: 12, total: 12, height: 107 })]]),
+      new Set()
+    );
+    await settle();
+    expect(shown()).toMatchObject({
+      realtime_rating: 14,
+      context_profile_context: { rating: 5 },
+    });
+    // A read at 108 holds it.
+    applyHeadFigures(
+      client,
+      new Map([[UUID, figure({ score: 15, total: 15, height: 108 })]]),
+      new Set()
+    );
+    await settle();
+    expect(shown()).toMatchObject({
+      realtime_rating: 15,
+      context_profile_context: { rating: 5 },
+    });
+    stop();
   });
 });
 
@@ -555,7 +668,9 @@ describe("following a decision at the head", () => {
     expect(leaderboardReads()).toBe(2);
     expect(shownTotal()).toBe(20);
     expect(isHeadInBlock(UUID)).toBe(true);
-    get.mockResolvedValueOnce(answer([gatewayRow({ total: "25" })]));
+    get.mockResolvedValueOnce(
+      answer([gatewayRow({ total: "25" })], {}, { height: 111 })
+    );
     await jest.advanceTimersByTimeAsync(15_000);
     expect(shownTotal()).toBe(25);
   });
@@ -595,6 +710,169 @@ describe("following a decision at the head", () => {
       `/v1/waves/${chainWave}/decisions`,
       `/v1/decisions/${DECISION}/leaderboard`,
     ]);
+    expect(shownTotal()).toBe(20);
+  });
+
+  it("ignores a read below the one kept, and skips one at the same height", async () => {
+    get.mockResolvedValueOnce(answer([gatewayRow({ total: "20" })]));
+    follow();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(shownTotal()).toBe(20);
+    // A node behind the last: block 108.
+    get.mockResolvedValueOnce(
+      answer([gatewayRow({ total: "15" })], {}, { height: 108 })
+    );
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(shownTotal()).toBe(20);
+    // The same block again: no figure is written.
+    const writes = jest.spyOn(client, "setQueryData");
+    get.mockResolvedValueOnce(answer([gatewayRow({ total: "20" })]));
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(writes).not.toHaveBeenCalled();
+    get.mockResolvedValueOnce(
+      answer([gatewayRow({ total: "25" })], {}, { height: 111 })
+    );
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(shownTotal()).toBe(25);
+    expect(leaderboardReads()).toBe(4);
+  });
+
+  it("puts a read back only until finality could have passed it", async () => {
+    // Finality two blocks behind: kept for two slots, a minute.
+    get.mockResolvedValueOnce(
+      answer([gatewayRow({ total: "20" })], {}, { finalizedHeight: 108 })
+    );
+    follow();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(isHeadInBlock(UUID)).toBe(false);
+    get.mockRejectedValue(new Error("no answer"));
+    await jest.advanceTimersByTimeAsync(45_000);
+    client.setQueryData(DROP_KEY, indexed());
+    await jest.advanceTimersByTimeAsync(10);
+    expect(shownTotal()).toBe(20);
+    await jest.advanceTimersByTimeAsync(15_000);
+    client.setQueryData(DROP_KEY, indexed());
+    await jest.advanceTimersByTimeAsync(10);
+    expect(shownTotal()).toBe(10);
+  });
+
+  it("clears the marks once a read is too old to put back", async () => {
+    get.mockResolvedValueOnce(
+      answer([gatewayRow({ total: "20" })], {}, { finalizedHeight: 104 })
+    );
+    follow();
+    await jest.advanceTimersByTimeAsync(0);
+    // The total rose in block 105, above the final 104.
+    expect(isHeadInBlock(UUID)).toBe(true);
+    get.mockRejectedValue(new Error("no answer"));
+    // Six blocks behind: three minutes, then the next failed read.
+    await jest.advanceTimersByTimeAsync(195_000);
+    expect(isHeadInBlock(UUID)).toBe(false);
+  });
+
+  it("removes its cache and page listeners with the last view", async () => {
+    const removed = jest.spyOn(document, "removeEventListener");
+    get.mockResolvedValue(answer([gatewayRow({ total: "20" })]));
+    const stop = follow();
+    await jest.advanceTimersByTimeAsync(0);
+    stop();
+    expect(removed).toHaveBeenCalledWith(
+      "visibilitychange",
+      expect.any(Function)
+    );
+    client.setQueryData(DROP_KEY, indexed());
+    await jest.advanceTimersByTimeAsync(10);
+    expect(shownTotal()).toBe(10);
+  });
+
+  it("aborts a read in flight when the last view goes, and keeps nothing from it", async () => {
+    let answerRead: (value: unknown) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    get.mockImplementationOnce(
+      (_path: string, options: { signal?: AbortSignal }) => {
+        signal = options.signal;
+        return new Promise((resolve) => {
+          answerRead = resolve;
+        });
+      }
+    );
+    const stop = follow();
+    await jest.advanceTimersByTimeAsync(0);
+    stop();
+    expect(signal?.aborted).toBe(true);
+    answerRead(answer([gatewayRow({ total: "20" })]));
+    await jest.advanceTimersByTimeAsync(10);
+    expect(shownTotal()).toBe(10);
+  });
+
+  it("follows a decision that opens later, and orders the list only for a wave's one open decision", async () => {
+    const waveUuid = "1a0b0c0d-0e0f-4a1b-8c2d-3e4f5a6b7c8d";
+    const chainWave = legacyObjectId(waveUuid, LegacyObjectKind.WAVE);
+    const second: Hex = `0x${"d2".repeat(32)}`;
+    let open = [DECISION];
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/decisions")
+          ? open.map((decisionId) => ({
+              decisionId,
+              waveId: chainWave,
+              status: "published",
+            }))
+          : answer(
+              [
+                gatewayRow({ entryId: NATIVE, legacyId: null, rank: 1 }),
+                gatewayRow({ rank: 2 }),
+              ],
+              { decisionId: path.split("/")[3] }
+            )
+      )
+    );
+    const listKey = boardKey("RANK", waveUuid);
+    const listed = () => ({
+      pages: [
+        {
+          page: 1,
+          drops: [indexed(UUID, { rank: 1 }), indexed(NATIVE, { rank: 2 })],
+        },
+      ],
+    });
+    client.setQueryData(listKey, listed());
+    const order = () =>
+      client
+        .getQueryData<{ pages: { drops: ApiDrop[] }[] }>(listKey)
+        ?.pages[0]?.drops.map((drop) => drop.id);
+    stops.push(followWaveHead(client, waveUuid, null));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(order()).toEqual([NATIVE, UUID]);
+    // A second decision opens; the wave's decisions are read again.
+    open = [DECISION, second];
+    await jest.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(
+      get.mock.calls.some(([path]) =>
+        String(path).startsWith(`/v1/decisions/${second}/leaderboard`)
+      )
+    ).toBe(true);
+    // Two open decisions: figures, but the list keeps the index's order.
+    client.setQueryData(listKey, listed());
+    await jest.advanceTimersByTimeAsync(10);
+    expect(order()).toEqual([UUID, NATIVE]);
+  });
+
+  it("reads a wave's decisions again after a failed read", async () => {
+    const waveUuid = "2a0b0c0d-0e0f-4a1b-8c2d-3e4f5a6b7c8d";
+    const chainWave = legacyObjectId(waveUuid, LegacyObjectKind.WAVE);
+    get.mockRejectedValueOnce(new Error("no answer"));
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/decisions")
+          ? [{ decisionId: DECISION, waveId: chainWave, status: "published" }]
+          : answer([gatewayRow({ total: "20" })])
+      )
+    );
+    stops.push(followWaveHead(client, waveUuid, null));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(shownTotal()).toBe(10);
+    await jest.advanceTimersByTimeAsync(15_000);
     expect(shownTotal()).toBe(20);
   });
 });

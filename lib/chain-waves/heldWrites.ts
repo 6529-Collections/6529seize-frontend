@@ -73,6 +73,11 @@ export type VoteStage = "in_block" | "waiting" | "final";
 export interface VoteStageOf {
   readonly stage: VoteStage;
   readonly amount: number;
+  /**
+   * The block it is in, when the record says: a read of the chain at or
+   * above it counts it (lib/chain-waves/headBoard.ts).
+   */
+  readonly height?: number;
 }
 
 /**
@@ -86,24 +91,27 @@ export function voteStagesOf(
   nowMs: number,
   viewer: string | null | undefined
 ): Map<string, VoteStageOf> {
-  const stages = new Map<
-    string,
-    { stage: VoteStage; amount: number; at: number }
-  >();
+  const stages = new Map<string, VoteStageOf & { at: number }>();
   const put = (
     dropId: string,
     stage: VoteStage,
     amount: number,
-    at: number
+    at: number,
+    height: number | undefined
   ) => {
     const known = stages.get(dropId);
     if (known === undefined || at >= known.at) {
-      stages.set(dropId, { stage, amount, at });
+      stages.set(dropId, {
+        stage,
+        amount,
+        at,
+        ...(height === undefined ? {} : { height }),
+      });
     }
   };
   for (const vote of recent) {
     if (vote.until > nowMs && isViewers(vote.wallet, viewer)) {
-      put(vote.dropId, "final", vote.amount, vote.seenAt);
+      put(vote.dropId, "final", vote.amount, vote.seenAt, vote.height);
     }
   }
   for (const record of records) {
@@ -114,18 +122,20 @@ export function voteStagesOf(
       isWaiting(record) &&
       isViewers(record.wallet, viewer)
     ) {
+      const waiting = record.phase === "waiting";
       put(
         record.scope,
-        record.phase === "waiting" ? "waiting" : "in_block",
+        waiting ? "waiting" : "in_block",
         record.amount,
-        record.seenAt
+        record.seenAt,
+        waiting ? undefined : record.height
       );
     }
   }
   return new Map(
-    [...stages].map(([dropId, { stage, amount }]) => [
+    [...stages].map(([dropId, { stage, amount, height }]) => [
       dropId,
-      { stage, amount },
+      height === undefined ? { stage, amount } : { stage, amount, height },
     ])
   );
 }
@@ -137,9 +147,13 @@ const voteStageListeners = new Set<() => void>();
 export function setVoteStages(next: ReadonlyMap<string, VoteStageOf>): void {
   const same =
     next.size === voteStages.size &&
-    [...next].every(([dropId, { stage, amount }]) => {
+    [...next].every(([dropId, { stage, amount, height }]) => {
       const known = voteStages.get(dropId);
-      return known?.stage === stage && known.amount === amount;
+      return (
+        known?.stage === stage &&
+        known.amount === amount &&
+        known.height === height
+      );
     });
   if (same) {
     return;
@@ -171,6 +185,8 @@ export interface RecentVote {
   readonly until: number;
   /** The wallet that signed it, as records keep it. */
   readonly wallet: string | null;
+  /** The final block it is in. */
+  readonly height?: number;
 }
 
 /**

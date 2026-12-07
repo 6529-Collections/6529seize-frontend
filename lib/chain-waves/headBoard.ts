@@ -9,7 +9,6 @@ import { entryGateway } from "./entryGateway";
 import { setHeadInBlock } from "./headMarks";
 import { voteStageOf } from "./heldWrites";
 import { chainIdOf, isChainId, legacyObjectId, LegacyObjectKind } from "./ids";
-import { followedInBlock } from "./inBlockWatch";
 import { withViewerVote } from "./optimistic";
 
 /**
@@ -25,10 +24,21 @@ import { withViewerVote } from "./optimistic";
 
 const POLL_MS = 15_000;
 /** The most rows a read asks for: the gateway's largest page. */
-const ROWS = 500;
+const ROWS_MAX = 500;
+/** The fewest: most decisions have fewer entries, so a read takes them all. */
+const ROWS_MIN = 100;
+/** Rows past the loaded leaderboard, for drops moving in from below it. */
+const ROWS_MARGIN = 50;
 /**
- * How long a read's figures are put back over the lists after they refetch:
- * well inside the index's lag, so an older read never covers a newer list.
+ * The 6529 Network's slot. A block takes at least one, and finality trails
+ * the head by a set depth, so it passes a height no sooner than one slot per
+ * block of the depth it was read at.
+ */
+const SLOT_MS = 30_000;
+/**
+ * The longest a read's figures are put back over lists that refetch from
+ * the index. Within that, only until finality could have passed the read's
+ * height: an older read never covers a list that may be newer.
  */
 const KEEP_MS = 5 * 60 * 1000;
 /** How long a wave's open decisions are taken as read. */
@@ -55,6 +65,8 @@ export interface HeadBoard {
   readonly rows: readonly HeadRow[];
   readonly height: number;
   readonly finalizedHeight: number;
+  /** The state root it was read at: two reads at one height can differ. */
+  readonly root: string | null;
   /** Its score weighs votes by time (a time lock): it projects otherwise. */
   readonly weighted: boolean;
 }
@@ -66,7 +78,10 @@ export interface HeadFigures {
   readonly score: number;
   /** Every vote counted now: 6529.io's `realtime_rating`. */
   readonly total: number;
-  /** Its total last rose in a block not final yet. */
+  /**
+   * Its total last rose in a block not final yet. The gateway names only
+   * the block of the last rise, so a fall is never marked.
+   */
   readonly inBlock: boolean;
   /** The head height the figures were read at. */
   readonly height: number;
@@ -114,11 +129,12 @@ function rowOf(value: unknown): HeadRow | null {
  */
 export async function readHeadBoard(
   decisionId: Hex,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  limit: number = ROWS_MAX
 ): Promise<HeadBoard | null> {
   const answer = await chainGatewayGet<unknown>(
     `/v1/decisions/${lower(decisionId)}/leaderboard`,
-    { signal, query: { at: "head", limit: ROWS }, bare: true }
+    { signal, query: { at: "head", limit }, bare: true }
   );
   const data = isRecord(answer) ? answer["data"] : undefined;
   const read = isRecord(answer) ? answer["read"] : undefined;
@@ -145,12 +161,15 @@ export async function readHeadBoard(
     rows,
     height: read["height"],
     finalizedHeight: read["finalizedHeight"],
+    root: typeof read["root"] === "string" ? read["root"] : null,
     // A board that doesn't say is taken as weighted: its projection stays.
     weighted: typeof timeLock !== "number" || timeLock > 0,
   };
 }
 
 const verified = new Map<string, boolean>();
+/** Rows whose mapping is kept: far above any decision's entries. */
+const VERIFIED_KEPT = 4096;
 
 /**
  * The 6529.io drop a row is: the imported drop its `legacyId` names, when
@@ -172,6 +191,9 @@ export function dropIdOfRow(row: HeadRow): string | null {
         row.entryId;
     } catch {
       same = false;
+    }
+    if (verified.size >= VERIFIED_KEPT) {
+      verified.clear();
     }
     verified.set(key, same);
   }
@@ -225,8 +247,12 @@ interface ViewerVote {
 
 /**
  * The viewer's vote the overlay keeps on `dropId`, and whether a head read
- * at `height` holds it: a final vote always; one in a block when that block
- * is at or below the read; one waiting for a block never.
+ * at `height` holds it. The overlay's stage is the viewer's newest vote on
+ * the drop (its wallet's, by when it was seen: heldWrites.ts
+ * voteStagesOf), with the block it is in; the read holds it when that block
+ * is at or below the read. One waiting for a block, or without a block,
+ * isn't held. An older vote of the same amount in a lower block doesn't
+ * count: the read may hold a newer one in between.
  */
 export function viewerVoteAt(
   dropId: string,
@@ -236,23 +262,15 @@ export function viewerVoteAt(
   if (stage === null) {
     return null;
   }
-  if (stage.stage === "final") {
-    return { amount: stage.amount, included: true };
-  }
-  if (stage.stage === "waiting") {
-    return { amount: stage.amount, included: false };
-  }
-  const included = followedInBlock().some(
-    (record) =>
-      record.primaryType === "VoteSet" &&
-      record.scope === dropId &&
-      record.amount === stage.amount &&
-      record.resultName === null &&
-      (record.phase === "in_block" || record.phase === "final") &&
-      record.height > 0 &&
-      record.height <= height
-  );
-  return { amount: stage.amount, included };
+  const block = stage.height;
+  return {
+    amount: stage.amount,
+    included:
+      stage.stage !== "waiting" &&
+      block !== undefined &&
+      block > 0 &&
+      block <= height,
+  };
 }
 
 /**
@@ -344,12 +362,28 @@ const rankKey = (drop: unknown): number => {
   return typeof rank === "number" ? rank : Number.POSITIVE_INFINITY;
 };
 
+// Array sort is stable: drops of one rank (or none) keep their order.
+const byRank = (drops: readonly unknown[]): unknown[] =>
+  [...drops].sort((a, b) => {
+    const [first, second] = [rankKey(a), rankKey(b)];
+    return first === second ? 0 : first - second;
+  });
+
+const dropsOf = (page: unknown): unknown[] =>
+  (page as { readonly drops: unknown[] }).drops;
+
 /**
  * A leaderboard's loaded pages put in rank order, each page keeping its
  * size; the same object when already in order. Only the loaded window is
  * ordered: a drop ranked past it stays at its end until the list pages on.
+ * Once the loaded pages fill the list's window (`pageWindow`, its
+ * maxPages), each page is ordered on its own: paging on drops a page from
+ * the other end, and a drop moved into it would go with it.
  */
-export function inRankOrder(data: unknown): unknown {
+export function inRankOrder(
+  data: unknown,
+  pageWindow: number | null = null
+): unknown {
   if (!isRecord(data) || !Array.isArray(data["pages"])) {
     return data;
   }
@@ -357,45 +391,55 @@ export function inRankOrder(data: unknown): unknown {
   if (!pages.every((page) => isRecord(page) && Array.isArray(page["drops"]))) {
     return data;
   }
-  const drops = pages.flatMap(
-    (page) => (page as { readonly drops: unknown[] }).drops
-  );
-  // Array sort is stable: drops of one rank (or none) keep their order.
-  const sorted = [...drops].sort((a, b) => {
-    const [first, second] = [rankKey(a), rankKey(b)];
-    return first === second ? 0 : first - second;
-  });
-  if (sorted.every((drop, index) => drop === drops[index])) {
+  let next: unknown[][];
+  if (pageWindow !== null && pages.length >= pageWindow) {
+    next = pages.map((page) => byRank(dropsOf(page)));
+  } else {
+    const sorted = byRank(pages.flatMap(dropsOf));
+    let offset = 0;
+    next = pages.map((page) => {
+      const size = dropsOf(page).length;
+      offset += size;
+      return sorted.slice(offset - size, offset);
+    });
+  }
+  if (
+    next.every((drops, index) =>
+      drops.every((drop, at) => drop === dropsOf(pages[index])[at])
+    )
+  ) {
     return data;
   }
-  let offset = 0;
   return {
     ...data,
-    pages: pages.map((page) => {
-      const size = (page as { readonly drops: unknown[] }).drops.length;
-      const next = {
-        ...(page as object),
-        drops: sorted.slice(offset, offset + size),
-      };
-      offset += size;
-      return next;
-    }),
+    pages: pages.map((page, index) => ({
+      ...(page as object),
+      drops: next[index],
+    })),
   };
 }
 
-/** Whether a leaderboard query lists `waveId`'s drops in rank order. */
-const isRankBoardOf = (
+/**
+ * The page window of a leaderboard query that lists one of `waveIds`'
+ * drops in rank order (null when it has none); undefined for any other
+ * query.
+ */
+const rankBoardWindow = (
   queryKey: readonly unknown[],
   waveIds: ReadonlySet<string>
-) => {
+): number | null | undefined => {
   const params = queryKey[1];
-  return (
-    queryKey[0] === QueryKey.DROPS_LEADERBOARD &&
-    isRecord(params) &&
-    typeof params["waveId"] === "string" &&
-    waveIds.has(params["waveId"]) &&
-    params["sort"] === WaveDropsLeaderboardSort.RANK
-  );
+  if (
+    queryKey[0] !== QueryKey.DROPS_LEADERBOARD ||
+    !isRecord(params) ||
+    typeof params["waveId"] !== "string" ||
+    !waveIds.has(params["waveId"]) ||
+    params["sort"] !== WaveDropsLeaderboardSort.RANK
+  ) {
+    return undefined;
+  }
+  const pageWindow = params["page_window"];
+  return typeof pageWindow === "number" ? pageWindow : null;
 };
 
 /**
@@ -419,8 +463,9 @@ export function applyHeadFigures(
       queryKey: [key],
     })) {
       let next = withHeadFigures(data, figures, voteOf);
-      if (isRankBoardOf(queryKey, rankWaves)) {
-        next = inRankOrder(next);
+      const pageWindow = rankBoardWindow(queryKey, rankWaves);
+      if (pageWindow !== undefined) {
+        next = inRankOrder(next, pageWindow);
       }
       // Only a query whose data moves is written: a write tells the
       // query's listeners, this page's overlays among them.
@@ -441,11 +486,20 @@ interface Follower {
   readonly ranks: boolean;
 }
 
+/** The last read a poll keeps, and when a read last confirmed it. */
+interface Kept {
+  readonly figures: ReadonlyMap<string, HeadFigures>;
+  readonly height: number;
+  readonly root: string | null;
+  /** Finality as the latest read at this height saw it. */
+  readonly finalizedHeight: number;
+  readonly checkedAt: number;
+}
+
 interface Poll {
   readonly decisionId: Hex;
   readonly followers: Set<Follower>;
-  figures: ReadonlyMap<string, HeadFigures> | null;
-  readAt: number;
+  kept: Kept | null;
   startedAt: number;
   timer: ReturnType<typeof setTimeout> | undefined;
   reading: AbortController | undefined;
@@ -457,19 +511,36 @@ const cacheStops = new Map<QueryClient, { count: number; stop: () => void }>();
 const isVisible = (): boolean =>
   typeof document === "undefined" || document.visibilityState === "visible";
 
-const isFresh = (poll: Poll, nowMs: number): boolean =>
-  poll.figures !== null && nowMs - poll.readAt < KEEP_MS;
+/**
+ * The read a poll may still put on the lists: until finality could have
+ * passed its height (one slot per block it trailed by, from the last read
+ * that saw it), and never past KEEP_MS.
+ */
+function freshKept(poll: Poll, nowMs: number): Kept | null {
+  const kept = poll.kept;
+  if (kept === null) {
+    return null;
+  }
+  const lagMs = Math.max(0, kept.height - kept.finalizedHeight) * SLOT_MS;
+  return nowMs - kept.checkedAt < Math.min(KEEP_MS, lagMs) ? kept : null;
+}
 
-/** The drops every fresh read marks as in a block, not final yet. */
+/**
+ * The drops every fresh read marks as in a block, not final yet: those
+ * whose figures the head gives, not one kept off them for the viewer's vote
+ * the read doesn't hold yet.
+ */
 function publishMarks(): void {
   const nowMs = Date.now();
   const marked = new Set<string>();
   for (const poll of polls.values()) {
-    if (poll.figures !== null && isFresh(poll, nowMs)) {
-      for (const [dropId, head] of poll.figures) {
-        if (head.inBlock) {
-          marked.add(dropId);
-        }
+    const kept = freshKept(poll, nowMs);
+    for (const [dropId, head] of kept?.figures ?? []) {
+      if (
+        head.inBlock &&
+        viewerVoteAt(dropId, head.height)?.included !== false
+      ) {
+        marked.add(dropId);
       }
     }
   }
@@ -483,7 +554,8 @@ function publishMarks(): void {
 function applyPolls(client?: QueryClient, only?: Poll): void {
   const nowMs = Date.now();
   for (const poll of only === undefined ? polls.values() : [only]) {
-    if (poll.figures === null || !isFresh(poll, nowMs)) {
+    const kept = freshKept(poll, nowMs);
+    if (kept === null) {
       continue;
     }
     const clients = new Map<QueryClient, Set<string>>();
@@ -498,9 +570,39 @@ function applyPolls(client?: QueryClient, only?: Poll): void {
       clients.set(follower.client, waves);
     }
     for (const [each, waves] of clients) {
-      applyHeadFigures(each, poll.figures, waves);
+      applyHeadFigures(each, kept.figures, waves);
     }
   }
+}
+
+const loadedDrops = (data: unknown): number =>
+  isRecord(data) && Array.isArray(data["pages"])
+    ? (data["pages"] as unknown[]).reduce<number>(
+        (count, page) =>
+          count +
+          (isRecord(page) && Array.isArray(page["drops"])
+            ? page["drops"].length
+            : 0),
+        0
+      )
+    : 0;
+
+/**
+ * The rows a poll's read asks for: its waves' loaded leaderboard drops and
+ * a margin, in steps of 50, from ROWS_MIN to ROWS_MAX. A drop ranked past
+ * them keeps the index's figures.
+ */
+function rowsFor(poll: Poll): number {
+  let loaded = 0;
+  for (const { client, waveId } of poll.followers) {
+    for (const [, data] of client.getQueriesData({
+      queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId }],
+    })) {
+      loaded = Math.max(loaded, loadedDrops(data));
+    }
+  }
+  const rows = Math.ceil((loaded + ROWS_MARGIN) / 50) * 50;
+  return Math.min(ROWS_MAX, Math.max(ROWS_MIN, rows));
 }
 
 function schedule(poll: Poll): void {
@@ -528,11 +630,13 @@ async function readPoll(poll: Poll): Promise<void> {
   poll.reading = reading;
   poll.startedAt = Date.now();
   try {
-    const board = await readHeadBoard(poll.decisionId, reading.signal);
+    const board = await readHeadBoard(
+      poll.decisionId,
+      reading.signal,
+      rowsFor(poll)
+    );
     if (board !== null && polls.get(poll.decisionId) === poll) {
-      poll.figures = headFiguresOf(board);
-      poll.readAt = Date.now();
-      applyPolls(undefined, poll);
+      keepRead(poll, board);
     }
   } catch {
     // Kept as shown; the next read tries again. No notice: nobody asked.
@@ -541,6 +645,33 @@ async function readPoll(poll: Poll): Promise<void> {
     // A read too old to put back marks nothing either.
     publishMarks();
     schedule(poll);
+  }
+}
+
+/**
+ * Keeps a read and puts it on the lists. A read below the one kept (a
+ * gateway node behind the last) is ignored while the kept one is fresh. One
+ * at the same height and root changes no figure: only finality, and with it
+ * the marks and how long the read is kept, moves on.
+ */
+function keepRead(poll: Poll, board: HeadBoard): void {
+  const nowMs = Date.now();
+  const kept = freshKept(poll, nowMs);
+  if (kept !== null && board.height < kept.height) {
+    return;
+  }
+  const figures = headFiguresOf(board);
+  const same =
+    kept !== null && board.height === kept.height && board.root === kept.root;
+  poll.kept = {
+    figures,
+    height: board.height,
+    root: board.root,
+    finalizedHeight: board.finalizedHeight,
+    checkedAt: nowMs,
+  };
+  if (!same) {
+    applyPolls(undefined, poll);
   }
 }
 
@@ -578,6 +709,8 @@ function watchCache(client: QueryClient): () => void {
         setTimeout(() => {
           queued = false;
           applyPolls(client);
+          // The viewer's vote may have moved with the lists.
+          publishMarks();
         }, 0);
       }
     });
@@ -608,8 +741,7 @@ export function followDecisionHead(
     poll = {
       decisionId: id as Hex,
       followers: new Set(),
-      figures: null,
-      readAt: 0,
+      kept: null,
       startedAt: 0,
       timer: undefined,
       reading: undefined,
@@ -622,9 +754,7 @@ export function followDecisionHead(
   const own = { ...follower };
   poll.followers.add(own);
   const stopCache = watchCache(follower.client);
-  if (isFresh(poll, Date.now())) {
-    applyPolls(follower.client, poll);
-  }
+  applyPolls(follower.client, poll);
   schedule(poll);
   const followed = poll;
   let stopped = false;
