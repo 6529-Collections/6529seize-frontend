@@ -27,15 +27,15 @@ export default function WaveHeaderName({
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
   // In a moved wave the name is in the wave's document on the 6529 Network,
-  // which its controller or an admin-group member changes there.
-  const { onChain, canSign } = useWaveChainSettings(wave);
+  // which its controller or an admin-group member changes there; the
+  // network is asked only for someone 6529.io lists as the wave's admin.
+  const listedAdmin = canEditWave({ connectedProfile, activeProfileProxy, wave });
+  const { onChain, canSign } = useWaveChainSettings(wave, {
+    ask: listedAdmin,
+  });
   const wavesWritesPaused = useWavesWritesPaused("settings");
   const showEdit =
-    !wavesWritesPaused &&
-    !isDirectMessage &&
-    (onChain
-      ? canSign
-      : canEditWave({ connectedProfile, activeProfileProxy, wave }));
+    !wavesWritesPaused && !isDirectMessage && (onChain ? canSign : listedAdmin);
   const showReadOnlyLink =
     informationSheet && !informationSheet.plainReadOnlyName;
   const readOnlyName = showReadOnlyLink ? (

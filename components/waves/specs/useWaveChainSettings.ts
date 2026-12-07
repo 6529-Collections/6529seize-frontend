@@ -39,16 +39,22 @@ interface WaveChainSettings {
 /**
  * A moved wave's settings on the 6529 Network: whether the connected wallet
  * may change them under the chain's rule, and the write that does. The
- * chain code loads only when a moved wave's settings are shown.
+ * chain code loads only when a moved wave's settings are shown. `ask`
+ * false reads nothing (the answer is "none"): the wave header, shown on
+ * every wave, asks only for someone 6529.io lists as the wave's admin, so
+ * every wave view doesn't cost the gateway four reads.
  */
-export function useWaveChainSettings(wave: ApiWave): WaveChainSettings {
+export function useWaveChainSettings(
+  wave: ApiWave,
+  { ask = true }: { readonly ask?: boolean } = {}
+): WaveChainSettings {
   const chainActive = useChainWavesActive();
   const moved = useWaveMovedToChain(wave);
   const onChain = chainActive && moved;
   const viewer = useChainViewer();
   const config = useContext(WagmiContext);
   const queryClient = useQueryClient();
-  const enabled = onChain && viewer !== null;
+  const enabled = ask && onChain && viewer !== null;
   const { data, isPending, isError } = useQuery({
     queryKey: [MANAGER_KEY, wave.id, viewer],
     queryFn: async ({ signal }) => {

@@ -62,8 +62,8 @@ describe("WaveHeaderName", () => {
     (canSign) => {
       chainSettings.onChain = true;
       chainSettings.canSign = canSign;
-      // 6529.io's own admin list doesn't decide it there.
-      (canEditWave as jest.Mock).mockReturnValue(!canSign);
+      // 6529.io lists them as an admin; the network decides.
+      (canEditWave as jest.Mock).mockReturnValue(true);
       render(<WaveHeaderName wave={wave} />);
       expect(
         screen.queryByRole("button", { name: "Edit wave name" }) !== null
