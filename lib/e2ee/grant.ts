@@ -59,7 +59,7 @@ const MAX_GRANT_SUITES = 4;
 const MAX_UINT16 = 0xffff;
 
 /** 1 to 4 code points, strictly ascending (one encoding per set). */
-function isCanonicalSuiteSet(value: unknown): value is number[] {
+export function isCanonicalSuiteSet(value: unknown): value is number[] {
   if (!Array.isArray(value) || value.length < 1) {
     return false;
   }

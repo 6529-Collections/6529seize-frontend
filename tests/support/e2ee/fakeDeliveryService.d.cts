@@ -1,5 +1,12 @@
 import type { E2eeApiClient } from "../../../lib/e2ee/api";
 
+/** SLH-DSA-SHAKE-128s verification (lib/e2ee/pq/validity.ts SlhDsaVerify). */
+export type FakePqVerify = (
+  publicKey: Uint8Array,
+  message: Uint8Array,
+  signature: Uint8Array
+) => Promise<boolean>;
+
 export interface FakeResponse {
   status: number;
   body: any;
@@ -106,6 +113,12 @@ export interface FakeDeliveryService {
     deviceKey: string,
     signed: { grant: unknown; wallet_signature: string }
   ): Promise<{ device_key: string; grant_id: string }>;
+  /** D258(b): the cutoff (ms), or null for none. */
+  setPqCutoff(cutoffAt: number | null): void;
+  /** E2EE_PQ_WALLET_RESET: true lets a wallet enrolment replace the current one. */
+  setPqWalletReset(enabled: boolean): void;
+  /** Checks grant signatures; without one only their length is checked. */
+  setPqVerify(verify: FakePqVerify | null): void;
 }
 
 export function createFakeDeliveryService(options?: {
@@ -115,6 +128,12 @@ export function createFakeDeliveryService(options?: {
   v1GrantsAccepted?: boolean;
   /** false: an API from before replace_one_time, which refuses it (400). */
   replaceOneTime?: boolean;
+  /** D258(b): the cutoff (ms); none by default. */
+  pqCutoffAt?: number | null;
+  /** E2EE_PQ_WALLET_RESET on (off by default). */
+  pqWalletReset?: boolean;
+  /** Checks grant signatures; without one only their length is checked. */
+  pqVerify?: FakePqVerify;
 }): FakeDeliveryService;
 export function createFakeApiClient(
   ds: FakeDeliveryService,

@@ -10,6 +10,31 @@
  *   const ds = createFakeDeliveryService({ now });
  *   await ds.handle("GET", "e2ee/me", { profileId: "p1" });
  *   const api = createFakeApiClient(ds, "p1"); // E2eeApiClient for Jest
+ *
+ * Post-quantum device approval (D258(b), contract v1.1 sections 2-4, 6, 7)
+ * is simplified here:
+ * - SLH-DSA signatures are checked only through `options.pqVerify`
+ *   (`setPqVerify`), e.g. `slhDsaVerifierOf(new PqSigner(...))`; without
+ *   one a grant's signature is only checked for its length (7,856 bytes).
+ * - Enrolment wallet signatures: EOA recovery only (no EIP-1271), and the
+ *   wallet must be one `setWallets` allows when a list is set (no
+ *   consolidation lookup).
+ * - Validity is kept incrementally: only valid grants are stored (an
+ *   invalid one is refused with 400 E2EE_PQ_INVALID_GRANT and a `reason`),
+ *   so K and each device's latest grant are updated as grants arrive
+ *   instead of re-running section 3 over the whole list.
+ * - A repeated enrolment with the same id returns the stored one. A second
+ *   one is refused (409 E2EE_PQ_ENROLLED) unless `setPqWalletReset(true)`;
+ *   then it is a reset, refused (409 E2EE_PQ_RESET_BLOCKED) while an
+ *   approved device was seen in the last 7 days.
+ * - The cutoff (`options.pqCutoffAt`, `setPqCutoff(ms | null)`): from then
+ *   on claims leave out every device not approved under its profile's
+ *   current enrolment, and commits refuse such a device in `roster_add`
+ *   (400 E2EE_PQ_NOT_APPROVED); roster repair and eligibility counts are
+ *   unchanged. Before it, claims without `pq_aware` leave out unapproved
+ *   devices of enrolled profiles and devices of reset profiles.
+ * - E2EE_PQ_CHANGED { profile_id } goes to the profile and the profiles
+ *   sharing a roster with its active devices.
  */
 
 const crypto = require("node:crypto");
@@ -267,6 +292,105 @@ function grantTypedData(grant) {
 }
 
 // ---------------------------------------------------------------------------
+// Post-quantum device approval records (D258(b), contract v1.1 sections 0-2)
+// ---------------------------------------------------------------------------
+
+const PQ_DOMAIN = { name: "6529 Network", version: "1", salt: E2EE_SALT };
+const PQ_STATEMENT =
+  "Protect my 6529 encrypted chats with post-quantum keys. From now on a new device joins my chats only when one of my devices, or my recovery code, approves it.";
+const PQ_KEY_TYPE = 8;
+const PQ_SIGNATURE_BYTES = 7856;
+const PQ_ENROLMENT_WINDOW_MS = 24 * 3_600_000;
+const PQ_AHEAD_MS = 600_000;
+const PQ_MAX_ENROLMENT_DEVICES = 10;
+const PQ_RESET_QUIET_MS = 7 * 86_400_000;
+const PQ_ENROLMENT_TYPES = {
+  PqEnrolment: [
+    { name: "statement", type: "string" },
+    { name: "wallet", type: "address" },
+    { name: "profile", type: "string" },
+    { name: "keyType", type: "uint8" },
+    { name: "rootKeyHash", type: "bytes32" },
+    { name: "controlKeyHash", type: "bytes32" },
+    { name: "previousRootKeyHash", type: "bytes32" },
+    { name: "deviceSet", type: "bytes32" },
+    { name: "nonce", type: "bytes32" },
+    { name: "issuedAt", type: "uint64" },
+  ],
+};
+const KEY_GRANT_TYPES = {
+  KeyGrant: [
+    { name: "version", type: "uint8" },
+    { name: "profile", type: "string" },
+    { name: "enrolment", type: "bytes32" },
+    { name: "deviceKey", type: "bytes32" },
+    { name: "approvalKeyHash", type: "bytes32" },
+    { name: "ciphersuites", type: "uint16[]" },
+    { name: "issuedAt", type: "uint64" },
+    { name: "expiresAt", type: "uint64" },
+    { name: "signerKeyHash", type: "bytes32" },
+  ],
+};
+
+function pqEnrolmentTypedData(fields) {
+  return {
+    domain: PQ_DOMAIN,
+    types: PQ_ENROLMENT_TYPES,
+    primaryType: "PqEnrolment",
+    message: {
+      statement: PQ_STATEMENT,
+      wallet: getAddress(fields.wallet),
+      profile: fields.profile,
+      keyType: fields.key_type,
+      rootKeyHash: lower(fields.root_key_hash),
+      controlKeyHash: lower(fields.control_key_hash),
+      previousRootKeyHash: lower(fields.previous_root_key_hash),
+      deviceSet: lower(fields.device_set),
+      nonce: lower(fields.nonce),
+      issuedAt: BigInt(fields.issued_at),
+    },
+  };
+}
+
+function keyGrantTypedData(fields) {
+  return {
+    domain: PQ_DOMAIN,
+    types: KEY_GRANT_TYPES,
+    primaryType: "KeyGrant",
+    message: {
+      version: fields.version,
+      profile: fields.profile,
+      enrolment: lower(fields.enrolment),
+      deviceKey: lower(fields.device_key),
+      approvalKeyHash: lower(fields.approval_key_hash),
+      ciphersuites: fields.ciphersuites,
+      issuedAt: BigInt(fields.issued_at),
+      expiresAt: BigInt(fields.expires_at),
+      signerKeyHash: lower(fields.signer_key_hash),
+    },
+  };
+}
+
+const pqKeyHash = (publicKeyHex) =>
+  keccak256(new Uint8Array(hexBytes(lower(publicKeyHex))));
+
+function pqDeviceSet(deviceKeys) {
+  const sorted = [...new Set(deviceKeys.map(lower))].sort((a, b) =>
+    a < b ? -1 : Number(a > b)
+  );
+  const concat = Buffer.concat(sorted.map((key) => hexBytes(key)));
+  return H("6529.PqDeviceSet.v1", [
+    ["bytes32", keccak256(new Uint8Array(concat))],
+  ]);
+}
+
+const pqAnnouncementDigest = (deviceKey, approvalKeyHash) =>
+  H("6529.PqApprovalKey.v1", [
+    ["bytes32", deviceKey],
+    ["bytes32", approvalKeyHash],
+  ]);
+
+// ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
 
@@ -323,6 +447,22 @@ function createFakeDeliveryService(options = {}) {
     v1GrantsAccepted: options.v1GrantsAccepted !== false,
     // An API from before replace_one_time refuses the field (unknown key).
     replaceOneTime: options.replaceOneTime !== false,
+    // D258(b): post-quantum device approval (see the header).
+    pqCutoffAt: options.pqCutoffAt ?? null,
+    pqWalletReset: options.pqWalletReset === true,
+    pqVerify: options.pqVerify || null,
+    /** profileId -> current enrolment record. */
+    pqEnrolments: new Map(),
+    /** profileId -> superseded enrolments, oldest first. */
+    pqPrevious: new Map(),
+    /** enrolment id -> its grants, seq ascending (all valid). */
+    pqGrants: new Map(),
+    /** enrolment id -> K: key hash -> { role, device }. */
+    pqKeys: new Map(),
+    /** device key -> the announcement's Ed25519 signature. */
+    pqAnnouncements: new Map(),
+    pqNonces: new Set(),
+    pqNextSeq: 1,
   };
 
   const id = (prefix) => `${prefix}${s.nextId++}`;
@@ -551,6 +691,8 @@ function createFakeDeliveryService(options = {}) {
       last_seen_at: now(),
       revoked_at: null,
       revocation: null,
+      approval_public_key: existing?.approval_public_key ?? null,
+      pq: existing?.pq ?? null,
     };
     s.devices.set(key, device);
     if (!s.keyPackages.has(key)) {
@@ -622,6 +764,432 @@ function createFakeDeliveryService(options = {}) {
       device_key: target,
     });
     return device;
+  }
+
+  // -- post-quantum device approval (D258(b)) --------------------------------
+
+  const pqCutoffPassed = () => s.pqCutoffAt !== null && now() >= s.pqCutoffAt;
+
+  const pqGrantsOf = (enrolment) =>
+    enrolment ? s.pqGrants.get(enrolment.id) || [] : [];
+
+  /** The device's latest grant under its profile's current enrolment. */
+  function pqLatestGrant(device) {
+    const grants = pqGrantsOf(s.pqEnrolments.get(device.profile_id));
+    for (let index = grants.length - 1; index >= 0; index -= 1) {
+      if (grants[index].device_key === device.device_key) {
+        return grants[index];
+      }
+    }
+    return null;
+  }
+
+  /** Contract 3: latest valid grant unexpired, device not revoked. */
+  function pqApproved(device) {
+    const grant = pqLatestGrant(device);
+    return (
+      grant !== null &&
+      device.revoked_at === null &&
+      grant.expires_at * 1000 > now()
+    );
+  }
+
+  /** The `pq` summary every device listing carries (no signatures). */
+  function refreshPqSummaries() {
+    for (const device of s.devices.values()) {
+      const grant = pqLatestGrant(device);
+      device.pq = grant
+        ? {
+            grant_id: grant.id,
+            approval_key_hash: grant.approval_key_hash,
+            signer_key_hash: grant.signer_key_hash,
+            issued_at: grant.issued_at,
+            expires_at: grant.expires_at,
+            approved: pqApproved(device),
+          }
+        : null;
+    }
+  }
+
+  /** Contract 6: which devices a claim may hand out. */
+  function pqClaimable(device, pqAware) {
+    const enrolment = s.pqEnrolments.get(device.profile_id) || null;
+    const approved = enrolment !== null && pqApproved(device);
+    if (pqCutoffPassed() && !approved) {
+      return false;
+    }
+    if (pqAware || enrolment === null) {
+      return true;
+    }
+    return approved && enrolment.reset_of === null;
+  }
+
+  /** Contract 6 (v1.1): after the cutoff only approved devices are added. */
+  function checkPqRosterAdds(adds) {
+    if (!pqCutoffPassed()) {
+      return;
+    }
+    for (const key of adds) {
+      const device = s.devices.get(key);
+      if (
+        !device ||
+        !s.pqEnrolments.has(device.profile_id) ||
+        !pqApproved(device)
+      ) {
+        fail(400, "E2EE_PQ_NOT_APPROVED");
+      }
+    }
+  }
+
+  function emitPqChanged(profileId) {
+    emit(
+      [
+        profileId,
+        ...rosterProfilesSharing(
+          activeDevicesOf(profileId).map((d) => d.device_key)
+        ),
+      ],
+      "E2EE_PQ_CHANGED",
+      { profile_id: profileId }
+    );
+  }
+
+  /** POST e2ee/devices/{key}/pq-key (contract 2.3): write-once. */
+  function announcePqKey(profileId, deviceKey, body) {
+    const device = requireOwnDevice(profileId, deviceKey);
+    const publicKey = lower(body.approval_public_key);
+    if (!isHex(publicKey, 32)) {
+      fail(400, "E2EE_BAD_REQUEST");
+    }
+    const digest = pqAnnouncementDigest(
+      device.device_key,
+      pqKeyHash(publicKey)
+    );
+    if (!verifyEd25519(device.device_key, digest, body.signature)) {
+      fail(400, "E2EE_BAD_SIGNATURE");
+    }
+    if (device.approval_public_key !== null) {
+      if (device.approval_public_key !== publicKey) {
+        fail(409, "E2EE_PQ_KEY_EXISTS");
+      }
+      return device;
+    }
+    device.approval_public_key = publicKey;
+    s.pqAnnouncements.set(device.device_key, lower(body.signature));
+    return device;
+  }
+
+  const badEnrolment = () => fail(400, "E2EE_PQ_BAD_ENROLMENT");
+
+  function checkPqEnrolmentFields(profileId, fields, deviceKeys) {
+    const nonzero = (value) =>
+      isHex(lower(value), 32) && lower(value) !== ZERO32;
+    if (
+      !fields ||
+      !isHex(lower(fields.wallet), 20) ||
+      fields.profile !== profileId ||
+      fields.key_type !== PQ_KEY_TYPE ||
+      !nonzero(fields.root_key_hash) ||
+      !nonzero(fields.control_key_hash) ||
+      lower(fields.root_key_hash) === lower(fields.control_key_hash) ||
+      lower(fields.previous_root_key_hash) !== ZERO32 ||
+      !isHex(lower(fields.nonce), 32) ||
+      !Number.isSafeInteger(fields.issued_at)
+    ) {
+      badEnrolment();
+    }
+    const issuedMs = fields.issued_at * 1000;
+    if (
+      issuedMs < now() - PQ_ENROLMENT_WINDOW_MS ||
+      issuedMs > now() + PQ_AHEAD_MS
+    ) {
+      badEnrolment();
+    }
+    const keys = Array.isArray(deviceKeys) ? deviceKeys.map(lower) : [];
+    if (
+      keys.length < 1 ||
+      keys.length > PQ_MAX_ENROLMENT_DEVICES ||
+      new Set(keys).size !== keys.length ||
+      !keys.every((key) => {
+        const device = s.devices.get(key);
+        return (
+          isHex(key, 32) && device?.profile_id === profileId && isActive(device)
+        );
+      }) ||
+      pqDeviceSet(keys) !== lower(fields.device_set)
+    ) {
+      badEnrolment();
+    }
+    const allowed = s.wallets.get(profileId);
+    if (allowed && !allowed.has(lower(fields.wallet))) {
+      badEnrolment();
+    }
+    return [...keys].sort((a, b) => (a < b ? -1 : Number(a > b)));
+  }
+
+  /** Contract 4: a reset needs no approved device seen in the last 7 days. */
+  function supersede(profileId, current) {
+    if (!s.pqWalletReset) {
+      fail(409, "E2EE_PQ_ENROLLED");
+    }
+    const recent = activeDevicesOf(profileId).some(
+      (device) =>
+        pqApproved(device) &&
+        device.last_seen_at !== null &&
+        now() - device.last_seen_at < PQ_RESET_QUIET_MS
+    );
+    if (recent) {
+      fail(409, "E2EE_PQ_RESET_BLOCKED");
+    }
+    const previous = s.pqPrevious.get(profileId) || [];
+    previous.push({
+      id: current.id,
+      root_key_hash: current.root_key_hash,
+      created_at: current.created_at,
+      superseded_at: now(),
+    });
+    s.pqPrevious.set(profileId, previous);
+    return current.id;
+  }
+
+  /** POST e2ee/pq/enrolments (contract 2.1, 4). */
+  async function createPqEnrolment(profileId, body) {
+    const fields = body.enrolment;
+    const deviceKeys = checkPqEnrolmentFields(
+      profileId,
+      fields,
+      body.device_keys
+    );
+    const typed = pqEnrolmentTypedData(fields);
+    const signer = await recoverTypedDataAddress({
+      ...typed,
+      signature: body.wallet_signature,
+    }).catch(() => null);
+    if (!signer || lower(signer) !== lower(fields.wallet)) {
+      fail(400, "E2EE_BAD_SIGNATURE");
+    }
+    const enrolmentId = lower(hashTypedData(typed));
+    const current = s.pqEnrolments.get(profileId) || null;
+    if (current?.id === enrolmentId) {
+      return current;
+    }
+    if (s.pqNonces.has(lower(fields.nonce))) {
+      badEnrolment();
+    }
+    const resetOf = current ? supersede(profileId, current) : null;
+    const record = {
+      id: enrolmentId,
+      profile_id: profileId,
+      wallet: lower(fields.wallet),
+      key_type: fields.key_type,
+      root_key_hash: lower(fields.root_key_hash),
+      control_key_hash: lower(fields.control_key_hash),
+      previous_root_key_hash: lower(fields.previous_root_key_hash),
+      device_set: lower(fields.device_set),
+      nonce: lower(fields.nonce),
+      device_keys: deviceKeys,
+      issued_at: fields.issued_at,
+      wallet_signature: lower(body.wallet_signature),
+      verified_via: "eoa",
+      created_at: now(),
+      reset_of: resetOf,
+    };
+    s.pqNonces.add(record.nonce);
+    s.pqEnrolments.set(profileId, record);
+    s.pqGrants.set(record.id, []);
+    s.pqKeys.set(
+      record.id,
+      new Map([
+        [record.root_key_hash, { role: "root", device: null }],
+        [record.control_key_hash, { role: "control", device: null }],
+      ])
+    );
+    emitPqChanged(profileId);
+    return record;
+  }
+
+  const invalidGrant = (reason) =>
+    fail(400, "E2EE_PQ_INVALID_GRANT", { reason });
+
+  /** The device's registered wallet-grant suites. */
+  const registeredSuites = (device) =>
+    device.grant.version === 2
+      ? device.grant.ciphersuites
+      : [device.grant.ciphersuite];
+
+  function checkPqGrantFields(grant, device) {
+    const suites = registeredSuites(device);
+    if (
+      !Array.isArray(grant.ciphersuites) ||
+      !isCanonicalSuites(grant.ciphersuites) ||
+      grant.ciphersuites.length !== suites.length ||
+      grant.ciphersuites.some((suite, index) => suite !== suites[index])
+    ) {
+      invalidGrant("ciphersuites");
+    }
+    const { issued_at: issuedAt, expires_at: expiresAt } = grant;
+    if (
+      !Number.isSafeInteger(issuedAt) ||
+      !Number.isSafeInteger(expiresAt) ||
+      expiresAt <= issuedAt
+    ) {
+      invalidGrant("times");
+    }
+    if (expiresAt % 60 !== 0) {
+      invalidGrant("not-minute-aligned");
+    }
+    if (expiresAt - issuedAt > GRANT_MAX_LIFETIME_S) {
+      invalidGrant("too-long");
+    }
+    if (issuedAt * 1000 > now() + PQ_AHEAD_MS) {
+      invalidGrant("issued-in-future");
+    }
+  }
+
+  /** Section 3 for one grant appended to the stored (all valid) ones. */
+  function checkPqGrantChain(grant, device, signerPublicKey, keys) {
+    if (pqKeyHash(signerPublicKey) !== lower(grant.signer_key_hash)) {
+      invalidGrant("signer-key-hash");
+    }
+    const signer = keys.get(lower(grant.signer_key_hash));
+    if (!signer) {
+      invalidGrant("unknown-signer");
+    }
+    const signerDevice = signer.device ? s.devices.get(signer.device) : null;
+    if (signerDevice && signerDevice.revoked_at !== null) {
+      invalidGrant("signer-revoked");
+    }
+    const approvalHash = lower(grant.approval_key_hash);
+    if (approvalHash === ZERO32) {
+      return;
+    }
+    if (device.approval_public_key === null) {
+      invalidGrant("approval-key-not-announced");
+    }
+    if (pqKeyHash(device.approval_public_key) !== approvalHash) {
+      invalidGrant("approval-key-mismatch");
+    }
+    const bound = keys.get(approvalHash);
+    if (bound?.role === "root") {
+      invalidGrant("approval-key-is-root");
+    }
+    if (bound?.device && bound.device !== device.device_key) {
+      invalidGrant("approval-key-bound");
+    }
+  }
+
+  async function checkPqSignature(signerPublicKey, grantId, signature) {
+    const bytes =
+      typeof signature === "string" &&
+      /^[A-Za-z0-9+/]*={0,2}$/.test(signature) &&
+      signature.length % 4 === 0
+        ? unb64(signature)
+        : new Uint8Array(0);
+    if (bytes.length !== PQ_SIGNATURE_BYTES) {
+      invalidGrant("bad-signature");
+    }
+    if (!s.pqVerify) {
+      return;
+    }
+    const ok = await Promise.resolve(
+      s.pqVerify(
+        new Uint8Array(hexBytes(signerPublicKey)),
+        new Uint8Array(hexBytes(grantId)),
+        bytes
+      )
+    ).catch(() => false);
+    if (!ok) {
+      invalidGrant("bad-signature");
+    }
+  }
+
+  /** POST e2ee/pq/grants (contract 2.2, 3): stores only valid grants. */
+  async function createPqGrant(profileId, body) {
+    const grant = body.grant;
+    if (!grant || grant.version !== 3) {
+      invalidGrant("version");
+    }
+    if (grant.profile !== profileId) {
+      invalidGrant("profile");
+    }
+    const enrolment = s.pqEnrolments.get(profileId);
+    if (!enrolment) {
+      invalidGrant("no-enrolment");
+    }
+    if (lower(grant.enrolment) !== enrolment.id) {
+      invalidGrant("other-enrolment");
+    }
+    for (const field of [
+      "device_key",
+      "approval_key_hash",
+      "signer_key_hash",
+    ]) {
+      if (!isHex(lower(grant[field]), 32)) {
+        invalidGrant(field.replaceAll("_", "-"));
+      }
+    }
+    const signerPublicKey = lower(body.signer_public_key);
+    if (!isHex(signerPublicKey, 32)) {
+      invalidGrant("signer-key-hash");
+    }
+    const device = requireOwnDevice(profileId, grant.device_key);
+    checkPqGrantFields(grant, device);
+    const grantId = lower(hashTypedData(keyGrantTypedData(grant)));
+    const grants = s.pqGrants.get(enrolment.id);
+    const stored = grants.find((item) => item.id === grantId);
+    if (stored) {
+      return stored;
+    }
+    const keys = s.pqKeys.get(enrolment.id);
+    checkPqGrantChain(grant, device, signerPublicKey, keys);
+    await checkPqSignature(signerPublicKey, grantId, body.signature);
+    const record = {
+      id: grantId,
+      seq: s.pqNextSeq++,
+      profile_id: profileId,
+      enrolment_id: enrolment.id,
+      device_key: device.device_key,
+      approval_key_hash: lower(grant.approval_key_hash),
+      ciphersuites: [...grant.ciphersuites],
+      issued_at: grant.issued_at,
+      expires_at: grant.expires_at,
+      signer_key_hash: lower(grant.signer_key_hash),
+      signer_public_key: signerPublicKey,
+      signature: body.signature,
+      created_at: now(),
+    };
+    grants.push(record);
+    if (record.approval_key_hash !== ZERO32) {
+      const existing = keys.get(record.approval_key_hash);
+      keys.set(record.approval_key_hash, {
+        role: existing?.role ?? "approval",
+        device: device.device_key,
+      });
+    }
+    emitPqChanged(profileId);
+    return record;
+  }
+
+  /** GET e2ee/profiles/{profile_id}/pq (contract 7). */
+  function getProfilePq(targetProfileId) {
+    const enrolment = s.pqEnrolments.get(targetProfileId) || null;
+    return {
+      profile_id: targetProfileId,
+      enrolment,
+      previous_enrolments: s.pqPrevious.get(targetProfileId) || [],
+      grants: pqGrantsOf(enrolment),
+      devices: [...s.devices.values()]
+        .filter((device) => device.profile_id === targetProfileId)
+        .map((device) => ({
+          device_key: device.device_key,
+          created_at: device.created_at,
+          revoked_at: device.revoked_at,
+          approval_public_key: device.approval_public_key,
+          approval_key_signature:
+            s.pqAnnouncements.get(device.device_key) ?? null,
+        })),
+      cutoff_at: s.pqCutoffAt,
+    };
   }
 
   /** Counts every suite, as the backend's status does. */
@@ -720,6 +1288,8 @@ function createFakeDeliveryService(options = {}) {
         .map((d) => keyPackageStatus(d.device_key)),
       max_devices: MAX_DEVICES,
       attachments_enabled: s.attachmentsEnabled,
+      pq_cutoff_at: s.pqCutoffAt,
+      pq_enrolment_id: s.pqEnrolments.get(profileId)?.id ?? null,
     };
   }
 
@@ -858,6 +1428,9 @@ function createFakeDeliveryService(options = {}) {
       const keyPackages = [];
       for (const device of joinableDevicesOf(target.profile_id, suite)) {
         if (wanted && !wanted.has(device.device_key)) {
+          continue;
+        }
+        if (!pqClaimable(device, body.pq_aware === true)) {
           continue;
         }
         // Past the per-device claim limit the server hands out the
@@ -1105,6 +1678,7 @@ function createFakeDeliveryService(options = {}) {
       body.kind === "commit" ? (body.roster_add || []).map(lower) : [];
     const removes = (body.roster_remove || []).map(lower);
     checkRosterAdds(profileId, group, adds);
+    checkPqRosterAdds(adds);
     const before = rosterProfiles(group);
     const welcome =
       body.kind === "commit"
@@ -1612,6 +2186,22 @@ function createFakeDeliveryService(options = {}) {
         getChunk(c.profileId, blob, Number(index), lower(c.query.device_key)),
     ],
     ["POST", /^e2ee\/reports$/, (c) => report(c.profileId, c.body)],
+    [
+      "POST",
+      /^e2ee\/devices\/(0x[0-9a-f]+)\/pq-key$/,
+      (c, [key]) => announcePqKey(c.profileId, key, c.body),
+    ],
+    [
+      "POST",
+      /^e2ee\/pq\/enrolments$/,
+      (c) => createPqEnrolment(c.profileId, c.body),
+    ],
+    ["POST", /^e2ee\/pq\/grants$/, (c) => createPqGrant(c.profileId, c.body)],
+    [
+      "GET",
+      /^e2ee\/profiles\/([^/]+)\/pq$/,
+      (c, [pid]) => getProfilePq(decodeURIComponent(pid)),
+    ],
     // History backup: the sandbox reports "no backup", so the devices page
     // shows backup as off. Backup writes and restores are covered by the
     // real-WASM Jest integration test and are not simulated here.
@@ -1672,6 +2262,7 @@ function createFakeDeliveryService(options = {}) {
         body: { error: fault.code || "fault", code: fault.code || null },
       };
     }
+    refreshPqSummaries();
     for (const [routeMethod, pattern, run] of routes) {
       const match = routeMethod === method ? pattern.exec(path) : null;
       if (!match) {
@@ -1867,6 +2458,18 @@ function createFakeDeliveryService(options = {}) {
     devicesOf(profileId) {
       return [...s.devices.values()].filter((d) => d.profile_id === profileId);
     },
+    /** D258(b) cutoff (ms), or null for none. */
+    setPqCutoff(cutoffAt) {
+      s.pqCutoffAt = cutoffAt;
+    },
+    /** E2EE_PQ_WALLET_RESET: true lets a wallet enrolment replace the current one. */
+    setPqWalletReset(enabled) {
+      s.pqWalletReset = enabled;
+    },
+    /** SLH-DSA verifier for grants: (publicKey, message, signature) => Promise<boolean>. */
+    setPqVerify(verify) {
+      s.pqVerify = verify;
+    },
   };
 }
 
@@ -1916,7 +2519,9 @@ function createFakeApiClient(ds, profileId) {
       call("POST", `e2ee/devices/${enc(key)}/revoke`, body),
     uploadKeyPackages: (key, body) =>
       call("POST", `e2ee/devices/${enc(key)}/key-packages`, body),
-    claimKeyPackages: (body) => call("POST", "e2ee/key-packages/claim", body),
+    // As lib/e2ee/api-client.ts (D258(b) F8).
+    claimKeyPackages: (body) =>
+      call("POST", "e2ee/key-packages/claim", { ...body, pq_aware: true }),
     checkEligibility: (body) => call("POST", "e2ee/eligibility", body),
     createGroup: (body) => call("POST", "e2ee/groups", body),
     getGroup: (g, deviceKey) =>
@@ -1956,6 +2561,11 @@ function createFakeApiClient(ds, profileId) {
         device_key: deviceKey,
       }),
     report: (body) => call("POST", "e2ee/reports", body),
+    announcePqApprovalKey: (key, body) =>
+      call("POST", `e2ee/devices/${enc(key)}/pq-key`, body),
+    createPqEnrolment: (body) => call("POST", "e2ee/pq/enrolments", body),
+    createPqGrant: (body) => call("POST", "e2ee/pq/grants", body),
+    getProfilePq: (pid) => call("GET", `e2ee/profiles/${enc(pid)}/pq`),
   };
 }
 

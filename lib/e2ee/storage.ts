@@ -163,9 +163,59 @@ interface WasmRecord {
   ciphertext?: ArrayBuffer;
 }
 
-interface SealedState {
+/** AES-GCM ciphertext and its 12-byte IV. */
+export interface SealedState {
   iv: Uint8Array;
   ciphertext: ArrayBuffer;
+}
+
+/**
+ * A new non-extractable AES-256-GCM key, as kept in IndexedDB to seal local
+ * secrets (the WASM state here; post-quantum approval keys in
+ * `lib/e2ee/pq/approval-key-store.ts`).
+ */
+export const generateSealingKey = (): Promise<CryptoKey> =>
+  globalThis.crypto.subtle.generateKey(
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+
+/** Encrypts `plaintext` under `key` with a fresh IV, bound to `aad`. */
+export async function sealBytes(
+  key: CryptoKey,
+  plaintext: Uint8Array,
+  aad: string
+): Promise<SealedState> {
+  const iv = randomBytes(12);
+  const ciphertext = await globalThis.crypto.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(utf8Encode(aad)),
+    },
+    key,
+    toArrayBuffer(plaintext)
+  );
+  return { iv, ciphertext };
+}
+
+/** Decrypts what `sealBytes` sealed with the same key and `aad`; throws otherwise. */
+export async function openSealedBytes(
+  key: CryptoKey,
+  sealed: SealedState,
+  aad: string
+): Promise<Uint8Array> {
+  const plaintext = await globalThis.crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(sealed.iv),
+      additionalData: toArrayBuffer(utf8Encode(aad)),
+    },
+    key,
+    sealed.ciphertext
+  );
+  return new Uint8Array(plaintext);
 }
 
 interface KeyRecord {
@@ -474,11 +524,7 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     if (existing) {
       return existing.key;
     }
-    const key = await globalThis.crypto.subtle.generateKey(
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"]
-    );
+    const key = await generateSealingKey();
     const db = await this.open();
     const tx = db.transaction(S_KEYS, "readwrite");
     const finished = done(tx);
@@ -491,18 +537,7 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     profileId: string,
     state: Uint8Array
   ): Promise<SealedState> {
-    const key = await this.stateKey(profileId);
-    const iv = randomBytes(12);
-    const ciphertext = await globalThis.crypto.subtle.encrypt(
-      {
-        name: "AES-GCM",
-        iv: toArrayBuffer(iv),
-        additionalData: toArrayBuffer(utf8Encode(profileId)),
-      },
-      key,
-      toArrayBuffer(state)
-    );
-    return { iv, ciphertext };
+    return await sealBytes(await this.stateKey(profileId), state, profileId);
   }
 
   async writeBatch(profileId: string, batch: E2eeStorageBatch): Promise<void> {
@@ -542,17 +577,11 @@ class IndexedDbE2eeStorage implements E2eeStorage {
     if (!record?.iv || !record.ciphertext) {
       return null;
     }
-    const key = await this.stateKey(profileId);
-    const plaintext = await globalThis.crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: toArrayBuffer(record.iv),
-        additionalData: toArrayBuffer(utf8Encode(profileId)),
-      },
-      key,
-      record.ciphertext
+    return await openSealedBytes(
+      await this.stateKey(profileId),
+      { iv: record.iv, ciphertext: record.ciphertext },
+      profileId
     );
-    return new Uint8Array(plaintext);
   }
 
   async getStateVersion(profileId: string): Promise<number> {
