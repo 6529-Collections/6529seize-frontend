@@ -6,7 +6,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { entryGateway } from "./entryGateway";
-import { setHeadInBlock } from "./headMarks";
+import { setHeadInBlock, setHeadRankedWaves } from "./headMarks";
 import { subscribeVoteStages, voteStageOf } from "./heldWrites";
 import { chainIdOf, isChainId, legacyObjectId, LegacyObjectKind } from "./ids";
 import { withViewerVote } from "./optimistic";
@@ -498,7 +498,7 @@ function onVoteStages(): void {
   setTimeout(() => {
     stagesQueued = false;
     applyPolls();
-    publishMarks();
+    publishHead();
   }, 0);
 }
 
@@ -520,25 +520,38 @@ function freshKept(poll: Poll, nowMs: number): Kept | null {
 }
 
 /**
- * The drops every fresh read marks as in a block, not final yet: those
- * whose figures the head gives, not one kept off them for the viewer's vote
- * the read doesn't hold yet.
+ * What the fresh reads tell the lists (headMarks.ts): the drops marked as
+ * in a block, not final yet (those whose figures the head gives, not one
+ * kept off them for the viewer's vote the read doesn't hold yet); and the
+ * waves whose rank list takes the head's order, those followed with their
+ * one open decision, the same waves whose cached pages are ordered.
  */
-function publishMarks(): void {
+function publishHead(): void {
   const nowMs = Date.now();
   const marked = new Set<string>();
+  const ranked = new Set<string>();
   for (const poll of polls.values()) {
     const kept = freshKept(poll, nowMs);
-    for (const [dropId, head] of kept?.figures ?? []) {
-      if (
-        head.inBlock &&
-        viewerVoteAt(dropId, head.height)?.included !== false
-      ) {
-        marked.add(dropId);
+    if (kept !== null) {
+      markInBlock(kept, marked);
+      for (const follower of poll.followers) {
+        if (follower.ranks) {
+          ranked.add(follower.waveId);
+        }
       }
     }
   }
   setHeadInBlock(marked);
+  setHeadRankedWaves(ranked);
+}
+
+/** Adds the drops a kept read marks as in a block, not final yet. */
+function markInBlock(kept: Kept, marked: Set<string>): void {
+  for (const [dropId, head] of kept.figures) {
+    if (head.inBlock && viewerVoteAt(dropId, head.height)?.included !== false) {
+      marked.add(dropId);
+    }
+  }
 }
 
 /**
@@ -637,7 +650,7 @@ async function readPoll(poll: Poll): Promise<void> {
   } finally {
     poll.reading = undefined;
     // A read too old to put back marks nothing either.
-    publishMarks();
+    publishHead();
     schedule(poll);
   }
 }
@@ -708,7 +721,7 @@ function watchCache(client: QueryClient): () => void {
           queued = false;
           applyPolls(client);
           // The viewer's vote may have moved with the lists.
-          publishMarks();
+          publishHead();
         }, 0);
       }
     });
@@ -756,6 +769,7 @@ export function followDecisionHead(
   poll.followers.add(own);
   const stopCache = watchCache(follower.client);
   applyPolls(follower.client, poll);
+  publishHead();
   schedule(poll);
   const followed = poll;
   let stopped = false;
@@ -767,6 +781,7 @@ export function followDecisionHead(
     stopCache();
     followed.followers.delete(own);
     if (followed.followers.size > 0) {
+      publishHead();
       return;
     }
     clearTimeout(followed.timer);
@@ -779,7 +794,7 @@ export function followDecisionHead(
         document.removeEventListener("visibilitychange", onVisibility);
       }
     }
-    publishMarks();
+    publishHead();
   };
 }
 

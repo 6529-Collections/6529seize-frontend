@@ -12,10 +12,10 @@ import {
   generateUniqueKeys,
   mapToExtendedDrops,
 } from "@/helpers/waves/wave-drops.helpers";
-import { isKnownMovingWave } from "@/lib/waves-move/scope";
+import { isHeadRankedWave, subscribeHead } from "@/lib/chain-waves/headMarks";
 import { fetchWaveLeaderboardV2 } from "@/services/api/wave-drops-v2-api";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 // Leaderboard views opt into a 500-drop window. Earlier pages remain reachable
 // through bidirectional pagination when the user scrolls back.
@@ -288,11 +288,12 @@ const rankOf = (drop: { readonly rank: number | null }): number =>
   drop.rank ?? Number.POSITIVE_INFINITY;
 
 /**
- * A wave that moved to the 6529 Network takes its ranks from the chain's
- * head (lib/chain-waves/headBoard.ts), which orders each cached page on its
- * own; its loaded pages are put in one rank order here, in the view, so no
- * drop moves between cached pages and none is lost when the window pages
- * on. Array sort is stable: drops of one rank keep their order.
+ * A wave whose rank list takes its order from the chain's head (it moved
+ * to the 6529 Network and its one open decision is read at the head:
+ * lib/chain-waves/headBoard.ts) has each cached page ordered on its own;
+ * its loaded pages are put in one rank order here, in the view, so no drop
+ * moves between cached pages and none is lost when the window pages on.
+ * Array sort is stable: drops of one rank keep their order.
  */
 const inHeadRankOrder = <T extends { readonly rank: number | null }>(
   drops: T[]
@@ -425,12 +426,17 @@ export function useWaveDropsLeaderboard({
     () => getVisibleLeaderboardPages({ data, sort }),
     [data, sort]
   );
+  const headRanked = useSyncExternalStore(
+    subscribeHead,
+    () => isHeadRankedWave(waveId),
+    () => false
+  );
   const drops = useMemo(() => {
     const listed = getLeaderboardDrops(visiblePages);
-    return sort === WaveDropsLeaderboardSort.RANK && isKnownMovingWave(waveId)
+    return sort === WaveDropsLeaderboardSort.RANK && headRanked
       ? inHeadRankOrder(listed)
       : listed;
-  }, [visiblePages, sort, waveId]);
+  }, [visiblePages, sort, headRanked]);
   const pageMetadata = useMemo<WaveDropsLeaderboardPageMetadata[]>(
     () =>
       visiblePages.map((page) => ({

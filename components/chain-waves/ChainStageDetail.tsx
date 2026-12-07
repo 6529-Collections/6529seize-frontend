@@ -8,10 +8,7 @@ import {
   voteStageOf,
   type VoteStageOf,
 } from "@/lib/chain-waves/heldWrites";
-import {
-  isHeadInBlock,
-  subscribeHeadInBlock,
-} from "@/lib/chain-waves/headMarks";
+import { isHeadInBlock, subscribeHead } from "@/lib/chain-waves/headMarks";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 
 /**
@@ -84,7 +81,7 @@ export function ChainVoteStageDetail({
 export function useHeadStageDetail(dropId: string): string | null {
   const locale = useBrowserLocale();
   const inBlock = useSyncExternalStore(
-    subscribeHeadInBlock,
+    subscribeHead,
     () => isHeadInBlock(dropId),
     () => false
   );

@@ -11,6 +11,7 @@ import {
   applyHeadFigures,
   type HeadFigures,
 } from "@/lib/chain-waves/headBoard";
+import { setHeadRankedWaves } from "@/lib/chain-waves/headMarks";
 import { forgetWaveMoves, rememberWaveMove } from "@/lib/waves-move/scope";
 import { fetchWaveLeaderboardV2 } from "@/services/api/wave-drops-v2-api";
 
@@ -79,6 +80,7 @@ describe("a moved wave's leaderboard at the head, through the list's own query",
 
   afterEach(() => {
     forgetWaveMoves();
+    act(() => setHeadRankedWaves(new Set()));
   });
 
   const loadTwoPages = async (
@@ -102,11 +104,12 @@ describe("a moved wave's leaderboard at the head, through the list's own query",
     return hook;
   };
 
+  // "c" rose to first; "a" fell to last, so page 1 swaps its two drops.
   const head = new Map([
     ["c", figure(1)],
-    ["a", figure(2)],
+    ["b", figure(2)],
     ["d", figure(3)],
-    ["b", figure(4)],
+    ["a", figure(4)],
   ]);
 
   const cachedPages = () => {
@@ -118,57 +121,66 @@ describe("a moved wave's leaderboard at the head, through the list's own query",
     return data?.pages.map((page) => page.drops.map((one) => one.id));
   };
 
+  const ids = (drops: readonly { readonly id: string }[]) =>
+    drops.map((one) => one.id);
+
   it("orders the loaded pages as one in the view, and moves no drop between cached pages", async () => {
-    rememberWaveMove(WAVE, true);
+    act(() => setHeadRankedWaves(new Set([WAVE])));
     const { result } = await loadTwoPages();
-    // The list's own query key, page window and all, is the one written.
+    // The list's own query key (page window, price fields and all) is the
+    // one written, and in rank order: page 1's two drops swap.
     expect(applyHeadFigures(client, head, new Set([WAVE]))).toBe(1);
-    await waitFor(() =>
-      expect(result.current.drops.map((one) => one.id)).toEqual([
-        "c",
-        "a",
-        "d",
-        "b",
-      ])
-    );
     expect(cachedPages()).toEqual([
-      ["a", "b"],
+      ["b", "a"],
       ["c", "d"],
     ]);
+    await waitFor(() =>
+      expect(ids(result.current.drops)).toEqual(["c", "b", "d", "a"])
+    );
     // Each page's own drops, as the rows' page counts read them.
     expect(result.current.pageMetadata).toEqual([
-      { page: 1, dropIds: ["a", "b"] },
+      { page: 1, dropIds: ["b", "a"] },
       { page: 2, dropIds: ["c", "d"] },
     ]);
   });
 
-  it("keeps the index's order for a wave the page hasn't read as moving", async () => {
+  it("keeps the index's order for a moved wave with more than one open decision", async () => {
+    // The wave moved, but the head reader orders no list for it: its two
+    // open decisions' ranks can't be put in one order.
+    rememberWaveMove(WAVE, true);
     const { result } = await loadTwoPages();
-    applyHeadFigures(client, head, new Set([WAVE]));
+    applyHeadFigures(client, head, new Set());
     await waitFor(() =>
-      expect(result.current.drops.map((one) => one.rank)).toEqual([2, 4, 1, 3])
+      expect(result.current.drops.map((one) => one.rank)).toEqual([4, 2, 1, 3])
     );
-    expect(result.current.drops.map((one) => one.id)).toEqual([
-      "a",
-      "b",
-      "c",
-      "d",
+    expect(ids(result.current.drops)).toEqual(["a", "b", "c", "d"]);
+    expect(cachedPages()).toEqual([
+      ["a", "b"],
+      ["c", "d"],
     ]);
   });
 
-  it("keeps a moved wave's list in its own order when it isn't sorted by rank", async () => {
-    rememberWaveMove(WAVE, true);
+  it("puts the view in the head's order as soon as the head orders the wave", async () => {
+    const { result } = await loadTwoPages();
+    applyHeadFigures(client, head, new Set([WAVE]));
+    await waitFor(() =>
+      expect(ids(result.current.drops)).toEqual(["b", "a", "c", "d"])
+    );
+    // No new data: the view follows the head's word on the wave.
+    act(() => setHeadRankedWaves(new Set([WAVE])));
+    expect(ids(result.current.drops)).toEqual(["c", "b", "d", "a"]);
+    act(() => setHeadRankedWaves(new Set()));
+    expect(ids(result.current.drops)).toEqual(["b", "a", "c", "d"]);
+  });
+
+  it("keeps a wave's list in its own order when it isn't sorted by rank", async () => {
+    act(() => setHeadRankedWaves(new Set([WAVE])));
     const { result } = await loadTwoPages(WaveDropsLeaderboardSort.CREATED_AT);
     applyHeadFigures(client, head, new Set([WAVE]));
     await waitFor(() =>
-      expect(result.current.drops.map((one) => one.rank)).toEqual([2, 4, 1, 3])
+      expect(result.current.drops.map((one) => one.rank)).toEqual([4, 2, 1, 3])
     );
-    expect(result.current.drops.map((one) => one.id)).toEqual([
-      "a",
-      "b",
-      "c",
-      "d",
-    ]);
+    expect(ids(result.current.drops)).toEqual(["a", "b", "c", "d"]);
     expect(cachedPages()).toEqual([
       ["a", "b"],
       ["c", "d"],

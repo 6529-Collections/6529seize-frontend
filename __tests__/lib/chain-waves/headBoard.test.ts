@@ -16,7 +16,7 @@ import {
   type HeadFigures,
   type HeadRow,
 } from "@/lib/chain-waves/headBoard";
-import { isHeadInBlock } from "@/lib/chain-waves/headMarks";
+import { isHeadInBlock, isHeadRankedWave } from "@/lib/chain-waves/headMarks";
 import { setVoteStages } from "@/lib/chain-waves/heldWrites";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 import { legacyObjectId, LegacyObjectKind } from "@/lib/chain-waves/ids";
@@ -664,6 +664,23 @@ describe("following a decision at the head", () => {
     expect(leaderboardReads()).toBe(2);
   });
 
+  it("tells the lists a wave takes the head's order only while its one open decision is read", async () => {
+    get.mockResolvedValue(answer([gatewayRow()]));
+    const stop = follow();
+    // No read yet: nothing to order by.
+    expect(isHeadRankedWave(WAVE)).toBe(false);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(isHeadRankedWave(WAVE)).toBe(true);
+    // A wave with more than one open decision isn't ordered by any.
+    stops.push(
+      followDecisionHead(DECISION, { client, waveId: "wave-2", ranks: false })
+    );
+    expect(isHeadRankedWave("wave-2")).toBe(false);
+    // The ordering view goes; the decision is still read for the other.
+    stop();
+    expect(isHeadRankedWave(WAVE)).toBe(false);
+  });
+
   it("stops when the last view goes", async () => {
     get.mockResolvedValue(answer([gatewayRow()]));
     const first = follow();
@@ -925,6 +942,8 @@ describe("following a decision at the head", () => {
     stops.push(followWaveHead(client, waveUuid, null));
     await jest.advanceTimersByTimeAsync(0);
     expect(order()).toEqual([NATIVE, UUID]);
+    // One open decision: the list takes the head's order.
+    expect(isHeadRankedWave(waveUuid)).toBe(true);
     // A second decision opens; the wave's decisions are read again.
     open = [DECISION, second];
     await jest.advanceTimersByTimeAsync(5 * 60 * 1000);
@@ -939,6 +958,7 @@ describe("following a decision at the head", () => {
     client.setQueryData(listKey, listed());
     await jest.advanceTimersByTimeAsync(10);
     expect(order()).toEqual([UUID, NATIVE]);
+    expect(isHeadRankedWave(waveUuid)).toBe(false);
   });
 
   it("reads a wave's decisions again after a failed read", async () => {
