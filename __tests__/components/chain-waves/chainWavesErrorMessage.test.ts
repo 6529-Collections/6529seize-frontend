@@ -171,6 +171,14 @@ describe("chainWavesErrorMessage", () => {
     ["NOT_FOUND", "This wave or decision isn't on the 6529 Network."],
     ["DECISION_LIMIT", "This wave has as many decisions as it can hold."],
     [
+      "CATEGORY_NOT_FOUND",
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+    ],
+    [
+      "TARGET_INACTIVE",
+      "The identity whose REP this decision counts isn't on the 6529 Network yet.",
+    ],
+    [
       "GROUP_NOT_FOUND",
       "A group this decision uses isn't on the 6529 Network yet.",
     ],
