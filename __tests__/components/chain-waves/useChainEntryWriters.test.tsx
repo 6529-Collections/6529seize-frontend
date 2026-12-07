@@ -18,6 +18,7 @@ import {
 } from "@/lib/chain-waves/entryWriters";
 
 const WALLET = "0x1111111111111111111111111111111111111111";
+const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
 let mockProxy: object | null = null;
 const mockSign = jest.fn();
 
@@ -25,7 +26,16 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainWavesActive: jest.fn(() => true),
 }));
 jest.mock("@/components/auth/Auth", () => ({
-  useAuth: () => ({ activeProfileProxy: mockProxy }),
+  useAuth: () => ({
+    activeProfileProxy: mockProxy,
+    connectedProfile: {
+      handle: "alice",
+      display: "alice",
+      primary_wallet: WALLET,
+      wallets: [{ wallet: WALLET, display: "alice.eth", tdh: 1 }],
+    },
+    fetchingProfile: false,
+  }),
 }));
 jest.mock("wagmi/actions", () => ({ getAccount: jest.fn() }));
 jest.mock("@/hooks/competitions/useCompetitionSignature", () => ({
@@ -100,7 +110,26 @@ describe("useChainEntryWriters", () => {
     const { result } = renderHook(() => useChainEntryWriters(), { wrapper });
     await expect(
       result.current?.withdrawEntry({ dropId: "drop-1" })
-    ).rejects.toThrow("A proxy can't act on the 6529 Network.");
+    ).rejects.toThrow(
+      "A proxy can't act on the 6529 Network. Switch back to your own identity, then try again."
+    );
+  });
+
+  it("refuses an entry and a withdrawal from another identity's wallet, before any consent prompt", async () => {
+    jest.mocked(getAccount).mockReturnValue({ address: OTHER_WALLET } as never);
+    const consent = jest.fn(async () => null);
+    const { result } = renderHook(() => useChainEntryWriters(), { wrapper });
+    const message =
+      "Your wallet is on 0x0000…00bb, which isn't one of alice's wallets. Switch your wallet to one of alice's, then try again.";
+    await expect(
+      result.current?.submitEntry({ request, competitionId: null, consent })
+    ).rejects.toThrow(message);
+    await expect(
+      result.current?.withdrawEntry({ dropId: "drop-1" })
+    ).rejects.toThrow(message);
+    expect(consent).not.toHaveBeenCalled();
+    expect(writeChainEntry).not.toHaveBeenCalled();
+    expect(writeChainWithdrawal).not.toHaveBeenCalled();
   });
 
   it.each([
