@@ -107,8 +107,8 @@ describe("API docs check: reading fetch() calls", () => {
       error: "quoted-substitution",
     });
     // An escape can send characters the check would not read, such as `&`.
-    expect(calls[4].error).toBe("escape");
-    expect(calls[5].error).toBe("escape");
+    expect(calls[4]).toMatchObject({ error: "escape" });
+    expect(calls[5]).toMatchObject({ error: "escape" });
     // A backslash in a substitution's code is not part of the URL text.
     expect(calls[6]).toEqual({ url: `${URL}?name=\${}`, method: "GET" });
   });
