@@ -811,6 +811,10 @@ function examplePayloads(): Payload[] {
 
 const TEXTS: Record<string, string> = {
   "6529NM-DEED-2026-11-29-01": deed.message_utf8,
+  "6529NM.2026.006.STMT-01":
+    "6529 Network Museum - Statement of Gift\n\nThe donor's statement.",
+  "6529NM.2026.006.STMT-02":
+    "6529 Network Museum - Statement of Purchasing Agent\n\nThe agent's statement.",
   "6529NM-DOC-0187":
     "# Museum Gifts, Acquisition Programs, and Funding Assets Policy\n\nPolicy text.",
   "6529NM-DOC-0282": "# Writing the 6529 Network Museum\n\nStandard text.",
@@ -914,8 +918,8 @@ function subjectOf(localId: string, recordType = "PRV_ENTITY") {
   return profileSubjectId(NS, recordType, localId);
 }
 
-function acquisition(localId: string) {
-  const found = catalogue.acquisitions.find(
+function acquisition(localId: string, from: Catalogue = catalogue) {
+  const found = from.acquisitions.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
@@ -1359,6 +1363,7 @@ describe("release 3", () => {
     expect(statements[0]).toMatchObject({
       title:
         "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries, 29 November 2026",
+      instrument: "deed_of_gift",
       signer: DONOR,
       signerNames: [],
       scheme: "eip191",
@@ -1815,6 +1820,104 @@ describe("release 3 with a gift the Network approved in advance", () => {
     expect(pathLineText(fact)).toBe(
       "Offered as a gift and put to a 6529 Network vote"
     );
+  });
+});
+
+/** A signed statement on lot 6529NM.2026.006, as release 3 publishes one. */
+function lotStatement(
+  localId: string,
+  role: string,
+  statementType: string,
+  signer: string,
+  effectiveAt: string
+): Payload {
+  return payload(
+    "PRV_DOCUMENT",
+    "report",
+    localId,
+    {
+      title: { en: `${role}, ${statementType} (lot 6529NM.2026.006)` },
+      authors: [{ agent: `eip155:1:${signer}`, role: "signer" }],
+    },
+    {
+      effective_at: effectiveAt,
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      ext: {
+        [NS]: {
+          instrument: "signed_statement",
+          statement_type: statementType,
+          signature_scheme: "eip191_personal_sign",
+          signer: `eip155:1:${signer}`,
+          signature: `0x${"11".repeat(65)}`,
+        },
+      },
+    }
+  );
+}
+
+/**
+ * Lot 6529NM.2026.006's two signed statements, with the registry's kinds
+ * and dates: the donor's Statement of Gift (STMT-01), on a gift of funds
+ * toward the price, and the purchasing agent's statement (STMT-02).
+ * Neither moved title. The signers, their names and the texts are made up
+ * (SCAFFOLD).
+ */
+function squiggleLotScaffold(): Payload[] {
+  return [
+    lotStatement(
+      "6529NM.2026.006.STMT-01",
+      "Donor",
+      "Statement of Gift",
+      `0x${"d0".repeat(20)}`,
+      "2026-11-29T19:08:30Z"
+    ),
+    lotStatement(
+      "6529NM.2026.006.STMT-02",
+      "Purchasing agent",
+      "Statement of Purchasing Agent",
+      `0x${"a9".repeat(20)}`,
+      "2026-12-05T14:45:48Z"
+    ),
+  ];
+}
+
+describe("release 3 with lot 6529NM.2026.006's signed statements", () => {
+  let lot: Catalogue;
+
+  beforeAll(async () => {
+    lot = await catalogueOf(squiggleLotScaffold());
+  });
+
+  it("makes no title step from a statement of gift or a purchasing agent's statement", () => {
+    const squiggle = acquisition("6529NM-CA-2026-099", lot);
+    expect(
+      squiggle.statements.map((item) => [
+        item.title,
+        item.instrument,
+        item.signedOn,
+      ])
+    ).toEqual([
+      [
+        "Donor, Statement of Gift (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-11-29T19:08:30Z",
+      ],
+      [
+        "Purchasing agent, Statement of Purchasing Agent (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-12-05T14:45:48Z",
+      ],
+    ]);
+    expect(squiggle.steps.map((step) => step.step)).toEqual([
+      "minted",
+      "paid",
+      "accepted",
+      "accessioned",
+    ]);
+    // The deed of gift still gives the lots it covers their title step.
+    expect(
+      acquisition("6529NM-CA-2026-001", lot).steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
   });
 });
 

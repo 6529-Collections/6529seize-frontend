@@ -16,12 +16,13 @@ import type {
 } from "./types";
 
 /**
- * Signed statements in the records: a PRV_DOCUMENT (a title instrument such
- * as a deed of gift, or a purchasing agent's statement) whose payload carries
- * the signed text, the signature and the signer. Field names follow the
- * Museum's release 3 mapping and accept a few spellings so the page renders
- * as soon as the record is on chain. A statement without a well-formed
- * address and 65-byte signature is not shown.
+ * Signed statements in the records: a PRV_DOCUMENT whose payload carries the
+ * signed text, the signature and the signer. A deed of gift transfers title;
+ * other signed statements, such as a donor's statement of a gift of funds or
+ * a purchasing agent's statement, do not. Field names follow the Museum's
+ * release 3 mapping and accept a few spellings so the page renders as soon
+ * as the record is on chain. A statement without a well-formed address and
+ * 65-byte signature is not shown.
  */
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/u;
@@ -121,6 +122,7 @@ function extStatement(
     return null;
   return {
     title: cleanLabel(bodyText(record, "title") ?? label),
+    instrument: text(ext["instrument"]),
     message,
     signature: signature as Hex,
     scheme: "eip191",
@@ -155,6 +157,8 @@ export function signedStatementOf(
   if (!/eip-?191|personal_sign/iu.test(scheme)) return null;
   return {
     title: cleanLabel(text(block["instrument"] ?? block["title"]) ?? label),
+    // This shape's `instrument` is a title ("Deed of Gift, …"), not a kind.
+    instrument: null,
     message,
     signature: signature as Hex,
     scheme: "eip191",

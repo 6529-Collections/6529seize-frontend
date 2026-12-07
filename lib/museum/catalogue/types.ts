@@ -277,6 +277,12 @@ export interface CatalogueArtist {
  */
 export interface CatalogueSignedStatement {
   readonly title: string;
+  /**
+   * The kind of instrument the record says the statement is: `deed_of_gift`
+   * for a deed, `signed_statement` for any other signed statement. Null when
+   * the record names no kind.
+   */
+  readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */
   readonly message: string;
   readonly signature: `0x${string}`;

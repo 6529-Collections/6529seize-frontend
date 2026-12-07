@@ -58,6 +58,8 @@ describe("signedStatementOf", () => {
     const statement = signedStatementOf(documentRecord(deed), proof, "Deed");
     expect(statement).toEqual({
       title: deed.instrument,
+      // The title names the deed; this shape gives no instrument kind.
+      instrument: null,
       message: deed.message_utf8,
       signature: deed.signature,
       scheme: "eip191",
