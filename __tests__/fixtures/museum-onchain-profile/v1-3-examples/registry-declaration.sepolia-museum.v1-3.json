@@ -1,0 +1,116 @@
+{
+  "$comment": "The Sepolia Museum catalog registry's declaration under the V1.3 schema: invented, to give the PRV_REGISTRY family a V1.3 example. The registered declaration follows V1.0.",
+  "envelope": {
+    "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+    "recordType": "PRV_REGISTRY",
+    "schema": "PRV_REGISTRY_V1.3",
+    "subjectId": "0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+    "version": 1,
+    "effectiveAt": 1795392000,
+    "publisher": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68",
+    "owner": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_REGISTRY",
+    "kind": "declaration",
+    "subject": {
+      "ns": "6529networkmuseum",
+      "local_id": "declaration"
+    },
+    "effective_at": "2026-11-23T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850"
+      }
+    ],
+    "body": {
+      "name": {
+        "en": "6529 Network Museum catalog registry (Sepolia test)"
+      },
+      "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+      "ns": "6529networkmuseum",
+      "subject_derivation": "v1",
+      "profile_version": "PRV_PROFILE_V1.3",
+      "label_lang": "en",
+      "keys": [
+        {
+          "key": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68",
+          "role": "owner",
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          }
+        }
+      ],
+      "aliases": {
+        "PUBLIC_ENTITY": {
+          "family": "PRV_ENTITY",
+          "subject_prefix": "6529networkmuseum.subject.public_entity.v1:"
+        },
+        "PUBLIC_RELATION": {
+          "family": "PRV_RELATION",
+          "subject_prefix": "6529networkmuseum.subject.public_relation.v1:"
+        },
+        "WORK_DESCRIPTION": {
+          "family": "PRV_ENTITY",
+          "kind": "object"
+        },
+        "RIGHTS_STATEMENT": {
+          "family": "PRV_RIGHTS"
+        },
+        "CONDITION_REPORT": {
+          "family": "PRV_OBSERVATION",
+          "kind": "condition"
+        },
+        "ACCESSION": {
+          "family": "PRV_DECISION",
+          "kind": "accession",
+          "subject_prefix": "6529networkmuseum.subject.accession.v1:"
+        },
+        "ACCESSION_LOT": {
+          "family": "PRV_ENTITY",
+          "kind": "set"
+        },
+        "GIFT_ACCEPTANCE_AUTHORIZATION": {
+          "family": "PRV_DECISION",
+          "kind": "gift_acceptance"
+        },
+        "WAVE_STATUS_OBSERVATION": {
+          "family": "PRV_OBSERVATION",
+          "kind": "api_status"
+        },
+        "VISUAL_OBSERVATION": {
+          "family": "PRV_OBSERVATION",
+          "kind": "render_capture"
+        },
+        "PUBLIC_DOCUMENT": {
+          "family": "PRV_DOCUMENT",
+          "subject_prefix": "6529networkmuseum.subject.public_document.v1:"
+        }
+      },
+      "canonicalization_aliases": {
+        "LF_NORMALIZED": "RAW_BYTES_LF"
+      }
+    }
+  }
+}

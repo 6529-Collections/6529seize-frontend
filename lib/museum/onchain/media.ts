@@ -26,7 +26,10 @@ export interface OnchainFileIndexState {
   readonly cidText: string | null;
   readonly servedBy: string | null;
   readonly fileCount: number;
-  /** Raw-CID entries whose CID names a different SHA-256 than the entry. */
+  /**
+   * Entries withheld: a CID that does not decode, or a raw CID that names
+   * another SHA-256 than the entry.
+   */
   readonly cidMismatches: readonly string[];
 }
 
@@ -66,6 +69,7 @@ export interface OnchainMediaState {
    */
   readonly fileCids: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
+  /** Each work's image by its key; look a key up with `Object.hasOwn`. */
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
 
@@ -106,12 +110,15 @@ function bareSha256(value: unknown): string | null {
   return HEX_64.test(hex) ? hex : null;
 }
 
-/** Whether a release names a root content ID: a file index. */
+/**
+ * Whether a release is sealed and names a root content ID: a file index.
+ * An open release can still change, so its index is never used.
+ */
 function namesIndex(release: RegistryRelease): boolean {
-  return release.rootCid !== "0x";
+  return release.isSealed && release.rootCid !== "0x";
 }
 
-/** The latest release that names a root content ID. */
+/** The latest sealed release that names a root content ID. */
 function indexRelease(
   releases: readonly RegistryRelease[]
 ): RegistryRelease | null {
@@ -134,9 +141,17 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   for (const entry of entries) {
     const cid = cidFromText(entry.cid);
     const rawDigest = cid === null ? null : sha256FromRawCid(cid);
+    // An entry whose CID does not decode, or whose raw CID names other
+    // bytes, is withheld. The toolkit's verifyFileIndex already refuses an
+    // index with an undecodable entry CID, and ties a raw CID to its SHA-256
+    // only for an entry of at most 1 MiB; for a larger entry with a raw CID,
+    // this is the only check. A decodable CID that is not raw (UnixFS
+    // dag-pb, used for files over 1 MiB) is kept: an image is still checked
+    // against the entry's SHA-256 and size before it is shown, and a source
+    // link fetches the file by that CID.
     if (
-      rawDigest !== null &&
-      rawDigest.slice(2).toLowerCase() !== entry.sha256
+      cid === null ||
+      (rawDigest !== null && rawDigest.slice(2).toLowerCase() !== entry.sha256)
     ) {
       cidMismatches.push(entry.path);
     } else {
@@ -163,7 +178,8 @@ function unusedIndex(
  * as the toolkit's `verifyFileIndex` does: the bytes must give the root CID
  * (a single raw block, or a UnixFS file rebuilt with CIDv1, raw leaves and
  * 1 MiB chunks, as an index over 1 MiB is stored) and be a file index in
- * RFC 8785 form. Entries whose raw CID names another SHA-256 are dropped.
+ * RFC 8785 form. Entries whose CID does not decode, or whose raw CID names
+ * another SHA-256, are dropped.
  */
 async function loadFileIndex(
   release: RegistryRelease | null,
@@ -333,8 +349,8 @@ async function sourceFileCids(
 }
 
 /**
- * Builds the verified media layer: the file index from the latest release
- * that names one, then every presentation manifest it lists, fetched by CID
+ * Builds the verified media layer: the file index from the latest sealed
+ * release that names one, then every presentation manifest it lists, fetched by CID
  * and checked by SHA-256. Images themselves are checked in the browser,
  * against the SHA-256 values this returns.
  */
@@ -345,7 +361,7 @@ export async function loadOnchainMedia(
   const latest = indexRelease(releases);
   const index = await loadFileIndex(latest, fetchCid);
   const manifests: OnchainManifestState[] = [];
-  const images: Record<string, OnchainWorkImage> = {};
+  const images = new Map<string, OnchainWorkImage>();
   for (const file of index.files.values()) {
     if (!PRESENTATION_MANIFEST.test(file.path)) continue;
     const loaded = await loadManifest(file, fetchCid);
@@ -355,8 +371,17 @@ export async function loadOnchainMedia(
     }
     const found = imagesOf(file.path, loaded.root, index.files);
     manifests.push({ path: file.path, state: "verified", items: found.length });
-    for (const image of found) images[image.key] ??= image;
+    for (const image of found) {
+      if (!images.has(image.key)) images.set(image.key, image);
+    }
   }
   const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
-  return { index: index.state, fileCids, manifests, images };
+  // `Object.fromEntries` makes every key an own property, `__proto__` too;
+  // readers look a work up with `Object.hasOwn`, never through the prototype.
+  return {
+    index: index.state,
+    fileCids,
+    manifests,
+    images: Object.fromEntries(images),
+  };
 }

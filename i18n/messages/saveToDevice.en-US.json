@@ -1,0 +1,16 @@
+{
+  "saveToDevice.share": "Share",
+  "saveToDevice.shareNamed": "Share {name}",
+  "saveToDevice.shareMedia": "Share media",
+  "saveToDevice.downloadNamed": "Download {name}",
+  "saveToDevice.savedToGallery": "Saved to your gallery.",
+  "saveToDevice.savedToDownloads": "Saved to Downloads.",
+  "saveToDevice.failed": "Couldn’t save to your phone. Try again, or use Share.",
+  "saveToDevice.denied": "Couldn’t save without storage access. Allow it in your phone’s settings, then try again.",
+  "saveToDevice.sharePage": "Share page",
+  "saveToDevice.shareAllPages": "Share all pages",
+  "saveToDevice.shareResolution": "Share {resolution} image",
+  "saveToDevice.shareTokenImage": "Share token image",
+  "saveToDevice.shareTokenImageOptions": "Share token image options",
+  "saveToDevice.shareAllVoters": "Share all voters as CSV"
+}

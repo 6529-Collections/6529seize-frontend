@@ -50,6 +50,41 @@ jest.mock("react-use-downloader", () => ({
   default: (...args: any[]) => mockUseDownloader(...args),
 }));
 
+// The Android app with the MediaSave plugin saves CSVs to the phone and
+// offers Share separately; everywhere else stays as it is.
+let mockInAndroidApp = false;
+let mockCanSaveToDevice = false;
+const mockShareFile = jest.fn();
+const mockSaveFile = jest.fn();
+jest.mock("@/hooks/useCapacitor", () => {
+  const actual = jest.requireActual("@/hooks/useCapacitor");
+  return {
+    __esModule: true,
+    default: () => {
+      const state = actual.default();
+      return mockInAndroidApp
+        ? { ...state, isCapacitor: true, isAndroid: true, platform: "android" }
+        : state;
+    },
+  };
+});
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: async (save: () => Promise<unknown>) => {
+      await save();
+      return true;
+    },
+  }),
+}));
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  ...jest.requireActual("@/helpers/capacitorBlobDownload.helpers"),
+  shareFetchedBlobInNativeApp: (...args: unknown[]) => mockShareFile(...args),
+  saveFetchedBlobToDeviceInNativeApp: (...args: unknown[]) =>
+    mockSaveFile(...args),
+}));
+
 jest.mock("@/services/auth/auth.utils", () => ({
   getStagingAuth: () => mockGetStagingAuth(),
   getAuthJwt: () => mockGetAuthJwt(),
@@ -186,6 +221,10 @@ function createOverview(overrides?: Record<string, unknown>) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInAndroidApp = false;
+  mockCanSaveToDevice = false;
+  mockShareFile.mockReset();
+  mockSaveFile.mockReset();
   mockSavedPreparationMode = "UNSTARTED";
   authCtx.setToast.mockClear();
   mockDownload.mockReset();
@@ -806,6 +845,60 @@ test("downloads team airdrops csv with the response filename", async () => {
       }
     );
   });
+});
+
+test("offers Download and Share for airdrops CSVs in apps that save to the phone", async () => {
+  const user = userEvent.setup();
+  (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
+  mockInAndroidApp = true;
+  mockCanSaveToDevice = true;
+  mockSaveFile.mockResolvedValue({
+    uri: "content://media/external/downloads/1",
+    collection: "downloads",
+  });
+  const csv = new Blob(["address,value"], { type: "text/csv" });
+  const fetchSpy = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue({ ok: true, blob: async () => csv } as Response);
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(
+      createOverview({
+        artist_airdrops_addresses: 2,
+        artist_airdrops_count: 15,
+      })
+    );
+
+  render(<TestWrapper initialTokenId="123" />);
+
+  const shareButton = await screen.findByRole("button", {
+    name: "Share Artist Airdrops CSV",
+  });
+  expect(
+    screen.queryByRole("button", { name: /save or share/i })
+  ).not.toBeInTheDocument();
+  await waitFor(() => expect(shareButton).toBeEnabled());
+  await user.click(shareButton);
+
+  await waitFor(() =>
+    expect(mockShareFile).toHaveBeenCalledWith(csv, "artist_airdrops_123.csv")
+  );
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringContaining("/123/artist-airdrops"),
+    expect.objectContaining({ method: "GET" })
+  );
+  expect(mockSaveFile).not.toHaveBeenCalled();
+
+  const downloadButton = screen.getByRole("button", {
+    name: "Download Artist Airdrops CSV",
+  });
+  await waitFor(() => expect(downloadButton).toBeEnabled());
+  await user.click(downloadButton);
+
+  await waitFor(() =>
+    expect(mockSaveFile).toHaveBeenCalledWith(csv, "artist_airdrops_123.csv")
+  );
+  expect(mockShareFile).toHaveBeenCalledTimes(1);
 });
 
 test("artist download loading state does not disable team download", async () => {
