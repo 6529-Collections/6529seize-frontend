@@ -81,6 +81,9 @@ The Memes token distribution outputs.
   background step is still running, retry the reset once the step finishes.
 - `Artist Airdrops` and `Team Airdrops`:
   - each row has icons for **View** (eye), **Upload**, and **Download CSV**.
+    In the phone apps the download icon reads **Save or share** and opens the
+    share panel. Android app versions that can save to the phone keep
+    **Download CSV**, which saves the file to Downloads, and add **Share**.
   - the row shows wallet and token counts from the current distribution overview.
   - choose a CSV file to fill **CSV rows**, or paste rows directly. Edit the
     rows before uploading. The file picker accepts `.csv`, `text/csv`, and

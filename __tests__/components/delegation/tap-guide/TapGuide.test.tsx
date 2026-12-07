@@ -23,6 +23,12 @@ jest.mock("@/hooks/useConsolidationPolicy", () => ({
   }),
 }));
 
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
+}));
+
 describe("TapGuide", () => {
   beforeEach(() => {
     mockHideNftPurchasing = false;
@@ -172,4 +178,69 @@ test("does not display an invented wallet maximum when backend limits are missin
   expect(
     screen.queryByText(/You can combine up to 4 wallets/)
   ).not.toBeInTheDocument();
+});
+
+describe("TapGuide on the 6529 Network", () => {
+  beforeEach(() => {
+    mockHideNftPurchasing = false;
+    mockPolicy = policy;
+    mockLimits = limits;
+    mockNetwork = true;
+  });
+
+  afterEach(() => {
+    mockNetwork = false;
+  });
+
+  it("joins wallets into an identity instead of appointing a manager", () => {
+    render(<TapGuide />);
+    expect(
+      screen.getByRole("link", { name: /Open your identity/ })
+    ).toHaveAttribute("href", "/network/identity");
+    const delegationLinks = screen.getAllByRole("link", {
+      name: /Open Delegations on the 6529 Network/,
+    });
+    expect(delegationLinks).toHaveLength(2);
+    for (const link of delegationLinks) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/safe-collecting#chain-delegations"
+      );
+    }
+    expect(
+      screen.queryByRole("heading", { name: "Appoint a Delegation Manager" })
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        "Never connect it to any site or app. The exceptions are one visit to 6529.io to sign in and join your identity, and signing NFTDelegation registrations for NextGen mints."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "On the 6529 Network it joins your identity like any other wallet: both wallets sign."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("explains SAFE vaults and the contract tools in the fine print", () => {
+    render(<TapGuide />);
+    expect(
+      screen.queryByText(
+        "Ideally a SAFE with hardware-wallet signers, or a hardware wallet."
+      )
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        "Your vault needs more than one key to move anything. A new SAFE vault can't join an identity on the 6529 Network yet."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/a new SAFE vault can't join your identity for now/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Delegation Managers, locks and the guided consolidation builder are NFTDelegation contract tools/
+      )
+    ).toBeInTheDocument();
+  });
 });
