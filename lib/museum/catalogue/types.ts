@@ -69,6 +69,32 @@ export interface CataloguePlayable {
   readonly mediaType: string | null;
 }
 
+/**
+ * A work shown as a still that is the first frame of a flashing animation.
+ * The still comes first. The animation plays only when the work's records
+ * allow it, under the rules they set, from bytes the browser checks.
+ */
+export interface CatalogueAnimation {
+  /** Frames in the animation; the still is the first. */
+  readonly frameCount: number;
+  /** The animation and its rules; null when the records hold it back. */
+  readonly playback: CataloguePlayback | null;
+}
+
+export interface CataloguePlayback {
+  /** The token's file, fetched by CID and checked against its size and SHA-256. */
+  readonly file: OnchainImageDerivative;
+  readonly mediaType: string;
+  /** What the animation shows, from its media record; else the still's alt text. */
+  readonly altText: string;
+  /** Shown beside the play control before it is used. */
+  readonly warningText: string;
+  /** The play control's accessible name and label. */
+  readonly playName: string;
+  /** The largest size, in CSS pixels on each side, it plays at. */
+  readonly maxCssPx: number;
+}
+
 export interface CatalogueLink {
   readonly label: string;
   readonly href: string;
@@ -210,6 +236,10 @@ export interface CatalogueWork {
   readonly liveView: string | null;
   /** The token's video or HTML source, played on the work page; the image stays the card's. */
   readonly playable: CataloguePlayable | null;
+  /** The flashing animation the still is the first frame of; played only on the work page. */
+  readonly animation: CatalogueAnimation | null;
+  /** How a visitor uses the live work, from its presentation manifest; shown under it. */
+  readonly liveInstructions: string | null;
   /**
    * True when the work's own record states that an acquisition program
    * selected it and that it is not yet minted (its mint is pending, or no

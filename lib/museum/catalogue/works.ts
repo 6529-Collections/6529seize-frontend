@@ -33,7 +33,7 @@ import { decisionDate } from "./decisions";
 import { recordLinesFor } from "./events";
 import { isMuseumAct } from "./museumOutcomes";
 import { mintFactOf } from "@/lib/museum/onchain/statements";
-import { playableOf } from "./media";
+import { animationOf, liveInstructionsOf, playableOf } from "./media";
 import {
   groupOfWork,
   memberWorks,
@@ -613,6 +613,9 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     liveView:
       playable !== null && generator === playable.src ? null : generator,
     playable,
+    // A work played as video or HTML is not also shown as an animated still.
+    animation: playable === null ? animationOf(view, record) : null,
+    liveInstructions: liveInstructionsOf(view, record),
     token,
     platformProject: platformProjectOf(
       museumProfile(record)["platform_project"]
