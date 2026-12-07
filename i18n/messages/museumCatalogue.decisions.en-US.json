@@ -117,6 +117,7 @@
   "museum.catalogue.decisions.vote.tdh": "{amount} TDH",
   "museum.catalogue.decisions.vote.open": "Voting was open when the Museum read these votes on {date}; each figure, and each voter's name, is as it stood then.",
   "museum.catalogue.decisions.vote.timeLock": "The Wave counts each vote as its average over the {period} before the decision, so a vote set late counts only in part.",
+  "museum.catalogue.decisions.vote.castNote": "Where the TDH counted differs from the vote as the voter last set it, the row also shows that last vote, marked “cast”.",
   "museum.catalogue.decisions.vote.caption": "Votes, largest first",
   "museum.catalogue.decisions.vote.moreCaption": "More votes, largest first",
   "museum.catalogue.decisions.vote.more": "Show {count} more votes",

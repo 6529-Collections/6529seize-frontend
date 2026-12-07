@@ -448,15 +448,36 @@ function zeroText(tally: CatalogueTally): string | null {
       });
 }
 
+/**
+ * How the Wave weighs a late vote, then what the "cast" line under a counted
+ * figure is, where any row has one. Only a decided vote has either.
+ */
+function timeLockText(tally: CatalogueTally): string | null {
+  if (tally.votingOpen) return null;
+  const parts: string[] = [];
+  if (tally.timeLockMs !== null) {
+    parts.push(
+      t(locale, "museum.catalogue.decisions.vote.timeLock", {
+        period: periodText(tally.timeLockMs),
+      })
+    );
+  }
+  if (tally.votes.some((vote) => vote.cast !== vote.counted)) {
+    parts.push(t(locale, "museum.catalogue.decisions.vote.castNote"));
+  }
+  return parts.length === 0 ? null : parts.join(" ");
+}
+
 function VoteNote({ text }: Readonly<{ text: string | null }>) {
   return text === null ? null : <p className={NOTE}>{text}</p>;
 }
 
 /**
  * The Wave vote voter by voter: when it closed and the TDH each way, then
- * the Wave's rule, how it weighs a late vote, the Wave's own total where the
- * list differs from it, the votes that count 0, and each vote, the first 25
- * shown and the rest under a disclosure that needs no script.
+ * the Wave's rule, how it weighs a late vote and what a cast line is, the
+ * Wave's own total where the list differs from it, the votes that count 0,
+ * and each vote, the first 25 shown and the rest under a disclosure that
+ * needs no script.
  */
 export function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
   const { votingOpen } = tally;
@@ -480,15 +501,7 @@ export function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
         }
       />
       <VoteNote text={ruleText(tally)} />
-      <VoteNote
-        text={
-          votingOpen || tally.timeLockMs === null
-            ? null
-            : t(locale, "museum.catalogue.decisions.vote.timeLock", {
-                period: periodText(tally.timeLockMs),
-              })
-        }
-      />
+      <VoteNote text={timeLockText(tally)} />
       {tally.listMinusStored === 0 ? null : (
         <div className="tw-mt-4">
           <VoteFacts facts={totalFacts(tally)} prominent={false} />
