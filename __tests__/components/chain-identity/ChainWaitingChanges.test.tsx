@@ -154,7 +154,7 @@ it("says it is this wallet when a waiting change removes it", () => {
 });
 
 it("says in plain words that the change no longer waits when the cancel comes too late", async () => {
-  (submitAndAwait as jest.Mock).mockRejectedValue(
+  (submitAndAwait as jest.Mock).mockRejectedValueOnce(
     new ChainOperationError("failed", "refused", "NOT_FOUND")
   );
   renderList(controlRead({ pending: [waitingChange()] }));
