@@ -7,6 +7,7 @@ jest.mock("@/config/env", () => ({
 import { renderProfileOgImage } from "@/app/api/og-metadata/profiles/[identity]/image";
 import React from "react";
 import { withHostTimeZone } from "../../utils/timeZoneHarness";
+import { EXAMPLE_PICTURE_CID } from "@/__tests__/utils/avatarSrc";
 
 const collectImageSrcs = (node: React.ReactNode): string[] => {
   if (!React.isValidElement(node)) {
@@ -119,6 +120,56 @@ describe("renderProfileOgImage", () => {
       "http://localhost:3001/api/og-metadata/image?url=https%3A%2F%2Fcdn.test%2Fbanner.gif&w=1200"
     );
     expect(srcs).toContain("https://6529.test/6529.svg");
+  });
+
+  it("fetches ipfs:// and ar:// profile media through the media resolver", () => {
+    const cid = EXAMPLE_PICTURE_CID;
+    const txId = "OI6-rpJ2C3Ab4HiZRWt5A1SumhjnYigmSPBPX0ICBj8";
+    const element = renderProfileOgImage({
+      identity: "alice",
+      origin: "http://localhost:3001",
+      profile: createProfile({
+        handle: "alice",
+        media: [{ url: `ipfs://${cid}` }],
+        banner: {
+          primary: null,
+          secondary: null,
+          media: [{ url: `ar://${txId}` }],
+        },
+      }),
+    });
+
+    const srcs = collectImageSrcs(element);
+    expect(srcs).toContain(
+      `http://localhost:3001/api/og-metadata/image?url=${encodeURIComponent(
+        `https://media.6529.io/ipfs/${cid}`
+      )}&w=274`
+    );
+    expect(srcs).toContain(
+      `http://localhost:3001/api/og-metadata/image?url=${encodeURIComponent(
+        `https://media.6529.io/arweave/${txId}`
+      )}&w=1200`
+    );
+    expect(
+      srcs.some((src) => src.includes("ipfs%3A") || src.includes("ar%3A"))
+    ).toBe(false);
+  });
+
+  it("leaves out profile media that isn't an https URL once resolved", () => {
+    const element = renderProfileOgImage({
+      identity: "alice",
+      origin: "http://localhost:3001",
+      profile: createProfile({
+        handle: "alice",
+        media: [{ url: "ipfs://not-a-cid" }],
+      }),
+    });
+
+    expect(
+      collectImageSrcs(element).filter((src) =>
+        src.includes("/api/og-metadata/image")
+      )
+    ).toEqual([]);
   });
 
   it("does not render an avatar placeholder when profile media is missing", () => {

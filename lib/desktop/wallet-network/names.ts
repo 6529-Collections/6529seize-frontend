@@ -143,6 +143,42 @@ export async function readEntryName(
   };
 }
 
+/**
+ * The identity `wallet` belongs to at the head: its id (lower case), or
+ * `"none"` when the gateway says the wallet is in no identity (404). Null
+ * when that can't be read (no gateway, a failure or a malformed answer).
+ */
+export async function readWalletIdentity(
+  wallet: string,
+  signal: AbortSignal
+): Promise<string | null> {
+  const base = getChainGatewayUrl();
+  if (base === null || !/^0x[0-9a-fA-F]{40}$/.test(wallet) || signal.aborted) {
+    return null;
+  }
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, TIMEOUT_MS);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    const response = await fetch(
+      `${base}/v1/identities/by-wallet/${wallet.toLowerCase()}?at=head`,
+      { signal: controller.signal, credentials: "omit", cache: "no-store" }
+    );
+    if (response.status === 404) return "none";
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    const data = isRecord(body) && isRecord(body["data"]) ? body["data"] : null;
+    const principal = text(data?.["principalId"])?.toLowerCase() ?? null;
+    return principal !== null && ID.test(principal) ? principal : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
 /** The token the 6529 Network charges fees in now (`/v1/ops`). */
 export async function readFeeCurrency(
   signal: AbortSignal
