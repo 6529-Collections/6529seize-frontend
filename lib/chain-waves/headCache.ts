@@ -11,6 +11,9 @@ import { withViewerVote } from "./optimistic";
  * Puts the head's figures (headRead.ts) on 6529.io's cached drops, each
  * copy from its own fields and with the viewer's own vote, and puts the
  * rank leaderboards in the head's order.
+ *
+ * Loaded with headBoard.ts, through its import(): don't import this module
+ * statically from page code, or it joins the page's first load.
  */
 
 const lower = (value: string): string => value.toLowerCase();

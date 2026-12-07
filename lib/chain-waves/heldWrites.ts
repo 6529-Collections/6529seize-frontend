@@ -75,7 +75,7 @@ export interface VoteStageOf {
   readonly amount: number;
   /**
    * The block it is in, when the record says: a read of the chain at or
-   * above it counts it (lib/chain-waves/headBoard.ts).
+   * above it counts it (lib/chain-waves/headCache.ts).
    */
   readonly height?: number;
 }

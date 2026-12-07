@@ -290,10 +290,11 @@ const rankOf = (drop: { readonly rank: number | null }): number =>
 /**
  * A wave whose rank list takes its order from the chain's head (it moved
  * to the 6529 Network and its one open decision is read at the head:
- * lib/chain-waves/headBoard.ts) has each cached page ordered on its own;
- * its loaded pages are put in one rank order here, in the view, so no drop
- * moves between cached pages and none is lost when the window pages on.
- * Array sort is stable: drops of one rank keep their order.
+ * lib/chain-waves/headBoard.ts) has each cached page ordered on its own
+ * (lib/chain-waves/headCache.ts); its loaded pages are put in one rank
+ * order here, in the view, so no drop moves between cached pages and none
+ * is lost when the window pages on. Array sort is stable: drops of one
+ * rank keep their order.
  */
 const inHeadRankOrder = <T extends { readonly rank: number | null }>(
   drops: T[]

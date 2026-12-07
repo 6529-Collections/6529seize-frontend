@@ -7,6 +7,9 @@ import { isChainId, legacyObjectId, LegacyObjectKind } from "./ids";
  * chain gateway, and the figures it gives each 6529.io drop it names. The
  * reads are timed by headBoard.ts, kept by headKeep.ts and put on the lists
  * by headCache.ts.
+ *
+ * Loaded with headBoard.ts, through its import(): don't import this module
+ * statically from page code, or it joins the page's first load.
  */
 
 /** The most rows a read asks for: the gateway's largest page. */

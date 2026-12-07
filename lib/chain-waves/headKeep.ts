@@ -3,6 +3,9 @@ import { headFiguresOf, type HeadBoard, type HeadFigures } from "./headRead";
 /**
  * How long a head read is put back over the lists, and which read takes
  * the place of the one kept (headBoard.ts keeps one per decision).
+ *
+ * Loaded with headBoard.ts, through its import(): don't import this module
+ * statically from page code, or it joins the page's first load.
  */
 
 /**
