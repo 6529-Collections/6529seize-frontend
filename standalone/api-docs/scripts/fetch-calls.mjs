@@ -202,13 +202,15 @@ function fetchMethod(text, from, to) {
  * first argument is the string or template literal with its quote at `quote`.
  * Returns `{ url, method }`, where `url` is the literal's text with each
  * `${...}` part as `${}`, or `{ url, error }`: `"url"` when the first argument
- * goes on past the literal, `"quoted-substitution"` when a quoted string holds
- * `${`, which JavaScript sends as text, and `"method"` when the method cannot
- * be read.
+ * goes on past the literal, `"escape"` when the literal's text holds an escape
+ * such as `\u0026`, which would send other characters than the check reads,
+ * `"quoted-substitution"` when a quoted string holds `${`, which JavaScript
+ * sends as text, and `"method"` when the method cannot be read.
  */
 export function readFetchCall(text, open, quote) {
   const end = stringEnd(text, quote);
   const url = literalText(text, quote + 1, end - 1);
+  if (url.includes("\\")) return { url, error: "escape" };
   if (text[quote] !== "`" && url.includes("${")) {
     return { url, error: "quoted-substitution" };
   }

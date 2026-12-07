@@ -395,6 +395,12 @@ function callsInScript(file, { text, starts }) {
         `the fetch() of ${API_ORIGIN}${url} must take the URL as one string or ` +
           "template literal, so this check can read all of it."
       );
+    } else if (call.error === "escape") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} has an escape in its URL. Write ` +
+          "the characters themselves, so this check reads the URL that is sent."
+      );
     } else if (call.error === "quoted-substitution") {
       fail(
         `${rel(file)}:${line}`,
