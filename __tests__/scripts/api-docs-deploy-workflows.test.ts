@@ -36,7 +36,7 @@ describe("API docs in deploy builds", () => {
       const steps = readSteps(file, job);
       const indexOf = (name: string) =>
         steps.findIndex((step) => step.name === name);
-      const bundle = indexOf("Bundle the API docs for /api/docs");
+      const bundle = indexOf("Bundle the API docs for /tools/api");
 
       expect(bundle).toBeGreaterThan(indexOf("Install frozen dependencies"));
       expect(bundle).toBeLessThan(indexOf(buildStepName));

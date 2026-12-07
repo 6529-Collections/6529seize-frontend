@@ -259,6 +259,11 @@ describe("proxy", () => {
     "/sitemap-guy",
     "/pdfjs-viewer",
     "/_nextish",
+    // The API docs are gated like the pages around them, files included.
+    "/tools/api",
+    "/tools/api/concepts",
+    "/tools/api/search.json",
+    "/tools/api/_next/static/chunks/app.js",
   ])("keeps %s behind staging access control", async (path) => {
     const fetchMock = mockFetchStatus(200);
 

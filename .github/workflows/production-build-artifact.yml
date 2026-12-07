@@ -257,10 +257,10 @@ jobs:
       - name: Lint package.json versions
         run: ./bin/6529 run lint:package-json
 
-      - name: Bundle the API docs for /api/docs
+      - name: Bundle the API docs for /tools/api
         env:
           SFW_BIN: ${{ steps.socket-firewall.outputs.firewall-path-binary }}
-        # Builds standalone/api-docs and copies it into public/api/docs, which
+        # Builds standalone/api-docs and copies it into public/tools/api, which
         # the app build serves (config/apiDocs.ts).
         run: ./bin/6529 run api-docs:bundle
 

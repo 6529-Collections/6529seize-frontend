@@ -8,7 +8,7 @@ import { docsDir } from "./pnpm.mjs";
  * A plain static file server for the export, mounted at the same path the
  * site is built for, that answers URLs the way the app does once the export
  * is bundled into its `public/`: files are served as they are, a page URL
- * such as `/api/docs/concepts` serves `concepts.html`, a page URL with a
+ * such as `/tools/api/concepts` serves `concepts.html`, a page URL with a
  * trailing slash redirects to the URL without it, and anything else gets the
  * 404 page. Every URL it answers is listed from the export, again whenever
  * a URL is not in the list (so a rebuild's new files are found); a request

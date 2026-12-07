@@ -41,7 +41,7 @@ storageState.json
 /standalone/api-docs/src/fonts/
 /standalone/api-docs/next-env.d.ts
 # The docs export that `6529 run api-docs:bundle` copies in for a deploy build
-/public/api/docs/
+/public/tools/api/
 
 # misc
 .DS_Store

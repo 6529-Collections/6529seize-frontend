@@ -7,7 +7,7 @@ import { MISSING_NEXT_ASSET_ROUTE } from "../lib/proxy/plainResponses";
  * Where the API docs site is served. It must equal `API_DOCS_BASE_PATH` in
  * `standalone/api-docs/docs.config.mjs`, the path the docs are built for.
  */
-export const API_DOCS_BASE_PATH = "/api/docs";
+export const API_DOCS_BASE_PATH = "/tools/api";
 
 type Rewrite = { source: string; destination: string };
 type Rewrites = {
@@ -37,8 +37,8 @@ function listPages(dir: string, prefix: readonly string[] = []): string[][] {
 
 /**
  * `6529 run api-docs:bundle` copies the docs export into
- * `public/api/docs/` before a deploy build. Next serves those files as they
- * are, but a page is `concepts.html` while its URL is `/api/docs/concepts`,
+ * `public/tools/api/` before a deploy build. Next serves those files as they
+ * are, but a page is `concepts.html` while its URL is `/tools/api/concepts`,
  * so each page gets a rewrite. Any other docs path that is not a real file
  * answers a plain 404 instead of falling through to the profile routes.
  */

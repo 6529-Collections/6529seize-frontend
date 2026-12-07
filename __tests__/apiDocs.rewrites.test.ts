@@ -71,7 +71,7 @@ describe("API docs rewrites", () => {
   });
 
   it("maps each bundled page to its .html file", async () => {
-    writeFiles(path.join(publicDir, "api/docs"), [
+    writeFiles(path.join(publicDir, "tools/api"), [
       "index.html",
       "concepts.html",
       "concepts/__next._tree.txt",
@@ -85,31 +85,31 @@ describe("API docs rewrites", () => {
       publicDir
     );
 
-    await expect(rewriteOf(nextConfig, "/api/docs")).resolves.toBe(
-      "/api/docs/index.html"
+    await expect(rewriteOf(nextConfig, "/tools/api")).resolves.toBe(
+      "/tools/api/index.html"
     );
-    await expect(rewriteOf(nextConfig, "/api/docs/concepts")).resolves.toBe(
-      "/api/docs/concepts.html"
+    await expect(rewriteOf(nextConfig, "/tools/api/concepts")).resolves.toBe(
+      "/tools/api/concepts.html"
     );
     await expect(
       rewriteOf(
         nextConfig,
-        "/api/docs/reference/identities/get-identity-by-key"
+        "/tools/api/reference/identities/get-identity-by-key"
       )
-    ).resolves.toBe("/api/docs/reference/identities/get-identity-by-key.html");
+    ).resolves.toBe("/tools/api/reference/identities/get-identity-by-key.html");
   });
 
   it("answers other docs paths with the plain 404 and keeps the app's rewrites", async () => {
-    writeFiles(path.join(publicDir, "api/docs"), ["index.html", "404.html"]);
+    writeFiles(path.join(publicDir, "tools/api"), ["index.html", "404.html"]);
     const nextConfig = withApiDocsRewrites(
       getMissingNextAssetRewriteConfig(PHASE_PRODUCTION_BUILD),
       publicDir
     );
 
     for (const url of [
-      "/api/docs/no-such-page",
-      "/api/docs/404",
-      "/api/docs/_not-found",
+      "/tools/api/no-such-page",
+      "/tools/api/404",
+      "/tools/api/_not-found",
     ]) {
       await expect(rewriteOf(nextConfig, url)).resolves.toBe(
         MISSING_NEXT_ASSET_ROUTE
@@ -120,21 +120,25 @@ describe("API docs rewrites", () => {
     ).resolves.toBe(MISSING_NEXT_ASSET_ROUTE);
     await expect(rewriteOf(nextConfig, "/waves")).resolves.toBeNull();
     await expect(rewriteOf(nextConfig, "/api/version")).resolves.toBeNull();
+    // The other tools pages share the docs' parent segment.
+    for (const url of ["/tools", "/tools/block-finder", "/tools/apis"]) {
+      await expect(rewriteOf(nextConfig, url)).resolves.toBeNull();
+    }
   });
 
   it("answers every docs path with the plain 404 when no docs are bundled", async () => {
     const nextConfig = withApiDocsRewrites({}, publicDir);
 
-    await expect(rewriteOf(nextConfig, "/api/docs")).resolves.toBe(
+    await expect(rewriteOf(nextConfig, "/tools/api")).resolves.toBe(
       MISSING_NEXT_ASSET_ROUTE
     );
-    await expect(rewriteOf(nextConfig, "/api/docs/concepts")).resolves.toBe(
+    await expect(rewriteOf(nextConfig, "/tools/api/concepts")).resolves.toBe(
       MISSING_NEXT_ASSET_ROUTE
     );
   });
 
   it("refuses a page name that cannot be a URL", () => {
-    writeFiles(path.join(publicDir, "api/docs"), ["bad name.html"]);
+    writeFiles(path.join(publicDir, "tools/api"), ["bad name.html"]);
 
     expect(() => getApiDocsRewrites(publicDir)).toThrow(
       'API docs page bad name.html has a name that cannot be a URL ("bad name").'

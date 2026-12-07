@@ -15,8 +15,6 @@ export const metadata: Metadata = {
   title: { template: "%s | 6529 API docs", default: "6529 API docs" },
   description:
     "Guides and endpoint reference for building with the public 6529 API.",
-  // A preview, not yet the public documentation.
-  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
