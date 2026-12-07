@@ -482,7 +482,7 @@ export function HomeLoop({
       onKeyDown={onKeyDown}
       className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8"
     >
-      <div className="tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_1fr_auto]">
+      <div className="tw-grid tw-grid-cols-1 lg:tw-h-[46rem] lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto]">
         {/* Header: where the loop is, and Pause. */}
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
           <p className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-400">
@@ -511,7 +511,7 @@ export function HomeLoop({
         </div>
 
         {/* The chooser. */}
-        <div className="tw-mt-3 lg:tw-col-start-2 lg:tw-row-start-2 lg:tw-mt-5 lg:tw-pl-10">
+        <div className="tw-mt-3 lg:tw-col-start-2 lg:tw-row-start-2 lg:tw-mt-4 lg:tw-pl-10">
           <p
             id={`${id}-ways`}
             className="tw-m-0 tw-mb-2 tw-text-sm tw-text-iron-400"
@@ -543,7 +543,7 @@ export function HomeLoop({
         <div
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="tw-relative tw-mt-5 tw-h-[22rem] tw-min-w-0 sm:tw-h-[28rem] lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-[40rem] lg:tw-pr-10"
+          className="tw-relative tw-mt-5 tw-h-[22rem] tw-min-w-0 sm:tw-h-[28rem] lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-full lg:tw-pr-10"
         >
           <div
             key={`${station}-${story.id}`}
@@ -570,9 +570,9 @@ export function HomeLoop({
         {/* The map of the loop, on wide screens. */}
         <nav
           aria-label={t(locale, "museum.catalogue.home.loop.mapLabel")}
-          className="tw-hidden lg:tw-col-start-2 lg:tw-row-start-3 lg:tw-mt-8 lg:tw-flex lg:tw-items-center lg:tw-gap-6 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10"
+          className="tw-hidden lg:tw-col-start-2 lg:tw-row-start-3 lg:tw-mt-6 lg:tw-flex lg:tw-items-center lg:tw-gap-6 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10"
         >
-          <LoopMap station={station} size={112} />
+          <LoopMap station={station} size={96} />
           <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
             {Array.from({ length: STATIONS }, (_, index) => {
               const number = index + 1;
@@ -583,7 +583,7 @@ export function HomeLoop({
                     type="button"
                     aria-current={current ? "step" : undefined}
                     onClick={() => goTo(number)}
-                    className={`tw-flex tw-min-h-7 tw-cursor-pointer tw-items-baseline tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-sm tw-leading-7 ${FOCUS} ${
+                    className={`tw-flex tw-min-h-6 tw-cursor-pointer tw-items-baseline tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-sm tw-leading-6 ${FOCUS} ${
                       current
                         ? "tw-text-primary-200 tw-font-medium"
                         : "tw-text-iron-400 hover:tw-text-iron-100"
@@ -599,10 +599,10 @@ export function HomeLoop({
         </nav>
 
         {/* The station's headline and line. */}
-        <div className="tw-mt-6 tw-min-h-[12.5rem] tw-min-w-0 sm:tw-min-h-[11rem] lg:tw-col-start-2 lg:tw-row-start-4 lg:tw-mt-0 lg:tw-flex lg:tw-min-h-0 lg:tw-flex-col lg:tw-justify-end lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10">
+        <div className="tw-mt-6 tw-min-h-[16rem] tw-min-w-0 sm:tw-min-h-[13rem] lg:tw-col-start-2 lg:tw-row-start-4 lg:tw-mt-0 lg:tw-flex lg:tw-min-h-0 lg:tw-flex-col lg:tw-justify-end lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10">
           <h2
             id={headlineId}
-            className="tw-m-0 tw-text-[1.75rem] tw-font-semibold tw-leading-[1.12] tw-tracking-[-0.01em] tw-text-iron-50 sm:tw-text-4xl lg:tw-text-[2.5rem]"
+            className="tw-m-0 tw-text-[1.75rem] tw-font-semibold tw-leading-[1.12] tw-tracking-[-0.01em] tw-text-iron-50 sm:tw-text-4xl lg:tw-text-[2.25rem]"
           >
             {headline}
           </h2>

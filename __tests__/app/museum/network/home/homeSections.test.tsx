@@ -1,19 +1,15 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import {
   HomeArtists,
   HomeDecisions,
   HomeFigures,
   HomeHero,
 } from "@/app/museum/network/_home/HomeSections";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import type {
   CatalogueCounts,
   CatalogueEssay,
 } from "@/lib/museum/catalogue/types";
-import { acquisition, artist, catalogue, decision, work } from "./fixture";
-
-const locale = DEFAULT_LOCALE;
+import { acquisition, artist, decision, work } from "./fixture";
 
 describe("HomeHero", () => {
   it("carries the credit and copyright lines under the caption", () => {
