@@ -53,24 +53,37 @@ the top.
    it linking a fifth wallet, which leaves one wallet out.
 4. `#add`: the new wallet signs last, in one batch; the safe signing order
    as four boxes; cost, no re-signing, what to avoid.
-5. `#before`: every wallet is a key; wave votes cut by a split are not
-   restored; one delegation manager is one key.
-6. `#faq`: five questions, the first open, and a link to the design page.
+5. `#before`: profiles merge for good; every wallet is a key; wave votes cut
+   by a split are not restored; one delegation manager is one key.
+6. `#faq`: six questions, the first two open, and a link to the design page.
 7. Back to 1 How it works, on to 3 The daily check, and How we know.
 
 The old anchors (`#consolidation-status`, `-benefits`, `-wallets`,
 `-steps`, `-before`, `-change`, `-faq`, `-under`) land in these sections.
 
-On the 6529 Network (`useChainIdentityActive()`), the guide describes joining
-wallets to your identity: the primary button reads `Add wallets to your
-identity` and goes to `/network/identity`; `How to set it up` says open your
-identity, add each wallet (both wallets sign, one join at a time) and done;
-`Before you start` and `Changing it later` cover identity keys, one identity
-per wallet, leaving by signing for itself and lost wallets; the questions drop
-the signing order, start date and profile merge; and the vault is described as
-a hardware wallet that connects once to join. Copy comes from
-`safeCollectingNetwork.guide.*`. The design page is unchanged apart from the
-move notice and notes.
+On the 6529 Network (`isChainIdentityActive()`, read on the server for each
+request), the page describes joining wallets to your identity:
+
+- Header: the lede reads
+  `Your wallets join your identity on the 6529 Network.`, the figure's
+  caption is `Your wallets count as one collector`, and the D136 marks and
+  the merge warning are left out. Both setup buttons
+  read `Add wallets to your identity` and go to `/network/identity`; the jump
+  to `#add` reads `How to set it up`.
+- `#why` leaves out `I added a wallet`, so it offers four causes. `#four`
+  still shows the link rule and its model.
+- `#add`, `How to set it up`: open your identity, add each wallet (both
+  wallets sign), done, one join at a time, then `Changing it later`: add a
+  wallet, leave by signing for itself, and a lost or hacked wallet.
+- `#before`: three untitled cautions: every wallet in the identity can sign
+  for it, a wallet belongs to one identity at a time, and the identity's
+  wallets are a public record.
+- `#faq`: five questions: cost, moving NFTs, combining with another
+  collector, where to see your wallets, and whether it expires.
+
+Copy comes from `safeCollectingNetwork.guide.*`, with the titles and one
+answer it keeps elsewhere copied into `explained.tdh.wallets.net.*`. The
+design page is unchanged apart from the move notice and notes.
 
 ## Design Page Sections (`/network/tdh/consolidation/design`)
 
