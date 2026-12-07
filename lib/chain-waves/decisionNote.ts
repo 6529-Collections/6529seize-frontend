@@ -177,7 +177,7 @@ export function writeNote(
 }
 
 /** One tab's hold on the note of the step 1 it wrote or read. */
-export interface NoteHolder {
+interface NoteHolder {
   /** The note now; this tab then holds it. */
   readonly read: () => StepOne | null;
   /** `writeNote`, for the note this tab holds. */

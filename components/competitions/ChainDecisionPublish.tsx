@@ -533,16 +533,15 @@ export function useChainDecisionPublisher(
   ]);
   // Another tab of this browser notes a step 1 for this draft: this one
   // shows no Publish, and reads it as a page opened again does.
-  useEffect(
-    () =>
-      !active || stepTwoOnly || busy || refused || createdId !== null
-        ? undefined
-        : notes.watch((noted) => {
-            setCreatedId(noted.decisionId);
-            void lookUpNoted(noted, () => false);
-          }),
-    [active, stepTwoOnly, busy, refused, createdId, notes, lookUpNoted]
-  );
+  useEffect(() => {
+    if (!active || stepTwoOnly || busy || refused || createdId !== null) {
+      return;
+    }
+    return notes.watch((noted) => {
+      setCreatedId(noted.decisionId);
+      void lookUpNoted(noted, () => false);
+    });
+  }, [active, stepTwoOnly, busy, refused, createdId, notes, lookUpNoted]);
   if (!active || !config) {
     return null;
   }
