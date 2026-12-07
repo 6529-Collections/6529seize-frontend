@@ -5,7 +5,11 @@ import {
   chainRatingBlockedText,
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  ratingSavedToast,
+  refreshRatings,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -49,5 +53,11 @@ export function useGrantRepWrite(profile: ApiIdentity) {
           },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),
+    // On the 6529 Network: final in a few minutes, and 6529.io's REP
+    // refreshes once the rating's block is final.
+    savedToast: (title: string) =>
+      ratingSavedToast(locale, title, chainWrite !== null),
+    refresh: (refresh: () => Promise<unknown>) =>
+      refreshRatings(chainWrite !== null, refresh),
   };
 }

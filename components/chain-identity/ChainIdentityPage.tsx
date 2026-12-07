@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
+import type { Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
 import { ChainSection, shortHex } from "./chainIdentityUi";
+import ChainFollowedStatus from "./ChainFollowedStatus";
 import ChainIdentityCreate from "./ChainIdentityCreate";
 import ChainIdentityFees from "./ChainIdentityFees";
 import ChainIdentityHandle from "./ChainIdentityHandle";
@@ -35,6 +37,7 @@ import ChainIdentitySession from "./ChainIdentitySession";
 import ChainIdentityWallets from "./ChainIdentityWallets";
 import ChainJoinRequests from "./ChainJoinRequests";
 import { ChainRuleVersionContext } from "./chainRuleVersion";
+import { mayStillGoIn, type ChainActionState } from "./useChainAction";
 import { useChainIdentityData } from "./useChainIdentityData";
 
 /**
@@ -146,8 +149,16 @@ export default function ChainIdentityPage() {
   const { seizeConnect } = useSeizeConnectContext();
   const wallet = address;
   const active = useChainIdentityActive();
-  const { identity, ops, ruleVersion, balances, given, session, refresh } =
-    useChainIdentityData(active ? wallet : undefined);
+  const {
+    identity,
+    ops,
+    ruleVersion,
+    balances,
+    given,
+    session,
+    pendingSession,
+    refresh,
+  } = useChainIdentityData(active ? wallet : undefined);
   const rules = moneyRulesOf(ruleVersion);
   const hints = BALANCE_HINTS[rules];
   const hint = (key: MessageKey | null) =>
@@ -157,6 +168,25 @@ export default function ChainIdentityPage() {
   const changed = useCallback(() => {
     void refresh();
   }, [refresh]);
+  // A create, join or leave a block took: their sections go once the
+  // identity reads at the head, so the page shows where it stands until
+  // final.
+  const [included, setIncluded] = useState<{
+    readonly txId: Hex;
+    readonly final: boolean;
+  } | null>(null);
+  // While that change may still go in, the create form and the join
+  // requests aren't offered: a second create could cost a fee. They come
+  // back once it is final, refused at final, or its time passed.
+  const [includedState, setIncludedState] = useState<ChainActionState | null>(
+    null
+  );
+  const handOff = useCallback((txId: Hex, final: boolean) => {
+    setIncluded({ txId, final });
+    setIncludedState({ kind: "done", final });
+  }, []);
+  const holdCreateAndJoin =
+    included !== null && includedState !== null && mayStillGoIn(includedState);
 
   const header = (
     <header className="tw-pb-6">
@@ -244,12 +274,29 @@ export default function ChainIdentityPage() {
     <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
       {header}
       <div className="tw-max-w-4xl tw-space-y-4">
-        {!current && (
+        {included && (
+          <div id="chain-identity-included">
+            <ChainFollowedStatus
+              key={included.txId}
+              txId={included.txId}
+              final={included.final}
+              onMove={changed}
+              onState={setIncludedState}
+            />
+            {holdCreateAndJoin && !current && (
+              <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+                {t(locale, "chainIdentity.action.createJoinAfterFinal")}
+              </p>
+            )}
+          </div>
+        )}
+        {!current && !holdCreateAndJoin && (
           <ChainJoinRequests
             wallet={wallet}
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
+            onIncluded={handOff}
           />
         )}
         <ChainSection
@@ -309,12 +356,13 @@ export default function ChainIdentityPage() {
           onChanged={changed}
         />
 
-        {!current && (
+        {!current && !holdCreateAndJoin && (
           <ChainIdentityCreate
             wallet={wallet}
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
+            onIncluded={handOff}
           />
         )}
 
@@ -341,12 +389,14 @@ export default function ChainIdentityPage() {
               identity={current}
               rejoinWaitMs={rejoinWaitMs}
               onChanged={changed}
+              onIncluded={handOff}
             />
             <ChainIdentitySession
               wallet={wallet}
               config={config}
               principalId={current.principalId}
               sessionKey={session.data ?? null}
+              pendingKey={pendingSession.data ?? null}
               onChanged={changed}
             />
             <ChainSection
