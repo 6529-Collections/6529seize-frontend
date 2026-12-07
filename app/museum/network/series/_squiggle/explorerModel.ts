@@ -300,75 +300,59 @@ type Facet =
   | "names"
   | "dates";
 
+/** Each facet's test: true when the row passes that filter. */
+const FACET_TESTS: Readonly<
+  Record<Facet, (row: SquiggleRow, filters: Filters) => boolean>
+> = {
+  number: (row, filters) =>
+    filters.number === "" || String(row.id).startsWith(filters.number),
+  types: (row, filters) =>
+    filters.types.size === 0 || filters.types.has(row.traits.type),
+  spectrums: (row, filters) =>
+    filters.spectrums.size === 0 || filters.spectrums.has(row.traits.spectrum),
+  direction: (row, filters) =>
+    filters.direction === null ||
+    row.traits.colorDirection === filters.direction,
+  phase: (row, filters) =>
+    filters.phase === null || row.phase === filters.phase,
+  bands: (row, filters) =>
+    filters.bands.size === 0 || filters.bands.has(row.startBand),
+  segments: (row, filters) =>
+    filters.segments.size === 0 || filters.segments.has(row.traits.segments),
+  names: (row, filters) =>
+    filters.names.size === 0 ||
+    row.community.some((name) => filters.names.has(name)),
+  dates: (row, filters) => {
+    const from = dayStart(filters.from);
+    const to = dayStart(filters.to);
+    if (from !== null && row.minted < from) return false;
+    if (to !== null && row.minted >= to + 86_400) return false;
+    return true;
+  },
+};
+
+/** The facets in the order they are tested. */
+const FACETS: readonly Facet[] = [
+  "number",
+  "types",
+  "spectrums",
+  "direction",
+  "phase",
+  "bands",
+  "segments",
+  "names",
+  "dates",
+];
+
 /** Whether a row passes every filter except `skip`. */
 export function matches(
   row: SquiggleRow,
   filters: Filters,
   skip: Facet | null = null
 ): boolean {
-  if (
-    skip !== "number" &&
-    filters.number !== "" &&
-    !String(row.id).startsWith(filters.number)
-  ) {
-    return false;
-  }
-  if (
-    skip !== "types" &&
-    filters.types.size > 0 &&
-    !filters.types.has(row.traits.type)
-  ) {
-    return false;
-  }
-  if (
-    skip !== "spectrums" &&
-    filters.spectrums.size > 0 &&
-    !filters.spectrums.has(row.traits.spectrum)
-  ) {
-    return false;
-  }
-  if (
-    skip !== "direction" &&
-    filters.direction !== null &&
-    row.traits.colorDirection !== filters.direction
-  ) {
-    return false;
-  }
-  if (
-    skip !== "phase" &&
-    filters.phase !== null &&
-    row.phase !== filters.phase
-  ) {
-    return false;
-  }
-  if (
-    skip !== "bands" &&
-    filters.bands.size > 0 &&
-    !filters.bands.has(row.startBand)
-  ) {
-    return false;
-  }
-  if (
-    skip !== "segments" &&
-    filters.segments.size > 0 &&
-    !filters.segments.has(row.traits.segments)
-  ) {
-    return false;
-  }
-  if (
-    skip !== "names" &&
-    filters.names.size > 0 &&
-    !row.community.some((name) => filters.names.has(name))
-  ) {
-    return false;
-  }
-  if (skip !== "dates") {
-    const from = dayStart(filters.from);
-    const to = dayStart(filters.to);
-    if (from !== null && row.minted < from) return false;
-    if (to !== null && row.minted >= to + 86_400) return false;
-  }
-  return true;
+  return FACETS.every(
+    (facet) => facet === skip || FACET_TESTS[facet](row, filters)
+  );
 }
 
 export function applyFilters(
@@ -383,7 +367,7 @@ export function applyFilters(
       return found.sort((a, b) => a.minted - b.minted || a.id - b.id);
     case "minted-desc":
       return found.sort((a, b) => b.minted - a.minted || b.id - a.id);
-    default:
+    case "token":
       return found;
   }
 }

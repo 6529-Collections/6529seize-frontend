@@ -320,12 +320,12 @@ describe("helpers", () => {
   });
 
   it("draws a column rounded at the top and square at the baseline", () => {
-    expect(columnPath(0, 7, 20, 100, 2, 1.2)).toBe(
+    expect(columnPath({ x: 0, width: 7, top: 20, bottom: 100 }, 2, 1.2)).toBe(
       "M0 100V21.2Q0 20 2 20H5Q7 20 7 21.2V100Z"
     );
     // A column shorter than the rounding keeps its height.
-    expect(columnPath(10, 4, 99.5, 100, 3, 1.2)).toBe(
-      "M10 100V100Q10 99.5 12 99.5H12Q14 99.5 14 100V100Z"
-    );
+    expect(
+      columnPath({ x: 10, width: 4, top: 99.5, bottom: 100 }, 3, 1.2)
+    ).toBe("M10 100V100Q10 99.5 12 99.5H12Q14 99.5 14 100V100Z");
   });
 });

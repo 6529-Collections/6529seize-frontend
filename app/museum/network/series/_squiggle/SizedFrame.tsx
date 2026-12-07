@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 /**
  * A sandboxed frame (scripts only, no access to this page) that runs a
@@ -14,11 +14,10 @@ export function SizedFrame({
   title,
   lazy = false,
 }: Readonly<{ src: string; title: string; lazy?: boolean }>) {
-  const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
 
-  useEffect(() => {
-    const element = box.current;
+  // A ref callback with a cleanup: watch the box while it is mounted.
+  const observe = useCallback((element: HTMLDivElement | null) => {
     if (element === null) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const measure = () => {
@@ -40,8 +39,10 @@ export function SizedFrame({
     };
   }, []);
 
+  const loading = lazy ? { loading: "lazy" as const } : {};
+
   return (
-    <div ref={box} className="tw-absolute tw-inset-0">
+    <div ref={observe} className="tw-absolute tw-inset-0">
       {width === null ? null : (
         <iframe
           key={`${src}@${width}`}
@@ -50,7 +51,7 @@ export function SizedFrame({
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           allow="fullscreen"
-          {...(lazy ? { loading: "lazy" as const } : {})}
+          {...loading}
           className="tw-absolute tw-inset-0 tw-h-full tw-w-full tw-border-0"
         />
       )}

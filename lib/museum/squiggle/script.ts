@@ -106,6 +106,12 @@ export interface SquiggleParams {
   readonly type: SquiggleType;
 }
 
+/** `let steps = slinky ? 50 : fuzzy ? 1000 : 200;` */
+function stepsPerSpan(slinky: boolean, fuzzy: boolean): number {
+  if (slinky) return 50;
+  return fuzzy ? 1000 : 200;
+}
+
 /** The script's top-level and `setup()` assignments, from a hash. */
 export function squiggleParams(hash: string): SquiggleParams {
   const decPairs = hashBytes(hash);
@@ -120,7 +126,7 @@ export function squiggleParams(hash: string): SquiggleParams {
   const ht = p5map(decPairs[27]!, 0, 255, 3, 4);
   const spread = decPairs[28]! < 3 ? 0.5 : p5map(decPairs[28]!, 0, 255, 5, 50);
   const div = Math.floor(p5map(Math.round(decPairs[24]!), 0, 230, 3, 20));
-  const steps = slinky ? 50 : fuzzy ? 1000 : 200;
+  const steps = stepsPerSpan(slinky, fuzzy);
   let spans = 0;
   for (let j = 0; j < segments - 2; j++) spans++;
   let type: SquiggleType = "Normal";
@@ -158,7 +164,7 @@ export const BACKGROUND_GREYS: readonly number[] = [
 
 /** p5.js 1.0.0 HSB (all maxes 255) to an `rgba()` fill or stroke style. */
 function hsbStyle(h: number, s: number, b: number, a = 255): string {
-  const clamp = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value);
+  const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
   const hsba = [clamp(h / 255), clamp(s / 255), clamp(b / 255), clamp(a / 255)];
   const hue = hsba[0]! * 6;
   const sat = hsba[1]!;
@@ -199,8 +205,10 @@ function hsbStyle(h: number, s: number, b: number, a = 255): string {
     }
     rgba = [red, green, blue, hsba[3]!];
   }
-  const levels = rgba.map((level) => Math.round(level * 255));
-  return `rgba(${levels[0]},${levels[1]},${levels[2]},${rgba[3]})`;
+  const [red8 = 0, green8 = 0, blue8 = 0] = rgba.map((level) =>
+    Math.round(level * 255)
+  );
+  return `rgba(${red8},${green8},${blue8},${String(rgba[3])})`;
 }
 
 /** p5.js 1.0.0 grey in HSB mode (one number, brightness out of 255). */
@@ -284,55 +292,40 @@ interface DrawOptions {
 }
 
 /**
- * One frame of the script's `draw()`, on a canvas `width` by `width * 2 / 3`.
- * The canvas's own size (width and height in device pixels) is the caller's.
+ * p5.js 1.0.0's 2D renderer, as far as the script uses it: the fill and
+ * stroke switches with their styles, and `circle()` drawn as four Bézier
+ * curves (p5's `ellipse` in CENTER mode).
  */
-export function drawSquiggle(
-  ctx: SquiggleContext,
-  params: SquiggleParams,
-  options: DrawOptions
-): void {
-  const width = options.width;
-  const height = (width * 2) / 3;
-  const pixelDensity = options.pixelDensity ?? 1;
-  const index = options.index ?? 0;
-  const stages = options.stages ?? ALL_STAGES;
-  const decPairs = params.bytes;
-  const {
-    startColor,
-    reverse,
-    slinky,
-    pipe,
-    bold,
-    segmented,
-    fuzzy,
-    segments,
-    ht,
-    spread,
-  } = params;
-  const wt = 2;
-  const amp = 1;
-  let seed = Number.parseInt(params.hash.slice(0, 16), 16);
-  const rnd = () => {
-    seed ^= seed << 13;
-    seed ^= seed >> 17;
-    seed ^= seed << 5;
-    return ((seed < 0 ? ~seed + 1 : seed) % 1000) / 1000;
-  };
+class Painter {
+  private doFill = true;
+  private doStroke = true;
+  private readonly ctx: SquiggleContext;
 
-  // p5's renderer state: fill and stroke switches and their styles.
-  let doFill = true;
-  let doStroke = true;
-  const fill = (style: string) => {
-    doFill = true;
-    ctx.fillStyle = style;
-  };
-  const stroke = (style: string) => {
-    doStroke = true;
-    ctx.strokeStyle = style;
-  };
-  const circle = (x: number, y: number, d: number) => {
-    if (!doStroke && !doFill) return;
+  constructor(ctx: SquiggleContext) {
+    this.ctx = ctx;
+  }
+
+  fill(style: string): void {
+    this.doFill = true;
+    this.ctx.fillStyle = style;
+  }
+
+  noFill(): void {
+    this.doFill = false;
+  }
+
+  stroke(style: string): void {
+    this.doStroke = true;
+    this.ctx.strokeStyle = style;
+  }
+
+  noStroke(): void {
+    this.doStroke = false;
+  }
+
+  circle(x: number, y: number, d: number): void {
+    if (!this.doStroke && !this.doFill) return;
+    const ctx = this.ctx;
     const w = d < 0 ? Math.abs(d) : d;
     const h = w;
     const ex = x - w / 2;
@@ -351,112 +344,193 @@ export function drawSquiggle(
     ctx.bezierCurveTo(xe, ym + oy, xm + ox, ye, xm, ye);
     ctx.bezierCurveTo(xm - ox, ye, ex, ym + oy, ex, ym);
     ctx.closePath();
-    if (doFill) ctx.fill();
-    if (doStroke) ctx.stroke();
-  };
+    if (this.doFill) ctx.fill();
+    if (this.doStroke) ctx.stroke();
+  }
+}
 
-  // setup(): p5 defaults, then strokeWeight(height / 1200).
+/** The script's `rnd()`: an xorshift seeded from the hash's first 14 hex digits. */
+class SeededRandom {
+  private seed = 0;
+  private readonly hash: string;
+
+  constructor(hash: string) {
+    this.hash = hash;
+    this.reset();
+  }
+
+  /** `seed = parseInt(tokenData.hashes[0].slice(0, 16), 16)`. */
+  reset(): void {
+    this.seed = Number.parseInt(this.hash.slice(0, 16), 16);
+  }
+
+  next(): number {
+    this.seed ^= this.seed << 13;
+    this.seed ^= this.seed >> 17;
+    this.seed ^= this.seed << 5;
+    const seed = this.seed;
+    return ((seed < 0 ? ~seed + 1 : seed) % 1000) / 1000;
+  }
+}
+
+/** One position on the curve, with what the script needs to draw there. */
+interface Step {
+  readonly x: number;
+  readonly y: number;
+  readonly hue: number;
+  readonly i: number;
+  /** `i == 0 || i == steps - 1`: the positions the script fills. */
+  readonly filled: boolean;
+}
+
+/** The Fuzzy branch: one translucent dot, kept if it lands near the curve. */
+function fuzzyStep(
+  painter: Painter,
+  random: SeededRandom,
+  step: Step,
+  height: number,
+  stages: SquiggleStages
+): void {
+  painter.noStroke();
+  const grey = stages.fixedGrey ?? null;
+  painter.fill(
+    grey === null ? hsbStyle(step.hue, 255, 255, 20) : greyStyle(grey)
+  );
+  const fuzzX = step.x + p5map(random.next(), 0, 1, 0, height / 10);
+  const fuzzY = step.y + p5map(random.next(), 0, 1, 0, height / 10);
+  if (Math.hypot(fuzzX - step.x, fuzzY - step.y) >= height / 11.5) return;
+  const d = p5map(random.next(), 0, 1, height / 160, height / 16);
+  if (stages.discs) painter.circle(fuzzX, fuzzY, d);
+}
+
+/** A Pipe's black ring, drawn before the Slinky ring over it. */
+function pipeRing(
+  painter: Painter,
+  step: Step,
+  height: number,
+  stages: SquiggleStages
+): void {
+  if (step.filled) painter.fill(greyStyle(0));
+  else painter.noFill();
+  painter.stroke(greyStyle(0));
+  if (stages.discs) painter.circle(step.x, step.y, height / 7);
+}
+
+/** Every type but Fuzzy: a disc or ring, then a rib where a Ribbed line has one. */
+function solidStep(
+  painter: Painter,
+  params: SquiggleParams,
+  step: Step,
+  height: number,
+  stages: SquiggleStages
+): void {
+  const { slinky, pipe, bold, segmented } = params;
+  if (slinky && pipe) pipeRing(painter, step, height, stages);
+  const grey = stages.fixedGrey ?? null;
+  const discStyle =
+    grey === null ? hsbStyle(step.hue, 255, 255) : greyStyle(grey);
+  if (slinky) {
+    if (step.filled) painter.fill(discStyle);
+    else painter.noFill();
+    painter.stroke(discStyle);
+  } else {
+    painter.noStroke();
+    painter.fill(discStyle);
+  }
+  if (stages.discs) {
+    painter.circle(step.x, step.y, bold && !slinky ? height / 5 : height / 13);
+  }
+  const ribbed = segmented && !slinky && !bold && stages.ribs;
+  if (ribbed && (step.i % params.div === 0 || step.filled)) {
+    painter.noStroke();
+    painter.fill(greyStyle(params.bytes[25]!));
+    painter.circle(step.x, step.y, height / 12);
+  }
+}
+
+/** The hue of disc number `color`, as the script computes it. */
+function hueOf(params: SquiggleParams, color: number, index: number): number {
+  const turn = (color / params.spread + params.startColor + index) % 255;
+  return params.reverse ? 255 - turn : turn;
+}
+
+/** `setup()`'s canvas defaults, then `draw()`'s reset and `background()`. */
+function prepareCanvas(
+  ctx: SquiggleContext,
+  width: number,
+  height: number,
+  pixelDensity: number,
+  backgroundIndex: number
+): void {
   ctx.lineCap = "round";
   ctx.fillStyle = "rgba(255,255,255,1)";
   ctx.strokeStyle = "rgba(0,0,0,1)";
   ctx.lineWidth = height / 1200;
-
-  // draw(), one frame: p5 resets the matrix first.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.scale(pixelDensity, pixelDensity);
-  let color = 0;
-  const greyIndex =
-    (((options.backgroundIndex ?? 0) % BACKGROUND_GREYS.length) +
-      BACKGROUND_GREYS.length) %
-    BACKGROUND_GREYS.length;
-  {
-    // background(): fills the whole canvas in an identity matrix, then
-    // restores the fill.
-    const saved = ctx.fillStyle;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.scale(pixelDensity, pixelDensity);
-    ctx.fillStyle = greyStyle(BACKGROUND_GREYS[greyIndex]!);
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = saved;
-  }
-  const div = Math.floor(p5map(Math.round(decPairs[24]!), 0, 230, 3, 20));
-  const steps = slinky ? 50 : fuzzy ? 1000 : 200;
+  const count = BACKGROUND_GREYS.length;
+  const greyIndex = ((backgroundIndex % count) + count) % count;
+  // background(): fills the whole canvas in an identity matrix, then
+  // restores the fill.
+  const saved = ctx.fillStyle;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.scale(pixelDensity, pixelDensity);
+  ctx.fillStyle = greyStyle(BACKGROUND_GREYS[greyIndex]!);
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = saved;
+}
+
+/**
+ * One frame of the script's `draw()`, on a canvas `width` by `width * 2 / 3`.
+ * The canvas's own size (width and height in device pixels) is the caller's.
+ */
+export function drawSquiggle(
+  ctx: SquiggleContext,
+  params: SquiggleParams,
+  options: DrawOptions
+): void {
+  const width = options.width;
+  const height = (width * 2) / 3;
+  const index = options.index ?? 0;
+  const stages = options.stages ?? ALL_STAGES;
+  const { segments, ht, steps } = params;
+  const wt = 2;
+  const amp = 1;
+  const painter = new Painter(ctx);
+  const random = new SeededRandom(params.hash);
+  prepareCanvas(
+    ctx,
+    width,
+    height,
+    options.pixelDensity ?? 1,
+    options.backgroundIndex ?? 0
+  );
   ctx.translate(width / 2 - width / wt / 2, height / 2);
   const y = (j: number) =>
-    p5map(decPairs[j]!, 0, 255, -height / ht, height / ht) * amp;
+    p5map(params.bytes[j]!, 0, 255, -height / ht, height / ht) * amp;
+  let color = 0;
   for (let j = 0; j < segments - 2; j++) {
     if (stages.limitSpans !== null && j >= stages.limitSpans) break;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const px = curvePoint(
-        (width / segments / wt) * j,
-        (width / segments / wt) * (j + 1),
-        (width / segments / wt) * (j + 2),
-        (width / segments / wt) * (j + 3),
-        t
-      );
-      const py = curvePoint(y(j), y(j + 1), y(j + 2), y(j + 3), t);
-      const hue =
-        stages.fixedHue ??
-        (reverse
-          ? 255 - ((color / spread + startColor + index) % 255)
-          : (color / spread + startColor + index) % 255);
-
-      if (fuzzy) {
-        doStroke = false;
-        fill(
-          stages.fixedGrey == null
-            ? hsbStyle(hue, 255, 255, 20)
-            : greyStyle(stages.fixedGrey)
-        );
-        const fuzzX = px + p5map(rnd(), 0, 1, 0, height / 10);
-        const fuzzY = py + p5map(rnd(), 0, 1, 0, height / 10);
-        if (Math.hypot(fuzzX - px, fuzzY - py) < height / 11.5) {
-          const d = p5map(rnd(), 0, 1, height / 160, height / 16);
-          if (stages.discs) circle(fuzzX, fuzzY, d);
-        }
-      } else {
-        if (slinky && pipe) {
-          if (i == 0 || i == steps - 1) {
-            fill(greyStyle(0));
-          } else {
-            doFill = false;
-          }
-          stroke(greyStyle(0));
-          if (stages.discs) circle(px, py, height / 7);
-        }
-
-        const discStyle =
-          stages.fixedGrey == null
-            ? hsbStyle(hue, 255, 255)
-            : greyStyle(stages.fixedGrey);
-        if (slinky) {
-          if (i == 0 || i == steps - 1) {
-            fill(discStyle);
-          } else {
-            doFill = false;
-          }
-          stroke(discStyle);
-        } else {
-          doStroke = false;
-          fill(discStyle);
-        }
-
-        if (stages.discs) {
-          circle(px, py, bold && !slinky ? height / 5 : height / 13);
-        }
-
-        if (segmented && !slinky && !bold && stages.ribs) {
-          if (i % div === 0 || i == 0 || i == steps - 1) {
-            doStroke = false;
-            fill(greyStyle(decPairs[25]!));
-            circle(px, py, height / 12);
-          }
-        }
-      }
+      const step: Step = {
+        x: curvePoint(
+          (width / segments / wt) * j,
+          (width / segments / wt) * (j + 1),
+          (width / segments / wt) * (j + 2),
+          (width / segments / wt) * (j + 3),
+          t
+        ),
+        y: curvePoint(y(j), y(j + 1), y(j + 2), y(j + 3), t),
+        hue: stages.fixedHue ?? hueOf(params, color, index),
+        i,
+        filled: i === 0 || i === steps - 1,
+      };
+      if (params.fuzzy) fuzzyStep(painter, random, step, height, stages);
+      else solidStep(painter, params, step, height, stages);
       color++;
     }
-    seed = Number.parseInt(params.hash.slice(0, 16), 16);
+    random.reset();
   }
 }
 

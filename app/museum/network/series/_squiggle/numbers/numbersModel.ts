@@ -161,8 +161,18 @@ function tally<Key>(
 }
 
 const byNumber = (left: number, right: number) => left - right;
-const byText = (left: string, right: string) =>
-  left < right ? -1 : left > right ? 1 : 0;
+function byText(left: string, right: string): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
+/** -1, 0 or 1, as a sort comparator answers. */
+function signOf(value: bigint): number {
+  if (value < 0n) return -1;
+  if (value > 0n) return 1;
+  return 0;
+}
 
 function dayTallies(
   tokens: readonly SquiggleToken[],
@@ -215,10 +225,7 @@ function priceTallies(tokens: readonly SquiggleToken[]): PriceTally[] {
     counts.set(wei, (counts.get(wei) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .sort(([left], [right]) => {
-      const difference = BigInt(left) - BigInt(right);
-      return difference < 0n ? -1 : difference > 0n ? 1 : 0;
-    })
+    .sort(([left], [right]) => signOf(BigInt(left) - BigInt(right)))
     .map(([wei, count]) => ({ wei, count }));
 }
 
@@ -414,18 +421,20 @@ export function spelledNumber(
   return unitWord === undefined ? null : `${ten}-${unitWord}`;
 }
 
+/** A column's box: its left edge and width, its top and its baseline. */
+interface ColumnBox {
+  readonly x: number;
+  readonly width: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
 /**
  * The path of a column from `bottom` up to `top`, its top corners rounded
  * by `rx` across and `ry` down, square at the baseline.
  */
-export function columnPath(
-  x: number,
-  width: number,
-  top: number,
-  bottom: number,
-  rx: number,
-  ry: number
-): string {
+export function columnPath(box: ColumnBox, rx: number, ry: number): string {
+  const { x, width, top, bottom } = box;
   const round = (value: number) => Number(value.toFixed(3));
   const across = Math.min(rx, width / 2);
   const down = Math.min(ry, bottom - top);

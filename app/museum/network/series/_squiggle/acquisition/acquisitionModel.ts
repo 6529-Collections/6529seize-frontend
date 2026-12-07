@@ -124,10 +124,10 @@ function etherOf(record: Rec): string | null {
   const amount = asRecord(body["amount"]);
   const stated = stringOf(amount?.["value"] ?? body["amount"]);
   const fromSummary =
-    /(\d+(?:\.\d+)?) ETH\b/u.exec(bodyText(record, "summary") ?? "")?.[1] ??
+    /(\d+\.\d+|\d+) ETH\b/u.exec(bodyText(record, "summary") ?? "")?.[1] ??
     null;
   const ether = stated ?? fromSummary;
-  return ether !== null && /^\d+(?:\.\d+)?$/u.test(ether) ? ether : null;
+  return ether !== null && /^(?:\d+|\d+\.\d+)$/u.test(ether) ? ether : null;
 }
 
 /** A wei amount as exact ether ("2.513665"); null when there is none. */

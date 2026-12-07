@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -46,6 +46,13 @@ function chipClass(checked: boolean, disabled: boolean): string {
   return `${CHIP} tw-border-iron-700 tw-text-iron-200 ${
     disabled ? "tw-opacity-40" : "hover:tw-border-iron-400"
   }`;
+}
+
+/** A hue band's border: chosen, empty, or one to choose. */
+function bandClass(checked: boolean, count: number): string {
+  if (checked) return "tw-border-white";
+  if (count === 0) return "tw-border-transparent tw-opacity-30";
+  return "tw-border-transparent hover:tw-border-iron-400";
 }
 
 /** A toggle chip: a real checkbox, styled. */
@@ -275,13 +282,10 @@ export function FilterPanel({
               <label
                 key={band}
                 title={formatInteger(locale, count)}
-                className={`tw-relative tw-flex tw-aspect-square tw-min-h-11 tw-cursor-pointer tw-items-end tw-justify-end tw-rounded-md tw-border-2 tw-border-solid tw-p-1 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 ${
-                  checked
-                    ? "tw-border-white"
-                    : count === 0
-                      ? "tw-border-transparent tw-opacity-30"
-                      : "tw-border-transparent hover:tw-border-iron-400"
-                }`}
+                className={`tw-relative tw-flex tw-aspect-square tw-min-h-11 tw-cursor-pointer tw-items-end tw-justify-end tw-rounded-md tw-border-2 tw-border-solid tw-p-1 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 ${bandClass(
+                  checked,
+                  count
+                )}`}
                 style={{ background: hueStyle(bandMiddleHue(band)) }}
               >
                 <input

@@ -151,6 +151,35 @@ for (let index = 0; index < BASE64.length; index += 1) {
   BASE64_VALUE[BASE64.charCodeAt(index)] = index;
 }
 
+/** How many "=" end the text: none, one or two. */
+function base64Padding(text: Uint8Array): number {
+  let padding = 0;
+  if (text.length > 0 && text[text.length - 1] === 61) padding += 1;
+  if (text.length > 1 && text[text.length - 2] === 61) padding += 1;
+  return padding;
+}
+
+/** One base64 letter's six bits; -1 for anything else. */
+function base64Sextet(code: number): number {
+  return code < 128 ? BASE64_VALUE[code]! : -1;
+}
+
+/** The 24 bits of the four letters at `index`; padding counts as zeros. */
+function base64Quad(text: Uint8Array, index: number, padding: number): number {
+  const last = index + 4 === text.length;
+  let quad = 0;
+  for (let offset = 0; offset < 4; offset += 1) {
+    const code = text[index + offset]!;
+    const isPad = code === 61 && last && offset >= 4 - padding;
+    const value = isPad ? 0 : base64Sextet(code);
+    if (value < 0) {
+      throw new ChainReadError(`Not base64 at byte ${index + offset}.`);
+    }
+    quad = (quad << 6) | value;
+  }
+  return quad;
+}
+
 /**
  * Standard base64, held as ASCII bytes (as the DependencyRegistry returns
  * it), decoded. Padding is required and nothing else is allowed: no
@@ -160,23 +189,11 @@ export function base64ToBytes(text: Uint8Array): Bytes {
   if (text.length % 4 !== 0) {
     throw new ChainReadError("Base64 length must be a multiple of four.");
   }
-  let padding = 0;
-  if (text.length > 0 && text[text.length - 1] === 61) padding += 1;
-  if (text.length > 1 && text[text.length - 2] === 61) padding += 1;
+  const padding = base64Padding(text);
   const out = new Uint8Array((text.length / 4) * 3 - padding);
   let written = 0;
   for (let index = 0; index < text.length; index += 4) {
-    const last = index + 4 === text.length;
-    let quad = 0;
-    for (let offset = 0; offset < 4; offset += 1) {
-      const code = text[index + offset]!;
-      const isPad = code === 61 && last && offset >= 4 - padding;
-      const value = isPad ? 0 : code < 128 ? BASE64_VALUE[code]! : -1;
-      if (value < 0) {
-        throw new ChainReadError(`Not base64 at byte ${index + offset}.`);
-      }
-      quad = (quad << 6) | value;
-    }
+    const quad = base64Quad(text, index, padding);
     const triple = [(quad >> 16) & 0xff, (quad >> 8) & 0xff, quad & 0xff];
     for (const byte of triple) {
       if (written < out.length) out[written++] = byte;

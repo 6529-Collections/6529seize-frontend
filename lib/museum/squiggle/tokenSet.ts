@@ -240,10 +240,11 @@ export function parseTokenSet(root: unknown): SquiggleTokenSet {
   if (!Array.isArray(rows) || rows.length !== SQUIGGLE_COUNT) {
     throw new Error("token set: not 10,000 tokens");
   }
-  const tokens: SquiggleToken[] = rows.map((row: unknown, index) => {
-    if (!Array.isArray(row) || row.length !== FIELDS.length) {
+  const tokens: SquiggleToken[] = rows.map((value: unknown, index) => {
+    if (!Array.isArray(value) || value.length !== FIELDS.length) {
       throw new Error(`token set: row ${index} is malformed`);
     }
+    const row: readonly unknown[] = value;
     const tokenId = integer(row[0], `row ${index} token`);
     if (tokenId !== index)
       throw new Error(`token set: row ${index} out of order`);

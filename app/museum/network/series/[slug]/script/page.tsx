@@ -46,7 +46,7 @@ export default async function ScriptRoomPage({
   const tokens = state.status === "ready" ? state.set.tokens : null;
   const museum = {
     id: MUSEUM_TOKEN,
-    hash: tokens?.[MUSEUM_TOKEN]?.hash ?? MUSEUM_HASH_FALLBACK,
+    hash: tokens?.at(MUSEUM_TOKEN)?.hash ?? MUSEUM_HASH_FALLBACK,
   };
   const found = tokens?.[asked];
   const initial =

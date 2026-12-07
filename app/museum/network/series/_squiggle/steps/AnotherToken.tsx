@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { QUIET_BUTTON } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -36,7 +43,8 @@ export function AnotherToken({
 }>) {
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<Problem>(null);
-  const [busy, setBusy] = useState(false);
+  // Busy from the start while the address's token is looked up.
+  const [busy, setBusy] = useState(pending !== null);
   const waiting = useRef<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const baseId = useId();
@@ -45,10 +53,8 @@ export function AnotherToken({
   const problemId = `${baseId}-problem`;
   const headingId = `${baseId}-heading`;
 
-  /** Draws token `id`; `refocus` puts focus back in the field after. */
-  async function show(id: number, refocus = false): Promise<void> {
-    setBusy(true);
-    const found = await resolve(id);
+  /** After a lookup: token `id` drawn, or the problem and a retry. */
+  function settle(id: number, found: StepToken | null, refocus: boolean): void {
     setBusy(false);
     if (found === null) {
       waiting.current = id;
@@ -61,12 +67,28 @@ export function AnotherToken({
     if (refocus) input.current?.focus();
   }
 
-  const asked = useRef(false);
+  /** Draws token `id`; `refocus` puts focus back in the field after. */
+  async function show(id: number, refocus = false): Promise<void> {
+    setBusy(true);
+    settle(id, await resolve(id), refocus);
+  }
+
+  // Once, for the address the page was opened at.
+  const lookUp = useEffectEvent((id: number) => resolve(id));
+  const settlePending = useEffectEvent(
+    (id: number, found: StepToken | null) => {
+      settle(id, found, false);
+    }
+  );
   useEffect(() => {
-    if (pending === null || asked.current) return;
-    asked.current = true;
-    void show(pending);
-    // Once, for the address the page was opened at.
+    if (pending === null) return;
+    let active = true;
+    void lookUp(pending).then((found) => {
+      if (active) settlePending(pending, found);
+    });
+    return () => {
+      active = false;
+    };
   }, [pending]);
 
   function submit(event: FormEvent<HTMLFormElement>): void {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FOCUS_RING, SCROLL_AREA } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -14,6 +14,15 @@ export type ScriptState =
   | { readonly status: "loading" }
   | { readonly status: "ready"; readonly lines: readonly string[] }
   | { readonly status: "unavailable" };
+
+/** Nothing to watch: the panel reads the width once, after hydration. */
+function subscribeToNothing(): () => void {
+  return () => {};
+}
+
+function isWideScreen(): boolean {
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
 
 /**
  * The whole script, every line numbered, in a box that scrolls on its own.
@@ -32,13 +41,18 @@ export function ScriptPanel({
   byteLines: readonly LineRange[];
   byteNumber: number;
 }>) {
-  const [open, setOpen] = useState(false);
+  // Null until the page has hydrated; then the screen's width, read once,
+  // until the visitor opens or folds the panel.
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  if (hydrated && chosen === null) setChosen(isWideScreen());
+  const open = chosen ?? false;
   const box = useRef<HTMLPreElement>(null);
   const firstLine = stepLines[0]?.[0] ?? 1;
-
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches) setOpen(true);
-  }, []);
 
   useLayoutEffect(() => {
     const container = box.current;
@@ -61,7 +75,7 @@ export function ScriptPanel({
   return (
     <details
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => setChosen(event.currentTarget.open)}
       className="tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800"
     >
       <summary

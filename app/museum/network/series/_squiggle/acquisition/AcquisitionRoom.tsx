@@ -144,8 +144,10 @@ function contributionSentence(
   day: string
 ): ReactNode {
   const { contribution } = model;
-  if (contribution === null || contribution.ether === null) return null;
-  const amount = eth(contribution.ether);
+  if (contribution === null) return null;
+  const { ether } = contribution;
+  if (ether === null) return null;
+  const amount = eth(ether);
   const time = utcTime(contribution.date);
   if (isoDay(contribution.date) === day && time !== null) {
     return t(locale, `${KEY}.step.price.contributionTime`, { time, amount });
@@ -220,7 +222,12 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
     key: "proposal" | "offer" | "vote" | "discussion" | "wallet" | "accession"
   ) => t(locale, `${KEY}.step.${key}.text`);
   const cite = (...items: (CatalogueLink | null)[]) => items.filter(present);
-  const { vote, proceeds, contribution, received, accessioned, price } = model;
+  const { proceeds, price } = model;
+  const voteDate = model.vote?.date ?? null;
+  const proceedsEther = proceeds?.ether ?? null;
+  const contributionEther = model.contribution?.ether ?? null;
+  const receivedDate = model.received?.date ?? null;
+  const accessionDate = model.accessioned?.date ?? null;
   const contributionLine = contributionSentence(model, RECORD_DAYS.price);
   const steps: (RoomStep | null)[] = [
     {
@@ -237,22 +244,22 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       facts: [],
       links: cite(links.chronology),
     },
-    vote === null || vote.date === null
+    voteDate === null
       ? null
       : {
           key: "vote",
-          date: vote.date,
+          date: voteDate,
           body: text("vote"),
           facts: voteFacts(model),
           links: cite(links.vote),
         },
-    proceeds === null || proceeds.ether === null
+    proceeds === null || proceedsEther === null
       ? null
       : {
           key: "proceeds",
           date: proceeds.date,
           body: t(locale, `${KEY}.step.proceeds.text`, {
-            amount: eth(proceeds.ether),
+            amount: eth(proceedsEther),
           }),
           facts: [],
           links: cite(links.funding, links.chronology),
@@ -277,10 +284,10 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       key: "choice",
       date: RECORD_DAYS.choice,
       body:
-        contribution === null || contribution.ether === null
+        contributionEther === null
           ? t(locale, `${KEY}.step.choice.textNoAmount`)
           : t(locale, `${KEY}.step.choice.text`, {
-              amount: eth(contribution.ether),
+              amount: eth(contributionEther),
             }),
       facts: [],
       links: cite(links.chronology),
@@ -316,20 +323,20 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       // The art vote was in its own Wave; the Main Stage decision is not it.
       links: cite(links.chronology),
     },
-    received === null || received.date === null
+    receivedDate === null
       ? null
       : {
           key: "delivery",
-          date: received.date,
+          date: receivedDate,
           body: deliveryBody(model),
           facts: [],
           links: cite(links.receipt, links.statements),
         },
-    accessioned === null || accessioned.date === null
+    accessionDate === null
       ? null
       : {
           key: "accession",
-          date: accessioned.date,
+          date: accessionDate,
           body: text("accession"),
           facts: [],
           links: cite(links.work, links.acquisition, links.accession),

@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import {
   BACKGROUND_GREYS,
@@ -127,6 +127,15 @@ function discParagraph(params: SquiggleParams): string {
   }
 }
 
+/** Which way the colour runs, and whether byte 29 at 255 wraps it. */
+function colourDirectionKey(params: SquiggleParams): MessageKey {
+  if (params.reverse) return "museum.squiggle.steps.colour.reverse";
+  if (params.bytes[29] === 255) {
+    return "museum.squiggle.steps.colour.forwardWrap";
+  }
+  return "museum.squiggle.steps.colour.forward";
+}
+
 function colourParagraphs(params: SquiggleParams): string[] {
   const { first, last } = hueRun(params);
   const values = {
@@ -136,15 +145,7 @@ function colourParagraphs(params: SquiggleParams): string[] {
     spread: decimal(params.spread, 2),
   };
   return [
-    t(
-      locale,
-      params.reverse
-        ? "museum.squiggle.steps.colour.reverse"
-        : params.bytes[29] === 255
-          ? "museum.squiggle.steps.colour.forwardWrap"
-          : "museum.squiggle.steps.colour.forward",
-      values
-    ),
+    t(locale, colourDirectionKey(params), values),
     t(
       locale,
       params.spread === 0.5
@@ -206,6 +207,45 @@ export function stepParagraphs(step: StepId, params: SquiggleParams): string[] {
   }
 }
 
+/** An unread byte: 21 is never read; the others are heights past the end. */
+function unreadDecision(params: SquiggleParams, index: number): string {
+  const value = params.bytes[index]!;
+  if (index === 21) {
+    return t(locale, "museum.squiggle.steps.decide.unread", { value });
+  }
+  return t(locale, "museum.squiggle.steps.decide.unreadHeight", {
+    number: index,
+    value,
+    spans: params.spans,
+    last: lastHeightByte(params),
+  });
+}
+
+/** Byte 29: the spread, or the Hyper spread of 0.5. */
+function spreadDecision(params: SquiggleParams, value: number): string {
+  if (params.spread === 0.5) {
+    return t(locale, "museum.squiggle.steps.decide.hyper", { value });
+  }
+  return t(locale, "museum.squiggle.steps.decide.spread", {
+    value,
+    spread: decimal(params.spread, 2),
+  });
+}
+
+/** Byte 28: the starting hue, which a reversed or wrapped run changes. */
+function startHueDecision(params: SquiggleParams, value: number): string {
+  if (params.reverse) {
+    return t(locale, "museum.squiggle.steps.decide.startHueReverse", {
+      value,
+      first: hue(hueRun(params).first),
+    });
+  }
+  if (params.bytes[29] === 255) {
+    return t(locale, "museum.squiggle.steps.decide.startHueWrap");
+  }
+  return t(locale, "museum.squiggle.steps.decide.startHue", { value });
+}
+
 /** What byte `index` decides, with its value and what follows from it. */
 export function byteDecision(params: SquiggleParams, index: number): string {
   const value = params.bytes[index]!;
@@ -218,14 +258,7 @@ export function byteDecision(params: SquiggleParams, index: number): string {
         share: decimal((value / 255) * 100, 1),
       });
     case "unread":
-      return index === 21
-        ? t(locale, "museum.squiggle.steps.decide.unread", { value })
-        : t(locale, "museum.squiggle.steps.decide.unreadHeight", {
-            number: index,
-            value,
-            spans: params.spans,
-            last: lastHeightByte(params),
-          });
+      return unreadDecision(params, index);
     case "pipe":
       return t(
         locale,
@@ -270,21 +303,9 @@ export function byteDecision(params: SquiggleParams, index: number): string {
         ht: decimal(params.ht, 3),
       });
     case "spread":
-      return params.spread === 0.5
-        ? t(locale, "museum.squiggle.steps.decide.hyper", { value })
-        : t(locale, "museum.squiggle.steps.decide.spread", {
-            value,
-            spread: decimal(params.spread, 2),
-          });
+      return spreadDecision(params, value);
     case "startHue":
-      return params.reverse
-        ? t(locale, "museum.squiggle.steps.decide.startHueReverse", {
-            value,
-            first: hue(hueRun(params).first),
-          })
-        : params.bytes[29] === 255
-          ? t(locale, "museum.squiggle.steps.decide.startHueWrap")
-          : t(locale, "museum.squiggle.steps.decide.startHue", { value });
+      return startHueDecision(params, value);
     case "direction":
       return t(
         locale,

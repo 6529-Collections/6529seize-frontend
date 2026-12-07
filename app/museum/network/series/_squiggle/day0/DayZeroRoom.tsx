@@ -61,7 +61,7 @@ function eventText(event: DayZeroEvent): string {
         number: editionNumber(event.mint.tokenId),
         count: formatInteger(locale, event.count),
       });
-    default:
+    case "last":
       return t(locale, "museum.squiggle.day0.event.last", {
         ...project,
         number: editionNumber(event.mint.tokenId),

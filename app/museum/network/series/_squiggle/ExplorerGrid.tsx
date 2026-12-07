@@ -2,14 +2,14 @@
 
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
-import { type SquiggleRow } from "./explorerModel";
+import type { SquiggleRow } from "./explorerModel";
 import { SquiggleImage } from "./SquiggleImage";
 
 const locale = DEFAULT_LOCALE;
@@ -80,7 +80,8 @@ export function SquiggleGrid({
     overscan: 3,
     scrollMargin: offset,
   });
-  useEffect(() => {
+  // A new row height drops the virtualizer's sizes before the rows paint.
+  useLayoutEffect(() => {
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
   return (

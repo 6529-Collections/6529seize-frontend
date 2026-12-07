@@ -64,6 +64,116 @@ function within(value: number, target: number, share: number): boolean {
   return Math.abs(value - target) <= target * share;
 }
 
+/** What each rule reads. */
+interface TraitContext {
+  readonly tokenId: number;
+  readonly type: OfficialTraits["type"];
+  readonly segments: number;
+  readonly spread: number;
+  readonly steps: number;
+  readonly height: number;
+  readonly hyper: boolean;
+  readonly hues: number;
+  /** How far the hue count is from 256, as a share of 256. */
+  readonly off: number;
+  readonly ribGrey: number;
+  readonly dayZero: boolean;
+}
+
+/** SquiggleDAO's rules, in the order its Trait Explorer lists the names. */
+const RULES: ReadonlyArray<
+  readonly [CommunityTrait, (c: TraitContext) => boolean]
+> = [
+  [
+    "Double Spectrum",
+    (c) => !c.hyper && c.steps === 200 && within(c.hues, 512, 0.01),
+  ],
+  [
+    "Triple Spectrum",
+    (c) => !c.hyper && c.steps === 200 && within(c.hues, 768, 0.01),
+  ],
+  [
+    "Rainbow Spectrum",
+    (c) => !c.hyper && c.steps === 200 && c.segments === 20 && c.spread === 5,
+  ],
+  [
+    "Rainbow Shorty",
+    (c) => !c.hyper && c.steps === 200 && c.segments === 12 && c.spread === 5,
+  ],
+  [
+    "Normal Monochrome",
+    (c) =>
+      !c.hyper && c.type === "Normal" && c.segments === 12 && c.spread === 49,
+  ],
+  [
+    "Perfect Normal Monochrome",
+    (c) =>
+      !c.hyper && c.type === "Normal" && c.segments === 12 && c.spread === 50,
+  ],
+  [
+    "Full Fuzzy",
+    (c) => !c.hyper && c.type === "Fuzzy" && within(c.hues, 256, 0.01),
+  ],
+  [
+    "Double Fuzzy",
+    (c) => !c.hyper && c.type === "Fuzzy" && within(c.hues, 512, 0.01),
+  ],
+  [
+    "Triple Fuzzy",
+    (c) => !c.hyper && c.type === "Fuzzy" && within(c.hues, 768, 0.01),
+  ],
+  [
+    "Rainbow Fuzzy",
+    (c) =>
+      !c.hyper && c.type === "Fuzzy" && c.segments === 19 && c.spread === 5,
+  ],
+  [
+    "Rainbow Slinky",
+    (c) =>
+      !c.hyper && c.spread === 5 && c.type === "Slinky" && c.segments === 18,
+  ],
+  [
+    "Rainbow Ribbed",
+    (c) =>
+      !c.hyper && c.spread === 5 && c.type === "Ribbed" && c.segments === 19,
+  ],
+  [
+    "Rainbow Bold",
+    (c) => !c.hyper && c.spread === 5 && c.type === "Bold" && c.segments === 16,
+  ],
+  [
+    "Rainbow Pipe",
+    (c) => !c.hyper && c.spread === 5 && c.type === "Pipe" && c.segments === 17,
+  ],
+  [
+    "Monochrome",
+    (c) =>
+      !c.hyper && c.type === "Slinky" && c.segments === 12 && c.spread === 49,
+  ],
+  ["XL", (c) => c.segments === 20],
+  ["Tall", (c) => c.height === 4],
+  ["Two Percent", (c) => !c.hyper && c.off > 0.01 && c.off <= 0.02],
+  ["Three Percent", (c) => !c.hyper && c.off > 0.02 && c.off <= 0.03],
+  ["Five Percent", (c) => !c.hyper && c.off > 0.03 && c.off <= 0.05],
+  ["Single Digit", (c) => c.tokenId < 10],
+  ["Double Digit", (c) => c.tokenId >= 10 && c.tokenId < 100],
+  ["Triple Digit", (c) => c.tokenId >= 100 && c.tokenId < 1000],
+  ["Day Zero", (c) => c.dayZero],
+  ["Harmonic", (c) => c.type === "Ribbed" && BACKGROUND_PRESETS.has(c.ribGrey)],
+  ["Ghost", (c) => c.type === "Ribbed" && c.ribGrey >= 252],
+  ["Midnight Ghost", (c) => c.type === "Ribbed" && c.ribGrey <= 3],
+  [
+    "CS5",
+    (c) =>
+      !c.hyper && (c.type === "Normal" || c.type === "Bold") && c.spread === 5,
+  ],
+  [
+    "CS Below 10",
+    (c) =>
+      !c.hyper && (c.type === "Normal" || c.type === "Bold") && c.spread < 10,
+  ],
+];
+
 /**
  * The community traits a token has. `mintedOnDayZero` is whether its mint
  * block fell on 27 November 2020, UTC, which SquiggleDAO's Day Zero names.
@@ -74,58 +184,23 @@ export function communityTraits(
   traits: OfficialTraits,
   mintedOnDayZero: boolean
 ): CommunityTrait[] {
-  const found: CommunityTrait[] = [];
-  const { type, segments, colorSpread: spread, stepsBetween: steps } = traits;
-  const hyper = traits.spectrum === "HyperRainbow";
   const hues = colourHues(traits);
-  if (hyper) found.push(`Hyper ${type}`);
-  if (!hyper && steps === 200) {
-    if (within(hues, 512, 0.01)) found.push("Double Spectrum");
-    if (within(hues, 768, 0.01)) found.push("Triple Spectrum");
-    if (segments === 20 && spread === 5) found.push("Rainbow Spectrum");
-    if (segments === 12 && spread === 5) found.push("Rainbow Shorty");
-    if (type === "Normal" && segments === 12 && spread === 49) {
-      found.push("Normal Monochrome");
-    }
-    if (type === "Normal" && segments === 12 && spread === 50) {
-      found.push("Perfect Normal Monochrome");
-    }
-  }
-  if (!hyper && type === "Fuzzy") {
-    if (within(hues, 256, 0.01)) found.push("Full Fuzzy");
-    if (within(hues, 512, 0.01)) found.push("Double Fuzzy");
-    if (within(hues, 768, 0.01)) found.push("Triple Fuzzy");
-    if (segments === 19 && spread === 5) found.push("Rainbow Fuzzy");
-  }
-  if (!hyper && spread === 5) {
-    if (type === "Slinky" && segments === 18) found.push("Rainbow Slinky");
-    if (type === "Ribbed" && segments === 19) found.push("Rainbow Ribbed");
-    if (type === "Bold" && segments === 16) found.push("Rainbow Bold");
-    if (type === "Pipe" && segments === 17) found.push("Rainbow Pipe");
-  }
-  if (!hyper && type === "Slinky" && segments === 12 && spread === 49) {
-    found.push("Monochrome");
-  }
-  if (segments === 20) found.push("XL");
-  if (traits.height === 4) found.push("Tall");
-  if (!hyper) {
-    const off = Math.abs(hues - 256) / 256;
-    if (off > 0.01 && off <= 0.02) found.push("Two Percent");
-    if (off > 0.02 && off <= 0.03) found.push("Three Percent");
-    if (off > 0.03 && off <= 0.05) found.push("Five Percent");
-  }
-  if (tokenId < 10) found.push("Single Digit");
-  else if (tokenId < 100) found.push("Double Digit");
-  else if (tokenId < 1000) found.push("Triple Digit");
-  if (mintedOnDayZero) found.push("Day Zero");
-  if (type === "Ribbed") {
-    if (BACKGROUND_PRESETS.has(params.ribGrey)) found.push("Harmonic");
-    if (params.ribGrey >= 252) found.push("Ghost");
-    if (params.ribGrey <= 3) found.push("Midnight Ghost");
-  }
-  if (!hyper && (type === "Normal" || type === "Bold")) {
-    if (spread === 5) found.push("CS5");
-    if (spread < 10) found.push("CS Below 10");
+  const context: TraitContext = {
+    tokenId,
+    type: traits.type,
+    segments: traits.segments,
+    spread: traits.colorSpread,
+    steps: traits.stepsBetween,
+    height: traits.height,
+    hyper: traits.spectrum === "HyperRainbow",
+    hues,
+    off: Math.abs(hues - 256) / 256,
+    ribGrey: params.ribGrey,
+    dayZero: mintedOnDayZero,
+  };
+  const found: CommunityTrait[] = context.hyper ? [`Hyper ${traits.type}`] : [];
+  for (const [name, applies] of RULES) {
+    if (applies(context)) found.push(name);
   }
   return found;
 }

@@ -24,6 +24,7 @@ import {
   NO_FILTERS,
   parseFilters,
   type Filters,
+  type SquiggleRow,
 } from "./explorerModel";
 
 import { FilterPanel, SortSelect } from "./ExplorerFilters";
@@ -62,6 +63,55 @@ function useSquiggleIndex(): [Loaded, () => void] {
 
 function dayOf(unix: number): string {
   return new Date(unix * 1000).toISOString().slice(0, 10);
+}
+
+/** The status line: blank while loading, then how many are shown. */
+function countText(
+  loading: boolean,
+  active: number,
+  shown: number,
+  total: number
+): string {
+  if (loading) return " ";
+  if (active === 0) {
+    return t(locale, "museum.squiggle.explorer.countAll", {
+      total: formatInteger(locale, total),
+    });
+  }
+  return t(locale, "museum.squiggle.explorer.count", {
+    shown: formatInteger(locale, shown),
+    total: formatInteger(locale, total),
+  });
+}
+
+/** Placeholder cards while loading, a note when nothing matches, the grid. */
+function Results({
+  loading,
+  shown,
+}: Readonly<{ loading: boolean; shown: readonly SquiggleRow[] }>) {
+  if (loading) {
+    return (
+      <div
+        aria-busy="true"
+        className="tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-grid-cols-3 xl:tw-grid-cols-5"
+      >
+        {Array.from({ length: 15 }, (_, key) => (
+          <div
+            key={key}
+            className="tw-aspect-[3/2] tw-rounded-md tw-bg-iron-900"
+          />
+        ))}
+      </div>
+    );
+  }
+  if (shown.length === 0) {
+    return (
+      <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-6 tw-text-iron-300">
+        {t(locale, "museum.squiggle.explorer.none")}
+      </p>
+    );
+  }
+  return <SquiggleGrid rows={shown} />;
 }
 
 /**
@@ -121,6 +171,7 @@ export function SquiggleExplorer() {
   const minDay = minted.length > 0 ? dayOf(Math.min(...minted)) : "2020-11-27";
   const maxDay = minted.length > 0 ? dayOf(Math.max(...minted)) : "2026-12-31";
   const active = activeFilterCount(filters);
+  const filtersLabel = t(locale, "museum.squiggle.explorer.filters");
   const panel = (prefix: string) => (
     <FilterPanel
       prefix={prefix}
@@ -145,10 +196,7 @@ export function SquiggleExplorer() {
 
   return (
     <div className="tw-grid tw-min-w-0 tw-gap-8 lg:tw-grid-cols-[17rem_minmax(0,1fr)]">
-      <aside
-        aria-label={t(locale, "museum.squiggle.explorer.filters")}
-        className="tw-hidden lg:tw-block"
-      >
+      <aside aria-label={filtersLabel} className="tw-hidden lg:tw-block">
         <div className="tw-sticky tw-top-24 tw-max-h-[calc(100svh-7rem)] tw-overflow-y-auto tw-pb-6 tw-pr-2">
           {panel("squiggle-side")}
           <div className="tw-mt-6">{clear}</div>
@@ -156,13 +204,13 @@ export function SquiggleExplorer() {
       </aside>
       <dialog
         ref={dialog}
-        aria-label={t(locale, "museum.squiggle.explorer.filters")}
+        aria-label={filtersLabel}
         className="tw-m-0 tw-h-[100svh] tw-max-h-none tw-w-full tw-max-w-none tw-border-0 tw-bg-black tw-p-0 tw-text-iron-100 backdrop:tw-bg-black/70 lg:tw-hidden"
       >
         <div className="tw-flex tw-h-full tw-flex-col">
           <div className="tw-flex tw-items-center tw-justify-between tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-2">
             <h2 className="tw-m-0 tw-text-lg tw-font-semibold">
-              {t(locale, "museum.squiggle.explorer.filters")}
+              {filtersLabel}
             </h2>
             <button
               type="button"
@@ -198,16 +246,7 @@ export function SquiggleExplorer() {
             role="status"
             className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-300"
           >
-            {index === null
-              ? " "
-              : active === 0
-                ? t(locale, "museum.squiggle.explorer.countAll", {
-                    total: formatInteger(locale, rows.length),
-                  })
-                : t(locale, "museum.squiggle.explorer.count", {
-                    shown: formatInteger(locale, shown.length),
-                    total: formatInteger(locale, rows.length),
-                  })}
+            {countText(index === null, active, shown.length, rows.length)}
           </p>
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
             <button
@@ -220,7 +259,7 @@ export function SquiggleExplorer() {
                 className="tw-size-4"
               />
               {active === 0
-                ? t(locale, "museum.squiggle.explorer.filters")
+                ? filtersLabel
                 : t(locale, "museum.squiggle.explorer.filtersCount", {
                     count: active,
                   })}
@@ -231,25 +270,7 @@ export function SquiggleExplorer() {
             />
           </div>
         </div>
-        {index === null ? (
-          <div
-            aria-busy="true"
-            className="tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-grid-cols-3 xl:tw-grid-cols-5"
-          >
-            {Array.from({ length: 15 }, (_, key) => (
-              <div
-                key={key}
-                className="tw-aspect-[3/2] tw-rounded-md tw-bg-iron-900"
-              />
-            ))}
-          </div>
-        ) : shown.length === 0 ? (
-          <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-6 tw-text-iron-300">
-            {t(locale, "museum.squiggle.explorer.none")}
-          </p>
-        ) : (
-          <SquiggleGrid rows={shown} />
-        )}
+        <Results loading={index === null} shown={shown} />
       </div>
     </div>
   );

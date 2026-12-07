@@ -355,10 +355,12 @@ export function ColumnChart({
                 <path
                   key={column.key}
                   d={columnPath(
-                    index * SLOT + (SLOT - bar) / 2,
-                    bar,
-                    y(column.value),
-                    PLOT,
+                    {
+                      x: index * SLOT + (SLOT - bar) / 2,
+                      width: bar,
+                      top: y(column.value),
+                      bottom: PLOT,
+                    },
                     SLOT * 0.2,
                     1.2
                   )}

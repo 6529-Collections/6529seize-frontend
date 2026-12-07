@@ -65,7 +65,11 @@ export function ExplorerCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const index = useRef(0);
   const speed = useRef(state.speed);
-  speed.current = state.speed;
+
+  // The running colour reads the latest speed on its next frame.
+  useLayoutEffect(() => {
+    speed.current = state.speed;
+  }, [state.speed]);
 
   // Before the paint below, which runs after it in the same commit.
   useLayoutEffect(() => {

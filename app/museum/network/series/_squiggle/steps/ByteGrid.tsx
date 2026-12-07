@@ -29,6 +29,17 @@ const BAR: Readonly<Record<RoleFamily, string>> = {
   unread: "tw-border-t-iron-600",
 };
 
+/** A cell's border, ground and text: chosen, lit by the step, or neither. */
+function cellStateClass(isSelected: boolean, isLit: boolean): string {
+  if (isSelected) {
+    return "tw-border-x-iron-50 tw-border-b-iron-50 tw-bg-iron-800 tw-text-white";
+  }
+  if (isLit) {
+    return "tw-border-x-iron-700 tw-border-b-iron-700 tw-bg-iron-900 tw-text-iron-50 hover:tw-border-x-iron-400 hover:tw-border-b-iron-400";
+  }
+  return "tw-border-x-iron-800 tw-border-b-iron-800 tw-bg-iron-950 tw-text-iron-400 hover:tw-border-x-iron-500 hover:tw-border-b-iron-500";
+}
+
 const SWATCH: Readonly<Record<RoleFamily, string>> = {
   heights: "tw-bg-sky-400",
   type: "tw-bg-rose-400",
@@ -127,13 +138,10 @@ export function ByteGrid({
               aria-label={byteCellLabel(params, index, original[index]!)}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(index)}
-              className={`tw-relative tw-flex tw-min-h-14 tw-min-w-0 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-rounded-sm tw-border tw-border-t-[3px] tw-border-solid tw-px-0.5 tw-py-1.5 ${BAR[family]} ${
-                isSelected
-                  ? "tw-border-x-iron-50 tw-border-b-iron-50 tw-bg-iron-800 tw-text-white"
-                  : isLit
-                    ? "tw-border-x-iron-700 tw-border-b-iron-700 tw-bg-iron-900 tw-text-iron-50 hover:tw-border-x-iron-400 hover:tw-border-b-iron-400"
-                    : "tw-border-x-iron-800 tw-border-b-iron-800 tw-bg-iron-950 tw-text-iron-400 hover:tw-border-x-iron-500 hover:tw-border-b-iron-500"
-              } ${family === "unread" ? "tw-border-dashed" : ""} ${FOCUS_RING}`}
+              className={`tw-relative tw-flex tw-min-h-14 tw-min-w-0 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-rounded-sm tw-border tw-border-t-[3px] tw-border-solid tw-px-0.5 tw-py-1.5 ${BAR[family]} ${cellStateClass(
+                isSelected,
+                isLit
+              )} ${family === "unread" ? "tw-border-dashed" : ""} ${FOCUS_RING}`}
             >
               <span
                 aria-hidden="true"

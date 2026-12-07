@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
 import { FOCUS_RING, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
@@ -86,7 +87,10 @@ function stepByte(step: StepId, type: SquiggleType): number | null {
       return 28;
     case "type":
       return TYPE_BYTE[type];
-    default:
+    case "hash":
+    case "curve":
+    case "discs":
+    case "finished":
       return null;
   }
 }
@@ -104,16 +108,47 @@ async function fetchIndex(): Promise<SquiggleIndex | null> {
   }
 }
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(onChange: () => void): () => void {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia(REDUCED_MOTION).matches;
+}
+
+/** False on the server and while hydrating; then the visitor's setting. */
 function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
+  return useSyncExternalStore(
+    subscribeToMotion,
+    prefersReducedMotion,
+    () => false
+  );
+}
+
+/** The words a changed hash gets once the index says which token has it. */
+function matchText(
+  match: { readonly hash: string; readonly token: number | null } | null,
+  drawnHash: string
+): string | null {
+  if (match?.hash !== drawnHash) return null;
+  if (match.token === null) {
+    return t(locale, "museum.squiggle.steps.changed.none");
+  }
+  return t(locale, "museum.squiggle.steps.changed.match", {
+    match: match.token,
+  });
+}
+
+/** A layer switch: unavailable, on, or off. */
+function layerClass(disabled: boolean, on: boolean): string {
+  if (disabled)
+    return "tw-cursor-not-allowed tw-border-iron-800 tw-text-iron-600";
+  if (on) return "tw-cursor-pointer tw-border-iron-300 tw-text-iron-50";
+  return "tw-cursor-pointer tw-border-iron-700 tw-text-iron-300 hover:tw-border-iron-400";
 }
 
 function chipClass(active: boolean): string {
@@ -314,24 +349,22 @@ export function ScriptExplorer({
   const paragraphs = stepParagraphs(step, params);
 
   // Screen readers hear a step's words when the step or the token changes,
-  // not at every change of a byte.
-  const [announcement, setAnnouncement] = useState("");
-  const announced = useRef({ current, id: token.id });
-  useEffect(() => {
-    const last = announced.current;
-    if (last.current === current && last.id === token.id) return;
-    announced.current = { current, id: token.id };
-    setAnnouncement([position, stepName(step), ...paragraphs].join(" "));
-    // Only a new step or token is announced.
-  }, [current, token.id]);
-  const matchText =
-    match === null || match.hash !== hash
-      ? null
-      : match.token === null
-        ? t(locale, "museum.squiggle.steps.changed.none")
-        : t(locale, "museum.squiggle.steps.changed.match", {
-            match: match.token,
-          });
+  // not at every change of a byte: the words are kept from the render where
+  // the step or the token became new.
+  const [announced, setAnnounced] = useState({
+    current,
+    id: token.id,
+    text: "",
+  });
+  if (announced.current !== current || announced.id !== token.id) {
+    setAnnounced({
+      current,
+      id: token.id,
+      text: [position, stepName(step), ...paragraphs].join(" "),
+    });
+  }
+  const announcement = announced.text;
+  const matched = matchText(match, hash);
 
   return (
     <div className="tw-grid tw-min-w-0 tw-gap-x-12 tw-gap-y-10 lg:tw-grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:tw-grid-rows-[auto_1fr]">
@@ -340,7 +373,7 @@ export function ScriptExplorer({
           <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/50 tw-px-4 tw-py-3">
             <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-leading-6 tw-text-iron-100">
               {changedText(token.id, edits)}
-              {matchText === null ? null : ` ${matchText}`}
+              {matched === null ? null : ` ${matched}`}
             </p>
             <button
               type="button"
@@ -452,13 +485,10 @@ export function ScriptExplorer({
               return (
                 <label
                   key={layer}
-                  className={`tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 ${
-                    disabled
-                      ? "tw-cursor-not-allowed tw-border-iron-800 tw-text-iron-600"
-                      : layers[layer]
-                        ? "tw-cursor-pointer tw-border-iron-300 tw-text-iron-50"
-                        : "tw-cursor-pointer tw-border-iron-700 tw-text-iron-300 hover:tw-border-iron-400"
-                  }`}
+                  className={`tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 ${layerClass(
+                    disabled,
+                    layers[layer]
+                  )}`}
                 >
                   <input
                     type="checkbox"

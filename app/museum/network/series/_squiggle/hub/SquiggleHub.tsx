@@ -37,14 +37,16 @@ const GREY_DISCS: SquiggleStages = {
 };
 
 /** The drawing on each room's card. */
-function roomPicture(
-  room: SquiggleRoom,
-  facts: readonly SquiggleFacts[]
-): {
+interface RoomPicture {
   readonly id: number;
   readonly backgroundIndex?: number;
   readonly stages?: SquiggleStages;
-} {
+}
+
+function roomPicture(
+  room: SquiggleRoom,
+  facts: readonly SquiggleFacts[]
+): RoomPicture {
   const firstOf = (test: (fact: SquiggleFacts) => boolean) =>
     facts.find(test)?.token.tokenId ?? 0;
   switch (room) {
@@ -64,9 +66,22 @@ function roomPicture(
       return { id: firstOf((fact) => fact.traits.spectrum === "HyperRainbow") };
     case "kept":
       return { id: MUSEUM_TOKEN };
-    default:
+    case "acquisition":
       return { id: MUSEUM_TOKEN, backgroundIndex: 10 };
   }
+}
+
+/** The picture's ground and stages, only where it sets them. */
+function pictureOptions(picture: RoomPicture): {
+  backgroundIndex?: number;
+  stages?: SquiggleStages;
+} {
+  return {
+    ...(picture.backgroundIndex === undefined
+      ? {}
+      : { backgroundIndex: picture.backgroundIndex }),
+    ...(picture.stages === undefined ? {} : { stages: picture.stages }),
+  };
 }
 
 function Wall({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
@@ -152,12 +167,7 @@ function FloorPlan({
                       number: picture.id,
                       type: fact.traits.type,
                     })}
-                    {...(picture.backgroundIndex === undefined
-                      ? {}
-                      : { backgroundIndex: picture.backgroundIndex })}
-                    {...(picture.stages === undefined
-                      ? {}
-                      : { stages: picture.stages })}
+                    {...pictureOptions(picture)}
                   />
                 )}
                 <span className="tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-p-4">

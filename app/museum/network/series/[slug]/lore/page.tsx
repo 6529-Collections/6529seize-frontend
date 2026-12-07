@@ -27,10 +27,12 @@ async function museumWorkRow(): Promise<MuseumWorkRow | null> {
   const state = await getCatalogue();
   if (state.status !== "ready") return null;
   const work = state.catalogue.workById(MUSEUM_WORK_ID);
-  if (work?.objectNumber == null || work.creditLine === null) return null;
+  if (work === null) return null;
+  const { objectNumber, creditLine } = work;
+  if (objectNumber === null || creditLine === null) return null;
   return {
-    objectNumber: work.objectNumber,
-    creditLine: work.creditLine,
+    objectNumber,
+    creditLine,
     token: MUSEUM_TOKEN,
   };
 }

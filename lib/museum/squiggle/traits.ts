@@ -1,4 +1,4 @@
-import { type SquiggleParams, type SquiggleType } from "./script";
+import type { SquiggleParams, SquiggleType } from "./script";
 
 /*
  * The traits Art Blocks' metadata gives each Chromie Squiggle, computed from
