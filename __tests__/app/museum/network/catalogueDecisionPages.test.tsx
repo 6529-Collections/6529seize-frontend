@@ -515,6 +515,21 @@ describe("the vote, voter by voter", () => {
     const columns = (table: HTMLElement) =>
       Array.from(table.querySelectorAll("col")).map((col) => col.className);
     expect(columns(rest)).toEqual(columns(first));
+    // The site's empty ::before and ::after would become anonymous cells, and
+    // so empty columns under the fixed layout: both tables turn them off on
+    // the table, its sections and every row.
+    for (const table of [first, rest]) {
+      const parts = [
+        table,
+        ...Array.from(table.querySelectorAll("thead, tbody, tr")),
+      ];
+      for (const part of parts) {
+        expect(part).toHaveClass(
+          "before:tw-content-none",
+          "after:tw-content-none"
+        );
+      }
+    }
     const rows = within(rest).getAllByRole("row", { hidden: true }).slice(1);
     expect(rows).toHaveLength(38);
     const zero = within(rest)

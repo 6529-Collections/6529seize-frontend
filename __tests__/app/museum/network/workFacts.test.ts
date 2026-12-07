@@ -1,4 +1,5 @@
 import {
+  acquisitionStoryLink,
   artistRecordFor,
   DESCRIPTION_MAX,
   editionText,
@@ -26,6 +27,7 @@ import {
 } from "@/app/museum/network/series/_lib/seriesFacts";
 import { platformProjectOf } from "@/lib/museum/catalogue/platformProject";
 import type {
+  CatalogueAcquisition,
   CataloguePlatformProject,
   CatalogueArtist,
   CatalogueRecordLine,
@@ -98,6 +100,48 @@ describe("artistRecordFor", () => {
         label: "Nobody",
         href: "/museum/network/artists/nobody",
       })
+    ).toBeNull();
+  });
+});
+
+describe("acquisitionStoryLink", () => {
+  const told = {
+    href: "/museum/network/acquisitions/told",
+    stories: [{ title: "A made-up story" }],
+  } as unknown as CatalogueAcquisition;
+  const untold = {
+    href: "/museum/network/acquisitions/untold",
+    stories: [],
+  } as unknown as CatalogueAcquisition;
+  const acquisitions = [told, untold];
+
+  it("links the section of the acquisition page that tells the story", () => {
+    expect(
+      acquisitionStoryLink(acquisitions, {
+        acquisition: { label: "Told", href: told.href },
+      })
+    ).toEqual({
+      label: "How it came to the Museum",
+      href: "/museum/network/acquisitions/told#how-it-came",
+    });
+  });
+
+  it("gives no link when the acquisition keeps no story, or there is none", () => {
+    expect(
+      acquisitionStoryLink(acquisitions, {
+        acquisition: { label: "Untold", href: untold.href },
+      })
+    ).toBeNull();
+    expect(
+      acquisitionStoryLink(acquisitions, {
+        acquisition: {
+          label: "Unknown",
+          href: "/museum/network/acquisitions/unknown",
+        },
+      })
+    ).toBeNull();
+    expect(
+      acquisitionStoryLink(acquisitions, { acquisition: null })
     ).toBeNull();
   });
 });

@@ -1,0 +1,493 @@
+[
+ {
+  "version_check": {
+   "status": 200,
+   "matches_576de262f7": true,
+   "body_head": "{\"announced_version\":null,\"stale\":false,\"version\":\"576de262f75f04520fa23bd854017efd9d8c816b\"}"
+  }
+ },
+ {
+  "viewport": "1440x1000",
+  "data": {
+   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/Ruskin\">Ruskin</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
+   "table": {
+    "box": {
+     "x": 170,
+     "w": 768,
+     "h": 1349
+    },
+    "style": {
+     "display": "table",
+     "width": "768px",
+     "table-layout": "fixed",
+     "border-collapse": "collapse",
+     "border-spacing": "2px",
+     "margin-left": "0px",
+     "padding-left": "0px"
+    }
+   },
+   "parent": {
+    "box": {
+     "x": 170,
+     "w": 768,
+     "h": 1349
+    },
+    "style": {
+     "display": "block",
+     "padding-left": "0px",
+     "overflow-x": "visible"
+    }
+   },
+   "caption": {
+    "box": {
+     "x": 170,
+     "w": 768,
+     "h": 32
+    },
+    "style": {
+     "display": "table-caption",
+     "position": "static",
+     "caption-side": "top"
+    }
+   },
+   "cols": [
+    {
+     "class": "",
+     "box": {
+      "x": 170,
+      "w": 120,
+      "h": 1317
+     },
+     "style": {
+      "display": "table-column",
+      "width": "120px"
+     }
+    },
+    {
+     "class": "tw-w-24",
+     "box": {
+      "x": 290,
+      "w": 96,
+      "h": 1317
+     },
+     "style": {
+      "display": "table-column",
+      "width": "96px"
+     }
+    },
+    {
+     "class": "tw-w-[7.5rem]",
+     "box": {
+      "x": 386,
+      "w": 120,
+      "h": 1317
+     },
+     "style": {
+      "display": "table-column",
+      "width": "120px"
+     }
+    },
+    {
+     "class": "tw-hidden tw-w-48 sm:tw-table-column",
+     "box": {
+      "x": 506,
+      "w": 192,
+      "h": 1317
+     },
+     "style": {
+      "display": "table-column",
+      "width": "192px"
+     }
+    }
+   ],
+   "head_cells": [
+    {
+     "text": "Voter",
+     "box": {
+      "x": 290,
+      "w": 96,
+      "h": 64
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "96px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "Vote",
+     "box": {
+      "x": 386,
+      "w": 120,
+      "h": 64
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "TDH counted",
+     "box": {
+      "x": 506,
+      "w": 192,
+      "h": 64
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "192px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "right",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "Last vote (UTC)",
+     "box": {
+      "x": 698,
+      "w": 120,
+      "h": 64
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    }
+   ],
+   "body_cells": [
+    {
+     "text": "Ruskin",
+     "box": {
+      "x": 290,
+      "w": 96,
+      "h": 41
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "96px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "For",
+     "box": {
+      "x": 386,
+      "w": 120,
+      "h": 41
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "26,040,927",
+     "box": {
+      "x": 506,
+      "w": 192,
+      "h": 41
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "192px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "right",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "26 August 2026, 08:11",
+     "box": {
+      "x": 698,
+      "w": 120,
+      "h": 41
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "12px",
+      "padding-right": "12px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    }
+   ],
+   "rows_first_children": [
+    "TH",
+    "TD",
+    "TD",
+    "TD"
+   ]
+  }
+ },
+ {
+  "viewport": "390x844",
+  "data": {
+   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/Ruskin\">Ruskin</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
+   "table": {
+    "box": {
+     "x": 16,
+     "w": 358,
+     "h": 2257
+    },
+    "style": {
+     "display": "table",
+     "width": "358px",
+     "table-layout": "fixed",
+     "border-collapse": "collapse",
+     "border-spacing": "2px",
+     "margin-left": "0px",
+     "padding-left": "0px"
+    }
+   },
+   "parent": {
+    "box": {
+     "x": 16,
+     "w": 358,
+     "h": 2257
+    },
+    "style": {
+     "display": "block",
+     "padding-left": "0px",
+     "overflow-x": "visible"
+    }
+   },
+   "caption": {
+    "box": {
+     "x": 16,
+     "w": 358,
+     "h": 32
+    },
+    "style": {
+     "display": "table-caption",
+     "position": "static",
+     "caption-side": "top"
+    }
+   },
+   "cols": [
+    {
+     "class": "",
+     "box": {
+      "x": 16,
+      "w": 47,
+      "h": 2225
+     },
+     "style": {
+      "display": "table-column",
+      "width": "47.3281px"
+     }
+    },
+    {
+     "class": "tw-w-24",
+     "box": {
+      "x": 63,
+      "w": 96,
+      "h": 2225
+     },
+     "style": {
+      "display": "table-column",
+      "width": "96px"
+     }
+    },
+    {
+     "class": "tw-w-[7.5rem]",
+     "box": {
+      "x": 159,
+      "w": 120,
+      "h": 2225
+     },
+     "style": {
+      "display": "table-column",
+      "width": "120px"
+     }
+    },
+    {
+     "class": "tw-hidden tw-w-48 sm:tw-table-column",
+     "box": {
+      "x": 0,
+      "w": 0,
+      "h": 0
+     },
+     "style": {
+      "display": "none",
+      "width": "192px"
+     }
+    }
+   ],
+   "head_cells": [
+    {
+     "text": "Voter\nLast vote (UTC)",
+     "box": {
+      "x": 63,
+      "w": 96,
+      "h": 80
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "96px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "Vote",
+     "box": {
+      "x": 159,
+      "w": 120,
+      "h": 80
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "TDH counted",
+     "box": {
+      "x": 279,
+      "w": 47,
+      "h": 80
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "47.3281px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "right",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "Last vote (UTC)",
+     "box": {
+      "x": 0,
+      "w": 0,
+      "h": 0
+     },
+     "style": {
+      "display": "none",
+      "width": "auto",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    }
+   ],
+   "body_cells": [
+    {
+     "text": "Ruskin\n26 August 2026, 08:11",
+     "box": {
+      "x": 63,
+      "w": 96,
+      "h": 81
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "96px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "For",
+     "box": {
+      "x": 159,
+      "w": 120,
+      "h": 81
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "120px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "26,040,927",
+     "box": {
+      "x": 279,
+      "w": 47,
+      "h": 81
+     },
+     "style": {
+      "display": "table-cell",
+      "width": "47.3281px",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "right",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    },
+    {
+     "text": "26 August 2026, 08:11",
+     "box": {
+      "x": 0,
+      "w": 0,
+      "h": 0
+     },
+     "style": {
+      "display": "none",
+      "width": "auto",
+      "padding-left": "8px",
+      "padding-right": "8px",
+      "text-align": "left",
+      "position": "static",
+      "box-sizing": "border-box"
+     }
+    }
+   ],
+   "rows_first_children": [
+    "TH",
+    "TD",
+    "TD",
+    "TD"
+   ]
+  }
+ }
+]

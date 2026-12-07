@@ -3,7 +3,7 @@
  "profile": "museum",
  "run_id": "2026-12-07-museum-vote-tallies",
  "candidate": {
-  "commit": "c267978009a09b7a97e9e83578f20275743e7c07",
+  "commit": "5bce2a661985fe48b25be208af04c3f3f3c3a77b",
   "build": "production"
  },
  "scope": {
@@ -163,7 +163,8 @@
  "decisions": [
   "The gate runs after release 10 on production, as agreed for this change: the section renders only once the registry holds the tally records, and the staging site needs an access code this run cannot use.",
   "Only the new section is in scope for findings; the rest of each page was accepted in earlier Museum runs and is unchanged.",
-  "The language judge graded the section's strings at 9 or above; the copy lens still reviews them in context."
+  "The language judge graded the section's strings at 9 or above; the copy lens still reviews them in context.",
+  "Round 01 is captured on staging (production build 576de262f75f04520fa23bd854017efd9d8c816b, read 7 December 2026 17:46 UTC), which carries repair batch 1 to 73d12ae9319. The candidate 5bce2a661 adds only a byte-identical move of the vote section into its own module and a merge of main, so the render is the same."
  ],
  "budget": {
   "repair_batches": 3
