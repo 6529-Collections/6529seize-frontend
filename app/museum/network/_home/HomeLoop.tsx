@@ -25,7 +25,7 @@ import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
-import styles from "./HomeLoop.module.css";
+import styles from "@/styles/MuseumHomeTour.module.css";
 import type { LoopStory } from "./loopModel";
 import { ProofBody } from "./loop/LoopProof";
 import {

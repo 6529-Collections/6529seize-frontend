@@ -438,11 +438,14 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     page,
   }) => {
     await openMuseumAcceptanceRoute(page, "/museum/network");
-    const chooser = page.getByRole("group", {
+    const tour = page.getByRole("region", {
+      name: "The museum of the network",
+      exact: true,
+    });
+    const chooser = tour.getByRole("group", {
       name: "Choose a way in",
       exact: true,
     });
-    const tour = page.locator("section", { has: chooser });
     const headline = tour.getByRole("heading", { level: 2 });
     const below = page.getByRole("heading", {
       level: 2,
