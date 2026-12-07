@@ -233,7 +233,8 @@ export function getDesktopGuideSections(
 /**
  * The known issues of the test release, as the release notes verify them.
  * The entries about systems follow the newest release: what it offers for
- * Linux, and whether its Mac image runs on Intel Macs too.
+ * Linux, and whether its Mac image runs on Intel Macs too. The last entry
+ * tells Classic users what 6529 Desktop does not carry over.
  */
 export function getDesktopKnownIssuesMarkdown(
   release: DesktopRelease | undefined
@@ -255,5 +256,6 @@ export function getDesktopKnownIssuesMarkdown(
         ? "desktopPage.knownIssues.mac.universal"
         : "desktopPage.knownIssues.mac.appleSilicon"
     ),
+    t(LOCALE, "desktopPage.knownIssues.classic"),
   ].join("\n\n");
 }

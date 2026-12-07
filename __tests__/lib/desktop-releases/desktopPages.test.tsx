@@ -617,7 +617,7 @@ describe("the /desktop pages", () => {
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
     );
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("show the release's version, date and signer beside the downloads", async () => {
@@ -787,6 +787,34 @@ describe("the /desktop pages", () => {
     }
   });
 
+  it("tell Classic users what 6529 Desktop does not carry over", async () => {
+    storeHasSignedList();
+    const html = renderToStaticMarkup(
+      await DesktopKnownIssuesRoute()
+    ).replaceAll("&#x27;", "'");
+    // The last match: the first is the "On this page" list.
+    const start = html.lastIndexOf(">Coming from 6529 Desktop Classic<");
+    expect(start).toBeGreaterThan(html.indexOf(">7. "));
+    const classic = html.slice(start);
+    expect(classic).toContain(
+      ">8. What Classic did that 6529 Desktop does not<"
+    );
+    const items = [...classic.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) =>
+      match[1]?.replaceAll(/<[^>]+>/g, "")
+    );
+    expect(items).toEqual([
+      "Seed wallets. 6529 Desktop never holds your keys. Before you uninstall Classic, open each seed wallet there, write down its recovery phrase or private key, and import it into a wallet you control. Then sign in to 6529 Desktop with that wallet, in your browser or with a phone wallet.",
+      "The IPFS node and the local indexers. Classic could run its own IPFS node and index Ethereum and TDH on your computer. 6529 Desktop does neither: it loads media through public IPFS gateways and shows the same figures as 6529.io.",
+      "Running in the background. Classic kept those services running after you closed its window. 6529 Desktop quits when you close it.",
+    ]);
+    expect(classic).toMatch(
+      /open the menu under your identity in Classic, choose <strong[^>]*>Connect Device<\/strong>, then <strong[^>]*>Connect 6529 Desktop<\/strong>\./
+    );
+    // Only what the code does today: no promise about where the IPFS node
+    // and indexers go, and "identity", never "profile".
+    expect(classic).not.toMatch(/6529 AI|\bprofile\b/i);
+  });
+
   it("scope the browser wallet entries to the version they describe", async () => {
     storeHasSignedList();
     const html = renderToStaticMarkup(
@@ -858,7 +886,7 @@ describe("the /desktop pages", () => {
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
     );
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("list every release under its own anchor, with downloads for the newest only", async () => {
