@@ -26,6 +26,14 @@ describe("toLoadableImageUrl", () => {
     [CID_V1, `${RESOLVER}/ipfs/${CID_V1}`],
     [`https://ipfs.io/ipfs/${CID_V1}`, `${RESOLVER}/ipfs/${CID_V1}`],
     [`https://arweave.net/${TX_ID}`, `${RESOLVER}/arweave/${TX_ID}`],
+    [`IPFS://${CID_V0}`, `${RESOLVER}/ipfs/${CID_V0}`],
+    [`ipfs://${CID_V0}?size=2#top`, `${RESOLVER}/ipfs/${CID_V0}`],
+    [`${CONTENT_DOMAIN}/ipfs/${CID_V0}`, `${RESOLVER}/ipfs/${CID_V0}`],
+    [`http://ipfs.io/ipfs/${CID_V1}`, `${RESOLVER}/ipfs/${CID_V1}`],
+    [
+      `https://${CID_V1}.ipfs.dweb.link/avatar.png`,
+      `${RESOLVER}/ipfs/${CID_V1}/avatar.png`,
+    ],
   ])("resolves %s through the media resolver", (value, expected) => {
     expect(toLoadableImageUrl(value, RESOLVER)).toBe(expected);
   });
@@ -62,9 +70,10 @@ describe("toLoadableImageUrl", () => {
     "http://example.com/avatar.png",
     "data:image/png;base64,AAAA",
     "javascript:alert(1)",
+    "blob:https://6529.io/0f0e0d0c",
     "avatar.png",
     "/avatar.png",
-  ])("gives null for a value a browser cannot load: %p", (value) => {
+  ])("gives null for a value that isn't an https URL: %p", (value) => {
     expect(toLoadableImageUrl(value, RESOLVER)).toBeNull();
   });
 });

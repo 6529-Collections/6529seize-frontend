@@ -5,7 +5,7 @@ import type { NextGenCollection } from "@/entities/INextgen";
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_TYPE } from "@/helpers/Types";
 import { useIdentity } from "@/hooks/useIdentity";
-import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
+import { toDisplayImageUrl } from "@/lib/media/display-image-url";
 import { commonApiFetch } from "@/services/api/common-api";
 import Image from "next/image";
 import Link from "next/link";
@@ -57,7 +57,7 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
   }, [artistAddress]);
 
   const profileIdentifier = profile?.handle ?? artistAddress;
-  const artistPicture = toLoadableImageUrl(profile?.pfp);
+  const artistPicture = toDisplayImageUrl(profile?.pfp);
   const Heading = props.headingLevel === 3 ? "h3" : "h2";
 
   return (

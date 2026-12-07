@@ -18,7 +18,7 @@ import {
 import { documentationOptionLabel } from "@/i18n/messages/artwork-documentation-fields";
 import { MODULE_IDS } from "@/lib/artwork-documentation/registry";
 import { isPublicationOnly } from "@/lib/artwork-documentation/intake";
-import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
+import { toDisplayImageUrl } from "@/lib/media/display-image-url";
 import { useDocumentationActor } from "./DocumentationAuthGate";
 import {
   DocumentationButton,
@@ -225,7 +225,7 @@ function GrantedParticipant({ profileId }: { readonly profileId: string }) {
     retry: false,
     staleTime: 60_000,
   });
-  const picture = toLoadableImageUrl(profile.data?.pfp);
+  const picture = toDisplayImageUrl(profile.data?.pfp);
   return (
     <span className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-300">
       {picture && (

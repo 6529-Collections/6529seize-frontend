@@ -112,7 +112,17 @@ describe("NextGenCollectionArtist", () => {
     expect(await screen.findByText("bio text")).toBeInTheDocument();
   });
 
-  it("leaves the picture out when a browser cannot load it", async () => {
+  it("shows a picture stored as a path on this site", async () => {
+    (useIdentity as jest.Mock).mockReturnValue({
+      profile: { pfp: "/avatar.png", handle: "alice" },
+    });
+    render(<NextGenCollectionArtist collection={collection} />);
+
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/avatar.png");
+    expect(await screen.findByText("bio text")).toBeInTheDocument();
+  });
+
+  it("leaves the picture out when it can't show it", async () => {
     (useIdentity as jest.Mock).mockReturnValue({
       profile: { pfp: "ipfs://not-a-cid", handle: "alice" },
     });

@@ -23,7 +23,7 @@ import {
   getTargetTokensCountInfo,
 } from "@/components/user/xtdh/utils/xtdhGrantFormatters";
 import { shortenAddress } from "@/helpers/address.helpers";
-import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
+import { toDisplayImageUrl } from "@/lib/media/display-image-url";
 
 interface XtdhGrantDetailsPanelProps {
   readonly grantId: string;
@@ -103,7 +103,7 @@ export function XtdhGrantDetailsPanel({
   const displayHandle =
     grantorHandle ?? shortenAddress(grantor.primary_address) ?? "Unknown grantor";
   const displayAddress = shortenAddress(grantor.primary_address);
-  const grantorPfp = toLoadableImageUrl(grantor.pfp);
+  const grantorPfp = toDisplayImageUrl(grantor.pfp);
 
   return (
     <GrantListItemContainer>

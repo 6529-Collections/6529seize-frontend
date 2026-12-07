@@ -79,7 +79,13 @@ describe("XtdhGrantDetailsPanel grantor picture", () => {
     );
   });
 
-  it("shows the placeholder for a picture a browser cannot load", () => {
+  it("shows an inline picture as it is", () => {
+    const inline = "data:image/png;base64,iVBORw0KGgo=";
+    renderPanel(inline);
+    expect(screen.getByAltText("alice")).toHaveAttribute("src", inline);
+  });
+
+  it("shows the placeholder for a picture it can't show", () => {
     renderPanel("ipfs://not-a-cid");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("?")).toBeInTheDocument();
