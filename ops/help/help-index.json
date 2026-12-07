@@ -9461,11 +9461,11 @@
         "The 6529 API docs live at /tools/api: guides with curl and JavaScript examples, and an endpoint reference built from the API's OpenAPI contract.",
         "Reading identities, public waves and NFT data needs no account or key. Requests that act for a profile need a wallet sign-in, which the Authentication guide at /tools/api/authentication covers.",
         "Get started has Welcome, Make your first request at /tools/api/first-request, and Key concepts at /tools/api/concepts.",
-        "The guides are Authentication (/tools/api/authentication), Track identities (/tools/api/track-identities), Track 6529 NFTs (/tools/api/track-nfts), Find and read waves (/tools/api/read-a-wave), Explore wave decisions (/tools/api/explore-decisions) and Post a signed chat drop (/tools/api/post-a-signed-chat-drop).",
-        "Post a signed chat drop shows how a script registers a device grant with its wallet and posts text drops in a wave that the device key signs. Waves that moved to the 6529 Network can refuse unsigned posts.",
+        "The guides are Authentication (/tools/api/authentication), Track identities (/tools/api/track-identities), Track 6529 NFTs (/tools/api/track-nfts), Find and read waves (/tools/api/read-a-wave), Explore wave decisions (/tools/api/explore-decisions) and Chat in waves (/tools/api/chat-in-waves).",
+        "Chat in waves shows how a script registers a device grant with its wallet and posts drops that the device key signs, with uploaded images or video, mentions of identities and links to other waves. Waves that moved to the 6529 Network can refuse unsigned posts.",
         "The Reference chapter has read-only endpoint pages grouped as Authentication, Identities, Waves and Drops, Decisions and NFTs, at /tools/api/reference/{chapter}/{endpoint}. They have no request playground.",
         "For endpoints the docs do not cover, Full reference (Swagger) opens https://api.6529.io/docs/. The contract also downloads as https://api.6529.io/openapi.yaml and https://api.6529.io/openapi.json.",
-        "The docs have their own layout and search, in English only, without the app's header, sidebar or footer. The guides do not cover media uploads."
+        "The docs have their own layout and search, in English only, without the app's header, sidebar or footer."
       ],
       "canonical_path": "/tools/api",
       "related_paths": ["/tools/api/authentication", "/tools"],

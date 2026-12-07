@@ -39,8 +39,7 @@ API's OpenAPI contract.
 - The sidebar has three chapters:
   - `Get started`: `Welcome`, `Make your first request` and `Key concepts`.
   - `Guides`: `Authentication`, `Track identities`, `Track 6529 NFTs`,
-    `Find and read waves`, `Explore wave decisions` and
-    `Post a signed chat drop`.
+    `Find and read waves`, `Explore wave decisions` and `Chat in waves`.
   - `Reference`: endpoint pages grouped as `Authentication`, `Identities`,
     `Waves and Drops`, `Decisions` and `NFTs`.
 - Search finds guides and endpoint pages.
@@ -70,8 +69,8 @@ API's OpenAPI contract.
 - Rank waves and read their latest drops: `/tools/api/read-a-wave`.
 - Read a decision's rules, entries, winners and votes:
   `/tools/api/explore-decisions`.
-- Post text drops that a wallet-granted device key signs:
-  `/tools/api/post-a-signed-chat-drop`.
+- Post chat drops that a wallet-granted device key signs, with media,
+  mentions of identities and links to other waves: `/tools/api/chat-in-waves`.
 
 ## Edge Cases
 
@@ -85,7 +84,6 @@ API's OpenAPI contract.
 
 - The docs are in English only.
 - The examples do not run on the page. Copy them into a terminal or script.
-- The guides do not cover media uploads.
 - The docs describe the production API at `https://api.6529.io`.
 
 ## Related Pages
