@@ -114,17 +114,21 @@ Reference: [List a wave's competitions](/reference/decisions/list-wave-competiti
 ## 3. Rank the entries
 
 The leaderboard ranks the entries still in the running. `include=cards` adds
-each entry's drop, so you can read its title:
+each entry's drop, so you can read its title. `cards` leaves out an entry
+you cannot see and comes in its own order, so the command reads the ranking
+from `data` and finds each entry's card by its ID:
 
 ```bash title="Public 6529 API"
 curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/leaderboard?limit=3&include=cards" \
-  | jq -c '.cards[] | {rank: .vote_summary.rank, title: .drop.title, artist: .entry.submitter.handle, rating: .vote_summary.rating, real_time_rating: .vote_summary.realtime_rating}'
+  | jq -c '(.cards | map({key: .entry.id, value: .}) | from_entries) as $cards
+      | .data[] | $cards[.entry_id] as $card
+      | {rank, title: $card.drop.title, artist: $card.entry.submitter.handle, rating, real_time_rating}'
 ```
 
 ```json title="Output"
-{"rank":1,"title":"THE SMILE PROTOCOL","artist":"Cyber_Humanoid","rating":99686015,"real_time_rating":107234076}
-{"rank":2,"title":"Proof of Conviction","artist":"Soliiiart","rating":93586702,"real_time_rating":100321588}
-{"rank":3,"title":"Validate 6529","artist":"HugoFaz","rating":30087960,"real_time_rating":30176986}
+{"rank":1,"title":"THE SMILE PROTOCOL","artist":"Cyber_Humanoid","rating":100723401,"real_time_rating":107234771}
+{"rank":2,"title":"Proof of Conviction","artist":"Soliiiart","rating":95014798,"real_time_rating":100322413}
+{"rank":3,"title":"Validate 6529","artist":"HugoFaz","rating":30134071,"real_time_rating":30177884}
 ```
 
 - `real_time_rating` is the sum of the votes an entry has now.
@@ -133,7 +137,8 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_I
   Competitions pick their winners by `rating`.
 - `data` lists each entry's `entry_id`, `drop_id`, `rank` and ratings. With
   `include=cards`, `cards` adds the entry, its drop with title, content and
-  media, and a `vote_summary`.
+  media, and a `vote_summary`. An entry without a card gets `null` for its
+  title and artist.
 - `sort` is `rating` by default. `real_time_rating` sorts by the votes now,
   `decision_rating` by the `rating` expected at the next decision, and `trend`
   by `real_time_rating` minus `rating`.
@@ -185,7 +190,9 @@ winning entries, newest first. `direction=ASC` starts with the first winners:
 
 ```bash title="Public 6529 API"
 curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_ID/winners?direction=ASC&limit=3&include=cards" \
-  | jq -c '.cards[] | {title: .drop.title, artist: .entry.submitter.handle, won_at: .entry.won_at}'
+  | jq -c '(.cards | map({key: .entry.id, value: .}) | from_entries) as $cards
+      | .data[] | $cards[.id] as $card
+      | {title: $card.drop.title, artist: .submitter.handle, won_at}'
 ```
 
 ```json title="Output"
@@ -197,7 +204,8 @@ curl -fsS "https://api.6529.io/api/v3/waves/$WAVE_ID/competitions/$COMPETITION_I
 - `won_at` is the time of the decision that picked the entry, in milliseconds
   since 1970.
 - Each card's `awards` lists what the entry won, such as `Minted on The Memes`.
-- `include=cards` works as on the leaderboard. `limit` is 50 by default and
+- `data` lists the winning entries. `include=cards` works as on the
+  leaderboard: find each entry's card by its `id`. `limit` is 50 by default and
   100 at most.
 
 `GET /v3/waves/{wave_id}/competitions/{competition_id}/decisions` lists each

@@ -7127,8 +7127,9 @@ paths:
           in: query
           required: false
           description: >-
-            `cards` adds `cards`, one per entry: the entry, its drop and a vote
-            summary.
+            `cards` adds `cards`: the entry, its drop and a vote summary for
+            each entry you can see. It can leave entries out and has its own
+            order; join it to data by entry.id.
           schema:
             type: string
             enum:
@@ -7391,8 +7392,9 @@ paths:
           in: query
           required: false
           description: >-
-            `cards` adds `cards`, one per entry: the entry, its drop, its awards
-            and a vote summary.
+            `cards` adds `cards`: the entry, its drop, its awards and a vote
+            summary for each entry you can see. It can leave entries out and has
+            its own order; join it to data by entry.id.
           schema:
             type: string
             enum:
@@ -11178,8 +11180,9 @@ paths:
         Requires authentication. parts lists each part_no with the ETag its PUT
         returned. Video, audio and GLB media is at media_url at once, with
         media_status ready. An image is published at media_url only after the
-        API removes its identifying metadata: media_status is processing until
-        GET /drop-media/uploads/{media_upload_id} reports ready or failed.
+        API processes it, removing a `chat` image's identifying metadata and
+        keeping a `decision_entry` image's bytes: media_status is processing
+        until GET /drop-media/uploads/{media_upload_id} reports ready or failed.
       operationId: completeDropMultipartUpload
       requestBody:
         required: true
@@ -11208,8 +11211,8 @@ paths:
       description: >-
         Requires authentication, and only the uploader may read it. Returns the
         media URL and its status. An image is processing until the API has
-        removed its identifying metadata and published it at media_url, then
-        ready; failed comes with media_error.
+        published it at media_url, with a `chat` image's identifying metadata
+        removed, then ready; failed comes with media_error.
       operationId: getDropMediaUploadStatus
       parameters:
         - name: media_upload_id
@@ -27191,9 +27194,10 @@ components:
           nullable: true
           description: >-
             When the wave next picks winners, in milliseconds since 1970, or
-            null when there is no set time. An approval wave picks a winner as
-            soon as an entry reaches its threshold, so its time is a placeholder
-            far in the future.
+            null when there is no set time. An approval wave picks a winner once
+            an entry has stayed at or above its threshold for the wave's minimum
+            duration (at once when that is 0), so its time is a placeholder far
+            in the future.
         active_submission_count:
           type: integer
           format: int64
@@ -34311,8 +34315,9 @@ components:
           description: >-
             When a `RANK` competition next picks winners, in milliseconds since
             1970, or null when there is none. An `APPROVE` competition picks a
-            winner as soon as an entry reaches its threshold, so its time is a
-            placeholder far in the future.
+            winner once an entry has stayed at or above its threshold for
+            winning_threshold_min_duration_ms (at once when that is 0), so its
+            time is a placeholder far in the future.
         winning_min_threshold:
           type: integer
           format: int64

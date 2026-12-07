@@ -99,6 +99,24 @@ describe("API docs rewrites", () => {
     ).resolves.toBe("/tools/api/reference/identities/get-identity-by-key.html");
   });
 
+  it("serves the home page's payload where the docs' router asks for it", async () => {
+    writeFiles(path.join(publicDir, "tools/api"), [
+      "index.html",
+      "index.txt",
+      "concepts.html",
+      "concepts.txt",
+    ]);
+    const nextConfig = withApiDocsRewrites(
+      getMissingNextAssetRewriteConfig(PHASE_PRODUCTION_BUILD),
+      publicDir
+    );
+
+    await expect(rewriteOf(nextConfig, "/tools/api.txt")).resolves.toBe(
+      "/tools/api/index.txt"
+    );
+    await expect(rewriteOf(nextConfig, "/tools/apis.txt")).resolves.toBeNull();
+  });
+
   it("answers other docs paths with the plain 404 and keeps the app's rewrites", async () => {
     writeFiles(path.join(publicDir, "tools/api"), ["index.html", "404.html"]);
     const nextConfig = withApiDocsRewrites(
@@ -135,6 +153,7 @@ describe("API docs rewrites", () => {
     await expect(rewriteOf(nextConfig, "/tools/api/concepts")).resolves.toBe(
       MISSING_NEXT_ASSET_ROUTE
     );
+    await expect(rewriteOf(nextConfig, "/tools/api.txt")).resolves.toBeNull();
   });
 
   it("refuses a page name that cannot be a URL", () => {

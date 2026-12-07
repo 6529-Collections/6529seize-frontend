@@ -44,8 +44,9 @@ git ignores, and the deploy artifact ships it with the rest of `public/`.
 
 Pages export as files such as `concepts.html`. `config/apiDocs.ts` reads the
 bundle when the app is built and adds a rewrite for each page, so
-`/tools/api/concepts` serves `concepts.html`. Scripts, styles and the search
-index are served as they are. Any other path under `/tools/api` answers a plain
+`/tools/api/concepts` serves `concepts.html`. `/tools/api.txt`, where the
+docs' router loads the home page's payload, serves `index.txt`. Scripts,
+styles and the search index are served as they are. Any other path under `/tools/api` answers a plain
 404 rather than reaching the app's profile routes, and a trailing slash
 redirects to the URL without it, as everywhere in the app. The app's security
 headers apply. Keep app pages out of `app/tools/api/`: Next matches static

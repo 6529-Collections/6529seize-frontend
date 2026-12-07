@@ -362,28 +362,96 @@ function callsInCommand(command, starts) {
   });
 }
 
-/** Index of the parenthesis that closes the one at `open`. */
-function closingParen(text, open) {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    if (text[i] === "(") depth += 1;
-    else if (text[i] === ")" && --depth === 0) return i;
+const CLOSING_BRACKETS = { "(": ")", "[": "]", "{": "}" };
+
+/**
+ * Index just past the string literal whose quote is at `start`. A template
+ * literal's `${...}` parts are code, so a quote or bracket in them does not
+ * end it.
+ */
+function stringEnd(text, start) {
+  const quote = text[start];
+  let i = start + 1;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === "\\") {
+      i += 2;
+    } else if (char === quote) {
+      return i + 1;
+    } else if (quote === "`" && char === "$" && text[i + 1] === "{") {
+      i = codeEnd(text, i + 2, "}") + 1;
+    } else {
+      i += 1;
+    }
   }
   return text.length;
 }
 
 /**
+ * Index of the `close` bracket that ends the code from `start`, skipping
+ * strings, comments and nested brackets.
+ */
+function codeEnd(text, start, close) {
+  const expected = [close];
+  let i = start;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === '"' || char === "'" || char === "`") {
+      i = stringEnd(text, i);
+      continue;
+    }
+    if (char === "/" && (text[i + 1] === "/" || text[i + 1] === "*")) {
+      const end =
+        text[i + 1] === "/" ? text.indexOf("\n", i) : text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + (text[i + 1] === "/" ? 0 : 2);
+      continue;
+    }
+    if (CLOSING_BRACKETS[char]) {
+      expected.push(CLOSING_BRACKETS[char]);
+    } else if (char === expected.at(-1)) {
+      expected.pop();
+      if (expected.length === 0) return i;
+    }
+    i += 1;
+  }
+  return text.length;
+}
+
+/**
+ * A string literal's text, with each `${...}` part of a template literal
+ * replaced by `${}`, so the check reads it as a value it cannot know.
+ */
+function literalText(text, start, end) {
+  let result = "";
+  let i = start;
+  while (i < end) {
+    if (text[i] === "\\") {
+      result += text.slice(i, i + 2);
+      i += 2;
+    } else if (text[i] === "$" && text[i + 1] === "{") {
+      result += "${}";
+      i = codeEnd(text, i + 2, "}") + 1;
+    } else {
+      result += text[i];
+      i += 1;
+    }
+  }
+  return result;
+}
+
+/**
  * The API calls in one JavaScript example. Each API URL must be the first
- * argument of `fetch`; the call's `method` option gives the method (GET when
- * absent). Other API URLs fail, since the check cannot tell how they are used.
+ * argument of `fetch`, as a string or template literal that it reads to its
+ * end; the `method` option after it gives the method (GET when absent). Other
+ * API URLs fail, since the check cannot tell how they are used.
  */
 function callsInScript(file, { text, starts }) {
   const calls = [];
   for (const match of text.matchAll(API_URL)) {
     const line = starts.findLast(({ offset }) => offset <= match.index).line;
-    const url = trimTrailingPunctuation(match[1] ?? "/");
     const opening = text.slice(0, match.index).match(/\bfetch\(\s*[`"']$/);
     if (!opening) {
+      const url = trimTrailingPunctuation(match[1] ?? "/");
       fail(
         `${rel(file)}:${line}`,
         `${API_ORIGIN}${url} in a JavaScript example must be the first argument of fetch(), ` +
@@ -391,9 +459,13 @@ function callsInScript(file, { text, starts }) {
       );
       continue;
     }
+    const quote = match.index - 1;
+    const end = stringEnd(text, quote);
+    const literal = literalText(text, match.index, end - 1);
+    const url = literal.slice(API_ORIGIN.length) || "/";
     const open = opening.index + opening[0].indexOf("(");
-    const call = text.slice(open, closingParen(text, open) + 1);
-    const method = call.match(/\bmethod:\s*[`"']([A-Za-z]+)[`"']/)?.[1];
+    const options = text.slice(end, codeEnd(text, open + 1, ")"));
+    const method = options.match(/\bmethod:\s*[`"']([A-Za-z]+)[`"']/)?.[1];
     calls.push({ line, method: method?.toUpperCase() ?? "GET", url });
   }
   return calls;
@@ -404,8 +476,17 @@ function checkLiteralValue(index, parameter, value) {
   if (Array.isArray(schema.enum) && !schema.enum.map(String).includes(value)) {
     return `allows ${schema.enum.map((option) => JSON.stringify(String(option))).join(", ")}`;
   }
-  if (schema.type === "integer" && !/^-?\d+$/.test(value))
-    return "is an integer";
+  if (schema.type === "integer" || schema.type === "number") {
+    const numeric =
+      schema.type === "integer" ? /^-?\d+$/ : /^-?\d+(?:\.\d+)?$/;
+    if (!numeric.test(value)) return `is ${schema.type === "integer" ? "an integer" : "a number"}`;
+    if (typeof schema.minimum === "number" && Number(value) < schema.minimum) {
+      return `is at least ${schema.minimum}`;
+    }
+    if (typeof schema.maximum === "number" && Number(value) > schema.maximum) {
+      return `is at most ${schema.maximum}`;
+    }
+  }
   if (schema.type === "boolean" && !["true", "false"].includes(value)) {
     return "is a boolean";
   }
@@ -563,31 +644,42 @@ function reportChanges() {
     const previous = indexOperations(
       parse(git(["show", `${base}:${CONTRACT}`]))
     );
-    const changed = [...used.values()].filter(({ entry }) => {
-      const before = entry.operation.operationId
-        ? previous.byId.get(entry.operation.operationId)
-        : previous.byRoute.get(`${entry.method} ${entry.path}`);
-      return (
-        before && fingerprint(previous, before) !== fingerprint(current, entry)
-      );
+    // A renamed operation is found by its method and path.
+    const before = (entry) =>
+      (entry.operation.operationId &&
+        previous.byId.get(entry.operation.operationId)) ||
+      previous.byRoute.get(`${entry.method} ${entry.path}`);
+    const uses = [...used.values()];
+    const added = uses.filter(({ entry }) => !before(entry));
+    const changed = uses.filter(({ entry }) => {
+      const old = before(entry);
+      return old && fingerprint(previous, old) !== fingerprint(current, entry);
     });
     console.log("");
-    if (changed.length === 0) {
+    if (changed.length === 0 && added.length === 0) {
       console.log(
         `No contract changes since ${baseLabel} in operations the docs use.`
       );
       return;
     }
-    console.log(`Review needed: the contract changed since ${baseLabel} for:`);
-    for (const { key, entry, page, guides } of changed) {
-      console.log(`  ${key}  ${entry.method.toUpperCase()} ${entry.path}`);
-      if (page)
-        console.log(
-          `    ${page} regenerates from the contract on the next api-docs:build`
-        );
-      for (const guide of [...guides].sort((a, b) => a.localeCompare(b)))
-        console.log(`    review the text of ${guide}`);
-    }
+    const list = (heading, items) => {
+      if (items.length === 0) return;
+      console.log(heading);
+      for (const { key, entry, page, guides } of items) {
+        console.log(`  ${key}  ${entry.method.toUpperCase()} ${entry.path}`);
+        if (page)
+          console.log(
+            `    ${page} regenerates from the contract on the next api-docs:build`
+          );
+        for (const guide of [...guides].sort((a, b) => a.localeCompare(b)))
+          console.log(`    review the text of ${guide}`);
+      }
+    };
+    list(`Review needed: the contract changed since ${baseLabel} for:`, changed);
+    list(
+      `Review needed: the docs use operations the contract at ${baseLabel} did not have:`,
+      added
+    );
     console.log(
       "Follow ops/skills/api-docs/SKILL.md for what to review in each guide."
     );

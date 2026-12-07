@@ -101,8 +101,8 @@ curl -fsS "https://api.6529.io/api/community-members/top?sort=rep&param=6529&pag
 - `sort` is `level` by default. `tdh`, `rep`, `cic` and `xtdh` are among the
   others; the reference lists them all.
 - `sort_direction` is `DESC` by default, or `ASC`.
-- `param` keeps the members whose handle or wallet address matches it, and
-  `group_id` keeps the members of a group.
+- `param` keeps the members whose handle or primary wallet address contains
+  it, and `group_id` keeps the members of a group.
 - `page_size` is 50 by default and 2000 at most. `page` starts at 1, `next`
   says whether another page exists, and `count` is the number of members on
   all pages.

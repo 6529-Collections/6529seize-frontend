@@ -21,7 +21,7 @@ export class ApiActiveWaveVote {
     */
     'voting_ends_at': number | null;
     /**
-    * When the wave next picks winners, in milliseconds since 1970, or null when there is no set time. An approval wave picks a winner as soon as an entry reaches its threshold, so its time is a placeholder far in the future.
+    * When the wave next picks winners, in milliseconds since 1970, or null when there is no set time. An approval wave picks a winner once an entry has stayed at or above its threshold for the wave\'s minimum duration (at once when that is 0), so its time is a placeholder far in the future.
     */
     'next_decision_at': number | null;
     /**
