@@ -152,6 +152,15 @@ function useInView(
 /* The loop                                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The tour's grid. On wide screens it keeps one height at every station, so
+ * nothing below it moves; an open proof may add to that height.
+ */
+function tourGridClass(proofOpen: boolean): string {
+  const height = proofOpen ? "lg:tw-min-h-[46rem]" : "lg:tw-h-[46rem]";
+  return `tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] ${height}`;
+}
+
 interface HomeLoopProps {
   readonly stories: readonly LoopStory[];
   readonly ways: readonly AcquisitionPath[];
@@ -482,7 +491,7 @@ export function HomeLoop({
       onKeyDown={onKeyDown}
       className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8"
     >
-      <div className="tw-grid tw-grid-cols-1 lg:tw-h-[46rem] lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto]">
+      <div className={tourGridClass(proofOpen)}>
         {/* Header: where the loop is, and Pause. */}
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
           <p className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-400">
