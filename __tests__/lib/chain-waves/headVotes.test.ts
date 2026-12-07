@@ -57,9 +57,11 @@ describe("readOpenDecisions", () => {
   it("reads the wave's decisions that take votes now, every one of them", async () => {
     wave.mockResolvedValueOnce({ waveId: WAVE });
     waveDecisions.mockResolvedValueOnce([
-      { decisionId: D1, status: "published" },
-      { decisionId: D2, status: "ended" },
-      { decisionId: D3, status: "published" },
+      { decisionId: D1, waveId: WAVE, status: "published" },
+      { decisionId: D2, waveId: WAVE, status: "ended" },
+      { decisionId: D3, waveId: WAVE.toUpperCase(), status: "published" },
+      // Another wave's decision, wrongly listed: left out.
+      { decisionId: D2, waveId: `0x${"44".repeat(32)}`, status: "published" },
     ]);
     await expect(readOpenDecisions("wave-uuid")).resolves.toEqual([D1, D3]);
     expect(wave).toHaveBeenCalledWith("wave-uuid", undefined);
@@ -75,6 +77,14 @@ describe("readOpenDecisions", () => {
     );
     await expect(readOpenDecisions("wave-uuid")).resolves.toEqual([]);
     expect(waveDecisions).not.toHaveBeenCalled();
+  });
+
+  it("reads none for a wave with more decisions than a page reads", async () => {
+    wave.mockResolvedValueOnce({ waveId: WAVE });
+    waveDecisions.mockRejectedValueOnce(
+      new ChainOperationError("rejected", "more decisions than this page reads")
+    );
+    await expect(readOpenDecisions("wave-uuid")).resolves.toEqual([]);
   });
 
   it.each([
@@ -117,6 +127,7 @@ describe("readDecisionVotes", () => {
     );
     expect(read.decisionId).toBe(D1);
     expect(read.height).toBe(130);
+    expect(read.listed).toBe(true);
     expect([...read.votes]).toEqual([
       [ENTRY_A, { amount: -3, version: 90 }],
       [ENTRY_B, { amount: 12, version: 120 }],
@@ -128,5 +139,13 @@ describe("readDecisionVotes", () => {
     const read = await readDecisionVotes(D1, PRINCIPAL);
     expect(read.votes.size).toBe(0);
     expect(read.height).toBe(140);
+    expect(read.listed).toBe(true);
+  });
+
+  it("says an answer without a votes list doesn't list them", async () => {
+    atHead.mockResolvedValueOnce({ data: { voter: PRINCIPAL }, height: 150 });
+    const read = await readDecisionVotes(D1, PRINCIPAL);
+    expect(read.votes.size).toBe(0);
+    expect(read.listed).toBe(false);
   });
 });

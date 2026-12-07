@@ -391,10 +391,12 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
   const decisionRead = (
     decisionId: string,
     height: number | null,
-    votes: readonly (readonly [string, number, number])[]
+    votes: readonly (readonly [string, number, number])[],
+    listed = true
   ) => ({
     decisionId,
     height,
+    listed,
     votes: new Map(
       votes.map(([entryId, amount, version]) => [entryId, { amount, version }])
     ),
@@ -554,16 +556,16 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
     stop();
   });
 
-  it("never takes away this browser's own vote for its absence at the head", async () => {
+  it("never takes away this browser's own in-block vote for its absence at the head", async () => {
+    // This browser's vote of 7 is in a block at 200; a vote of 5 from
+    // elsewhere at 250 is newer and shows, then a read no longer holds it.
+    mockFollowed = [vote({ scope: DROP, amount: 7, height: 200 })];
     mockReadDecisionVotes
-      .mockResolvedValueOnce(decisionRead(D1, 160, [[ENTRY, 5, 150]]))
-      .mockResolvedValueOnce(decisionRead(D1, 210, []));
+      .mockResolvedValueOnce(decisionRead(D1, 260, [[ENTRY, 5, 250]]))
+      .mockResolvedValueOnce(decisionRead(D1, 270, []));
     const stop = startVoteOverlay(client, VIEWER);
     await settle();
     expect(shown()).toBe(5);
-    followed([vote({ scope: DROP, amount: 7, height: 200 })]);
-    await settle();
-    expect(shown()).toBe(7);
 
     now.mockReturnValue(1_000_000 + 31_000);
     await fetchHeadDrop(3);
@@ -572,10 +574,25 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
     stop();
   });
 
+  it("doesn't let this browser's vote whose block wasn't kept hide a newer head vote", async () => {
+    mockFollowed = [
+      vote({ scope: DROP, amount: 7, height: 300, phase: "waiting" }),
+    ];
+    mockReadDecisionVotes.mockResolvedValueOnce(
+      decisionRead(D1, 260, [[ENTRY, 5, 250]])
+    );
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(5);
+    stop();
+  });
+
   it("leaves out a read from a node behind one already read", async () => {
+    // Read 2 is stamped below read 1 but above the vote's block: only the
+    // heights check keeps it from removing the 9.
     mockReadDecisionVotes
-      .mockResolvedValueOnce(decisionRead(D1, 200, [[ENTRY, 9, 190]]))
-      .mockResolvedValueOnce(decisionRead(D1, 150, [[ENTRY, 3, 100]]));
+      .mockResolvedValueOnce(decisionRead(D1, 200, [[ENTRY, 9, 150]]))
+      .mockResolvedValueOnce(decisionRead(D1, 180, []));
     const stop = startVoteOverlay(client, VIEWER);
     await settle();
     expect(shown()).toBe(9);
@@ -710,6 +727,125 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
     await settle();
     expect(shown()).toBe(3);
     again();
+  });
+
+  it("shows a vote set to 0 elsewhere even after a changed list let its head vote go", async () => {
+    mockReadDecisionVotes
+      .mockResolvedValueOnce(decisionRead(D1, 120, [[ENTRY, 3, 100]]))
+      .mockResolvedValueOnce(decisionRead(D1, 130, []));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(3);
+    expect(mockReadDecisionVotes).toHaveBeenCalledTimes(1);
+
+    // A changed copy (another person's vote) still shows 3; the read it
+    // starts no longer holds the vote.
+    now.mockReturnValue(1_000_000 + 31_000);
+    await fetchHeadDrop(3, 14);
+    await settle();
+    expect(mockReadDecisionVotes).toHaveBeenCalledTimes(2);
+    expect(shown()).toBe(0);
+    stop();
+  });
+
+  it("shows an older vote again when a later read no longer holds the newer one's block", async () => {
+    mockReadDecisionVotes
+      .mockResolvedValueOnce(decisionRead(D1, 305, [[ENTRY, 9, 300]]))
+      .mockResolvedValueOnce(decisionRead(D1, 307, [[ENTRY, 3, 100]]));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(9);
+
+    now.mockReturnValue(1_000_000 + 31_000);
+    await fetchHeadDrop(4);
+    await settle();
+    expect(shown()).toBe(3);
+    stop();
+  });
+
+  it("lets a head vote that matched the list give way to a fresh list with another amount", async () => {
+    client.setQueryData(HEAD_KEY, entryDrop(DROP, 5));
+    mockReadDecisionVotes.mockResolvedValue(
+      decisionRead(D1, 120, [[ENTRY, 5, 100]])
+    );
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(5);
+
+    // Within the window, so no read lands before the list is shown.
+    now.mockReturnValue(1_000_000 + 10_000);
+    await fetchHeadDrop(7);
+    await settle();
+    expect(shown()).toBe(7);
+    stop();
+  });
+
+  it("removes nothing on an answer that doesn't list the votes", async () => {
+    mockReadDecisionVotes
+      .mockResolvedValueOnce(decisionRead(D1, 200, [[ENTRY, 9, 150]]))
+      .mockResolvedValueOnce(decisionRead(D1, 210, [], false));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(9);
+
+    now.mockReturnValue(1_000_000 + 31_000);
+    await fetchHeadDrop(3);
+    await settle();
+    expect(mockReadDecisionVotes).toHaveBeenCalledTimes(2);
+    expect(shown()).toBe(9);
+    stop();
+  });
+
+  it("looks a wave's decisions up again after ten minutes", async () => {
+    mockReadDecisionVotes.mockResolvedValue(decisionRead(D1, 200, []));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(mockReadOpenDecisions).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
+    await fetchHeadDrop(3);
+    await settle();
+    expect(mockReadOpenDecisions).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 10 * 60 * 1000 + 1);
+    await fetchHeadDrop(3, 12);
+    await settle();
+    expect(mockReadOpenDecisions).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("reads at most two waves at once", async () => {
+    client.clear();
+    for (const waveId of ["w1", "w2", "w3"]) {
+      client.setQueryData(
+        [QueryKey.DROPS_LEADERBOARD, { waveId }],
+        [
+          {
+            ...entryDrop(DROP, 3),
+            wave: { id: waveId, stays_on_site: false },
+          },
+        ]
+      );
+    }
+    const lookups: ((open: string[]) => void)[] = [];
+    mockReadOpenDecisions.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          lookups.push(resolve);
+        })
+    );
+    mockReadDecisionVotes.mockResolvedValue(decisionRead(D1, 200, []));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(mockReadOpenDecisions).toHaveBeenCalledTimes(2);
+
+    lookups[0]?.([]);
+    await settle();
+    expect(mockReadOpenDecisions).toHaveBeenCalledTimes(3);
+    for (const lookup of lookups) {
+      lookup([]);
+    }
+    stop();
   });
 
   it("keeps a final vote with the height of the block that set it", async () => {

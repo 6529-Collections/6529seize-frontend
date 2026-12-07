@@ -5,6 +5,7 @@ import {
 } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { entryGateway } from "./entryGateway";
+import type { ChainDecision } from "./gateway";
 import { resolveWave } from "./ids";
 
 /**
@@ -27,6 +28,11 @@ export interface DecisionRead {
   readonly decisionId: Hex;
   /** The height the answering node read at; null when it didn't say. */
   readonly height: number | null;
+  /**
+   * Whether the answer listed the voter's votes (or said the voter has
+   * none): only then does a missing vote mean no vote.
+   */
+  readonly listed: boolean;
   /** The viewer's votes by entry id, lowercase. */
   readonly votes: ReadonlyMap<string, HeadVote>;
 }
@@ -62,9 +68,10 @@ export async function readPrincipal(
 
 /**
  * The decisions of 6529.io wave `waveId` on the 6529 Network that take
- * votes now (published), by id. Empty when the wave isn't on the network;
- * any other failure (the gateway unreachable or slow, or answering for
- * another object) is thrown.
+ * votes now (published) and are the wave's own, by id. Empty when the wave
+ * isn't on the network, or has more decisions than a page reads; any other
+ * failure (the gateway unreachable or slow, or answering for another
+ * object) is thrown.
  */
 export async function readOpenDecisions(
   waveId: string,
@@ -79,9 +86,21 @@ export async function readOpenDecisions(
     }
     throw error;
   }
-  const decisions = await entryGateway.getWaveDecisions(chainWaveId, signal);
+  let decisions: readonly ChainDecision[];
+  try {
+    decisions = await entryGateway.getWaveDecisions(chainWaveId, signal);
+  } catch (error) {
+    if (error instanceof ChainOperationError && error.reason === "rejected") {
+      return [];
+    }
+    throw error;
+  }
   return decisions
-    .filter((decision) => decision.status === "published")
+    .filter(
+      (decision) =>
+        decision.status === "published" &&
+        lower(decision.waveId) === lower(chainWaveId)
+    )
     .map((decision) => decision.decisionId);
 }
 
@@ -111,5 +130,12 @@ export async function readDecisionVotes(
       });
     }
   }
-  return { decisionId, height, votes };
+  // A 404 says the voter has no votes there; an answer without a list
+  // says nothing.
+  return {
+    decisionId,
+    height,
+    votes,
+    listed: Array.isArray(rows) || data === null,
+  };
 }
