@@ -9,10 +9,10 @@
  *   body encodeType strings).
  *
  * Every value is the design's test data, not a deployed network, key or
- * decision. P40 publishes no worked example for SUBMISSION_CREATE,
- * WAVE_CREATE or DECISION_CREATE; for those only the type hash and the
- * encodeType string are published, and the tests add round trips and a
- * cross-check against viem rather than inventing digests. DECISION_CREATE
+ * decision. P40 publishes no worked example for SUBMISSION_CREATE or
+ * WAVE_CREATE; for those only the type hash and the encodeType string are
+ * published, and the tests add round trips and a cross-check against viem
+ * rather than inventing digests. DECISION_CREATE gets the same tests but
  * is P61 1.16's: P40 8.7's body with DecisionConfig's 25 fields. The spec
  * publishes its DecisionConfig type string (6529chain design/chain-spec.md,
  * DecisionConfig in P61 1.16); its type hash is computed here from that
