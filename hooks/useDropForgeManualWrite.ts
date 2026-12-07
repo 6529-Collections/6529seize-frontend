@@ -15,8 +15,9 @@ import {
   getDropForgeManualAction,
 } from "@/services/api/drop-forge-api";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryState } from "@tanstack/react-query";
 import { forgeLaunchKey } from "@/hooks/drop-forge-query-keys";
+import { dropForgeStatusInterval } from "@/hooks/drop-forge-status-polling";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -51,7 +52,34 @@ type RegisteredSubmission = {
   hash: string;
   attemptId: string | undefined;
   requiresLaunch: boolean;
+  launchUpdates: number;
+  refreshAttempts: number;
+  lastRefreshAt?: number;
 };
+const MAX_LAUNCH_REFRESH_ATTEMPTS = 3;
+const RECOVERY_INTERVAL = 5000;
+
+function launchHasCaughtUp(
+  state: QueryState<ApiDropForgeLaunch | null>,
+  submitted: RegisteredSubmission
+): boolean {
+  const launch = state.data;
+  if (
+    launch?.actions.some(
+      (action) =>
+        action.manual_transaction?.hash === submitted.hash ||
+        action.hash === submitted.hash
+    )
+  )
+    return true;
+  if (state.isInvalidated || state.dataUpdateCount <= submitted.launchUpdates)
+    return false;
+  // Completed setup can retain its original hash after a manual edit.
+  return launch
+    ? launch.manual_pending !== true
+    : launch === null && !submitted.requiresLaunch;
+}
+
 function pendingManual(key: string): PendingManual | null {
   const raw = localStorage.getItem(key);
   if (!raw) return null;
@@ -243,6 +271,7 @@ function useManualProofRecovery(
   const client = useQueryClient();
   const registeredSubmission = useRef<RegisteredSubmission | null>(null);
   useEffect(() => {
+    const queryKey = forgeLaunchKey(contract, claim);
     let stopped = false;
     let recovering = false;
     const isActive = () => !stopped;
@@ -288,6 +317,8 @@ function useManualProofRecovery(
           hash: saved.hash,
           attemptId: saved.attempt_id,
           requiresLaunch: typeof saved.lease === "string",
+          launchUpdates: client.getQueryState(queryKey)?.dataUpdateCount ?? 0,
+          refreshAttempts: 0,
         };
         acknowledge(raw, held);
       } catch {
@@ -298,29 +329,48 @@ function useManualProofRecovery(
     async function refreshLaunch() {
       const submitted = registeredSubmission.current;
       if (submitted?.key !== key) return;
-      const queryKey = forgeLaunchKey(contract, claim);
+      const state = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
+      if (!state || launchHasCaughtUp(state, submitted)) {
+        finishRefresh(submitted);
+        return;
+      }
+      const interval = dropForgeStatusInterval(state, RECOVERY_INTERVAL);
+      if (
+        interval === false ||
+        submitted.refreshAttempts >= MAX_LAUNCH_REFRESH_ATTEMPTS ||
+        state.fetchStatus !== "idle"
+      )
+        return;
+      const now = Date.now();
+      if (
+        submitted.lastRefreshAt !== undefined &&
+        now <
+          Math.max(
+            submitted.lastRefreshAt,
+            state.dataUpdatedAt,
+            state.errorUpdatedAt
+          ) +
+            interval
+      )
+        return;
+      submitted.refreshAttempts += 1;
+      submitted.lastRefreshAt = now;
       try {
         await client.invalidateQueries(
-          { queryKey, exact: true, refetchType: "all" },
+          { queryKey, exact: true },
           { throwOnError: true }
         );
       } catch {
         return;
       }
+      const refreshed = client.getQueryState<ApiDropForgeLaunch | null>(
+        queryKey
+      );
+      if (!refreshed || launchHasCaughtUp(refreshed, submitted))
+        finishRefresh(submitted);
+    }
+    function finishRefresh(submitted: RegisteredSubmission) {
       if (stopped || registeredSubmission.current !== submitted) return;
-      const state = client.getQueryState<ApiDropForgeLaunch | null>(queryKey);
-      const launch = state?.data;
-      if (state?.isInvalidated || (!launch && submitted.requiresLaunch)) return;
-      // Completed setup can retain its original hash after a manual edit.
-      if (
-        launch?.manual_pending === true &&
-        !launch.actions.some(
-          (action) =>
-            action.manual_transaction?.hash === submitted.hash ||
-            action.hash === submitted.hash
-        )
-      )
-        return;
       registeredSubmission.current = null;
       if (submitted.attemptId !== undefined)
         clearSubmission(submitted.attemptId);
@@ -338,7 +388,7 @@ function useManualProofRecovery(
     void recover();
     const timer = setInterval(() => {
       void recover();
-    }, 5000);
+    }, RECOVERY_INTERVAL);
     return () => {
       stopped = true;
       clearInterval(timer);

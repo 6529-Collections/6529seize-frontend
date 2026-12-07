@@ -10,6 +10,16 @@ const mockClient = {
   invalidateQueries: jest.fn().mockResolvedValue(undefined),
   getQueryState: jest.fn(),
 };
+const idleLaunchQuery = {
+  data: { manual_pending: false, actions: [] },
+  dataUpdateCount: 1,
+  dataUpdatedAt: 0,
+  error: null,
+  errorUpdatedAt: 0,
+  fetchFailureCount: 0,
+  fetchStatus: "idle",
+  isInvalidated: false,
+};
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ requestAuth: mockAuth, setToast: mockToast }),
 }));
@@ -44,9 +54,17 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(beginForgeManual).mockResolvedValue({ lease_id: "lease" });
   jest.mocked(finishForgeManual).mockResolvedValue({ lease_id: null });
-  mockClient.getQueryState.mockReturnValue({
-    data: { manual_pending: false, actions: [] },
-    isInvalidated: false,
+  mockClient.getQueryState.mockReturnValue(idleLaunchQuery);
+  mockClient.invalidateQueries.mockImplementation(async () => {
+    const state = mockClient.getQueryState();
+    mockClient.getQueryState.mockReturnValue({
+      ...state,
+      dataUpdateCount: state.dataUpdateCount + 1,
+      dataUpdatedAt: Date.now(),
+      error: null,
+      fetchFailureCount: 0,
+      isInvalidated: false,
+    });
   });
 });
 afterEach(() => {
@@ -118,27 +136,65 @@ it("keeps a registered hash visible until the launch refresh catches up", async 
   expect(hook.result.current.submitted?.hash).toBe("new-hash");
 
   mockClient.getQueryState.mockReturnValue({
+    ...idleLaunchQuery,
     data: { manual_pending: true, actions: [] },
-    isInvalidated: false,
+    error: new Error("Unavailable"),
+    errorUpdatedAt: Date.now(),
+    fetchFailureCount: 2,
+    isInvalidated: true,
   });
   await act(async () => {
     jest.advanceTimersByTime(5000);
   });
   expect(hook.result.current.submitted?.hash).toBe("new-hash");
+  expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    jest.advanceTimersByTime(15000);
+  });
+  expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(2);
+  expect(hook.result.current.submitted?.hash).toBe("new-hash");
 
   mockClient.getQueryState.mockReturnValue({
+    ...idleLaunchQuery,
     data: {
       manual_pending: true,
       actions: [{ manual_transaction: { hash: "new-hash" } }],
     },
-    isInvalidated: false,
   });
   await act(async () => {
     jest.advanceTimersByTime(5000);
   });
   expect(hook.result.current.submitted).toBeNull();
+  expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(2);
   expect(finishForgeManual).toHaveBeenCalledTimes(1);
 });
+
+it.each([401, 403])(
+  "stops forced launch refreshes after HTTP %s",
+  async (status) => {
+    jest.useFakeTimers();
+    const error = Object.assign(new Error("Access denied"), { status });
+    mockClient.invalidateQueries.mockRejectedValueOnce(error);
+    const hook = setup();
+    await act(async () => {
+      await hook.result.current.execute(jest.fn(), "team");
+    });
+    await act(async () => {
+      hook.rerender({ hash: "new-hash", error: null, fingerprint: "original" });
+    });
+    mockClient.getQueryState.mockReturnValue({
+      ...idleLaunchQuery,
+      error,
+      fetchFailureCount: 1,
+      isInvalidated: true,
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(hook.result.current.submitted?.hash).toBe("new-hash");
+    expect(mockClient.invalidateQueries).toHaveBeenCalledTimes(1);
+  }
+);
 
 it("releases a changed fingerprint and never persists a late hash for its cancelled attempt", async () => {
   let resolve!: (value: { lease_id: string }) => void;
