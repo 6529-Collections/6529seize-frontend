@@ -1,0 +1,405 @@
+"use client";
+
+import "@/i18n/namespaces/museum-catalogue";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import {
+  ethereumAddressUrl,
+  ethereumTransactionUrl,
+  ipfsGatewayUrl,
+  registryAddressUrl,
+  registryTransactionUrl,
+  shortenValue,
+} from "@/components/museum/catalogue/explorer";
+import { museumDate } from "@/components/museum/catalogue/museumDate";
+import { publicEnv } from "@/config/env";
+import { t, type MessageKey } from "@/i18n/messages";
+import { getMediaResolverSource } from "@/lib/media/decentralized-media";
+import type { LoopRecordCheck, LoopStory } from "../loopModel";
+import { LABEL, LINE_BUTTON, LINK, locale, MONO } from "./loopParts";
+
+/*
+ * The Proof layer of each station of the home page's tour: the records,
+ * transactions and files behind what the station shows, each linked to the
+ * chain, IPFS or the Museum page that holds it.
+ */
+
+/** One proof line: what it is, and the value or link. */
+interface ProofLine {
+  readonly key: string;
+  readonly label: MessageKey;
+  readonly value: ReactNode;
+}
+
+interface ProofContext {
+  readonly story: LoopStory;
+  readonly safe: string | null;
+  readonly registry: string | null;
+}
+
+function ProofLink({
+  href,
+  children,
+}: Readonly<{ href: string; children: ReactNode }>) {
+  const external = /^https?:\/\//u.test(href);
+  return external ? (
+    <a href={href} rel="noreferrer" className={LINK}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} className={LINK}>
+      {children}
+    </Link>
+  );
+}
+
+/** A link when there is an address, else the text alone. */
+function maybeLink(href: string | null, text: ReactNode): ReactNode {
+  return href === null ? text : <ProofLink href={href}>{text}</ProofLink>;
+}
+
+function ProofItem({
+  label,
+  children,
+}: Readonly<{ label: string; children: ReactNode }>) {
+  return (
+    <div className="tw-min-w-0">
+      <dt className={LABEL}>{label}</dt>
+      <dd className="tw-m-0 tw-mt-0.5 tw-min-w-0 tw-break-all tw-text-sm tw-leading-6 tw-text-iron-100">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+type CheckState =
+  | { readonly kind: "idle" | "checking" | "unavailable" | "mismatch" }
+  | { readonly kind: "verified"; readonly host: string };
+
+/**
+ * Fetches the record's bytes by the CID the chain names and checks them
+ * against the digest the chain records, in this browser.
+ */
+async function checkRecord(check: LoopRecordCheck): Promise<CheckState> {
+  const [{ createCidFetcher }, { verifyOnchainContent }] = await Promise.all([
+    import("@/lib/museum/onchain/ipfs"),
+    import("@/lib/museum/onchain/verify"),
+  ]);
+  const expected = {
+    contentHash: {
+      algorithm: check.algorithm,
+      digest: check.digest as `0x${string}`,
+      canonicalizationId: "0x" as `0x${string}`,
+    },
+    canonicalizationLiteral: check.canonicalizationLiteral,
+    cid: check.cid as `0x${string}`,
+  };
+  const verified = (bytes: Uint8Array) =>
+    verifyOnchainContent(expected, { kind: "bytes", bytes }).status ===
+    "verified";
+  const fetchCid = createCidFetcher(
+    getMediaResolverSource(publicEnv.MEDIA_RESOLVER_ENDPOINT),
+    (input, init) =>
+      fetch(input, {
+        ...init,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      })
+  );
+  const fetched = await fetchCid(check.cid as `0x${string}`, verified);
+  if (fetched === null) return { kind: "unavailable" };
+  return fetched.accepted
+    ? { kind: "verified", host: fetched.host }
+    : { kind: "mismatch" };
+}
+
+function checkResult(state: CheckState): string {
+  if (state.kind === "verified") {
+    return t(locale, "museum.catalogue.home.loop.check.verified", {
+      host: state.host,
+    });
+  }
+  if (state.kind === "mismatch") {
+    return t(locale, "museum.catalogue.home.loop.check.mismatch");
+  }
+  if (state.kind === "unavailable") {
+    return t(locale, "museum.catalogue.home.loop.check.unavailable");
+  }
+  return "";
+}
+
+function RecordCheck({ check }: Readonly<{ check: LoopRecordCheck }>) {
+  const [state, setState] = useState<CheckState>({ kind: "idle" });
+  const run = () => {
+    setState({ kind: "checking" });
+    checkRecord(check)
+      .then(setState)
+      .catch(() => setState({ kind: "unavailable" }));
+  };
+  return (
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
+      <button
+        type="button"
+        onClick={run}
+        disabled={state.kind === "checking"}
+        className={`${LINE_BUTTON} disabled:tw-opacity-60`}
+      >
+        {t(
+          locale,
+          state.kind === "checking"
+            ? "museum.catalogue.home.loop.check.running"
+            : "museum.catalogue.home.loop.check.run"
+        )}
+      </button>
+      <p
+        aria-live="polite"
+        className={`tw-m-0 tw-text-sm ${state.kind === "verified" ? "tw-text-primary-200" : "tw-text-iron-300"}`}
+      >
+        {checkResult(state)}
+      </p>
+    </div>
+  );
+}
+
+function workProof({ story }: ProofContext): ProofLine[] {
+  return [
+    {
+      key: "work",
+      label: "museum.catalogue.home.loop.proof.work",
+      value: <ProofLink href={story.href}>{story.title}</ProofLink>,
+    },
+    {
+      key: "acquisition",
+      label: "museum.catalogue.home.loop.proof.acquisition",
+      value: (
+        <ProofLink href={story.acquisition.href}>
+          {story.acquisition.label}
+        </ProofLink>
+      ),
+    },
+  ];
+}
+
+function tokenProof({ story }: ProofContext): ProofLine[] {
+  return [
+    {
+      key: "token",
+      label: "museum.catalogue.home.loop.proof.token",
+      value: maybeLink(
+        story.token.href,
+        story.token.href === null
+          ? story.token.caip19
+          : t(locale, "museum.catalogue.home.loop.proof.tokenLink")
+      ),
+    },
+    {
+      key: "caip",
+      label: "museum.catalogue.home.loop.proof.caip19",
+      value: <span className={MONO}>{story.token.caip19}</span>,
+    },
+  ];
+}
+
+function decisionProof({ story }: ProofContext): ProofLine[] {
+  const { decision } = story.chosen;
+  return [
+    {
+      key: "decision",
+      label: "museum.catalogue.home.loop.proof.decision",
+      value: (
+        <>
+          <ProofLink href={decision.href}>{decision.name}</ProofLink>
+          {decision.wave === null ? null : (
+            <>
+              {" · "}
+              <ProofLink href={decision.wave.href}>
+                {t(locale, "museum.catalogue.home.loop.proof.wave")}
+              </ProofLink>
+            </>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "decisionRecord",
+      label: "museum.catalogue.home.loop.proof.recordId",
+      value: <span className={MONO}>{decision.recordId}</span>,
+    },
+  ];
+}
+
+function fundsProof(context: ProofContext): ProofLine[] {
+  const { story } = context;
+  // With no transaction recorded, the acquisition's page holds the facts.
+  if (story.transactions.length === 0) {
+    return workProof(context).filter((line) => line.key === "acquisition");
+  }
+  return story.transactions.map((transaction) => {
+    const date = museumDate(transaction.date);
+    const hash = shortenValue(transaction.hash, 10, 8);
+    return {
+      key: transaction.hash,
+      label:
+        transaction.step === "paid"
+          ? "museum.catalogue.home.loop.proof.payment"
+          : "museum.catalogue.home.loop.proof.transfer",
+      value: (
+        <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
+          {date === null
+            ? hash
+            : t(locale, "museum.catalogue.home.loop.proof.txOn", {
+                date,
+                hash,
+              })}
+        </ProofLink>
+      ),
+    };
+  });
+}
+
+function heldProof({ story, safe }: ProofContext): ProofLine[] {
+  const lines: ProofLine[] = [];
+  if (story.received !== null) {
+    lines.push({
+      key: "received",
+      label: "museum.catalogue.home.loop.proof.transfer",
+      value: (
+        <ProofLink href={ethereumTransactionUrl(story.received.hash)}>
+          {shortenValue(story.received.hash, 10, 8)}
+        </ProofLink>
+      ),
+    });
+  }
+  if (safe !== null) {
+    lines.push({
+      key: "safe",
+      label: "museum.catalogue.home.loop.proof.safe",
+      value: <ProofLink href={ethereumAddressUrl(safe)}>{safe}</ProofLink>,
+    });
+  }
+  return lines;
+}
+
+function recordProof({ story }: ProofContext): ProofLine[] {
+  const { record } = story;
+  const lines: ProofLine[] = [];
+  if (record.digest !== null) {
+    lines.push({
+      key: "digest",
+      label: "museum.catalogue.home.loop.proof.digest",
+      value: <span className={MONO}>{record.digest}</span>,
+    });
+  }
+  if (record.cid !== null) {
+    lines.push({
+      key: "cid",
+      label: "museum.catalogue.home.loop.proof.cid",
+      value: (
+        <ProofLink href={ipfsGatewayUrl(record.cid)}>{record.cid}</ProofLink>
+      ),
+    });
+  }
+  if (record.transactionHash !== null) {
+    lines.push({
+      key: "tx",
+      label: "museum.catalogue.home.loop.proof.published",
+      value: (
+        <ProofLink href={registryTransactionUrl(record.transactionHash)}>
+          {shortenValue(record.transactionHash, 10, 8)}
+        </ProofLink>
+      ),
+    });
+  }
+  return lines;
+}
+
+function doorsProof({ story, registry }: ProofContext): ProofLine[] {
+  const { record, imageCid } = story;
+  return [
+    {
+      key: "door1",
+      label: "museum.catalogue.home.loop.proof.door1",
+      value: t(locale, "museum.catalogue.home.loop.proof.door1Text"),
+    },
+    {
+      key: "door2",
+      label: "museum.catalogue.home.loop.proof.door2",
+      value: maybeLink(
+        imageCid === null ? null : ipfsGatewayUrl(imageCid),
+        t(locale, "museum.catalogue.home.loop.proof.door2Text")
+      ),
+    },
+    {
+      key: "door3",
+      label: "museum.catalogue.home.loop.proof.door3",
+      value: maybeLink(
+        record.cid === null ? null : ipfsGatewayUrl(record.cid),
+        t(locale, "museum.catalogue.home.loop.proof.door3Text")
+      ),
+    },
+    {
+      key: "door4",
+      label: "museum.catalogue.home.loop.proof.door4",
+      value: maybeLink(
+        registry === null ? null : registryAddressUrl(registry),
+        t(locale, "museum.catalogue.home.loop.proof.door4Text")
+      ),
+    },
+  ];
+}
+
+function sourcesProof(): ProofLine[] {
+  return [
+    {
+      key: "sources",
+      label: "museum.catalogue.home.loop.proof.sources",
+      value: t(locale, "museum.catalogue.home.loop.proof.sourcesText"),
+    },
+  ];
+}
+
+/** Each station's proof lines, by station number. */
+const PROOF_LINES: readonly ((context: ProofContext) => ProofLine[])[] = [
+  workProof,
+  tokenProof,
+  decisionProof,
+  fundsProof,
+  heldProof,
+  recordProof,
+  doorsProof,
+  sourcesProof,
+];
+
+export function ProofBody({
+  station,
+  story,
+  safe,
+  registry,
+}: Readonly<{
+  station: number;
+  story: LoopStory;
+  safe: string | null;
+  registry: string | null;
+}>) {
+  const lines = (PROOF_LINES[station] ?? sourcesProof)({
+    story,
+    safe,
+    registry,
+  });
+  return (
+    <>
+      <dl className="tw-m-0 tw-grid tw-gap-x-8 tw-gap-y-3 sm:tw-grid-cols-2">
+        {lines.map((line) => (
+          <ProofItem key={line.key} label={t(locale, line.label)}>
+            {line.value}
+          </ProofItem>
+        ))}
+      </dl>
+      {station === 5 && story.record.check !== null ? (
+        <div className="tw-mt-4">
+          <RecordCheck check={story.record.check} />
+        </div>
+      ) : null}
+    </>
+  );
+}
