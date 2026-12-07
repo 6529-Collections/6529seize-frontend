@@ -1,3 +1,4 @@
+import { useHeadStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -24,6 +25,9 @@ export default function WaveLeaderboardGalleryItemVotes({
   emphasizeCurrent = false,
 }: WaveLeaderboardGalleryItemVotesProps) {
   const locale = useBrowserLocale();
+  // The total sits in markup hidden from assistive tech: a title, not a
+  // focusable detail.
+  const headStage = useHeadStageDetail(drop.id);
   const displayWinningThreshold =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -79,6 +83,7 @@ export default function WaveLeaderboardGalleryItemVotes({
         >
           <span
             className={`tw-text-xs tw-font-semibold tw-tabular-nums sm:tw-text-sm ${getColorClass()}`}
+            title={headStage ?? undefined}
           >
             {formatInteger(locale, current)}
           </span>

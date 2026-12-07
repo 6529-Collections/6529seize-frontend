@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import React from "react";
 import { WaveSmallLeaderboardDefaultDrop } from "@/components/waves/small-leaderboard/WaveSmallLeaderboardDefaultDrop";
 import { CICType } from "@/entities/IProfile";
@@ -206,5 +207,17 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
       "data-tooltip-label",
       "Votes given now"
     );
+  });
+
+  it("says the total's last rise is in a block, not final yet", () => {
+    act(() => setHeadInBlock(new Set(["d"])));
+    render(
+      <WaveSmallLeaderboardDefaultDrop
+        drop={{ ...drop, rating: 4321 }}
+        onDropClick={jest.fn()}
+      />
+    );
+    expect(screen.getByText("4321")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
   });
 });

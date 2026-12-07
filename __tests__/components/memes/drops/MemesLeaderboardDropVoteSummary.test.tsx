@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import React from "react";
 import MemesLeaderboardDropVoteSummary from "@/components/memes/drops/MemesLeaderboardDropVoteSummary";
 
@@ -102,4 +103,20 @@ describe("MemesLeaderboardDropVoteSummary", () => {
       );
     }
   );
+
+  it("says the total's last rise is in a block, not final yet", () => {
+    act(() => setHeadInBlock(new Set(["drop-1"])));
+    const drop = {
+      id: "drop-1",
+      rating: 4321,
+      rating_prediction: 4321,
+      raters_count: 0,
+      top_raters: [],
+      wave: { voting_credit_type: "pts" },
+      context_profile_context: null,
+    } as any;
+    render(<MemesLeaderboardDropVoteSummary drop={drop} />);
+    expect(screen.getByText("4,321")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
+  });
 });

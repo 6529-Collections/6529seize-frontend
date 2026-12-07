@@ -57,6 +57,18 @@ describe("following a moved wave at the chain's head", () => {
     expect(mockStop).toHaveBeenCalledTimes(1);
   });
 
+  it("starts nothing when the wave goes before the reader loads", async () => {
+    const { unmount } = renderHook(() => useChainHeadBoard(WAVE), { wrapper });
+    unmount();
+    // Long enough for the reader import to resolve.
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
+    });
+    expect(mockFollow).not.toHaveBeenCalled();
+  });
+
   it("reads nothing for a wave that didn't move, or with chain waves off", async () => {
     mockMoved = false;
     renderHook(() => useChainHeadBoard(WAVE), { wrapper });
@@ -64,8 +76,11 @@ describe("following a moved wave at the chain's head", () => {
     mockEnabled = false;
     renderHook(() => useChainHeadBoard(WAVE), { wrapper });
     renderHook(() => useChainHeadBoard(undefined), { wrapper });
+    // Long enough for the reader import to resolve.
     await act(async () => {
-      await Promise.resolve();
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
     });
     expect(mockFollow).not.toHaveBeenCalled();
   });

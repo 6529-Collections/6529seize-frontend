@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import WaveLeaderboardGalleryItemVotes from "@/components/waves/leaderboard/gallery/WaveLeaderboardGalleryItemVotes";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 
@@ -161,5 +162,21 @@ describe("WaveLeaderboardGalleryItemVotes", () => {
       />
     );
     expect(screen.getByText("Closed")).toBeInTheDocument();
+  });
+
+  it("titles a total in a block, not final yet, without a focus stop in hidden markup", () => {
+    act(() => setHeadInBlock(new Set(["g1"])));
+    const drop: any = {
+      id: "G1",
+      rating: 5,
+      rating_prediction: 6,
+      wave: { voting_credit_type: ApiWaveCreditType.Rep },
+    };
+    render(<WaveLeaderboardGalleryItemVotes drop={drop} />);
+    const total = screen.getByText("5");
+    expect(total).toHaveAttribute("title", "In a block, not final yet");
+    expect(total).not.toHaveAttribute("tabindex");
+    act(() => setHeadInBlock(new Set()));
+    expect(screen.getByText("5")).not.toHaveAttribute("title");
   });
 });

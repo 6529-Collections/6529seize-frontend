@@ -77,6 +77,21 @@ export function ChainVoteStageDetail({
 }
 
 /**
+ * "In a block, not final yet" while the drop's total from the chain's head
+ * last rose in a block not final yet; null otherwise. For a total inside
+ * hidden-from-assistive-tech markup, as its title.
+ */
+export function useHeadStageDetail(dropId: string): string | null {
+  const locale = useBrowserLocale();
+  const inBlock = useSyncExternalStore(
+    subscribeHeadInBlock,
+    () => isHeadInBlock(dropId),
+    () => false
+  );
+  return inBlock ? inBlockWords(locale).detailInBlock : null;
+}
+
+/**
  * A drop's total from the chain's head, with "In a block, not final yet"
  * on hover and focus while its last rise is in a block not final yet; just
  * the total otherwise.
@@ -88,16 +103,8 @@ export function ChainHeadStageDetail({
   readonly dropId: string;
   readonly children: ReactNode;
 }) {
-  const locale = useBrowserLocale();
-  const inBlock = useSyncExternalStore(
-    subscribeHeadInBlock,
-    () => isHeadInBlock(dropId),
-    () => false
-  );
   return (
-    <ChainStageDetail
-      detail={inBlock ? inBlockWords(locale).detailInBlock : null}
-    >
+    <ChainStageDetail detail={useHeadStageDetail(dropId)}>
       {children}
     </ChainStageDetail>
   );
