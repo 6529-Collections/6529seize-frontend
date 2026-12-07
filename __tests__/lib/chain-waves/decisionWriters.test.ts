@@ -14,6 +14,7 @@ import { createdDecisionId } from "@/lib/chain-waves/decisionOps";
 import {
   chainDecisionNow,
   openChainDecision,
+  sentStepOne,
   writeChainDecision,
 } from "@/lib/chain-waves/decisionWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
@@ -25,6 +26,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getIdentityByWallet: jest.fn(),
     getIdentity: jest.fn(),
     uploadDoc: jest.fn(),
+    readTx: jest.fn(),
   },
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
@@ -315,6 +317,25 @@ describe("chainDecisionNow", () => {
   ])("says where %s stands", async (_name, decision, now) => {
     gateway.getDecision.mockResolvedValue(decision);
     await expect(chainDecisionNow(DECISION)).resolves.toBe(now);
+  });
+});
+
+describe("sentStepOne", () => {
+  it.each([
+    ["no node holds it", null, "gone"],
+    ["on its way", { status: "pending" }, "pending"],
+    ["in a block", { status: "in_block" }, "in_block"],
+    ["in a final block", { status: "in_block", final: true }, "final"],
+    ["final", { status: "final" }, "final"],
+    [
+      "refused in a block not final",
+      { status: "failed", final: false },
+      "in_block",
+    ],
+    ["refused once final", { status: "failed", final: true }, "failed"],
+  ])("says where step 1 stands when %s", async (_name, tx, stage) => {
+    (chainGateway.readTx as jest.Mock).mockResolvedValue({ tx, heights: {} });
+    await expect(sentStepOne(CREATE_TX)).resolves.toBe(stage);
   });
 });
 

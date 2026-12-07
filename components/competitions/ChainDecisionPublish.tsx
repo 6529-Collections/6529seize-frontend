@@ -90,7 +90,7 @@ const TOO_LATE =
  * How often, and how many times, a visible page reads a step 1 sent but not
  * in a block; then SLOWER times as often, until a read can say whether it
  * can't land any more (`stepOneLost`). A read another tab made less than
- * SENT_CHECK_MS ago is taken instead.
+ * one wait ago (SENT_CHECK_MS at least) is taken instead.
  */
 const SENT_CHECK_MS = 15_000;
 const SENT_CHECKS = 40;
@@ -285,8 +285,8 @@ export function useChainDecisionPublisher(
    * Reads a step 1 sent but not in a block until a block holds it final or
    * it can't land any more (`sentRead`). Only a visible page reads: a
    * hidden one reads once when it's shown again, and those waits don't
-   * count. A read another tab made less than SENT_CHECK_MS ago is taken
-   * rather than made again, so N tabs make one read.
+   * count. A read another tab made less than one wait ago is taken rather
+   * than made again, so N tabs make one read a wait.
    */
   const watchSent = useCallback(
     (sent: StepOne, wasRefused = false) => {
@@ -301,12 +301,13 @@ export function useChainDecisionPublisher(
           void check().catch(() => undefined);
         }, ms);
       };
+      /** The wait between reads now: slower after SENT_CHECKS of them. */
+      const pace = () =>
+        checks < SENT_CHECKS ? checkEveryMs : checkEveryMs * SLOWER;
       const next = () => {
         checks += 1;
-        if (checks < SENT_CHECKS) {
-          after(checkEveryMs);
-        } else if (lostAt !== null && Date.now() <= lostAt) {
-          after(checkEveryMs * SLOWER);
+        if (checks < SENT_CHECKS || (lostAt !== null && Date.now() <= lostAt)) {
+          after(pace());
         }
       };
       const check = async (): Promise<void> => {
@@ -326,11 +327,13 @@ export function useChainDecisionPublisher(
             document.removeEventListener("visibilitychange", shown);
           return;
         }
+        // Another tab's read counts for one wait at this page's pace, and
+        // for SENT_CHECK_MS at least.
         const shared = sharedRead(
           remember,
           sent.createTxId,
           reader,
-          SENT_CHECK_MS
+          Math.max(SENT_CHECK_MS, pace())
         );
         let stage = shared?.checked ?? null;
         if (shared === null) {

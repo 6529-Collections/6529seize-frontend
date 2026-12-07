@@ -221,6 +221,70 @@ describe("reading a step 1 sent but not in a block", () => {
   });
 });
 
+describe("the slower reads, and how many there are", () => {
+  it("makes no reads in the slower phase while the page is hidden", async () => {
+    stepOneTimesOut(soon());
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(42)
+    );
+
+    visibility = "hidden";
+    await pause(60);
+    const made = stepOneNow.mock.calls.length;
+    await pause(300);
+    expect(stepOneNow).toHaveBeenCalledTimes(made);
+
+    visibility = "visible";
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(made)
+    );
+  });
+
+  it("makes one read a wait in two tabs, through the stamp in the note", async () => {
+    noteStepOne({ expiresAt: soon() });
+    stepOneNow.mockResolvedValue("in_block");
+    const setItem = jest.spyOn(Storage.prototype, "setItem");
+    render(
+      <>
+        {page({ remember: DRAFT_KEY, checkEveryMs: 20 })}
+        {page({ remember: DRAFT_KEY, checkEveryMs: 20 })}
+      </>
+    );
+
+    // Two reads as the tabs open, then the watches' reads.
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(8)
+    );
+    const readers = new Set(
+      setItem.mock.calls
+        .filter(([key]) => key === NOTE_KEY)
+        .map(([, value]) => JSON.parse(value).reader)
+    );
+    setItem.mockRestore();
+    expect(readers.size).toBe(1);
+    expect(screen.getAllByText("In a block, not final yet")).toHaveLength(2);
+  });
+
+  it("stops reading once the hour past step 1's time is over", async () => {
+    stepOneTimesOut(Date.now() - HOUR + 400);
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+    await pause(1000);
+    const made = stepOneNow.mock.calls.length;
+    expect(made).toBeGreaterThan(40);
+    await pause(200);
+    expect(stepOneNow).toHaveBeenCalledTimes(made);
+    // Still on its way as far as the node says: Publish stays away.
+    noButton("Publish");
+  });
+});
+
 describe("when Publish comes back", () => {
   it("keeps Publish away while the node doesn't hold step 1 before its time and the hour after", async () => {
     stepOneTimesOut(soon());
