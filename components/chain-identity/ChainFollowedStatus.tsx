@@ -79,6 +79,9 @@ export default function ChainFollowedStatus({
       }
       // Followed no more without an end while it may still go in: the page
       // can't tell, so it asks for a reload and offers create and join again.
+      // A change in a block stays done: it may be final already. After a
+      // leave, create and join then stay held until the page is reloaded,
+      // which fails safe.
       const waiting = last.state;
       if (
         outcome === null &&
