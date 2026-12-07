@@ -70,6 +70,7 @@ const SET: SquiggleTokenSet = {
     block: 11_400_000,
     transactionIndex: 3,
     unix: at("2020-12-03T06:00:00Z"),
+    sender: `0x${"e".repeat(40)}`,
   },
   tokens: [
     token(0, {}, "2020-11-27T01:00:00Z", "public", "0", "a"),

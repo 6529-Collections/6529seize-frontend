@@ -26,6 +26,7 @@ const proof = (n: number): RecordProof => ({
   recordType: null,
   kind: null,
   versionCount: 1,
+  version: 1,
   sequence: n,
   releaseId: null,
   digest: null,
