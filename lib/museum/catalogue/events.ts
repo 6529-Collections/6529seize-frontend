@@ -6,7 +6,10 @@ import {
   familyOf,
   identifiersOf,
 } from "@/lib/museum/onchain/fields";
-import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import {
+  isWithdrawn,
+  type OnchainMuseumView,
+} from "@/lib/museum/onchain/presentation";
 import type { BaseContext } from "./context";
 import {
   evidenceOf,
@@ -179,7 +182,8 @@ function eventOwner(record: Rec): string | null {
 
 /**
  * The events of an acquisition: those about its records, works, objects or
- * program, and those whose local ID names its lot or program.
+ * program, and those whose local ID names its lot or program. Withdrawn
+ * events are left out.
  */
 export function eventsFor(
   context: BaseContext,
@@ -188,7 +192,7 @@ export function eventsFor(
 ): Rec[] {
   const ids = new Set(subjects.map((subject) => subject.subjectId));
   return context.records.filter((record) => {
-    if (familyOf(record) !== "PRV_EVENT") return false;
+    if (familyOf(record) !== "PRV_EVENT" || isWithdrawn(record)) return false;
     if (context.view.aboutOf(record).some((item) => ids.has(item.subjectId)))
       return true;
     const owner = eventOwner(record);
@@ -286,7 +290,10 @@ export function fundingOf(
   return { contributors: null, totalWei, priceWei, funders, memeCard };
 }
 
-/** The Record block's lines: observations, events and rights about the subjects. */
+/**
+ * The Record block's lines: observations, events and rights about the
+ * subjects, withdrawn ones left out.
+ */
 export function recordLinesFor(
   view: OnchainMuseumView,
   subjects: readonly Rec[]
@@ -295,6 +302,7 @@ export function recordLinesFor(
     subjects
       .flatMap((subject) => view.recordsAbout(subject))
       .filter((record) => {
+        if (isWithdrawn(record)) return false;
         const family = familyOf(record);
         return (
           family === "PRV_OBSERVATION" ||

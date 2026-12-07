@@ -25,7 +25,7 @@ const CARD_COVER =
 
 interface WorkCardProps {
   readonly work: CatalogueWork;
-  /** Show the one-line path ("Gift, accepted by 45 voters"). */
+  /** Show the one-line path ("Gift, voted for by the 6529 Network; 45 voters took part"). */
   readonly showPath?: boolean;
   readonly headingLevel?: 2 | 3 | 4;
   /** Fetch the thumbnail at once instead of when it scrolls near. */
