@@ -179,6 +179,7 @@ describe("writeChainDecision", () => {
       decisionId: DECISION,
       createTxId: CREATE_TX,
       waveId: WAVE,
+      openTxId: OPEN_TX,
     });
     expect(run).toHaveBeenCalledTimes(2);
     const [create, open] = run.mock.calls.map((call) => call[0]);
@@ -207,7 +208,11 @@ describe("writeChainDecision", () => {
     // The decision document is stored before step 1 is signed.
     expect(uploadDoc).toHaveBeenCalledTimes(1);
     expect(create.body.metadataCid).toBe(uploadDoc.mock.calls[0]?.[1]);
-    expect(onCreated).toHaveBeenCalledWith(receipt);
+    expect(onCreated).toHaveBeenCalledWith({
+      decisionId: DECISION,
+      createTxId: CREATE_TX,
+      waveId: WAVE,
+    });
     expect(onProgress.mock.calls).toEqual([
       [1, "preparing"],
       [2, "preparing"],

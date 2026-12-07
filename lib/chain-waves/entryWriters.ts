@@ -125,10 +125,18 @@ function declinedOr(error: unknown): unknown {
 export async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
-  pending: (txId: Hex) => ChainOperationError,
-  onStage: ((stage: ChainEntryStage) => void) | undefined,
-  signal: AbortSignal | undefined,
-  about: InBlockAbout
+  {
+    pending,
+    onStage,
+    signal,
+    about,
+  }: {
+    /** The error for a write signed and sent that no block held in time. */
+    readonly pending: (txId: Hex) => ChainOperationError;
+    readonly onStage: ((stage: ChainEntryStage) => void) | undefined;
+    readonly signal: AbortSignal | undefined;
+    readonly about: InBlockAbout;
+  }
 ) {
   // Set by the signer, so the catch below sees it.
   const signed: { txId: Hex | null } = { txId: null };
@@ -263,11 +271,14 @@ export async function writeChainEntry(
         contentCid: document.contentCid,
       }),
     walletSigning(config, wallet),
-    (txId) => new ChainEntryPendingError(ENTRY_PENDING, receiptOf(txId)),
-    input.onStage,
-    signal,
-    // The wave, so every page of this browser holds the next entry there.
-    { scope: input.request.wave_id }
+    {
+      pending: (txId) =>
+        new ChainEntryPendingError(ENTRY_PENDING, receiptOf(txId)),
+      onStage: input.onStage,
+      signal,
+      // The wave, so every page of this browser holds the next entry there.
+      about: { scope: input.request.wave_id },
+    }
   );
   return receiptOf(draft.txId);
 }
@@ -312,9 +323,11 @@ export async function writeChainWithdrawal(
         expectedVersion: entry.version,
       }),
     walletSigning(config, wallet),
-    () => new ChainEntryPendingError(WITHDRAWAL_PENDING, null),
-    input.onStage,
-    signal,
-    { scope: input.dropId }
+    {
+      pending: () => new ChainEntryPendingError(WITHDRAWAL_PENDING, null),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.dropId },
+    }
   );
 }

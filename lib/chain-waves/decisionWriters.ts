@@ -66,6 +66,8 @@ const refuse = (sentence: string): never => {
 };
 
 type Report = (step: ChainDecisionStep, stage: ChainEntryStage) => void;
+/** Told each step's transaction once a block holds it. */
+type OnInBlock = (step: ChainDecisionStep, txId: Hex) => void;
 
 /** Throws unless `principalId` manages the open wave, as the chain reads it. */
 async function assertManager(
@@ -126,26 +128,36 @@ const timeOf = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-/** Step 2: opens the DRAFT `decisionId`, signed by the wallet. */
-async function openDecision(
-  config: Config,
-  wallet: Hex,
-  principalId: Hex,
-  decisionId: Hex,
-  report: Report,
-  scope: string,
-  signal: AbortSignal | undefined
-): Promise<void> {
+/**
+ * Step 2: opens the DRAFT `decisionId`, signed by the wallet. Returns the
+ * transaction a block holds, or null when the decision was already open.
+ */
+async function openDecision({
+  config,
+  wallet,
+  principalId,
+  decisionId,
+  report,
+  scope,
+  signal,
+}: {
+  readonly config: Config;
+  readonly wallet: Hex;
+  readonly principalId: Hex;
+  readonly decisionId: Hex;
+  readonly report: Report;
+  readonly scope: string;
+  readonly signal: AbortSignal | undefined;
+}): Promise<Hex | null> {
   report(2, "preparing");
   const decision = await wavesGateway.getDecision(decisionId, signal);
   if (decision === null) {
-    refuse(
+    return refuse(
       "This decision isn't on the 6529 Network yet. Try again in a minute."
     );
-    return;
   }
   if (decision.status === "published") {
-    return;
+    return null;
   }
   if (decision.status !== "draft") {
     refuse(
@@ -160,27 +172,29 @@ async function openDecision(
   }
   const wave = await wavesGateway.getWave(decision.waveId, signal);
   if (wave === null) {
-    refuse("This wave isn't on the 6529 Network.");
-    return;
+    return refuse("This wave isn't on the 6529 Network.");
   }
   await assertManager(wave, principalId, signal);
-  await sendWalletWrite(
+  const opened = await sendWalletWrite(
     (actor) =>
       decisionOpen(principalId, actor, {
         decisionId,
         expectedConfigVersion: decision.configVersion,
       }),
     walletSigning(config, wallet),
-    () =>
-      new ChainDecisionPendingError(OPEN_PENDING, 2, {
-        decisionId,
-        createTxId: ZERO_WORD,
-        waveId: decision.waveId,
-      }),
-    (stage) => report(2, stage),
-    signal,
-    { scope }
+    {
+      pending: () =>
+        new ChainDecisionPendingError(OPEN_PENDING, 2, {
+          decisionId,
+          createTxId: ZERO_WORD,
+          waveId: decision.waveId,
+        }),
+      onStage: (stage) => report(2, stage),
+      signal,
+      about: { scope },
+    }
   );
+  return opened.txId;
 }
 
 /**
@@ -201,9 +215,10 @@ export async function writeChainDecision(
     readonly draft: ApiCompetitionDraftInput;
     readonly onProgress?: Report | undefined;
     readonly onCreated?: ((receipt: ChainDecisionReceipt) => void) | undefined;
+    readonly onInBlock?: OnInBlock | undefined;
   },
   signal?: AbortSignal
-): Promise<ChainDecisionReceipt> {
+): Promise<ChainDecisionReceipt & { readonly openTxId: Hex | null }> {
   const report: Report = (step, stage) => input.onProgress?.(step, stage);
   report(1, "preparing");
   const author = await identityOfWallet(wallet, signal);
@@ -241,23 +256,30 @@ export async function writeChainDecision(
   const created = await sendWalletWrite(
     (actor) => decisionCreate(author.principalId, actor, body),
     walletSigning(config, wallet),
-    (txId) => new ChainDecisionPendingError(CREATE_PENDING, 1, receiptOf(txId)),
-    (stage) => report(1, stage),
-    signal,
-    { scope: input.scope }
+    {
+      pending: (txId) =>
+        new ChainDecisionPendingError(CREATE_PENDING, 1, receiptOf(txId)),
+      onStage: (stage) => report(1, stage),
+      signal,
+      about: { scope: input.scope },
+    }
   );
   const receipt = receiptOf(created.txId);
   input.onCreated?.(receipt);
-  await openDecision(
+  input.onInBlock?.(1, created.txId);
+  const openTxId = await openDecision({
     config,
     wallet,
-    author.principalId,
-    receipt.decisionId,
+    principalId: author.principalId,
+    decisionId: receipt.decisionId,
     report,
-    input.scope,
-    signal
-  );
-  return receipt;
+    scope: input.scope,
+    signal,
+  });
+  if (openTxId !== null) {
+    input.onInBlock?.(2, openTxId);
+  }
+  return { ...receipt, openTxId };
 }
 
 /** Step 2 alone: opens a DRAFT decision step 1 made earlier. */
@@ -268,19 +290,24 @@ export async function openChainDecision(
     readonly decisionId: Hex;
     readonly scope: string;
     readonly onProgress?: Report | undefined;
+    readonly onInBlock?: OnInBlock | undefined;
   },
   signal?: AbortSignal
-): Promise<void> {
+): Promise<Hex | null> {
   const report: Report = (step, stage) => input.onProgress?.(step, stage);
   report(2, "preparing");
   const author = await identityOfWallet(wallet, signal);
-  await openDecision(
+  const openTxId = await openDecision({
     config,
     wallet,
-    author.principalId,
-    input.decisionId,
+    principalId: author.principalId,
+    decisionId: input.decisionId,
     report,
-    input.scope,
-    signal
-  );
+    scope: input.scope,
+    signal,
+  });
+  if (openTxId !== null) {
+    input.onInBlock?.(2, openTxId);
+  }
+  return openTxId;
 }

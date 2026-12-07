@@ -122,6 +122,37 @@ function scheduleOf(
   };
 }
 
+/** Throws unless an approval draft asks only what the chain takes. */
+function assertApprovalTakes(draft: ApiCompetitionDraftInput): void {
+  if ((draft.rules.winning_threshold_min_duration_ms ?? 0) > 0) {
+    refuse(
+      "On the 6529 Network an approval decision can't ask its threshold to hold for a time yet."
+    );
+  }
+  if ((draft.rules.time_lock_ms ?? 0) > 0) {
+    refuse(
+      "On the 6529 Network an approval decision can't use time-weighted voting yet."
+    );
+  }
+  const threshold = draft.rules.winning_threshold;
+  if (threshold === null || threshold < 1) {
+    refuse("An approval decision needs a threshold of at least 1.");
+  }
+}
+
+/** Entries one person may make; none set is the chain's most, 255. */
+function entriesOf(draft: ApiCompetitionDraftInput): number {
+  const entries =
+    draft.participation.no_of_applications_allowed_per_participant ??
+    NO_ENTRY_LIMIT;
+  if (entries < 1 || entries > PHASE1_PARAMS.MAX_ENTRIES_PER_AUTHOR) {
+    refuse(
+      "On the 6529 Network a person makes at most 255 entries in a decision."
+    );
+  }
+  return entries;
+}
+
 /** The DecisionConfig of a draft, without its creditor and template. */
 export function decisionConfigOf(
   draft: ApiCompetitionDraftInput,
@@ -133,32 +164,14 @@ export function decisionConfigOf(
       "Entries on the 6529 Network show who made them, so a decision there can't take anonymous entries."
     );
   }
-  if (approve && (draft.rules.winning_threshold_min_duration_ms ?? 0) > 0) {
-    refuse(
-      "On the 6529 Network an approval decision can't ask its threshold to hold for a time yet."
-    );
-  }
-  if (approve && (draft.rules.time_lock_ms ?? 0) > 0) {
-    refuse(
-      "On the 6529 Network an approval decision can't use time-weighted voting yet."
-    );
-  }
-  const threshold = draft.rules.winning_threshold;
-  if (approve && (threshold === null || threshold < 1)) {
-    refuse("An approval decision needs a threshold of at least 1.");
+  if (approve) {
+    assertApprovalTakes(draft);
   }
   const winners = approve ? 1 : winnersOf(draft);
   if (winners > PHASE1_PARAMS.MAX_WINNERS) {
     refuse("On the 6529 Network a decision names at most 16 winners a result.");
   }
-  const entries =
-    draft.participation.no_of_applications_allowed_per_participant ??
-    NO_ENTRY_LIMIT;
-  if (entries < 1 || entries > PHASE1_PARAMS.MAX_ENTRIES_PER_AUTHOR) {
-    refuse(
-      "On the 6529 Network a person makes at most 255 entries in a decision."
-    );
-  }
+  const entries = entriesOf(draft);
   const credit = creditOf(draft);
   const max = PHASE1_PARAMS.MAX_VOTE_ABS;
   return {
@@ -185,7 +198,7 @@ export function decisionConfigOf(
     maxEntriesPerAuthor: entries,
     outcomeTemplateHash: ZERO_WORD,
     ballots: 1,
-    threshold: approve ? BigInt(threshold ?? 0) : 0n,
+    threshold: approve ? BigInt(draft.rules.winning_threshold ?? 0) : 0n,
     holdMs: 0n,
     maxWinners: approve ? (draft.rules.max_winners ?? 0) : 0,
   };
