@@ -699,6 +699,10 @@ describe("writeChainPollBallot", () => {
   });
 
   it("says the wallet is asked and then the ballot sent", async () => {
+    gateway.getTdhDayWallet.mockResolvedValue(undefined);
+    gateway.getTdhWallet.mockResolvedValue({
+      leaf: { wallet: WALLET, cid: CID, identityTdh: "9", walletCount: 1 },
+    } as never);
     const stages: string[] = [];
     run.mockImplementationOnce(
       async (

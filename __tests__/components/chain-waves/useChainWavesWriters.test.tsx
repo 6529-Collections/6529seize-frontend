@@ -135,7 +135,7 @@ it("keeps a vote that went in as in when its toast fails, and takes the last lin
 });
 
 it("sends a write whose step fails to show", async () => {
-  (writeChainVote as jest.Mock).mockImplementation(
+  (writeChainVote as jest.Mock).mockImplementationOnce(
     async (
       _config: unknown,
       _wallet: unknown,
@@ -149,11 +149,16 @@ it("sends a write whose step fails to show", async () => {
   mockProgress.stage.mockImplementation(() => {
     throw new Error("toast");
   });
-  const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
-  await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
-    "sent"
-  );
-  mockProgress.stage.mockReset();
+  try {
+    const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+    await expect(
+      result.current?.vote({ dropId: "d1", amount: 3 })
+    ).resolves.toBe("sent");
+    // Each step was tried; none stopped the write.
+    expect(mockProgress.stage.mock.calls).toEqual([["wallet"], ["sending"]]);
+  } finally {
+    mockProgress.stage.mockReset();
+  }
 });
 
 it("follows a ballot and wave REP with the same toast, named for each", async () => {
