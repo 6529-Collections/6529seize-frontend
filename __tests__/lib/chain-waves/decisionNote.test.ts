@@ -75,7 +75,7 @@ describe("the note and its shared read", () => {
       sharedRead(DRAFT_KEY, OTHER_TX, "tab-b", 15_000, NOW + 1)
     ).toBeNull();
 
-    // A stamp for another transaction isn't written into this note.
+    // A read of another transaction isn't stamped while this note stands.
     stampRead(DRAFT_KEY, OTHER_TX, "tab-c", "gone", NOW + 2);
     expect(sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 3)).toEqual({
       checked: "in_block",

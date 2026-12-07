@@ -73,6 +73,7 @@ const OTHER_TX: Hex = `0x${"c9".repeat(32)}`;
 const OPEN = "Open the decision (step 2 of 2)";
 const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
 const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
+const READ_KEY = `chain-decision-read:${CREATE_TX}`;
 const CREATE_PENDING =
   "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
 const TOO_LATE =
@@ -138,6 +139,17 @@ const noteStepOne = (extra: Record<string, unknown>) =>
     NOTE_KEY,
     JSON.stringify({ decisionId: DECISION, createTxId: CREATE_TX, ...extra })
   );
+const stamp = () => JSON.parse(localStorage.getItem(READ_KEY) ?? "null");
+/** Another tab's read of step 1, stamped `agoMs` ago. */
+const stampOtherTab = (agoMs: number) =>
+  localStorage.setItem(
+    READ_KEY,
+    JSON.stringify({
+      reader: "another-tab",
+      checkedAt: Date.now() - agoMs,
+      checked: "in_block",
+    })
+  );
 /** A promise the test settles. */
 function later<T>() {
   let settle: (value: T) => void = () => undefined;
@@ -197,12 +209,8 @@ describe("reading a step 1 sent but not in a block", () => {
   });
 
   it("takes a read another tab made less than 15 s ago instead of reading again", async () => {
-    noteStepOne({
-      expiresAt: soon(),
-      reader: "another-tab",
-      checkedAt: Date.now(),
-      checked: "in_block",
-    });
+    noteStepOne({ expiresAt: soon() });
+    stampOtherTab(0);
     render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
 
     await waitFor(() =>
@@ -216,12 +224,8 @@ describe("reading a step 1 sent but not in a block", () => {
   });
 
   it("reads for itself when another tab's read is 15 s old", async () => {
-    noteStepOne({
-      expiresAt: soon(),
-      reader: "another-tab",
-      checkedAt: Date.now() - 15_000,
-      checked: "in_block",
-    });
+    noteStepOne({ expiresAt: soon() });
+    stampOtherTab(15_000);
     render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
 
     await waitFor(() =>
@@ -230,7 +234,8 @@ describe("reading a step 1 sent but not in a block", () => {
     expect(steps()[0]).toBe(
       "Step 1 of 2: Create the decision: Sent, not in a block yet"
     );
-    expect(note()).toMatchObject({ checked: "pending" });
+    expect(stamp()).toMatchObject({ checked: "pending" });
+    expect(note()).not.toHaveProperty("checked");
   });
 });
 
@@ -258,7 +263,7 @@ describe("the slower reads, and how many there are", () => {
     );
   });
 
-  it("makes one read a wait in two tabs, through the stamp in the note", async () => {
+  it("makes one read a wait in two tabs, through the stamped read", async () => {
     noteStepOne({ expiresAt: soon() });
     stepOneNow.mockResolvedValue("in_block");
     const setItem = jest.spyOn(Storage.prototype, "setItem");
@@ -275,11 +280,11 @@ describe("the slower reads, and how many there are", () => {
     );
     const readers = new Set(
       setItem.mock.calls
-        .filter(([key]) => key === NOTE_KEY)
+        .filter(([key]) => key === READ_KEY)
         .map(([, value]) => JSON.parse(value).reader)
     );
     setItem.mockRestore();
-    expect(readers.size).toBe(1);
+    expect([...readers]).toEqual([expect.any(String)]);
     expect(screen.getAllByText("In a block, not final yet")).toHaveLength(2);
   });
 
