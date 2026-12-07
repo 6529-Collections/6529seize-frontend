@@ -88,6 +88,9 @@ export function useDropForgeManualWrite(
     async (current: ManualAttempt) => {
       await finishForgeManual(contract, claim, current.lease);
       if (attempt.current?.id === current.id) attempt.current = null;
+      setSubmittedAttempt((submitted) =>
+        submitted?.id === current.id ? null : submitted
+      );
       try {
         if (pendingManual(current.key)?.attempt_id === current.id)
           localStorage.removeItem(current.key);

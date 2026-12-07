@@ -158,6 +158,7 @@ it("clears a rejected wallet attempt and ignores its late data", async () => {
   });
   await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
   hook.rerender({ hash: "late-hash", error: null, fingerprint: "original" });
+  expect(hook.result.current.submitted).toBeNull();
   expect(localStorage.getItem(key)).toBeNull();
   expect(finishForgeManual).toHaveBeenCalledTimes(1);
 });

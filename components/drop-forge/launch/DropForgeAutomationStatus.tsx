@@ -166,6 +166,7 @@ export default function DropForgeAutomationStatus({
   const settings = useDropForgeSettings();
   const [hash, setHash] = useState("");
   const [category, setCategory] = useState("");
+  const canRecordHash = /^0x[\da-fA-F]{64}$/.test(hash);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -283,22 +284,27 @@ export default function DropForgeAutomationStatus({
             {displayedError}
           </p>
         )}
-        {retryAt === undefined && next && next.at * 1000 > now && (
-          <p className="tw-text-sm tw-text-iron-300">
-            {t(locale, "dropForge.nextAutomationAction", {
-              time: formatDate(locale, next.at * 1000, {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-                timeZoneName: "short",
-              }),
-            })}
-            <span className="tw-block">
-              {next.action.label ?? launch.phases[next.action.phase]?.name}
-            </span>
-          </p>
-        )}
+        <output
+          className="tw-block tw-text-sm tw-text-iron-300"
+          aria-atomic="true"
+        >
+          {retryAt === undefined && next && next.at * 1000 > now && (
+            <>
+              {t(locale, "dropForge.nextAutomationAction", {
+                time: formatDate(locale, next.at * 1000, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  timeZoneName: "short",
+                }),
+              })}
+              <span className="tw-block">
+                {next.action.label ?? launch.phases[next.action.phase]?.name}
+              </span>
+            </>
+          )}
+        </output>
         <DropForgeActionGroups
           launch={launch}
           onChange={() => query.refetch()}
@@ -309,11 +315,14 @@ export default function DropForgeAutomationStatus({
               {t(locale, "dropForge.manualHash")}
               <input
                 value={hash}
-                onChange={(event) => setHash(event.target.value)}
+                onChange={(event) => {
+                  setHash(event.target.value);
+                  setCategory("");
+                }}
                 className="tw-ml-2 tw-rounded-lg tw-bg-iron-800 tw-p-2"
               />
             </label>
-            {launch.error?.includes(" needs review:") && (
+            {canRecordHash && (
               <label>
                 {t(locale, "dropForge.manualCategory.label")}
                 <select
@@ -337,7 +346,7 @@ export default function DropForgeAutomationStatus({
             <Button
               variant="secondary"
               className="tw-max-w-full !tw-whitespace-normal"
-              disabled={busy || !/^0x[\da-fA-F]{64}$/.test(hash)}
+              disabled={busy || !canRecordHash}
               onClick={() => {
                 void recover(false);
               }}

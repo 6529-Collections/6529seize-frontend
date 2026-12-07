@@ -54,8 +54,10 @@ The launch surface combines:
    - on-chain claim state
    - `Automatic launch progress` below the on-chain claim when a plan exists.
      The panel starts collapsed each time you visit or refresh the page.
-     The status pill shows Phase 0 setup progress and the mint opening time
-     once opening work is complete. Expand the panel for the next scheduled
+     While automation is armed or running, the pill shows Phase 0 setup
+     progress or, once setup is complete, the mint opening time until mint
+     opens. Paused and blocked launches show their current status, and pending
+     manual work takes priority. Expand the panel for the next scheduled
      action, blockers, automatic execution controls, or to record the hash
      of an already-sent manual transaction. If an airdrop needs review because
      its category is ambiguous, record the same hash with the correct airdrop
@@ -78,7 +80,9 @@ The launch surface combines:
    data, and phase window fields, then run the initialize/update action.
 10. Run phase-specific airdrops when those sections are populated.
 
-Each manual phase transaction shows its own status and transaction link.
+For claims with a saved automation plan, each manual phase transaction shows
+its own status and transaction link. For claims that use the manual flow
+without a saved plan, follow progress in the transaction dialog.
 `Submitted` means the wallet returned a hash. `Mined · confirming` means the
 transaction is on-chain and Drop Forge is verifying it. The row switches to
 `Initialized on-chain`, `Phase update verified`, or `Completed manually` once

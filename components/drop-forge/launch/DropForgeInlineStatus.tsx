@@ -65,7 +65,11 @@ export function withLocalManualSubmission(
     PUBLIC_PHASE_AIRDROP: "Public Subscription Airdrops",
   };
   const actions = launch.actions.map((action) => {
-    if ([State.Confirmed, State.Skipped].includes(action.state)) return action;
+    if (
+      !submission.configPhase &&
+      [State.Confirmed, State.Skipped].includes(action.state)
+    )
+      return action;
     const phaseName = normalize(launch.phases[action.phase]?.name);
     const phaseKey = phaseName === "public" ? "publicphase" : phaseName;
     const matches = submission.configPhase
@@ -138,7 +142,10 @@ function getRowStatus(
   const review = manual.find((status) =>
     ["reverted", "needsReview"].includes(status.key)
   );
-  if (review || manual[0]) return review ?? manual[0];
+  const inFlight = manual.find(
+    (status) => status.key === "submitted" || status.key === "mined"
+  );
+  if (review || inFlight) return review ?? inFlight;
   if (waiting) return waiting;
   if (
     actions.some(
@@ -153,12 +160,12 @@ function getRowStatus(
   const retrying = actions.find(
     (action) => getDropForgeActionRetryAt(action) !== undefined
   );
-  return (
-    retrying && {
+  if (retrying)
+    return {
       key: "retryScheduled",
       detail: retrying.attempt_error ?? undefined,
-    }
-  );
+    };
+  return manual.find((status) => status.key === "transactionVerified");
 }
 
 export function getLaunchInlineStatuses(
@@ -191,8 +198,13 @@ export function getLaunchInlineStatuses(
     config.manual_transaction?.state !== ManualState.Mined
       ? { key: initial ? "waitingInit" : "waitingPhase", phase }
       : undefined;
+  const newSetupProgress =
+    config && config.manual_transaction?.hash !== config.hash
+      ? manualStatus(config, launch.chain_id)
+      : undefined;
   let setup: Status | undefined;
-  if (config?.state === State.Confirmed)
+  if (newSetupProgress) setup = newSetupProgress;
+  else if (config?.state === State.Confirmed)
     setup = {
       key: initial ? "initialized" : "phaseVerified",
       hash: config.hash ?? undefined,
@@ -253,7 +265,12 @@ export function DropForgeInlineStatus({
   status,
 }: Readonly<{ status: Status | undefined }>) {
   const locale = useBrowserLocale();
-  if (!status) return <div role="status" />;
+  if (!status)
+    return (
+      <div className="tw-contents">
+        <output aria-atomic="true" />
+      </div>
+    );
   const positive = [
     "completedManually",
     "initialized",
@@ -275,17 +292,15 @@ export function DropForgeInlineStatus({
   if (needsAttention)
     tone = "tw-bg-amber-950 tw-text-amber-200 tw-ring-amber-500/40";
   return (
-    <div
-      className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2"
-      role="status"
-      aria-atomic="true"
-    >
-      <DropForgeStatusPill
-        label={t(locale, `dropForge.inline.${status.key}`, {
-          phase: status.phase ?? "",
-        })}
-        className={tone}
-      />
+    <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
+      <output aria-atomic="true">
+        <DropForgeStatusPill
+          label={t(locale, `dropForge.inline.${status.key}`, {
+            phase: status.phase ?? "",
+          })}
+          className={tone}
+        />
+      </output>
       {explorer && status.hash && /^0x[\da-f]{64}$/i.test(status.hash) && (
         <a
           href={`${explorer}/tx/${status.hash}`}

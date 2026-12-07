@@ -6056,8 +6056,8 @@
         "Distribution administrators choose Prepare manually or Process and Finalize in EMMA Review after confirming the token ID. Automatic launch can use a finalized distribution from either mode.",
         "In Launch Automation, saving a positive Maximum ETH per payout enables Automatic artist payment. Disable keeps the saved limit for Enable. Submitted transactions continue to be tracked when Automatic launch is Off.",
         "Launch claim pages can include mint stats and subscription airdrop sections when configured.",
-        "Automatic launch progress starts collapsed and shows Phase 0 setup progress, then the mint opening time. Expand it to see the next scheduled action and blockers.",
-        "Manual initialization, phase updates, and airdrops show progress on their own rows. Submitted means the wallet returned a hash. Mined · confirming means Drop Forge is verifying the on-chain result. The transaction link stays with the action.",
+        "Automatic launch progress starts collapsed. While automation is armed or running, it shows Phase 0 setup progress or the upcoming mint time. If automation is paused or blocked, or a manual transaction is pending, the pill shows that status instead. Expand it to see the next scheduled action and blockers.",
+        "Launches with a saved automation plan show manual initialization, phase updates, and airdrop progress on their own rows. Without a saved plan, use the transaction dialog. Submitted means the wallet returned a hash. Mined · confirming means Drop Forge is verifying the on-chain result. The transaction link stays with the action.",
         "If a manual airdrop needs review because of its category, expand Automatic launch progress and record the same transaction hash with the correct airdrop category.",
         "The Drop Forge Ops wave posts a setup summary with actual airdrop counts after a phase is verified. Blockers that require attention are reported separately."
       ],

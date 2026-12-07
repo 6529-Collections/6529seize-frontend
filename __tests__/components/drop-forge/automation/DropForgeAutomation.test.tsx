@@ -246,6 +246,8 @@ it("shows a local configuration submission only on the matching phase", () => {
     id: "public",
     phase: 1,
     kind: ActionKind.Update,
+    state: ActionState.Confirmed,
+    hash: "previous",
   });
   const submission = {
     claim: current.claim_id,
@@ -267,6 +269,36 @@ it("shows a local configuration submission only on the matching phase", () => {
   expect(getLaunchInlineStatuses(opening, "phase0")?.setup?.key).toBe(
     "submitted"
   );
+});
+
+it("keeps a blocker visible when another part of the airdrop has a verified receipt", () => {
+  const current = launch(true);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  const team = {
+    ...current.actions[0]!,
+    id: "team-1",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+    state: ActionState.Pending,
+  };
+  current.actions.push(
+    {
+      ...team,
+      manual_transaction: { hash: "first", state: ManualState.Confirmed },
+    },
+    {
+      ...team,
+      id: "team-2",
+      wallet_blocked: true,
+      attempt_error: "Signer is blocked",
+    }
+  );
+  expect(getLaunchInlineStatuses(current, "phase0")?.team).toMatchObject({
+    key: "blocked",
+    detail: "Signer is blocked",
+  });
 });
 
 it("shows completed opening work and the mint time in the collapsed header", async () => {
