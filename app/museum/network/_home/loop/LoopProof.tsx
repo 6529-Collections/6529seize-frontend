@@ -128,6 +128,16 @@ function checkResult(state: CheckState): string {
   return "";
 }
 
+function checkTone(state: CheckState): string {
+  if (state.kind === "verified") {
+    return "tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-3 tw-text-primary-200";
+  }
+  if (state.kind === "mismatch" || state.kind === "unavailable") {
+    return "tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-iron-500 tw-pl-3 tw-text-iron-200";
+  }
+  return "tw-text-iron-300";
+}
+
 function RecordCheck({ check }: Readonly<{ check: LoopRecordCheck }>) {
   const [state, setState] = useState<CheckState>({ kind: "idle" });
   const run = () => {
@@ -151,10 +161,7 @@ function RecordCheck({ check }: Readonly<{ check: LoopRecordCheck }>) {
             : "museum.catalogue.home.loop.check.run"
         )}
       </button>
-      <p
-        aria-live="polite"
-        className={`tw-m-0 tw-text-sm ${state.kind === "verified" ? "tw-text-primary-200" : "tw-text-iron-300"}`}
-      >
+      <p aria-live="polite" className={`tw-m-0 tw-text-sm ${checkTone(state)}`}>
         {checkResult(state)}
       </p>
     </div>
@@ -223,7 +230,7 @@ function decisionProof({ story }: ProofContext): ProofLine[] {
     {
       key: "decisionRecord",
       label: "museum.catalogue.home.loop.proof.recordId",
-      value: <span className={MONO}>{decision.recordId}</span>,
+      value: <Hash value={decision.recordId} />,
     },
   ];
 }
@@ -280,14 +287,36 @@ function heldProof({ story, safe }: ProofContext): ProofLine[] {
   return lines;
 }
 
+/** A long hash shown short, with the whole value as its title. */
+function Hash({ value }: Readonly<{ value: string }>) {
+  return (
+    <span className={MONO} title={value}>
+      {shortenValue(value, 10, 8)}
+    </span>
+  );
+}
+
 function recordProof({ story }: ProofContext): ProofLine[] {
   const { record } = story;
-  const lines: ProofLine[] = [];
+  const lines: ProofLine[] = [
+    {
+      key: "record",
+      label: "museum.catalogue.home.loop.record.id",
+      value: <Hash value={record.subjectId} />,
+    },
+  ];
+  if (record.releaseId !== null) {
+    lines.push({
+      key: "release",
+      label: "museum.catalogue.home.loop.record.release",
+      value: <span className="tw-tabular-nums">{record.releaseId}</span>,
+    });
+  }
   if (record.digest !== null) {
     lines.push({
       key: "digest",
       label: "museum.catalogue.home.loop.proof.digest",
-      value: <span className={MONO}>{record.digest}</span>,
+      value: <Hash value={record.digest} />,
     });
   }
   if (record.cid !== null) {
@@ -295,7 +324,20 @@ function recordProof({ story }: ProofContext): ProofLine[] {
       key: "cid",
       label: "museum.catalogue.home.loop.proof.cid",
       value: (
-        <ProofLink href={ipfsGatewayUrl(record.cid)}>{record.cid}</ProofLink>
+        <ProofLink href={ipfsGatewayUrl(record.cid)}>
+          <Hash value={record.cid} />
+        </ProofLink>
+      ),
+    });
+  }
+  if (story.imageCid !== null) {
+    lines.push({
+      key: "image",
+      label: "museum.catalogue.home.loop.record.files",
+      value: (
+        <ProofLink href={ipfsGatewayUrl(story.imageCid)}>
+          <Hash value={story.imageCid} />
+        </ProofLink>
       ),
     });
   }

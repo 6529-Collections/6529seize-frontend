@@ -98,6 +98,16 @@ function renderLoop(stories: readonly LoopStory[] = STORIES) {
   );
 }
 
+/**
+ * Previous and Next sit beside the counter on phones and beside Proof on
+ * wide screens; CSS shows one copy, and jsdom sees both.
+ */
+function navButton(name: string): HTMLElement {
+  const [button] = screen.getAllByRole("button", { name });
+  if (button === undefined) throw new Error(`No ${name} button`);
+  return button;
+}
+
 function headline(): string {
   return screen.getByRole("heading", { level: 2 }).textContent ?? "";
 }
@@ -125,10 +135,10 @@ describe("HomeLoop", () => {
 
   it("moves station by station with the buttons and the arrow keys", () => {
     renderLoop();
-    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    fireEvent.click(navButton("Next station"));
     expect(headline()).toBe("This work lives on Ethereum as a token.");
     expect(screen.getByText("Station 1 of 7")).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Next station" }), {
+    fireEvent.keyDown(navButton("Next station"), {
       key: "ArrowRight",
     });
     expect(headline()).toBe("The network chose it.");
@@ -138,13 +148,13 @@ describe("HomeLoop", () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "45 voters" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Previous station" }));
+    fireEvent.click(navButton("Previous station"));
     expect(headline()).toBe("This work lives on Ethereum as a token.");
   });
 
   it("opens each station's proof on tap", () => {
     renderLoop();
-    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    fireEvent.click(navButton("Next station"));
     const proof = screen.getByRole("button", { name: "Proof" });
     expect(proof).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(proof);
@@ -159,9 +169,9 @@ describe("HomeLoop", () => {
 
   it("switches the way in at a station and keeps the station", () => {
     renderLoop();
-    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    fireEvent.click(navButton("Next station"));
+    fireEvent.click(navButton("Next station"));
+    fireEvent.click(navButton("Next station"));
     expect(headline()).toBe("punk6529 gave it to the Museum.");
     const purchase = screen.getByRole("button", { name: "Community purchase" });
     fireEvent.click(purchase);
@@ -194,7 +204,7 @@ describe("HomeLoop", () => {
       }),
     ]);
     for (let index = 0; index < 3; index += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+      fireEvent.click(navButton("Next station"));
     }
     const steps = screen
       .getAllByRole("listitem")
@@ -221,7 +231,7 @@ describe("HomeLoop", () => {
   it("switches off the 6529.io door and keeps the others", () => {
     renderLoop();
     for (let index = 0; index < 6; index += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+      fireEvent.click(navButton("Next station"));
     }
     expect(headline()).toBe("Any site can open it.");
     const toggle = screen.getByRole("button", { name: "Switch off 6529.io" });
@@ -241,7 +251,7 @@ describe("HomeLoop", () => {
   it("offers the ways not yet seen on the last station", () => {
     renderLoop();
     for (let index = 0; index < 7; index += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+      fireEvent.click(navButton("Next station"));
     }
     expect(headline()).toBe(
       "Every museum in history has had an owner. This one has a network."
@@ -282,7 +292,7 @@ describe("HomeLoop", () => {
     })) as never;
     renderLoop();
     for (let index = 0; index < 4; index += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+      fireEvent.click(navButton("Next station"));
     }
     await act(async () => undefined);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);

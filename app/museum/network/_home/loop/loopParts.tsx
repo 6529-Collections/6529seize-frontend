@@ -2,13 +2,14 @@
 
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
 import { formatDecimalString } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { weiToEther } from "../homeModel";
+import styles from "@/styles/MuseumHomeTour.module.css";
 import type { LoopStory } from "../loopModel";
 
 /* Shared parts of the home page's tour: styles, the verified image, a fact row and the loop map. */
@@ -50,23 +51,51 @@ export function shortAddress(value: string): string {
  * The work's image, fetched by CID and checked against its SHA-256 as the
  * Museum's other images are, contained in its frame.
  */
+/**
+ * How the image is sized: `phones` takes its own proportions below the wide
+ * layout and fills its frame on wide screens; `always` keeps its proportions
+ * at every width; `fill` always fills its frame (the doors).
+ */
+type ImageSizing = "phones" | "always" | "fill";
+
+const SIZING_CLASS: Readonly<Record<Exclude<ImageSizing, "fill">, string>> = {
+  phones: styles["ratio"] ?? "",
+  always: styles["ratioAlways"] ?? "",
+};
+
 export function LoopImage({
   story,
-  className,
-  position = "tw-object-center",
+  className = "",
+  position = "tw-object-left-bottom",
   alt = true,
+  sizing = "phones",
+  maxHeight = "60svh",
 }: Readonly<{
   story: LoopStory;
-  className: string;
+  className?: string;
   position?: string;
   alt?: boolean;
+  sizing?: ImageSizing;
+  /** The most height the image takes where it keeps its proportions. */
+  maxHeight?: string;
 }>) {
   const frame = useRef<HTMLDivElement>(null);
   const { state } = useVerifiedImage(story.image.derivatives, frame, {
     eager: true,
   });
+  const style =
+    sizing === "fill"
+      ? undefined
+      : ({
+          "--tour-image-ratio": String(story.image.aspectRatio ?? 1.5),
+          "--tour-image-max": maxHeight,
+        } as CSSProperties);
   return (
-    <div ref={frame} className={`tw-relative tw-min-h-0 ${className}`}>
+    <div
+      ref={frame}
+      style={style}
+      className={`tw-relative tw-min-h-0 ${sizing === "fill" ? "" : SIZING_CLASS[sizing]} ${className}`}
+    >
       {state.kind === "verified" ? (
         // A verified object URL: next/image cannot load it.
         // eslint-disable-next-line @next/next/no-img-element
@@ -93,13 +122,20 @@ export function LoopImage({
 
 export function Caption({ story }: Readonly<{ story: LoopStory }>) {
   return (
-    <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-      <Link href={story.href} className={CAPTION_LINK}>
-        {story.artists === "" ? null : <>{story.artists}, </>}
-        <i>{story.title}</i>
-        {story.date === null ? null : <>, {story.date}</>}
-      </Link>
-    </p>
+    <div className="tw-flex tw-flex-col tw-gap-0.5 tw-text-sm tw-leading-6">
+      <p className="tw-m-0 tw-text-iron-300">
+        <Link href={story.href} className={CAPTION_LINK}>
+          {story.artists === "" ? null : <>{story.artists}, </>}
+          <i>{story.title}</i>
+          {story.date === null ? null : <>, {story.date}</>}
+        </Link>
+      </p>
+      {story.creditLine === null ? null : (
+        <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
+          {story.creditLine}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -5,14 +5,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
-import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { formatInteger, formatList } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 import type { LoopStory, LoopTally } from "../loopModel";
 import {
-  Caption,
   etherText,
   FOCUS,
   LINE_BUTTON,
@@ -34,9 +32,8 @@ const SIGNER_ROWS_WIDE = 9;
 
 export function OpeningVisual({ story }: Readonly<{ story: LoopStory }>) {
   return (
-    <div className="tw-flex tw-h-full tw-flex-col tw-gap-3">
-      <LoopImage story={story} className="tw-flex-1" />
-      <Caption story={story} />
+    <div className="tw-flex tw-h-full tw-flex-col">
+      <LoopImage story={story} className="lg:tw-flex-1" />
     </div>
   );
 }
@@ -45,7 +42,12 @@ export function TokenVisual({ story }: Readonly<{ story: LoopStory }>) {
   return (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center">
       <div className="tw-flex tw-h-full tw-max-h-[34rem] tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-border tw-border-solid tw-border-iron-700 tw-p-4 sm:tw-p-5">
-        <LoopImage story={story} className="tw-flex-1" />
+        <LoopImage
+          story={story}
+          className="lg:tw-flex-1"
+          position="tw-object-center"
+          maxHeight="40svh"
+        />
         <dl className="tw-m-0">
           <Row label={t(locale, "museum.catalogue.home.loop.token.contract")}>
             <span className={MONO}>{shortAddress(story.token.contract)}</span>
@@ -149,8 +151,8 @@ export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-4 lg:tw-gap-5">
       <LoopImage
         story={story}
-        className="tw-min-h-[6rem] tw-flex-1"
-        position="tw-object-left"
+        className="lg:tw-min-h-[6rem] lg:tw-flex-1"
+        maxHeight="34svh"
       />
       {decision.voters === null || decision.voters === 0 ? null : (
         <Ballot voters={decision.voters} tally={decision.tally} />
@@ -175,6 +177,9 @@ export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
         </p>
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
           {t(locale, ballotCaption(decision.tally))}
+        </p>
+        <p className="tw-m-0 tw-max-w-xl tw-text-xs tw-leading-5 tw-text-iron-400">
+          {t(locale, "museum.catalogue.home.loop.ballot.tdh")}
         </p>
       </div>
     </div>
@@ -236,6 +241,32 @@ function paidText(amount: string | null, date: string | null): string {
 }
 
 /**
+ * The arrival on one day: "The work arrived", or, when a lot's works
+ * arrived together, "This work and 4 others arrived".
+ */
+function arrivalText(
+  story: LoopStory,
+  day: string | null,
+  date: string
+): string {
+  const others =
+    story.transactions.filter(
+      (transaction) =>
+        transaction.step === "received" &&
+        transaction.date?.slice(0, 10) === day?.slice(0, 10)
+    ).length - 1;
+  if (others <= 0) {
+    return t(locale, "museum.catalogue.home.loop.funds.received", { date });
+  }
+  return others === 1
+    ? t(locale, "museum.catalogue.home.loop.funds.receivedWithOne", { date })
+    : t(locale, "museum.catalogue.home.loop.funds.receivedWith", {
+        count: formatInteger(locale, others),
+        date,
+      });
+}
+
+/**
  * The dated steps between the source and the Safe, oldest first, by the
  * time each record gives. A step dated by its day alone (a deed's signing
  * day) goes after the timed steps of that day: the work's arrival, then the
@@ -264,7 +295,7 @@ function fundsSteps(story: LoopStory): FundsStepItem[] {
       });
     } else if (date !== null) {
       items.push({
-        text: t(locale, "museum.catalogue.home.loop.funds.received", { date }),
+        text: arrivalText(story, transaction.date, date),
         date: transaction.date,
         rank: 0,
       });
@@ -294,13 +325,16 @@ export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
       })
     );
   }
-  steps.push(...fundsSteps(story).map((item) => item.text));
+  // A lot's transfers arrive together: the same line is shown once.
+  for (const item of fundsSteps(story)) {
+    if (!steps.includes(item.text)) steps.push(item.text);
+  }
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-5">
       <LoopImage
         story={story}
-        className="tw-min-h-[5rem] tw-flex-1"
-        position="tw-object-left"
+        className="lg:tw-min-h-[5rem] lg:tw-flex-1"
+        maxHeight="30svh"
       />
       <ol className="tw-m-0 tw-list-none tw-p-0">
         <li className="tw-flex tw-flex-col tw-justify-center tw-py-1">
@@ -327,6 +361,21 @@ export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
       </ol>
     </div>
   );
+}
+
+/** A signer's 6529 handle or ENS name; null when neither is known. */
+function signerName(signer: SignersReport["signers"][number]): string | null {
+  return signer.identity?.handle ?? signer.ens ?? null;
+}
+
+/** Signers with a name first, in the Safe's order within each group. */
+function namedFirst(
+  signers: SignersReport["signers"]
+): SignersReport["signers"] {
+  return [
+    ...signers.filter((signer) => signerName(signer) !== null),
+    ...signers.filter((signer) => signerName(signer) === null),
+  ];
 }
 
 export type SignersState =
@@ -382,21 +431,31 @@ function SignersBlock({
         aria-label={t(locale, "museum.catalogue.about.page.signers.list")}
         className="tw-m-0 tw-mt-2 tw-list-none tw-p-0"
       >
-        {report.signers.slice(0, SIGNER_ROWS_WIDE).map((signer, index) => (
-          <li
-            key={signer.address}
-            className={`tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-2 tw-text-sm ${
-              index < SIGNER_ROWS_NARROW ? "tw-flex" : "tw-hidden lg:tw-flex"
-            }`}
-          >
-            <span className="tw-min-w-0 tw-truncate tw-text-iron-100">
-              {signer.identity?.handle ?? signer.ens ?? ""}
-            </span>
-            <span className={`${MONO} tw-shrink-0 tw-text-iron-400`}>
-              {shortAddress(signer.address)}
-            </span>
-          </li>
-        ))}
+        {namedFirst(report.signers)
+          .slice(0, SIGNER_ROWS_WIDE)
+          .map((signer, index) => (
+            <li
+              key={signer.address}
+              className={`tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-2 tw-text-sm ${
+                index < SIGNER_ROWS_NARROW ? "tw-flex" : "tw-hidden lg:tw-flex"
+              }`}
+            >
+              {signerName(signer) === null ? (
+                <span className={`${MONO} tw-text-iron-200`}>
+                  {shortAddress(signer.address)}
+                </span>
+              ) : (
+                <>
+                  <span className="tw-min-w-0 tw-truncate tw-text-iron-100">
+                    {signerName(signer)}
+                  </span>
+                  <span className={`${MONO} tw-shrink-0 tw-text-iron-400`}>
+                    {shortAddress(signer.address)}
+                  </span>
+                </>
+              )}
+            </li>
+          ))}
       </ul>
       {narrowMore <= 0 ? null : (
         <p className={`${moreLine} lg:tw-hidden`}>{moreText(narrowMore)}</p>
@@ -425,12 +484,15 @@ export function HeldVisual({
   onRetry: () => void;
 }>) {
   return (
-    <div className="tw-grid tw-h-full tw-grid-rows-[minmax(0,1fr)_auto] tw-gap-4 lg:tw-grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:tw-grid-rows-1 lg:tw-items-center lg:tw-gap-8">
-      <div className="tw-flex tw-h-full tw-min-h-0 tw-items-center tw-justify-center lg:tw-h-auto">
-        <div className="tw-h-full tw-w-full tw-border tw-border-solid tw-border-iron-600 tw-p-1.5 lg:tw-aspect-[4/5] lg:tw-h-auto">
-          <div className="tw-h-full tw-border tw-border-solid tw-border-iron-800 tw-p-3 sm:tw-p-5">
-            <LoopImage story={story} className="tw-h-full" />
-          </div>
+    <div className="tw-flex tw-h-full tw-flex-col tw-gap-5 lg:tw-grid lg:tw-grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:tw-items-center lg:tw-gap-8">
+      <div className="tw-border tw-border-solid tw-border-iron-600 tw-p-1.5">
+        <div className="tw-border tw-border-solid tw-border-iron-800 tw-p-3 sm:tw-p-5">
+          <LoopImage
+            story={story}
+            sizing="always"
+            position="tw-object-center"
+            maxHeight="34svh"
+          />
         </div>
       </div>
       <SignersBlock state={signers} onRetry={onRetry} />
@@ -444,13 +506,10 @@ export function KeptVisual({ story }: Readonly<{ story: LoopStory }>) {
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-5">
       <LoopImage
         story={story}
-        className="tw-min-h-[5rem] tw-flex-1"
-        position="tw-object-left"
+        className="lg:tw-min-h-[5rem] lg:tw-flex-1"
+        maxHeight="30svh"
       />
       <dl className="tw-m-0 tw-max-w-xl">
-        <Row label={t(locale, "museum.catalogue.home.loop.record.id")}>
-          <span className={MONO}>{shortenValue(record.subjectId, 6, 4)}</span>
-        </Row>
         <Row label={t(locale, "museum.catalogue.home.loop.record.version")}>
           <span className="tw-tabular-nums">
             {t(locale, "museum.catalogue.home.loop.record.versionOf", {
@@ -459,13 +518,6 @@ export function KeptVisual({ story }: Readonly<{ story: LoopStory }>) {
             })}
           </span>
         </Row>
-        {record.releaseId === null ? null : (
-          <Row label={t(locale, "museum.catalogue.home.loop.record.release")}>
-            <span className="tw-tabular-nums">
-              {formatInteger(locale, record.releaseId)}
-            </span>
-          </Row>
-        )}
         <Row label={t(locale, "museum.catalogue.home.loop.record.network")}>
           {t(locale, "museum.catalogue.home.loop.record.networkValue")}
         </Row>
@@ -474,11 +526,6 @@ export function KeptVisual({ story }: Readonly<{ story: LoopStory }>) {
             <span className="tw-tabular-nums">
               {formatInteger(locale, record.blockNumber)}
             </span>
-          </Row>
-        )}
-        {story.imageCid === null ? null : (
-          <Row label={t(locale, "museum.catalogue.home.loop.record.files")}>
-            <span className={MONO}>{shortenValue(story.imageCid, 10, 6)}</span>
           </Row>
         )}
       </dl>
@@ -512,27 +559,20 @@ function Door({
 export function DoorsVisual({
   story,
   off,
-  onToggle,
-  registry,
 }: Readonly<{
   story: LoopStory;
   off: boolean;
-  onToggle: () => void;
-  registry: string | null;
 }>) {
   const { record } = story;
-  // The toolkit's own command; the lines after it are notes on what it reads.
-  const terminal = [
+  // The toolkit's own command, which checks the record's release from the
+  // chain and IPFS.
+  const terminal =
     record.releaseId === null
       ? "$ node examples/verify-release.mjs"
-      : `$ RELEASE=${record.releaseId} node examples/verify-release.mjs`,
-    registry === null ? null : `# registry ${shortenValue(registry, 6, 4)}`,
-    `# record ${shortenValue(record.subjectId, 6, 4)}, version ${record.version}`,
-    record.cid === null ? null : `# cid ${shortenValue(record.cid, 8, 6)}`,
-  ].filter((line): line is string => line !== null);
+      : `$ RELEASE=${record.releaseId} node examples/verify-release.mjs`;
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-3">
-      <ul className="tw-m-0 tw-grid tw-min-h-0 tw-flex-1 tw-list-none tw-grid-cols-2 tw-grid-rows-2 tw-gap-2 tw-p-0 sm:tw-gap-3">
+      <ul className="tw-m-0 tw-grid tw-min-h-0 tw-list-none tw-grid-cols-2 tw-grid-rows-[10rem_10rem] tw-gap-2 tw-p-0 sm:tw-grid-rows-[13rem_13rem] sm:tw-gap-3 lg:tw-flex-1 lg:tw-grid-rows-2">
         <Door label="6529.io" dark={off}>
           {off ? (
             <p className="tw-m-0 tw-text-xs tw-text-iron-600 sm:tw-text-sm">
@@ -540,8 +580,14 @@ export function DoorsVisual({
             </p>
           ) : (
             <div className="tw-flex tw-h-full tw-flex-col tw-gap-2 tw-bg-black">
-              <LoopImage story={story} className="tw-flex-1" alt={false} />
-              <p className="tw-m-0 tw-truncate tw-text-[0.6875rem] tw-text-iron-300 sm:tw-text-xs">
+              <LoopImage
+                story={story}
+                className="tw-flex-1"
+                alt={false}
+                sizing="fill"
+                position="tw-object-center"
+              />
+              <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] tw-text-iron-300 sm:tw-text-xs">
                 {story.artists === "" ? null : <>{story.artists}, </>}
                 <i>{story.title}</i>
               </p>
@@ -550,45 +596,67 @@ export function DoorsVisual({
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.plain")}>
           <div className="tw-flex tw-h-full tw-flex-col tw-gap-1.5 tw-bg-white tw-p-2 tw-font-serif tw-text-black">
-            <LoopImage story={story} className="tw-flex-1" alt={false} />
-            <p className="tw-m-0 tw-truncate tw-text-[0.6875rem] sm:tw-text-xs">
-              {story.title}
+            <LoopImage
+              story={story}
+              className="tw-flex-1"
+              alt={false}
+              sizing="fill"
+              position="tw-object-center"
+            />
+            <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] sm:tw-text-xs">
+              {story.artists === "" ? null : <>{story.artists}, </>}
+              <i>{story.title}</i>
+              {story.date === null ? null : <>, {story.date}</>}
             </p>
           </div>
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.raw")}>
-          <pre className="tw-m-0 tw-h-full tw-overflow-hidden tw-whitespace-pre tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
+          <pre className="tw-m-0 tw-h-full tw-overflow-y-auto tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
             {record.excerpt ?? ""}
           </pre>
         </Door>
         <Door label={t(locale, "museum.catalogue.home.loop.doors.terminal")}>
-          <pre className="tw-m-0 tw-h-full tw-overflow-hidden tw-whitespace-pre tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
-            {terminal.join("\n")}
-          </pre>
+          <div className="tw-flex tw-h-full tw-flex-col tw-gap-2">
+            <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-all tw-font-mono tw-text-[0.625rem] tw-leading-4 tw-text-iron-200 sm:tw-text-[0.6875rem]">
+              {terminal}
+            </pre>
+            <p className="tw-m-0 tw-text-[0.6875rem] tw-leading-4 tw-text-iron-400 sm:tw-text-xs">
+              {t(locale, "museum.catalogue.home.loop.doors.terminalNote")}
+            </p>
+          </div>
         </Door>
       </ul>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
-        <button
-          type="button"
-          aria-pressed={off}
-          onClick={onToggle}
-          className={
-            off
-              ? `${LINE_BUTTON_BASE} tw-text-primary-200 tw-border-primary-400 hover:tw-text-white`
-              : LINE_BUTTON
-          }
-        >
-          {t(
-            locale,
-            off
-              ? "museum.catalogue.home.loop.doors.switchOn"
-              : "museum.catalogue.home.loop.doors.switchOff"
-          )}
-        </button>
-        <p aria-live="polite" className="tw-text-primary-200 tw-m-0 tw-text-sm">
-          {off ? t(locale, "museum.catalogue.home.loop.doors.still") : ""}
-        </p>
-      </div>
+    </div>
+  );
+}
+
+/** Switch off 6529.io: the 6529.io door goes dark and the others stay. */
+export function DoorsSwitch({
+  off,
+  onToggle,
+}: Readonly<{ off: boolean; onToggle: () => void }>) {
+  return (
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
+      <button
+        type="button"
+        aria-pressed={off}
+        onClick={onToggle}
+        className={
+          off
+            ? `${LINE_BUTTON_BASE} tw-text-primary-200 tw-border-primary-400 hover:tw-text-white`
+            : LINE_BUTTON
+        }
+      >
+        {t(
+          locale,
+          off
+            ? "museum.catalogue.home.loop.doors.switchOn"
+            : "museum.catalogue.home.loop.doors.switchOff"
+        )}
+      </button>
+      <p aria-live="polite" className="tw-text-primary-200 tw-m-0 tw-text-sm">
+        {off ? t(locale, "museum.catalogue.home.loop.doors.still") : ""}
+      </p>
     </div>
   );
 }
@@ -612,8 +680,8 @@ export function JoinVisual({
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-4">
       <LoopImage
         story={story}
-        className="tw-min-h-[7rem] tw-flex-1"
-        position="tw-object-left"
+        className="lg:tw-min-h-[7rem] lg:tw-flex-1"
+        maxHeight="30svh"
       />
       <div className="tw-flex tw-max-w-md tw-flex-col tw-gap-2">
         <Link

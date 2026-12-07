@@ -186,7 +186,7 @@ sites that can open it, and how to take part. Each station has a headline, a
 line and a **Proof** disclosure. It lists the transactions, records and links
 behind the station. On the record's station, **Check the record** fetches the
 record's bytes by their CID and checks them against the digest on chain, in the
-browser. **Choose a way in** (Gift, Community purchase, Meme Card funding, Open
+browser. **Choose a way in** (Gift, Community purchase, Meme Card purchase, Open
 call, Surprise me) switches to another work that came that way at any station.
 A way is offered only when at least one work can travel every station: it is in
 the Collection, has an image and a token, and an adopted decision of the Network

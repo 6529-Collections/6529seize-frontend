@@ -19,3 +19,27 @@
     animation: none;
   }
 }
+
+/*
+ * The work's image in the tour. Below the wide layout it takes its own
+ * proportions, up to a share of the screen's height; on wide screens it
+ * fills the stage's fixed frame instead. `always` keeps the proportions at
+ * every width (the Held station's frame hugs the image).
+ */
+.ratio,
+.ratioAlways {
+  width: 100%;
+  aspect-ratio: var(--tour-image-ratio, 1.5);
+  max-height: var(--tour-image-max, 60svh);
+}
+
+@media (min-width: 1024px) {
+  .ratio {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+
+  .ratioAlways {
+    max-height: var(--tour-image-max-wide, 28rem);
+  }
+}
