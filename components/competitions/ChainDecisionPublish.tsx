@@ -68,7 +68,7 @@ function stageWords(locale: SupportedLocale, stage: StepStage): string {
   }
 }
 
-export interface ChainDecisionPublisher {
+interface ChainDecisionPublisher {
   /** Publishes `draft`; true once step 2 is in a block. */
   readonly publish: (draft: ApiCompetitionDraftInput) => Promise<boolean>;
   /** Opens a DRAFT decision on the chain (step 2 alone). */

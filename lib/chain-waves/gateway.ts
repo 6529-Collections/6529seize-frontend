@@ -62,7 +62,7 @@ export interface ChainPoll {
 }
 
 /** What a principal may do in a wave, as the chain reads it (`isManager`). */
-export interface ChainWaveRights {
+interface ChainWaveRights {
   readonly waveId: Hex;
   readonly principalId: Hex;
   readonly active: boolean;

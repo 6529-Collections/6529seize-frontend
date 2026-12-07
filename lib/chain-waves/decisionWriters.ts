@@ -40,7 +40,7 @@ export interface ChainDecisionReceipt {
  * A step the 6529 Network took but that no block held when the wait ended.
  * It may still land: the page says so and offers no retry of that step.
  */
-export class ChainDecisionPendingError extends ChainOperationError {
+class ChainDecisionPendingError extends ChainOperationError {
   constructor(
     message: string,
     readonly step: ChainDecisionStep,

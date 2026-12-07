@@ -21,7 +21,7 @@ const groupRef = (ref: GroupRef) => ({
 });
 
 /** A DecisionConfig as the draft request's JSON body takes it. */
-export const decisionConfigJson = (config: DecisionConfig) => ({
+const decisionConfigJson = (config: DecisionConfig) => ({
   kind: config.kind,
   creditSource: config.creditSource,
   creditParam: word(config.creditParam),

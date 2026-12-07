@@ -205,12 +205,12 @@ export function decisionConfigOf(
 }
 
 /** A document ready to store: its bytes and the CID they have. */
-export interface DecisionDocumentBytes {
+interface DecisionDocumentBytes {
   readonly bytes: Uint8Array;
   readonly cid: Hex;
 }
 
-export interface DecisionDocuments {
+interface DecisionDocuments {
   readonly decision: DecisionDocumentBytes;
   /** Null when the draft has no outcomes. */
   readonly template: DecisionDocumentBytes | null;
