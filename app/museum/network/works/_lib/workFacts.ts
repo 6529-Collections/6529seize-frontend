@@ -4,7 +4,10 @@ import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import {
+  acquisitionStoryHref,
+  museumRoutes,
+} from "@/lib/museum/catalogue/routes";
 import type {
   Catalogue,
   CatalogueArtist,
@@ -94,6 +97,26 @@ export function workMetaTitle(
         title: work.title,
         artists,
       });
+}
+
+/**
+ * The link to the section of the work's acquisition page that tells how its
+ * works came to the Museum, when the acquisition's records keep that story;
+ * null otherwise.
+ */
+export function acquisitionStoryLink(
+  acquisitions: Catalogue["acquisitions"],
+  work: Pick<CatalogueWork, "acquisition">
+): CatalogueLink | null {
+  const link = work.acquisition;
+  if (link === null) return null;
+  const acquisition = acquisitions.find((item) => item.href === link.href);
+  if (acquisition === undefined || acquisition.stories.length === 0)
+    return null;
+  return {
+    label: t(locale, "museum.catalogue.acquisitions.story"),
+    href: acquisitionStoryHref(acquisition.href),
+  };
 }
 
 /** "Edition of 500; this work is number 210", or what of it is recorded. */

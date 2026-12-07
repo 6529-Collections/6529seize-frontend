@@ -621,6 +621,7 @@ function scaffold(): Payload[] {
       }
     ),
     ...tallyScaffold(),
+    ...storyScaffold(),
   ];
 }
 
@@ -673,6 +674,45 @@ function aboutScaffold(): Payload[] {
       "A gift in the Museum's records",
       "docs/data-architecture/gift-report.md",
       "report"
+    ),
+  ];
+}
+
+/**
+ * Stories of how works came to the Museum (SCAFFOLD): one filed as a text
+ * about lot .001, one as a report its path places with lot .006, and one
+ * that names no subject and so has a page of its own.
+ */
+function storyScaffold(): Payload[] {
+  const story = (
+    localId: string,
+    kind: string,
+    path: string,
+    extra: Payload = {}
+  ) =>
+    payload(
+      "PRV_DOCUMENT",
+      kind,
+      localId,
+      { title: { en: `Story ${localId}` } },
+      { ...extra, ext: { [NS]: { path } } }
+    );
+  return [
+    story(
+      "6529NM-DOC-0951",
+      "essay",
+      "records/accessions/6529NM.2026.001/public/gift-and-acquisition.md",
+      { about: [{ ref: ref("6529NM.2026.001"), role: "primary" }] }
+    ),
+    story(
+      "6529NM-DOC-0952",
+      "report",
+      "records/accessions/6529NM.2026.006/public/community-funded-acquisition.md"
+    ),
+    story(
+      "6529NM-DOC-0953",
+      "essay",
+      "records/accessions/6529NM.2026.004/public/acquisition-narrative.md"
     ),
   ];
 }
@@ -823,6 +863,9 @@ const TEXTS: Record<string, string> = {
   "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
   "6529NM-DOC-0901": "# CIDOC CRM\n\nAdopted standard text.",
   "6529NM-DOC-0902": "# A gift in the Museum's records\n\nReport text.",
+  "6529NM-DOC-0951": "# A story of lot .001\n\nHow the works came.",
+  "6529NM-DOC-0952": "# A story of lot .006\n\nHow the work came.",
+  "6529NM-DOC-0953": "# A story of lot .004\n\nHow the work came.",
 };
 
 let catalogue: Catalogue;
@@ -976,6 +1019,41 @@ describe("release 3", () => {
     expect(
       catalogue.hrefForSubject(subjectOf("6529NM-DOC-0029", "PRV_DOCUMENT"))
     ).toBe("/museum/network/about/founding-and-operating-principles");
+  });
+
+  it("tells each acquisition's story in a section of its page, wherever the text is filed", () => {
+    const story = (localId: string) => subjectOf(localId, "PRV_DOCUMENT");
+    const storiesOf = (localId: string) =>
+      acquisition(localId).stories.map((text) => text.proof.subjectId);
+    const seven = acquisition("6529NM-CA-2026-001");
+    const squiggle = acquisition("6529NM-CA-2026-099");
+    // Filed as a text about the lot, and as a report its path places.
+    expect(storiesOf("6529NM-CA-2026-001")).toEqual([story("6529NM-DOC-0951")]);
+    expect(storiesOf("6529NM-CA-2026-099")).toEqual([story("6529NM-DOC-0952")]);
+    // Told in that section only: neither a text nor a record line too.
+    const told = new Set([story("6529NM-DOC-0951"), story("6529NM-DOC-0952")]);
+    for (const item of catalogue.acquisitions) {
+      for (const text of item.texts)
+        expect(told.has(text.proof.subjectId)).toBe(false);
+      for (const line of item.records)
+        expect(told.has(line.proof.subjectId)).toBe(false);
+    }
+    // A link to a story lands on the section.
+    expect(catalogue.hrefForSubject(story("6529NM-DOC-0951"))).toBe(
+      `${seven.href}#how-it-came`
+    );
+    expect(
+      catalogue.hrefForPath(
+        "records/accessions/6529NM.2026.006/public/community-funded-acquisition.md"
+      )
+    ).toBe(`${squiggle.href}#how-it-came`);
+    // A story with a page of its own keeps it; its acquisition tells it too.
+    const own = catalogue.essays.find(
+      (item) => item.proof.subjectId === story("6529NM-DOC-0953")
+    );
+    expect(own?.href).toBe("/museum/network/essays/acquisition-narrative");
+    expect(catalogue.hrefForSubject(story("6529NM-DOC-0953"))).toBe(own?.href);
+    expect(storiesOf("6529NM-CA-2026-006")).toEqual([story("6529NM-DOC-0953")]);
   });
 
   it("files the texts on how the Museum works under About, not under Essays", () => {

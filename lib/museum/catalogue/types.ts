@@ -119,7 +119,7 @@ export interface Funding {
   readonly priceWei: string | null;
   /** Named funders other than the contributors (e.g. a matching donor). */
   readonly funders: readonly CatalogueLink[];
-  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
 }
 
@@ -279,8 +279,14 @@ export interface CatalogueAcquisition {
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
   readonly artists: readonly CatalogueLink[];
-  /** Acquisition essay, gift narrative, source and chronology. */
+  /** Acquisition essay, source and chronology. */
   readonly texts: readonly CatalogueText[];
+  /**
+   * How the works came to the Museum: the gift, purchase or acquisition
+   * story the records keep for it, wherever the text is filed. Neither in
+   * `texts` nor among `records`.
+   */
+  readonly stories: readonly CatalogueText[];
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];

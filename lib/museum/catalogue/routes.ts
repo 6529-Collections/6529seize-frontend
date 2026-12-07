@@ -2,6 +2,18 @@
 
 const MUSEUM_BASE_PATH = "/museum/network";
 
+/**
+ * The id of the section of an acquisition page that tells how its works
+ * came to the Museum: the gift, purchase or acquisition story its records
+ * keep.
+ */
+export const ACQUISITION_STORY_ID = "how-it-came";
+
+/** That section on the acquisition page at `acquisitionHref`. */
+export function acquisitionStoryHref(acquisitionHref: string): string {
+  return `${acquisitionHref}#${ACQUISITION_STORY_ID}`;
+}
+
 export const museumRoutes = {
   home: MUSEUM_BASE_PATH,
   collection: `${MUSEUM_BASE_PATH}/collection`,

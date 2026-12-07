@@ -1,4 +1,4 @@
-import { identifiersOf } from "@/lib/museum/onchain/fields";
+import { documentPath, identifiersOf } from "@/lib/museum/onchain/fields";
 import { artistLink } from "./artists";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft } from "./context";
@@ -27,6 +27,7 @@ import {
 } from "./recordFields";
 import { membersOf, textOf, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
+import { isAcquisitionStory } from "./textHomes";
 import type {
   AcquisitionPath,
   CatalogueAcquisition,
@@ -352,13 +353,21 @@ function catalogueAcquisition(
     return work === undefined ? null : { label: work.title, href: work.href };
   };
   const steps = acquisitionSteps(context, drafts, events, statements, workLink);
+  const ofGroup = (about: readonly Rec[], record: Rec) =>
+    groupOfAbout(context, about) === index ||
+    groupOfPath(context, record) === index;
   const groupTexts: CatalogueText[] = context.textsFor((home, record) => {
-    if (home.kind !== "acquisition") return false;
+    if (home.kind === "acquisition") return ofGroup(home.about, record);
+    // A story with a page of its own keeps that page and is shown here too.
     return (
-      groupOfAbout(context, home.about) === index ||
-      groupOfPath(context, record) === index
+      home.kind === "essay" &&
+      isAcquisitionStory(documentPath(record)) &&
+      ofGroup(context.view.aboutOf(record), record)
     );
   });
+  const recordTexts = recordTextsFor(context, index);
+  const isStory = (text: CatalogueText | null): text is CatalogueText =>
+    text !== null && isAcquisitionStory(text.path);
   const credit =
     group
       .map((record) => stringOf(museumProfile(record)["public_credit"]))
@@ -400,10 +409,15 @@ function catalogueAcquisition(
       groupWorks.flatMap((work) => work.artists),
       (item) => item.href
     ),
-    texts: groupTexts,
+    texts: groupTexts.filter((text) => !isStory(text)),
+    // A story filed as a text or as a report is told in one place.
+    stories: [
+      ...groupTexts.filter(isStory),
+      ...recordTexts.map((line) => line.text).filter(isStory),
+    ],
     statements,
     records: [
-      ...recordTextsFor(context, index),
+      ...recordTexts.filter((line) => !isStory(line.text)),
       ...recordLinesFor(context.view, recordSubjects),
     ],
     date: accessionStep?.date ?? steps.at(-1)?.date ?? null,

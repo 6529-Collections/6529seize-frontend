@@ -397,6 +397,21 @@ describe("acquisitionDescription", () => {
     );
   });
 
+  it("names a Meme Card purchase as the other purchases are named", () => {
+    const description = acquisitionDescription(
+      locale,
+      acquisition("Squiggle", {
+        path: "memeCardFunding",
+        date: "2026-11-29",
+        works: [work("1")],
+        artists: [{ label: "Snowfro", href: "/a" }],
+      })
+    );
+    expect(description).toBe(
+      "Squiggle: a Meme Card purchase of one work by Snowfro for the 6529 Network Museum in 2026."
+    );
+  });
+
   it("shortens a long list of artists to stay within 160 characters", () => {
     const artists = [
       "Alpha Artist",

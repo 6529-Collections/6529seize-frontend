@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type {
   Catalogue,
+  CatalogueAcquisition,
   CatalogueArtist,
   CatalogueSeries,
   CatalogueWork,
@@ -317,6 +318,28 @@ const century = {
   proof: proof("5"),
 } as unknown as CatalogueSeries;
 
+/** The acquisition of CENTURY #31, whose records keep its story. */
+const gift = {
+  ...giftLink,
+  title: giftLink.label,
+  stories: [
+    {
+      title: "A made-up story",
+      markdown: "# A made-up story\n\nThe works came as a gift.",
+      kind: null,
+      published: null,
+      proof: proof("s"),
+    },
+  ],
+} as unknown as CatalogueAcquisition;
+
+/** Keys and Gates keeps no story. */
+const keys = {
+  ...keyWork.acquisition,
+  title: "Keys and Gates",
+  stories: [],
+} as unknown as CatalogueAcquisition;
+
 const catalogue = {
   source: {
     source: "fixture",
@@ -334,6 +357,7 @@ const catalogue = {
   works: allWorks,
   artists: [reas],
   series: [century],
+  acquisitions: [gift, keys],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
     [...allWorks, bourdin].find((item) => item.id === id) ?? null,
@@ -372,6 +396,36 @@ describe("Work page", () => {
     expect(html).toContain('href="/museum/network/collection"');
     expect(html).toContain("Condition review, 2 August 2026");
     expect(html).toContain('"@type":"VisualArtwork"');
+  });
+
+  it("links the story of how the work came, beside its acquisition", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    const acquisition = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states"'
+    );
+    const story = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states#how-it-came"'
+    );
+    expect(acquisition).toBeGreaterThan(-1);
+    expect(story).toBeGreaterThan(acquisition);
+    expect(html).toMatch(/#how-it-came"[^>]*>How it came to the Museum<\/a>/u);
+    // The story's own title is not shown on the work page.
+    expect(html).not.toContain("A made-up story");
+    // An acquisition that keeps no story gets no such link.
+    const keysHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0008" }),
+      })
+    );
+    expect(keysHtml).toContain(
+      'href="/museum/network/acquisitions/keys-and-gates"'
+    );
+    expect(keysHtml).not.toContain("#how-it-came");
+    expect(keysHtml).not.toContain("How it came to the Museum");
   });
 
   it("leaves out what the records do not give", async () => {

@@ -15,7 +15,10 @@ import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import {
+  ACQUISITION_STORY_ID,
+  museumRoutes,
+} from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
   Catalogue,
@@ -395,6 +398,39 @@ function Statements({
 const SUBHEADING =
   "tw-m-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100";
 
+/**
+ * How the works came to the Museum, in the words of the story the records
+ * keep: under the section's heading, without the text's own title, so the
+ * method is named in the facts above and never in a title. Notes and
+ * citations lay out as in any text on the page.
+ */
+function Story({
+  acquisition,
+  resolveLink,
+}: Readonly<{
+  acquisition: CatalogueAcquisition;
+  resolveLink: TextLinkResolver;
+}>) {
+  if (acquisition.stories.length === 0) return null;
+  return (
+    <Section
+      id={ACQUISITION_STORY_ID}
+      title={t(locale, "museum.catalogue.acquisitions.story")}
+    >
+      <div className="tw-space-y-12">
+        {acquisition.stories.map((text, index) => (
+          <CatalogueTextBody
+            key={text.proof.subjectId}
+            text={text}
+            anchor={`${ACQUISITION_STORY_ID}-${index + 1}`}
+            resolveLink={resolveLink}
+          />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 /** A report or dossier kept as a record: closed until the reader opens it. */
 function RecordLine({
   line,
@@ -540,6 +576,8 @@ export default async function MuseumAcquisitionPage({
         </Section>
       )}
 
+      <Story acquisition={acquisition} resolveLink={resolveLink} />
+
       {acquisition.texts.map((text, index) => (
         <Section
           key={text.proof.subjectId}
@@ -576,6 +614,14 @@ export default async function MuseumAcquisitionPage({
               source={source}
               resolveLink={resolveLink}
             />
+          ))}
+          {acquisition.stories.map((text) => (
+            <div key={text.proof.subjectId} className="tw-space-y-3">
+              <h3 className={SUBHEADING}>
+                {t(locale, "museum.catalogue.acquisitions.story")}
+              </h3>
+              <RecordProof proof={text.proof} source={source} />
+            </div>
           ))}
           {acquisition.texts.map((text) => (
             <div key={text.proof.subjectId} className="tw-space-y-3">
