@@ -117,10 +117,10 @@ describe("HomeProvenance", () => {
     const line = screen.getByText(
       (_, element) =>
         element?.tagName === "P" &&
-        element.textContent?.startsWith("The deed of gift") === true
+        element.textContent?.startsWith("The Museum's record says") === true
     );
     expect(line.textContent).toBe(
-      "The deed of gift names the Ethereum address 0x6DAA…dAD1 as its signer, and anyone can check the signature."
+      "The Museum's record says the Ethereum address 0x6DAA…dAD1 signed a deed of gift, and anyone can check the signature."
     );
     expect(screen.getByTitle(DONOR)).toBeInTheDocument();
     expect(

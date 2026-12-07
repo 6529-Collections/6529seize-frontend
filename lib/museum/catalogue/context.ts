@@ -42,6 +42,12 @@ export interface DecisionDraft {
   /** The Network vote's tally, voter by voter; null for a Museum decision or when none is recorded. */
   readonly tally: VoteTally | null;
   readonly groups: number[];
+  /**
+   * The acquisitions the decision names in `about` with role `authority`:
+   * those it approved in advance, as the Network's preapproval of gifts from
+   * a collection names a gift it covered. Each is also in `groups`.
+   */
+  readonly authorityGroups: readonly number[];
   readonly type: CatalogueDecision["type"];
   readonly decidedBy: CatalogueDecision["decidedBy"];
   readonly outcome: CatalogueDecision["outcome"];
