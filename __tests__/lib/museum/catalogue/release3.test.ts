@@ -1705,6 +1705,18 @@ function advanceApprovalScaffold(): Payload[] {
         about: [{ ref: ref("6529NM-CA-2026-088"), role: "acquisition" }],
       }
     ),
+    // A gift vote that names a gift as authority, not as what it decides.
+    workPayload("6529NM-W-0063", "A gift a gift vote cites", null),
+    giftSet("6529NM-CA-2026-087", "A gift a gift vote cites", [
+      "6529NM-W-0063",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400019",
+      "gift_acceptance",
+      "adopted",
+      "6529NM-CA-2026-087",
+      "2026-06-01T12:00:00Z"
+    ),
   ];
 }
 
@@ -1762,10 +1774,17 @@ describe("release 3 with a gift the Network approved in advance", () => {
     expect(pathLineText(fact)).toBe("Gift");
   });
 
-  it("reads no advance approval from a governance vote that names the gift in another role", () => {
-    const fact = work("6529NM-W-0059", approved).pathFact!;
-    expect(fact.networkDecision).toBeNull();
-    expect(pathLineText(fact)).toBe("Gift");
+  it("reads authority only from an adopted governance approval, and never as a vote", () => {
+    // A governance vote naming the gift in another role, and a gift vote
+    // naming it as authority, are neither an advance approval nor a vote.
+    for (const id of ["6529NM-W-0059", "6529NM-W-0063"]) {
+      const fact = work(id, approved).pathFact!;
+      expect({ id, networkDecision: fact.networkDecision }).toEqual({
+        id,
+        networkDecision: null,
+      });
+      expect(pathLineText(fact)).toBe("Gift");
+    }
   });
 
   it("counts everyone who took part in an adopted vote on the gift itself", () => {
