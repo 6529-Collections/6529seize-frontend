@@ -7,11 +7,9 @@ import {
   useWaveDropsLeaderboard,
   WaveDropsLeaderboardSort,
 } from "@/hooks/useWaveDropsLeaderboard";
-import {
-  applyHeadFigures,
-  type HeadFigures,
-} from "@/lib/chain-waves/headBoard";
+import { applyHeadFigures } from "@/lib/chain-waves/headCache";
 import { setHeadRankedWaves } from "@/lib/chain-waves/headMarks";
+import type { HeadFigures } from "@/lib/chain-waves/headRead";
 import { forgetWaveMoves, rememberWaveMove } from "@/lib/waves-move/scope";
 import { fetchWaveLeaderboardV2 } from "@/services/api/wave-drops-v2-api";
 

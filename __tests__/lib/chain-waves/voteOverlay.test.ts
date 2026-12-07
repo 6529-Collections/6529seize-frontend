@@ -8,7 +8,8 @@ import {
   startVoteOverlay,
 } from "@/lib/chain-waves/voteOverlay";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
-import { followDecisionHead, viewerVoteAt } from "@/lib/chain-waves/headBoard";
+import { followDecisionHead } from "@/lib/chain-waves/headBoard";
+import { viewerVoteAt } from "@/lib/chain-waves/headCache";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),

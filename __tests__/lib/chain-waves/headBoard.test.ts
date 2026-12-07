@@ -4,19 +4,23 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
-  applyHeadFigures,
-  dropIdOfRow,
   followDecisionHead,
   followWaveHead,
-  headFiguresOf,
+} from "@/lib/chain-waves/headBoard";
+import {
+  applyHeadFigures,
   inRankOrder,
-  readHeadBoard,
   viewerVoteAt,
+} from "@/lib/chain-waves/headCache";
+import { isHeadInBlock, isHeadRankedWave } from "@/lib/chain-waves/headMarks";
+import {
+  dropIdOfRow,
+  headFiguresOf,
+  readHeadBoard,
   type HeadBoard,
   type HeadFigures,
   type HeadRow,
-} from "@/lib/chain-waves/headBoard";
-import { isHeadInBlock, isHeadRankedWave } from "@/lib/chain-waves/headMarks";
+} from "@/lib/chain-waves/headRead";
 import { setVoteStages } from "@/lib/chain-waves/heldWrites";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 import { legacyObjectId, LegacyObjectKind } from "@/lib/chain-waves/ids";
