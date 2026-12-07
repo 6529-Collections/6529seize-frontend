@@ -13,11 +13,12 @@ import type {
 } from "@/lib/museum/catalogue/types";
 import {
   ipfsGatewayUrl,
-  sepoliaAddressUrl,
-  sepoliaBlockUrl,
-  sepoliaTransactionUrl,
+  registryAddressUrl,
+  registryBlockUrl,
+  registryTransactionUrl,
   shortenValue,
 } from "./explorer";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { TEXT_LINK } from "./styles";
 
 interface RecordProofProps {
@@ -94,18 +95,56 @@ export function recordTypeText(
   return familyKey === undefined ? null : t(locale, familyKey);
 }
 
-/** "Version 2 of 2"; the current version is always the last. */
-function versionText(versionCount: number): string {
-  if (versionCount <= 1) {
+/**
+ * "Version 2 of 2": the number of the version the page shows, the newest
+ * one not deleted, and how many versions the subject has had. When later
+ * versions were deleted, the row says so, because the page then shows an
+ * earlier version. Without a recorded number, the last version is assumed.
+ * @api
+ */
+export function versionText(
+  proof: Pick<Proof, "version" | "versionCount">
+): string {
+  const count = Math.max(proof.versionCount, 1);
+  const version = Math.min(Math.max(proof.version ?? count, 1), count);
+  if (count === 1) {
     return t(locale, "museum.catalogue.shell.record.versionOnly", {
-      version: formatInteger(locale, Math.max(versionCount, 1)),
+      version: formatInteger(locale, 1),
     });
   }
-  const count = formatInteger(locale, versionCount);
-  return t(locale, "museum.catalogue.shell.record.versionOf", {
-    version: count,
-    count,
+  const values = {
+    version: formatInteger(locale, version),
+    count: formatInteger(locale, count),
+  };
+  if (version === count) {
+    return t(locale, "museum.catalogue.shell.record.versionOf", values);
+  }
+  if (version === count - 1) {
+    return t(
+      locale,
+      "museum.catalogue.shell.record.versionLaterDeleted",
+      values
+    );
+  }
+  return t(locale, "museum.catalogue.shell.record.versionsLaterDeleted", {
+    ...values,
+    first: formatInteger(locale, version + 1),
   });
+}
+
+/**
+ * "Release 4"; a release the registry has not sealed is marked open, since
+ * records can still be added to it.
+ * @api
+ */
+export function releaseText(
+  releaseId: number,
+  openReleases: readonly number[]
+): string {
+  const release = formatInteger(locale, releaseId);
+  return openReleases.includes(releaseId)
+    ? t(locale, "museum.catalogue.shell.record.releaseOpen", { release })
+    : t(locale, "museum.catalogue.shell.record.releaseValue", { release });
 }
 
 function Hash({
@@ -184,10 +223,14 @@ export function RecordProof({
           <Hash
             value={source.registryAddress}
             field={field}
-            href={sepoliaAddressUrl(source.registryAddress)}
+            href={registryAddressUrl(source.registryAddress)}
           />
           <span className="tw-text-iron-400">
-            {label("museum.catalogue.shell.record.registryNetwork")}
+            {ONCHAIN_MUSEUM_NETWORK.testnet
+              ? t(locale, "museum.catalogue.shell.record.registryNetwork", {
+                  network: ONCHAIN_MUSEUM_NETWORK.name,
+                })
+              : ONCHAIN_MUSEUM_NETWORK.name}
           </span>
         </span>
       ),
@@ -210,15 +253,13 @@ export function RecordProof({
   rows.push({
     key: "version",
     label: label("museum.catalogue.shell.record.version"),
-    value: versionText(proof.versionCount),
+    value: versionText(proof),
   });
   if (proof.releaseId !== null) {
     rows.push({
       key: "release",
       label: label("museum.catalogue.shell.record.release"),
-      value: t(locale, "museum.catalogue.shell.record.releaseValue", {
-        release: formatInteger(locale, proof.releaseId),
-      }),
+      value: releaseText(proof.releaseId, source.openReleases),
     });
   }
   if (proof.digest !== null) {
@@ -253,7 +294,7 @@ export function RecordProof({
         <Hash
           value={proof.transactionHash}
           field={field}
-          href={sepoliaTransactionUrl(proof.transactionHash)}
+          href={registryTransactionUrl(proof.transactionHash)}
         />
       ),
     });
@@ -264,7 +305,7 @@ export function RecordProof({
       label: label("museum.catalogue.shell.record.block"),
       value: (
         <a
-          href={sepoliaBlockUrl(proof.blockNumber)}
+          href={registryBlockUrl(proof.blockNumber)}
           rel="noreferrer"
           className={TEXT_LINK}
         >

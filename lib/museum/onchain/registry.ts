@@ -1,23 +1,46 @@
 import {
+  BaseError,
+  ContractFunctionRevertedError,
+  decodeErrorResult,
   keccak256,
+  parseAbi,
+  zeroAddress,
   type Address,
   type Hex,
   type PublicClient,
   type HttpTransportConfig,
 } from "viem";
-import { sepolia } from "viem/chains";
 import { PROVENANCE_REGISTRY_READ_ABI as abi } from "./abi";
 import {
   ERC165_INTERFACE_ID,
   ERC165_INVALID_INTERFACE_ID,
+  ONCHAIN_MUSEUM_NETWORK,
   ONCHAIN_MUSEUM_SOURCE,
 } from "./constants";
 import type { OnchainHashRef } from "./verify";
 
 /** Calls per `eth_call` to Multicall3; sized well under RPC gas caps. */
 const MULTICALL_BATCH = 120;
+/**
+ * Subject IDs per `subjects(offset, limit)` call. Each page is its own
+ * `eth_call`, so no call grows with the registry.
+ */
+const SUBJECT_PAGE = 1_000;
 const RPC_TIMEOUT_MS = 15_000;
 const RPC_RETRIES = 4;
+
+/**
+ * The reverts with which `current` says a subject has no live version: the
+ * whole subject is deleted, or every one of its versions is.
+ */
+const NO_LIVE_VERSION_ERRORS = parseAbi([
+  "error SubjectIsDeleted(bytes32 subjectId)",
+  "error NoCurrentVersion(bytes32 subjectId)",
+]);
+const NO_LIVE_VERSION_NAMES = new Set<string>([
+  "SubjectIsDeleted",
+  "NoCurrentVersion",
+]);
 
 export interface RegistryVersion {
   readonly version: number;
@@ -94,9 +117,79 @@ export interface RegistryChecks {
   readonly successor: Address;
 }
 
+/**
+ * Which pin the contract at the configured address failed: the runtime code
+ * hash of the build, the registry and ERC-165 interfaces, or the owner.
+ */
+export type RegistryTrustFailure = "code" | "interface" | "owner";
+
+/**
+ * Thrown before any record is read when the contract at the configured
+ * address is not the registry `ONCHAIN_MUSEUM_SOURCE` names. The server then
+ * shows the Museum as unavailable, and Verify reports the failure.
+ */
+export class RegistryTrustError extends Error {
+  readonly failure: RegistryTrustFailure;
+
+  constructor(failure: RegistryTrustFailure) {
+    super(`registry_wrong_${failure}`);
+    this.name = "RegistryTrustError";
+    this.failure = failure;
+  }
+}
+
+/** The first pin the checks fail, in the order they are read; null when none. */
+export function registryTrustFailure(
+  checks: Pick<
+    RegistryChecks,
+    | "codeHashMatches"
+    | "supportsRegistryInterface"
+    | "erc165Conforms"
+    | "ownerMatches"
+  >
+): RegistryTrustFailure | null {
+  if (!checks.codeHashMatches) return "code";
+  if (!checks.supportsRegistryInterface || !checks.erc165Conforms) {
+    return "interface";
+  }
+  if (!checks.ownerMatches) return "owner";
+  return null;
+}
+
+/**
+ * The successor a frozen registry names, or null. The registry checks only
+ * that the successor address holds code (rule AUT-5), so this is the owner's
+ * statement, not a checked registry.
+ */
+export function registrySuccessor(
+  checks: Pick<RegistryChecks, "frozen" | "successor">
+): Address | null {
+  return checks.frozen && checks.successor.toLowerCase() !== zeroAddress
+    ? checks.successor
+    : null;
+}
+
+/** A frozen registry: it takes no new records. */
+export interface RegistryFreeze {
+  /** The successor its owner named; null when it names none. */
+  readonly successor: Address | null;
+}
+
+/** The freeze, with the successor the registry names; null while it is open. */
+export function registryFreeze(
+  checks: Pick<RegistryChecks, "frozen" | "successor">
+): RegistryFreeze | null {
+  return checks.frozen ? { successor: registrySuccessor(checks) } : null;
+}
+
 export interface RegistrySnapshot {
   readonly registry: Address;
   readonly blockNumber: number;
+  /**
+   * The hash of the block the snapshot was read at, so a reader can compare
+   * this answer with another RPC or an explorer. Null for a saved fixture.
+   */
+  readonly blockHash: Hex | null;
   readonly blockTimestamp: number;
   readonly checks: RegistryChecks;
   readonly releases: readonly RegistryRelease[];
@@ -159,7 +252,7 @@ function countRequest(counter: Counter, body: unknown): void {
 }
 
 type RegistryClientFactory = (options: {
-  readonly chain: typeof sepolia;
+  readonly chain: typeof ONCHAIN_MUSEUM_NETWORK.chain;
   readonly rpcUrl: string;
   readonly retryCount: number;
   readonly retryDelay: number;
@@ -173,7 +266,7 @@ function createOnchainMuseumClient(
   rpcUrl: string = ONCHAIN_MUSEUM_SOURCE.rpcUrl
 ): PublicClient {
   return createClient({
-    chain: sepolia,
+    chain: ONCHAIN_MUSEUM_NETWORK.chain,
     rpcUrl,
     retryCount: RPC_RETRIES,
     retryDelay: 250,
@@ -193,33 +286,39 @@ type Call = {
 
 type ReadResult =
   | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false };
-type MulticallEntry = { readonly status: string; readonly result?: unknown };
+  | { readonly ok: false; readonly error: unknown };
+type MulticallEntry = {
+  readonly status: string;
+  readonly result?: unknown;
+  readonly error?: unknown;
+};
 
 /**
- * Reads many calls at one block through Multicall3. A failed call stays a
- * failure (for example `current` on a deleted subject); a failed batch
- * throws after the transport's retries.
+ * Reads many calls at one block through Multicall3, `batch` calls per
+ * `eth_call`. A failed call stays a failure with the error viem gave it, such
+ * as a revert of `current` on a deleted subject. A batch the transport could
+ * not deliver after its retries fails every call in it.
  */
 async function readMany(
   client: PublicClient,
   blockNumber: bigint,
-  calls: readonly Call[]
+  calls: readonly Call[],
+  batch: number = MULTICALL_BATCH
 ): Promise<ReadResult[]> {
   const results: ReadResult[] = [];
-  for (let start = 0; start < calls.length; start += MULTICALL_BATCH) {
-    const chunk = calls.slice(start, start + MULTICALL_BATCH);
-    const batch = (await client.multicall({
+  for (let start = 0; start < calls.length; start += batch) {
+    const chunk = calls.slice(start, start + batch);
+    const entries = (await client.multicall({
       contracts: chunk as never,
       allowFailure: true,
       blockNumber,
       batchSize: 0,
     })) as readonly MulticallEntry[];
-    for (const entry of batch) {
+    for (const entry of entries) {
       results.push(
         entry.status === "success"
           ? { ok: true, value: entry.result }
-          : { ok: false }
+          : { ok: false, error: entry.error }
       );
     }
   }
@@ -344,14 +443,43 @@ function toDeletion(
   };
 }
 
+/**
+ * Every subject ID, `SUBJECT_PAGE` per call. Each page must hold the number
+ * of IDs `subjectCount` leaves for it, or the read fails.
+ */
+async function readSubjectIds(
+  rpc: PublicClient,
+  blockNumber: bigint,
+  count: number
+): Promise<Hex[]> {
+  const offsets = range(Math.ceil(count / SUBJECT_PAGE)).map(
+    (page) => page * SUBJECT_PAGE
+  );
+  const pages = await readMany(
+    rpc,
+    blockNumber,
+    offsets.map((offset) =>
+      call("subjects", [BigInt(offset), BigInt(SUBJECT_PAGE)])
+    ),
+    1
+  );
+  return offsets.flatMap((offset, page) => {
+    const ids = required(pages[page], "subjects") as readonly Hex[];
+    if (ids.length !== Math.min(SUBJECT_PAGE, count - offset)) {
+      throw new Error("registry_read_failed:subjects");
+    }
+    return ids;
+  });
+}
+
 async function readListing(
   rpc: PublicClient,
   blockNumber: bigint,
   head: HeadReads
 ): Promise<Listing> {
-  const take = splitter(
-    await readMany(rpc, blockNumber, [
-      call("subjects", [0n, BigInt(head.subjectCount)]),
+  const [subjectIds, listed] = await Promise.all([
+    readSubjectIds(rpc, blockNumber, head.subjectCount),
+    readMany(rpc, blockNumber, [
       ...range(head.releaseCount, 1).map((id) => call("getRelease", [id])),
       ...range(head.deletionCount, 1).map((id) => call("deletion", [id])),
       ...range(head.recordTypeCount).map((i) =>
@@ -361,11 +489,11 @@ async function readListing(
       ...range(head.canonicalizationCount).map((i) =>
         call("canonicalizationAt", [BigInt(i)])
       ),
-    ])
-  );
+    ]),
+  ]);
+  const take = splitter(listed);
   const ids = (entries: ReadResult[], what: string) =>
     entries.map((entry) => required(entry, what) as Hex);
-  const subjectIds = required(take(1)[0], "subjects") as readonly Hex[];
   const releases = take(head.releaseCount).map((entry, index) =>
     toRelease(required(entry, `release_${index + 1}`) as RegistryRelease)
   );
@@ -453,6 +581,39 @@ function toRegistrations(
   return { recordTypes, schemas, canonicalizations };
 }
 
+/**
+ * Whether a failed `current(subjectId)` reverted with `SubjectIsDeleted` or
+ * `NoCurrentVersion` for this subject. A transport failure, an empty answer
+ * or any other revert is not that.
+ */
+function hasNoLiveVersion(
+  entry: ReadResult | undefined,
+  subjectId: Hex
+): boolean {
+  if (entry === undefined || entry.ok || !(entry.error instanceof BaseError)) {
+    return false;
+  }
+  const reverted = entry.error.walk(
+    (cause) => cause instanceof ContractFunctionRevertedError
+  );
+  if (!(reverted instanceof ContractFunctionRevertedError)) return false;
+  if (reverted.raw === undefined) return false;
+  try {
+    const { errorName, args } = decodeErrorResult({
+      abi: NO_LIVE_VERSION_ERRORS,
+      data: reverted.raw,
+    });
+    const [revertedId]: readonly unknown[] = args;
+    return (
+      NO_LIVE_VERSION_NAMES.has(errorName) &&
+      typeof revertedId === "string" &&
+      revertedId.toLowerCase() === subjectId.toLowerCase()
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function readDetails(
   rpc: PublicClient,
   blockNumber: bigint,
@@ -473,10 +634,17 @@ async function readDetails(
   const registrations = toRegistrations(listing, take);
 
   // `current` reverts for a subject with no live version; read `latest` then.
+  // Any other failure of `current` fails the read: `latest` can be a deleted
+  // version of a subject that still has a live one.
   const pairs = take(subjectIds.length * 2);
   const missing = subjectIds
     .map((_, index) => index)
     .filter((index) => !pairs[index * 2 + 1]?.ok);
+  for (const index of missing) {
+    if (!hasNoLiveVersion(pairs[index * 2 + 1], subjectIds[index] as Hex)) {
+      throw new Error("registry_read_failed:current");
+    }
+  }
   const latest = await readMany(
     rpc,
     blockNumber,
@@ -500,9 +668,12 @@ async function readDetails(
 }
 
 /**
- * Reads the whole registry from state at the latest finalized block: the
- * code and interface checks, every release, registration, deletion and
- * subject with its current version.
+ * Reads the whole registry from state at the latest finalized block, named
+ * by its number and hash: the code and interface checks, every release,
+ * registration, deletion and subject with its current version. It reads no
+ * subject from a contract whose code hash, interfaces or owner differ from
+ * `ONCHAIN_MUSEUM_SOURCE`: it throws `RegistryTrustError` once the head is
+ * read.
  */
 export async function readRegistrySnapshot(
   client: PublicClient | RegistryClientFactory
@@ -529,26 +700,33 @@ export async function readRegistrySnapshot(
     throw new Error("registry_wrong_chain");
   }
   const codeHash = code === undefined || code === "0x" ? null : keccak256(code);
+  const codeHashMatches =
+    codeHash?.toLowerCase() === build.runtimeCodeHash.toLowerCase();
+  // Other code answers nothing this reader can trust, so its head is not read.
+  if (!codeHashMatches) throw new RegistryTrustError("code");
   const head = await readHead(rpc, blockNumber);
+  const checks: RegistryChecks = {
+    chainId,
+    codeHash,
+    codeHashMatches,
+    supportsRegistryInterface: head.supportsRegistryInterface,
+    erc165Conforms: head.erc165Conforms,
+    owner: head.owner,
+    ownerMatches: head.owner.toLowerCase() === owner.toLowerCase(),
+    frozen: head.frozen,
+    successor: head.successor,
+  };
+  const failure = registryTrustFailure(checks);
+  if (failure !== null) throw new RegistryTrustError(failure);
   const listing = await readListing(rpc, blockNumber, head);
   const details = await readDetails(rpc, blockNumber, listing);
 
   return {
     registry,
     blockNumber: Number(blockNumber),
+    blockHash: block.hash,
     blockTimestamp: Number(block.timestamp),
-    checks: {
-      chainId,
-      codeHash,
-      codeHashMatches:
-        codeHash?.toLowerCase() === build.runtimeCodeHash.toLowerCase(),
-      supportsRegistryInterface: head.supportsRegistryInterface,
-      erc165Conforms: head.erc165Conforms,
-      owner: head.owner,
-      ownerMatches: head.owner.toLowerCase() === owner.toLowerCase(),
-      frozen: head.frozen,
-      successor: head.successor,
-    },
+    checks,
     releases: listing.releases,
     recordTypes: details.recordTypes,
     canonicalizations: details.canonicalizations,

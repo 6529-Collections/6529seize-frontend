@@ -107,5 +107,6 @@
   "museum.catalogue.acquisitions.paidToArtists": "Paid to the artists",
   "museum.catalogue.acquisitions.paidInPayments": "{amount} ETH, in {count} payments of {each} ETH",
   "museum.catalogue.acquisitions.paidInPaymentsMixed": "{amount} ETH, in {count} payments",
-  "museum.catalogue.acquisitions.memeCardVote": "Meme Card vote"
+  "museum.catalogue.acquisitions.memeCardVote": "Meme Card vote",
+  "museum.catalogue.organization.worksCredited": "Works in the Collection credited to {organization}"
 }
