@@ -1,10 +1,10 @@
 import {
-  essayKindOf,
   essaySectionOf,
   essaySections,
   studyTitle,
   withinUnlessNamed,
 } from "@/app/museum/network/essays/essayList";
+import { isAcquisitionStory } from "@/lib/museum/catalogue/textHomes";
 import type {
   CatalogueAcquisition,
   CatalogueEssay,
@@ -110,7 +110,7 @@ describe("essaySections", () => {
       "records/programs/6529NM-AP-01/public/README.md"
     );
     const purchase = text(
-      "The purchase of Chromie Squiggle #6529",
+      "A made-up purchase story",
       "records/accessions/6529NM.2026.006/public/community-funded-acquisition.md"
     );
     const certificate = text(
@@ -167,18 +167,18 @@ describe("essaySections", () => {
       ],
     });
 
+    // The purchase story is not an essay; its acquisition's page tells it.
     expect(sections.collection.map((entry) => entry.href)).toEqual([
       "/museum/network/acquisitions/keys-and-gates#text-2",
-      "/museum/network/acquisitions/squiggle#record-3",
     ]);
-    expect(sections.collection[0]).toMatchObject({
+    expect(sections.collection[0]).toEqual({
+      key: curatorial.proof.subjectId,
       title: "Access, Control, and Exit",
-      within: "Acquisition keys-and-gates",
+      href: "/museum/network/acquisitions/keys-and-gates#text-2",
       summary: "The first sentence of Access, Control, and Exit.",
-      kind: "essay",
+      within: "Acquisition keys-and-gates",
     });
-    expect(sections.collection[1]?.kind).toBe("acquisition");
-    // No entry carries a date.
+    // No entry carries a date or a kind of text.
     for (const entry of [
       ...sections.collection,
       ...sections.guides,
@@ -186,8 +186,8 @@ describe("essaySections", () => {
       ...sections.research.more,
     ]) {
       expect(entry).not.toHaveProperty("published");
+      expect(entry).not.toHaveProperty("kind");
     }
-    expect(sections.guides.every((entry) => entry.kind === null)).toBe(true);
     expect(sections.guides.map((entry) => entry.title)).toEqual([
       "Rights for artists",
       "Rights for collectors",
@@ -208,9 +208,9 @@ describe("essaySections", () => {
     ]);
   });
 
-  it("says each Collection text's kind and drops a title's own document label", () => {
+  it("lists no story of how works came, whatever section its record names", () => {
     const narrative = text(
-      "Acquisition narrative: Conflict at Its Edges",
+      "Acquisition narrative: A made-up gift",
       "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/acquisition-narrative.md"
     );
     const works = text(
@@ -218,70 +218,66 @@ describe("essaySections", () => {
       "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/conflict-at-its-edges.md"
     );
     const gift = text(
-      "A Gift of the Assembly Collection",
-      "records/accessions/6529NM.2026.007/public/gift-and-acquisition.md"
+      "A made-up gift story",
+      "records/accessions/6529NM.2026.007/public/gift-and-acquisition.md",
+      { section: "collection" }
+    );
+    const kept = text(
+      "A made-up purchase story",
+      "records/accessions/6529NM.2026.004/public/community-funded-acquisition.md",
+      { section: "collection" }
+    );
+    const ownPage = text(
+      "A made-up story with its own page",
+      "records/accessions/6529NM.2026.009/public/gift-and-acquisition.md",
+      { section: "collection" }
     );
     const photographs = text(
       "Six photographs from Amazônia",
       "records/accessions/6529NM.2026.005/public/forest-water-and-community.md",
       { section: "collection" }
     );
-    const conflict = {
-      ...acquisition("conflict", [narrative, works]),
-      title: "Conflict at Its Edges",
-    } as CatalogueAcquisition;
-    const assembly = {
-      ...acquisition("assembly", [gift]),
-      title: "The Assembly Collection",
-    } as CatalogueAcquisition;
-    const amazonia = {
-      ...acquisition("amazonia", [photographs]),
-      title: "Amazônia: Forest, Water, and Community",
-    } as CatalogueAcquisition;
     const sections = essaySections({
-      essays: [],
-      acquisitions: [conflict, assembly, amazonia],
+      essays: [essay("a-story", ownPage)],
+      acquisitions: [
+        acquisition("conflict", [narrative, works]),
+        acquisition("assembly", [gift], [kept]),
+        {
+          ...acquisition("amazonia", [photographs]),
+          title: "Amazônia: Forest, Water, and Community",
+        } as CatalogueAcquisition,
+      ],
       series: [],
     });
     expect(
-      sections.collection.map(({ title, kind, within }) => ({
-        title,
-        kind,
-        within,
-      }))
+      sections.collection.map(({ title, within }) => ({ title, within }))
     ).toEqual([
-      // A to Z by title; two of one title keep their order.
-      {
-        title: "A Gift of the Assembly Collection",
-        kind: "acquisition",
-        within: null,
-      },
-      { title: "Conflict at Its Edges", kind: "acquisition", within: null },
-      { title: "Conflict at Its Edges", kind: "essay", within: null },
+      { title: "Conflict at Its Edges", within: "Acquisition conflict" },
       {
         title: "Six photographs from Amazônia",
-        kind: "essay",
         within: "Amazônia: Forest, Water, and Community",
       },
     ]);
+    expect(sections.guides).toEqual([]);
+    expect(sections.research.more).toEqual([]);
   });
 });
 
-describe("essayKindOf", () => {
-  it("tells an acquisition story from an essay on the works by its path", () => {
+describe("isAcquisitionStory", () => {
+  it("tells a story of how works came from an essay on them by its path", () => {
     for (const path of [
       "records/accessions/6529NM.2026.003/public/gift-and-acquisition.md",
       "records/accessions/6529NM.2026.004/public/community-funded-acquisition.md",
       "records/accessions/6529NM.2026.005/public/acquisition-narrative.md",
     ]) {
-      expect(essayKindOf(path)).toBe("acquisition");
+      expect(isAcquisitionStory(path)).toBe(true);
     }
     for (const path of [
       "records/accessions/6529NM.2026.001/public/casey-reas-collection-essay.md",
       "records/programs/6529NM-AP-01/public/curatorial-essay.md",
       null,
     ]) {
-      expect(essayKindOf(path)).toBe("essay");
+      expect(isAcquisitionStory(path)).toBe(false);
     }
   });
 });
@@ -289,19 +285,13 @@ describe("essayKindOf", () => {
 describe("withinUnlessNamed", () => {
   it("leaves out the page an essay's title already names", () => {
     for (const [title, page] of [
-      [
-        "A Gift of Themes and Variations #210",
-        "A Gift of Themes and Variations #210",
-      ],
+      ["Themes and Variations #210", "Themes and Variations #210"],
       [
         "The System in Seven States: Casey Reas in the 6529 Network Museum",
         "The System in Seven States",
       ],
-      ["A Gift of the Assembly Collection", "The Assembly Collection"],
-      [
-        "MAX PAIN #4188/7394: A Community-Funded Acquisition",
-        "A Community-Funded Acquisition of MAX PAIN #4188/7394",
-      ],
+      ["Notes on the Assembly Collection", "The Assembly Collection"],
+      ["MAX PAIN #4188/7394 and its edition", "MAX PAIN #4188/7394"],
     ] as const) {
       expect(withinUnlessNamed(title, page)).toBeNull();
     }
@@ -313,7 +303,7 @@ describe("withinUnlessNamed", () => {
     ).toBe("Keys and Gates");
     expect(
       withinUnlessNamed(
-        "A gift of six Amazônia photographs",
+        "Six photographs from Amazônia",
         "Amazônia: Forest, Water, and Community"
       )
     ).toBe("Amazônia: Forest, Water, and Community");
@@ -369,15 +359,15 @@ describe("withinUnlessNamed", () => {
   });
 
   it("lists each text once", () => {
-    const narrative = text(
-      "Acquisition narrative",
-      "records/proposed-gifts/1/public/scholarship/essays/acquisition-narrative.md"
+    const curatorial = text(
+      "An essay on two acquisitions",
+      "records/programs/1/public/curatorial-essay.md"
     );
     const sections = essaySections({
       essays: [],
       acquisitions: [
-        acquisition("a", [narrative]),
-        acquisition("b", [narrative]),
+        acquisition("a", [curatorial]),
+        acquisition("b", [curatorial]),
       ],
       series: [],
     });

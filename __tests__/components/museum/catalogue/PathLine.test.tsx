@@ -125,7 +125,7 @@ describe("pathLineText", () => {
     ).toBe("Community purchase");
   });
 
-  it("has one fixed line for Meme Card funding and open calls", () => {
+  it("has one fixed line for a Meme Card purchase and for an open call", () => {
     expect(
       pathLineText({
         path: "memeCardFunding",
@@ -133,7 +133,7 @@ describe("pathLineText", () => {
         voters: 4,
         contributors: 4,
       })
-    ).toBe("Funded by a Meme Card");
+    ).toBe("Meme Card purchase");
     expect(
       pathLineText({
         path: "openCall",

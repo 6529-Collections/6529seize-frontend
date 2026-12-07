@@ -21,6 +21,25 @@ export type TextHome =
   | { readonly kind: "essay" }
   | { readonly kind: "none" };
 
+/**
+ * The texts that tell how works came to the Museum: a gift or purchase
+ * story, or an acquisition narrative. They are accounts of provenance, not
+ * essays, so their acquisition's page shows them.
+ */
+const ACQUISITION_STORY_PATHS: readonly RegExp[] = [
+  /\/acquisition-narrative\.md$/u,
+  /\/community-funded-acquisition\.md$/u,
+  /\/gift-and-acquisition\.md$/u,
+];
+
+/** True for a text at a story's path in the Museum's repository. */
+export function isAcquisitionStory(path: string | null): boolean {
+  return (
+    path !== null &&
+    ACQUISITION_STORY_PATHS.some((pattern) => pattern.test(path))
+  );
+}
+
 export function fileSlug(path: string): string {
   return (path.split("/").at(-1) ?? path).replace(/\.md$/u, "");
 }

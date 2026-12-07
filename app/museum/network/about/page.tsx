@@ -333,23 +333,34 @@ function DraftAbout({
       <IdeaSection
         id="museum-of-the-network"
         heading="museum.catalogue.about.page.museum.heading"
-        paragraphs={["museum.catalogue.about.page.museum.p1"]}
+        paragraphs={[
+          "museum.catalogue.about.page.museum.p1",
+          "museum.catalogue.about.page.museum.p2",
+        ]}
       />
       <IdeaSection
         id="chosen"
         heading="museum.catalogue.about.page.chosen.heading"
-        paragraphs={["museum.catalogue.about.page.chosen.p1"]}
+        paragraphs={[
+          "museum.catalogue.about.page.chosen.p1",
+          "museum.catalogue.about.page.chosen.p2",
+        ]}
       />
       <IdeaSection
         id="paid-for"
         heading="museum.catalogue.about.page.paid.heading"
-        paragraphs={["museum.catalogue.about.page.paid.p1"]}
+        paragraphs={[
+          "museum.catalogue.about.page.paid.p1",
+          "museum.catalogue.about.page.paid.p2",
+        ]}
       />
       <IdeaSection
         id="held"
         heading="museum.catalogue.about.page.held.heading"
         paragraphs={[
           "museum.catalogue.about.page.held.p1",
+          "museum.catalogue.about.page.held.oneWay",
+          "museum.catalogue.about.page.held.heritage",
           "museum.catalogue.about.page.held.p2",
         ]}
       >
@@ -361,10 +372,14 @@ function DraftAbout({
         paragraphs={
           ONCHAIN_MUSEUM_NETWORK.testnet
             ? [
+                "museum.catalogue.about.page.kept.meaning",
                 "museum.catalogue.about.page.kept.p1",
                 "museum.catalogue.about.page.kept.p2",
               ]
-            : ["museum.catalogue.about.page.kept.p1"]
+            : [
+                "museum.catalogue.about.page.kept.meaning",
+                "museum.catalogue.about.page.kept.p1",
+              ]
         }
         params={{ network: ONCHAIN_MUSEUM_NETWORK.name }}
       />
