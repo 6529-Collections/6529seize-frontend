@@ -40,6 +40,9 @@ The sidebar or header page-share control remains available separately; see
    On the web, it is `Share image` when file sharing is supported, with a
    supporting `Download image` link. Otherwise, it is `Download image`.
    In the native app, `Save or share image` opens the system share sheet.
+   Android app versions that can save to the phone show `Share image` and a
+   `Download image` button that saves the image to the phone's gallery; the
+   result shows below the buttons.
 4. Select `Copy` beside `Caption and link` to copy the artwork title, available
    artist credit, collection, and URL. The caption starts collapsed; select
    `Caption and link` to inspect or copy its full text manually.
@@ -60,8 +63,8 @@ The sidebar or header page-share control remains available separately; see
 - Image post on X, Facebook, or another service: download or share the prepared
   image and add the copied caption in that service.
 - Another app: use `More apps` to share the artwork link through the system
-  share sheet when available. Use `Share image` or `Save or share image` for
-  the file itself.
+  share sheet when available. Use `Share image`, `Download image` or
+  `Save or share image` for the file itself.
 
 ## Edge Cases
 

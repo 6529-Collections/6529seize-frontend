@@ -61,6 +61,17 @@ the top.
 The old anchors (`#consolidation-status`, `-benefits`, `-wallets`,
 `-steps`, `-before`, `-change`, `-faq`, `-under`) land in these sections.
 
+On the 6529 Network (`useChainIdentityActive()`), the guide describes joining
+wallets to your identity: the primary button reads `Add wallets to your
+identity` and goes to `/network/identity`; `How to set it up` says open your
+identity, add each wallet (both wallets sign, one join at a time) and done;
+`Before you start` and `Changing it later` cover identity keys, one identity
+per wallet, leaving by signing for itself and lost wallets; the questions drop
+the signing order, start date and profile merge; and the vault is described as
+a hardware wallet that connects once to join. Copy comes from
+`safeCollectingNetwork.guide.*`. The design page is unchanged apart from the
+move notice and notes.
+
 ## Design Page Sections (`/network/tdh/consolidation/design`)
 
 1. The rule: each pair registers use case 999 both ways; 2, 6 and 12

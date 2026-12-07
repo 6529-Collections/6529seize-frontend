@@ -5,11 +5,13 @@ import {
   fitDescription,
   formatCatalogueDate,
   largestImageUrl,
+  mediaCheckText,
   recordLineLabel,
   rightsHolderUnnamed,
   rightsText,
   safeHttpsUrl,
   tokenText,
+  uncheckedMediaOf,
   workDescription,
   workJsonLd,
   workMetaTitle,
@@ -255,6 +257,76 @@ describe("work metadata", () => {
     expect(String(data["image"])).toMatch(/\/ipfs\/large$/u);
     expect(data).not.toHaveProperty("copyrightNotice");
     expect(largestImageUrl(null)).toBeNull();
+  });
+
+  it("says a work with no acquisition is part of the Collection only when it is in it", () => {
+    const held = workJsonLd(work({ acquisition: null }), lookup)["isPartOf"];
+    expect(held).toMatchObject({ "@type": "Collection" });
+    expect(String((held as Record<string, unknown>)["url"])).toMatch(
+      /\/museum\/network\/collection$/u
+    );
+    for (const status of ["coming", "proposed", null] as const) {
+      const data = workJsonLd(work({ acquisition: null, status }), lookup);
+      expect(data).not.toHaveProperty("isPartOf");
+    }
+  });
+});
+
+describe("the media line", () => {
+  const playable = (kind: "video" | "html", src: string) => ({
+    kind,
+    src,
+    mediaType: kind === "video" ? "video/mp4" : "text/html",
+  });
+
+  it("names what the work page plays without the still-image check", () => {
+    expect(
+      uncheckedMediaOf({
+        playable: playable("video", "https://media.6529.io/v.mp4"),
+        liveView: null,
+      })
+    ).toBe("video");
+    expect(
+      uncheckedMediaOf({
+        playable: playable("html", "https://ipfs.io/ipfs/bafy/index.html"),
+        liveView: null,
+      })
+    ).toBe("html");
+    expect(
+      uncheckedMediaOf({
+        playable: null,
+        liveView:
+          "https://generator.artblocks.io/1/0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      })
+    ).toBe("html");
+    // A still alone, or a live view the page only links, is checked or not played.
+    expect(uncheckedMediaOf({ playable: null, liveView: null })).toBeNull();
+    expect(
+      uncheckedMediaOf({
+        playable: null,
+        liveView: "http://generator.example/1",
+      })
+    ).toBeNull();
+  });
+
+  it("gives the Record block one plain line for a video and for an HTML work", () => {
+    expect(
+      mediaCheckText({
+        playable: playable("video", "https://media.6529.io/v.mp4"),
+        liveView: null,
+      })
+    ).toBe(
+      "The browser checks each still image against its record before showing it. The video plays without that check."
+    );
+    expect(
+      mediaCheckText({
+        playable: playable("html", "https://ipfs.io/ipfs/bafy/index.html"),
+        liveView: null,
+      })
+    ).toBe(
+      "The browser checks each still image against its record before showing it. This work runs without that check."
+    );
+    expect(mediaCheckText({ playable: null, liveView: null })).toBeNull();
   });
 });
 

@@ -29,6 +29,16 @@ jest.mock("@/hooks/useCapacitor", () => ({
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: jest.fn(),
+  }),
+}));
+
 const token = {
   id: 7,
   image_url: "https://img.com/png/file.png",
@@ -38,6 +48,7 @@ const token = {
 beforeEach(() => {
   jest.clearAllMocks();
   mockIsCapacitor = false;
+  mockCanSaveToDevice = false;
 });
 
 it("downloads image when dropdown item clicked and image exists", async () => {
@@ -140,3 +151,23 @@ it.each([
     expect(await screen.findByRole("button", { name })).toBeInTheDocument();
   }
 );
+
+it("offers Download and Share for a resolution in apps that save to the phone", async () => {
+  mockIsCapacitor = true;
+  mockCanSaveToDevice = true;
+  global.fetch = jest
+    .fn()
+    .mockResolvedValue({ ok: true, headers: { get: () => "2000000" } });
+
+  render(<NextGenTokenDownload token={token} resolution={Resolution["4K"]} />);
+
+  expect(
+    await screen.findByRole("button", { name: "Download 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Share 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Save or share 4K image" })
+  ).not.toBeInTheDocument();
+});

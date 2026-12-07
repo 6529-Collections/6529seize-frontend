@@ -6,7 +6,15 @@ import { canUseSystemShare } from "@/components/header/share/header-share/shareU
 import type { NftSocialCardFormat } from "@/components/providers/metadata";
 import Button from "@/components/utils/button/Button";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
+import { canSaveToDeviceInNativeApp } from "@/helpers/native-media-save.helpers";
+import {
+  getSaveToDeviceMessage,
+  type SaveToDeviceOutcome,
+} from "@/hooks/useNativeSaveToDevice";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { isShareCancelError } from "@/utils/error";
@@ -18,6 +26,9 @@ import {
 } from "./artworkShare";
 import { useArtworkExport } from "./useArtworkExport";
 import ArtworkShareCopy from "./ArtworkShareCopy";
+
+const ICON_ACTION_CLASS =
+  "tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-text-iron-300 tw-no-underline hover:tw-bg-white/5 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
 
 const DIMENSIONS = {
   landscape: [1200, 630],
@@ -47,9 +58,18 @@ export default function ArtworkShareExport({
   const [isSharing, setIsSharing] = useState(false);
   const [failedFile, setFailedFile] = useState<File>();
   const isNative = Capacitor.isNativePlatform();
+  // This phone app saves the image to the device and shares it separately.
+  const canSaveToDevice = isNative && canSaveToDeviceInNativeApp();
+  const [isSaving, setIsSaving] = useState(false);
+  const [save, setSave] = useState<{
+    readonly file: File;
+    readonly outcome: SaveToDeviceOutcome;
+  }>();
   const [width, height] = DIMENSIONS[format];
   const file = state.status === "ready" ? state.file : null;
   const shareError = file !== null && failedFile === file;
+  const saveOutcome =
+    file !== null && save?.file === file ? save.outcome : null;
   const canShareFile =
     file !== null &&
     (isNative ||
@@ -63,7 +83,12 @@ export default function ArtworkShareExport({
     try {
       if (isNative) {
         await shareFetchedBlobInNativeApp(file, filename, {
-          dialogTitle: t(locale, "artworkShare.saveOrShare"),
+          dialogTitle: t(
+            locale,
+            canSaveToDevice
+              ? "artworkShare.shareImage"
+              : "artworkShare.saveOrShare"
+          ),
         });
       } else {
         // The PNG is already prepared: this call retains the click's user activation.
@@ -73,6 +98,21 @@ export default function ArtworkShareExport({
       if (!isShareCancelError(error)) setFailedFile(file);
     } finally {
       setIsSharing(false);
+    }
+  };
+
+  // The dialog is modal, so the result shows here rather than in a toast.
+  const saveImage = async () => {
+    if (!file || isSaving) return;
+    setIsSaving(true);
+    setSave(undefined);
+    try {
+      const result = await saveFetchedBlobToDeviceInNativeApp(file, filename);
+      setSave({ file, outcome: { result } });
+    } catch (error) {
+      setSave({ file, outcome: { error } });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -136,7 +176,7 @@ export default function ArtworkShareExport({
               <ShareIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />
               {t(
                 locale,
-                isNative
+                isNative && !canSaveToDevice
                   ? "artworkShare.saveOrShare"
                   : "artworkShare.shareImage"
               )}
@@ -151,7 +191,7 @@ export default function ArtworkShareExport({
               data-testid={canShareFile ? undefined : "artwork-image-primary"}
               className={
                 canShareFile
-                  ? "tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-text-iron-300 tw-no-underline hover:tw-bg-white/5 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                  ? ICON_ACTION_CLASS
                   : getButtonClasses({
                       variant: "primary",
                       size: "lg",
@@ -169,7 +209,32 @@ export default function ArtworkShareExport({
               </span>
             </a>
           )}
+          {canSaveToDevice && state.status === "ready" && (
+            <button
+              type="button"
+              aria-label={t(locale, "artworkShare.download")}
+              title={t(locale, "artworkShare.download")}
+              aria-busy={isSaving}
+              disabled={isSaving}
+              className={`${ICON_ACTION_CLASS} tw-bg-transparent disabled:tw-opacity-60`}
+              onClick={() => void saveImage()}
+            >
+              <ArrowDownTrayIcon
+                className="tw-size-4 tw-shrink-0"
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
+        {saveOutcome && (
+          <output
+            className={`tw-m-0 tw-block tw-text-sm ${
+              "error" in saveOutcome ? "tw-text-error" : "tw-text-iron-300"
+            }`}
+          >
+            {getSaveToDeviceMessage(locale, saveOutcome)}
+          </output>
+        )}
         {shareError && (
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-error">
             {t(

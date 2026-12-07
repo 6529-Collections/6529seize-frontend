@@ -16,6 +16,7 @@ import type {
   Catalogue,
   CatalogueAboutText,
 } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { ReadingPage, RichMessage } from "../_reading/ReadingParts";
 import { textLinkResolver, type TextLinkResolver } from "../_reading/textLinks";
 import {
@@ -98,11 +99,13 @@ function IdeaSection({
   id,
   heading,
   paragraphs,
+  params,
   children,
 }: Readonly<{
   id: string;
   heading: MessageKey;
   paragraphs: readonly MessageKey[];
+  params?: Readonly<Record<string, string>>;
   children?: ReactNode;
 }>) {
   return (
@@ -110,7 +113,7 @@ function IdeaSection({
       <div className="tw-space-y-5">
         {paragraphs.map((key) => (
           <p key={key} className={PROSE}>
-            {t(locale, key)}
+            {t(locale, key, params)}
           </p>
         ))}
       </div>
@@ -355,10 +358,15 @@ function DraftAbout({
       <IdeaSection
         id="kept"
         heading="museum.catalogue.about.page.kept.heading"
-        paragraphs={[
-          "museum.catalogue.about.page.kept.p1",
-          "museum.catalogue.about.page.kept.p2",
-        ]}
+        paragraphs={
+          ONCHAIN_MUSEUM_NETWORK.testnet
+            ? [
+                "museum.catalogue.about.page.kept.p1",
+                "museum.catalogue.about.page.kept.p2",
+              ]
+            : ["museum.catalogue.about.page.kept.p1"]
+        }
+        params={{ network: ONCHAIN_MUSEUM_NETWORK.name }}
       />
       <IdeaSection
         id="any-front-door"

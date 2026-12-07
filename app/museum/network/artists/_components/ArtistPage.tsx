@@ -121,12 +121,18 @@ export async function ArtistPage({
   const artist = find(catalogue, kind, slug);
   if (artist === null) notFound();
 
-  // An organization (a photo agency) shows the works it holds rights in,
-  // with the artists who made them and the acquisitions that brought them.
+  // An organization shows the works its records link, or else the works its
+  // name is credited on, with the artists who made them and the acquisitions
+  // that brought them.
   const holdings =
     kind === "organization"
       ? organizationHoldings(locale, catalogue, artist)
-      : { works: artist.works, artists: [], acquisitions: [] };
+      : {
+          works: artist.works,
+          basis: "linked" as const,
+          artists: [],
+          acquisitions: [],
+        };
   const works = groupWorksByStatus(holdings.works);
   const publicHoldings = sortHoldings(locale, artist.publicCollections);
   const studyHeading =
@@ -154,7 +160,13 @@ export async function ArtistPage({
 
       <WorkSection
         id="works"
-        title={t(locale, "museum.catalogue.artists.worksInCollection")}
+        title={
+          holdings.basis === "credited"
+            ? t(locale, "museum.catalogue.organization.worksCredited", {
+                organization: artist.name,
+              })
+            : t(locale, "museum.catalogue.artists.worksInCollection")
+        }
         works={works.main}
       />
       <WorkSection

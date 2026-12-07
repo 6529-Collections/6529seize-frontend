@@ -35,6 +35,7 @@ const proof = {
   recordType: "PRV_DOCUMENT",
   kind: "report",
   versionCount: 1,
+  version: 1,
   sequence: 1,
   releaseId: null,
   digest: null,
@@ -85,6 +86,7 @@ const SOURCE = {
   records: 4,
   verified: 4,
   releases: 3,
+  openReleases: [],
   loadedAt: "2026-11-29T00:00:00Z",
   custodyAccount: null,
 };
@@ -402,10 +404,16 @@ describe("About page", () => {
       ["Collecting Scope", "/museum/network/policies/collecting-scope"],
       ["Gifts Policy", "/museum/network/policies/gifts"],
     ]);
+    // No link on the page goes to GitHub: compare each link's host.
+    const onGithub = (href: string | null) => {
+      if (href === null) return false;
+      const host = new URL(href, "https://6529.io").hostname;
+      return host === "github.com" || host.endsWith(".github.com");
+    };
     expect(
       screen
         .getAllByRole("link")
-        .filter((link) => link.getAttribute("href")?.includes("github.com"))
+        .filter((link) => onGithub(link.getAttribute("href")))
     ).toEqual([]);
   });
 

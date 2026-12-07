@@ -5,10 +5,13 @@ import { getSafeCollectingSectionPath } from "@/components/delegation/safe-colle
 
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import NftDelegationContractToolsNote from "@/components/identity-move/NftDelegationContractToolsNote";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/nft-delegation-move";
+import "@/i18n/namespaces/safe-collecting-network";
 import { DelegationCenterSection } from "@/types/enums";
 import {
   ArrowDownIcon,
@@ -27,6 +30,7 @@ import {
   SparklesIcon,
   UserCircleIcon,
   UserGroupIcon,
+  UserMinusIcon,
   UserPlusIcon,
   WalletIcon,
   XCircleIcon,
@@ -46,6 +50,11 @@ import SafeCollectingSection, {
 } from "./SafeCollectingSection";
 import SafeCollectingSetupPaths from "./SafeCollectingSetupPaths";
 import SafeCollectingYourSetup from "./SafeCollectingYourSetup";
+import {
+  NETWORK_DELEGATIONS_HREF,
+  NETWORK_IDENTITY_HREF,
+} from "./network-links";
+import { safeCollectingCopy } from "./networkCopy";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -109,6 +118,34 @@ const TASKS = [
   readonly href: string;
 }[];
 
+// Once identities live on the 6529 Network, the everyday tasks happen on the
+// identity page and in Delegations on the 6529 Network.
+const NETWORK_TASKS = [
+  { key: "combine", icon: UserGroupIcon, href: NETWORK_IDENTITY_HREF },
+  { key: "mint", icon: CheckBadgeIcon, href: NETWORK_DELEGATIONS_HREF },
+  { key: "airdrops", icon: GiftIcon, href: NETWORK_DELEGATIONS_HREF },
+  { key: "revoke", icon: XCircleIcon, href: NETWORK_DELEGATIONS_HREF },
+  { key: "leave", icon: UserMinusIcon, href: NETWORK_IDENTITY_HREF },
+  {
+    key: "check",
+    icon: MagnifyingGlassIcon,
+    href: delegation(DelegationCenterSection.CHECKER),
+  },
+] as const satisfies readonly {
+  readonly key: string;
+  readonly icon: Icon;
+  readonly href: string;
+}[];
+
+const CAUTIONS = ["manager", "expiry", "keys"] as const;
+const NETWORK_CAUTIONS = [
+  "identity",
+  "compromised",
+  "leave",
+  "delegation",
+  "expiry",
+] as const;
+
 const LEARN = [
   { key: "tap", href: delegation(DelegationCenterSection.WALLET_ARCHITECTURE) },
   { key: "combine", href: "/network/tdh/consolidation" },
@@ -156,6 +193,8 @@ export default function SafeCollecting({
   const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
+  const network = useChainIdentityActive();
+  const copy = (key: string) => safeCollectingCopy(locale, network, key);
   useSectionHashFocus();
 
   return (
@@ -166,12 +205,7 @@ export default function SafeCollecting({
             {t(locale, "safeCollecting.title")}
           </h1>
           <p className="tw-mb-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-200 sm:tw-text-lg sm:tw-leading-8">
-            {t(
-              locale,
-              hideNftPurchasing
-                ? "safeCollecting.leadNoSubscriptions"
-                : "safeCollecting.lead"
-            )}
+            {copy(hideNftPurchasing ? "leadNoSubscriptions" : "lead")}
           </p>
           <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
             {t(
@@ -200,11 +234,11 @@ export default function SafeCollecting({
               className={`${SC_LINK} tw-text-sm`}
               href={delegation(DelegationCenterSection.CHECKER)}
             >
-              {t(locale, "safeCollecting.checkWallet")}
+              {copy("checkWallet")}
             </Link>
           </div>
         </div>
-        <SystemFigure locale={locale} />
+        <SystemFigure locale={locale} network={network} />
       </header>
 
       <SafeCollectingSection
@@ -219,6 +253,7 @@ export default function SafeCollecting({
               locale={locale}
               role={role}
               hideNftPurchasing={hideNftPurchasing}
+              network={network}
             />
           ))}
         </ul>
@@ -237,15 +272,15 @@ export default function SafeCollecting({
               </span>
               <div className="tw-min-w-0">
                 <h3 className={SC_HEADING_3}>
-                  {t(locale, `safeCollecting.benefits.${key}.title`)}
+                  {copy(`benefits.${key}.title`)}
                 </h3>
                 <p className={`${SC_TEXT} tw-mt-1.5`}>
-                  {key === "airdrops" && hideNftPurchasing
+                  {key === "airdrops" && hideNftPurchasing && !network
                     ? t(
                         locale,
                         "safeCollecting.benefits.airdrops.bodyNoSubscriptions"
                       )
-                    : t(locale, `safeCollecting.benefits.${key}.body`)}
+                    : copy(`benefits.${key}.body`)}
                 </p>
               </div>
             </li>
@@ -256,7 +291,7 @@ export default function SafeCollecting({
       <SafeCollectingSection
         id="safe-your-setup"
         title={t(locale, "safeCollecting.yourSetup.title")}
-        description={t(locale, "safeCollecting.yourSetup.description")}
+        description={copy("yourSetup.description")}
       >
         <SafeCollectingYourSetup locale={locale} />
       </SafeCollectingSection>
@@ -275,27 +310,29 @@ export default function SafeCollecting({
         description={t(locale, "safeCollecting.tasks.description")}
       >
         <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-3 tw-p-0 sm:tw-grid-cols-2">
-          {TASKS.map(({ key, icon: TaskIcon, href }) => (
-            <li key={key}>
-              <Link
-                href={href}
-                className={`${SC_PANEL} tw-group tw-flex tw-h-full tw-items-start tw-gap-3 tw-p-4 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900 ${SC_FOCUS}`}
-              >
-                <TaskIcon
-                  aria-hidden="true"
-                  className="tw-mt-0.5 tw-size-5 tw-flex-shrink-0 tw-text-iron-400 group-hover:tw-text-iron-200"
-                />
-                <span className="tw-min-w-0">
-                  <span className="tw-block tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-100">
-                    {t(locale, `safeCollecting.tasks.${key}.title`)}
+          {(network ? NETWORK_TASKS : TASKS).map(
+            ({ key, icon: TaskIcon, href }) => (
+              <li key={key}>
+                <Link
+                  href={href}
+                  className={`${SC_PANEL} tw-group tw-flex tw-h-full tw-items-start tw-gap-3 tw-p-4 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900 ${SC_FOCUS}`}
+                >
+                  <TaskIcon
+                    aria-hidden="true"
+                    className="tw-mt-0.5 tw-size-5 tw-flex-shrink-0 tw-text-iron-400 group-hover:tw-text-iron-200"
+                  />
+                  <span className="tw-min-w-0">
+                    <span className="tw-block tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-100">
+                      {copy(`tasks.${key}.title`)}
+                    </span>
+                    <span className="tw-block tw-text-sm tw-leading-6 tw-text-iron-400">
+                      {copy(`tasks.${key}.body`)}
+                    </span>
                   </span>
-                  <span className="tw-block tw-text-sm tw-leading-6 tw-text-iron-400">
-                    {t(locale, `safeCollecting.tasks.${key}.body`)}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            )
+          )}
         </ul>
         <aside
           aria-labelledby="safe-caution-heading"
@@ -312,11 +349,17 @@ export default function SafeCollecting({
             {t(locale, "safeCollecting.caution.title")}
           </h3>
           <ul className="tw-m-0 tw-mt-3 tw-list-disc tw-space-y-2 tw-pl-5 marker:tw-text-amber-300/70">
-            {(["manager", "expiry", "keys"] as const).map((key) => (
-              <li key={key} className={SC_TEXT}>
-                {t(locale, `safeCollecting.caution.${key}`)}
-              </li>
-            ))}
+            {network
+              ? NETWORK_CAUTIONS.map((key) => (
+                  <li key={key} className={SC_TEXT}>
+                    {t(locale, `safeCollectingNetwork.caution.${key}`)}
+                  </li>
+                ))
+              : CAUTIONS.map((key) => (
+                  <li key={key} className={SC_TEXT}>
+                    {t(locale, `safeCollecting.caution.${key}`)}
+                  </li>
+                ))}
           </ul>
         </aside>
       </SafeCollectingSection>
@@ -340,7 +383,7 @@ export default function SafeCollecting({
                   {t(locale, `safeCollecting.learn.${key}.title`)}
                 </span>
                 <span className="tw-mt-2 tw-block tw-text-sm tw-leading-6 tw-text-iron-400">
-                  {t(locale, `safeCollecting.learn.${key}.body`)}
+                  {copy(`learn.${key}.body`)}
                 </span>
               </Link>
             </li>
@@ -353,6 +396,7 @@ export default function SafeCollecting({
         title={t(locale, "safeCollecting.tools.title")}
         description={t(locale, "safeCollecting.tools.description")}
       >
+        {network && <NftDelegationContractToolsNote className="tw-mb-6" />}
         <DelegationCenterComponent setSection={setSection} />
       </SafeCollectingSection>
     </div>
@@ -363,15 +407,17 @@ function RoleCard({
   locale,
   role,
   hideNftPurchasing,
+  network,
 }: {
   readonly locale: SupportedLocale;
   readonly role: SafeCollectingRole;
   readonly hideNftPurchasing: boolean;
+  readonly network: boolean;
 }) {
   const on6529Key =
     role === "social" && hideNftPurchasing
-      ? "safeCollecting.roles.social.on6529NoSubscriptions"
-      : (`safeCollecting.roles.${role}.on6529` as const);
+      ? "roles.social.on6529NoSubscriptions"
+      : `roles.${role}.on6529`;
 
   return (
     <li className={`${SC_PANEL} tw-flex tw-flex-col tw-p-5`}>
@@ -388,13 +434,13 @@ function RoleCard({
         </span>
       </div>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">
-        {t(locale, `safeCollecting.roles.${role}.kind`)}
+        {safeCollectingCopy(locale, network, `roles.${role}.kind`)}
       </p>
       <dl className="tw-m-0 tw-mt-4 tw-space-y-3">
         {(
           [
-            ["holds", `safeCollecting.roles.${role}.holds`],
-            ["connects", `safeCollecting.roles.${role}.connects`],
+            ["holds", `roles.${role}.holds`],
+            ["connects", `roles.${role}.connects`],
             ["on6529", on6529Key],
           ] as const
         ).map(([label, valueKey]) => (
@@ -403,7 +449,7 @@ function RoleCard({
               {t(locale, `safeCollecting.roles.${label}`)}
             </dt>
             <dd className={`${SC_TEXT} tw-ml-0 tw-mt-0.5`}>
-              {t(locale, valueKey)}
+              {safeCollectingCopy(locale, network, valueKey)}
             </dd>
           </div>
         ))}
@@ -412,7 +458,13 @@ function RoleCard({
   );
 }
 
-function SystemFigure({ locale }: { readonly locale: SupportedLocale }) {
+function SystemFigure({
+  locale,
+  network,
+}: {
+  readonly locale: SupportedLocale;
+  readonly network: boolean;
+}) {
   const tile = (role: SafeCollectingRole) => (
     <div className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-2.5 tw-py-2.5 sm:tw-px-3">
       <span
@@ -433,7 +485,7 @@ function SystemFigure({ locale }: { readonly locale: SupportedLocale }) {
   ) => (
     <div className="tw-flex tw-flex-col tw-items-center tw-gap-1 tw-text-center">
       <span className="tw-text-xs tw-text-iron-400">
-        {t(locale, `safeCollecting.figure.${key}`)}
+        {safeCollectingCopy(locale, network, `figure.${key}`)}
       </span>
       <IconComponent
         aria-hidden="true"
@@ -488,14 +540,14 @@ function SystemFigure({ locale }: { readonly locale: SupportedLocale }) {
                 aria-hidden="true"
                 className="tw-size-3.5 tw-flex-shrink-0 tw-text-iron-500"
               />
-              {t(locale, "safeCollecting.figure.neverConnects")}
+              {safeCollectingCopy(locale, network, "figure.neverConnects")}
             </li>
             <li className="tw-flex tw-items-center tw-gap-1.5">
               <ArrowsRightLeftIcon
                 aria-hidden="true"
                 className="tw-size-3.5 tw-flex-shrink-0 tw-text-iron-500"
               />
-              {t(locale, "safeCollecting.figure.airdrops")}
+              {safeCollectingCopy(locale, network, "figure.airdrops")}
             </li>
           </ul>
         </div>
