@@ -53,7 +53,8 @@ const isKeptVote = (value: unknown): value is KeptVote =>
   typeof value["amount"] === "number" &&
   typeof value["seenAt"] === "number" &&
   typeof value["until"] === "number" &&
-  (value["wallet"] === null || typeof value["wallet"] === "string");
+  (value["wallet"] === null || typeof value["wallet"] === "string") &&
+  (value["height"] === undefined || typeof value["height"] === "number");
 
 /**
  * The kept votes in storage still within their time; `fallback` when
@@ -334,6 +335,9 @@ export function startVoteOverlay(
             seenAt: record.seenAt,
             until: nowMs + KEPT_MS,
             wallet: record.wallet,
+            // Its block: a head read at or above it counts the vote
+            // (lib/chain-waves/headBoard.ts).
+            height: record.height,
           },
         ];
         writeKept(kept);

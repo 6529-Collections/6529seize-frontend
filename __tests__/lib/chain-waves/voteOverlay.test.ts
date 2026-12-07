@@ -7,6 +7,7 @@ import {
   applyPendingVotes,
   startVoteOverlay,
 } from "@/lib/chain-waves/voteOverlay";
+import { viewerVoteAt } from "@/lib/chain-waves/headBoard";
 
 let mockFollowed: InBlockRecord[] = [];
 const mockChangeListeners = new Set<() => void>();
@@ -349,5 +350,40 @@ describe("the viewer's votes over 6529.io's lists", () => {
     await settle();
     expect(client.getQueryData(DROP_KEY)).toBe(before);
     stop();
+  });
+
+  it("keeps a final vote's block, so a head read at or above it holds the vote", async () => {
+    const stop = startVoteOverlay(client, VIEWER);
+    finalize({ height: 105 });
+    await settle();
+    expect(JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]")).toMatchObject([
+      { dropId: "d1", amount: 5, height: 105 },
+    ]);
+    expect(viewerVoteAt("d1", 110)).toEqual({ amount: 5, included: true });
+    expect(viewerVoteAt("d1", 104)).toEqual({ amount: 5, included: false });
+    stop();
+  });
+
+  it("takes a vote kept without a block as not held by a head read, and keeps none whose block isn't a number", async () => {
+    const kept = (extra: object) => ({
+      txId: `0x${"7e".repeat(32)}`,
+      dropId: "d1",
+      amount: 5,
+      seenAt: 1_000,
+      until: Date.now() + 60_000,
+      wallet: VIEWER,
+      ...extra,
+    });
+    // Kept by a build from before votes kept their block.
+    localStorage.setItem(KEPT_KEY, JSON.stringify([kept({})]));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(viewerVoteAt("d1", 110)).toEqual({ amount: 5, included: false });
+    stop();
+    localStorage.setItem(KEPT_KEY, JSON.stringify([kept({ height: "105" })]));
+    const again = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(viewerVoteAt("d1", 110)).toBeNull();
+    again();
   });
 });
