@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainJoinRequests from "@/components/chain-identity/ChainJoinRequests";
@@ -23,7 +29,7 @@ import {
   JOINING_WALLET,
 } from "../../lib/chain-identity/joinFixture";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
-import { followWrite } from "@/lib/chain-waves/followWrite";
+import { followWrite, writeOutcome } from "@/lib/chain-waves/followWrite";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 // Rule version 6: an identity pays for the changes signed for it.
@@ -224,6 +230,59 @@ it("says the chain refused a join in a block not final yet, with no fee sentence
   expect(
     screen.getByRole("button", { name: "Review and sign" })
   ).toBeDisabled();
+});
+
+it("offers no decline once a join a block not final refused is followed no more", async () => {
+  relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  (awaitFinal as jest.Mock).mockRejectedValueOnce(
+    new ChainOperationError(
+      "failed",
+      "refused",
+      "IDENTITY_FULL",
+      {},
+      {
+        status: { status: "failed", final: false, height: 12 },
+      }
+    )
+  );
+  let stopFollowing: (outcome: null) => void = () => undefined;
+  (writeOutcome as jest.Mock).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        stopFollowing = resolve;
+      })
+  );
+  renderRequests();
+  // An ordinary request offers both.
+  expect(
+    await screen.findByRole("button", { name: "Decline" })
+  ).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  expect(
+    await screen.findByText(
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
+    )
+  ).toBeInTheDocument();
+  // While the refusal may not stand, Decline waits.
+  expect(screen.getByRole("button", { name: "Decline" })).toBeDisabled();
+  await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+  await act(async () => {
+    stopFollowing(null);
+  });
+  expect(
+    screen.getByText(
+      "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again."
+    )
+  ).toBeInTheDocument();
+  // The join may have gone in: declining it isn't offered.
+  expect(
+    screen.queryByRole("button", { name: "Decline" })
+  ).not.toBeInTheDocument();
 });
 
 it("hands a join a block took to the page, which shows where it stands", async () => {

@@ -104,7 +104,7 @@ time.
 ## Related Pages
 
 - [API Tool Index](README.md)
-- [API Authentication and Media Drop Flow](feature-api-authentication-and-media-drop-flow.md)
+- [API Docs](feature-api-docs.md)
 - [App Wallets Management](feature-app-wallets.md)
 - [Memes Subscriptions Report](feature-memes-subscriptions-report.md)
 - [Web Sidebar Navigation](../navigation/feature-sidebar-navigation.md)
