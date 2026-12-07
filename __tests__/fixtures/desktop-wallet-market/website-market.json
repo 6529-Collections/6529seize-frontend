@@ -1,12 +1,13 @@
 {
-  "sha256": "f38bbd8996f13ae08cf4f24d9f1e70bec79bd1841e840abbee50f4ca14e33508",
+  "sha256": "c2aa73b46d2a7861ac4a0d268ec233c7b3a626949d4d1e597ad00eb730db3925",
   "canonical": {
     "actions": [
       "buy",
       "cancel",
       "list",
       "offer",
-      "approve"
+      "approve",
+      "accept"
     ],
     "chainId": 1,
     "collections": [

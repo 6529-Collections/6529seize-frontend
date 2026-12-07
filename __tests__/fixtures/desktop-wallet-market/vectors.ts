@@ -10,9 +10,12 @@
  */
 
 import {
+  concat,
   encodeFunctionData,
   getAddress,
+  keccak256,
   parseAbi,
+  toHex,
   getTypesForEIP712Domain,
   hashTypedData,
   type Hex,
@@ -445,6 +448,196 @@ function cases(): Case[] {
   ];
 }
 
+/** A restricted WETH offer from another wallet: 0.5 WETH for 6529 Gradient #42 (1 % and 6.9 % fees). */
+function gradientOffer(): Fill {
+  const consideration = [
+    {
+      itemType: 2,
+      token: h(GRADIENT),
+      identifierOrCriteria: 42n,
+      startAmount: 1n,
+      endAmount: 1n,
+      recipient: h(SELLER),
+    },
+    pay(5_000_000_000_000_000n, MARKETPLACE_FEE, "WETH"),
+    pay(34_500_000_000_000_000n, CREATOR, "WETH"),
+  ];
+  return {
+    parameters: {
+      offerer: h(SELLER),
+      zone: h(MARKET_ZONE),
+      offer: [
+        {
+          itemType: 1,
+          token: h(MARKET_WETH),
+          identifierOrCriteria: 0n,
+          startAmount: ETH / 2n,
+          endAmount: ETH / 2n,
+        },
+      ],
+      consideration,
+      orderType: 2,
+      startTime: 1_800_000_000n,
+      endTime: 1_800_604_800n,
+      zoneHash: h(MARKET_ZERO_HASH),
+      salt: 11n,
+      conduitKey: h(MARKET_CONDUIT_KEY),
+      totalOriginalConsiderationItems: BigInt(consideration.length),
+    },
+    numerator: 1n,
+    denominator: 1n,
+    signature: SIGNATURE,
+    extraData: ZONE_DATA,
+    resolvers: [],
+    fulfillerConduitKey: h(MARKET_CONDUIT_KEY),
+    recipient: h(MARKET_VECTOR_FROM),
+    value: 0n,
+  };
+}
+
+const leaf = (tokenId: bigint): Hex => keccak256(toHex(tokenId, { size: 32 }));
+const pair = (a: Hex, b: Hex): Hex =>
+  keccak256(concat(BigInt(a) <= BigInt(b) ? [a, b] : [b, a]));
+
+/** A collection offer from another wallet for 6529 Gradient #42 or #43 (criteria root). */
+function collectionOffer(root: bigint): Fill {
+  const fill = gradientOffer();
+  fill.parameters.consideration[0] = {
+    ...fill.parameters.consideration[0]!,
+    itemType: 4,
+    identifierOrCriteria: root,
+  };
+  fill.resolvers = [
+    { orderIndex: 0n, side: 1, index: 0n, identifier: 42n, criteriaProof: [] },
+  ];
+  return fill;
+}
+
+function acceptCases(): Case[] {
+  const c = (name: string, base: () => Fill, edit?: Edit) => ({
+    name,
+    tx: build(base, edit),
+  });
+  const root = BigInt(pair(leaf(42n), leaf(43n)));
+  const withProof = () => {
+    const fill = collectionOffer(root);
+    fill.resolvers[0]!.criteriaProof = [leaf(43n)];
+    return fill;
+  };
+  return [
+    c("accept-gradient-offer", gradientOffer),
+    c("accept-memes-partial", gradientOffer, (f) => {
+      f.parameters.orderType = 3;
+      f.parameters.consideration[0] = {
+        ...f.parameters.consideration[0]!,
+        itemType: 3,
+        token: h(MEMES),
+        identifierOrCriteria: 7n,
+        startAmount: 5n,
+        endAmount: 5n,
+      };
+      f.numerator = 2n;
+      f.denominator = 5n;
+    }),
+    c("accept-collection-offer-any-token", () => collectionOffer(0n)),
+    c("accept-collection-offer-with-proof", withProof),
+    c("accept-offer-without-fees", gradientOffer, (f) => {
+      f.parameters.consideration = [f.parameters.consideration[0]!];
+      f.parameters.totalOriginalConsiderationItems = 1n;
+    }),
+    // Refused by the market rules.
+    c("accept-with-value", gradientOffer, (f) => {
+      f.value = 1n;
+    }),
+    c("accept-weth-to-another-wallet", gradientOffer, (f) => {
+      f.recipient = h(FRIEND);
+    }),
+    c("accept-own-offer", gradientOffer, (f) => {
+      f.parameters.offerer = h(MARKET_VECTOR_FROM);
+      f.parameters.consideration[0]!.recipient = h(MARKET_VECTOR_FROM);
+    }),
+    c("accept-fees-over-bound", gradientOffer, (f) => {
+      fee(f, 2).startAmount = ETH / 10n;
+      fee(f, 2).endAmount = ETH / 10n;
+    }),
+    c("accept-fee-in-eth", gradientOffer, (f) => {
+      f.parameters.consideration[2] = pay(fee(f, 2).startAmount, CREATOR);
+    }),
+    c("accept-fee-to-seller", gradientOffer, (f) => {
+      fee(f, 2).recipient = h(MARKET_VECTOR_FROM);
+    }),
+    c("accept-nft-to-another-wallet", gradientOffer, (f) => {
+      f.parameters.consideration[0]!.recipient = h(FRIEND);
+    }),
+    c(
+      "accept-collection-offer-without-resolver",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers = [];
+      }
+    ),
+    c("accept-collection-offer-bad-proof", withProof, (f) => {
+      f.resolvers[0]!.criteriaProof = [leaf(44n)];
+    }),
+    c("accept-collection-offer-wrong-token", withProof, (f) => {
+      f.resolvers[0]!.identifier = 44n;
+    }),
+    c(
+      "accept-any-token-with-proof",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers[0]!.criteriaProof = [leaf(43n)];
+      }
+    ),
+    c("accept-resolver-for-exact-token", gradientOffer, (f) => {
+      f.resolvers = [
+        {
+          orderIndex: 0n,
+          side: 1,
+          index: 0n,
+          identifier: 42n,
+          criteriaProof: [],
+        },
+      ];
+    }),
+    c(
+      "accept-resolver-wrong-side",
+      () => collectionOffer(0n),
+      (f) => {
+        f.resolvers[0]!.side = 0;
+      }
+    ),
+    c("accept-unknown-collection", gradientOffer, (f) => {
+      f.parameters.consideration[0]!.token = h(OTHER_NFT);
+    }),
+    c("accept-fulfiller-conduit-zero", gradientOffer, (f) => {
+      f.fulfillerConduitKey = h(MARKET_ZERO_HASH);
+    }),
+    c("accept-tip-added", gradientOffer, (f) => {
+      f.parameters.consideration.push(pay(ETH / 100n, FRIEND, "WETH"));
+    }),
+    c("accept-partial-on-full-order", gradientOffer, (f) => {
+      f.parameters.consideration[0] = {
+        ...f.parameters.consideration[0]!,
+        itemType: 3,
+        token: h(MEMES),
+        startAmount: 5n,
+        endAmount: 5n,
+      };
+      f.numerator = 2n;
+      f.denominator = 5n;
+    }),
+    c("accept-huge-offer", gradientOffer, (f) => {
+      f.parameters.offer[0]!.startAmount = 2n ** 100n;
+      f.parameters.offer[0]!.endAmount = 2n ** 100n;
+    }),
+    c("accept-offer-in-eth", gradientOffer, (f) => {
+      f.parameters.offer[0]!.itemType = 0;
+      f.parameters.offer[0]!.token = h(MARKET_ZERO);
+    }),
+  ];
+}
+
 type Components = Omit<Order, "totalOriginalConsiderationItems"> & {
   counter: bigint;
 };
@@ -546,8 +739,8 @@ function cancelCases(): Case[] {
       ];
     }),
     c("cancel-huge-amount", ownListing, (o) => {
-      o.consideration[1]!.startAmount = 2n ** 120n;
-      o.consideration[1]!.endAmount = 2n ** 120n;
+      o.consideration[1]!.startAmount = 2n ** 100n;
+      o.consideration[1]!.endAmount = 2n ** 100n;
     }),
     c("cancel-erc721-two-copies", ownListing, (o) => {
       o.offer[0]!.startAmount = 2n;
@@ -829,8 +1022,8 @@ function orderCases(): OrderCase[] {
       );
     }),
     c("list-huge-price", listingOrder, (o) => {
-      item(o, "consideration", 0)["startAmount"] = 2n ** 120n;
-      item(o, "consideration", 0)["endAmount"] = 2n ** 120n;
+      item(o, "consideration", 0)["startAmount"] = 2n ** 100n;
+      item(o, "consideration", 0)["endAmount"] = 2n ** 100n;
     }),
     c("offer-over-spend-cap", offerOrder, (o) => {
       o.offer = [signedItem(1, MARKET_WETH, 0n, 10n * ETH + 1n)];
@@ -1047,6 +1240,18 @@ function verdict(trade: MarketTrade) {
     totalWei: text(trade.totalWei),
   };
   if (trade.action === "cancel") return { ...common, side: trade.side };
+  if (trade.action === "accept")
+    return {
+      ...common,
+      sellerWei: text(trade.sellerWei),
+      fees: trade.fees.map((item) => ({
+        recipient: item.recipient,
+        amountWei: text(item.amountWei),
+      })),
+      buyer: trade.buyer,
+      orderType: trade.orderType,
+      criteria: trade.criteria,
+    };
   if (trade.action === "list" || trade.action === "offer")
     return {
       ...common,
@@ -1078,6 +1283,7 @@ export function buildMarketVectors() {
     ...cases(),
     ...cancelCases(),
     ...approvalCases(),
+    ...acceptCases(),
     ...rawCases(),
   ].map(({ name, tx, chainId = 1 }) => {
     const checked = checkMarketTransaction(

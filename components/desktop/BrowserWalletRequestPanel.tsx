@@ -600,7 +600,8 @@ export default function BrowserWalletRequestPanel({
     verified.description.kind === "market" &&
     (verified.description.trade.action === "buy" ||
       verified.description.trade.action === "cancel" ||
-      verified.description.trade.action === "approve") &&
+      verified.description.trade.action === "approve" ||
+      verified.description.trade.action === "accept") &&
     verified.fragment.request.method === "eth_sendTransaction"
   ) {
     const { request, envelope } = verified.fragment;

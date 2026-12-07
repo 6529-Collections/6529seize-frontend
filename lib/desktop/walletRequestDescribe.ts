@@ -58,11 +58,11 @@ import {
 } from "@/lib/desktop/wallet-network/table";
 import { checkWalletTransaction } from "@/lib/desktop/wallet-transactions";
 import {
-  checkMarketOrder,
   checkMarketTransaction,
   isMarketTransaction,
   type MarketTrade,
 } from "@/lib/desktop/wallet-market/check";
+import { checkMarketOrder } from "@/lib/desktop/wallet-market/order";
 import { MARKET_ORDER_DOMAIN } from "@/lib/desktop/wallet-market/table";
 import { MARKET_ORDER_TYPES } from "@/components/collect/market-validation";
 import { checkSafeTx } from "@/lib/desktop/wallet-safe-tx/check";

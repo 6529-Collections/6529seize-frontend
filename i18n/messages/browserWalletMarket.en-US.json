@@ -57,5 +57,15 @@
   "browserConnector.market.approve.currencyEffect": "This sets the WETH the conduit may take to this amount, in place of any earlier amount. Seaport uses it when an order you signed or a purchase you send is filled.",
   "browserConnector.market.approve.nftEffect": "Seaport uses this approval to move the item when an order you signed or a purchase you send is filled. It stays until you revoke it in your wallet.",
   "browserConnector.market.approve.collectionWarning": "This covers every {collection} token in this wallet, now and later. Any Seaport order you sign for them through this conduit, on any site, can then be filled. Sign orders only where you trust the site.",
-  "browserConnector.market.approve.confirm": "I understand that this approval covers all my {collection} tokens."
+  "browserConnector.market.approve.confirm": "I understand that this approval covers all my {collection} tokens.",
+  "browserConnector.market.title.accept": "Sell {collection} #{tokenId} into an offer",
+  "browserConnector.market.title.acceptCopies": "Sell {quantity} copies of {collection} #{tokenId} into an offer",
+  "browserConnector.market.acceptIntro": "6529 Desktop asks {address} to send this sale, which accepts an offer on the Collect market:",
+  "browserConnector.market.youReceiveLabel": "You receive",
+  "browserConnector.market.accept.offerAmount": "The offer is {amount} {currency}; the fees below are paid from it.",
+  "browserConnector.market.accept.buyer": "Buyer (receives the item)",
+  "browserConnector.market.accept.kind": "Offer",
+  "browserConnector.market.accept.collectionOffer": "An offer for any token of a set; this sale fills it with the token above.",
+  "browserConnector.market.accept.effect": "When this transaction goes through, the item leaves this wallet and the WETH arrives in it. It cannot be undone.",
+  "browserConnector.market.accept.confirm": "I want to sell {collection} #{tokenId} and receive {amount} {currency}."
 }

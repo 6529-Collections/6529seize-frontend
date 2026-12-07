@@ -6,6 +6,7 @@ import { MARKET_CONDUIT } from "@/components/collect/market-validation";
 import { t } from "@/i18n/messages";
 import BrowserWalletTransferRecipient from "./BrowserWalletTransferRecipient";
 import {
+  type Accept,
   AddressLink,
   amountText,
   type Approval,
@@ -341,6 +342,92 @@ function ApprovalTerms({
   );
 }
 
+/** What a sale into an offer gives and receives, with its confirmation. */
+function AcceptTerms({
+  locale,
+  request,
+  trade,
+  confirmed,
+  onConfirmedChange,
+}: {
+  readonly locale: Locale;
+  readonly request: TransactionRequest;
+  readonly trade: Accept;
+  readonly confirmed: boolean;
+  readonly onConfirmedChange: (value: boolean) => void;
+}) {
+  const received = {
+    amount: amountText(locale, trade.sellerWei),
+    currency: trade.currency.symbol,
+  };
+  return (
+    <>
+      <p className="tw-m-0 tw-text-lg tw-font-semibold">
+        {t(
+          locale,
+          trade.quantity === 1n
+            ? "browserConnector.market.title.accept"
+            : "browserConnector.market.title.acceptCopies",
+          itemValues(locale, trade)
+        )}
+      </p>
+      <p className="tw-m-0 tw-break-all">
+        {t(locale, "browserConnector.market.acceptIntro", {
+          address: request.address,
+        })}
+      </p>
+      <dl className={TERMS_CLASS}>
+        <Term label={t(locale, "browserConnector.market.youReceiveLabel")}>
+          <dd className="tw-m-0 tw-text-base tw-font-semibold">
+            {t(locale, "browserConnector.market.amount", received)}
+          </dd>
+          <dd className="tw-m-0 tw-text-iron-300">
+            {t(locale, "browserConnector.market.accept.offerAmount", {
+              amount: amountText(locale, trade.totalWei),
+              currency: trade.currency.symbol,
+            })}
+          </dd>
+        </Term>
+        <Term label={t(locale, "browserConnector.market.fees")}>
+          <FeeLines locale={locale} trade={trade} />
+        </Term>
+        <Term label={t(locale, "browserConnector.market.accept.buyer")}>
+          <dd className="tw-m-0">
+            <AddressLink address={trade.buyer} />
+          </dd>
+        </Term>
+        {trade.criteria && (
+          <Term label={t(locale, "browserConnector.market.accept.kind")}>
+            <dd className="tw-m-0">
+              {t(locale, "browserConnector.market.accept.collectionOffer")}
+            </dd>
+          </Term>
+        )}
+        <Term label={t(locale, "browserConnector.market.valid")}>
+          <dd className="tw-m-0">
+            {t(locale, "browserConnector.market.listing.window", {
+              start: when(locale, trade.startTime),
+              end: when(locale, trade.endTime),
+            })}
+          </dd>
+        </Term>
+        <ContractTerms locale={locale} to={request.transaction.to} />
+      </dl>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+        {t(locale, "browserConnector.market.accept.effect")}
+      </p>
+      <ConfirmBox
+        label={t(locale, "browserConnector.market.accept.confirm", {
+          ...itemValues(locale, trade),
+          ...received,
+        })}
+        checked={confirmed}
+        onChange={onConfirmedChange}
+      />
+    </>
+  );
+}
+
 /**
  * The browser page's view of a trade 6529 Desktop asks the wallet to send.
  * A purchase: the item, what this wallet pays, the seller's share and every
@@ -360,7 +447,7 @@ export default function BrowserWalletMarketView({
 }: {
   readonly locale: Locale;
   readonly request: TransactionRequest;
-  readonly trade: Buy | Cancel | Approval;
+  readonly trade: Buy | Cancel | Approval | Accept;
   readonly expiresAt: number;
   /** The wallet controls; `describedBy` names the checks that gate Send. */
   readonly children: (canSend: boolean, describedBy: string) => ReactNode;
@@ -381,7 +468,10 @@ export default function BrowserWalletMarketView({
     confirmedEnough =
       confirmed &&
       (buy.recipient === request.address.toLowerCase() || recipientConfirmed);
-  } else if (trade.action === "approve" && trade.kind === "collection") {
+  } else if (
+    trade.action === "accept" ||
+    (trade.action === "approve" && trade.kind === "collection")
+  ) {
     confirmedEnough = confirmed;
   }
   const canSend =
@@ -396,6 +486,15 @@ export default function BrowserWalletMarketView({
     <>
       {trade.action === "approve" && (
         <ApprovalTerms
+          locale={locale}
+          request={request}
+          trade={trade}
+          confirmed={confirmed}
+          onConfirmedChange={setConfirmed}
+        />
+      )}
+      {trade.action === "accept" && (
+        <AcceptTerms
           locale={locale}
           request={request}
           trade={trade}

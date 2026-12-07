@@ -12063,6 +12063,7 @@
         "buy",
         "list for sale",
         "make an offer",
+        "accept an offer",
         "collect market",
         "continue in your browser"
       ],
@@ -12077,7 +12078,7 @@
         "NextGen burn-to-mint, transfers of more than 50 different The Memes or Meme Lab tokens of one collection, and transfers to your own signed-in address show Continue in your browser instead of their send button. A 6529 Desktop build without this transaction support shows Update 6529 Desktop, or continue in your browser. Other transactions open a Transaction dialog with Continue in your browser.",
         "With a phone wallet (Scan with a phone wallet) these actions work inside 6529 Desktop as usual.",
         "Buying one listed item on the Collect market (The Memes, Meme Lab, 6529 Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase) also goes through the browser page. It shows the item, what you pay, the seller and what the seller receives, every fee with its share and recipient, where the item is delivered and the listing's start and end, and needs a tick on I want to buy this for the price before Send in wallet. Cancelling one of your own listings or offers goes through the browser page too; it shows which order ends.",
-        "Listing an item and making an offer (in WETH, up to 10 WETH) on the Collect market are signed on the browser page: it shows the item, the price, what the seller receives after every fee with its recipient, when the order is valid (at most 30 days), that signing costs no gas and what the order allows, and needs a tick on I want to list this or I want to offer before Sign in wallet. Fees above 15% of the price are not signed there. The approvals the market asks for first also go through the browser page, for the OpenSea conduit only: a WETH amount up to 10 WETH, one 6529 Gradient or NextGen token, or all your The Memes or Meme Lab tokens (with a warning and an I understand box). Accepting an offer and buying several items at once show Continue in your browser."
+        "Listing an item and making an offer (in WETH, up to 10 WETH) on the Collect market are signed on the browser page: it shows the item, the price, what the seller receives after every fee with its recipient, when the order is valid (at most 30 days), that signing costs no gas and what the order allows, and needs a tick on I want to list this or I want to offer before Sign in wallet. Fees above 15% of the price are not signed there. The approvals the market asks for first also go through the browser page, for the OpenSea conduit only: a WETH amount up to 10 WETH, one 6529 Gradient or NextGen token, or all your The Memes or Meme Lab tokens (with a warning and an I understand box). Accepting a WETH offer for one of your 6529 NFTs (also a collection offer) goes through the browser page as well: it shows what you receive after every fee, the buyer and the offer's window, and needs a tick on I want to sell before Send in wallet. Buying several items at once shows Continue in your browser."
       ],
       "canonical_path": "/about/6529-apps",
       "related_paths": ["/about/6529-apps"],

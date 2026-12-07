@@ -49,6 +49,7 @@ export const MARKET_ACTIONS = [
   "list",
   "offer",
   "approve",
+  "accept",
 ] as const;
 
 export type MarketAction = (typeof MARKET_ACTIONS)[number];

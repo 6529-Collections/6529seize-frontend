@@ -22,6 +22,12 @@
  * Fees are at most `maxFeeBps` of the price and the order runs at most
  * `maxOrderSeconds`.
  *
+ * Accept (fill one WETH offer for a table NFT, `fulfillAdvancedOrder`):
+ * value 0, the WETH comes to the sender, the bidder is someone else and
+ * receives the NFT, fees are WETH and at most `maxFeeBps` of the offer, an
+ * exact fraction, and for a collection offer one criteria resolver whose
+ * proof leads to the order's root (or none, for any token).
+ *
  * Approve (a call to WETH or a table collection whose spender or operator
  * is the OpenSea conduit; any other approval stays with the transaction
  * allow-list, which refuses it): WETH `approve` for 1 wei to `maxSpendWei`
@@ -30,11 +36,14 @@
  */
 
 import {
+  concat,
   decodeFunctionData,
   encodeFunctionData,
   type Hex,
+  keccak256,
   parseAbi,
   toFunctionSelector,
+  toHex,
 } from "viem";
 import {
   MARKET_ABI,
@@ -46,6 +55,7 @@ import {
   MARKET_ZERO_HASH,
   MARKET_ZONE,
 } from "@/components/collect/market-validation";
+import type { MarketOrder } from "./order";
 import {
   MARKET_CHAIN_ID,
   MARKET_COLLECTIONS,
@@ -59,7 +69,7 @@ import {
 /** Why a transaction to Seaport is refused. */
 type MarketProblem = "unknown-transaction" | "market-rule";
 
-interface MarketFee {
+export interface MarketFee {
   readonly recipient: string;
   /** What this fill pays the recipient, in wei. */
   readonly amountWei: bigint;
@@ -102,22 +112,26 @@ interface MarketCancel {
   readonly totalWei: bigint;
 }
 
-/** A checked listing or offer signature: every value comes from the order. */
-interface MarketOrder {
-  readonly action: "list" | "offer";
+/** A checked sale into an offer: every value comes from the calldata. */
+interface MarketAccept {
+  readonly action: "accept";
   readonly collection: MarketCollection;
+  /** The token the sender gives. */
   readonly tokenId: bigint;
-  /** Copies the order covers. */
   readonly quantity: bigint;
   readonly currency: MarketCurrency;
-  /** The price: what a buyer pays for a listing, what the signer gives for an offer. */
+  /** The offer's amount for this fill. */
   readonly totalWei: bigint;
-  /** What the seller receives after fees (the signer, for a listing). */
+  /** What the sender receives after fees. */
   readonly sellerWei: bigint;
   readonly fees: readonly MarketFee[];
+  /** The offer's maker, who receives the NFT. */
+  readonly buyer: string;
   readonly orderType: number;
   readonly startTime: bigint;
   readonly endTime: bigint;
+  /** A collection (criteria) offer, filled with the token above. */
+  readonly criteria: boolean;
 }
 
 /** A checked approval for the OpenSea conduit. */
@@ -137,7 +151,8 @@ export type MarketTrade =
   | MarketBuy
   | MarketCancel
   | MarketOrder
-  | MarketApproval;
+  | MarketApproval
+  | MarketAccept;
 
 type Checked =
   | { readonly ok: true; readonly value: MarketTrade }
@@ -161,18 +176,18 @@ const APPROVAL_ABI = parseAbi([
 /** The conduit as the first argument word of an approval. */
 const CONDUIT_WORD = `000000000000000000000000${MARKET_CONDUIT.slice(2)}`;
 const BURN = "0x000000000000000000000000000000000000dead";
-const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
+export const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
 const MAX_COPIES = BigInt(MARKET_LIMITS.maxCopies);
 
-class Refusal extends Error {}
+export class Refusal extends Error {}
 
-const MARKET_RULE = "market-rule";
+export const MARKET_RULE = "market-rule";
 
-function rule(condition: unknown): asserts condition {
+export function rule(condition: unknown): asserts condition {
   if (!Boolean(condition)) throw new Refusal(MARKET_RULE);
 }
 
-const lower = (value: string): string => value.toLowerCase();
+export const lower = (value: string): string => value.toLowerCase();
 
 /** Addresses a buyer never sends an NFT to. */
 function isForbiddenRecipient(address: string): boolean {
@@ -311,7 +326,7 @@ function checkBuy(tx: MarketTransaction): MarketBuy {
   };
 }
 
-interface OrderItem {
+export interface OrderItem {
   readonly itemType: number;
   readonly token: string;
   readonly identifierOrCriteria: bigint;
@@ -320,11 +335,13 @@ interface OrderItem {
 }
 
 /** The most copies an order may carry of a collection's token. */
-const copyLimit = (collection: MarketCollection): bigint =>
+export const copyLimit = (collection: MarketCollection): bigint =>
   collection.standard === "erc721" ? 1n : MAX_COPIES;
 
 /** A table NFT item: its collection, with a fixed amount. */
-function nftOf(item: OrderItem | undefined): MarketCollection | undefined {
+export function nftOf(
+  item: OrderItem | undefined
+): MarketCollection | undefined {
   const collection = MARKET_COLLECTIONS.find(
     (entry) => entry.address === lower(item?.token ?? "")
   );
@@ -337,8 +354,8 @@ function nftOf(item: OrderItem | undefined): MarketCollection | undefined {
     : undefined;
 }
 
-/** Payment amounts in an order stay below 2^120 (so 16 of them add up exactly on both sides). */
-const MAX_ORDER_AMOUNT = 2n ** 120n;
+/** Payment amounts in an order stay below 2^100 (so scaled fills and 16 of them add up exactly on both sides). */
+export const MAX_ORDER_AMOUNT = 2n ** 100n;
 
 function checkCancel(tx: MarketTransaction): MarketCancel {
   const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
@@ -404,210 +421,179 @@ function checkCancel(tx: MarketTransaction): MarketCancel {
   };
 }
 
-const MAX_FEE_BPS = BigInt(MARKET_LIMITS.maxFeeBps);
-const MAX_ORDER_SECONDS = BigInt(MARKET_LIMITS.maxOrderSeconds);
-const UINT = /^(0|[1-9]\d{0,77})$/;
-const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
-
-type Json = Readonly<Record<string, unknown>>;
-
-const isJson = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A uint as the wallet's JSON carries it: a safe integer or a decimal string. */
-function uintField(value: unknown): bigint {
-  if (typeof value === "number") {
-    rule(Number.isSafeInteger(value) && value >= 0);
-    return BigInt(value);
+export const MAX_FEE_BPS = BigInt(MARKET_LIMITS.maxFeeBps);
+/** The root a criteria proof leads to from a token (sorted pairs, as Seaport). */
+function criteriaRoot(tokenId: bigint, proof: readonly Hex[]): bigint {
+  let hash = keccak256(toHex(tokenId, { size: 32 }));
+  for (const sibling of proof) {
+    hash = keccak256(
+      concat(
+        BigInt(hash) <= BigInt(sibling) ? [hash, sibling] : [sibling, hash]
+      )
+    );
   }
-  rule(typeof value === "string" && UINT.test(value));
-  const parsed = BigInt(value);
-  rule(parsed < 2n ** 256n);
-  return parsed;
+  return BigInt(hash);
 }
 
-function addressField(value: unknown): string {
-  rule(typeof value === "string" && ADDRESS.test(value));
-  return lower(value);
+interface DecodedItem {
+  readonly itemType: number;
+  readonly token: string;
+  readonly identifierOrCriteria: bigint;
+  readonly startAmount: bigint;
+  readonly endAmount: bigint;
+  readonly recipient: string;
 }
 
-function bytes32Field(value: unknown): string {
-  rule(typeof value === "string" && BYTES32.test(value));
-  return lower(value);
-}
-
-interface SignedItem extends OrderItem {
-  readonly recipient: string | null;
-}
-
-function signedItem(value: unknown, withRecipient: boolean): SignedItem {
-  rule(isJson(value));
-  return {
-    itemType: Number(uintField(value["itemType"])),
-    token: addressField(value["token"]),
-    identifierOrCriteria: uintField(value["identifierOrCriteria"]),
-    startAmount: uintField(value["startAmount"]),
-    endAmount: uintField(value["endAmount"]),
-    recipient: withRecipient ? addressField(value["recipient"]) : null,
-  };
-}
-
-/** A payment item in `currency`: identifier 0, fixed amount above 0, a recipient. */
-function isPayment(item: SignedItem, currency: MarketCurrency): boolean {
+/** A decoded WETH payment: identifier 0, fixed amount above 0 and below the bound. */
+function isWethPayment(item: DecodedItem): boolean {
   return (
-    item.itemType === currency.itemType &&
-    item.token === currency.token &&
+    item.itemType === 1 &&
+    lower(item.token) === MARKET_WETH &&
     item.identifierOrCriteria === 0n &&
     item.startAmount === item.endAmount &&
     item.startAmount > 0n &&
     item.startAmount < MAX_ORDER_AMOUNT &&
-    item.recipient !== null &&
-    item.recipient !== MARKET_ZERO
+    lower(item.recipient) !== MARKET_ZERO
   );
 }
 
-/** The listing's terms: the NFT, for payments in one currency, the signer first. */
-function listingTerms(
-  offerer: string,
-  offered: SignedItem,
-  collection: MarketCollection,
-  items: readonly SignedItem[]
-) {
-  const first = items[0]!;
-  const currency = MARKET_CURRENCIES.find(
-    (item) => item.itemType === first.itemType
-  );
-  rule(currency && first.recipient === offerer);
-  rule(items.every((item) => isPayment(item, currency)));
-  return {
-    action: "list" as const,
-    collection,
-    nft: offered,
-    currency,
-    totalWei: items.reduce((sum, item) => sum + item.startAmount, 0n),
-    fees: items.slice(1),
-  };
-}
-
-/** The offer's terms: WETH for one exact table NFT delivered to the signer. */
-function offerTerms(
-  offerer: string,
-  offered: SignedItem,
-  items: readonly SignedItem[]
-) {
-  const first = items[0]!;
-  const weth = MARKET_CURRENCIES.find((item) => item.symbol === "WETH")!;
-  const wanted = nftOf(first);
+/** The token a sale gives: exact, or the criteria resolver's (proof checked). */
+function acceptedToken(
+  wanted: DecodedItem,
+  criteria: boolean,
+  resolvers: readonly {
+    readonly orderIndex: bigint;
+    readonly side: number;
+    readonly index: bigint;
+    readonly identifier: bigint;
+    readonly criteriaProof: readonly Hex[];
+  }[]
+): bigint {
+  if (!criteria) {
+    rule(resolvers.length === 0);
+    return wanted.identifierOrCriteria;
+  }
+  rule(resolvers.length === 1);
+  const resolver = resolvers[0]!;
   rule(
-    wanted &&
-      first.recipient === offerer &&
-      offered.itemType === weth.itemType &&
-      offered.token === weth.token &&
+    resolver.orderIndex === 0n &&
+      resolver.side === 1 &&
+      resolver.index === 0n &&
+      resolver.criteriaProof.length <= 32
+  );
+  const root = wanted.identifierOrCriteria;
+  rule(
+    root === 0n
+      ? resolver.criteriaProof.length === 0
+      : criteriaRoot(resolver.identifier, resolver.criteriaProof) === root
+  );
+  return resolver.identifier;
+}
+
+function checkAccept(tx: MarketTransaction): MarketAccept {
+  const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
+  rule(decoded.functionName === "fulfillAdvancedOrder");
+  rule(lower(encodeFunctionData({ abi: MARKET_ABI, ...decoded })) === tx.data);
+  const [advanced, resolvers, fulfillerConduitKey, recipient] = decoded.args;
+  const order = advanced.parameters;
+  const from = lower(tx.from);
+  // Who and where: the WETH comes to the sender, the NFT goes to the bidder.
+  rule(tx.value === 0n);
+  rule(lower(fulfillerConduitKey) === MARKET_CONDUIT_KEY);
+  rule(lower(recipient) === from);
+  const buyer = lower(order.offerer);
+  rule(buyer !== MARKET_ZERO && buyer !== from);
+  rule(order.orderType >= 0 && order.orderType <= 3);
+  rule(
+    lower(order.zone) === (order.orderType >= 2 ? MARKET_ZONE : MARKET_ZERO)
+  );
+  rule(lower(order.zoneHash) === MARKET_ZERO_HASH);
+  rule(
+    [MARKET_ZERO_HASH, MARKET_CONDUIT_KEY].includes(lower(order.conduitKey))
+  );
+  rule(order.startTime < order.endTime);
+  rule(order.offer.length === 1);
+  rule(
+    order.consideration.length >= 1 &&
+      order.consideration.length <= MARKET_LIMITS.maxFeeItems + 1
+  );
+  rule(
+    order.totalOriginalConsiderationItems === BigInt(order.consideration.length)
+  );
+  // The offer: WETH.
+  const offered = order.offer[0]!;
+  rule(
+    offered.itemType === 1 &&
+      lower(offered.token) === MARKET_WETH &&
       offered.identifierOrCriteria === 0n &&
       offered.startAmount === offered.endAmount &&
       offered.startAmount > 0n &&
-      offered.startAmount <= MAX_SPEND
+      offered.startAmount < MAX_ORDER_AMOUNT
   );
-  const fees = items.slice(1);
-  rule(fees.every((item) => isPayment(item, weth)));
-  return {
-    action: "offer" as const,
-    collection: wanted,
-    nft: first,
-    currency: weth,
-    totalWei: offered.startAmount,
-    fees,
-  };
-}
-
-/**
- * Checks a Seaport `OrderComponents` message (domain and types already
- * matched) for the signing wallet. Throws `Refusal` ("wrong-wallet" when the
- * order is another wallet's, else "market-rule").
- */
-function checkOrder(message: Json, signer: string): MarketOrder {
-  const offerer = addressField(message["offerer"]);
-  if (offerer !== lower(signer)) throw new Refusal("wrong-wallet");
-  const orderType = Number(uintField(message["orderType"]));
-  rule(orderType >= 0 && orderType <= 3);
+  // What it asks for: a table NFT (or any of a set) for the bidder, then WETH fees.
+  const wanted = order.consideration[0]!;
+  const collection = MARKET_COLLECTIONS.find(
+    (item) => item.address === lower(wanted.token)
+  );
+  rule(collection);
+  const criteria = wanted.itemType === collection.itemType + 2;
+  rule(wanted.itemType === collection.itemType || criteria);
   rule(
-    addressField(message["zone"]) ===
-      (orderType >= 2 ? MARKET_ZONE : MARKET_ZERO)
+    wanted.startAmount === wanted.endAmount &&
+      wanted.startAmount > 0n &&
+      wanted.startAmount <= copyLimit(collection) &&
+      lower(wanted.recipient) === buyer
   );
-  rule(bytes32Field(message["zoneHash"]) === MARKET_ZERO_HASH);
-  rule(bytes32Field(message["conduitKey"]) === MARKET_CONDUIT_KEY);
-  uintField(message["salt"]);
-  uintField(message["counter"]);
-  const startTime = uintField(message["startTime"]);
-  const endTime = uintField(message["endTime"]);
+  const fees = order.consideration.slice(1);
   rule(
-    startTime < endTime &&
-      endTime < 2n ** 64n &&
-      endTime - startTime <= MAX_ORDER_SECONDS
+    fees.every((item) => isWethPayment(item) && lower(item.recipient) !== from)
   );
-  const offerList = message["offer"];
-  const considerationList = message["consideration"];
-  rule(Array.isArray(offerList) && Array.isArray(considerationList));
-  rule(offerList.length === 1);
+  const tokenId = acceptedToken(wanted, criteria, resolvers);
+  // An exact fraction of the offer.
+  const { numerator, denominator } = advanced;
+  rule(numerator > 0n && numerator <= denominator);
+  rule(denominator <= wanted.startAmount);
+  rule(order.orderType % 2 === 1 || numerator === denominator);
+  const quantity = scale(wanted.startAmount, numerator, denominator);
+  const totalWei = scale(offered.startAmount, numerator, denominator);
+  const feeAmounts = fees.map((item) =>
+    scale(item.startAmount, numerator, denominator)
+  );
+  const feeWei = feeAmounts.reduce((sum, amount) => sum + amount, 0n);
+  rule(feeWei * 10_000n <= MAX_FEE_BPS * totalWei && feeWei < totalWei);
+  rule(isSignatureLength(hexBytes(advanced.signature)));
+  const extra = hexBytes(advanced.extraData);
   rule(
-    considerationList.length >= 1 &&
-      considerationList.length <= MARKET_LIMITS.maxFeeItems + 1
-  );
-  const offered = signedItem(offerList[0], false);
-  const items = considerationList.map((item: unknown) =>
-    signedItem(item, true)
-  );
-  const listed = nftOf(offered);
-  const terms = listed
-    ? listingTerms(offerer, offered, listed, items)
-    : offerTerms(offerer, offered, items);
-  rule(terms.fees.every((item) => item.recipient !== offerer));
-  const feeWei = terms.fees.reduce((sum, item) => sum + item.startAmount, 0n);
-  rule(
-    feeWei * 10_000n <= MAX_FEE_BPS * terms.totalWei && feeWei < terms.totalWei
+    order.orderType >= 2
+      ? extra > 0 && extra <= MARKET_LIMITS.maxExtraDataBytes
+      : extra === 0
   );
   return {
-    action: terms.action,
-    collection: terms.collection,
-    tokenId: terms.nft.identifierOrCriteria,
-    quantity: terms.nft.startAmount,
-    currency: terms.currency,
-    totalWei: terms.totalWei,
-    sellerWei: terms.totalWei - feeWei,
-    fees: terms.fees.map((item) => ({
-      recipient: item.recipient ?? MARKET_ZERO,
-      amountWei: item.startAmount,
+    action: "accept",
+    collection,
+    tokenId,
+    quantity,
+    currency: MARKET_CURRENCIES.find((item) => item.symbol === "WETH")!,
+    totalWei,
+    sellerWei: totalWei - feeWei,
+    fees: fees.map((item, index) => ({
+      recipient: lower(item.recipient),
+      amountWei: feeAmounts[index]!,
     })),
-    orderType,
-    startTime,
-    endTime,
+    buyer,
+    orderType: order.orderType,
+    startTime: order.startTime,
+    endTime: order.endTime,
+    criteria,
   };
 }
 
-type CheckedOrder =
-  | { readonly ok: true; readonly value: MarketTrade }
-  | { readonly ok: false; readonly problem: "market-rule" | "wrong-wallet" };
-
-/**
- * Checks a Seaport order signature's message for the signing wallet (the
- * caller has matched the exact domain and types). Never throws.
- */
-export function checkMarketOrder(
-  message: Readonly<Record<string, unknown>>,
-  signer: string
-): CheckedOrder {
-  try {
-    return { ok: true, value: checkOrder(message, signer) };
-  } catch (error) {
-    return {
-      ok: false,
-      problem:
-        error instanceof Refusal && error.message === "wrong-wallet"
-          ? "wrong-wallet"
-          : MARKET_RULE,
-    };
-  }
+/** A fill: a sale into a WETH offer when the order offers WETH, else a buy. */
+function checkFulfil(tx: MarketTransaction): MarketBuy | MarketAccept {
+  const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
+  rule(decoded.functionName === "fulfillAdvancedOrder");
+  const offered = decoded.args[0].parameters.offer[0];
+  return offered?.itemType === 1 ? checkAccept(tx) : checkBuy(tx);
 }
 
 /**
@@ -673,7 +659,7 @@ function checkApproval(tx: MarketTransaction): MarketApproval {
 /** Each listed Seaport function's check, by selector. */
 const CHECKS: ReadonlyMap<string, (tx: MarketTransaction) => MarketTrade> =
   new Map<string, (tx: MarketTransaction) => MarketTrade>([
-    [BUY_SELECTOR, checkBuy],
+    [BUY_SELECTOR, checkFulfil],
     [CANCEL_SELECTOR, checkCancel],
   ]);
 

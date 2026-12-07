@@ -25,6 +25,7 @@ export type Buy = Extract<MarketTrade, { readonly action: "buy" }>;
 export type Cancel = Extract<MarketTrade, { readonly action: "cancel" }>;
 export type Order = Extract<MarketTrade, { readonly action: "list" | "offer" }>;
 export type Approval = Extract<MarketTrade, { readonly action: "approve" }>;
+export type Accept = Extract<MarketTrade, { readonly action: "accept" }>;
 
 export const MAINNET = 1;
 
@@ -119,7 +120,7 @@ export function ContractTerms({
 /** A fee line: the amount, its share of the price and its recipient in full. */
 function feeText(
   locale: Locale,
-  trade: Buy | Order,
+  trade: Buy | Order | Accept,
   recipient: string,
   amountWei: bigint
 ): string {
@@ -145,7 +146,7 @@ export function FeeLines({
   trade,
 }: {
   readonly locale: Locale;
-  readonly trade: Buy | Order;
+  readonly trade: Buy | Order | Accept;
 }) {
   if (trade.fees.length === 0) {
     return (
