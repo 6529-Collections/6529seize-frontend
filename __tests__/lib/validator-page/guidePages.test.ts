@@ -79,31 +79,64 @@ describe("validator setup guide pages", () => {
   it("states the rule for wallet changes without signing rules", () => {
     const identity = pageBySlug.get("identity")?.markdown ?? "";
     const keys = pageBySlug.get("keys-and-privacy")?.markdown ?? "";
+    const authorize = pageBySlug.get("authorize")?.markdown ?? "";
     for (const markdown of [identity, keys]) {
       expect(markdown).not.toContain("any one wallet signs each change");
       expect(markdown).not.toContain("can remove only itself");
       expect(markdown).not.toContain("can take only itself out");
     }
-    expect(identity).toContain(
-      "applies at once when more than half of your identity's long-standing wallets sign it"
+    for (const sentence of [
+      "Without signing rules, adding a wallet needs the signatures of more than half of your identity's long-standing wallets to apply at once.",
+      "So does removing a wallet other than the one that signs.",
+      "With half or fewer, the change waits 7 days, and any long-standing wallet of the identity can cancel it until then.",
+      "One wallet can have at most 2 changes waiting at a time.",
+      "Every wallet of the identity that signs such a change must be long-standing.",
+      "A wallet can still remove itself at once.",
+      "The page asks every wallet of the identity to sign the first rules, and each one must be long-standing (see the list below).",
+      "when your identity has two or more long-standing wallets, the join waits 7 days.",
+      "The page still says **Wallet added.**, but the wallet joins only at the first 00:00 UTC after the 7 days end.",
+      "A wallet is long-standing if it created your identity or came with it from 6529.io.",
+      "- from the second day's TDH after it joined, after 00:00 UTC, if more than half of the long-standing wallets signed its join, or if it came in when another identity merged into yours;",
+      "- otherwise from the seventh day's TDH after it joined, after 00:00 UTC, and not before 12 December 2026. Until then, any one long-standing wallet can remove it at once.",
+      "For a wallet whose join waited, these days count from the day the join applied.",
+      "The validator app doesn't offer all of this yet. Without signing rules it can't remove a wallet other than the one that signs, let more than one wallet of your identity sign a join, or cancel a waiting change. Until it can, a wallet leaves only by itself, with **Leave this identity**.",
+    ]) {
+      expect(identity).toContain(sentence);
+    }
+    // The rule sits with signing rules, and the validator paragraph closes
+    // the section.
+    const rule = identity.indexOf("Without signing rules, adding a wallet");
+    const app = identity.indexOf("The validator app doesn't offer all of this yet.");
+    const validator = identity.indexOf("Signing rules don't cover your validator.");
+    expect(rule).toBeGreaterThan(identity.indexOf("## Signing rules"));
+    expect(app).toBeGreaterThan(rule);
+    expect(validator).toBeGreaterThan(app);
+    expect(validator).toBeLessThan(identity.indexOf("## Fees"));
+
+    expect(authorize).toContain(
+      "That wallet isn't in your identity, its join is still waiting, or it joined today."
     );
-    expect(identity).toContain(
-      "With fewer, the change waits 7 days, and any long-standing wallet of the identity can cancel it until then."
+    expect(authorize).toContain("or wait until it counts");
+
+    expect(keys).not.toContain(
+      "a stolen wallet that is long-standing can cancel any change"
     );
-    expect(identity).toContain("A wallet can still remove itself at once.");
-    expect(identity).toContain(
-      "when your identity has two or more long-standing wallets, the join waits 7 days"
-    );
-    expect(identity).toContain(
-      "A wallet is long-standing if it created your identity or came with it from 6529.io."
-    );
-    expect(identity).toContain("2 days after it joined");
-    expect(identity).toContain(
-      "otherwise 7 days after it joined, and not before 12 December 2026"
-    );
-    expect(keys).toContain(
-      "a stolen wallet that is long-standing can cancel any change of the identity that waits"
-    );
+    for (const sentence of [
+      "If the stolen wallet is long-standing, they can also add wallets to your identity, up to 16, and remove your other wallets.",
+      "Without signing rules, such a change waits 7 days when your identity has two or more long-standing wallets, apart from the removals that [Your identity and wallets](/validator/guide/identity#signing-rules) says apply at once.",
+      "the validator app can't remove the stolen wallet. A stolen wallet that is long-standing could also cancel a removal that waits.",
+    ]) {
+      expect(keys).toContain(sentence);
+    }
+
+    // The chain's own words for a wallet's standing, and its operation and
+    // refusal names, stay off the pages.
+    for (const markdown of [identity, keys, authorize]) {
+      expect(markdown).not.toMatch(/\b(senior|junior|probation)/i);
+      expect(markdown).not.toMatch(
+        /IDENTITY_(JOIN|REMOVE)|POLICY_(SET|CANCEL)|NOT_SENIOR|CHANGE_LIMIT/
+      );
+    }
   });
 
   it("links each path card to a page", () => {
