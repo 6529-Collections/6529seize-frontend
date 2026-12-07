@@ -7,7 +7,13 @@ import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import { loadFixtureSource } from "./fixture.server";
 import { createCidFetcher } from "./ipfs";
 import { buildOnchainMuseum, type OnchainMuseumSnapshot } from "./museum";
-import { readRegistrySnapshot } from "./registry";
+import {
+  readRegistrySnapshot,
+  registryFreeze,
+  RegistryTrustError,
+  type RegistryFreeze,
+  type RegistrySnapshot,
+} from "./registry";
 
 const CURRENT_TTL_MS = 10 * 60 * 1000;
 const FAILURE_TTL_MS = 30 * 1000;
@@ -25,6 +31,21 @@ let cached: CacheEntry | undefined;
 let lastReady: OnchainMuseumSnapshot | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
+/**
+ * Reads the registry, and reads it once more when the first read throws
+ * `RegistryTrustError`: one wrong answer from the RPC, such as empty code,
+ * is not enough to take the pages offline. The second read's error, of any
+ * kind, is the one thrown.
+ */
+async function readRegistryTwiceOnTrustError(): Promise<RegistrySnapshot> {
+  try {
+    return await readRegistrySnapshot(createServerPublicClient);
+  } catch (error) {
+    if (!(error instanceof RegistryTrustError)) throw error;
+  }
+  return readRegistrySnapshot(createServerPublicClient);
+}
+
 async function loadFresh(): Promise<OnchainMuseumLoadState> {
   const startedAt = Date.now();
   try {
@@ -35,7 +56,7 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     const snapshot =
       fixtureRoot === null
         ? await buildOnchainMuseum(
-            await readRegistrySnapshot(createServerPublicClient),
+            await readRegistryTwiceOnTrustError(),
             networkFetcher,
             startedAt
           )
@@ -46,6 +67,10 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     lastReady = snapshot;
     return { status: "ready", snapshot };
   } catch (error) {
+    // Two reads in a row found that the address does not hold the registry
+    // the Museum names, so the last snapshot read from it is not served
+    // again either. Any other failure keeps it.
+    if (error instanceof RegistryTrustError) lastReady = undefined;
     const message = error instanceof Error ? error.message : "unknown";
     return {
       status: "unavailable",
@@ -71,7 +96,10 @@ function refresh(): Promise<OnchainMuseumLoadState> {
 /**
  * The verified Museum, read once per ten minutes per server process instead
  * of once per visitor. After expiry the last verified snapshot is served while
- * one refresh runs; a failed load is retried after thirty seconds.
+ * one refresh runs; a failed load is retried after thirty seconds. A load
+ * whose two reads both find another contract, owner or interface at the
+ * registry address drops the last snapshot, so the pages show the Museum as
+ * unavailable.
  */
 async function loadOnchainMuseum(): Promise<OnchainMuseumLoadState> {
   const now = Date.now();
@@ -87,3 +115,14 @@ async function loadOnchainMuseum(): Promise<OnchainMuseumLoadState> {
 
 /** Per-render memoized so a layout and page share one snapshot. */
 export const getOnchainMuseum = cache(loadOnchainMuseum);
+
+/**
+ * The registry's freeze and the successor it names, from the same snapshot;
+ * null while the registry is open or no snapshot is ready.
+ */
+export async function getRegistryFreeze(): Promise<RegistryFreeze | null> {
+  const state = await getOnchainMuseum();
+  return state.status === "ready"
+    ? registryFreeze(state.snapshot.registry.checks)
+    : null;
+}

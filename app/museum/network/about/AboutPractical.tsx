@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { sepoliaAddressUrl } from "@/components/museum/catalogue/explorer";
+import { registryAddressUrl } from "@/components/museum/catalogue/explorer";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { formatInteger } from "@/i18n/format";
@@ -8,6 +8,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { Catalogue, CatalogueLink } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { RichMessage } from "../_reading/ReadingParts";
 import { collectionToday } from "./aboutFigures";
 import { linkPage } from "./aboutStatement";
@@ -198,8 +199,9 @@ export function ImagesLinks({
 
 /**
  * Where to run the checks "Check it yourself" names: Verify on the home
- * page, and the registry contract on Sepolia Etherscan when the records
- * give its address. The toolkit's script has no address the site may link.
+ * page, and the registry contract on the registry network's explorer when
+ * the records give its address. The toolkit's script has no address the
+ * site may link.
  */
 export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
   const registry = catalogue?.source.registryAddress ?? null;
@@ -214,9 +216,12 @@ export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
           {
             label: t(
               locale,
-              "museum.catalogue.about.page.check.links.registry"
+              "museum.catalogue.about.page.check.links.registry",
+              {
+                explorer: ONCHAIN_MUSEUM_NETWORK.explorerName,
+              }
             ),
-            href: sepoliaAddressUrl(registry),
+            href: registryAddressUrl(registry),
           },
         ]),
   ];

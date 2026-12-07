@@ -1,0 +1,79 @@
+{
+  "$comment": "An invented example: an accession decided on 5 November 1938, carried over from a paper register. body.when dates the act; effective_at, which the registry stores as a Unix time and cannot set before 1970, is when the migrated record takes effect. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_DECISION",
+    "schema": "PRV_DECISION_V1.3",
+    "subjectId": "0xb25a1cc855730270e37183b76c9185462d655a0ecea9ddae005060c8a6dece94",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_DECISION",
+    "kind": "accession",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ACC-1938-0012"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "migration",
+      "summary": "Carried over from the accession register, volume 3, page 41."
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0002"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "B",
+        "ref": "https://example.org/archive/accession-register/3/41",
+        "supports": "accession",
+        "label": "Accession register, volume 3, page 41"
+      }
+    ],
+    "body": {
+      "decided_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-G-0001"
+          },
+          "role": "acquisitions_committee"
+        }
+      ],
+      "text": {
+        "en": "Work EX-W-0002 enters the permanent collection as a gift."
+      },
+      "outcome": "accessioned",
+      "when": "1938-11-05",
+      "when_as_recorded": {
+        "en": "5th November 1938"
+      }
+    }
+  }
+}

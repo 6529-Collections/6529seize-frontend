@@ -135,7 +135,7 @@ describe("profile V1.2 example records", () => {
   it("refuses a profile version it does not know", () => {
     const work = example("entity.century-31.v1-2.json");
     expect(
-      readProfileCore({ ...work.payload, profile: "PRV_PROFILE_V1.3" })
+      readProfileCore({ ...work.payload, profile: "PRV_PROFILE_V1.4" })
     ).toBeNull();
   });
 });

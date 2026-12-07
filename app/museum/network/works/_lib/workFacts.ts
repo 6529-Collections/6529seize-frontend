@@ -1,5 +1,6 @@
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
+import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -213,6 +214,35 @@ export function safeHttpsUrl(url: string | null): string | null {
   }
 }
 
+/**
+ * What the work page plays without the browser's check, in the order the
+ * page chooses its media: `video` for a video, `html` for an HTML work, a
+ * generator or a live view. Null when the page shows only stills, which the
+ * browser checks against their record before showing them.
+ * @api
+ */
+export function uncheckedMediaOf(
+  work: Pick<CatalogueWork, "playable" | "liveView">
+): "video" | "html" | null {
+  if (work.playable?.kind === "video") return "video";
+  if (work.playable?.kind === "html") return "html";
+  return liveFrameUrl(safeHttpsUrl(work.liveView)) === null ? null : "html";
+}
+
+/** The Record block's line on how the work's media is shown, when it is not a still alone. */
+export function mediaCheckText(
+  work: Pick<CatalogueWork, "playable" | "liveView">
+): string | null {
+  const kind = uncheckedMediaOf(work);
+  if (kind === null) return null;
+  return t(
+    locale,
+    kind === "video"
+      ? "museum.catalogue.work.record.mediaVideo"
+      : "museum.catalogue.work.record.mediaHtml"
+  );
+}
+
 /** A phrase as a sentence's body: trimmed, without a final full stop. */
 function bare(text: string): string {
   return text.trim().replace(/[.\s]+$/u, "");
@@ -401,17 +431,27 @@ export function workJsonLd(
     identifier: work.objectNumber,
     creditText: work.creditLine,
     copyrightNotice: work.copyright,
-    isPartOf:
-      work.acquisition === null
-        ? {
-            "@type": "Collection",
-            name: t(locale, "museum.catalogue.collection.collectionName"),
-            url: canonicalUrl(museumRoutes.collection),
-          }
-        : {
-            "@type": "Collection",
-            name: work.acquisition.label,
-            url: canonicalUrl(work.acquisition.href),
-          },
+    isPartOf: partOf(work),
   });
+}
+
+/**
+ * What the work is part of: its acquisition, else the Museum's Collection
+ * when its status says it is in the Collection. A work coming, proposed or
+ * with no status recorded is not part of the Collection.
+ */
+function partOf(work: CatalogueWork): Record<string, unknown> | null {
+  if (work.acquisition !== null) {
+    return {
+      "@type": "Collection",
+      name: work.acquisition.label,
+      url: canonicalUrl(work.acquisition.href),
+    };
+  }
+  if (work.status !== "inCollection") return null;
+  return {
+    "@type": "Collection",
+    name: t(locale, "museum.catalogue.collection.collectionName"),
+    url: canonicalUrl(museumRoutes.collection),
+  };
 }

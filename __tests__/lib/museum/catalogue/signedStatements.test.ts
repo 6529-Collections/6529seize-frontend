@@ -17,6 +17,7 @@ const proof: RecordProof = {
   recordType: "PRV_DOCUMENT",
   kind: "title_document",
   versionCount: 1,
+  version: 1,
   sequence: 600,
   releaseId: 3,
   digest: `0x${"cd".repeat(32)}`,
