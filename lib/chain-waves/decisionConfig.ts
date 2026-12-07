@@ -24,9 +24,12 @@ import { docBytes, docCid, docCommitment, DocClass } from "./docs";
  * (the decision document, docClass 10, and its outcome template, docClass
  * 7). The chain holds the rules; the documents hold the rest of the draft.
  *
- * The values follow the waves import's mapping of 6529.io decisions, and
- * anything the chain would refuse is refused here first, with the reason
- * in plain words, so nobody pays a fee for a refusal.
+ * The values follow the waves import's mapping of 6529.io decisions. A
+ * setting the chain refuses is refused here first, in plain words, so
+ * nobody pays a fee for it. What turns on the chain's state when the
+ * block runs (the wave's decision limit, a REP category nobody has rated
+ * in, an identity whose REP it counts that isn't active) is left to the
+ * chain, and the page words its refusal.
  */
 
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
