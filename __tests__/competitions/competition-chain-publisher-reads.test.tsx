@@ -640,3 +640,16 @@ describe("the slower reads, at their real pace", () => {
     expect(stepOneNow.mock.calls.length - before).toBeLessThanOrEqual(7);
   });
 });
+
+describe("a page opened past the hour after step 1's time", () => {
+  it("reads once more and stops, in the first 40 reads too", async () => {
+    noteStepOne({ expiresAt: longAgo() });
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+
+    // The page's own read, then the watch's first; step 1 is still pending.
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(2));
+    await pause(100);
+    expect(stepOneNow).toHaveBeenCalledTimes(2);
+    noButton("Publish");
+  });
+});

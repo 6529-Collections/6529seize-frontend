@@ -344,6 +344,7 @@
   "chainIdentity.waves.decision.open": "Open the decision (step 2 of 2)",
   "chainIdentity.waves.decision.draftHeading": "This decision is on the 6529 Network as a draft.",
   "chainIdentity.waves.decision.draftText": "Open it to start it. Its settings can't be changed from this site yet.",
+  "chainIdentity.waves.decision.tooLate": "The decision you started here earlier can't be opened now, because its first result time has passed. Set new times and publish it again.",
   "chainIdentity.waves.decision.groupCreateOff": "New groups can't be made on this page for a wave on the 6529 Network yet. Pick an existing group.",
   "chainIdentity.waves.decision.leftOutNote": "The 6529 Network doesn't take some of this draft's settings yet, so they're left out: {settings}.",
   "chainIdentity.waves.decision.leftOutCredit": "{credit} votes (TDH counts instead)",

@@ -83,9 +83,6 @@ const stepTwoOpen = (steps: Steps): boolean =>
   steps[2] === "error" ||
   (steps[1] === "final" && fell(steps[2]));
 
-const TOO_LATE =
-  "The decision you started here earlier can't be opened now, because its first result time has passed. Set new times and publish it again.";
-
 /**
  * How often, and how many times, a visible page reads a step 1 sent but not
  * in a block; then SLOWER times as often, until a read can say whether it
@@ -307,7 +304,9 @@ export function useChainDecisionPublisher(
         checks < SENT_CHECKS ? checkEveryMs : checkEveryMs * SLOWER;
       const next = () => {
         checks += 1;
-        if (checks < SENT_CHECKS || (lostAt !== null && Date.now() <= lostAt)) {
+        // Both phases end once the hour past step 1's time is over.
+        const open = lostAt === null || Date.now() <= lostAt;
+        if (open && (checks < SENT_CHECKS || lostAt !== null)) {
           after(pace());
         }
       };
@@ -401,8 +400,8 @@ export function useChainDecisionPublisher(
     notes.write(null);
     setCreatedId(null);
     setSteps(IDLE);
-    setError(TOO_LATE);
-  }, [notes, stopReads]);
+    setError(t(locale, "chainIdentity.waves.decision.tooLate"));
+  }, [locale, notes, stopReads]);
   /**
    * Where the step 1 this browser noted stands, when it follows no block of
    * it: a draft is offered for step 2 alone; a decision already published
