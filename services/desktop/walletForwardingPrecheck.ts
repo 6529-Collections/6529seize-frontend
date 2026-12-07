@@ -8,6 +8,7 @@ import {
   desktopWalletAcceptsContext,
   desktopWalletSignsNetwork,
   desktopWalletSignsSafeTx,
+  desktopWalletTrades,
   showDesktopWalletRefusal,
   showDesktopWalletSafeTxRefusal,
   showDesktopWalletTransactionRefusal,
@@ -65,6 +66,14 @@ export function walletForwardingPrecheck(
     } else {
       showDesktopWalletRefusal();
     }
+    return null;
+  }
+  // A trade goes only to a 6529 Desktop with the same market table.
+  if (
+    described.value.kind === "market" &&
+    !desktopWalletTrades(described.value.trade.action)
+  ) {
+    showDesktopWalletTransactionRefusal();
     return null;
   }
   // A Safe transaction goes only to a 6529 Desktop with the same SafeTx table.

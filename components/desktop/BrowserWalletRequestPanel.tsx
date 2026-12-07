@@ -46,6 +46,7 @@ import {
   useVerifiedRequest,
   type Verified,
 } from "./useVerifiedWalletRequest";
+import BrowserWalletMarketView from "./BrowserWalletMarketView";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
@@ -67,6 +68,7 @@ const CONTINUE_ON_SITE: ReadonlySet<DisplayedRefusal> = new Set([
   "network-rule",
   "unknown-transaction",
   "transaction-rule",
+  "market-rule",
   "safe-tx-rule",
 ]);
 
@@ -93,7 +95,7 @@ function Details({
 }: {
   readonly description: Exclude<
     WalletRequestDescription,
-    { readonly kind: "transaction" | "safeTx" | "network" }
+    { readonly kind: "transaction" | "safeTx" | "network" | "market" }
   >;
   readonly locale: Locale;
 }) {
@@ -485,6 +487,32 @@ export default function BrowserWalletRequestPanel({
   };
 
   const messages = getMessages(locale, verified, step, expired);
+  /** Sign or send (when the view's checks allow it) and Decline. */
+  const walletControls = (
+    request: Request,
+    allowed: boolean,
+    describedBy: string
+  ) => (
+    <>
+      <WalletGate
+        locale={locale}
+        request={request}
+        signing={step.kind === "signing"}
+        disabled={!allowed}
+        describedBy={describedBy}
+        onSign={() => {
+          sign().catch(showFailure);
+        }}
+      />
+      <button
+        type="button"
+        className={SECONDARY_BUTTON_CLASS}
+        onClick={() => decline("rejected")}
+      >
+        {t(locale, "browserConnector.wallet.decline")}
+      </button>
+    </>
+  );
   let content: React.ReactNode = null;
   if (step.kind === "returned") {
     content = (
@@ -539,28 +567,29 @@ export default function BrowserWalletRequestPanel({
         description={verified.description.transaction}
         expiresAt={envelope.expiresAt}
       >
-        {(canSend, describedBy) => (
-          <>
-            <WalletGate
-              locale={locale}
-              request={request}
-              signing={step.kind === "signing"}
-              disabled={!canSend}
-              describedBy={describedBy}
-              onSign={() => {
-                sign().catch(showFailure);
-              }}
-            />
-            <button
-              type="button"
-              className={SECONDARY_BUTTON_CLASS}
-              onClick={() => decline("rejected")}
-            >
-              {t(locale, "browserConnector.wallet.decline")}
-            </button>
-          </>
-        )}
+        {(allowed, describedBy) =>
+          walletControls(request, allowed, describedBy)
+        }
       </BrowserWalletTransactionView>
+    );
+  } else if (
+    !expired &&
+    verified.kind === "ready" &&
+    verified.description.kind === "market" &&
+    verified.fragment.request.method === "eth_sendTransaction"
+  ) {
+    const { request, envelope } = verified.fragment;
+    content = (
+      <BrowserWalletMarketView
+        locale={locale}
+        request={request}
+        trade={verified.description.trade}
+        expiresAt={envelope.expiresAt}
+      >
+        {(allowed, describedBy) =>
+          walletControls(request, allowed, describedBy)
+        }
+      </BrowserWalletMarketView>
     );
   } else if (
     !expired &&
@@ -575,34 +604,17 @@ export default function BrowserWalletRequestPanel({
         requestKey={JSON.stringify(request)}
         description={verified.description.safeTx}
       >
-        {(canSign, describedBy) => (
-          <>
-            <WalletGate
-              locale={locale}
-              request={request}
-              signing={step.kind === "signing"}
-              disabled={!canSign}
-              describedBy={describedBy}
-              onSign={() => {
-                sign().catch(showFailure);
-              }}
-            />
-            <button
-              type="button"
-              className={SECONDARY_BUTTON_CLASS}
-              onClick={() => decline("rejected")}
-            >
-              {t(locale, "browserConnector.wallet.decline")}
-            </button>
-          </>
-        )}
+        {(allowed, describedBy) =>
+          walletControls(request, allowed, describedBy)
+        }
       </BrowserWalletSafeTxView>
     );
   } else if (
     !expired &&
     verified.kind === "ready" &&
     verified.description.kind !== "transaction" &&
-    verified.description.kind !== "safeTx"
+    verified.description.kind !== "safeTx" &&
+    verified.description.kind !== "market"
   ) {
     const { request } = verified.fragment;
     const { description } = verified;

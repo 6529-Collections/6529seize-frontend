@@ -57,6 +57,11 @@ import {
   networkOperationTypes,
 } from "@/lib/desktop/wallet-network/table";
 import { checkWalletTransaction } from "@/lib/desktop/wallet-transactions";
+import {
+  checkMarketTransaction,
+  isMarketTransaction,
+  type MarketTrade,
+} from "@/lib/desktop/wallet-market/check";
 import { checkSafeTx } from "@/lib/desktop/wallet-safe-tx/check";
 import {
   describeSafeTx,
@@ -130,6 +135,11 @@ export type WalletRequestDescription =
       /** A pinned Safe's governance transaction, for a Safe signer. */
       readonly kind: "safeTx";
       readonly safeTx: SafeTxDescription;
+    }
+  | {
+      /** A trade on the Collect market (`@/lib/desktop/wallet-market`). */
+      readonly kind: "market";
+      readonly trade: MarketTrade;
     };
 
 export type WalletRequestRefusal =
@@ -139,6 +149,7 @@ export type WalletRequestRefusal =
   | "unknown-typed-data"
   | "unknown-transaction"
   | "transaction-rule"
+  | "market-rule"
   | "safe-tx-rule"
   | "network-rule"
   | "settle-signer"
@@ -471,14 +482,25 @@ function describePinnedSafeTx(
 }
 
 /**
- * An allow-listed transaction (see `@/lib/desktop/wallet-transactions`),
- * decoded strictly from the request itself; anything else is refused.
+ * An allow-listed transaction (see `@/lib/desktop/wallet-transactions`) or
+ * a trade (see `@/lib/desktop/wallet-market`), decoded strictly from the
+ * request itself; anything else is refused.
  */
 function describeTransaction(
   request: Extract<WalletRequest, { method: "eth_sendTransaction" }>
 ): DescribedWalletRequest {
   const { from, to, data, value } = request.transaction;
   const amount = BigInt(value);
+  // A call to Seaport on the market's chain is a trade, checked by the
+  // market rules alone.
+  if (isMarketTransaction(to, request.chainId)) {
+    const trade = checkMarketTransaction(
+      { from, to, data, value: amount },
+      request.chainId
+    );
+    if (!trade.ok) return refuse(trade.problem);
+    return { ok: true, value: { kind: "market", trade: trade.value } };
+  }
   const checked = checkWalletTransaction(
     { from, to, data, value: amount },
     request.chainId

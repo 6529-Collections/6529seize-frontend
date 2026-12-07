@@ -50,9 +50,11 @@ import CollectTradeSheet, {
 } from "./CollectTradeSheet";
 import CollectTransactionRecovery from "./CollectTransactionRecovery";
 import { useMarketExecution } from "./useMarketExecution";
+import { useForwardedLateMarketSend } from "./useForwardedLateMarketSend";
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { getWebsiteHost } from "@/services/desktop/continueInBrowser";
+import { desktopWalletTrades } from "@/services/desktop/desktopBrowserWallet";
 import { useMarketSettlement } from "./useMarketSettlement";
 import { marketReceiptRefreshInterval } from "./market-receipt-refresh";
 import { useCollectOfferIntent } from "./useCollectOfferIntent";
@@ -338,9 +340,12 @@ function CollectTradeControllerContent({
   };
   useMarketSettlement(displayedOperation, onSettled, onMarketChange);
   const execution = useMarketExecution(receiveOperation);
-  // 6529 Desktop's browser forwarding signs no market orders or purchases:
-  // trading continues on the website, with the browser wallet.
-  const forwarding = useIsDesktopBrowserWallet();
+  useForwardedLateMarketSend(displayedOperation, execution.recoverTransaction);
+  // 6529 Desktop's browser forwarding sends only the trades its market table
+  // lists (buying one listed item so far); the others continue on the
+  // website, with the browser wallet.
+  const forwarding =
+    useIsDesktopBrowserWallet() && !desktopWalletTrades(action);
   const reasonKey = marketConnectionReason({
     capabilityEnabled:
       capability.data?.actions.some(

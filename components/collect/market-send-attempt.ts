@@ -90,7 +90,28 @@ export function isMarketSendAttempt(
 }
 
 /** Only the wallet's explicit EIP-1193 user rejection proves no send occurred. */
+/** 6529 Desktop's details of a forwarded transaction's failure, if any. */
+function forwardingFailure(
+  error: unknown
+): { readonly code?: unknown; readonly transactionHash?: unknown } | null {
+  let current = error;
+  for (let depth = 0; depth < 8; depth++) {
+    if (current === null || typeof current !== "object") return null;
+    if ("desktopForwarding" in current) {
+      const detail = current.desktopForwarding;
+      return typeof detail === "object" && detail !== null ? detail : {};
+    }
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return null;
+}
+
 export function isMarketSendRejected(error: unknown): boolean {
+  // Through 6529 Desktop only the browser page's own decline means nothing
+  // was sent: a request cancelled or expired in the app may still be sent
+  // from the browser, so its outcome stays unknown.
+  const forwarded = forwardingFailure(error);
+  if (forwarded !== null) return forwarded.code === "rejected";
   let current = error;
   for (let depth = 0; depth < 8; depth++) {
     if (current === null || typeof current !== "object") return false;
@@ -98,4 +119,14 @@ export function isMarketSendRejected(error: unknown): boolean {
     current = "cause" in current ? current.cause : undefined;
   }
   return false;
+}
+
+/** The hash a browser wallet reported for a forwarded send that 6529 Desktop could not confirm. */
+export function forwardedTransactionHash(error: unknown): Hex | undefined {
+  const hash = forwardingFailure(error)?.transactionHash;
+  return typeof hash === "string" &&
+    isHex(hash, { strict: true }) &&
+    hash.length === 66
+    ? hash
+    : undefined;
 }

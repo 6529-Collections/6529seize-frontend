@@ -112,6 +112,8 @@ let sendsTransactions = false;
 let signsSafeTx = false;
 /** Whether the shell signs 6529 Network changes with this website's table. */
 let signsNetwork = false;
+/** The trades the shell forwards with this website's market table. */
+let marketActions: readonly string[] = [];
 /** Counts capability lookups, so only the latest one sets the flags. */
 let capabilityLookups = 0;
 let stopLateTransactions: (() => void) | null = null;
@@ -299,6 +301,15 @@ async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
   return walletBridgeSignsNetwork(capabilities);
 }
 
+/** The market table check, loaded only inside 6529 Desktop. */
+async function marketActionsWith(
+  capabilities: unknown
+): Promise<readonly string[]> {
+  const { walletBridgeMarketActions } =
+    await import("@/lib/desktop/wallet-market/capability");
+  return walletBridgeMarketActions(capabilities);
+}
+
 /**
  * The methods the shell forwards: none unless it advertises forwarding
  * (`getInfo().supportsWalletForwarding === true`) and defines the bridge.
@@ -325,11 +336,15 @@ export async function getDesktopWalletMethods(): Promise<
     // The network table loads on demand; if it cannot, only 6529 Network
     // signatures continue in the browser.
     const network = await signsNetworkWith(capabilities).catch(() => false);
+    // Likewise the market table: if it cannot load, trades continue in the
+    // browser.
+    const market = await marketActionsWith(capabilities).catch(() => []);
     if (latest()) {
       acceptsContext = walletBridgeAcceptsContext(capabilities);
       sendsTransactions = walletBridgeSendsTransactions(capabilities);
       signsSafeTx = walletBridgeSignsSafeTx(capabilities);
       signsNetwork = network;
+      marketActions = market;
     }
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
@@ -343,6 +358,7 @@ function clearCapabilities(): readonly WalletForwardingMethod[] {
   sendsTransactions = false;
   signsSafeTx = false;
   signsNetwork = false;
+  marketActions = [];
   return [];
 }
 
@@ -366,6 +382,13 @@ export const desktopWalletSignsSafeTx = (): boolean => signsSafeTx;
  * changes (it reported this website's network table).
  */
 export const desktopWalletSignsNetwork = (): boolean => signsNetwork;
+
+/**
+ * Whether this 6529 Desktop sends this trade (`buy`, ...) to the browser
+ * wallet (it reported this website's market table).
+ */
+export const desktopWalletTrades = (action: string): boolean =>
+  marketActions.includes(action);
 
 const applyShellStatus = (value: unknown) => {
   const shellStatus = parseWalletBridgeStatus(value);
@@ -401,15 +424,26 @@ function readLateTransaction(value: unknown): SentTransaction | null {
     : null;
 }
 
+/**
+ * The window event that carries each transaction 6529 Desktop reports as
+ * sent after its request ended (`detail`: `{ hash, chainId }`), for the
+ * market to reconcile its own sends.
+ */
+export const DESKTOP_LATE_TRANSACTION_EVENT = "desktop-late-transaction";
+
 /** Shows a transaction sent after its request ended, unless one is open. */
 function watchLateTransactions(): void {
   const bridge = getDesktopWallet();
   if (!bridge?.onLateTransaction || stopLateTransactions) return;
   stopLateTransactions = bridge.onLateTransaction((value) => {
     const sent = readLateTransaction(value);
-    if (sent && status.kind !== "waiting") {
+    if (!sent) return;
+    if (status.kind !== "waiting") {
       setStatus({ kind: "lateTransaction", ...sent });
     }
+    globalThis.dispatchEvent(
+      new CustomEvent(DESKTOP_LATE_TRANSACTION_EVENT, { detail: sent })
+    );
   });
 }
 
@@ -552,6 +586,7 @@ export function __resetDesktopBrowserWalletForTests(): void {
   sendsTransactions = false;
   signsSafeTx = false;
   signsNetwork = false;
+  marketActions = [];
   ownerChainId = 1;
   stopLateTransactions?.();
   stopLateTransactions = null;

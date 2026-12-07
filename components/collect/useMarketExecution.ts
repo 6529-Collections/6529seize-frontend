@@ -13,6 +13,7 @@ import {
   submitMarketSignature,
   submitMarketTransaction,
 } from "@/services/api/market-api";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useRef, useState } from "react";
@@ -86,6 +87,8 @@ async function executeReviewedMarketOperation(options: {
   setStage: (stage: CollectTradeStage) => void;
   onOperation: (operation: ApiMarketOperation) => void;
   onKnownHash: (hash: Hex, purpose: "APPROVAL" | "TRANSACTION") => void;
+  /** 6529 Desktop's browser forwarding: the browser wallet sets gas and fees. */
+  walletSetsFees: boolean;
 }) {
   const {
     wallet,
@@ -97,6 +100,7 @@ async function executeReviewedMarketOperation(options: {
     setStage,
     onOperation,
     onKnownHash,
+    walletSetsFees,
   } = options;
   const account = await checkMarketWallet(wallet, client, expected);
   const approval = operation.approval_transactions[0];
@@ -126,7 +130,11 @@ async function executeReviewedMarketOperation(options: {
       assertConnection,
       send: () => {
         setStage(approval ? "approval" : "wallet");
-        return wallet.sendTransaction({ ...request, ...fees });
+        // Forwarded transactions carry no gas or fee fields: the browser
+        // wallet sets them, after the ceilings above were checked here.
+        return wallet.sendTransaction(
+          walletSetsFees ? request : { ...request, ...fees }
+        );
       },
       onOperation,
     });
@@ -238,6 +246,7 @@ export function useMarketExecution(
   const auth = useAuth();
   const connection = useSeizeConnectContext();
   const { data: wallet } = useWalletClient();
+  const walletSetsFees = useIsDesktopBrowserWallet();
   const client = usePublicClient({ chainId: 1 });
   const [stage, setStage] = useState<CollectTradeStage | null>(null);
   const executionStage = useRef<CollectTradeStage>("preparing");
@@ -438,6 +447,7 @@ export function useMarketExecution(
           onOperation,
           onKnownHash: (hash, purpose) =>
             setKnownTransaction({ operationId: current.id, hash, purpose }),
+          walletSetsFees,
         });
         setStage(null);
       });

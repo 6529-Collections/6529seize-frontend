@@ -106,9 +106,15 @@ wallet:
   release, publishing records into it (up to 20 records per transaction; 15 of
   any size always fit) and sealing it.
 
-Market trades and validator sessions are not sent to the browser: those pages
-show **Continue in your browser** and open the same page on the website, where
-your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
+- Buying one listed item on the Collect market (The Memes, Meme Lab, 6529
+  Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase). A
+  listing priced in WETH also needs a WETH approval, which is not sent from
+  here yet.
+
+Other market trades (listing, offers, accepting an offer, cancelling, approvals
+and buying several items at once) and validator sessions are not sent to the
+browser: those pages show **Continue in your browser** and open the same page on
+the website, where your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
 different The Memes or Meme Lab tokens of one collection, and a transfer to your
 own signed-in address, show **Continue in your browser**
 in place of their send button. In a 6529 Desktop build that does not send these
@@ -138,6 +144,15 @@ For a transaction, the browser page shows:
   of the transaction), a warning when the address is a contract, and a box
   ("I checked that this is the right recipient. Transfers cannot be undone.")
   you tick before **Send in wallet**.
+- For a purchase, the item, what you pay (in ETH, or in WETH taken from your
+  wallet), the seller and what the seller receives, every fee in the price with
+  its share and its recipient's full address, where the item is delivered (a
+  delivery to another address gets the recipient box above), the listing's
+  start and end (Send is not offered outside them), and an **I want to buy this
+  for …** box you tick before **Send in wallet**. 6529 Desktop checks the
+  purchase itself before the page opens: the collection, that every payment is
+  in one currency (ETH or WETH), that the amount sent is exactly the price, and
+  that nothing is added to the listing.
 - For provenance publishing, the release and every record (subject, record
   type, schema, content hash, CID, the version it follows, with 0 marked as a
   new subject, and the effective time the publisher states), the release header

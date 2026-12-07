@@ -116,6 +116,24 @@ function toProviderError(code: string): Error {
   }
 }
 
+/**
+ * What a forwarded transaction's failure says beyond its EIP-1193 code: the
+ * shell's code (`rejected` is the only one that means the browser wallet
+ * did not send it; `cancelled` or `expired` end the request in the app
+ * while the browser page may still send) and any hash the wallet returned.
+ */
+interface DesktopForwardingFailure {
+  readonly code: string;
+  readonly transactionHash?: Hex;
+}
+
+/** The provider error for a forwarded transaction's failure, with its details. */
+function toTransactionError(failure: DesktopForwardingFailure): Error {
+  return Object.assign(toProviderError(failure.code), {
+    desktopForwarding: failure,
+  });
+}
+
 const sameAddress = (left: string, right: string) =>
   left.toLowerCase() === right.toLowerCase();
 
@@ -269,7 +287,14 @@ export function desktopBrowserWalletConnector(
       // The allow-list check shows its own message when it refuses.
       if (!options.prepare(parsed.value)) throw toProviderError("refused");
       const response = await options.runRequest(input, null);
-      if (!response.ok) throw toProviderError(response.code);
+      if (!response.ok) {
+        throw toTransactionError({
+          code: response.code,
+          ...(response.transactionHash === undefined
+            ? {}
+            : { transactionHash: response.transactionHash }),
+        });
+      }
       return response.value;
     };
 
