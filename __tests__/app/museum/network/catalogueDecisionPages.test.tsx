@@ -449,6 +449,15 @@ describe("the vote, voter by voter", () => {
       "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
+    // From a tablet's width the cast line keeps its word and figure on one
+    // line, in a TDH column wide enough for an eight-digit cast.
+    expect(within(late).getByText("cast 4,195,555")).toHaveClass(
+      "sm:tw-whitespace-nowrap"
+    );
+    expect(table.querySelectorAll("col")[2]).toHaveClass(
+      "tw-w-[7.5rem]",
+      "sm:tw-w-[8.5rem]"
+    );
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();
   });

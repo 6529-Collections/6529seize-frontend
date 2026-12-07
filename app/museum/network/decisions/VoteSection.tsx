@@ -171,7 +171,7 @@ function VoteColumns() {
     <colgroup>
       <col />
       <col className="tw-w-24" />
-      <col className="tw-w-[7.5rem]" />
+      <col className="tw-w-[7.5rem] sm:tw-w-[8.5rem]" />
       <col className="tw-hidden tw-w-48 sm:tw-table-column" />
     </colgroup>
   );
@@ -200,7 +200,7 @@ function VoteRow({
       <td className={NUMBER_CELL}>
         {formatInteger(locale, vote.counted)}
         {cast ? (
-          <span className={`tw-block ${SECOND_LINE}`}>
+          <span className={`tw-block sm:tw-whitespace-nowrap ${SECOND_LINE}`}>
             {t(locale, "museum.catalogue.decisions.vote.cast", {
               amount: formatInteger(locale, vote.cast),
             })}
