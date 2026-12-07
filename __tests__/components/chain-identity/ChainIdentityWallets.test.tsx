@@ -100,7 +100,7 @@ it("offers leaving only on this wallet's own row, and says removing the others c
     "For now a wallet can leave only by signing for itself. Removing your identity's other wallets comes later."
   );
   expect(screen.getByText(/^Both wallets sign\./)).toHaveTextContent(
-    /Add only a wallet you control: it can sign for your identity, and for now no other wallet can remove it\.$/
+    /Add only a wallet you control: it can sign for your identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow\.$/
   );
 });
 

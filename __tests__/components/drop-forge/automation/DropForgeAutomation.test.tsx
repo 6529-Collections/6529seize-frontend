@@ -359,6 +359,27 @@ it("keeps the initialized status when only the confirmed proof supplies a hash",
   });
 });
 
+it("links a verified phase update to its confirmed manual receipt", () => {
+  const current = launch(true);
+  current.phases = [
+    { name: "Phase 1", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  const hash = "0x" + "2".repeat(64);
+  current.actions[0] = {
+    ...current.actions[0]!,
+    kind: ActionKind.Update,
+    hash: "0x" + "1".repeat(64),
+    manual_transaction: { hash, state: ManualState.Confirmed },
+  };
+  const status = getLaunchInlineStatuses(current, "phase1")?.setup;
+  render(<DropForgeInlineStatus status={status} />);
+
+  expect(screen.getByText("Phase update verified")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
+});
+
 it("shows a fully verified manual receipt without the observed flag", () => {
   const current = launch(true);
   current.phases = [

@@ -1,5 +1,6 @@
 import {
   boundDeviceLabel,
+  capRawLabel,
   cutVisible,
   dropInvisible,
   isDevicePlatform,
@@ -33,6 +34,25 @@ describe("device names from the server (D258)", () => {
     expect(dropInvisible(family)).toBe(family);
     // A lone surrogate is dropped too.
     expect(dropInvisible(`a${String.fromCharCode(0xd800)}b`)).toBe("ab");
+  });
+
+  it("keeps Mongolian variation selectors, which shape letters", () => {
+    const withSelector = cp(0x182d, 0x180b);
+    expect(dropInvisible(withSelector)).toBe(withSelector);
+  });
+
+  it("caps the raw name without leaving half a surrogate pair", () => {
+    expect(capRawLabel("short")).toBe("short");
+    expect(capRawLabel("x".repeat(5000))).toHaveLength(2048);
+    const smile = cp(0x1f600);
+    // The pair would straddle the cap: its high half is dropped too.
+    expect(capRawLabel(`${"x".repeat(2047)}${smile}`)).toBe("x".repeat(2047));
+    // Past the cap, "Mac" is never reached; without it, it would survive
+    // the mark limit and the cut.
+    const strike = cp(0x336);
+    expect(boundDeviceLabel(`a${strike.repeat(3000)}Mac`)).toBe(
+      `a${strike.repeat(3)}`
+    );
   });
 
   it("keeps at most three combining marks on a character", () => {

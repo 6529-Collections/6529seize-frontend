@@ -13,6 +13,7 @@ import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { SafeSigner, SignersReport } from "@/lib/museum/safeSigners";
 
@@ -94,19 +95,9 @@ function ReadingPlaceholder() {
   );
 }
 
-/** An https picture, or an ipfs one through the Museum's gateway. */
-function pictureUrl(picture: string): string | null {
-  if (picture.startsWith("https://")) return picture;
-  const cid = /^ipfs:\/\/(?:ipfs\/)?(.+)$/u.exec(picture)?.[1];
-  return cid === undefined ? null : `https://ipfs.6529.io/ipfs/${cid}`;
-}
-
 function SignerRow({ signer }: Readonly<{ signer: SafeSigner }>) {
   const { identity } = signer;
-  const picture =
-    identity?.picture === null || identity?.picture === undefined
-      ? null
-      : pictureUrl(identity.picture);
+  const picture = toLoadableImageUrl(identity?.picture);
   return (
     <li className="tw-flex tw-min-w-0 tw-items-start tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-3">
       {picture === null ? null : (

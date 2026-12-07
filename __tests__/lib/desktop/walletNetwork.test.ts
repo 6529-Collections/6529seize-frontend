@@ -10,6 +10,12 @@ import {
   NETWORK_VECTOR_WALLET,
   type NetworkVector,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
+import {
+  DELEGATION_USE_CASES,
+  PRIMARY_ADDRESS_USE_CASE,
+  SUB_DELEGATION_USE_CASE,
+  SUPPORTED_COLLECTIONS,
+} from "@/components/delegation/delegation-constants";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
@@ -20,7 +26,9 @@ import {
 } from "@/lib/desktop/wallet-network/rules";
 import {
   canonicalNetworkJson,
+  NETWORK_DELEGATION,
   NETWORK_GRANT_OPS,
+  NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
   networkOperationTypes,
   walletNetworkHash,
@@ -234,6 +242,9 @@ describe("6529 Network signatures", () => {
       maxFee: 2_250_000_000_000_000n,
       expiresAtMs: 1_800_000_600_000n,
       grant: null,
+      recipient: null,
+      joining: null,
+      delegation: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -242,6 +253,143 @@ describe("6529 Network signatures", () => {
         { label: "body.maxEntries", value: "27" },
       ])
     );
+  });
+
+  it("describes a transfer: the exact amount and the identity it goes to, paid by the wallet", () => {
+    const described = describeVector(vector("balance-transfer"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { network, details } = described.value;
+    expect(network).toEqual({
+      operation: "BalanceTransfer",
+      title: "BalanceTransfer",
+      summary: {
+        tokens: "25000000000000000000",
+        recipient: `0x${"11".repeat(32)}`,
+      },
+      principal: null,
+      maxFee: 2_250_000_000_000_000n,
+      expiresAtMs: 1_800_003_600_000n,
+      grant: null,
+      recipient: `0x${"11".repeat(32)}`,
+      joining: null,
+      delegation: null,
+    });
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "header.nonceLane", value: "0" },
+        { label: "body.recipientKind", value: "1" },
+        { label: "body.amount", value: "25000000000000000000" },
+      ])
+    );
+  });
+
+  it("describes a wallet leaving: the wallet itself, for its identity", () => {
+    const described = describeVector(vector("identity-remove"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "IdentityRemove",
+      title: "IdentityRemove",
+      summary: { wallet: NETWORK_VECTOR_WALLET.toLowerCase() },
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+    });
+    // Never another wallet of the identity.
+    expect(describeVector(vector("identity-remove-other-wallet"))).toEqual({
+      ok: false,
+      refusal: "network-rule",
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ IdentityRemove: 0 });
+  });
+
+  it("describes the first signature of a join: the wallet it adds, on lane 1", () => {
+    const described = describeVector(vector("identity-join"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "IdentityJoin",
+      title: "IdentityJoin",
+      summary: { wallet: "0x4444444444444444444444444444444444444444" },
+      principal: `0x${"11".repeat(32)}`,
+      joining: "0x4444444444444444444444444444444444444444",
+      recipient: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ IdentityJoin: 1 });
+    // The joining wallet's own signature is not forwarded.
+    expect(describeVector(vector("identity-join-joiner-signature"))).toEqual({
+      ok: false,
+      refusal: "wrong-wallet",
+    });
+  });
+
+  it("describes a delegation: delegate, collection, use case, tokens and expiry", () => {
+    const described = describeVector(vector("delegation-set-wallet-one-token"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "DelegationSet",
+      title: "DelegationSet.wallet",
+      principal: null,
+      delegation: {
+        delegate: "0x4444444444444444444444444444444444444444",
+        collection: "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        useCase: 5,
+        tokenId: 0n,
+        highImpact: false,
+      },
+    });
+    const identity = describeVector(vector("delegation-set-identity"));
+    if (!identity.ok || identity.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(identity.value.network.delegation).toMatchObject({
+      useCase: 2,
+      tokenId: null,
+      expiry: 0n,
+      highImpact: true,
+    });
+  });
+
+  it("offers the Delegation Center's own collections and use cases", () => {
+    expect([...NETWORK_DELEGATION.collections].sort()).toEqual(
+      SUPPORTED_COLLECTIONS.map((item) => item.contract.toLowerCase()).sort()
+    );
+    expect([...NETWORK_DELEGATION.useCases].sort((a, b) => a - b)).toEqual(
+      [
+        ...DELEGATION_USE_CASES,
+        PRIMARY_ADDRESS_USE_CASE,
+        SUB_DELEGATION_USE_CASE,
+      ]
+        .map((item) => item.use_case)
+        .sort((a, b) => a - b)
+    );
+  });
+
+  it("refuses a delegation whose expiry has passed by the page's clock", () => {
+    expect(describeVector(vector("delegation-set-expired"))).toEqual({
+      ok: false,
+      refusal: "network-rule",
+    });
+  });
+
+  it("pins a transfer to lane 0 and to the wallet's own account", () => {
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ BalanceTransfer: 0 });
+    for (const name of [
+      "balance-transfer-join-lane-1",
+      "balance-transfer-settle-lane-4",
+      "balance-transfer-safety-lane-8",
+      "balance-transfer-from-identity",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
   });
 
   it("refuses a settle on any lane but its decision's, before the wallet is asked", () => {
@@ -316,8 +464,24 @@ describe("6529 Network table", () => {
     for (const operation of NETWORK_OPERATIONS) {
       expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
     }
-    expect(networkOperationTypes("BalanceTransfer")).toBeNull();
-    expect(networkOperationTypes("IdentityJoin")).toBeNull();
+    // Forwarded from rc.6: the transfer, leaving, a join's first signature
+    // and delegations, each with its pinned types.
+    for (const operation of [
+      "BalanceTransfer",
+      "IdentityRemove",
+      "IdentityJoin",
+      "DelegationSet",
+      "DelegationRevoke",
+    ]) {
+      expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
+      expect(networkOperationTypes(operation)).not.toBeNull();
+    }
+    // Pinned on this site but not forwarded: opening a decision with a
+    // deposit, and creating a poll.
+    for (const operation of ["DecisionOpen", "PollCreate"]) {
+      expect(pinnedTypes(operation)).not.toBeNull();
+      expect(networkOperationTypes(operation)).toBeNull();
+    }
   });
 
   it("matches the shared table and its hash", () => {
