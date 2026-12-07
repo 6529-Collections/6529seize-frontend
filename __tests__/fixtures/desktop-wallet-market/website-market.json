@@ -1,9 +1,11 @@
 {
-  "sha256": "d02ced2f96657c90dbb47b2bcd8f0a951276d961bbc4dcc6ddfe58102fc2faff",
+  "sha256": "404aac823b8aaf6f878dc9be623e8eec49835d738786d85871d0f0d5b814c29c",
   "canonical": {
     "actions": [
       "buy",
-      "cancel"
+      "cancel",
+      "list",
+      "offer"
     ],
     "chainId": 1,
     "collections": [
@@ -54,7 +56,9 @@
       "maxBulkProofDepth": 24,
       "maxCopies": "100000",
       "maxExtraDataBytes": 512,
+      "maxFeeBps": 1500,
       "maxFeeItems": 15,
+      "maxOrderSeconds": 2592000,
       "maxSpendWei": "10000000000000000000"
     },
     "orderTypes": {

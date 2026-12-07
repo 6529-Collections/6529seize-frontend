@@ -112,8 +112,14 @@ wallet:
   here yet.
 - Cancelling one of your own Collect market listings or offers.
 
-Other market trades (listing, offers, accepting an offer, approvals and buying
-several items at once) and validator sessions are not sent to the
+Listing an item and making an offer on the Collect market are signatures, not
+transactions: the browser page asks your wallet to sign the order (see "Market
+listings and offers" below). If the market first needs an approval (letting the
+marketplace move your NFT, or a WETH allowance), that approval is not sent from
+here yet: use **Continue in your browser** for it once.
+
+Other market trades (accepting an offer, approvals and buying several items at
+once) and validator sessions are not sent to the
 browser: those pages show **Continue in your browser** and open the same page on
 the website, where your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
 different The Memes or Meme Lab tokens of one collection, and a transfer to your
@@ -168,6 +174,26 @@ The request waits for five minutes. With less than 45 seconds left, Send is not
 offered; start again from 6529 Desktop. After you send, the page shows the
 transaction with a link to Etherscan and returns to 6529 Desktop, which checks
 the transaction on chain before it reports success.
+
+## Market listings and offers
+
+The browser page signs a Collect market listing or offer only when it is
+exactly the market's kind of order (Seaport 1.6 on Ethereum, through the
+OpenSea conduit): yours, for one 6529 NFT (The Memes, Meme Lab, 6529 Gradient
+or NextGen), with fixed prices in one currency, fees of at most 15% of the
+price, and at most 30 days. An offer is in WETH, up to 10 WETH. 6529 Desktop
+checks the same before the page opens. The page shows:
+
+- The item and copies, the price (a listing) or what you offer (an offer), and
+  what the seller receives after fees.
+- Every fee with its share of the price and its recipient's full address.
+- When the order is valid, and the marketplace contract and conduit with their
+  addresses.
+- That signing costs no gas, and what it allows: until the order ends or you
+  cancel it, anyone can buy at that price, or the owner can accept your offer.
+- An **I want to list this for …** or **I want to offer … for this** box you
+  tick before **Sign in wallet**. An order that has already ended is not
+  offered for signing.
 
 ## Safe Transactions for 6529 Provenance
 

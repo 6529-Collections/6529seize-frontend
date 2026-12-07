@@ -31,5 +31,22 @@
   "browserConnector.market.cancel.price": "Listing price",
   "browserConnector.market.cancel.amount": "Offer amount",
   "browserConnector.market.cancel.copies": "Copies",
-  "browserConnector.market.cancel.effect": "Once this transaction is in a block, nobody can fill this order any more. It pays nothing except the network fee."
+  "browserConnector.market.cancel.effect": "Once this transaction is in a block, nobody can fill this order any more. It pays nothing except the network fee.",
+  "browserConnector.market.title.list": "List {collection} #{tokenId} for sale",
+  "browserConnector.market.title.listCopies": "List {quantity} copies of {collection} #{tokenId} for sale",
+  "browserConnector.market.title.offer": "Offer {amount} WETH for {collection} #{tokenId}",
+  "browserConnector.market.title.offerCopies": "Offer {amount} WETH for {quantity} copies of {collection} #{tokenId}",
+  "browserConnector.market.listIntro": "6529 Desktop asks {address} to sign this listing. Signing costs no gas. Until the listing ends or you cancel it, anyone can buy at this price, and the item then leaves this wallet.",
+  "browserConnector.market.offerIntro": "6529 Desktop asks {address} to sign this offer. Signing costs no gas. Until the offer ends or you cancel it, the owner can accept it, and the WETH then leaves this wallet.",
+  "browserConnector.market.price": "Price",
+  "browserConnector.market.youOffer": "You offer",
+  "browserConnector.market.youReceive": "You receive {amount} {currency} after fees.",
+  "browserConnector.market.partialFills": "Buyers can buy some of the copies. You receive the same share of the price for each.",
+  "browserConnector.market.valid": "Valid",
+  "browserConnector.market.conduit": "Items move through",
+  "browserConnector.market.conduitName": "OpenSea conduit",
+  "browserConnector.market.order.ended": "This order ended on {date}. Signing it now would do nothing.",
+  "browserConnector.market.confirmList": "I want to list this for {amount} {currency}.",
+  "browserConnector.market.confirmOffer": "I want to offer {amount} {currency} for this.",
+  "browserConnector.market.orderSafety": "This page and 6529 Desktop read these terms from the order itself and checked them against 6529 Desktop's market rules: fees at most 15% of the price, at most 30 days. Check them here and again in your wallet before you sign."
 }

@@ -34,8 +34,16 @@ export const MARKET_CHAIN_ID = 1;
 const MARKET_DOMAIN_NAME = "Seaport";
 const MARKET_DOMAIN_VERSION = "1.6";
 
+/** Seaport's EIP-712 domain exactly as the market signs it (`marketTypedData`). */
+export const MARKET_ORDER_DOMAIN = {
+  name: MARKET_DOMAIN_NAME,
+  version: MARKET_DOMAIN_VERSION,
+  chainId: MARKET_CHAIN_ID,
+  verifyingContract: MARKET_SEAPORT,
+} as const;
+
 /** The trades 6529 Desktop forwards (each later item adds its action). */
-export const MARKET_ACTIONS = ["buy", "cancel"] as const;
+export const MARKET_ACTIONS = ["buy", "cancel", "list", "offer"] as const;
 
 export type MarketAction = (typeof MARKET_ACTIONS)[number];
 
@@ -46,6 +54,9 @@ export type MarketAction = (typeof MARKET_ACTIONS)[number];
  * - `maxFeeItems`: consideration items after the seller's.
  * - `maxExtraDataBytes`: the signed zone's data on a restricted order.
  * - `maxBulkProofDepth`: a bulk listing's signature proof (Seaport allows 24).
+ * - `maxFeeBps`: fees as a share of an order's price, in basis points.
+ * - `maxOrderSeconds`: the longest a listing or offer may run (the trade
+ *   sheet's own limit is 30 days).
  */
 export const MARKET_LIMITS = {
   maxSpendWei: "10000000000000000000",
@@ -53,6 +64,8 @@ export const MARKET_LIMITS = {
   maxFeeItems: 15,
   maxExtraDataBytes: 512,
   maxBulkProofDepth: 24,
+  maxFeeBps: 1500,
+  maxOrderSeconds: 2_592_000,
 } as const;
 
 export interface MarketCollection {
@@ -86,10 +99,10 @@ export const MARKET_CURRENCIES: readonly MarketCurrency[] = [
   { symbol: "WETH", token: MARKET_WETH, itemType: 1 },
 ];
 
-/** The canonical Solidity signatures of the Seaport calls, per action. */
+/** The canonical Solidity signatures of the Seaport calls (listings and offers are signatures). */
 const ORDER_PARAMETERS =
   "(address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)";
-export const MARKET_FUNCTIONS: Readonly<Record<MarketAction, string>> = {
+export const MARKET_FUNCTIONS: Readonly<Record<"buy" | "cancel", string>> = {
   buy: `fulfillAdvancedOrder((${ORDER_PARAMETERS},uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)`,
   // `OrderComponents[]`: the same tuple, with `counter` last.
   cancel: `cancel(${ORDER_PARAMETERS}[])`,

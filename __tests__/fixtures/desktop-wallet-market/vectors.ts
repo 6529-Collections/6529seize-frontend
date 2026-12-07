@@ -9,9 +9,18 @@
  * is a real user's data or a real order.
  */
 
-import { encodeFunctionData, type Hex, numberToHex } from "viem";
+import {
+  encodeFunctionData,
+  getAddress,
+  getTypesForEIP712Domain,
+  hashTypedData,
+  type Hex,
+  numberToHex,
+  serializeTypedData,
+} from "viem";
 import {
   MARKET_ABI,
+  MARKET_ORDER_TYPES,
   MARKET_CONDUIT_KEY,
   MARKET_SEAPORT,
   MARKET_WETH,
@@ -23,6 +32,9 @@ import {
   checkMarketTransaction,
   type MarketTrade,
 } from "@/lib/desktop/wallet-market/check";
+import { MARKET_ORDER_DOMAIN } from "@/lib/desktop/wallet-market/table";
+import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
+import { describeWalletRequest } from "@/lib/desktop/walletRequestDescribe";
 
 /** Public development account (Hardhat/Anvil account 0), the buyer. */
 export const MARKET_VECTOR_FROM = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266";
@@ -559,6 +571,326 @@ function cancelCases(): Case[] {
   ];
 }
 
+/** A Seaport order message as the market signs it (checksummed nested addresses). */
+interface SignedOrder {
+  offerer: string;
+  zone: string;
+  offer: Record<string, unknown>[];
+  consideration: Record<string, unknown>[];
+  orderType: number | string;
+  startTime: bigint;
+  endTime: bigint;
+  zoneHash: string;
+  salt: bigint;
+  conduitKey: string;
+  counter: bigint;
+}
+
+const signedItem = (
+  itemType: number,
+  token: string,
+  identifier: bigint,
+  amount: bigint,
+  recipient?: string
+): Record<string, unknown> => ({
+  itemType,
+  token: getAddress(token),
+  identifierOrCriteria: identifier,
+  startAmount: amount,
+  endAmount: amount,
+  ...(recipient === undefined ? {} : { recipient: getAddress(recipient) }),
+});
+
+/** The signer's listing of 6529 Gradient #42 for 1 ETH (1 % and 7 % fees). */
+function listingOrder(): SignedOrder {
+  return {
+    offerer: getAddress(MARKET_VECTOR_FROM),
+    zone: getAddress(MARKET_ZONE),
+    offer: [signedItem(2, GRADIENT, 42n, 1n)],
+    consideration: [
+      signedItem(0, MARKET_ZERO, 0n, (ETH * 92n) / 100n, MARKET_VECTOR_FROM),
+      signedItem(0, MARKET_ZERO, 0n, ETH / 100n, MARKETPLACE_FEE),
+      signedItem(0, MARKET_ZERO, 0n, (ETH * 7n) / 100n, CREATOR),
+    ],
+    orderType: 2,
+    startTime: 1_800_000_000n,
+    endTime: 1_800_604_800n,
+    zoneHash: MARKET_ZERO_HASH,
+    salt: 99n,
+    conduitKey: MARKET_CONDUIT_KEY,
+    counter: 0n,
+  };
+}
+
+/** The signer's offer of 0.5 WETH for The Memes #7 (0.5 % and 6.9 % fees). */
+function offerOrder(): SignedOrder {
+  return {
+    ...listingOrder(),
+    offer: [signedItem(1, MARKET_WETH, 0n, ETH / 2n)],
+    consideration: [
+      signedItem(3, MEMES, 7n, 1n, MARKET_VECTOR_FROM),
+      signedItem(1, MARKET_WETH, 0n, 2_500_000_000_000_000n, MARKETPLACE_FEE),
+      signedItem(1, MARKET_WETH, 0n, 34_500_000_000_000_000n, CREATOR),
+    ],
+  };
+}
+
+interface OrderCase {
+  readonly name: string;
+  readonly chainId?: number;
+  readonly typedData: string;
+  /** viem's EIP-712 digest, for orders viem can hash as built. */
+  readonly digest?: Hex;
+}
+
+/** viem's digest of a market order as built (the wallet signs this). */
+function orderDigest(message: SignedOrder): Hex | undefined {
+  try {
+    return hashTypedData({
+      domain: MARKET_ORDER_DOMAIN,
+      types: MARKET_ORDER_TYPES,
+      primaryType: "OrderComponents",
+      message,
+    } as unknown as Parameters<typeof hashTypedData>[0]);
+  } catch {
+    return undefined;
+  }
+}
+
+function orderJson(
+  message: SignedOrder,
+  options: {
+    readonly domain?: Record<string, unknown>;
+    readonly types?: Record<string, readonly { name: string; type: string }[]>;
+    readonly primaryType?: string;
+  } = {}
+): string {
+  const domain = options.domain ?? MARKET_ORDER_DOMAIN;
+  return serializeTypedData({
+    domain,
+    types: {
+      EIP712Domain: getTypesForEIP712Domain({ domain }),
+      ...(options.types ?? MARKET_ORDER_TYPES),
+    },
+    primaryType: options.primaryType ?? "OrderComponents",
+    message,
+  } as unknown as Parameters<typeof serializeTypedData>[0]);
+}
+
+const item = (
+  order: SignedOrder,
+  list: "offer" | "consideration",
+  index: number
+) => order[list][index]!;
+
+function orderCases(): OrderCase[] {
+  const c = (
+    name: string,
+    base: () => SignedOrder,
+    edit?: (order: SignedOrder) => void
+  ): OrderCase => {
+    const order = base();
+    edit?.(order);
+    const digest = orderDigest(order);
+    return {
+      name,
+      typedData: orderJson(order),
+      ...(digest === undefined ? {} : { digest }),
+    };
+  };
+  const fees = (order: SignedOrder, amounts: readonly bigint[]) => {
+    order.consideration = [
+      order.consideration[0]!,
+      ...amounts.map((amount, index) =>
+        signedItem(
+          0,
+          MARKET_ZERO,
+          0n,
+          amount,
+          index === 0 ? MARKETPLACE_FEE : CREATOR
+        )
+      ),
+    ];
+  };
+  return [
+    c("list-gradient", listingOrder),
+    c("list-memes-partial", listingOrder, (o) => {
+      o.orderType = 3;
+      o.offer = [signedItem(3, MEMES, 7n, 5n)];
+    }),
+    c("list-in-weth", listingOrder, (o) => {
+      o.consideration = o.consideration.map((entry) => ({
+        ...entry,
+        itemType: 1,
+        token: getAddress(MARKET_WETH),
+      }));
+    }),
+    c("list-no-fees", listingOrder, (o) => {
+      o.consideration = [o.consideration[0]!];
+    }),
+    c("list-open-order", listingOrder, (o) => {
+      o.orderType = 0;
+      o.zone = getAddress(MARKET_ZERO);
+    }),
+    c("list-fees-at-bound", listingOrder, (o) => {
+      item(o, "consideration", 0)["startAmount"] = (ETH * 85n) / 100n;
+      item(o, "consideration", 0)["endAmount"] = (ETH * 85n) / 100n;
+      fees(o, [ETH / 100n, (ETH * 14n) / 100n]);
+    }),
+    c("list-thirty-days", listingOrder, (o) => {
+      o.endTime = o.startTime + 2_592_000n;
+    }),
+    c("list-item-type-as-text", listingOrder, (o) => {
+      o.orderType = "2";
+    }),
+    c("offer-memes", offerOrder),
+    c("offer-at-spend-cap", offerOrder, (o) => {
+      o.offer = [signedItem(1, MARKET_WETH, 0n, 10n * ETH)];
+    }),
+    // Refused by the market rules.
+    c("list-for-another-wallet", listingOrder, (o) => {
+      o.offerer = getAddress(SELLER);
+    }),
+    c("list-conduit-zero", listingOrder, (o) => {
+      o.conduitKey = MARKET_ZERO_HASH;
+    }),
+    c("list-restricted-without-zone", listingOrder, (o) => {
+      o.zone = getAddress(MARKET_ZERO);
+    }),
+    c("list-zone-hash", listingOrder, (o) => {
+      o.zoneHash = `0x${"01".repeat(32)}`;
+    }),
+    c("list-order-type-4", listingOrder, (o) => {
+      o.orderType = 4;
+    }),
+    c("list-auction", listingOrder, (o) => {
+      item(o, "consideration", 0)["endAmount"] = ETH / 2n;
+    }),
+    c("list-seller-not-first", listingOrder, (o) => {
+      o.consideration = [
+        o.consideration[1]!,
+        o.consideration[0]!,
+        o.consideration[2]!,
+      ];
+    }),
+    c("list-fees-over-bound", listingOrder, (o) => {
+      item(o, "consideration", 0)["startAmount"] = (ETH * 85n) / 100n - 1n;
+      item(o, "consideration", 0)["endAmount"] = (ETH * 85n) / 100n - 1n;
+      fees(o, [ETH / 100n, (ETH * 14n) / 100n + 1n]);
+    }),
+    c("list-fee-to-signer", listingOrder, (o) => {
+      item(o, "consideration", 2)["recipient"] = getAddress(MARKET_VECTOR_FROM);
+    }),
+    c("list-fee-to-zero", listingOrder, (o) => {
+      item(o, "consideration", 2)["recipient"] = getAddress(MARKET_ZERO);
+    }),
+    c("list-zero-fee", listingOrder, (o) => {
+      item(o, "consideration", 2)["startAmount"] = 0n;
+      item(o, "consideration", 2)["endAmount"] = 0n;
+    }),
+    c("list-mixed-currencies", listingOrder, (o) => {
+      o.consideration[2] = {
+        ...item(o, "consideration", 2),
+        itemType: 1,
+        token: getAddress(MARKET_WETH),
+      };
+    }),
+    c("list-too-long", listingOrder, (o) => {
+      o.endTime = o.startTime + 2_592_001n;
+    }),
+    c("list-ended-before-start", listingOrder, (o) => {
+      o.endTime = o.startTime;
+    }),
+    c("list-far-future", listingOrder, (o) => {
+      o.startTime = 2n ** 64n - 10n;
+      o.endTime = 2n ** 64n;
+    }),
+    c("list-unknown-collection", listingOrder, (o) => {
+      o.offer = [signedItem(2, OTHER_NFT, 42n, 1n)];
+    }),
+    c("list-criteria", listingOrder, (o) => {
+      o.offer = [signedItem(4, GRADIENT, 0n, 1n)];
+    }),
+    c("list-erc721-two-copies", listingOrder, (o) => {
+      o.offer = [signedItem(2, GRADIENT, 42n, 2n)];
+    }),
+    c("list-two-offer-items", listingOrder, (o) => {
+      o.offer = [
+        signedItem(2, GRADIENT, 42n, 1n),
+        signedItem(2, GRADIENT, 43n, 1n),
+      ];
+    }),
+    c("list-seventeen-items", listingOrder, (o) => {
+      fees(
+        o,
+        Array.from({ length: 16 }, () => ETH / 1000n)
+      );
+    }),
+    c("list-huge-price", listingOrder, (o) => {
+      item(o, "consideration", 0)["startAmount"] = 2n ** 120n;
+      item(o, "consideration", 0)["endAmount"] = 2n ** 120n;
+    }),
+    c("offer-over-spend-cap", offerOrder, (o) => {
+      o.offer = [signedItem(1, MARKET_WETH, 0n, 10n * ETH + 1n)];
+    }),
+    c("offer-in-eth", offerOrder, (o) => {
+      o.offer = [signedItem(0, MARKET_ZERO, 0n, ETH / 2n)];
+    }),
+    c("offer-for-collection", offerOrder, (o) => {
+      o.consideration[0] = signedItem(5, MEMES, 0n, 1n, MARKET_VECTOR_FROM);
+    }),
+    c("offer-delivered-elsewhere", offerOrder, (o) => {
+      item(o, "consideration", 0)["recipient"] = getAddress(FRIEND);
+    }),
+    c("offer-fee-in-eth", offerOrder, (o) => {
+      o.consideration[2] = {
+        ...item(o, "consideration", 2),
+        itemType: 0,
+        token: getAddress(MARKET_ZERO),
+      };
+    }),
+    c("offer-fees-over-bound", offerOrder, (o) => {
+      item(o, "consideration", 2)["startAmount"] = ETH / 5n;
+      item(o, "consideration", 2)["endAmount"] = ETH / 5n;
+    }),
+    // Not an order the table lists.
+    {
+      name: "order-other-version",
+      typedData: orderJson(listingOrder(), {
+        domain: { ...MARKET_ORDER_DOMAIN, version: "1.5" },
+      }),
+    },
+    {
+      name: "order-other-contract",
+      typedData: orderJson(listingOrder(), {
+        domain: { ...MARKET_ORDER_DOMAIN, verifyingContract: SELLER },
+      }),
+    },
+    {
+      name: "order-other-chain",
+      chainId: SEPOLIA,
+      typedData: orderJson(listingOrder(), {
+        domain: { ...MARKET_ORDER_DOMAIN, chainId: SEPOLIA },
+      }),
+    },
+    {
+      name: "order-extra-field",
+      typedData: orderJson(
+        { ...listingOrder(), note: "hello" } as SignedOrder,
+        {
+          types: {
+            ...MARKET_ORDER_TYPES,
+            OrderComponents: [
+              ...MARKET_ORDER_TYPES.OrderComponents,
+              { name: "note", type: "string" },
+            ],
+          },
+        }
+      ),
+    },
+  ];
+}
+
 /** Transactions that are not a listed Seaport function at all. */
 function rawCases(): Case[] {
   const tx = (name: string, data: string, chainId?: number): Case => ({
@@ -601,6 +933,18 @@ function verdict(trade: MarketTrade) {
     totalWei: text(trade.totalWei),
   };
   if (trade.action === "cancel") return { ...common, side: trade.side };
+  if (trade.action === "list" || trade.action === "offer")
+    return {
+      ...common,
+      sellerWei: text(trade.sellerWei),
+      fees: trade.fees.map((fee) => ({
+        recipient: fee.recipient,
+        amountWei: text(fee.amountWei),
+      })),
+      orderType: trade.orderType,
+      startTime: text(trade.startTime),
+      endTime: text(trade.endTime),
+    };
   return {
     ...common,
     sellerWei: text(trade.sellerWei),
@@ -616,7 +960,7 @@ function verdict(trade: MarketTrade) {
 
 /** Every vector with the website's verdict. */
 export function buildMarketVectors() {
-  return [...cases(), ...cancelCases(), ...rawCases()].map(
+  const transactions = [...cases(), ...cancelCases(), ...rawCases()].map(
     ({ name, tx, chainId = 1 }) => {
       const checked = checkMarketTransaction(
         { ...tx, value: BigInt(tx.value) },
@@ -632,4 +976,35 @@ export function buildMarketVectors() {
       };
     }
   );
+  const orders = orderCases().map(
+    ({ name, typedData, digest, chainId = 1 }) => {
+      const parsed = parseWalletRequest(
+        {
+          method: "eth_signTypedData_v4",
+          params: [MARKET_VECTOR_FROM, typedData],
+          address: MARKET_VECTOR_FROM,
+          chainId,
+        },
+        [1, SEPOLIA]
+      );
+      if (!parsed.ok) throw new Error(`vector ${name} does not parse`);
+      const described = describeWalletRequest(
+        parsed.value,
+        "http://localhost:6529"
+      );
+      let result: Record<string, unknown>;
+      if (!described.ok) result = { ok: false, problem: described.refusal };
+      else if (described.value.kind === "market")
+        result = verdict(described.value.trade);
+      else throw new Error(`vector ${name} is not a trade`);
+      return {
+        name,
+        chainId,
+        typedData,
+        ...(result["ok"] === true && digest !== undefined ? { digest } : {}),
+        verdict: result,
+      };
+    }
+  );
+  return { transactions, orders };
 }

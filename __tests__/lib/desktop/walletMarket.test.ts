@@ -69,7 +69,7 @@ describe("6529 Desktop market table", () => {
     };
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: walletMarketHash() })
-    ).toEqual(["buy", "cancel"]);
+    ).toEqual(["buy", "cancel", "list", "offer"]);
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: "0".repeat(64) })
     ).toEqual([]);
@@ -85,16 +85,18 @@ describe("6529 Desktop market table", () => {
 });
 
 describe("6529 Desktop market vectors", () => {
-  const vectors = buildMarketVectors();
+  const { transactions, orders } = buildMarketVectors();
 
   it("are the fixture 6529 Desktop checks its own rules against", () => {
-    const dump = { from: MARKET_VECTOR_FROM, vectors };
+    const dump = { from: MARKET_VECTOR_FROM, transactions, orders };
     expect(readFixture(VECTORS_FIXTURE, dump)).toEqual(dump);
   });
 
-  it("accept the listed buys and cancels and refuse everything else", () => {
-    const accepted = vectors.filter((vector) => vector.verdict.ok);
-    expect(accepted.map((vector) => vector.name)).toEqual([
+  it("accept the listed trades and refuse everything else", () => {
+    const accepted = [...transactions, ...orders]
+      .filter((vector) => vector.verdict["ok"] === true)
+      .map((vector) => vector.name);
+    expect(accepted).toEqual([
       "buy-gradient-eth",
       "buy-memes-partial",
       "buy-memes-whole-listing",
@@ -106,13 +108,22 @@ describe("6529 Desktop market vectors", () => {
       "cancel-listing",
       "cancel-weth-listing",
       "cancel-offer",
+      "list-gradient",
+      "list-memes-partial",
+      "list-in-weth",
+      "list-no-fees",
+      "list-open-order",
+      "list-fees-at-bound",
+      "list-thirty-days",
+      "list-item-type-as-text",
+      "offer-memes",
+      "offer-at-spend-cap",
     ]);
-    expect(new Set(vectors.map((vector) => vector.name)).size).toBe(
-      vectors.length
-    );
+    const names = [...transactions, ...orders].map((vector) => vector.name);
+    expect(new Set(names).size).toBe(names.length);
   });
 
-  it.each(buildMarketVectors().map((vector) => [vector.name, vector]))(
+  it.each(transactions.map((vector) => [vector.name, vector] as const))(
     "%s: the browser page gives the same verdict",
     (_name, vector) => {
       const parsed = parseWalletRequest(
@@ -138,4 +149,9 @@ describe("6529 Desktop market vectors", () => {
       }
     }
   );
+
+  it("give accepted orders the digest viem signs", () => {
+    const signed = orders.filter((vector) => vector.verdict["ok"] === true);
+    expect(signed.every((vector) => "digest" in vector)).toBe(true);
+  });
 });

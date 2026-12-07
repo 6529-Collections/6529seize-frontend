@@ -46,7 +46,9 @@ import {
   useVerifiedRequest,
   type Verified,
 } from "./useVerifiedWalletRequest";
-import BrowserWalletMarketView from "./BrowserWalletMarketView";
+import BrowserWalletMarketView, {
+  BrowserWalletMarketOrderView,
+} from "./BrowserWalletMarketView";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
@@ -576,6 +578,29 @@ export default function BrowserWalletRequestPanel({
     !expired &&
     verified.kind === "ready" &&
     verified.description.kind === "market" &&
+    (verified.description.trade.action === "list" ||
+      verified.description.trade.action === "offer")
+  ) {
+    const { request, envelope } = verified.fragment;
+    content = (
+      <BrowserWalletMarketOrderView
+        locale={locale}
+        address={request.address}
+        requestKey={JSON.stringify(request)}
+        order={verified.description.trade}
+        expiresAt={envelope.expiresAt}
+      >
+        {(allowed, describedBy) =>
+          walletControls(request, allowed, describedBy)
+        }
+      </BrowserWalletMarketOrderView>
+    );
+  } else if (
+    !expired &&
+    verified.kind === "ready" &&
+    verified.description.kind === "market" &&
+    (verified.description.trade.action === "buy" ||
+      verified.description.trade.action === "cancel") &&
     verified.fragment.request.method === "eth_sendTransaction"
   ) {
     const { request, envelope } = verified.fragment;

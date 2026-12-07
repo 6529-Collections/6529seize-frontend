@@ -58,10 +58,13 @@ import {
 } from "@/lib/desktop/wallet-network/table";
 import { checkWalletTransaction } from "@/lib/desktop/wallet-transactions";
 import {
+  checkMarketOrder,
   checkMarketTransaction,
   isMarketTransaction,
   type MarketTrade,
 } from "@/lib/desktop/wallet-market/check";
+import { MARKET_ORDER_DOMAIN } from "@/lib/desktop/wallet-market/table";
+import { MARKET_ORDER_TYPES } from "@/components/collect/market-validation";
 import { checkSafeTx } from "@/lib/desktop/wallet-safe-tx/check";
 import {
   describeSafeTx,
@@ -454,7 +457,27 @@ function describeTypedData(
     const safeTx = describePinnedSafeTx(typedData);
     if (safeTx !== null) return safeTx;
   }
+  if (
+    primaryType === "OrderComponents" &&
+    hasSchema(typedData, MARKET_ORDER_DOMAIN, MARKET_ORDER_TYPES)
+  ) {
+    return describeMarketOrder(typedData, address);
+  }
   return refuse("unknown-typed-data");
+}
+
+/**
+ * A listing or offer on the Collect market: a Seaport order with the exact
+ * domain and types, checked by the market rules
+ * (`@/lib/desktop/wallet-market`).
+ */
+function describeMarketOrder(
+  typedData: TypedData,
+  address: Address
+): DescribedWalletRequest {
+  const checked = checkMarketOrder(typedData.message, address);
+  if (!checked.ok) return refuse(checked.problem);
+  return { ok: true, value: { kind: "market", trade: checked.value } };
 }
 
 /**
