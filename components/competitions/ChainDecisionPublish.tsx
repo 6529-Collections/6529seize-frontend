@@ -311,11 +311,14 @@ export function useChainDecisionPublisher(
           setStep(1, stage === "failed" ? "failed" : "error");
           return;
         }
+        // A block holds it: the message that it isn't in one goes.
         if (stage === "final") {
+          setError(null);
           settle(1, "final");
           return;
         }
         if (stage === "in_block") {
+          setError(null);
           setStep(1, "in_block");
         }
         checks += 1;

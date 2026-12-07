@@ -143,6 +143,18 @@ const renderPublisher = (options: HarnessOptions = {}) =>
 
 const steps = () =>
   screen.getAllByRole("listitem").map((item) => item.textContent);
+/** Open puts step 2 in a block. */
+const openIntoBlock = () =>
+  open.mockImplementation(
+    async (
+      _config,
+      _wallet,
+      input: Parameters<typeof openChainDecision>[2]
+    ) => {
+      input.onInBlock?.(2, OPEN_TX);
+      return OPEN_TX;
+    }
+  );
 /** The button named `name` isn't offered. */
 const noButton = (name: string) =>
   expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
@@ -248,16 +260,7 @@ it("offers step 2 alone when step 1 is in and step 2 didn't go in", async () => 
       code: 4001,
     });
   });
-  open.mockImplementation(
-    async (
-      _config,
-      _wallet,
-      input: Parameters<typeof openChainDecision>[2]
-    ) => {
-      input.onInBlock?.(2, OPEN_TX);
-      return OPEN_TX;
-    }
-  );
+  openIntoBlock();
   renderPublisher();
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -387,16 +390,7 @@ it("offers step 2 alone, never a second step 1, when no block held step 1 by the
       { step: 1, receipt: RECEIPT }
     );
   });
-  open.mockImplementation(
-    async (
-      _config,
-      _wallet,
-      input: Parameters<typeof openChainDecision>[2]
-    ) => {
-      input.onInBlock?.(2, OPEN_TX);
-      return OPEN_TX;
-    }
-  );
+  openIntoBlock();
   renderPublisher();
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -461,16 +455,7 @@ const heldStepOne = (extra: Partial<InBlockRecord> = {}): InBlockRecord => ({
 
 it("after a reload, offers step 2 alone on the decision a step 1 still in a block made", async () => {
   followed.mockReturnValue([heldStepOne()]);
-  open.mockImplementation(
-    async (
-      _config,
-      _wallet,
-      input: Parameters<typeof openChainDecision>[2]
-    ) => {
-      input.onInBlock?.(2, OPEN_TX);
-      return OPEN_TX;
-    }
-  );
+  openIntoBlock();
   renderPublisher();
 
   const openButton = await screen.findByRole("button", { name: OPEN });
@@ -527,16 +512,7 @@ it("says step 2 is final when the decision was already open", async () => {
 });
 
 it("opens a draft the 6529 Network holds with one signature", async () => {
-  open.mockImplementation(
-    async (
-      _config,
-      _wallet,
-      input: Parameters<typeof openChainDecision>[2]
-    ) => {
-      input.onInBlock?.(2, OPEN_TX);
-      return OPEN_TX;
-    }
-  );
+  openIntoBlock();
   render(
     <WagmiContext.Provider value={{ chains: [] } as never}>
       <ChainDecisionDraftPanel wave={wave} decisionId={DECISION} />
@@ -660,16 +636,7 @@ describe("a page opened again while a decision is under way", () => {
     const now = later<string>();
     decisionNow.mockReturnValue(now.promise);
     stepOneNow.mockResolvedValue("final");
-    open.mockImplementation(
-      async (
-        _config,
-        _wallet,
-        input: Parameters<typeof openChainDecision>[2]
-      ) => {
-        input.onInBlock?.(2, OPEN_TX);
-        return OPEN_TX;
-      }
-    );
+    openIntoBlock();
     renderPublisher({ remember: DRAFT_KEY });
 
     await waitFor(() => expect(decisionNow).toHaveBeenCalledWith(DECISION));
@@ -767,7 +734,8 @@ it("notes step 1 under the draft's key once a block holds it, and drops the note
   expect(note()).toBeNull();
 });
 
-it("says step 1 may still land after the wait, and brings Publish back once the node no longer holds it", async () => {
+/** Step 1 isn't in a block by the end of the wait, as the writer throws it. */
+const stepOneTimesOut = () =>
   write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
     input.onProgress?.(1, "sending");
     throw Object.assign(new ChainOperationError("timeout", CREATE_PENDING), {
@@ -775,6 +743,9 @@ it("says step 1 may still land after the wait, and brings Publish back once the 
       receipt: RECEIPT,
     });
   });
+
+it("says step 1 may still land after the wait, and brings Publish back once the node no longer holds it", async () => {
+  stepOneTimesOut();
   const firstRead = later<string>();
   stepOneNow.mockReturnValueOnce(firstRead.promise).mockResolvedValue("gone");
   renderPublisher({ remember: DRAFT_KEY, checkEveryMs: 0 });
@@ -795,4 +766,19 @@ it("says step 1 may still land after the wait, and brings Publish back once the 
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(note()).toBeNull();
   expect(write).toHaveBeenCalledTimes(1);
+});
+
+it("takes the may-still-land message away once a block holds step 1, and keeps Open", async () => {
+  stepOneTimesOut();
+  stepOneNow.mockResolvedValue("final");
+  renderPublisher({ remember: DRAFT_KEY, checkEveryMs: 0 });
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  await waitFor(() =>
+    expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Final")
+  );
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: OPEN })).toBeInTheDocument();
+  noButton("Publish");
+  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
 });
