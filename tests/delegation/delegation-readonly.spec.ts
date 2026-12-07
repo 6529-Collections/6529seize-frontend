@@ -664,7 +664,8 @@ for (const guide of [
           exact: true,
         });
         await expect(freshSetup).toBeVisible();
-        // The setup renders with the guide; the network panel loads separately.
+        // This heading and the action share SafeCollectingSetupPaths' render.
+        // Do not infer the mode from the separate, lazy ChainDelegations panel.
         const networkActive =
           (await freshSetup
             .getByRole("heading", {
