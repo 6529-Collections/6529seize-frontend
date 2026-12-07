@@ -1,4 +1,4 @@
-# Sign In to 6529 Desktop
+# Sign in to 6529 Desktop
 
 Parent: [Desktop index](README.md)
 
@@ -11,12 +11,12 @@ wallet** dialog offers two ways in:
 - **Use a browser wallet**: the app opens a sign-in page in your default
   web browser. Connect your wallet there and sign the sign-in message, which
   costs nothing, then return to 6529 Desktop. The app waits two minutes.
-- **Scan with a phone wallet**: WalletConnect. Scan the QR code with the
-  wallet app on your phone.
+- **Scan with a phone wallet**: the app uses WalletConnect. Scan the QR
+  code with the wallet app on your phone.
 
 6529 Desktop does not offer the seed wallets of 6529 Desktop Classic.
 
-## Wallet in Another Browser
+## Wallet in another browser
 
 The browser sign-in opens in your default browser. 6529 Desktop 0.1.0-rc.6
 and later can give you its link for another browser, such as Chrome,
@@ -26,8 +26,9 @@ Firefox or Brave, where your wallet extension is:
    **Finish signing in in your browser**, it shows **Copy link for another
    browser** above **Cancel**.
 2. Choose **Copy link for another browser**. The dialog says **Link
-   copied** under the choices. If the app could not use the clipboard, it
-   says so and asks you to copy the address from the browser that opened.
+   copied** under **Finish signing in in your browser**, which stays until
+   the wait ends. If the app cannot use the clipboard, it says so and asks
+   you to copy the address from the browser that opened.
 3. Paste the link into the browser with your wallet and sign in there.
 
 The link is the same page the default browser opened. It works only for
@@ -38,7 +39,7 @@ for a new link.
 In earlier versions, copy the address from the browser that opened instead:
 it is the same link.
 
-## Saved Sign-ins
+## Saved sign-ins
 
 6529 Desktop keeps your sign-ins in your operating system's credential
 store. If it cannot open them at start, it says **Your saved identities
@@ -47,18 +48,16 @@ restore identities** and allow access to the system keychain. If it cannot
 save them, it says **Could not save your identities** and offers **Retry**.
 Versions before 0.1.0-rc.6 say "profiles" in these notices.
 
-## Localization fallback debt
+## Languages
 
-| Field                     | Current exception                                                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Route or component        | `DesktopConnectDialog`, `DesktopProfileStorageGate`                                                                              |
-| Untranslated surface      | `desktopConnect.*` and `desktop.profiles.*` copy                                                                                 |
-| Current fallback behavior | The copy exists only in the `en-US` source dictionary; other locales fall back to `en-US`                                        |
-| User impact               | 6529 Desktop users with another locale see the sign-in dialog and saved sign-in notices in English                               |
-| Owner or follow-up        | Frontend localization maintainers, in the progressive i18n workstream                                                            |
-| Expected remediation path | Add `en-GB`, `fr-FR`, `es-ES` and `de-DE` entries for these keys in the progressive i18n workstream; until then `en-US` is shown |
+The copy of `DesktopConnectDialog` and `DesktopProfileStorageGate`, the
+`desktopConnect.*` and `desktop.profiles.*` keys, exists only in the `en-US`
+source dictionary. 6529 Desktop users with any other locale see the sign-in
+dialog and the saved sign-in notices in English. The `en-GB`, `fr-FR`,
+`es-ES` and `de-DE` entries for these keys do not exist yet. The frontend
+localization maintainers own adding them.
 
-## Related Areas
+## Related areas
 
 - [Sign with your browser wallet](feature-browser-wallet-signing.md)
 - [6529 Desktop download page](../desktop-download-page.md)
