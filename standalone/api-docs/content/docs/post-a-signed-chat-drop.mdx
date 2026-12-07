@@ -462,14 +462,14 @@ yourself.
 The same grant signs edits, deletes and reactions. Each request carries a
 `device_signature` built as in the script, with these values:
 
-| Write           | Request                             | `kind` | `refs`       | Signed body                                |
-| --------------- | ----------------------------------- | ------ | ------------ | ------------------------------------------ |
-| New drop        | `POST /drops`                       | 1      | `[]`         | The request body without `device_signature` |
-| Reply           | `POST /drops`                       | 1      | `[reply_to.drop_id]` | The request body without `device_signature` |
-| Edit            | `POST /drops/{dropId}`              | 2      | `[dropId]`   | The request body without `device_signature` |
-| Delete          | `DELETE /drops/{dropId}`            | 3      | `[dropId]`   | None: `bodyHash` is zero and `bodySize` 0   |
-| Add reaction    | `POST /drops/{dropId}/reaction`     | 4      | `[dropId]`   | `{"on": true, "reaction": "<reaction>"}`   |
-| Remove reaction | `DELETE /drops/{dropId}/reaction`   | 4      | `[dropId]`   | `{"on": false}`                            |
+| Write           | Request                                                                                        | `kind` | `refs`               | Signed body                                  |
+| --------------- | ---------------------------------------------------------------------------------------------- | ------ | -------------------- | -------------------------------------------- |
+| New drop        | [`POST /drops`](/reference/waves-and-drops/create-drop)                                        | 1      | `[]`                 | The request body without `device_signature`  |
+| Reply           | [`POST /drops`](/reference/waves-and-drops/create-drop)                                        | 1      | `[reply_to.drop_id]` | The request body without `device_signature`  |
+| Edit            | [`POST /drops/{dropId}`](/reference/waves-and-drops/update-drop-by-id)                         | 2      | `[dropId]`           | The request body without `device_signature`  |
+| Delete          | [`DELETE /drops/{dropId}`](/reference/waves-and-drops/delete-drop-by-id)                       | 3      | `[dropId]`           | None: `bodyHash` is zero and `bodySize` 0    |
+| Add reaction    | [`POST /drops/{dropId}/reaction`](/reference/waves-and-drops/react-to-drop)                    | 4      | `[dropId]`           | `{"on": true, "reaction": "<reaction>"}`     |
+| Remove reaction | [`DELETE /drops/{dropId}/reaction`](/reference/waves-and-drops/remove-reaction-from-drop)      | 4      | `[dropId]`           | `{"on": false}`                              |
 
 `wave` is always the ID of the drop's wave. Every event takes a new `seq`.
 

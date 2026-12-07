@@ -67,6 +67,26 @@
           "title": "Create a drop"
         },
         {
+          "operationId": "updateDropById",
+          "slug": "update-drop-by-id",
+          "title": "Edit a drop"
+        },
+        {
+          "operationId": "deleteDropById",
+          "slug": "delete-drop-by-id",
+          "title": "Delete a drop"
+        },
+        {
+          "operationId": "reactToDrop",
+          "slug": "react-to-drop",
+          "title": "React to a drop"
+        },
+        {
+          "operationId": "removeReactionFromDrop",
+          "slug": "remove-reaction-from-drop",
+          "title": "Remove a reaction"
+        },
+        {
           "operationId": "getDropSignedEvents",
           "slug": "get-drop-signed-events",
           "title": "Get a drop's signed events"
