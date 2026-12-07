@@ -159,6 +159,8 @@ const LINUX_ARM_UA =
 const PHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const NO_LINUX = "There is no Linux version yet. It comes later.";
+const MAC_CAVEAT =
+  "If your Mac runs a macOS version earlier than 13.5 and a release of 6529 Desktop you installed works on it, that release can install a newer one by itself, and macOS then does not open the new version.";
 const NOTICE = "6529 Desktop is a test release";
 const NOT_OUT_YET =
   "No release is published yet. When one is, its downloads appear here.";
@@ -378,7 +380,9 @@ describe("the /desktop pages", () => {
     mockUserAgent = MAC_UA;
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopRoute());
-    expect(html).toContain("Mac with Apple silicon · 161.2 MB");
+    expect(html).toContain(
+      "Mac with Apple silicon, macOS 13.5 or later · 161.2 MB"
+    );
     expect(html.indexOf("Download for Mac")).toBeLessThan(
       html.indexOf("Also available:")
     );
@@ -399,7 +403,7 @@ describe("the /desktop pages", () => {
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopRoute());
     expect(html).toContain(
-      "6529 Desktop is for Windows (64-bit, Intel or AMD) and Macs with Apple silicon. On a phone or tablet, use 6529.io in your browser. There is no Linux version yet; it comes later."
+      "6529 Desktop is for Windows (64-bit, Intel or AMD) and Macs (Apple silicon) with macOS 13.5 or later. On a phone or tablet, use 6529.io in your browser. There is no Linux version yet; it comes later."
     );
     expect(html).toContain("Download for Windows");
     expect(html).toContain("Download for Mac");
@@ -412,12 +416,12 @@ describe("the /desktop pages", () => {
       "The 6529.io experience as an app for Windows (64-bit) and macOS (Apple silicon)."
     );
     expect(before).toContain(
-      "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later."
+      "Windows (64-bit, Intel or AMD) and Macs (Apple silicon) with macOS 13.5 or later. Linux comes later."
     );
     expect(before).not.toContain("Download for Linux");
     expect(before).not.toContain("sha256sum");
     expect(before).toContain(
-      "The app tells you when a newer version is published and can install it itself. You can also download any release from this page."
+      "The app tells you when a newer version is published and can install it itself. You can also download the newest release from this page."
     );
 
     resetDesktopReleaseListCacheForTests();
@@ -427,7 +431,7 @@ describe("the /desktop pages", () => {
       "The 6529.io experience as an app for Windows (64-bit), macOS (Apple silicon), and Linux (64-bit)."
     );
     expect(after).toContain(
-      "Windows (64-bit, Intel or AMD), Macs with Apple silicon, and 64-bit Linux (Intel or AMD), without calls."
+      "Windows (64-bit, Intel or AMD), Macs (Apple silicon) with macOS 13.5 or later, and 64-bit Linux (Intel or AMD), without calls."
     );
     expect(after).not.toContain(NO_LINUX);
     expect(after).not.toContain("Linux comes later");
@@ -482,7 +486,7 @@ describe("the /desktop pages", () => {
     mockUserAgent = PHONE_UA;
     const phone = renderToStaticMarkup(await DesktopRoute());
     expect(phone).toContain(
-      "6529 Desktop is for Windows (64-bit, Intel or AMD), Macs with Apple silicon, and 64-bit Linux (Intel or AMD), without calls. On a phone or tablet, use 6529.io in your browser."
+      "6529 Desktop is for Windows (64-bit, Intel or AMD), Macs (Apple silicon) with macOS 13.5 or later, and 64-bit Linux (Intel or AMD), without calls. On a phone or tablet, use 6529.io in your browser."
     );
     expect(phone).not.toContain("it comes later");
   });
@@ -511,7 +515,7 @@ describe("the /desktop pages", () => {
     expect(before).not.toContain("Install on Linux");
     expect(before).toContain("on Windows or a Mac, with what to check");
     expect(before).toContain(
-      "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later."
+      "Windows (64-bit, Intel or AMD) and Macs (Apple silicon) with macOS 13.5 or later. Linux comes later."
     );
 
     resetDesktopReleaseListCacheForTests();
@@ -519,7 +523,10 @@ describe("the /desktop pages", () => {
     const html = renderToStaticMarkup(await DesktopGuideRoute());
     expect(html).toContain("on Windows, a Mac or Linux, with what to check");
     expect(html).toContain("Install on Linux");
-    expect(html).toContain("sudo apt install libfuse2t64");
+    expect(html).toContain("sudo apt install libfuse2</code> on 22.04");
+    expect(html).toContain(
+      "sudo apt install libfuse2t64</code> on 24.04 and later"
+    );
     expect(html).toContain(`chmod +x ${APPIMAGE}`);
     expect(html).toContain(
       "To sign in, 6529 Desktop needs a running credential store that offers Secret Service, such as GNOME Keyring or KWallet. Without one, you cannot sign in."
@@ -593,35 +600,34 @@ describe("the /desktop pages", () => {
     ).replaceAll("&#x27;", "'");
     expect(issues).toContain("7. Macs need macOS 13.5 or later");
     expect(issues).toContain(
-      "From 0.1.0-rc.6, the Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later, and macOS does not open it on an older version. Earlier releases were for Macs with Apple silicon and asked for macOS 12 or later."
+      "The Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later."
     );
-    expect(issues).toContain(
-      "If your Mac runs macOS 13.0 to 13.4 and an earlier release of 6529 Desktop works on it, that release can install 0.1.0-rc.6 by itself, and macOS then does not open the new version."
-    );
-    expect(issues).toMatch(
-      /turn off <strong[^>]*>Install updates automatically<\/strong>, and don't install the update\./
-    );
+    expect(issues).toContain(MAC_CAVEAT);
     expect(issues).not.toContain("Macs with Apple silicon only");
     expect(issues).toContain(NO_LINUX);
   });
 
-  it("name the first release with the universal image as the one that needs macOS 13.5", async () => {
-    const rc7 = {
-      ...UNIVERSAL_LIST.releases[2]!,
-      version: "0.1.0-rc.7",
-      date: "2026-12-21",
-      files: UNIVERSAL_LIST.releases[2]!.files.map((file) => ({
-        ...file,
-        name: file.name.replace("0.1.0-rc.6", "0.1.0-rc.7"),
-      })),
-    };
-    storeHasSignedList({
-      ...UNIVERSAL_LIST,
-      releases: [...UNIVERSAL_LIST.releases, rc7],
-    });
-    const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
-    expect(issues).toContain("From 0.1.0-rc.6, the Mac app runs on Macs");
-    expect(issues).not.toContain("From 0.1.0-rc.7");
+  it("say on every Mac release what to do on a macOS older than 13.5, naming no release", async () => {
+    for (const list of [TEST_LIST, LINUX_LIST, UNIVERSAL_LIST]) {
+      resetDesktopReleaseListCacheForTests();
+      storeHasSignedList(list);
+      const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+      const entry = issues.slice(
+        issues.lastIndexOf(">7. "),
+        issues.lastIndexOf(">Coming from 6529 Desktop Classic<")
+      );
+      expect(entry).toContain("macOS 13.5 or later");
+      expect(entry).toContain(MAC_CAVEAT);
+      expect(entry).toMatch(
+        /turn off <strong[^>]*>Install updates automatically<\/strong>\./
+      );
+      expect(entry).toContain(
+        "If it has already happened, update macOS to 13.5 or later."
+      );
+      // The updater installs the newest release, so no release is named,
+      // and no older minimum is claimed.
+      expect(entry).not.toMatch(/0\.1\.0-rc|macOS 12/);
+    }
   });
 
   it("tell Apple silicon images from universal ones in the release history", async () => {
@@ -651,7 +657,9 @@ describe("the /desktop pages", () => {
     expect(page).toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
     expect(page).not.toContain("Intel)");
     const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
-    expect(issues).toContain("Macs with Apple silicon only");
+    expect(issues).toContain(
+      "Macs with Apple silicon only, macOS 13.5 or later"
+    );
   });
 
   it("say in the known issues what the Linux version lacks once a release lists it", async () => {
@@ -662,8 +670,10 @@ describe("the /desktop pages", () => {
     expect(html).toContain(
       "It needs a 64-bit Intel or AMD processor (x86-64) and glibc 2.35 or later, as in Ubuntu 22.04, Debian 12 and Fedora 36 or later."
     );
-    expect(html).toContain("install the <code");
-    expect(html).toContain("libfuse2t64");
+    expect(html).toContain("AppImages need FUSE 2: on Ubuntu, install <code");
+    expect(html).toMatch(
+      /libfuse2<\/code> on 22\.04, or <code[^>]*>libfuse2t64<\/code> on 24\.04 and later/
+    );
     expect(html).not.toMatch(/\bmay not\b/);
     expect(html).not.toContain(NO_LINUX);
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(

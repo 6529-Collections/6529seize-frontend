@@ -7,7 +7,10 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 import { getDesktopKnownIssuesMarkdown } from "@/lib/desktop-releases/content";
 import { getDesktopPageMetadata } from "@/lib/desktop-releases/pageMetadata";
-import { getDesktopReleases } from "@/lib/desktop-releases/releases";
+import {
+  getDesktopReleases,
+  getNewestDesktopRelease,
+} from "@/lib/desktop-releases/releases";
 
 // Read at request time, like the guide: the entries about systems follow
 // the newest release in the signed list.
@@ -20,7 +23,13 @@ export default async function DesktopKnownIssuesRoute() {
       eyebrow={t(DEFAULT_LOCALE, "desktopPage.knownIssues.eyebrow")}
       title={t(DEFAULT_LOCALE, "desktopPage.knownIssues.title")}
       lead={t(DEFAULT_LOCALE, "desktopPage.knownIssues.lead")}
-      parts={[{ markdown: getDesktopKnownIssuesMarkdown(releases) }]}
+      parts={[
+        {
+          markdown: getDesktopKnownIssuesMarkdown(
+            getNewestDesktopRelease(releases)
+          ),
+        },
+      ]}
     />
   );
 }
