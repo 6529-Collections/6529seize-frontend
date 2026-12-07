@@ -266,11 +266,6 @@ it("hands a join a block took to the page, which shows where it stands", async (
 it("says from the joining wallet's side the day a join that waits joins", async () => {
   const op = heldJoin();
   relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
-  (awaitFinal as jest.Mock).mockResolvedValueOnce({
-    status: "in_block",
-    final: false,
-    height: 12,
-  });
   // The asking identity has two long-standing wallets; once a block took
   // the join, its control read lists it as waiting.
   gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
@@ -310,6 +305,12 @@ it("says from the joining wallet's side the day a join that waits joins", async 
       ],
     })
   );
+  // Set just before the click, so it can't reach a later test.
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   expect(
     await screen.findByText(
