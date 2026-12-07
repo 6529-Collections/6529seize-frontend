@@ -36,7 +36,7 @@ const CURRENT = {
     replies: { collapsed: false, open: false },
   },
   kind: "wave",
-  name: "Casa NUA",
+  name: "Garden Wave",
   v: 1,
 };
 const CURRENT_BYTES = docBytes(CURRENT);
@@ -102,7 +102,7 @@ describe("a wave settings change on the browser wallet page", () => {
         slow_mode_cooldown_ms: 30_000,
         replies: { collapsed: false, open: true },
       },
-      name: "Casa NUA 2",
+      name: "Garden Wave 2",
     });
     gateway(chainWave(), {
       [CURRENT_CID]: CURRENT_BYTES,
@@ -111,7 +111,7 @@ describe("a wave settings change on the browser wallet page", () => {
     await expect(read(signedFor(cidOf(next)))).resolves.toEqual({
       kind: "changes",
       changes: [
-        { field: "name", before: "Casa NUA", after: "Casa NUA 2" },
+        { field: "name", before: "Garden Wave", after: "Garden Wave 2" },
         { field: "adminDropDeletion", before: false, after: true },
         { field: "repliesOpen", before: false, after: true },
         { field: "slowMode", before: null, after: 30_000 },
@@ -177,15 +177,15 @@ describe("a wave settings change on the browser wallet page", () => {
 
   it("refuses a rename that would look the same, such as a hidden character", async () => {
     await expect(
-      answerFor(docBytes({ ...CURRENT, name: "Casa\u200b NUA" }))
+      answerFor(docBytes({ ...CURRENT, name: "Garden\u200b Wave" }))
     ).resolves.toEqual({ kind: "other" });
   });
 
   it("shows a long rename in full", async () => {
-    const name = `Casa NUA ${"x".repeat(120)}`;
+    const name = `Garden Wave ${"x".repeat(120)}`;
     await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
       kind: "changes",
-      changes: [{ field: "name", before: "Casa NUA", after: name }],
+      changes: [{ field: "name", before: "Garden Wave", after: name }],
     });
   });
 
