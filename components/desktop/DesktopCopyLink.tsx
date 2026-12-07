@@ -20,8 +20,8 @@ async function copyLink(link: string | undefined): Promise<void> {
 /**
  * "Copy link for another browser" while 6529 Desktop waits for a browser
  * sign-in: it copies the page the default browser was sent to, for a wallet
- * in another browser. Loaded only then, so the first load of every page
- * carries none of it. The result is said in its own live regions, after the
+ * in another browser. It loads with the dialog, which loads only when 6529
+ * Desktop opens it. The result is said in its own live regions, after the
  * dialog's instruction, which stays.
  */
 export default function DesktopCopyLink({

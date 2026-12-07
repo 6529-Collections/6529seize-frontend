@@ -6,9 +6,9 @@ import {
   GlobeAltIcon,
   QrCodeIcon,
 } from "@heroicons/react/24/outline";
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import DesktopCopyLink from "@/components/desktop/DesktopCopyLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
@@ -77,12 +77,6 @@ function Option({
     </button>
   );
 }
-
-// "Copy link for another browser", with its copy and its words, loads only
-// while the dialog waits for the browser: none of it is in the first load.
-const DesktopCopyLink = dynamic(() => import("./DesktopCopyLink"), {
-  ssr: false,
-});
 
 const STATUS_MESSAGES = {
   waiting: "desktopConnect.status.waiting",

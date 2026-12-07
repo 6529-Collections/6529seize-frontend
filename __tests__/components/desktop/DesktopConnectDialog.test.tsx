@@ -403,7 +403,7 @@ describe("DesktopConnectDialog", () => {
     expect(cancelBrowserConnectorSignIn).toHaveBeenCalled();
   });
 
-  // "Copy link for another browser" loads lazily once the dialog waits.
+  // "Copy link for another browser" shows as soon as the dialog waits.
   const COPY = "Copy link for another browser";
   const FAILED =
     "Could not copy the link. Copy the address from the browser that opened instead.";
@@ -412,7 +412,7 @@ describe("DesktopConnectDialog", () => {
       screen.getByRole("button", { name: /Use a browser wallet/ })
     );
     setStatus("waiting");
-    return screen.findByRole("button", { name: COPY });
+    return screen.getByRole("button", { name: COPY });
   };
   const expectNoAlerts = () => {
     for (const alert of screen.getAllByRole("alert")) {
