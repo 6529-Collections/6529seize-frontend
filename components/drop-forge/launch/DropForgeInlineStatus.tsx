@@ -177,6 +177,27 @@ function getRowStatus(
   return manual.find((status) => status.key === "transactionVerified");
 }
 
+function getPhaseSetupStatus(
+  config: ApiDropForgeAction | undefined,
+  initial: boolean,
+  chainId: number
+): Status | undefined {
+  if (!config) return undefined;
+  const proof = config.manual_transaction;
+  const verifiedProof =
+    proof?.state === ManualState.Confirmed ? proof : undefined;
+  const configured = config.state === State.Confirmed;
+  if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
+    return manualStatus(config, chainId);
+  if (configured)
+    return {
+      key: initial ? "initialized" : "phaseVerified",
+      hash: config.hash ?? verifiedProof?.hash,
+      chainId,
+    };
+  return getRowStatus([config], undefined, chainId);
+}
+
 export function getLaunchInlineStatuses(
   launch: ApiDropForgeLaunch | null | undefined,
   phaseKey: "" | LaunchPhaseKey
@@ -201,38 +222,19 @@ export function getLaunchInlineStatuses(
       [Kind.Initialize, Kind.Update].includes(action.kind)
   );
   const initial = phaseKey === "phase0";
-  const configProof = config?.manual_transaction;
-  const verifiedProof =
-    configProof?.state === ManualState.Confirmed ? configProof : undefined;
   const waiting: Status | undefined =
     config &&
     config.state !== State.Confirmed &&
-    configProof?.state !== ManualState.Mined
+    config.manual_transaction?.state !== ManualState.Mined
       ? { key: initial ? "waitingInit" : "waitingPhase", phase }
       : undefined;
-  const newSetupProgress =
-    config &&
-    configProof &&
-    configProof.hash !== config.hash &&
-    !(config.state === State.Confirmed && verifiedProof)
-      ? manualStatus(config, launch.chain_id)
-      : undefined;
-  let setup: Status | undefined;
-  if (newSetupProgress) setup = newSetupProgress;
-  else if (config?.state === State.Confirmed)
-    setup = {
-      key: initial ? "initialized" : "phaseVerified",
-      hash: config.hash ?? verifiedProof?.hash,
-      chainId: launch.chain_id,
-    };
-  else if (config) setup = getRowStatus([config], undefined, launch.chain_id);
   const airdrops = launch.actions.filter(
     (action) => action.kind === Kind.Airdrop
   );
   const byLabel = (label: string) =>
     airdrops.filter((action) => normalize(action.label) === normalize(label));
   return {
-    setup,
+    setup: getPhaseSetupStatus(config, initial, launch.chain_id),
     artist: initial
       ? getRowStatus(byLabel("Airdrop - Artist"), waiting, launch.chain_id)
       : undefined,
