@@ -6,6 +6,7 @@
 // connect them: the works, objects and lots the examples name, and two
 // curated acquisitions the examples imply (marked SCAFFOLD below).
 import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
+import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
 import {
   fixtureStore,
@@ -618,6 +619,7 @@ function scaffold(): Payload[] {
         },
       }
     ),
+    ...tallyScaffold(),
   ];
 }
 
@@ -674,10 +676,106 @@ function aboutScaffold(): Payload[] {
   ];
 }
 
+/** A vote tally of the 6 December 2026 read-back, changed for a case. */
+function tallyPayload(
+  localId: string,
+  change: (source: Payload) => Payload = (source) => source
+): Payload {
+  const found = (tallies as Payload[]).find(
+    (item) => (item["subject"] as Payload)["local_id"] === localId
+  );
+  if (found === undefined) throw new Error(localId);
+  return change(structuredClone(found));
+}
+
+function resultOf(source: Payload): Payload {
+  return (source["body"] as Payload)["result"] as Payload;
+}
+
+/**
+ * Vote tallies: three read from the Wave, an older read of MAX PAIN's vote,
+ * a malformed tally and a withdrawn one (SCAFFOLD for the last three).
+ */
+function tallyScaffold(): Payload[] {
+  const maxPain = "6529NM-GOV-1336667.TALLY-01";
+  const copy = (localId: string, decision: string, source: Payload) => ({
+    ...source,
+    subject: { ns: NS, local_id: localId },
+    about: [{ ref: ref(decision, "PRV_DECISION"), role: "primary" }],
+  });
+  return [
+    tallyPayload(maxPain),
+    tallyPayload("6529NM-AP-01-OUT-001.TALLY-01"),
+    // Named only by its local ID.
+    tallyPayload("6529NM-GOV-1052714.TALLY-01", (source) => ({
+      ...source,
+      about: [],
+    })),
+    // An earlier read, listed after the later one.
+    tallyPayload(maxPain, (source) => {
+      const body = source["body"] as Payload;
+      body["observed_from"] = "2026-12-01T09:00:00Z";
+      body["observed_to"] = "2026-12-01T09:00:05Z";
+      resultOf(source)["voter_count"] = 24;
+      return copy("6529NM-GOV-1336667.TALLY-02", "6529NM-GOV-1336667", source);
+    }),
+    // `for` is not the sum of the votes.
+    tallyPayload(maxPain, (source) => {
+      resultOf(source)["for"] = 1;
+      return copy("6529NM-GOV-1400003.TALLY-01", "6529NM-GOV-1400003", source);
+    }),
+    tallyPayload(maxPain, (source) => ({
+      ...copy("6529NM-GOV-1400005.TALLY-01", "6529NM-GOV-1400005", source),
+      status: "withdrawn",
+    })),
+    // The undecided vote the local-ID tally counts.
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1052714",
+      {
+        decided_by: [
+          {
+            agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+            role: "tdh_vote",
+          },
+        ],
+        outcome: "open",
+        text: { en: "A proposal the Wave has not decided." },
+      },
+      {
+        about: [
+          {
+            ref: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=d91dc46f-68f3-4879-bb78-bf369ae52046",
+            role: "primary",
+          },
+        ],
+      }
+    ),
+  ];
+}
+
 /** The examples, with the fields the field map abridges filled in for the artist and the About text. */
 function examplePayloads(): Payload[] {
   return (examples as Payload[]).map((source) => {
     const localId = (source["subject"] as Payload)["local_id"];
+    if (localId === "6529NM-GOV-1336667") {
+      // The decision's version that cites its vote tally.
+      const body = source["body"] as Payload;
+      return {
+        ...source,
+        body: { ...body, vote: { for: 97_358_432, against: 0 } },
+        evidence: [
+          ...(source["evidence"] as Payload[]),
+          {
+            class: "B",
+            label: "Wave votes, voter by voter, read 6 December 2026",
+            ref: ref("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
+            supports: "vote_tally",
+          },
+        ],
+      };
+    }
     if (localId === "6529NM-DOC-0282") {
       const ext = {
         path: "docs/curatorial-publication-standard.md",
@@ -1348,6 +1446,82 @@ describe("release 3", () => {
       )
     ).toBe(policy?.href);
     expect(catalogue.hrefForPath("records/missing.md")).toBeNull();
+  });
+});
+
+describe("release 3 vote tallies", () => {
+  const TALLIES = [
+    "6529NM-GOV-1336667.TALLY-01",
+    "6529NM-GOV-1336667.TALLY-02",
+    "6529NM-AP-01-OUT-001.TALLY-01",
+    "6529NM-GOV-1052714.TALLY-01",
+    "6529NM-GOV-1400003.TALLY-01",
+    "6529NM-GOV-1400005.TALLY-01",
+  ];
+
+  it("never makes a tally a decision", () => {
+    const decided = new Set(
+      catalogue.decisions.map((item) => item.proof.subjectId)
+    );
+    for (const localId of TALLIES)
+      expect(decided.has(subjectOf(localId, "PRV_OBSERVATION"))).toBe(false);
+    // The Keys and Gates tally's Wave serial names no decision of its own.
+    expect(catalogue.decisionById("1085874")).toBeNull();
+  });
+
+  it("gives a decision the tally its primary about names, the latest read", () => {
+    const vote = decision("1336667");
+    expect(vote.tally).toMatchObject({
+      readAt: "2026-12-06T20:55:52Z",
+      voters: 25,
+      tdhFor: 97_358_432,
+      tdhAgainst: 0,
+      storedTotal: 97_358_417,
+      listMinusStored: 15,
+      proof: {
+        subjectId: subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION"),
+      },
+    });
+    expect(vote.tally?.votes[0]).toMatchObject({
+      handle: "Ruskin",
+      counted: 26_040_927,
+    });
+    expect(
+      catalogue.hrefForSubject(
+        subjectOf("6529NM-GOV-1336667.TALLY-01", "PRV_OBSERVATION")
+      )
+    ).toBe(vote.href);
+  });
+
+  it("never lets a tally stand for the Wave status", () => {
+    // Outcome, voters and date stay the Wave status observation's.
+    expect(decision("1336667")).toMatchObject({
+      outcome: "adopted",
+      voters: 25,
+      date: "2026-08-27T18:30:18.491Z",
+    });
+    // A decision with a tally and no status observation takes nothing from it.
+    const keys = decision("6529nm-ap-01-out-001");
+    expect(keys).toMatchObject({ outcome: null, voters: null });
+    expect(keys.tally).toMatchObject({ voters: 62, votingOpen: false });
+    expect(keys.tally?.votes).toHaveLength(63);
+  });
+
+  it("finds a tally by its local ID when its about names no decision", () => {
+    const open = decision("1052714");
+    expect(open).toMatchObject({ outcome: "open", voters: null });
+    expect(open.tally).toMatchObject({
+      votingOpen: true,
+      decidedAt: null,
+      tdhAgainst: 9_029_269,
+    });
+  });
+
+  it("ignores a malformed tally and a withdrawn one", () => {
+    expect(decision("1400003").tally).toBeNull();
+    expect(decision("1400005").tally).toBeNull();
+    // A Museum decision takes no tally.
+    expect(decision("6529nm-2026-006-aqa-01").tally).toBeNull();
   });
 });
 

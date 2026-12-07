@@ -100,7 +100,7 @@ describe("quick vote after the switch-on, with the chain flows on", () => {
     };
     jest.spyOn(Date, "now").mockReturnValue(WAVES_SWITCH_ON_MS + 1);
     post.mockResolvedValue({} as never);
-    chainVote.mockResolvedValue(undefined);
+    chainVote.mockResolvedValue("sent");
   });
 
   afterEach(() => {
