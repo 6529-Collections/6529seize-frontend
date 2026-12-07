@@ -1362,7 +1362,7 @@ const text = (value: bigint): string => value.toString();
 function verdict(trade: MarketTrade) {
   if (trade.action === "approve")
     return {
-      ok: true,
+      ok: true as const,
       action: trade.action,
       kind: trade.kind,
       contract: trade.contract,
@@ -1370,7 +1370,7 @@ function verdict(trade: MarketTrade) {
       tokenId: text(trade.tokenId),
     };
   const common = {
-    ok: true,
+    ok: true as const,
     action: trade.action,
     collection: trade.collection.address,
     tokenId: text(trade.tokenId),
@@ -1391,7 +1391,7 @@ function verdict(trade: MarketTrade) {
       orderType: trade.orderType,
       criteria: trade.criteria,
     };
-  if (trade.action === "list" || trade.action === "offer")
+  if (trade.action !== "buy")
     return {
       ...common,
       sellerWei: text(trade.sellerWei),
@@ -1435,7 +1435,7 @@ export function buildMarketVectors() {
       tx,
       verdict: checked.ok
         ? verdict(checked.value)
-        : { ok: false, problem: checked.problem },
+        : { ok: false as const, problem: checked.problem },
     };
   });
   const orders = orderCases().map(

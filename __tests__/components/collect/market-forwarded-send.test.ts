@@ -1,3 +1,4 @@
+import type { PublicClient } from "viem";
 import {
   clearForwardedSend,
   forwardedSendWasQuiet,
@@ -9,12 +10,14 @@ import {
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const ATTEMPT = "5d3c2f0e-7a4b-4c1d-9e2f-0a1b2c3d4e5f";
 
-function client(latest: number, pending: number) {
+type CountClient = Pick<PublicClient, "getTransactionCount">;
+
+function client(latest: number, pending: number): CountClient {
   return {
     getTransactionCount: jest.fn(async ({ blockTag }: { blockTag?: string }) =>
       blockTag === "pending" ? pending : latest
     ),
-  };
+  } as unknown as CountClient;
 }
 
 describe("forwarded market sends", () => {
@@ -57,7 +60,7 @@ describe("forwarded market sends", () => {
       getTransactionCount: jest.fn(async () => {
         throw new Error("rpc");
       }),
-    };
+    } as unknown as CountClient;
     await expect(
       forwardedSendWasQuiet(failing, ACCOUNT, record, twentyMinutes)
     ).resolves.toBe("unavailable");

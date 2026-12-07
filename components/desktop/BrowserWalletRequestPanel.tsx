@@ -436,22 +436,29 @@ export default function BrowserWalletRequestPanel({
    * A transaction's wallet prompt that is open (in this tab, an earlier
    * load of it or another tab of the same request), that ended in a wallet
    * error, or that sent it, may still send it or has: then no tab offers
-   * Send or Decline again (a `rejected` must mean nothing went to the
-   * wallet, and a second Send could buy twice). The app's Cancel stays, and
-   * the request then counts as possibly sent.
+   * Send or Decline again (a `rejected` or `refused` must mean nothing went
+   * to the wallet, and a second Send could buy twice). This tab's own
+   * signing and failed steps count too, whatever storage says. The app's
+   * Cancel stays, and the request then counts as possibly sent.
    */
   const transactionId =
     fragment?.request.method === "eth_sendTransaction"
       ? fragment.envelope.id
       : null;
   const marker = useWalletAskedMarker(transactionId);
+  const tabMaySend = step.kind === "signing" || step.kind === "failed";
   const walletMaySend =
-    transactionId !== null &&
-    (step.kind === "signing" || walletMayHaveSent(marker));
+    transactionId !== null && (tabMaySend || walletMayHaveSent(marker));
 
   const decline = (code: "rejected" | "refused") => {
     if (!fragment || expired) return;
-    if (code === "rejected" && walletMaySend) return;
+    // Read the marker again: another tab may have asked the wallet since.
+    if (
+      transactionId !== null &&
+      (tabMaySend || walletMayHaveSent(readWalletAskedMarker(transactionId)))
+    ) {
+      return;
+    }
     returnToApp({ v: 1, id: fragment.envelope.id, ok: false, code }, true);
   };
 
@@ -592,13 +599,19 @@ export default function BrowserWalletRequestPanel({
         {CONTINUE_ON_SITE.has(displayedRefusal(verified)) && (
           <ContinueOnSite locale={locale} onFollow={() => decline("refused")} />
         )}
-        <button
-          type="button"
-          className={SECONDARY_BUTTON_CLASS}
-          onClick={() => decline("refused")}
-        >
-          {t(locale, "browserConnector.wallet.tellApp")}
-        </button>
+        {walletMaySend ? (
+          <p className="tw-m-0 tw-w-full tw-text-sm tw-text-iron-200">
+            {t(locale, "browserConnector.wallet.withWallet")}
+          </p>
+        ) : (
+          <button
+            type="button"
+            className={SECONDARY_BUTTON_CLASS}
+            onClick={() => decline("refused")}
+          >
+            {t(locale, "browserConnector.wallet.tellApp")}
+          </button>
+        )}
       </div>
     );
   } else if (

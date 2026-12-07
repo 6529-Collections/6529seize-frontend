@@ -50,7 +50,10 @@ import CollectTradeSheet, {
 } from "./CollectTradeSheet";
 import CollectTransactionRecovery from "./CollectTransactionRecovery";
 import { useMarketExecution } from "./useMarketExecution";
-import { useForwardedLateMarketSend } from "./useForwardedLateMarketSend";
+import {
+  forwardedLateSendReason,
+  useForwardedLateMarketSend,
+} from "./useForwardedLateMarketSend";
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { getWebsiteHost } from "@/services/desktop/continueInBrowser";
@@ -343,7 +346,14 @@ function CollectTradeControllerContent({
   const lateSend = useForwardedLateMarketSend(
     displayedOperation,
     execution.recoverTransaction,
-    expected?.order?.order_hash ?? selectedOrder?.identity.order_hash ?? null
+    {
+      orderHash:
+        expected?.order?.order_hash ?? selectedOrder?.identity.order_hash ?? null,
+      buy:
+        action === "buy" && assetKey !== "" && connection.address
+          ? { assetKey, wallet: connection.address }
+          : null,
+    }
   );
   // 6529 Desktop's browser forwarding sends only the trades its market table
   // lists (until its capabilities are read, none); the others continue on
@@ -381,11 +391,7 @@ function CollectTradeControllerContent({
   // In 6529 Desktop's browser forwarding, trading happens on the website:
   // the sheet cannot be confirmed and says why, beside the notice's button.
   const disabledReason =
-    (lateSend.blockedHash === null
-      ? undefined
-      : t(locale, "collect.trade.forwardedLateSent", {
-          hash: lateSend.blockedHash,
-        })) ??
+    forwardedLateSendReason(locale, lateSend) ??
     (forwarding
       ? t(locale, "desktopWalletRequest.tradeOnWebsite", {
           site: getWebsiteHost(),

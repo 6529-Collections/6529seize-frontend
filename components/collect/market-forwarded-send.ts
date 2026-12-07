@@ -1,3 +1,5 @@
+import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
+import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { Address, PublicClient } from "viem";
 import type { MarketSendAttempt } from "./market-send-attempt";
 
@@ -129,10 +131,29 @@ export async function forwardedSendWasQuiet(
 export interface ReleasedForwardedSend {
   readonly operationId: string;
   readonly wallet: string;
-  /** The listing a buy fills (its order hash), if any. */
+  /** The listing or offer the trade fills (its order hash), if any. */
   readonly orderHash: string | null;
+  /** For a buy, the item (`asset_key`): no listing of it is bought again. */
+  readonly boughtAsset?: string | null;
   readonly attempt: MarketSendAttempt;
   readonly releasedAt: number;
+}
+
+/** The release record for an operation's forwarded send. */
+export function releasedForwardedSend(
+  operation: Pick<ApiMarketOperation, "id" | "wallet" | "kind" | "asset_key">,
+  orderHash: string | null,
+  attempt: MarketSendAttempt,
+  releasedAt: number = Date.now()
+): ReleasedForwardedSend {
+  return {
+    operationId: operation.id,
+    wallet: operation.wallet,
+    orderHash,
+    boughtAsset: operation.kind === ApiMarketKind.Buy ? operation.asset_key : null,
+    attempt,
+    releasedAt,
+  };
 }
 
 const RELEASED_KEY = "6529-market-forwarded-released";

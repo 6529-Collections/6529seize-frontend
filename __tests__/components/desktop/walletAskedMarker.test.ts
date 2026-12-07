@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import {
+  __resetWalletAskedMemoryForTests,
   markWalletAsked,
   markWalletErrored,
   markWalletRefused,
@@ -10,9 +11,20 @@ import {
 } from "@/components/desktop/walletAskedMarker";
 
 const ID = "request-id-one";
+const PREFIX = "6529-wallet-asked:";
+
+/** A new page load: storage stays, this tab's memory is gone. */
+const reload = () => __resetWalletAskedMemoryForTests();
 
 describe("wallet asked marker", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    reload();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it("holds while a prompt is open, and frees it only on a refusal", () => {
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(false);
@@ -27,9 +39,14 @@ describe("wallet asked marker", () => {
     markWalletErrored(ID);
     markWalletRefused(ID, "a");
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+    reload();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+
     localStorage.clear();
+    reload();
     markWalletAsked(ID, "b");
     markWalletSent(ID, "b");
+    reload();
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
   });
 
@@ -45,6 +62,7 @@ describe("wallet asked marker", () => {
     expect(walletMayHaveSent(result.current)).toBe(false);
     act(() => {
       markWalletAsked(ID, "other-tab");
+      reload();
       globalThis.dispatchEvent(new StorageEvent("storage", { key: null }));
     });
     expect(walletMayHaveSent(result.current)).toBe(true);
@@ -53,9 +71,48 @@ describe("wallet asked marker", () => {
   it("treats an unreadable marker as possibly sent", () => {
     markWalletAsked(ID, "a");
     const key = Object.keys(localStorage).find((item) =>
-      item.startsWith("6529-wallet-asked:")
+      item.startsWith(PREFIX)
     )!;
     localStorage.setItem(key, "{not json");
+    reload();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+  });
+
+  it("keeps holding in this tab when storage throws", () => {
+    jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(false);
+    markWalletAsked(ID, "a");
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+    markWalletErrored(ID);
+    markWalletRefused(ID, "a");
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+  });
+
+  it("keeps holding in this tab when another tab clears storage", () => {
+    markWalletAsked(ID, "a");
+    localStorage.clear();
+    expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
+  });
+
+  it("removes other requests' markers older than a day when writing", () => {
+    const day = 24 * 60 * 60 * 1000;
+    localStorage.setItem(
+      `${PREFIX}old`,
+      JSON.stringify({ open: [], errored: true, sent: false, at: 0 })
+    );
+    localStorage.setItem(
+      `${PREFIX}recent`,
+      JSON.stringify({ open: ["x"], errored: false, sent: false, at: day })
+    );
+    jest.spyOn(Date, "now").mockReturnValue(day + 10);
+    markWalletAsked(ID, "a");
+    expect(localStorage.getItem(`${PREFIX}old`)).toBeNull();
+    expect(localStorage.getItem(`${PREFIX}recent`)).not.toBeNull();
     expect(walletMayHaveSent(readWalletAskedMarker(ID))).toBe(true);
   });
 });

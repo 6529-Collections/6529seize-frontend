@@ -1,5 +1,6 @@
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { formatEther } from "viem";
@@ -117,7 +118,7 @@ export function marketOperationReview(
         transaction.gas_reserve_wei
           ? [
               {
-                label: `${t(locale, walletSetsFees ? "collect.trade.gasEstimate" : "collect.trade.gasCap")} ${index + 1}`,
+                label: `${t(locale, walletSetsFees ? "collectForwarding.gasEstimate" : "collect.trade.gasCap")} ${index + 1}`,
                 value: marketAmount(transaction.gas_reserve_wei, MARKET_ZERO),
               },
             ]

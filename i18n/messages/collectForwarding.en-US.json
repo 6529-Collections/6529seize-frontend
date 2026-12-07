@@ -1,0 +1,19 @@
+{
+  "collectForwarding.approvalFeeEstimate": "Included approval fee estimate {number}",
+  "collectForwarding.checkNothingSent": "Check whether anything was sent",
+  "collectForwarding.checkNothingSent.confirm": "My wallet shows no open request and no pending transaction for this trade.",
+  "collectForwarding.checkNothingSent.lateUnmatched": "6529 Desktop reported a transaction from your wallet that cannot be matched yet. Check again in a minute.",
+  "collectForwarding.checkNothingSent.none": "No record for this check was kept (the send started elsewhere, or the wallet's transaction count could not be read when it started). Enter the transaction hash if your wallet shows one.",
+  "collectForwarding.checkNothingSent.sent": "This wallet has sent a transaction since you asked. Enter its hash above to resolve this trade.",
+  "collectForwarding.checkNothingSent.tooEarly": "Too soon: 6529 Desktop listens for your wallet's answer for 20 minutes after you asked. Your wallet can send for as long as its request stays open, so close it there first, then check again.",
+  "collectForwarding.checkNothingSent.unavailable": "The check could not run. Try again.",
+  "collectForwarding.estimatedTotal": "Estimated total",
+  "collectForwarding.exactEstimateNote": "Estimates are rounded in the summary; the exact numbers are shown here. Your wallet sets the final network fee when it sends.",
+  "collectForwarding.exactEstimatedTotal": "Exact estimated total",
+  "collectForwarding.exactGasEstimate": "Exact network fee estimate",
+  "collectForwarding.gasEstimate": "Estimated transaction fee (your wallet sets the final fee)",
+  "collectForwarding.lateChecking": "6529 Desktop reported a transaction from your wallet that the network does not show yet, and it may be this trade. This sheet checks again every 15 seconds; meanwhile check your wallet's activity.",
+  "collectForwarding.lateSent": "Your wallet sent this trade's transaction, or bought this item, after the trade was declined or released here (transaction {hash}). This sheet does not offer it again for a day: check your wallet's activity.",
+  "collectForwarding.networkEstimate": "Estimated network fee",
+  "collectForwarding.walletSetsFee": "Your wallet sets the final network fee when it sends; it can be higher than this estimate."
+}

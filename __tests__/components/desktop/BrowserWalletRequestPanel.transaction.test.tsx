@@ -5,7 +5,10 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExecutionRevertedError, numberToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { markWalletAsked } from "@/components/desktop/walletAskedMarker";
+import {
+  __resetWalletAskedMemoryForTests,
+  markWalletAsked,
+} from "@/components/desktop/walletAskedMarker";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
 import {
   buildWalletRequestFragment,
@@ -99,6 +102,7 @@ describe("BrowserWalletRequestPanel: transactions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    __resetWalletAskedMemoryForTests();
     account = { isConnected: true, address: ADDRESS, chainId: 1 };
     globalThis.fetch = jest.fn(async () => ({
       ok: true,
@@ -351,6 +355,7 @@ describe("BrowserWalletRequestPanel: transactions", () => {
   it("offers neither Send nor Decline after a reload while the wallet may still send", async () => {
     // An earlier load of this page put the request to the wallet.
     markWalletAsked(ID, "earlier-load");
+    __resetWalletAskedMemoryForTests();
     render(
       <BrowserWalletRequestPanel
         hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
@@ -401,5 +406,59 @@ describe("BrowserWalletRequestPanel: transactions", () => {
       screen.queryByRole("button", { name: "Decline" })
     ).not.toBeInTheDocument();
     expect(sendTransactionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Send and Decline away after a wallet error when storage throws", async () => {
+    const getItem = Storage.prototype.getItem;
+    const setItem = Storage.prototype.setItem;
+    const blocked = (key: string) => key.startsWith("6529-wallet-asked:");
+    jest
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(function (this: Storage, key: string) {
+        if (blocked(key)) throw new DOMException("blocked", "SecurityError");
+        return getItem.call(this, key);
+      });
+    jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key: string, value: string) {
+        if (blocked(key)) throw new DOMException("blocked", "SecurityError");
+        setItem.call(this, key, value);
+      });
+    sendTransactionAsync.mockRejectedValueOnce(new Error("relay dropped"));
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText("Checked: this transaction would go through now.")
+    ).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(sendButton()).toBeDisabled());
+    expect(
+      screen.queryByRole("button", { name: "Decline" })
+    ).not.toBeInTheDocument();
+    expect(sendTransactionAsync).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("does not tell the app a refused transaction was declined while the wallet has it", async () => {
+    // Another tab, running other code, already put this request to the wallet.
+    markWalletAsked(ID, "other-tab");
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(OTHER, 1n))}
+      />
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /will not ask your wallet to send this transaction/
+    );
+    expect(
+      screen.getByText(/This request is already with your wallet/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tell 6529 Desktop and close" })
+    ).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

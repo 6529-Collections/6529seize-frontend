@@ -8,6 +8,7 @@ import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import type { ApiMarketSendAttemptRequest } from "@/generated/models/ApiMarketSendAttemptRequest";
 import { createMarketSendAttempt } from "@/components/collect/market-send-attempt";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 import {
   readForwardedSend,
   readReleasedForwardedSends,
@@ -1789,7 +1790,12 @@ describe("6529 Desktop browser forwarding", () => {
       buyOperation.id,
       expect.objectContaining({ reason: "USER_REJECTED" })
     );
-    expect(readReleasedForwardedSends()).toHaveLength(1);
+    expect(readReleasedForwardedSends()).toEqual([
+      expect.objectContaining({
+        operationId: buyOperation.id,
+        boughtAsset: buyOperation.asset_key,
+      }),
+    ]);
   });
 
   it("reports a refusal before the browser as never requested", async () => {
@@ -1905,6 +1911,27 @@ describe("6529 Desktop browser forwarding", () => {
       );
       expect(readForwardedSend(attemptId)).toBeNull();
       expect(readReleasedForwardedSends()).toHaveLength(1);
+    });
+
+    it("keeps the trade while a late report since the send cannot be matched yet", async () => {
+      const open = openSend();
+      const startedAt = Date.now() - 21 * 60 * 1000;
+      recordForwardedSend(attemptId, { nonce: 7, startedAt });
+      localStorage.setItem(
+        DESKTOP_LATE_TRANSACTIONS_KEY,
+        JSON.stringify([
+          { hash: `0x${"ef".repeat(32)}`, chainId: 1, at: startedAt + 1000 },
+        ])
+      );
+      mockClient.getTransaction.mockRejectedValue(
+        new Error("TransactionNotFoundError")
+      );
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      await expect(
+        act(() => result.current.releaseForwardedSend(open))
+      ).resolves.toBe("lateUnmatched");
+      expect(mockReject).not.toHaveBeenCalled();
+      expect(readForwardedSend(attemptId)).not.toBeNull();
     });
   });
 });

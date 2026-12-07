@@ -62,6 +62,7 @@ import {
   readKeptLateTransactions,
   recordForwardedSend,
   recordReleasedForwardedSend,
+  releasedForwardedSend,
 } from "./market-forwarded-send";
 
 async function checkMarketWallet(
@@ -578,13 +579,13 @@ export function useMarketExecution(
               return "lateUnmatched";
           }
         }
-        recordReleasedForwardedSend({
-          operationId: current.id,
-          wallet: current.wallet,
-          orderHash: saved.request.order?.order_hash ?? null,
-          attempt,
-          releasedAt: Date.now(),
-        });
+        recordReleasedForwardedSend(
+          releasedForwardedSend(
+            current,
+            saved.request.order?.order_hash ?? null,
+            attempt
+          )
+        );
         onOperation(
           await rejectUnsentMarketAttempt(
             current,

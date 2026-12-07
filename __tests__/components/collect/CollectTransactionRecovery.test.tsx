@@ -55,3 +55,32 @@ it("retains the hash and exposes a failed check without starting a new transacti
   expect(screen.getByRole("textbox")).toHaveValue(hash);
   expect(onRecover).toHaveBeenCalledTimes(1);
 });
+it("checks whether anything was sent only after the wallet is confirmed clear", async () => {
+  const onCheckNothingSent = jest.fn(async () => "lateUnmatched" as const);
+  render(
+    <CollectTransactionRecovery
+      disabled={false}
+      onRecover={jest.fn()}
+      onCheckNothingSent={onCheckNothingSent}
+    />
+  );
+  const check = screen.getByRole("button", {
+    name: "Check whether anything was sent",
+  });
+  expect(check).toBeDisabled();
+  fireEvent.click(check);
+  expect(onCheckNothingSent).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: "My wallet shows no open request and no pending transaction for this trade.",
+    })
+  );
+  expect(check).toBeEnabled();
+  await act(async () => {
+    fireEvent.click(check);
+  });
+  expect(onCheckNothingSent).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    /cannot be matched yet/
+  );
+});

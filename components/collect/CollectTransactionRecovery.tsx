@@ -3,16 +3,17 @@
 import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import type { ForwardedSendCheck } from "./market-forwarded-send";
 
 const CHECK_MESSAGES = {
-  tooEarly: "collect.trade.checkNothingSent.tooEarly",
-  sent: "collect.trade.checkNothingSent.sent",
-  unavailable: "collect.trade.checkNothingSent.unavailable",
-  lateUnmatched: "collect.trade.checkNothingSent.lateUnmatched",
-  none: "collect.trade.checkNothingSent.none",
+  tooEarly: "collectForwarding.checkNothingSent.tooEarly",
+  sent: "collectForwarding.checkNothingSent.sent",
+  unavailable: "collectForwarding.checkNothingSent.unavailable",
+  lateUnmatched: "collectForwarding.checkNothingSent.lateUnmatched",
+  none: "collectForwarding.checkNothingSent.none",
 } as const;
 
 export default function CollectTransactionRecovery({
@@ -146,7 +147,7 @@ export default function CollectTransactionRecovery({
               onChange={(event) => setWalletIsClear(event.target.checked)}
               className="tw-size-5"
             />
-            {t(locale, "collect.trade.checkNothingSent.confirm")}
+            {t(locale, "collectForwarding.checkNothingSent.confirm")}
           </label>
           <Button
             type="button"
@@ -158,7 +159,7 @@ export default function CollectTransactionRecovery({
               void checkNothingSent();
             }}
           >
-            {t(locale, "collect.trade.checkNothingSent")}
+            {t(locale, "collectForwarding.checkNothingSent")}
           </Button>
           {checkResult !== null && (
             <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">

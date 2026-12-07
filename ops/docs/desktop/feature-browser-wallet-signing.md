@@ -128,8 +128,13 @@ cancel it in 6529 Desktop.
 
 A market transaction cancelled or timed out in 6529 Desktop counts as possibly
 sent. If your wallet still sends it within 15 minutes while 6529 Desktop runs,
-6529 Desktop reports it: an open trade picks it up, and a trade that was
-released blocks a new purchase of that listing and shows the transaction.
+6529 Desktop reports it: an open trade picks it up, and for a trade that was
+released the sheet shows the transaction and, for a day, does not offer that
+trade again, nor a purchase of the same item by the same wallet from any
+listing. While a reported transaction is not visible on the network yet, the
+sheet waits and checks again every 15 seconds. **Clear Storage & Reload** on the
+website's connection error screen keeps these records and the browser page's
+record of what was put to your wallet.
 Otherwise enter the transaction hash from your wallet's activity. Or, 20 minutes
 after you asked, confirm that your wallet shows no open request and no pending
 transaction for it and use **Check whether anything was sent**: when your

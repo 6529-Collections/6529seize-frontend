@@ -10,6 +10,9 @@ import { sha256, stringToHex } from "viem";
  * may still send it (one is open, ended in a wallet error, or sent it), no
  * tab offers Send or Decline for it again: a decline would claim nothing
  * was sent, and a second Send could buy twice.
+ *
+ * Each tab also keeps its own writes in memory, so storage that is blocked
+ * or throws cannot bring Send or Decline back in that tab.
  */
 interface WalletAskedMarker {
   /** Wallet prompts opened for the request and not yet refused. */
@@ -18,14 +21,24 @@ interface WalletAskedMarker {
   readonly errored: boolean;
   /** A prompt returned a transaction hash. */
   readonly sent: boolean;
+  /** When it was last written (ms), for pruning. */
+  readonly at?: number;
 }
 
 const EMPTY: WalletAskedMarker = { open: [], errored: false, sent: false };
 const PREFIX = "6529-wallet-asked:";
+/** Markers older than this are removed when another one is written. */
+const KEEP_FOR_MS = 24 * 60 * 60 * 1000;
 const listeners = new Set<() => void>();
+/** This tab's own writes, per request. */
+const memory = new Map<string, WalletAskedMarker>();
 const snapshots = new Map<
   string,
-  { raw: string | null; value: WalletAskedMarker }
+  {
+    raw: string | null;
+    own: WalletAskedMarker | undefined;
+    value: WalletAskedMarker;
+  }
 >();
 
 const storageKey = (requestId: string): string =>
@@ -35,22 +48,37 @@ function parse(raw: string | null): WalletAskedMarker {
   if (raw === null) return EMPTY;
   try {
     const value: unknown = JSON.parse(raw);
-    if (typeof value !== "object" || value === null) return EMPTY;
+    if (typeof value !== "object" || value === null) throw new Error("shape");
     const fields = value as Record<string, unknown>;
     const open = Array.isArray(fields["open"])
       ? fields["open"].filter(
           (item): item is string => typeof item === "string"
         )
       : [];
+    const at = fields["at"];
     return {
       open,
       errored: fields["errored"] === true,
       sent: fields["sent"] === true,
+      ...(typeof at === "number" ? { at } : {}),
     };
   } catch {
     // Unreadable: assume the wallet may have it (fail closed).
     return { open: ["unreadable"], errored: true, sent: false };
   }
+}
+
+/** Both views together: anything either one holds still holds. */
+function merge(
+  stored: WalletAskedMarker,
+  own: WalletAskedMarker | undefined
+): WalletAskedMarker {
+  if (own === undefined) return stored;
+  return {
+    open: [...new Set([...stored.open, ...own.open])],
+    errored: stored.errored || own.errored,
+    sent: stored.sent || own.sent,
+  };
 }
 
 /** The request's marker now (for a click handler). */
@@ -62,26 +90,38 @@ function read(requestId: string): WalletAskedMarker {
   try {
     raw = localStorage.getItem(storageKey(requestId));
   } catch {
-    return EMPTY;
+    // Storage unavailable: this tab's own writes still count.
   }
+  const own = memory.get(requestId);
   const cached = snapshots.get(requestId);
-  if (cached?.raw === raw) return cached.value;
-  const value = parse(raw);
-  snapshots.set(requestId, { raw, value });
+  if (cached?.raw === raw && cached.own === own) return cached.value;
+  const value = merge(parse(raw), own);
+  snapshots.set(requestId, { raw, own, value });
   return value;
+}
+
+/** Removes other requests' markers older than a day. */
+function prune(now: number, keep: string): void {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(PREFIX) || key === keep) continue;
+    const { at } = parse(localStorage.getItem(key));
+    if (at !== undefined && now - at > KEEP_FOR_MS) localStorage.removeItem(key);
+  }
 }
 
 function write(
   requestId: string,
   change: (current: WalletAskedMarker) => WalletAskedMarker
 ): void {
+  const now = Date.now();
+  const next = { ...change(read(requestId)), at: now };
+  memory.set(requestId, next);
   try {
-    localStorage.setItem(
-      storageKey(requestId),
-      JSON.stringify(change(read(requestId)))
-    );
+    const key = storageKey(requestId);
+    localStorage.setItem(key, JSON.stringify(next));
+    prune(now, key);
   } catch {
-    // Without storage the tab's own state still applies.
+    // Without storage the tab's memory above still applies.
   }
   for (const listener of listeners) listener();
 }
@@ -118,6 +158,12 @@ export const markWalletSent = (requestId: string, token: string): void =>
 /** Whether any prompt for the request may still send it, or sent it. */
 export const walletMayHaveSent = (marker: WalletAskedMarker): boolean =>
   marker.open.length > 0 || marker.errored || marker.sent;
+
+/** @api Forgets this tab's own writes between tests (a new page load). */
+export function __resetWalletAskedMemoryForTests(): void {
+  memory.clear();
+  snapshots.clear();
+}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);

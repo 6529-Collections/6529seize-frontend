@@ -629,10 +629,6 @@ export const COLLECT_MESSAGES = {
   "collect.review.upTo": "Up to {amount}",
   "collect.review.maximum": "Maximum total",
   "collect.review.maximumNote": "Actual network cost may be lower.",
-  "collect.review.networkEstimate": "Estimated network fee",
-  "collect.review.estimatedTotal": "Estimated total",
-  "collect.review.walletSetsFee":
-    "Your wallet sets the final network fee when it sends; it can be higher than this estimate.",
   "collect.review.exactNote":
     "Fee caps are rounded up in the summary. Exact amounts are shown here.",
   "collect.review.gasUnknown": "Not available yet",
@@ -937,23 +933,6 @@ export const COLLECT_MESSAGES = {
   "collect.trade.offerAllowance":
     "WETH remains in your wallet. Approval covers this offer; another fill may use the balance or allowance this offer needs.",
   "collect.trade.gasCap": "Maximum transaction fee",
-  "collect.trade.gasEstimate":
-    "Estimated transaction fee (your wallet sets the final fee)",
-  "collect.trade.checkNothingSent": "Check whether anything was sent",
-  "collect.trade.checkNothingSent.confirm":
-    "My wallet shows no open request and no pending transaction for this trade.",
-  "collect.trade.checkNothingSent.tooEarly":
-    "Too soon: 6529 Desktop listens for your wallet's answer for 20 minutes after you asked. Your wallet can send for as long as its request stays open, so close it there first, then check again.",
-  "collect.trade.checkNothingSent.lateUnmatched":
-    "6529 Desktop reported a transaction from your wallet that cannot be matched yet. Check again in a minute.",
-  "collect.trade.forwardedLateSent":
-    "Your wallet sent this purchase after it was declined or released (transaction {hash}). It cannot be sent again here: check your wallet's activity.",
-  "collect.trade.checkNothingSent.sent":
-    "This wallet has sent a transaction since you asked. Enter its hash above to resolve this trade.",
-  "collect.trade.checkNothingSent.unavailable":
-    "The check could not run. Try again.",
-  "collect.trade.checkNothingSent.none":
-    "No record for this check was kept (the send started elsewhere, or the wallet's transaction count could not be read when it started). Enter the transaction hash if your wallet shows one.",
   "collect.trade.transactionHash": "Transaction hash",
   "collect.trade.storageUnavailable":
     "This browser cannot safely save transaction recovery. Enable browser storage before continuing.",

@@ -2,6 +2,8 @@
 
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import type { CollectPurchaseReviewView } from "./collect.types";
@@ -37,7 +39,7 @@ export default function CollectPurchaseSummary({
   if (purchase.currency === "WETH")
     totalNote = t(locale, "collect.review.separateCurrencies");
   if (maximum !== null) totalNote = t(locale, "collect.review.maximumNote");
-  if (walletSetsFees) totalNote = t(locale, "collect.review.walletSetsFee");
+  if (walletSetsFees) totalNote = t(locale, "collectForwarding.walletSetsFee");
   const feeRecipients = [
     ...new Set(purchase.fees.map((fee) => fee.recipient.toLowerCase())),
   ];
@@ -75,7 +77,7 @@ export default function CollectPurchaseSummary({
           label={t(
             locale,
             walletSetsFees
-              ? "collect.review.networkEstimate"
+              ? "collectForwarding.networkEstimate"
               : "collect.review.networkCap"
           )}
         >
@@ -129,7 +131,7 @@ export default function CollectPurchaseSummary({
               label={t(
                 locale,
                 walletSetsFees
-                  ? "collect.review.estimatedTotal"
+                  ? "collectForwarding.estimatedTotal"
                   : "collect.review.maximum"
               )}
             >
@@ -185,12 +187,28 @@ export default function CollectPurchaseSummary({
           >
             <dl className="tw-m-0 tw-space-y-3">
               {amounts.networkFeeCapWei !== null && (
-                <AmountRow label={t(locale, "collect.review.exactGas")}>
+                <AmountRow
+                  label={t(
+                    locale,
+                    walletSetsFees
+                      ? "collectForwarding.exactGasEstimate"
+                      : "collect.review.exactGas"
+                  )}
+                >
                   <Money wei={amounts.networkFeeCapWei} currency="ETH" />
                 </AmountRow>
               )}
-              {purchase.approvalFeeCaps.map((approval) => (
-                <AmountRow key={approval.label} label={approval.label}>
+              {purchase.approvalFeeCaps.map((approval, index) => (
+                <AmountRow
+                  key={approval.label}
+                  label={
+                    walletSetsFees
+                      ? t(locale, "collectForwarding.approvalFeeEstimate", {
+                          number: formatDecimalString(locale, String(index + 1)),
+                        })
+                      : approval.label
+                  }
+                >
                   {approval.amountWei === null ? (
                     t(locale, "collect.review.gasUnknown")
                   ) : (
@@ -199,13 +217,25 @@ export default function CollectPurchaseSummary({
                 </AmountRow>
               ))}
               {maximum !== null && (
-                <AmountRow label={t(locale, "collect.review.exactMaximum")}>
+                <AmountRow
+                  label={t(
+                    locale,
+                    walletSetsFees
+                      ? "collectForwarding.exactEstimatedTotal"
+                      : "collect.review.exactMaximum"
+                  )}
+                >
                   <Money wei={maximum} currency="ETH" />
                 </AmountRow>
               )}
             </dl>
             <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-              {t(locale, "collect.review.exactNote")}
+              {t(
+                locale,
+                walletSetsFees
+                  ? "collectForwarding.exactEstimateNote"
+                  : "collect.review.exactNote"
+              )}
             </p>
           </CollectReviewDisclosure>
         </CollectReviewDisclosure>
