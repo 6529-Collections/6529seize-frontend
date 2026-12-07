@@ -487,7 +487,12 @@ function run(argv, { cwd = process.cwd(), stdout = process.stdout, env = process
   const fileList = options.listFiles
     ? renderFileList(budget, measurement, options.listFiles)
     : "";
-  const markdown = `${renderMarkdown(result)}${fileList}
+  // Measurement only: exact root bytes, for a per-PR delta finer than 0.1 KiB.
+  const rootTotal = measurement.targets.root;
+  const rootBytes = `
+ROOTBYTES brotli=${rootTotal.brotli_bytes} gzip=${rootTotal.gzip_bytes} raw=${rootTotal.raw_bytes}
+`;
+  const markdown = `${renderMarkdown(result)}${fileList}${rootBytes}
 Compressed ${measurement.files} files in ${elapsedSeconds}s.
 `;
   stdout.write(markdown);
