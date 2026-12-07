@@ -33,7 +33,7 @@ export { createdDecisionId } from "./decisionOps";
 export type ChainDecisionStep = 1 | 2;
 
 /** The decision step 1 made, so step 2 (now or later) can open it. */
-export interface ChainDecisionReceipt {
+interface ChainDecisionReceipt {
   readonly decisionId: Hex;
   readonly createTxId: Hex;
   readonly waveId: Hex;

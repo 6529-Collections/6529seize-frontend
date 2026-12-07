@@ -20,7 +20,7 @@ export function chainDecisionForm(form: CreateWaveConfig): CreateWaveConfig {
  * than TDH or REP (TDH counts instead), anonymous entries, and an
  * approval's threshold hold and time weighting.
  */
-export interface ChainLeftOut {
+interface ChainLeftOut {
   readonly credit: ApiWaveCreditType | null;
   readonly anonymous: boolean;
   readonly hold: boolean;
