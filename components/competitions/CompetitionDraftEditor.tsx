@@ -136,9 +136,12 @@ function DraftForm({
     competition.lifecycle !== ApiCompetitionLifecycle.Draft;
   // In a wave that moved, a new decision is published on the 6529 Network.
   // Once step 2 is final, this browser's copy of the draft goes; that is
-  // never during this render, so `persistence` below is set by then.
+  // never during this render, so `persistence` below is set by then. Its
+  // step 1 is noted under the draft's key, so a page opened again offers
+  // step 2 on that decision, not the copy for a second step 1.
   const chain = useChainDecisionPublisher(wave, {
     whenFinal: () => persistence.clear(),
+    remember: storageKey,
   });
   const onChain = chain !== null;
   const controller = useWaveConfig({

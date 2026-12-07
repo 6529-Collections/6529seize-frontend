@@ -65,6 +65,20 @@ export function heldDecisionIn(
   return newestHeldIn(records, "DecisionCreate", waveId, viewer);
 }
 
+/**
+ * The viewer's newest step 2 (DECISION_OPEN) in `waveId` that a block
+ * holds and whose block isn't final yet; null with none. While there is
+ * one, the page follows it as step 2 and offers nothing that would open or
+ * make a decision again.
+ */
+export function heldDecisionOpenIn(
+  records: readonly InBlockRecord[],
+  waveId: string | null | undefined,
+  viewer: string | null | undefined
+): InBlockRecord | null {
+  return newestHeldIn(records, "DecisionOpen", waveId, viewer);
+}
+
 function newestHeldIn(
   records: readonly InBlockRecord[],
   primaryType: string,

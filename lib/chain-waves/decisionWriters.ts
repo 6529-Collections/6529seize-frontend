@@ -318,3 +318,42 @@ export async function openChainDecision(
   }
   return openTxId;
 }
+
+/**
+ * Where a decision this browser made stands at the head of the 6529
+ * Network: still a draft, published (or past that), or null when no block
+ * holds it.
+ */
+export async function chainDecisionNow(
+  decisionId: Hex,
+  signal?: AbortSignal
+): Promise<"draft" | "published" | null> {
+  const decision = await wavesGateway.getDecision(decisionId, signal);
+  if (decision === null) {
+    return null;
+  }
+  return decision.status === "draft" ? "draft" : "published";
+}
+
+/**
+ * Where a step 1 stands now, from its transaction: on its way to a block
+ * (`pending`), in a block not final, final, refused once final, or `gone`
+ * when the node holds it neither in a block nor on its way to one.
+ */
+export async function sentStepOne(
+  createTxId: Hex,
+  signal?: AbortSignal
+): Promise<"pending" | "in_block" | "final" | "failed" | "gone"> {
+  const { tx } = await chainGateway.readTx(createTxId, signal);
+  if (tx === null) {
+    return "gone";
+  }
+  if (tx.status === "final" || (tx.status === "in_block" && tx.final === true)) {
+    return "final";
+  }
+  if (tx.status === "failed") {
+    // A refusal in a block not final may not stand.
+    return tx.final === false ? "in_block" : "failed";
+  }
+  return tx.status;
+}

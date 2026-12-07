@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 import {
   heldDecisionIn,
+  heldDecisionOpenIn,
   heldEntryIn,
   pendingVotes,
   voteStagesOf,
@@ -92,6 +93,34 @@ describe("the decision a page offers to open, not to make again", () => {
 
   it("doesn't hold an entry back", () => {
     expect(heldEntryIn([decision({})], "wave-1", ME)).toBeNull();
+  });
+});
+
+describe("the step 2 a page follows when it opens again", () => {
+  const opening = (extra: Partial<InBlockRecord>) =>
+    record({ primaryType: "DecisionOpen", ...extra });
+
+  it("is the viewer's newest step 2 in the wave whose block isn't final", () => {
+    const older = opening({ seenAt: 1_000 });
+    const newer = opening({ seenAt: 2_000 });
+    expect(heldDecisionOpenIn([older, newer], "wave-1", ME)).toBe(newer);
+  });
+
+  it("is none for a step 1, another identity, another wave or no viewer", () => {
+    expect(
+      heldDecisionOpenIn(
+        [record({ primaryType: "DecisionCreate" })],
+        "wave-1",
+        ME
+      )
+    ).toBeNull();
+    expect(
+      heldDecisionOpenIn([opening({ wallet: OTHER })], "wave-1", ME)
+    ).toBeNull();
+    expect(
+      heldDecisionOpenIn([opening({ scope: "wave-2" })], "wave-1", ME)
+    ).toBeNull();
+    expect(heldDecisionOpenIn([opening({})], "wave-1", null)).toBeNull();
   });
 });
 

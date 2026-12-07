@@ -17,7 +17,9 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
+  chainDecisionNow,
   openChainDecision,
+  sentStepOne,
   writeChainDecision,
 } from "@/lib/chain-waves/decisionWriters";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
@@ -49,6 +51,8 @@ jest.mock("wagmi/actions", () => ({
 jest.mock("@/lib/chain-waves/decisionWriters", () => ({
   writeChainDecision: jest.fn(),
   openChainDecision: jest.fn(),
+  chainDecisionNow: jest.fn(),
+  sentStepOne: jest.fn(),
   // The decision a held step 1 made, as the chain names it.
   createdDecisionId: (txId: string) =>
     `0x${txId.slice(2, 10)}${"d2".repeat(28)}`,
@@ -85,6 +89,8 @@ const write = writeChainDecision as jest.Mock;
 const open = openChainDecision as jest.Mock;
 const outcome = inBlockOutcome as jest.Mock;
 const followed = followedInBlock as jest.Mock;
+const decisionNow = chainDecisionNow as jest.Mock;
+const stepOneNow = sentStepOne as jest.Mock;
 /** What the page runs once step 2 is final: the editor drops its copy. */
 const whenFinal = jest.fn();
 
@@ -105,8 +111,13 @@ function later<T>() {
 
 type WriteInput = Parameters<typeof writeChainDecision>[2];
 
-function Harness() {
-  const publisher = useChainDecisionPublisher(wave, { whenFinal });
+type HarnessOptions = Pick<
+  NonNullable<Parameters<typeof useChainDecisionPublisher>[1]>,
+  "remember" | "checkEveryMs"
+>;
+
+function Harness({ options = {} }: { readonly options?: HarnessOptions }) {
+  const publisher = useChainDecisionPublisher(wave, { whenFinal, ...options });
   if (publisher === null) {
     return <p>Published through 6529.io</p>;
   }
@@ -123,15 +134,18 @@ function Harness() {
   );
 }
 
-const renderPublisher = () =>
+const renderPublisher = (options?: HarnessOptions) =>
   render(
     <WagmiContext.Provider value={{ chains: [] } as never}>
-      <Harness />
+      <Harness options={options} />
     </WagmiContext.Provider>
   );
 
 const steps = () =>
   screen.getAllByRole("listitem").map((item) => item.textContent);
+/** The button named `name` isn't offered. */
+const noButton = (name: string) =>
+  expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -139,6 +153,10 @@ beforeEach(() => {
   // Final comes later: each step stays in a block, not final.
   outcome.mockReturnValue(new Promise(() => undefined));
   followed.mockReturnValue([]);
+  // A decision is a draft at the head, and its step 1 on its way.
+  decisionNow.mockReset().mockResolvedValue("draft");
+  stepOneNow.mockReset().mockResolvedValue("pending");
+  localStorage.clear();
 });
 
 it("is not used in a wave whose writes stay on 6529.io", () => {
@@ -173,7 +191,7 @@ it("says both signatures up front and is done once step 2 is in a block", async 
     expect.objectContaining({ waveId: WAVE_ID, scope: "wave-uuid", draft })
   );
   expect(outcome.mock.calls).toEqual([[CREATE_TX], [OPEN_TX]]);
-  expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
+  noButton(OPEN);
   // In a block isn't final: the editor keeps its copy of the draft.
   expect(whenFinal).not.toHaveBeenCalled();
 });
@@ -218,7 +236,7 @@ it("gives a refusal from a block not final yet in plain words, with no fee and n
   expect(screen.queryByText(DONE)).not.toBeInTheDocument();
   expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
   // Nothing was made, so there's nothing to open.
-  expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
+  noButton(OPEN);
 });
 
 it("offers step 2 alone when step 1 is in and step 2 didn't go in", async () => {
@@ -299,9 +317,7 @@ it.each([
     expect(screen.queryByText(DONE)).not.toBeInTheDocument();
     expect(whenFinal).not.toHaveBeenCalled();
     // Step 1 stands: step 2 alone, never a second decision.
-    expect(
-      screen.queryByRole("button", { name: "Publish" })
-    ).not.toBeInTheDocument();
+    noButton("Publish");
 
     fireEvent.click(openButton);
 
@@ -343,9 +359,7 @@ it.each([
     expect(
       await screen.findByRole("button", { name: OPEN })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Publish" })
-    ).not.toBeInTheDocument();
+    noButton("Publish");
 
     await act(async () => {
       stepOne.settle(phase);
@@ -353,9 +367,7 @@ it.each([
 
     expect(steps()[0]).toBe(`Step 1 of 2: Create the decision: ${words}`);
     // Nothing to open: the decision step 1 made didn't stand.
-    expect(
-      screen.queryByRole("button", { name: OPEN })
-    ).not.toBeInTheDocument();
+    noButton(OPEN);
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
     expect(open).not.toHaveBeenCalled();
@@ -393,9 +405,7 @@ it("offers step 2 alone, never a second step 1, when no block held step 1 by the
     "Step 1 of 2: Create the decision: Sent, not in a block yet",
     "Step 2 of 2: Open it: After step 1",
   ]);
-  expect(
-    screen.queryByRole("button", { name: "Publish" })
-  ).not.toBeInTheDocument();
+  noButton("Publish");
 
   fireEvent.click(openButton);
 
@@ -428,10 +438,8 @@ it("gives no decision to open when step 2, not step 1, timed out", async () => {
     expect(steps()[1]).toBe("Step 2 of 2: Open it: Sent, not in a block yet")
   );
   // Step 2 may still land: nothing more is offered until the page knows.
-  expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Publish" })
-  ).not.toBeInTheDocument();
+  noButton(OPEN);
+  noButton("Publish");
 });
 
 const heldStepOne = (extra: Partial<InBlockRecord> = {}): InBlockRecord => ({
@@ -470,9 +478,7 @@ it("after a reload, offers step 2 alone on the decision a step 1 still in a bloc
     "Step 1 of 2: Create the decision: In a block, not final yet",
     "Step 2 of 2: Open it: After step 1",
   ]);
-  expect(
-    screen.queryByRole("button", { name: "Publish" })
-  ).not.toBeInTheDocument();
+  noButton("Publish");
   expect(resumeInBlock).toHaveBeenCalled();
   expect(outcome).toHaveBeenCalledWith(HELD_TX);
 
@@ -496,7 +502,7 @@ it("after a reload, offers Publish when the only step 1 held is another identity
   renderPublisher();
   await waitFor(() => expect(resumeInBlock).toHaveBeenCalled());
   expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
+  noButton(OPEN);
   expect(outcome).not.toHaveBeenCalled();
 });
 
@@ -550,7 +556,7 @@ it("opens a draft the 6529 Network holds with one signature", async () => {
     expect.objectContaining({ decisionId: DECISION, scope: "wave-uuid" })
   );
   expect(write).not.toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
+  noButton(OPEN);
 });
 
 it("fails step 2, not step 1, when opening a draft finds no wallet", async () => {
@@ -603,5 +609,190 @@ it("fails step 1 when publishing again finds no wallet, after step 2 was the las
     "Step 1 of 2: Create the decision: Didn't go in",
     "Step 2 of 2: Open it: After step 1",
   ]);
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
+/** The editor's key for a new decision's draft, and this browser's note of its step 1. */
+const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
+const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
+/** A step 2 a reload left in a block. */
+const HELD_OPEN_TX: Hex = `0x${"c5".repeat(32)}`;
+const CREATE_PENDING =
+  "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
+
+const heldStepTwo = (): InBlockRecord =>
+  heldStepOne({ txId: HELD_OPEN_TX, primaryType: "DecisionOpen", seenAt: 1_500 });
+/** The step 1 an earlier page noted under the draft's key. */
+const noteStepOne = () =>
+  localStorage.setItem(
+    NOTE_KEY,
+    JSON.stringify({ decisionId: DECISION, createTxId: CREATE_TX })
+  );
+const note = () => JSON.parse(localStorage.getItem(NOTE_KEY) ?? "null");
+
+describe("a page opened again while a decision is under way", () => {
+  it("shows step 2's own stage and no Open button when both steps are in a block, and drops the copy only at final", async () => {
+    const stepTwo = later<string>();
+    outcomes({ [HELD_OPEN_TX]: stepTwo.promise });
+    followed.mockReturnValue([heldStepOne(), heldStepTwo()]);
+    renderPublisher({ remember: DRAFT_KEY });
+
+    expect(await screen.findByText(DONE)).toBeInTheDocument();
+    expect(steps()).toEqual([
+      "Step 1 of 2: Create the decision: In a block, not final yet",
+      "Step 2 of 2: Open it: In a block, not final yet",
+    ]);
+    noButton(OPEN);
+    noButton("Publish");
+    expect(whenFinal).not.toHaveBeenCalled();
+
+    await act(async () => {
+      stepTwo.settle("final");
+    });
+
+    await waitFor(() => expect(steps()[1]).toBe("Step 2 of 2: Open it: Final"));
+    expect(whenFinal).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("offers step 2 alone on the decision it noted once step 1 is final, and nothing while it reads", async () => {
+    noteStepOne();
+    const now = later<string>();
+    decisionNow.mockReturnValue(now.promise);
+    stepOneNow.mockResolvedValue("final");
+    open.mockImplementation(
+      async (
+        _config,
+        _wallet,
+        input: Parameters<typeof openChainDecision>[2]
+      ) => {
+        input.onInBlock?.(2, OPEN_TX);
+        return OPEN_TX;
+      }
+    );
+    renderPublisher({ remember: DRAFT_KEY });
+
+    await waitFor(() => expect(decisionNow).toHaveBeenCalledWith(DECISION));
+    noButton(OPEN);
+    noButton("Publish");
+
+    await act(async () => {
+      now.settle("draft");
+    });
+
+    const openButton = await screen.findByRole("button", { name: OPEN });
+    expect(steps()).toEqual([
+      "Step 1 of 2: Create the decision: Final",
+      "Step 2 of 2: Open it: After step 1",
+    ]);
+    noButton("Publish");
+
+    fireEvent.click(openButton);
+
+    expect(await screen.findByText(DONE)).toBeInTheDocument();
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      WALLET,
+      expect.objectContaining({ decisionId: DECISION })
+    );
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("says done and drops the copy and its note when step 2 is in at the head and no block of it is followed here", async () => {
+    noteStepOne();
+    decisionNow.mockResolvedValue("published");
+    renderPublisher({ remember: DRAFT_KEY });
+
+    expect(await screen.findByText(DONE)).toBeInTheDocument();
+    expect(whenFinal).toHaveBeenCalledTimes(1);
+    expect(note()).toBeNull();
+    noButton(OPEN);
+    noButton("Publish");
+  });
+
+  it("says done and drops the copy when step 2 is in at the head and only step 1's block is followed here, offering nothing while it reads", async () => {
+    const now = later<string>();
+    decisionNow.mockReturnValue(now.promise);
+    followed.mockReturnValue([heldStepOne()]);
+    renderPublisher({ remember: DRAFT_KEY });
+
+    await waitFor(() => expect(decisionNow).toHaveBeenCalledWith(HELD_DECISION));
+    noButton(OPEN);
+    noButton("Publish");
+
+    await act(async () => {
+      now.settle("published");
+    });
+
+    expect(await screen.findByText(DONE)).toBeInTheDocument();
+    expect(whenFinal).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByRole("listitem")).toEqual([]);
+    noButton(OPEN);
+    noButton("Publish");
+  });
+
+  it("brings Publish back when neither the 6529 Network nor this browser knows of the step 1 it noted", async () => {
+    noteStepOne();
+    decisionNow.mockResolvedValue(null);
+    stepOneNow.mockResolvedValue("gone");
+    renderPublisher({ remember: DRAFT_KEY });
+
+    await screen.findByRole("button", { name: "Publish" });
+    noButton(OPEN);
+    expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX);
+    expect(note()).toBeNull();
+  });
+});
+
+it("notes step 1 under the draft's key once a block holds it, and drops the note once step 2 is final", async () => {
+  const stepTwo = later<string>();
+  outcomes({ [OPEN_TX]: stepTwo.promise });
+  write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+    input.onCreated?.(RECEIPT);
+    input.onInBlock?.(1, CREATE_TX);
+    input.onInBlock?.(2, OPEN_TX);
+    return { ...RECEIPT, openTxId: OPEN_TX };
+  });
+  renderPublisher({ remember: DRAFT_KEY });
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  expect(await screen.findByText(DONE)).toBeInTheDocument();
+  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
+
+  await act(async () => {
+    stepTwo.settle("final");
+  });
+
+  await waitFor(() => expect(whenFinal).toHaveBeenCalledTimes(1));
+  expect(note()).toBeNull();
+});
+
+it("says step 1 may still land after the wait, and brings Publish back once the node no longer holds it", async () => {
+  write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+    input.onProgress?.(1, "sending");
+    throw Object.assign(new ChainOperationError("timeout", CREATE_PENDING), {
+      step: 1,
+      receipt: RECEIPT,
+    });
+  });
+  const firstRead = later<string>();
+  stepOneNow.mockReturnValueOnce(firstRead.promise).mockResolvedValue("gone");
+  renderPublisher({ remember: DRAFT_KEY, checkEveryMs: 0 });
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(CREATE_PENDING);
+  expect(screen.getByRole("button", { name: OPEN })).toBeInTheDocument();
+  noButton("Publish");
+  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
+
+  await act(async () => {
+    firstRead.settle("gone");
+  });
+
+  await screen.findByRole("button", { name: "Publish" });
+  expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
+  noButton(OPEN);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(note()).toBeNull();
   expect(write).toHaveBeenCalledTimes(1);
 });

@@ -24,7 +24,10 @@ import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { ChainDecisionStep } from "@/lib/chain-waves/decisionWriters";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
-import { heldDecisionIn } from "@/lib/chain-waves/heldWrites";
+import {
+  heldDecisionIn,
+  heldDecisionOpenIn,
+} from "@/lib/chain-waves/heldWrites";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 
 /**
@@ -64,12 +67,28 @@ const stepTwoOpen = (steps: Steps): boolean =>
   steps[2] === "error" ||
   (steps[1] === "final" && fell(steps[2]));
 
+/** A step 1 this browser sent: the decision it makes, and its transaction. */
+interface StepOne {
+  readonly decisionId: Hex;
+  readonly createTxId: Hex;
+}
+
+const stepOneOf = (value: unknown): StepOne | null => {
+  const { decisionId, createTxId } = (value ?? {}) as {
+    readonly decisionId?: unknown;
+    readonly createTxId?: unknown;
+  };
+  return isHex(decisionId) && isHex(createTxId)
+    ? { decisionId, createTxId }
+    : null;
+};
+
 /**
- * The decision a step 1 made that no block held yet when the wait ended,
- * from the error that says so: it may still land, so step 2 is offered on
- * it, never a second step 1.
+ * The step 1 that no block held yet when the wait ended, from the error
+ * that says so: it may still land, so step 2 is offered on its decision,
+ * never a second step 1.
  */
-function sentDecisionOf(failure: unknown): Hex | null {
+function sentStepOneOf(failure: unknown): StepOne | null {
   if (
     !(failure instanceof ChainOperationError) ||
     failure.reason !== "timeout"
@@ -78,10 +97,56 @@ function sentDecisionOf(failure: unknown): Hex | null {
   }
   const { step, receipt } = failure as ChainOperationError & {
     readonly step?: unknown;
-    readonly receipt?: { readonly decisionId?: unknown } | null;
+    readonly receipt?: unknown;
   };
-  return step === 1 && isHex(receipt?.decisionId) ? receipt.decisionId : null;
+  return step === 1 ? stepOneOf(receipt) : null;
 }
+
+/**
+ * This browser's note of a step 1, kept under the draft's key apart from
+ * its copy (6529.io doesn't save a draft in a wave that moved). A page
+ * opened again reads it, so "New decision" never offers the published
+ * settings for a second step 1.
+ */
+const noteKey = (draftKey: string): string => `chain-decision:${draftKey}`;
+
+function readNote(draftKey: string | undefined): StepOne | null {
+  if (draftKey === undefined) {
+    return null;
+  }
+  try {
+    return stepOneOf(
+      JSON.parse(globalThis.localStorage.getItem(noteKey(draftKey)) ?? "null")
+    );
+  } catch {
+    return null;
+  }
+}
+
+function writeNote(draftKey: string | undefined, note: StepOne | null): void {
+  if (draftKey === undefined) {
+    return;
+  }
+  try {
+    if (note === null) {
+      globalThis.localStorage.removeItem(noteKey(draftKey));
+    } else {
+      globalThis.localStorage.setItem(
+        noteKey(draftKey),
+        JSON.stringify({
+          decisionId: note.decisionId,
+          createTxId: note.createTxId,
+        })
+      );
+    }
+  } catch {
+    // Storage that throws: nothing is noted.
+  }
+}
+
+/** How often, and how many times, a step 1 sent but not in a block is read. */
+const SENT_CHECK_MS = 15_000;
+const SENT_CHECKS = 40;
 
 function stageWords(locale: SupportedLocale, stage: StepStage): string {
   switch (stage) {
@@ -136,16 +201,22 @@ interface ChainDecisionPublisher {
  * for a draft step 1 already made, which needs one signature, not two.
  * `whenFinal` runs once step 2's block is final, or step 2 finds the
  * decision already open; not while it is only in a block, which may not
- * stand.
+ * stand. `remember`: the draft's storage key, under which the page notes a
+ * step 1 it sent (see `readNote`); `checkEveryMs` how often a step 1 sent
+ * but not in a block is read again.
  */
 export function useChainDecisionPublisher(
   wave: ApiWave,
   {
     stepTwoOnly = false,
     whenFinal,
+    remember,
+    checkEveryMs = SENT_CHECK_MS,
   }: {
     readonly stepTwoOnly?: boolean;
     readonly whenFinal?: (() => void) | undefined;
+    readonly remember?: string | undefined;
+    readonly checkEveryMs?: number;
   } = {}
 ): ChainDecisionPublisher | null {
   const active = useChainWavesActive();
@@ -156,8 +227,21 @@ export function useChainDecisionPublisher(
   const [steps, setSteps] = useState<Steps>(IDLE);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The decision step 1 made, which step 2 opens. */
-  const [createdId, setCreatedId] = useState<Hex | null>(null);
+  /**
+   * The decision step 1 made, which step 2 opens. A step 1 this browser
+   * noted for the draft before this page opened is that decision, once a
+   * read says where it stands.
+   */
+  const [createdId, setCreatedId] = useState<Hex | null>(() =>
+    stepTwoOnly ? null : (readNote(remember)?.decisionId ?? null)
+  );
+  /**
+   * Reading where a step under way stands when the page opens: Open isn't
+   * offered meanwhile.
+   */
+  const [checking, setChecking] = useState(!stepTwoOnly);
+  /** Step 2 found done at the head with no block here to follow. */
+  const [openAtHead, setOpenAtHead] = useState(false);
   const current = useRef<ChainDecisionStep>(1);
   /** Each step's transaction now: an outcome for an earlier one is dropped. */
   const txOf = useRef(new Map<ChainDecisionStep, Hex>());
@@ -165,19 +249,89 @@ export function useChainDecisionPublisher(
   const onFinal = useRef<(() => void) | null>(null);
   /** A publish or open has started: a step 1 found after a reload is left. */
   const started = useRef(false);
+  /** Bumps with each publish or open, and on unmount: older reads stop. */
+  const generation = useRef(0);
+  const sentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  const latestWhenFinal = useRef(whenFinal);
+  useEffect(() => {
+    latestWhenFinal.current = whenFinal;
+  }, [whenFinal]);
+  const stopReads = useCallback(() => {
+    generation.current += 1;
+    clearTimeout(sentTimer.current);
+  }, []);
+  useEffect(() => stopReads, [stopReads]);
 
   const setStep = useCallback((step: ChainDecisionStep, stage: StepStage) => {
     current.current = step;
     setSteps((previous) => ({ ...previous, [step]: stage }));
   }, []);
-  const settle = useCallback((step: ChainDecisionStep, phase: StepStage) => {
-    setSteps((previous) => ({ ...previous, [step]: phase }));
-    if (step === 2 && phase === "final") {
-      const run = onFinal.current;
-      onFinal.current = null;
-      run?.();
-    }
-  }, []);
+  const settle = useCallback(
+    (step: ChainDecisionStep, phase: StepStage) => {
+      setSteps((previous) => ({ ...previous, [step]: phase }));
+      if (step === 1 && fell(phase)) {
+        writeNote(remember, null);
+      }
+      if (step === 2 && phase === "final") {
+        writeNote(remember, null);
+        const run = onFinal.current;
+        onFinal.current = null;
+        run?.();
+      }
+    },
+    [remember]
+  );
+  /**
+   * Reads a step 1 sent but not in a block until a block holds it or the
+   * node no longer has it. Publish comes back only then: refused, or gone
+   * on two reads in a row.
+   */
+  const watchSent = useCallback(
+    (createTxId: Hex) => {
+      const run = generation.current;
+      let gone = 0;
+      let checks = 0;
+      const check = async (): Promise<void> => {
+        const { sentStepOne } = await import(
+          "@/lib/chain-waves/decisionWriters"
+        );
+        const stage = await sentStepOne(createTxId).catch(
+          () => "pending" as const
+        );
+        if (generation.current !== run) {
+          return;
+        }
+        gone = stage === "gone" ? gone + 1 : 0;
+        if (stage === "failed" || gone >= 2) {
+          writeNote(remember, null);
+          setCreatedId(null);
+          setError(null);
+          setStep(1, stage === "failed" ? "failed" : "error");
+          return;
+        }
+        if (stage === "final") {
+          settle(1, "final");
+          return;
+        }
+        if (stage === "in_block") {
+          setStep(1, "in_block");
+        }
+        checks += 1;
+        if (checks < SENT_CHECKS) {
+          sentTimer.current = setTimeout(() => {
+            void check().catch(() => undefined);
+          }, checkEveryMs);
+        }
+      };
+      clearTimeout(sentTimer.current);
+      sentTimer.current = setTimeout(() => {
+        void check().catch(() => undefined);
+      }, checkEveryMs);
+    },
+    [checkEveryMs, remember, setStep, settle]
+  );
   const followFinal = useCallback(
     (
       step: ChainDecisionStep,
@@ -200,15 +354,74 @@ export function useChainDecisionPublisher(
     },
     [setStep, settle]
   );
+  /**
+   * Step 2 found in at the head with no block of it followed here: the
+   * decision is done, and the copy and the note go.
+   */
+  const doneAtHead = useCallback(() => {
+    writeNote(remember, null);
+    setOpenAtHead(true);
+    latestWhenFinal.current?.();
+  }, [remember]);
+  /**
+   * Where the step 1 this browser noted stands, when it follows no block of
+   * it: a draft is offered for step 2 alone; a decision already published
+   * is done, and the copy and the note go; one the 6529 Network doesn't
+   * hold and whose transaction is gone or refused brings Publish back. A
+   * read that fails leaves the decision as the one to open.
+   */
+  const lookUpNoted = useCallback(
+    async (note: StepOne, left: () => boolean): Promise<void> => {
+      const { chainDecisionNow, sentStepOne } = await import(
+        "@/lib/chain-waves/decisionWriters"
+      );
+      const now = await chainDecisionNow(note.decisionId).catch(
+        () => undefined
+      );
+      if (left() || now === undefined) {
+        return;
+      }
+      if (now === "published") {
+        doneAtHead();
+        return;
+      }
+      const stage = await sentStepOne(note.createTxId).catch(
+        () => "pending" as const
+      );
+      if (left()) {
+        return;
+      }
+      const gone = stage === "gone" || stage === "failed";
+      if (now === null && gone) {
+        writeNote(remember, null);
+        setCreatedId(null);
+        return;
+      }
+      if (stage === "final" || (now === "draft" && gone)) {
+        setStep(1, "final");
+        return;
+      }
+      setStep(
+        1,
+        now === "draft" || stage === "in_block" ? "in_block" : "pending"
+      );
+      watchSent(note.createTxId);
+    },
+    [doneAtHead, remember, setStep, watchSent]
+  );
   useEffect(() => {
-    // A page opened again while its step 1 is in a block, not final:
-    // that decision is the one to open, so Publish isn't offered again.
-    if (!active || stepTwoOnly || viewer === null) {
+    // A page opened again while a step of this decision is under way: the
+    // steps this browser follows, else the step 1 it noted, say where it
+    // stands. Publish comes back only when neither the 6529 Network nor
+    // this browser knows of a step 1.
+    if (!active || stepTwoOnly) {
       return;
     }
     let closed = false;
     // Read after each wait: the page may have closed, or a publish begun.
     const left = () => closed || started.current;
+    const blockStage = (phase: string): "waiting" | "in_block" =>
+      phase === "waiting" ? "waiting" : "in_block";
     const look = async (): Promise<void> => {
       const { followedInBlock, resumeInBlock } = await import(
         "@/lib/chain-waves/inBlockWatch"
@@ -217,28 +430,59 @@ export function useChainDecisionPublisher(
         return;
       }
       resumeInBlock();
-      const held = heldDecisionIn(followedInBlock(), wave.id, viewer);
-      if (held === null) {
-        return;
-      }
-      const { createdDecisionId } = await import(
-        "@/lib/chain-waves/decisionWriters"
-      );
+      const followed = viewer === null ? [] : followedInBlock();
+      const heldCreate = heldDecisionIn(followed, wave.id, viewer);
+      const heldOpen = heldDecisionOpenIn(followed, wave.id, viewer);
+      const writers = await import("@/lib/chain-waves/decisionWriters");
       if (left()) {
         return;
       }
-      setCreatedId(createdDecisionId(held.txId));
-      followFinal(
-        1,
-        held.txId,
-        held.phase === "waiting" ? "waiting" : "in_block"
-      );
+      if (heldOpen !== null) {
+        // Step 2 is in a block: it shows its own stage, and the copy goes
+        // once it's final.
+        onFinal.current = latestWhenFinal.current ?? null;
+        setStep(1, "final");
+        followFinal(2, heldOpen.txId, blockStage(heldOpen.phase));
+      }
+      if (heldCreate !== null) {
+        const decisionId = writers.createdDecisionId(heldCreate.txId);
+        setCreatedId(decisionId);
+        followFinal(1, heldCreate.txId, blockStage(heldCreate.phase));
+        // Step 2 may be in from a write this browser doesn't follow.
+        const now =
+          heldOpen === null
+            ? await writers.chainDecisionNow(decisionId).catch(() => null)
+            : null;
+        if (!left() && now === "published") {
+          doneAtHead();
+        }
+      }
+      const noted = readNote(remember);
+      if (heldCreate === null && heldOpen === null && noted !== null) {
+        await lookUpNoted(noted, left);
+      }
     };
-    look().catch(() => undefined);
+    look()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!closed) {
+          setChecking(false);
+        }
+      });
     return () => {
       closed = true;
     };
-  }, [active, stepTwoOnly, viewer, wave.id, followFinal]);
+  }, [
+    active,
+    stepTwoOnly,
+    viewer,
+    wave.id,
+    remember,
+    followFinal,
+    setStep,
+    lookUpNoted,
+    doneAtHead,
+  ]);
   if (!active || !config) {
     return null;
   }
@@ -263,9 +507,15 @@ export function useChainDecisionPublisher(
     const pending =
       failure instanceof ChainOperationError && failure.reason === "timeout";
     setStep(current.current, pending ? "pending" : "error");
-    const sent = sentDecisionOf(failure);
+    const sent = sentStepOneOf(failure);
     if (sent !== null) {
-      setCreatedId(sent);
+      // Step 1 may still land: its decision is the one to open, noted for a
+      // page opened again, and read until a block holds it or it's gone.
+      setCreatedId(sent.decisionId);
+      writeNote(remember, sent);
+      watchSent(sent.createTxId);
+      setError((failure as ChainOperationError).message);
+      return;
     }
     setError(
       chainWavesErrorMessage(locale, failure, "decision") ??
@@ -276,6 +526,7 @@ export function useChainDecisionPublisher(
     if (busy) {
       return false;
     }
+    stopReads();
     started.current = true;
     setBusy(true);
     setError(null);
@@ -307,7 +558,12 @@ export function useChainDecisionPublisher(
         scope: wave.id,
         draft,
         onProgress: setStep,
-        onCreated: (receipt) => setCreatedId(receipt.decisionId),
+        onCreated: (receipt) => {
+          // A block holds step 1: noted, so a page opened again offers
+          // step 2 on this decision rather than a second step 1.
+          setCreatedId(receipt.decisionId);
+          writeNote(remember, receipt);
+        },
         onInBlock: followFinal,
       });
       if (openTxId === null) {
@@ -340,9 +596,10 @@ export function useChainDecisionPublisher(
       }
     });
 
-  const done = steps[2] === "in_block" || steps[2] === "final";
+  const done = openAtHead || steps[2] === "in_block" || steps[2] === "final";
   const created = fell(steps[1]) ? null : createdId;
-  const stepTwoLeft = created !== null && stepTwoOpen(steps);
+  const stepTwoLeft =
+    created !== null && !checking && !done && stepTwoOpen(steps);
   const status = (
     <div className="tw-space-y-3 tw-text-sm tw-text-iron-300">
       {!stepTwoOnly && (
@@ -350,7 +607,7 @@ export function useChainDecisionPublisher(
           {t(locale, "chainIdentity.waves.decision.twoSignatures")}
         </p>
       )}
-      {steps[1] !== "idle" && (
+      {steps[1] !== "idle" && !openAtHead && (
         <ol
           aria-live="polite"
           className="tw-m-0 tw-list-none tw-space-y-1 tw-p-0"
