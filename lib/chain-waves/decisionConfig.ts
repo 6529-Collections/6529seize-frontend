@@ -113,7 +113,9 @@ function scheduleOf(
       (gap) => gap < PHASE1_PARAMS.MIN_GAP_MS || gap > PHASE1_PARAMS.MAX_GAP_MS
     )
   ) {
-    refuse("On the 6529 Network results are at least an hour apart.");
+    refuse(
+      "On the 6529 Network results are between an hour and 200 years apart."
+    );
   }
   return {
     firstResult: ms(strategy.first_decision_time),

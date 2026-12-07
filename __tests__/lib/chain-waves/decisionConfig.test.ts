@@ -251,7 +251,20 @@ describe("decisionConfigOf", () => {
           },
         },
       }),
-      "at least an hour apart",
+      "between an hour and 200 years apart",
+    ],
+    [
+      "a gap over 200 years",
+      rankDraft({
+        rules: {
+          decisions_strategy: {
+            first_decision_time: NOW + DAY,
+            subsequent_decisions: [200 * 365 * DAY + 1],
+            is_rolling: false,
+          },
+        },
+      }),
+      "between an hour and 200 years apart",
     ],
     [
       "17 winners a result",
