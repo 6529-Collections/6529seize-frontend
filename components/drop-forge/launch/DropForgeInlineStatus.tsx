@@ -192,7 +192,7 @@ function getPhaseSetupStatus(
   if (configured)
     return {
       key: initial ? "initialized" : "phaseVerified",
-      hash: verifiedProof?.hash ?? config.hash,
+      hash: verifiedProof?.hash ?? config.hash ?? undefined,
       chainId,
     };
   return getRowStatus([config], undefined, chainId);
