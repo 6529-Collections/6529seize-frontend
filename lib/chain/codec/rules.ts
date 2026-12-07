@@ -133,7 +133,9 @@ export function isPhase1Cid(value: Hex): boolean {
   if (raw.length === 36) {
     return (first & 0x80) === 0;
   }
-  return (first & 0x80) !== 0 && ((raw[2] ?? 0) & 0x80) === 0;
+  // A minimal varint: its last byte is never zero (chain-tx ids::is_cid).
+  const last = raw[2] ?? 0;
+  return (first & 0x80) !== 0 && (last & 0x80) === 0 && last !== 0;
 }
 
 function cidCheck(value: Hex, field: number, required: boolean): Check {

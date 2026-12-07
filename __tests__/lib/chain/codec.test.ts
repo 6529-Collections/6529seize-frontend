@@ -759,6 +759,10 @@ describe("P40 schema rules", () => {
     expect(isRepCategoryName("trail ")).toBe(false);
     expect(isPhase1Cid(e1Body.profileDocCid)).toBe(true);
     expect(isPhase1Cid(`0x0155122000`)).toBe(false);
+    // A two-byte codec varint: 0x80 0x01 is minimal, 0x80 0x00 is not.
+    const digest = "ab".repeat(32);
+    expect(isPhase1Cid(`0x018001${"1220"}${digest}`)).toBe(true);
+    expect(isPhase1Cid(`0x018000${"1220"}${digest}`)).toBe(false);
   });
 
   it("reads REP category names as the network does", () => {
