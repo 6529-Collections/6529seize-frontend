@@ -164,26 +164,41 @@ export interface NetworkVector {
 
 type Body = Readonly<Record<string, unknown>>;
 
-/** The gateway's zero value for a field the request left empty. */
-function zeroOf(type: string): unknown {
+type Types = Readonly<
+  Record<string, readonly { readonly name: string; readonly type: string }[]>
+>;
+
+/**
+ * The gateway's zero value for a field the request left empty; an absent
+ * optional struct (WAVE_POLICY_REPLACE's `decision` at a wave's scope) is
+ * its zero value, every field zero (chain-spec 2.8).
+ */
+function zeroOf(type: string, types: Types = {}): unknown {
   if (type === "string") return "";
   if (type === "bytes") return "0x";
+  if (type === "bool") return false;
   if (type.endsWith("[]")) return [];
   const fixed = /^bytes(\d+)$/.exec(type);
   if (fixed) return `0x${"00".repeat(Number(fixed[1]))}`;
   if (type === "address") return `0x${"00".repeat(20)}`;
+  const fields = types[type];
+  if (fields !== undefined) {
+    return Object.fromEntries(
+      fields.map((field) => [field.name, zeroOf(field.type, types)])
+    );
+  }
   return "0";
 }
 
 /** The body as the gateway drafts it: every field, empty ones as zero. */
 function drafted(primaryType: string, body: Body): Body {
-  const types = pinnedTypes(primaryType);
-  const fields = types?.[`${primaryType}Body`] ?? [];
+  const types = pinnedTypes(primaryType) ?? {};
+  const fields = types[`${primaryType}Body`] ?? [];
   return Object.fromEntries(
     fields.map(({ name, type }) => [
       name,
       body[name] === null || body[name] === undefined
-        ? zeroOf(type)
+        ? zeroOf(type, types)
         : body[name],
     ])
   );
@@ -1099,6 +1114,142 @@ function delegationAccepted(): NetworkVector[] {
   ];
 }
 
+const WAVE_ADMIN_GROUP: Hex = `0x${"41".repeat(32)}`;
+const WAVE_DOC_CID: Hex = `0x01551220${"e5".repeat(32)}`;
+const NO_GROUP = { groupId: ZERO_WORD, version: 0 };
+
+/**
+ * WAVE_POLICY_REPLACE as the website writes it for a moved wave's settings
+ * (`settingsOps.ts` `wavePolicyReplace`): the wave's own scope, its three
+ * groups as they are, a new wave document, on lane 0. Built with
+ * `chainOperation`, field for field as that builder sends it.
+ */
+const waveSettings = (patch: Body = {}) =>
+  chainOperation(
+    "WAVE_POLICY_REPLACE",
+    "WavePolicyReplace",
+    PRINCIPAL,
+    { kind: "wallet", address: wallet },
+    {
+      waveId: WAVE,
+      expectedVersion: 1,
+      decisionId: null,
+      expectedConfigVersion: 0,
+      newController: null,
+      readGroup: NO_GROUP,
+      postGroup: NO_GROUP,
+      adminGroup: { groupId: WAVE_ADMIN_GROUP, version: 0 },
+      submitGroup: NO_GROUP,
+      voteGroup: NO_GROUP,
+      metadataCid: WAVE_DOC_CID,
+      decision: null,
+      ...patch,
+    }
+  );
+
+/** Wave settings changes both sides accept. */
+function waveSettingsAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "wave-policy-replace",
+      signed(waveSettings()),
+      ok("WavePolicyReplace")
+    ),
+    typedVector(
+      "wave-policy-replace-groups-pinned",
+      signed(
+        waveSettings({
+          readGroup: { groupId: TARGET, version: 3 },
+          postGroup: { groupId: TARGET, version: 0 },
+          expectedVersion: 7,
+        })
+      ),
+      ok("WavePolicyReplace")
+    ),
+  ];
+}
+
+/** Wave settings changes each rule refuses. */
+function waveSettingsRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(name, signed(waveSettings(), { body: change(patch) }), rule);
+  const decision = (patch: Body) => (body: Body) => ({
+    ...body,
+    decision: { ...(body["decision"] as Body), ...patch },
+  });
+  return [
+    refusedBody("wave-policy-replace-zero-wave", { waveId: ZERO_WORD }),
+    refusedBody("wave-policy-replace-version-zero", { expectedVersion: "0" }),
+    // A decision id alone, with the hub's config version 0.
+    refusedBody("wave-policy-replace-decision-id", { decisionId: DECISION }),
+    refusedBody("wave-policy-replace-decision-scope", {
+      decisionId: DECISION,
+      expectedConfigVersion: "1",
+    }),
+    refusedBody("wave-policy-replace-config-version", {
+      expectedConfigVersion: "1",
+    }),
+    refusedBody("wave-policy-replace-new-controller", {
+      newController: TARGET,
+    }),
+    refusedBody("wave-policy-replace-submit-group", {
+      submitGroup: { groupId: TARGET, version: "0" },
+    }),
+    refusedBody("wave-policy-replace-vote-group", {
+      voteGroup: { groupId: ZERO_WORD, version: "1" },
+    }),
+    refusedBody("wave-policy-replace-empty-document", { metadataCid: "0x" }),
+    // A CID with another codec (dag-pb): the website writes raw documents.
+    refusedBody("wave-policy-replace-dag-pb-document", {
+      metadataCid: `0x01701220${"e5".repeat(32)}`,
+    }),
+    typedVector(
+      "wave-policy-replace-decision-kind",
+      signed(waveSettings(), { body: decision({ kind: "1" }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-rolling",
+      signed(waveSettings(), { body: decision({ rolling: true }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-gaps",
+      signed(waveSettings(), { body: decision({ gaps: ["3600000"] }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-min-vote",
+      signed(waveSettings(), { body: decision({ minVote: "-1" }) }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-decision-template",
+      signed(waveSettings(), {
+        body: decision({ outcomeTemplateHash: MANIFEST }),
+      }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-wallet-account",
+      signed(waveSettings(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-join-lane-1",
+      signed(waveSettings(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "wave-policy-replace-session-key",
+      signed(waveSettings(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+  ];
+}
+
 /** Delegations each rule refuses. */
 function delegationRefusals(): NetworkVector[] {
   const rule = refused("network-rule");
@@ -1384,6 +1535,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...leaveAccepted(),
     ...joinAccepted(),
     ...delegationAccepted(),
+    ...waveSettingsAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1612,6 +1764,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...joinRefusals(),
     // Delegation rules (collections, use cases, tokens, expiry, holder, lane).
     ...delegationRefusals(),
+    // Wave settings rules (the wave's own scope, a raw document CID, lane 0).
+    ...waveSettingsRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

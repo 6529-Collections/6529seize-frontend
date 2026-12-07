@@ -6,10 +6,12 @@
  * (rc.6 adds SettlementRequest, which counts a decision's due result,
  * BalanceTransfer, the move of $fake6529 from the wallet to its identity,
  * IdentityRemove, a wallet leaving its identity, IdentityJoin, the
- * identity's wallet signing first to add another wallet, and DelegationSet
- * and DelegationRevoke, the Delegation Center on the 6529 Network);
- * everything else (other transfers, the joining wallet's own signature, wave
- * and group settings) continues in the browser. 6529 Desktop keeps the same
+ * identity's wallet signing first to add another wallet, DelegationSet
+ * and DelegationRevoke, the Delegation Center on the 6529 Network, and
+ * WavePolicyReplace, a moved wave's settings that live in its document);
+ * everything else (other transfers, the joining wallet's own signature, a
+ * wave's groups or controller, group and decision settings) continues in
+ * the browser. 6529 Desktop keeps the same
  * table
  * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
@@ -48,6 +50,7 @@ export const NETWORK_OPERATIONS = [
   "IdentityJoin",
   "DelegationSet",
   "DelegationRevoke",
+  "WavePolicyReplace",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -68,6 +71,7 @@ export const NETWORK_OPERATION_LANES: Readonly<
   IdentityJoin: 1,
   DelegationSet: 0,
   DelegationRevoke: 0,
+  WavePolicyReplace: 0,
 };
 
 /**

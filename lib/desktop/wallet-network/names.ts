@@ -9,8 +9,10 @@
  * any failure is simply no name.
  */
 
-import type { Hex } from "viem";
+import { sha256, type Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
+import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { isNetworkHandle } from "./rules";
 
@@ -74,7 +76,14 @@ const handle = (value: unknown): string | null => {
  * Control, format (bidi, zero-width) and line-separator characters: a name
  * with them could reorder or hide text next to it, so they are removed.
  */
-const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+/**
+ * Bidirectional controls (marks, embeddings, overrides, isolates): a new
+ * name with any is refused, since it can make the name read differently
+ * from its characters. The joiners emoji use (ZWJ, ZWNJ) are not among
+ * them.
+ */
+const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 
 /** A wave name without hidden characters, cut to `MAX_WAVE_NAME` characters. */
 const waveName = (value: unknown): string | null => {
@@ -191,4 +200,341 @@ export async function readFeeCurrency(
   return asset !== null && ID.test(asset.toLowerCase())
     ? asset.toLowerCase()
     : null;
+}
+
+/**
+ * A wave setting a settings change shows, before and after. A reply setting
+ * the document doesn't hold is null: 6529.io then keeps its own value.
+ */
+export type WaveSettingChange =
+  | {
+      readonly field: "name";
+      readonly before: string;
+      readonly after: string;
+    }
+  | {
+      readonly field: "adminDropDeletion" | "linksDisabled";
+      readonly before: boolean;
+      readonly after: boolean;
+    }
+  | {
+      readonly field: "repliesOpen" | "repliesCollapsed";
+      readonly before: boolean | null;
+      readonly after: boolean | null;
+    }
+  | {
+      readonly field: "slowMode";
+      /** Milliseconds between posts; null for off. */
+      readonly before: number | null;
+      readonly after: number | null;
+    };
+
+/**
+ * What a wave settings change does, from 6529 Network data: "changes", the
+ * settings its new document changes; "stale", the request doesn't match the
+ * wave (it isn't open, or its version or groups differ from the ones
+ * signed); "other", a change this page can't show in full (a document that
+ * isn't a wave's as the website writes it, a change to anything besides
+ * those settings, a change that would look the same before and after, or
+ * no change); "unavailable", no answer, or a document that doesn't match
+ * its CID.
+ */
+export type WavePolicyCheck =
+  | { readonly kind: "changes"; readonly changes: readonly WaveSettingChange[] }
+  | { readonly kind: "stale" | "other" | "unavailable" };
+
+/** The wave as the change signs it, for the check against the wave. */
+export interface WavePolicySigned {
+  readonly waveId: Hex;
+  readonly expectedVersion: number;
+  readonly readGroup: { readonly groupId: Hex; readonly version: number };
+  readonly postGroup: { readonly groupId: Hex; readonly version: number };
+  readonly adminGroup: { readonly groupId: Hex; readonly version: number };
+  readonly metadataCid: Hex;
+}
+
+const RAW_SHA256_CID = /^0x01551220[0-9a-f]{64}$/;
+
+type DocumentRead =
+  | { readonly kind: "doc"; readonly doc: Json }
+  | { readonly kind: "other" | "unavailable" };
+
+/** A document's bytes by its CID, or null without an answer. */
+async function fetchDocument(
+  base: string,
+  cid: string,
+  signal: AbortSignal
+): Promise<Uint8Array | null> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, TIMEOUT_MS);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    const response = await fetch(`${base}/v1/docs/${cid}`, {
+      signal: controller.signal,
+      credentials: "omit",
+      cache: "no-store",
+    });
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/**
+ * A wave document by its CID: "unavailable" without an answer or when the
+ * bytes don't hash to the CID; "other" unless it is a wave's document in
+ * the canonical form the website writes (canonical JSON and a newline, as
+ * the writer's own check requires), so two forms of one document can't
+ * pass as one.
+ */
+async function readWaveDocument(
+  cid: string,
+  signal: AbortSignal
+): Promise<DocumentRead> {
+  const base = getChainGatewayUrl();
+  if (base === null || !RAW_SHA256_CID.test(cid) || signal.aborted) {
+    return { kind: "unavailable" };
+  }
+  const bytes = await fetchDocument(base, cid, signal);
+  if (bytes === null || `0x01551220${sha256(bytes).slice(2)}` !== cid) {
+    return { kind: "unavailable" };
+  }
+  try {
+    // ignoreBOM keeps a byte-order mark in the text, so the canonical
+    // check below refuses it (the writer never writes one).
+    const source = new TextDecoder("utf-8", {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(bytes);
+    const doc: unknown = JSON.parse(source);
+    if (
+      !isRecord(doc) ||
+      doc["kind"] !== "wave" ||
+      doc["v"] !== 1 ||
+      `${canonicalJson(doc)}\n` !== source
+    ) {
+      return { kind: "other" };
+    }
+    return { kind: "doc", doc };
+  } catch {
+    return { kind: "other" };
+  }
+}
+
+const sameRef = (
+  value: unknown,
+  signed: { readonly groupId: Hex; readonly version: number }
+): boolean =>
+  isRecord(value) &&
+  typeof value["groupId"] === "string" &&
+  value["groupId"].toLowerCase() === signed.groupId &&
+  value["version"] === signed.version;
+
+/** The longest name the website writes (6529.io's limit). */
+const MAX_NAME = 250;
+
+/** The settings a wave document holds, as the website writes them. */
+interface WaveSettings {
+  readonly name: string;
+  readonly adminDropDeletion: boolean | undefined;
+  readonly linksDisabled: boolean | undefined;
+  readonly slowMode: number | null | undefined;
+  readonly repliesOpen: boolean | undefined;
+  readonly repliesCollapsed: boolean | undefined;
+}
+
+/** Absent or a boolean; anything else is not a setting the website writes. */
+const isOptionalFlag = (value: unknown): value is boolean | undefined =>
+  value === undefined || typeof value === "boolean";
+
+const isSlowMode = (value: unknown): value is number | null | undefined =>
+  value === undefined ||
+  value === null ||
+  (typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= SLOW_MODE_MIN_MS);
+
+/**
+ * A wave document's settings, read as strictly as the website writes them:
+ * the name a string of 1 to 250 characters; each flag absent or a boolean;
+ * slow mode absent, null or a whole number of ms from 6529.io's floor
+ * (1000); `chat` and
+ * `chat.replies` absent or objects. Null when any is otherwise, so a value
+ * 6529.io could read one way and this page another is never shown.
+ */
+function settingsOf(doc: Json): WaveSettings | null {
+  const name = doc["name"];
+  const chat = doc["chat"];
+  if (
+    typeof name !== "string" ||
+    name.trim() === "" ||
+    name.length > MAX_NAME ||
+    (chat !== undefined && !isRecord(chat))
+  ) {
+    return null;
+  }
+  const replies = chat?.["replies"];
+  if (replies !== undefined && !isRecord(replies)) return null;
+  const adminDropDeletion = doc["admin_drop_deletion_enabled"];
+  const linksDisabled = chat?.["links_disabled"];
+  const slowMode = chat?.["slow_mode_cooldown_ms"];
+  const repliesOpen = replies?.["open"];
+  const repliesCollapsed = replies?.["collapsed"];
+  if (
+    !isOptionalFlag(adminDropDeletion) ||
+    !isOptionalFlag(linksDisabled) ||
+    !isSlowMode(slowMode) ||
+    !isOptionalFlag(repliesOpen) ||
+    !isOptionalFlag(repliesCollapsed)
+  ) {
+    return null;
+  }
+  return {
+    name,
+    adminDropDeletion,
+    linksDisabled,
+    slowMode,
+    repliesOpen,
+    repliesCollapsed,
+  };
+}
+
+/** A document without the settings the website changes there. */
+function withoutSettings(doc: Json): Json {
+  const { name: _name, admin_drop_deletion_enabled: _admin, ...rest } = doc;
+  if (!isRecord(doc["chat"])) return rest;
+  const {
+    links_disabled: _links,
+    slow_mode_cooldown_ms: _slow,
+    replies,
+    ...chat
+  } = doc["chat"];
+  if (!isRecord(replies)) return { ...rest, chat };
+  const { open: _open, collapsed: _collapsed, ...otherReplies } = replies;
+  // A `replies` holding only the two settings compares as none at all, so
+  // adding a reply setting to a document without one reads as that change.
+  return Object.keys(otherReplies).length === 0
+    ? { ...rest, chat }
+    : { ...rest, chat: { ...chat, replies: otherReplies } };
+}
+
+/**
+ * A name as the page shows and compares it: hidden and ignorable characters
+ * removed, runs of spaces (no-break spaces too) read as one, never cut.
+ */
+const shownName = (value: string): string =>
+  value.replace(HIDDEN, "").replace(/\s+/gu, " ").trim();
+
+/**
+ * The settings a new document changes, in the page's order, or null when
+ * one changes in a way the page would show as no change (hidden characters
+ * in a name, or a key that appears or disappears with the same meaning on
+ * 6529.io): such a change is refused, not shown. 6529.io reads an absent
+ * flag as off and an absent or null slow mode as off, and keeps its own
+ * reply settings when the document has none.
+ */
+function settingChanges(
+  before: WaveSettings,
+  after: WaveSettings
+): WaveSettingChange[] | null {
+  const changes: WaveSettingChange[] = [];
+  // Set inside `add`: a change that would look the same before and after.
+  const unshowable: unknown[] = [];
+  const add = <T>(
+    raw: readonly [unknown, unknown],
+    shown: readonly [T, T],
+    change: (from: T, to: T) => WaveSettingChange
+  ) => {
+    if (raw[0] === raw[1]) return;
+    if (shown[0] === shown[1]) {
+      unshowable.push(raw[1]);
+      return;
+    }
+    changes.push(change(shown[0], shown[1]));
+  };
+  add(
+    [before.name, after.name],
+    [shownName(before.name), shownName(after.name)],
+    (from, to) => ({ field: "name", before: from, after: to })
+  );
+  for (const field of ["adminDropDeletion", "linksDisabled"] as const) {
+    add(
+      [before[field], after[field]],
+      [before[field] === true, after[field] === true],
+      (from, to) => ({ field, before: from, after: to })
+    );
+  }
+  for (const field of ["repliesOpen", "repliesCollapsed"] as const) {
+    add(
+      [before[field], after[field]],
+      [before[field] ?? null, after[field] ?? null],
+      (from, to) => ({ field, before: from, after: to })
+    );
+  }
+  add(
+    [before.slowMode, after.slowMode],
+    [before.slowMode ?? null, after.slowMode ?? null],
+    (from, to) => ({ field: "slowMode", before: from, after: to })
+  );
+  return unshowable.length > 0 ? null : changes;
+}
+
+/**
+ * Checks a wave settings change against the wave at the head: open, the
+ * version and the three groups signed, and a new document (checked against
+ * its CID, as is the current one, and canonical) that differs from the
+ * current one only in the settings the website changes there (name, links,
+ * slow mode, replies, admin post deletion), each of the type the website
+ * writes, which it lists.
+ */
+export async function readWavePolicyChange(
+  signed: WavePolicySigned,
+  signal: AbortSignal
+): Promise<WavePolicyCheck> {
+  const wave = await gatewayRecord("waves", signed.waveId, signal);
+  if (wave === null) return { kind: "unavailable" };
+  if (
+    wave["status"] !== "open" ||
+    wave["version"] !== signed.expectedVersion ||
+    !sameRef(wave["readGroup"], signed.readGroup) ||
+    !sameRef(wave["postGroup"], signed.postGroup) ||
+    !sameRef(wave["adminGroup"], signed.adminGroup)
+  ) {
+    return { kind: "stale" };
+  }
+  const currentCid = text(wave["metadataCid"])?.toLowerCase() ?? "";
+  if (!RAW_SHA256_CID.test(currentCid)) return { kind: "other" };
+  const [before, after] = await Promise.all([
+    readWaveDocument(currentCid, signal),
+    readWaveDocument(signed.metadataCid, signal),
+  ]);
+  if (before.kind === "unavailable" || after.kind === "unavailable") {
+    return { kind: "unavailable" };
+  }
+  if (before.kind !== "doc" || after.kind !== "doc") return { kind: "other" };
+  const beforeSettings = settingsOf(before.doc);
+  const afterSettings = settingsOf(after.doc);
+  if (
+    beforeSettings === null ||
+    afterSettings === null ||
+    canonicalJson(withoutSettings(before.doc)) !==
+      canonicalJson(withoutSettings(after.doc))
+  ) {
+    return { kind: "other" };
+  }
+  // A new name with bidirectional controls can read unlike its characters.
+  if (
+    afterSettings.name !== beforeSettings.name &&
+    BIDI_CONTROLS.test(afterSettings.name)
+  ) {
+    return { kind: "other" };
+  }
+  const changes = settingChanges(beforeSettings, afterSettings);
+  return changes === null || changes.length === 0
+    ? { kind: "other" }
+    : { kind: "changes", changes };
 }

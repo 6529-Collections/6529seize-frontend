@@ -12,7 +12,9 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import type { WaveSettingChange } from "@/lib/desktop/wallet-network/names";
 import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
+import BrowserWalletWavePolicy from "./BrowserWalletWavePolicy";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -20,6 +22,7 @@ import {
   type FeeCurrencyState,
   type NetworkNames,
   type RecipientState,
+  type WavePolicyState,
 } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -97,6 +100,7 @@ const AFTER_KEYS = {
   "DelegationSet.identity": "browserConnector.network.after.DelegationSet",
   "DelegationSet.wallet": "browserConnector.network.after.DelegationSet",
   DelegationRevoke: "browserConnector.network.after.DelegationRevoke",
+  WavePolicyReplace: "browserConnector.network.after.WavePolicyReplace",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -122,8 +126,9 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
   (network.recipient === null ? 0 : 1) +
-  ["target", "entry", "decision"].filter((key) => key in network.summary)
-    .length;
+  ["target", "entry", "decision", "wave"].filter(
+    (key) => key in network.summary
+  ).length;
 
 /**
  * The names box's height for that many lines, so it keeps its place while
@@ -226,7 +231,8 @@ type NameKey =
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
   | "browserConnector.network.names.decision"
-  | "browserConnector.network.names.recipient";
+  | "browserConnector.network.names.recipient"
+  | "browserConnector.network.names.settingsWave";
 
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
@@ -262,6 +268,7 @@ function nameLines(
   }
   add("browserConnector.network.names.decision", names.decisionWave);
   add("browserConnector.network.names.recipient", names.recipient);
+  add("browserConnector.network.names.settingsWave", names.wave);
   return lines;
 }
 
@@ -597,6 +604,8 @@ export default function BrowserWalletNetworkView({
   onRetryRecipient,
   joinConfirmed,
   onJoinConfirmedChange,
+  wavePolicy,
+  onRetryWavePolicy,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -610,6 +619,12 @@ export default function BrowserWalletNetworkView({
   /** For a join: whether the user ticked that they control the wallet. */
   readonly joinConfirmed: boolean;
   readonly onJoinConfirmedChange: (confirmed: boolean) => void;
+  /** For a wave settings change: its check against the wave, and what it changes. */
+  readonly wavePolicy: {
+    readonly state: WavePolicyState;
+    readonly changes: readonly WaveSettingChange[];
+  };
+  readonly onRetryWavePolicy: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -733,6 +748,13 @@ export default function BrowserWalletNetworkView({
           onRetry={onRetryRecipient}
         />
       )}
+      <BrowserWalletWavePolicy
+        locale={locale}
+        state={wavePolicy.state}
+        changes={wavePolicy.changes}
+        alertClassName={ALERT_BOX_CLASS}
+        retry={<RetryButton locale={locale} onRetry={onRetryWavePolicy} />}
+      />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}

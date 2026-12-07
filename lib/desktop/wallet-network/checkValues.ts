@@ -146,7 +146,8 @@ export type NetworkTitle =
   | "IdentityJoin"
   | "DelegationSet.identity"
   | "DelegationSet.wallet"
-  | "DelegationRevoke";
+  | "DelegationRevoke"
+  | "WavePolicyReplace";
 
 export interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -156,6 +157,7 @@ export interface BodyResult {
   readonly recipient?: Hex;
   readonly joining?: Hex;
   readonly delegation?: NetworkDelegation;
+  readonly wave?: NetworkWavePolicy;
 }
 
 export interface NetworkHeader {
@@ -165,6 +167,23 @@ export interface NetworkHeader {
   readonly maxFee: bigint;
   readonly notBefore: bigint;
   readonly expiresAt: bigint;
+}
+
+/** A wave group reference: the group (zero for none) and a version (0 follows the group). */
+export interface NetworkGroupRef {
+  readonly groupId: Hex;
+  readonly version: number;
+}
+
+/** What a wave settings change signs, for the page's check against the wave. */
+export interface NetworkWavePolicy {
+  readonly waveId: Hex;
+  readonly expectedVersion: number;
+  readonly readGroup: NetworkGroupRef;
+  readonly postGroup: NetworkGroupRef;
+  readonly adminGroup: NetworkGroupRef;
+  /** The new wave document: a raw sha2-256 CIDv1. */
+  readonly metadataCid: Hex;
 }
 
 /** What a delegation change does, for the page's sentence and warnings. */
