@@ -86,7 +86,9 @@ function rootModules(nextDir, files) {
 
 function renderRootModules(nextDir, files) {
   const rows = rootModules(nextDir, files);
-  const lines = ["", "### Root layout modules (measurement)", "", `${rows.length} sources.`, ""];
+  const chunkDir = path.join(nextDir, "static", "chunks");
+  const maps = fs.existsSync(chunkDir) ? fs.readdirSync(chunkDir).filter((name) => name.endsWith(".map")).length : -1;
+  const lines = ["", "### Root layout modules (measurement)", "", `${rows.length} sources; ${maps} .map files in static/chunks.`, ""];
   for (const [name, bytes] of rows) lines.push(`ROOTMOD ${bytes} ${name}`);
   return `${lines.join("\n")}\n`;
 }
