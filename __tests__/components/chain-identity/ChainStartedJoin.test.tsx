@@ -34,6 +34,10 @@ jest.mock("@/lib/chain-identity/relay", () => ({
 const relay = chainRelay as unknown as Record<string, jest.Mock>;
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 const op = heldJoin();
+const SENT =
+  "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb.";
+const FINAL =
+  "The 6529 Network added 0x000000…0000bb to your identity. If it isn't in your wallets yet, reload the page.";
 const join: StartedJoin = {
   txId: op.tx_id,
   principalId: JOIN_PRINCIPAL,
@@ -74,11 +78,8 @@ it("follows a sent join on the chain and refreshes the identity once when it is 
   relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
   gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
   const { onChanged, rerender } = renderRow();
-  expect(
-    await screen.findByText(
-      "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
-    )
-  ).toBeInTheDocument();
+  // Final: the row says so, with no spinner, until the identity lists it.
+  expect(await screen.findByText(FINAL)).toBeInTheDocument();
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
   // A new render with a new callback doesn't refresh again.
   const again = jest.fn();
@@ -100,6 +101,29 @@ it("follows a sent join on the chain and refreshes the identity once when it is 
   );
   await waitFor(() => expect(snapshotStartedJoins()).toEqual([]));
   expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+});
+
+it("shows a spinner while a sent join waits for the 6529 Network", async () => {
+  relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  gateway["getTx"]!.mockResolvedValue({ status: "in_block", height: 9 });
+  renderRow();
+  await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalled());
+  const sent = await screen.findByText(SENT);
+  expect(sent.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
+});
+
+it("stops the spinner once the join is final, though the identity doesn't list the wallet yet", async () => {
+  relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
+  // The identity read still lists only the first wallet.
+  renderRow(jest.fn(), [IDENTITY_WALLET]);
+  const final = await screen.findByText(FINAL);
+  expect(final.closest("p")?.querySelector("svg")).toBeNull();
+  expect(screen.queryByText(SENT)).not.toBeInTheDocument();
+  expect(screen.getByRole("listitem")).toBeInTheDocument();
 });
 
 it("says the fee was charged when the chain ran the join and it failed", async () => {

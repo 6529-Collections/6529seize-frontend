@@ -4,6 +4,7 @@ import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
+import { formatInteger } from "@/i18n/format";
 import { formatFake6529 } from "./chainAmount";
 
 /**
@@ -19,6 +20,7 @@ const KNOWN_NAMES = new Set([
   "CLUSTER_BOUND",
   "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
+  "DOC_TOO_LARGE",
   "EXPIRED",
   "EXPIRED_AT_EXECUTION",
   "FEE_ALLOWANCE_SPENT",
@@ -211,6 +213,21 @@ function relayErrorMessage(
   return t(locale, "chainIdentity.error.generic");
 }
 
+/** A refusal's values as the sentence shows them: numbers in the locale. */
+function shownValues(
+  locale: SupportedLocale,
+  key: string,
+  error: unknown
+): Readonly<Record<string, string>> | undefined {
+  if (!(error instanceof ChainOperationError)) {
+    return undefined;
+  }
+  const bytes = error.values["bytes"];
+  return key === "DOC_TOO_LARGE" && bytes !== undefined
+    ? { ...error.values, bytes: formatInteger(locale, Number(bytes)) }
+    : error.values;
+}
+
 /** The reason to show, or null when the person declined in the wallet. */
 export function chainErrorMessage(
   locale: SupportedLocale,
@@ -225,8 +242,7 @@ export function chainErrorMessage(
   const name = chainRefusalName(error);
   if (name !== null) {
     const key = refusalKey(error, name);
-    const values =
-      error instanceof ChainOperationError ? error.values : undefined;
+    const values = shownValues(locale, key, error);
     return KNOWN_NAMES.has(key)
       ? t(locale, `chainIdentity.error.${key}` as MessageKey, values)
       : t(locale, "chainIdentity.error.refused", { name });

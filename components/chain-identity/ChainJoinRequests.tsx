@@ -38,7 +38,7 @@ import {
   chainRefusalName,
   feeRefusalCause,
 } from "./chainErrorMessage";
-import { ChainSection, shortHex } from "./chainIdentityUi";
+import { ChainBusyText, ChainSection, shortHex } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 
@@ -323,6 +323,8 @@ function JoinRequestCard({
   const resend = async () => {
     setResending(true);
     setResendText(null);
+    // The first try's error is replaced by this try's progress.
+    action.cancel();
     try {
       const relayed = await chainRelay.retry(op.tx_id);
       await settleRelayed(
@@ -333,8 +335,6 @@ function JoinRequestCard({
         () => setUnsent(true)
       );
       setUnsent(false);
-      // The first try's error no longer stands.
-      action.cancel();
       setResendText(t(locale, "chainIdentity.action.done"));
       onChanged();
     } catch (error) {
@@ -446,14 +446,19 @@ function JoinRequestCard({
           {t(locale, "chainIdentity.requests.ended")}
         </p>
       )}
-      {resendText && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300"
-        >
-          {resendText}
-        </p>
-      )}
+      {/* One live region, present from the first render, for the resend. */}
+      <div role="status">
+        {resending && (
+          <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+            <ChainBusyText text={t(locale, "chainIdentity.action.sending")} />
+          </p>
+        )}
+        {!resending && resendText && (
+          <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+            {resendText}
+          </p>
+        )}
+      </div>
       {declineError && (
         <p role="alert" className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error">
           {declineError}

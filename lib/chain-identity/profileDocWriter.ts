@@ -176,7 +176,7 @@ async function replaceOnce(
     // site builder never writes over one unseen.
     throw new ProfileDocWriteError(
       "submit_failed",
-      "Your current profile on the 6529 Network can't be read, so it wasn't changed. Save your profile once on your 6529 Network identity page, then try again."
+      "Your saved details on the 6529 Network can't be read, so they weren't changed. Save your details once on your 6529 Network identity page, under Details, then try again."
     );
   }
   const before = current.doc?.fields ?? null;

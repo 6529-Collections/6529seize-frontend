@@ -30,6 +30,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
@@ -70,6 +71,33 @@ const draftOf = (doc: ProfileDoc | null): Draft => {
   }
   return draft;
 };
+
+/**
+ * The one element that says why Save details is as it is, if any: the read
+ * under way, the read that failed, nothing to save, or a document saving
+ * replaces.
+ */
+function saveReasonId(
+  current: {
+    readonly isPending: boolean;
+    readonly isError: boolean;
+    readonly data?: { readonly unreadable: boolean } | undefined;
+  },
+  nothingToSave: boolean
+): string | undefined {
+  if (current.isPending) {
+    return "chain-identity-details-status";
+  }
+  if (current.isError) {
+    return "chain-identity-details-error";
+  }
+  if (nothingToSave) {
+    return "chain-identity-save-hint";
+  }
+  return current.data?.unreadable === true
+    ? "chain-identity-details-unreadable"
+    : undefined;
+}
 
 /** Why the current document can't be read, in the person's words. */
 const readErrorKey = (error: unknown) => {
@@ -121,11 +149,20 @@ export default function ChainIdentityProfile({
     onChanged();
   });
 
-  // Saving with nothing changed would still cost a fee.
+  // Saving with nothing changed would still cost a fee. A value is saved
+  // trimmed (nextProfileFields), so spaces alone around it change nothing.
   const saved = draftOf(current.data?.doc ?? null);
-  const edited = Object.entries(edits).some(
-    ([key, value]) => saved[key as EditedKey] !== value
-  );
+  const edited = Object.entries(edits).some(([key, value]) => {
+    const was = saved[key as EditedKey];
+    return value !== was && value.trim() !== was;
+  });
+
+  // Save is off only because nothing differs from what is saved: say so.
+  const nothingToSave =
+    current.data !== undefined &&
+    !edited &&
+    !action.busy &&
+    action.state.kind !== "confirm";
 
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
@@ -176,12 +213,19 @@ export default function ChainIdentityProfile({
       body={t(locale, "chainIdentity.profile.body")}
     >
       {current.isError && (
-        <p role="alert" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
+        <p
+          id="chain-identity-details-error"
+          role="alert"
+          className={`${CHAIN_HINT_CLASS} tw-mb-3`}
+        >
           {t(locale, readErrorKey(current.error))}
         </p>
       )}
       {current.data?.unreadable === true && (
-        <p className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
+        <p
+          id="chain-identity-details-unreadable"
+          className={`${CHAIN_HINT_CLASS} tw-mb-3`}
+        >
           {t(locale, "chainIdentity.profile.unreadable")}
         </p>
       )}
@@ -228,20 +272,42 @@ export default function ChainIdentityProfile({
         {textField("banner1")}
         {textField("banner2")}
       </div>
-      <div className="tw-mt-4">
+      <div className="tw-mt-4 tw-flex tw-items-center tw-gap-3">
         <Button
           variant="primary"
           size="md"
+          className="tw-shrink-0"
           disabled={
             action.busy ||
             !current.data ||
             !edited ||
             action.state.kind === "confirm"
           }
+          aria-describedby={saveReasonId(current, nothingToSave)}
           onClick={start}
         >
           {t(locale, "chainIdentity.profile.action")}
         </Button>
+        {/* Why Save is off; read with the button, outside the live region
+            so typing doesn't set off announcements. */}
+        {nothingToSave && (
+          <p
+            id="chain-identity-save-hint"
+            className="tw-m-0 tw-min-w-0 tw-text-xs tw-text-iron-400"
+          >
+            {t(locale, "chainIdentity.profile.nothingToSave")}
+          </p>
+        )}
+        {/* Present from the first render and beside Save, so the read is
+            announced and nothing moves when it ends. */}
+        <output
+          id="chain-identity-details-status"
+          className="tw-m-0 tw-block tw-min-w-0 tw-text-xs tw-text-iron-400"
+        >
+          {current.isPending && (
+            <ChainBusyText text={t(locale, "chainIdentity.profile.reading")} />
+          )}
+        </output>
       </div>
       <ChainActionStatus
         state={action.state}
