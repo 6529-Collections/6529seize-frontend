@@ -35,7 +35,7 @@ const MARKET_DOMAIN_NAME = "Seaport";
 const MARKET_DOMAIN_VERSION = "1.6";
 
 /** The trades 6529 Desktop forwards (each later item adds its action). */
-export const MARKET_ACTIONS = ["buy"] as const;
+export const MARKET_ACTIONS = ["buy", "cancel"] as const;
 
 export type MarketAction = (typeof MARKET_ACTIONS)[number];
 
@@ -91,6 +91,8 @@ const ORDER_PARAMETERS =
   "(address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)";
 export const MARKET_FUNCTIONS: Readonly<Record<MarketAction, string>> = {
   buy: `fulfillAdvancedOrder((${ORDER_PARAMETERS},uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)`,
+  // `OrderComponents[]`: the same tuple, with `counter` last.
+  cancel: `cancel(${ORDER_PARAMETERS}[])`,
 };
 
 /** The table as plain data, before canonical ordering. */

@@ -1,8 +1,9 @@
 {
-  "sha256": "6143d556eb6447608de7083eef50d00fbdd93d869e6e84063e97cb768b4f9f25",
+  "sha256": "d02ced2f96657c90dbb47b2bcd8f0a951276d961bbc4dcc6ddfe58102fc2faff",
   "canonical": {
     "actions": [
-      "buy"
+      "buy",
+      "cancel"
     ],
     "chainId": 1,
     "collections": [
@@ -46,7 +47,8 @@
       "version": "1.6"
     },
     "functions": {
-      "buy": "fulfillAdvancedOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)"
+      "buy": "fulfillAdvancedOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)",
+      "cancel": "cancel((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)[])"
     },
     "limits": {
       "maxBulkProofDepth": 24,

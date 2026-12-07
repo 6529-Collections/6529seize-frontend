@@ -110,9 +110,10 @@ wallet:
   Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase). A
   listing priced in WETH also needs a WETH approval, which is not sent from
   here yet.
+- Cancelling one of your own Collect market listings or offers.
 
-Other market trades (listing, offers, accepting an offer, cancelling, approvals
-and buying several items at once) and validator sessions are not sent to the
+Other market trades (listing, offers, accepting an offer, approvals and buying
+several items at once) and validator sessions are not sent to the
 browser: those pages show **Continue in your browser** and open the same page on
 the website, where your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
 different The Memes or Meme Lab tokens of one collection, and a transfer to your
@@ -153,6 +154,9 @@ For a transaction, the browser page shows:
   purchase itself before the page opens: the collection, that every payment is
   in one currency (ETH or WETH), that the amount sent is exactly the price, and
   that nothing is added to the listing.
+- For a cancel, which of your orders it ends (a listing of, or an offer for,
+  which item, its price or amount and copies); it pays nothing but the network
+  fee.
 - For provenance publishing, the release and every record (subject, record
   type, schema, content hash, CID, the version it follows, with 0 marked as a
   new subject, and the effective time the publisher states), the release header

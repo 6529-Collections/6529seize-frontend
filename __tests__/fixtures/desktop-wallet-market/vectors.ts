@@ -431,6 +431,134 @@ function cases(): Case[] {
   ];
 }
 
+type Components = Omit<Order, "totalOriginalConsiderationItems"> & {
+  counter: bigint;
+};
+
+/** The sender's own listing of 6529 Gradient #42 for 1 ETH, as signed. */
+function ownListing(): Components {
+  const { totalOriginalConsiderationItems: _total, ...order } =
+    gradientListing().parameters;
+  return {
+    ...order,
+    offerer: h(MARKET_VECTOR_FROM),
+    consideration: order.consideration.map((item, index) =>
+      index === 0 ? { ...item, recipient: h(MARKET_VECTOR_FROM) } : item
+    ),
+    counter: 0n,
+  };
+}
+
+/** The sender's own offer of 0.5 WETH for The Memes #7. */
+function ownOffer(): Components {
+  const { totalOriginalConsiderationItems: _total, ...order } =
+    gradientListing().parameters;
+  return {
+    ...order,
+    offerer: h(MARKET_VECTOR_FROM),
+    offer: [pay(ETH / 2n, MARKET_VECTOR_FROM, "WETH")].map(
+      ({ recipient: _recipient, ...item }) => item
+    ),
+    consideration: [
+      {
+        itemType: 3,
+        token: h(MEMES),
+        identifierOrCriteria: 7n,
+        startAmount: 1n,
+        endAmount: 1n,
+        recipient: h(MARKET_VECTOR_FROM),
+      },
+      pay(ETH / 200n, MARKETPLACE_FEE, "WETH"),
+    ],
+    counter: 3n,
+  };
+}
+
+function cancelTx(orders: Components[], value = 0n) {
+  return {
+    from: MARKET_VECTOR_FROM,
+    to: MARKET_SEAPORT,
+    data: encodeFunctionData({
+      abi: MARKET_ABI,
+      functionName: "cancel",
+      args: [orders],
+    }),
+    value: numberToHex(value),
+  };
+}
+
+function cancelCases(): Case[] {
+  const c = (
+    name: string,
+    base: () => Components,
+    edit?: (order: Components) => void,
+    value?: bigint
+  ): Case => {
+    const order = base();
+    edit?.(order);
+    return { name, tx: cancelTx([order], value) };
+  };
+  return [
+    c("cancel-listing", ownListing),
+    c("cancel-weth-listing", ownListing, (o) => {
+      o.consideration = o.consideration.map((item) =>
+        pay(item.startAmount, item.recipient, "WETH")
+      );
+    }),
+    c("cancel-offer", ownOffer),
+    { name: "cancel-two-orders", tx: cancelTx([ownListing(), ownOffer()]) },
+    { name: "cancel-no-orders", tx: cancelTx([]) },
+    c("cancel-other-offerer", ownListing, (o) => {
+      o.offerer = h(SELLER);
+    }),
+    c("cancel-with-value", ownListing, undefined, 1n),
+    c("cancel-unknown-collection", ownListing, (o) => {
+      o.offer[0]!.token = h(OTHER_NFT);
+    }),
+    c("cancel-auction-listing", ownListing, (o) => {
+      o.consideration[1]!.endAmount = 1n;
+    }),
+    c("cancel-mixed-currency-listing", ownListing, (o) => {
+      o.consideration[2] = pay(
+        o.consideration[2]!.startAmount,
+        CREATOR,
+        "WETH"
+      );
+    }),
+    c("cancel-seventeen-items", ownListing, (o) => {
+      o.consideration = [
+        ...o.consideration,
+        ...Array.from({ length: 14 }, () => pay(1n, CREATOR)),
+      ];
+    }),
+    c("cancel-huge-amount", ownListing, (o) => {
+      o.consideration[1]!.startAmount = 2n ** 120n;
+      o.consideration[1]!.endAmount = 2n ** 120n;
+    }),
+    c("cancel-erc721-two-copies", ownListing, (o) => {
+      o.offer[0]!.startAmount = 2n;
+      o.offer[0]!.endAmount = 2n;
+    }),
+    c("cancel-offer-in-eth", ownOffer, (o) => {
+      o.offer[0] = { ...o.offer[0]!, itemType: 0, token: h(MARKET_ZERO) };
+    }),
+    c("cancel-criteria-offer", ownOffer, (o) => {
+      o.consideration[0] = {
+        ...o.consideration[0]!,
+        itemType: 5,
+        identifierOrCriteria: 0n,
+      };
+    }),
+    {
+      name: "cancel-not-strict",
+      tx: (() => {
+        const tx = cancelTx([ownListing()]);
+        return { ...tx, data: h(`${tx.data}00`) };
+      })(),
+    },
+  ];
+}
+
 /** Transactions that are not a listed Seaport function at all. */
 function rawCases(): Case[] {
   const tx = (name: string, data: string, chainId?: number): Case => ({
@@ -446,7 +574,7 @@ function rawCases(): Case[] {
   const valid = build(gradientListing);
   return [
     tx("seaport-increment-counter", "0x5b34b966"),
-    tx("seaport-cancel-not-yet", `0xfd9f1e10${"00".repeat(32)}`),
+    tx("cancel-malformed", `0xfd9f1e10${"00".repeat(32)}`),
     tx("seaport-empty-call", "0x"),
     {
       name: "non-strict-calldata",
@@ -463,7 +591,7 @@ const text = (value: bigint): string => value.toString();
 
 /** A verdict as plain JSON (amounts as decimal strings). */
 function verdict(trade: MarketTrade) {
-  return {
+  const common = {
     ok: true,
     action: trade.action,
     collection: trade.collection.address,
@@ -471,6 +599,10 @@ function verdict(trade: MarketTrade) {
     quantity: text(trade.quantity),
     currency: trade.currency.symbol,
     totalWei: text(trade.totalWei),
+  };
+  if (trade.action === "cancel") return { ...common, side: trade.side };
+  return {
+    ...common,
     sellerWei: text(trade.sellerWei),
     fees: trade.fees.map((item) => ({
       recipient: item.recipient,
@@ -484,18 +616,20 @@ function verdict(trade: MarketTrade) {
 
 /** Every vector with the website's verdict. */
 export function buildMarketVectors() {
-  return [...cases(), ...rawCases()].map(({ name, tx, chainId = 1 }) => {
-    const checked = checkMarketTransaction(
-      { ...tx, value: BigInt(tx.value) },
-      chainId
-    );
-    return {
-      name,
-      chainId,
-      tx,
-      verdict: checked.ok
-        ? verdict(checked.value)
-        : { ok: false, problem: checked.problem },
-    };
-  });
+  return [...cases(), ...cancelCases(), ...rawCases()].map(
+    ({ name, tx, chainId = 1 }) => {
+      const checked = checkMarketTransaction(
+        { ...tx, value: BigInt(tx.value) },
+        chainId
+      );
+      return {
+        name,
+        chainId,
+        tx,
+        verdict: checked.ok
+          ? verdict(checked.value)
+          : { ok: false, problem: checked.problem },
+      };
+    }
+  );
 }

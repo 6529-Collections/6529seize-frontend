@@ -69,7 +69,7 @@ describe("6529 Desktop market table", () => {
     };
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: walletMarketHash() })
-    ).toEqual(["buy"]);
+    ).toEqual(["buy", "cancel"]);
     expect(
       walletBridgeMarketActions({ ...base, marketOrders: "0".repeat(64) })
     ).toEqual([]);
@@ -92,7 +92,7 @@ describe("6529 Desktop market vectors", () => {
     expect(readFixture(VECTORS_FIXTURE, dump)).toEqual(dump);
   });
 
-  it("accept the listed buys and refuse everything else", () => {
+  it("accept the listed buys and cancels and refuse everything else", () => {
     const accepted = vectors.filter((vector) => vector.verdict.ok);
     expect(accepted.map((vector) => vector.name)).toEqual([
       "buy-gradient-eth",
@@ -103,6 +103,9 @@ describe("6529 Desktop market vectors", () => {
       "buy-bulk-signature",
       "buy-at-spend-cap",
       "buy-seller-conduit-zero",
+      "cancel-listing",
+      "cancel-weth-listing",
+      "cancel-offer",
     ]);
     expect(new Set(vectors.map((vector) => vector.name)).size).toBe(
       vectors.length

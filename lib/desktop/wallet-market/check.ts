@@ -10,6 +10,10 @@
  * tips and no auction, pay the seller first, fill an exact fraction, and
  * send exactly the total in ETH (or nothing, when the listing is in WETH),
  * at most `maxSpendWei`.
+ *
+ * Cancel (`cancel`): exactly one order, made by the sender, a listing of a
+ * table NFT or a WETH offer for one, value 0. Cancelling can only end one
+ * of the sender's own orders.
  */
 
 import {
@@ -70,7 +74,21 @@ interface MarketBuy {
   readonly endTime: bigint;
 }
 
-export type MarketTrade = MarketBuy;
+/** A checked cancel of one of the sender's own orders. */
+interface MarketCancel {
+  readonly action: "cancel";
+  /** What the order was: a listing (sells the NFT) or an offer (buys it). */
+  readonly side: "listing" | "offer";
+  readonly collection: MarketCollection;
+  readonly tokenId: bigint;
+  /** Copies the order covers. */
+  readonly quantity: bigint;
+  readonly currency: MarketCurrency;
+  /** The listing's price or the offer's amount. */
+  readonly totalWei: bigint;
+}
+
+export type MarketTrade = MarketBuy | MarketCancel;
 
 type Checked =
   | { readonly ok: true; readonly value: MarketTrade }
@@ -84,6 +102,7 @@ interface MarketTransaction {
 }
 
 const BUY_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.buy);
+const CANCEL_SELECTOR = toFunctionSelector(MARKET_FUNCTIONS.cancel);
 const BURN = "0x000000000000000000000000000000000000dead";
 const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
 const MAX_COPIES = BigInt(MARKET_LIMITS.maxCopies);
@@ -233,6 +252,106 @@ function checkBuy(tx: MarketTransaction): MarketBuy {
   };
 }
 
+interface OrderItem {
+  readonly itemType: number;
+  readonly token: string;
+  readonly identifierOrCriteria: bigint;
+  readonly startAmount: bigint;
+  readonly endAmount: bigint;
+}
+
+/** The most copies an order may carry of a collection's token. */
+const copyLimit = (collection: MarketCollection): bigint =>
+  collection.standard === "erc721" ? 1n : MAX_COPIES;
+
+/** A table NFT item: its collection, with a fixed amount. */
+function nftOf(item: OrderItem | undefined): MarketCollection | undefined {
+  const collection = MARKET_COLLECTIONS.find(
+    (entry) => entry.address === lower(item?.token ?? "")
+  );
+  return item &&
+    collection?.itemType === item.itemType &&
+    item.startAmount === item.endAmount &&
+    item.startAmount > 0n &&
+    item.startAmount <= copyLimit(collection)
+    ? collection
+    : undefined;
+}
+
+/** Amounts in an order being cancelled stay below 2^120 (so 16 of them add up exactly on both sides). */
+const MAX_CANCEL_AMOUNT = 2n ** 120n;
+
+function checkCancel(tx: MarketTransaction): MarketCancel {
+  const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
+  rule(decoded.functionName === "cancel");
+  rule(lower(encodeFunctionData({ abi: MARKET_ABI, ...decoded })) === tx.data);
+  rule(tx.value === 0n);
+  const [orders] = decoded.args;
+  rule(orders.length === 1);
+  const order = orders[0]!;
+  rule(lower(order.offerer) === lower(tx.from));
+  rule(
+    order.offer.length === 1 &&
+      order.consideration.length >= 1 &&
+      order.consideration.length <= MARKET_LIMITS.maxFeeItems + 1
+  );
+  const offered = order.offer[0]!;
+  const asked = order.consideration[0]!;
+  const listed = nftOf(offered);
+  if (listed) {
+    // A listing: the NFT for a price, all of it in one currency.
+    const currency = MARKET_CURRENCIES.find(
+      (item) => item.itemType === asked.itemType
+    );
+    rule(currency);
+    for (const item of order.consideration)
+      rule(
+        item.itemType === currency.itemType &&
+          lower(item.token) === currency.token &&
+          item.startAmount === item.endAmount &&
+          item.startAmount < MAX_CANCEL_AMOUNT
+      );
+    return {
+      action: "cancel",
+      side: "listing",
+      collection: listed,
+      tokenId: offered.identifierOrCriteria,
+      quantity: offered.startAmount,
+      currency,
+      totalWei: order.consideration.reduce(
+        (sum, item) => sum + item.startAmount,
+        0n
+      ),
+    };
+  }
+  // An offer: WETH for one table NFT.
+  const weth = MARKET_CURRENCIES.find((item) => item.symbol === "WETH")!;
+  const wanted = nftOf(asked);
+  rule(
+    wanted &&
+      offered.itemType === weth.itemType &&
+      lower(offered.token) === weth.token &&
+      offered.startAmount === offered.endAmount &&
+      offered.startAmount < MAX_CANCEL_AMOUNT
+  );
+  return {
+    action: "cancel",
+    side: "offer",
+    collection: wanted,
+    tokenId: asked.identifierOrCriteria,
+    quantity: asked.startAmount,
+    currency: weth,
+    totalWei: offered.startAmount,
+  };
+}
+
+/** Each listed Seaport function's check, by selector. */
+const CHECKS: ReadonlyMap<string, (tx: MarketTransaction) => MarketTrade> =
+  new Map<string, (tx: MarketTransaction) => MarketTrade>([
+    [BUY_SELECTOR, checkBuy],
+    [CANCEL_SELECTOR, checkCancel],
+  ]);
+
 /** True when the transaction is a call to Seaport on the market's chain. */
 export function isMarketTransaction(to: string, chainId: number): boolean {
   return chainId === MARKET_CHAIN_ID && lower(to) === MARKET_SEAPORT;
@@ -250,12 +369,11 @@ export function checkMarketTransaction(
   if (!isMarketTransaction(tx.to, chainId)) {
     return { ok: false, problem: "unknown-transaction" };
   }
-  if (tx.data.slice(0, 10) === BUY_SELECTOR) {
-    try {
-      return { ok: true, value: checkBuy(tx) };
-    } catch {
-      return { ok: false, problem: "market-rule" };
-    }
+  const check = CHECKS.get(tx.data.slice(0, 10));
+  if (check === undefined) return { ok: false, problem: "unknown-transaction" };
+  try {
+    return { ok: true, value: check(tx) };
+  } catch {
+    return { ok: false, problem: "market-rule" };
   }
-  return { ok: false, problem: "unknown-transaction" };
 }

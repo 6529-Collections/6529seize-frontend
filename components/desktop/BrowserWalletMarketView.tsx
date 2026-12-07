@@ -17,6 +17,7 @@ import type { MarketTrade } from "@/lib/desktop/wallet-market/check";
 import BrowserWalletTransferRecipient from "./BrowserWalletTransferRecipient";
 import { useScopedFlag } from "./requestScopedState";
 import {
+  type CallCheck,
   callCheckMessage,
   requestKey,
   type TransactionRequest,
@@ -25,6 +26,8 @@ import {
 } from "./useTransactionCallCheck";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
+type Buy = Extract<MarketTrade, { readonly action: "buy" }>;
+type Cancel = Extract<MarketTrade, { readonly action: "cancel" }>;
 
 const MAINNET = 1;
 
@@ -32,6 +35,8 @@ const CHECK_BUTTON_CLASS =
   "tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-transparent tw-px-4 tw-py-2 tw-font-semibold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
 const LINK_CLASS =
   "tw-block tw-break-all tw-font-mono tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+const TERMS_CLASS =
+  "tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm";
 
 const amountText = (locale: Locale, wei: bigint): string =>
   formatDecimalString(locale, formatEther(wei));
@@ -44,6 +49,16 @@ const when = (locale: Locale, seconds: bigint): string => {
 /** The collection's display name from the market's own list. */
 const collectionName = (address: string): string =>
   resolveCollectContractIdentity(MAINNET, address, "nft").name ?? address;
+
+/** "{collection} #{tokenId}" values, and copies when there is more than one. */
+const itemValues = (
+  locale: Locale,
+  trade: MarketTrade
+): Record<string, string> => ({
+  collection: collectionName(trade.collection.address),
+  tokenId: trade.tokenId.toString(),
+  quantity: formatDecimalString(locale, trade.quantity.toString()),
+});
 
 function AddressLink({ address }: { readonly address: string }) {
   const checksummed = getAddress(address);
@@ -59,10 +74,55 @@ function AddressLink({ address }: { readonly address: string }) {
   );
 }
 
+function Term({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="tw-text-iron-400">{label}</dt>
+      {children}
+    </div>
+  );
+}
+
+/** The marketplace contract and the network, for every trade. */
+function ContractTerms({
+  locale,
+  to,
+}: {
+  readonly locale: Locale;
+  readonly to: string;
+}) {
+  return (
+    <>
+      <Term label={t(locale, "browserConnector.market.exchange")}>
+        <dd className="tw-m-0">
+          {resolveCollectContractIdentity(MAINNET, to, "exchange").name ?? ""}
+          <AddressLink address={to} />
+        </dd>
+      </Term>
+      <Term label={t(locale, "browserConnector.tx.network")}>
+        <dd className="tw-m-0">
+          {t(locale, "browserConnector.tx.network.mainnet")}
+        </dd>
+      </Term>
+      <Term label={t(locale, "browserConnector.market.networkFee")}>
+        <dd className="tw-m-0">
+          {t(locale, "browserConnector.market.networkFee.wallet")}
+        </dd>
+      </Term>
+    </>
+  );
+}
+
 /** A fee line: the amount, its share of the price and its recipient in full. */
 function feeText(
   locale: Locale,
-  trade: MarketTrade,
+  trade: Buy,
   recipient: string,
   amountWei: bigint
 ): string {
@@ -82,23 +142,255 @@ function feeText(
   });
 }
 
-type Window = "open" | "notStarted" | "ended";
+type ListingWindow = "open" | "notStarted" | "ended";
 
-/** The listing's window against this page's clock. */
-function useListingWindow(trade: MarketTrade): Window {
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
-  if (BigInt(now) < trade.startTime) return "notStarted";
-  if (BigInt(now) >= trade.endTime) return "ended";
-  return "open";
+/** The call check, extra alerts, and Check again / Send anyway. */
+function Checks({
+  locale,
+  id,
+  call,
+  sendAnyway,
+  onAgain,
+  onSendAnyway,
+  alerts,
+}: {
+  readonly locale: Locale;
+  readonly id: string;
+  readonly call: CallCheck;
+  readonly sendAnyway: boolean;
+  readonly onAgain: () => void;
+  readonly onSendAnyway: () => void;
+  readonly alerts: ReactNode;
+}) {
+  return (
+    <div id={id} className="tw-flex tw-flex-col tw-gap-2 tw-text-sm">
+      <output
+        aria-live="polite"
+        className="tw-flex tw-flex-col tw-gap-2 tw-text-iron-200 empty:tw-hidden"
+      >
+        {call.kind !== "reverted" && (
+          <span className="tw-block">{callCheckMessage(locale, call)}</span>
+        )}
+      </output>
+      <div
+        role="alert"
+        className="tw-flex tw-flex-col tw-gap-2 empty:tw-hidden"
+      >
+        {call.kind === "reverted" && (
+          <p className="tw-m-0 tw-text-red">{callCheckMessage(locale, call)}</p>
+        )}
+        {alerts}
+      </div>
+      {(call.kind === "reverted" || call.kind === "unavailable") && (
+        <button type="button" className={CHECK_BUTTON_CLASS} onClick={onAgain}>
+          {t(locale, "browserConnector.tx.check.again")}
+        </button>
+      )}
+      {call.kind === "unavailable" && !sendAnyway && (
+        <button
+          type="button"
+          className={CHECK_BUTTON_CLASS}
+          onClick={onSendAnyway}
+        >
+          {t(locale, "browserConnector.tx.check.sendAnyway")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** What a purchase buys, costs and pays, with its confirmations. */
+function BuyTerms({
+  locale,
+  request,
+  trade,
+  confirmed,
+  onConfirmedChange,
+  recipientConfirmed,
+  onRecipientConfirmedChange,
+}: {
+  readonly locale: Locale;
+  readonly request: TransactionRequest;
+  readonly trade: Buy;
+  readonly confirmed: boolean;
+  readonly onConfirmedChange: (value: boolean) => void;
+  readonly recipientConfirmed: boolean;
+  readonly onRecipientConfirmedChange: (value: boolean) => void;
+}) {
+  const confirmId = useId();
+  const recipientId = useId();
+  const toSelf = trade.recipient === request.address.toLowerCase();
+  const price = {
+    amount: amountText(locale, trade.totalWei),
+    currency: trade.currency.symbol,
+  };
+  return (
+    <>
+      <p className="tw-m-0 tw-text-lg tw-font-semibold">
+        {t(
+          locale,
+          trade.quantity === 1n
+            ? "browserConnector.market.title.buy"
+            : "browserConnector.market.title.buyCopies",
+          itemValues(locale, trade)
+        )}
+      </p>
+      <p className="tw-m-0 tw-break-all">
+        {t(locale, "browserConnector.market.intro", {
+          address: request.address,
+        })}
+      </p>
+      <dl className={TERMS_CLASS}>
+        <Term label={t(locale, "browserConnector.market.pay")}>
+          <dd className="tw-m-0 tw-text-base tw-font-semibold">
+            {t(locale, "browserConnector.market.amount", price)}
+          </dd>
+          <dd className="tw-m-0 tw-text-iron-300">
+            {t(
+              locale,
+              trade.currency.itemType === 0
+                ? "browserConnector.market.pay.eth"
+                : "browserConnector.market.pay.weth"
+            )}
+          </dd>
+        </Term>
+        <Term label={t(locale, "browserConnector.market.seller")}>
+          <dd className="tw-m-0">
+            <AddressLink address={trade.seller} />
+          </dd>
+          <dd className="tw-m-0 tw-text-iron-300">
+            {t(locale, "browserConnector.market.sellerReceives", {
+              amount: amountText(locale, trade.sellerWei),
+              currency: trade.currency.symbol,
+            })}
+          </dd>
+        </Term>
+        <Term label={t(locale, "browserConnector.market.fees")}>
+          {trade.fees.length === 0 ? (
+            <dd className="tw-m-0">
+              {t(locale, "browserConnector.market.fees.none")}
+            </dd>
+          ) : (
+            trade.fees.map((fee, index) => (
+              // Fees have no ids; their signed position identifies them.
+              <dd key={`fee-${index}`} className="tw-m-0 tw-break-all">
+                {feeText(locale, trade, fee.recipient, fee.amountWei)}
+              </dd>
+            ))
+          )}
+        </Term>
+        <Term label={t(locale, "browserConnector.market.deliver")}>
+          <dd className="tw-m-0 tw-break-all">
+            {toSelf ? (
+              t(locale, "browserConnector.market.deliver.self", {
+                address: getAddress(trade.recipient),
+              })
+            ) : (
+              <AddressLink address={trade.recipient} />
+            )}
+          </dd>
+        </Term>
+        <Term label={t(locale, "browserConnector.market.listing")}>
+          <dd className="tw-m-0">
+            {t(locale, "browserConnector.market.listing.window", {
+              start: when(locale, trade.startTime),
+              end: when(locale, trade.endTime),
+            })}
+          </dd>
+        </Term>
+        <ContractTerms locale={locale} to={request.transaction.to} />
+      </dl>
+      {!toSelf && (
+        <BrowserWalletTransferRecipient
+          locale={locale}
+          chainId={MAINNET}
+          recipient={trade.recipient}
+          confirmed={recipientConfirmed}
+          onConfirmedChange={onRecipientConfirmedChange}
+          checkboxId={recipientId}
+        />
+      )}
+      <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/60 tw-bg-amber-950/40 tw-p-3 tw-text-amber-100">
+        <label
+          htmlFor={confirmId}
+          className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-font-semibold"
+        >
+          <input
+            id={confirmId}
+            type="checkbox"
+            checked={confirmed}
+            onChange={(event) => onConfirmedChange(event.target.checked)}
+            className="tw-size-5"
+          />
+          {t(locale, "browserConnector.market.confirm", price)}
+        </label>
+      </div>
+    </>
+  );
+}
+
+/** Which of the sender's own orders a cancel ends. */
+function CancelTerms({
+  locale,
+  request,
+  trade,
+}: {
+  readonly locale: Locale;
+  readonly request: TransactionRequest;
+  readonly trade: Cancel;
+}) {
+  return (
+    <>
+      <p className="tw-m-0 tw-text-lg tw-font-semibold">
+        {t(
+          locale,
+          trade.side === "listing"
+            ? "browserConnector.market.title.cancelListing"
+            : "browserConnector.market.title.cancelOffer",
+          itemValues(locale, trade)
+        )}
+      </p>
+      <p className="tw-m-0 tw-break-all">
+        {t(locale, "browserConnector.market.cancelIntro", {
+          address: request.address,
+        })}
+      </p>
+      <dl className={TERMS_CLASS}>
+        <Term
+          label={t(
+            locale,
+            trade.side === "listing"
+              ? "browserConnector.market.cancel.price"
+              : "browserConnector.market.cancel.amount"
+          )}
+        >
+          <dd className="tw-m-0">
+            {t(locale, "browserConnector.market.amount", {
+              amount: amountText(locale, trade.totalWei),
+              currency: trade.currency.symbol,
+            })}
+          </dd>
+        </Term>
+        <Term label={t(locale, "browserConnector.market.cancel.copies")}>
+          <dd className="tw-m-0">{itemValues(locale, trade)["quantity"]}</dd>
+        </Term>
+        <ContractTerms locale={locale} to={request.transaction.to} />
+      </dl>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+        {t(locale, "browserConnector.market.cancel.effect")}
+      </p>
+    </>
+  );
 }
 
 /**
- * The browser page's view of a purchase 6529 Desktop asks the wallet to
- * send: the item, what this wallet pays, the seller's share and every fee
- * with its recipient, where the item goes, the listing's window, the call
- * check and an explicit confirmation of the price. Everything comes from
- * the checked transaction itself. `children` renders the wallet controls
- * with whether Send may be offered.
+ * The browser page's view of a trade 6529 Desktop asks the wallet to send.
+ * A purchase: the item, what this wallet pays, the seller's share and every
+ * fee with its recipient, where the item goes, the listing's window and an
+ * explicit confirmation of the price. A cancel: which of the sender's own
+ * orders ends. Both run the call check first. Everything comes from the
+ * checked transaction itself. `children` renders the wallet controls with
+ * whether Send may be offered.
  */
 export default function BrowserWalletMarketView({
   locale,
@@ -117,176 +409,41 @@ export default function BrowserWalletMarketView({
   const [round, setRound] = useState(0);
   const call = useCallCheck(request, round);
   const tooLate = useTooLate(expiresAt);
-  const listingWindow = useListingWindow(trade);
   const key = requestKey(request);
   const [confirmed, setConfirmed] = useScopedFlag(key);
   const [recipientConfirmed, setRecipientConfirmed] = useScopedFlag(key);
   const [sendAnyway, setSendAnyway] = useScopedFlag(key);
-  const confirmId = useId();
-  const recipientId = useId();
   const checksId = useId();
-  const toSelf = trade.recipient === request.address.toLowerCase();
-  const name = collectionName(trade.collection.address);
-  const price = {
-    amount: amountText(locale, trade.totalWei),
-    currency: trade.currency.symbol,
-  };
+  const buy = trade.action === "buy" ? trade : null;
+  // A cancel has no listing window; it is always "open".
+  const listingWindow = useListingWindowOf(buy);
+  const confirmedEnough =
+    buy === null ||
+    (confirmed &&
+      (buy.recipient === request.address.toLowerCase() || recipientConfirmed));
   const canSend =
     !tooLate &&
     listingWindow === "open" &&
     call.kind !== "checking" &&
     call.kind !== "reverted" &&
     (call.kind !== "unavailable" || sendAnyway) &&
-    confirmed &&
-    (toSelf || recipientConfirmed);
-  const title =
-    trade.quantity === 1n
-      ? t(locale, "browserConnector.market.title.buy", {
-          collection: name,
-          tokenId: trade.tokenId.toString(),
-        })
-      : t(locale, "browserConnector.market.title.buyCopies", {
-          collection: name,
-          tokenId: trade.tokenId.toString(),
-          quantity: formatDecimalString(locale, trade.quantity.toString()),
-        });
+    confirmedEnough;
 
   return (
     <>
-      <p className="tw-m-0 tw-text-lg tw-font-semibold">{title}</p>
-      <p className="tw-m-0 tw-break-all">
-        {t(locale, "browserConnector.market.intro", {
-          address: request.address,
-        })}
-      </p>
-      <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.pay")}
-          </dt>
-          <dd className="tw-m-0 tw-text-base tw-font-semibold">
-            {t(locale, "browserConnector.market.amount", price)}
-          </dd>
-          <dd className="tw-m-0 tw-text-iron-300">
-            {t(
-              locale,
-              trade.currency.itemType === 0
-                ? "browserConnector.market.pay.eth"
-                : "browserConnector.market.pay.weth"
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.seller")}
-          </dt>
-          <dd className="tw-m-0">
-            <AddressLink address={trade.seller} />
-          </dd>
-          <dd className="tw-m-0 tw-text-iron-300">
-            {t(locale, "browserConnector.market.sellerReceives", {
-              amount: amountText(locale, trade.sellerWei),
-              currency: trade.currency.symbol,
-            })}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.fees")}
-          </dt>
-          {trade.fees.length === 0 ? (
-            <dd className="tw-m-0">
-              {t(locale, "browserConnector.market.fees.none")}
-            </dd>
-          ) : (
-            trade.fees.map((fee, index) => (
-              // Fees have no ids; their signed position identifies them.
-              <dd key={`fee-${index}`} className="tw-m-0 tw-break-all">
-                {feeText(locale, trade, fee.recipient, fee.amountWei)}
-              </dd>
-            ))
-          )}
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.deliver")}
-          </dt>
-          <dd className="tw-m-0 tw-break-all">
-            {toSelf ? (
-              t(locale, "browserConnector.market.deliver.self", {
-                address: getAddress(trade.recipient),
-              })
-            ) : (
-              <AddressLink address={trade.recipient} />
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.listing")}
-          </dt>
-          <dd className="tw-m-0">
-            {t(locale, "browserConnector.market.listing.window", {
-              start: when(locale, trade.startTime),
-              end: when(locale, trade.endTime),
-            })}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.exchange")}
-          </dt>
-          <dd className="tw-m-0">
-            {resolveCollectContractIdentity(
-              MAINNET,
-              request.transaction.to,
-              "exchange"
-            ).name ?? ""}
-            <AddressLink address={request.transaction.to} />
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.tx.network")}
-          </dt>
-          <dd className="tw-m-0">
-            {t(locale, "browserConnector.tx.network.mainnet")}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.market.networkFee")}
-          </dt>
-          <dd className="tw-m-0">
-            {t(locale, "browserConnector.market.networkFee.wallet")}
-          </dd>
-        </div>
-      </dl>
-      {!toSelf && (
-        <BrowserWalletTransferRecipient
+      {trade.action === "cancel" ? (
+        <CancelTerms locale={locale} request={request} trade={trade} />
+      ) : (
+        <BuyTerms
           locale={locale}
-          chainId={MAINNET}
-          recipient={trade.recipient}
-          confirmed={recipientConfirmed}
-          onConfirmedChange={setRecipientConfirmed}
-          checkboxId={recipientId}
+          request={request}
+          trade={trade}
+          confirmed={confirmed}
+          onConfirmedChange={setConfirmed}
+          recipientConfirmed={recipientConfirmed}
+          onRecipientConfirmedChange={setRecipientConfirmed}
         />
       )}
-      <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/60 tw-bg-amber-950/40 tw-p-3 tw-text-amber-100">
-        <label
-          htmlFor={confirmId}
-          className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-font-semibold"
-        >
-          <input
-            id={confirmId}
-            type="checkbox"
-            checked={confirmed}
-            onChange={(event) => setConfirmed(event.target.checked)}
-            className="tw-size-5"
-          />
-          {t(locale, "browserConnector.market.confirm", price)}
-        </label>
-      </div>
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.market.details")}
@@ -295,66 +452,40 @@ export default function BrowserWalletMarketView({
           {request.transaction.data}
         </p>
       </details>
-      <div id={checksId} className="tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-        <output
-          aria-live="polite"
-          className="tw-flex tw-flex-col tw-gap-2 tw-text-iron-200 empty:tw-hidden"
-        >
-          {call.kind !== "reverted" && (
-            <span className="tw-block">{callCheckMessage(locale, call)}</span>
-          )}
-        </output>
-        <div
-          role="alert"
-          className="tw-flex tw-flex-col tw-gap-2 empty:tw-hidden"
-        >
-          {call.kind === "reverted" && (
-            <p className="tw-m-0 tw-text-red">
-              {callCheckMessage(locale, call)}
-            </p>
-          )}
-          {listingWindow === "ended" && (
-            <p className="tw-m-0 tw-text-red">
-              {t(locale, "browserConnector.market.listing.ended", {
-                date: when(locale, trade.endTime),
-              })}
-            </p>
-          )}
-          {listingWindow === "notStarted" && (
-            <p className="tw-m-0 tw-text-red">
-              {t(locale, "browserConnector.market.listing.notStarted", {
-                date: when(locale, trade.startTime),
-              })}
-            </p>
-          )}
-          {tooLate && (
-            <p className="tw-m-0 tw-text-amber-200">
-              {t(locale, "browserConnector.tx.tooLate")}
-            </p>
-          )}
-        </div>
-        {(call.kind === "reverted" || call.kind === "unavailable") && (
-          <button
-            type="button"
-            className={CHECK_BUTTON_CLASS}
-            onClick={() => {
-              setSendAnyway(false);
-              setRound((value) => value + 1);
-            }}
-          >
-            {t(locale, "browserConnector.tx.check.again")}
-          </button>
-        )}
-        {call.kind === "unavailable" && !sendAnyway && (
-          <button
-            type="button"
-            className={CHECK_BUTTON_CLASS}
-            onClick={() => setSendAnyway(true)}
-          >
-            {t(locale, "browserConnector.tx.check.sendAnyway")}
-          </button>
-        )}
-      </div>
+      <Checks
+        locale={locale}
+        id={checksId}
+        call={call}
+        sendAnyway={sendAnyway}
+        onAgain={() => {
+          setSendAnyway(false);
+          setRound((value) => value + 1);
+        }}
+        onSendAnyway={() => setSendAnyway(true)}
+        alerts={
+          <>
+            {buy !== null && listingWindow === "ended" && (
+              <p className="tw-m-0 tw-text-red">
+                {t(locale, "browserConnector.market.listing.ended", {
+                  date: when(locale, buy.endTime),
+                })}
+              </p>
+            )}
+            {buy !== null && listingWindow === "notStarted" && (
+              <p className="tw-m-0 tw-text-red">
+                {t(locale, "browserConnector.market.listing.notStarted", {
+                  date: when(locale, buy.startTime),
+                })}
+              </p>
+            )}
+            {tooLate && (
+              <p className="tw-m-0 tw-text-amber-200">
+                {t(locale, "browserConnector.tx.tooLate")}
+              </p>
+            )}
+          </>
+        }
+      />
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         {t(locale, "browserConnector.market.safety")}
       </p>
@@ -363,4 +494,13 @@ export default function BrowserWalletMarketView({
       </div>
     </>
   );
+}
+
+/** A buy's listing window against this page's clock; "open" for anything else. */
+function useListingWindowOf(buy: Buy | null): ListingWindow {
+  const [now] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
+  if (buy === null) return "open";
+  if (now < buy.startTime) return "notStarted";
+  if (now >= buy.endTime) return "ended";
+  return "open";
 }
