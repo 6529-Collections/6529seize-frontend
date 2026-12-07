@@ -12188,6 +12188,165 @@ paths:
           description: Payload too large (E2EE_TOO_LARGE)
         "429":
           description: Rate limited (E2EE_RATE_LIMITED)
+  /e2ee/devices/{device_key}/pq-key:
+    post:
+      tags:
+        - Encrypted Messages
+      summary: Announce the post-quantum approval key of an own device
+      description: >-
+        Stores the device's SLH-DSA-SHAKE-128s approval public key with the
+        device's Ed25519 signature over H("6529.PqApprovalKey.v1", device_key,
+        keccak256(approval_public_key)) (D258(b) 2.3). Write-once: the same key
+        again returns the device; a different key is 409 E2EE_PQ_CONFLICT
+        (approval_key_announced). The device must be an active device of the
+        caller. Requires a profile; proxies are rejected; 404 E2EE_DISABLED
+        while the feature flag is off.
+      operationId: e2eeAnnouncePqApprovalKey
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleE2eeAnnouncePqApprovalKey
+      parameters:
+        - name: device_key
+          in: path
+          required: true
+          description: Device key (0x + 64 lowercase hex)
+          schema:
+            type: string
+            pattern: ^0x[0-9a-f]{64}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiE2eePqApprovalKeyRequest"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eeDevice"
+        "400":
+          description: Invalid request (E2EE_BAD_REQUEST, E2EE_BAD_SIGNATURE)
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (E2EE_FORBIDDEN, E2EE_NOT_YOUR_DEVICE)
+        "404":
+          description: Disabled (E2EE_DISABLED)
+        "409":
+          description: Another approval key is announced (E2EE_PQ_CONFLICT)
+        "429":
+          description: Rate limited (E2EE_RATE_LIMITED)
+  /e2ee/pq/enrolments:
+    post:
+      tags:
+        - Encrypted Messages
+      summary: Enrol the caller's profile in post-quantum device approval
+      description: >-
+        Verifies the wallet-signed PqEnrolment (EIP-712 under the "6529 Network"
+        domain, EOA or EIP-1271 on Ethereum mainnet; D258(b) 2.1). The wallet
+        must belong to the caller's profile and `profile` must be the caller's
+        profile id; issued_at within the last 24 hours and at most 600 s ahead;
+        key_type 8; root and control key hashes nonzero and different;
+        previous_root_key_hash zero; a nonce never used before; device_keys 1 to
+        10 active devices of the caller hashing to device_set, one of which
+        announced the approval key whose hash is control_key_hash. Idempotent on
+        the enrolment id. A second enrolment for an enrolled profile is 409
+        E2EE_PQ_CONFLICT (enrolled) unless E2EE_PQ_WALLET_RESET is on; then it
+        is a reset, refused (409 reset_blocked) while a device approved under
+        the current enrolment was seen in the last 7 days. Requires a profile;
+        proxies are rejected; 404 E2EE_DISABLED while the feature flag is off.
+      operationId: e2eeCreatePqEnrolment
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleE2eeCreatePqEnrolment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiE2eePqEnrolmentRequest"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqEnrolment"
+        "400":
+          description: >-
+            Invalid request (E2EE_BAD_REQUEST, E2EE_BAD_PQ_ENROLMENT with a
+            reason)
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (E2EE_FORBIDDEN)
+        "404":
+          description: Disabled (E2EE_DISABLED)
+        "409":
+          description: Already enrolled or reset refused (E2EE_PQ_CONFLICT)
+        "429":
+          description: Rate limited (E2EE_RATE_LIMITED)
+  /e2ee/pq/grants:
+    post:
+      tags:
+        - Encrypted Messages
+      summary: Store a post-quantum key grant for an own device
+      description: >-
+        Stores a KeyGrant v3 signed with SLH-DSA-SHAKE-128s by an approval key
+        or the root key of the caller's current enrolment (D258(b) 2.2). The
+        grant's profile must be the caller's and its device an unrevoked device
+        of the caller; the server runs the section 3 validity algorithm with the
+        grant appended and refuses an invalid grant with 400 E2EE_BAD_PQ_GRANT
+        and a reason. An already expired grant is refused too. Idempotent on the
+        grant id. At most 256 grants per enrolment. Requires a profile; proxies
+        are rejected; 404 E2EE_DISABLED while the feature flag is off.
+      operationId: e2eeCreatePqGrant
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleE2eeCreatePqGrant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiE2eePqGrantRequest"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqGrant"
+        "400":
+          description: Invalid request (E2EE_BAD_REQUEST, E2EE_BAD_PQ_GRANT with a reason)
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (E2EE_FORBIDDEN, E2EE_NOT_YOUR_DEVICE)
+        "404":
+          description: Disabled (E2EE_DISABLED)
+        "429":
+          description: Rate limited (E2EE_RATE_LIMITED)
   /e2ee/devices/{device_key}/key-packages:
     post:
       tags:
@@ -12542,6 +12701,50 @@ paths:
           description: Payload too large (E2EE_TOO_LARGE)
         "429":
           description: Rate limited (E2EE_RATE_LIMITED)
+  /e2ee/profiles/{profile_id}/pq:
+    get:
+      tags:
+        - Encrypted Messages
+      summary: Get a profile's post-quantum enrolment, key grants and devices
+      description: >-
+        Everything a client needs to run the D258(b) section 3 validity
+        algorithm for the profile itself: the current enrolment (or null),
+        earlier enrolments, every key grant under the current enrolment in
+        server order (seq ascending) with its signature, and every stored device
+        of the profile with its announced approval key. cutoff_at is
+        E2EE_PQ_CUTOFF (unix ms) or null. Requires a profile; proxies are
+        rejected; 404 E2EE_DISABLED while the feature flag is off.
+      operationId: e2eeGetProfilePq
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        typeImportGroup: e2ee
+        handler:
+          import: "@/api/e2ee/e2ee.handlers"
+          name: handleE2eeGetProfilePq
+      parameters:
+        - name: profile_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiE2eePqProfile"
+        "400":
+          description: Invalid request (E2EE_BAD_REQUEST)
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (E2EE_FORBIDDEN)
+        "404":
+          description: Disabled (E2EE_DISABLED)
   /e2ee/key-packages/claim:
     post:
       tags:
@@ -12551,9 +12754,13 @@ paths:
         Applies each target's DM policy and blocks unless the target already
         shares the given group with the claimer device. Pops one unexpired
         one-time KeyPackage per device that can join groups of the request's
-        ciphersuite (FIFO), else returns the last-resort KeyPackage. Requires a
-        profile; proxies are rejected; 404 E2EE_DISABLED while the feature flag
-        is off.
+        ciphersuite (FIFO), else returns the last-resort KeyPackage.
+        Post-quantum device approval (D258(b) section 6) leaves devices out:
+        after E2EE_PQ_CUTOFF every device without an approval in force, for
+        every claimer; and for a claimer that does not send pq_aware, any device
+        of an enrolled profile that is not approved and every device of a
+        profile whose current enrolment is a reset. Requires a profile; proxies
+        are rejected; 404 E2EE_DISABLED while the feature flag is off.
       operationId: e2eeClaimKeyPackages
       security:
         - bearerAuth: []
@@ -12782,9 +12989,11 @@ paths:
       summary: Submit an MLS commit or proposal for sequencing
       description: >-
         Signed by the epoch commit key. The first valid commit for an epoch
-        wins; later ones get 409 E2EE_EPOCH_CONFLICT with current_epoch.
-        Requires a profile; proxies are rejected; 404 E2EE_DISABLED while the
-        feature flag is off.
+        wins; later ones get 409 E2EE_EPOCH_CONFLICT with current_epoch. After
+        E2EE_PQ_CUTOFF a roster_add device without a post-quantum approval in
+        force (D258(b) section 6) is refused with 400 E2EE_BAD_REQUEST. Requires
+        a profile; proxies are rejected; 404 E2EE_DISABLED while the feature
+        flag is off.
       operationId: e2eeSubmitEntry
       security:
         - bearerAuth: []
@@ -39541,6 +39750,14 @@ components:
             clients that support 0x004E should still pass it explicitly. Only
             target devices that can join groups of this suite are returned, and
             the claimer device must be able to join it too (else 400).
+        pq_aware:
+          type: boolean
+          description: >-
+            The claimer applies the post-quantum trust rule itself (D258(b)
+            section 5): every device is returned with its pq summary (after
+            E2EE_PQ_CUTOFF still only devices with an approval in force).
+            Omitted or false, the server leaves out the devices that rule would
+            not trust without a manual approval.
     ApiE2eeClaimKeyPackagesResponse:
       type: object
       required:
@@ -39654,6 +39871,8 @@ components:
         - last_seen_at
         - revoked_at
         - revocation
+        - approval_public_key
+        - pq
       properties:
         device_key:
           type: string
@@ -39719,6 +39938,21 @@ components:
             slots of its grant version: not revoked, not expired, and seen
             (registered, renewed or used) in the last 30 days. Idle active
             devices stay usable but do not block enrolling another device.
+        approval_public_key:
+          type: string
+          nullable: true
+          description: >-
+            The device's announced SLH-DSA-SHAKE-128s approval public key (0x +
+            64 hex), or null (D258(b) 2.3)
+        pq:
+          nullable: true
+          description: >-
+            The server's post-quantum verdict on the device: its latest key
+            grant under its profile's current enrolment, or null when there is
+            none (no enrolment, or no grant for this device). Clients verify for
+            themselves from GET /e2ee/profiles/{profile_id}/pq.
+          allOf:
+            - $ref: "#/components/schemas/ApiE2eePqDeviceSummary"
     ApiE2eeDeviceGrant:
       type: object
       description: >-
@@ -40084,6 +40318,8 @@ components:
         - key_packages
         - max_devices
         - attachments_enabled
+        - pq_cutoff_at
+        - pq_enrolment_id
       properties:
         profile_id:
           type: string
@@ -40106,6 +40342,17 @@ components:
           description: >-
             Whether this server accepts encrypted attachments
             (E2EE_ATTACHMENTS_ENABLED); clients hide attaching while false
+        pq_cutoff_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            E2EE_PQ_CUTOFF in unix milliseconds, or null while no cutoff is set
+            (D258(b) sections 5 and 6)
+        pq_enrolment_id:
+          type: string
+          nullable: true
+          description: The caller's current post-quantum enrolment id, or null
     ApiE2eeNotifyHint:
       type: object
       required:
@@ -40120,6 +40367,385 @@ components:
             - message
             - mention
             - reply
+    ApiE2eePqApprovalKeyRequest:
+      type: object
+      required:
+        - approval_public_key
+        - signature
+      properties:
+        approval_public_key:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+          description: SLH-DSA-SHAKE-128s public key (PK.seed || PK.root), 0x + 64 hex
+        signature:
+          type: string
+          pattern: ^0x[0-9a-f]{128}$
+          description: >-
+            Ed25519 signature by the device key over H("6529.PqApprovalKey.v1",
+            device_key, keccak256(approval_public_key)), 0x + 128 hex
+    ApiE2eePqDeviceSummary:
+      type: object
+      description: >-
+        A device's latest post-quantum key grant under its profile's current
+        enrolment and the server's verdict on it (no signature)
+      required:
+        - grant_id
+        - approval_key_hash
+        - signer_key_hash
+        - issued_at
+        - expires_at
+        - approved
+      properties:
+        grant_id:
+          type: string
+        approval_key_hash:
+          type: string
+          description: keccak256 of the device's approval key, or 32 zero bytes
+        signer_key_hash:
+          type: string
+        issued_at:
+          type: integer
+          format: int64
+          description: Unix seconds
+        expires_at:
+          type: integer
+          format: int64
+          description: Unix seconds
+        approved:
+          type: boolean
+          description: The grant is unexpired and the device not revoked
+    ApiE2eePqEnrolment:
+      type: object
+      required:
+        - id
+        - profile_id
+        - wallet
+        - key_type
+        - root_key_hash
+        - control_key_hash
+        - previous_root_key_hash
+        - device_set
+        - nonce
+        - device_keys
+        - issued_at
+        - wallet_signature
+        - verified_via
+        - created_at
+        - reset_of
+      properties:
+        id:
+          type: string
+          description: EIP-712 digest of the PqEnrolment
+        profile_id:
+          type: string
+        wallet:
+          type: string
+          description: Lowercase 0x address
+        key_type:
+          type: integer
+          description: 8 (SLH-DSA-SHAKE-128s)
+        root_key_hash:
+          type: string
+        control_key_hash:
+          type: string
+        previous_root_key_hash:
+          type: string
+        device_set:
+          type: string
+        nonce:
+          type: string
+        device_keys:
+          type: array
+          description: The confirmed device keys, lowercase and sorted
+          items:
+            type: string
+        issued_at:
+          type: integer
+          format: int64
+          description: Unix seconds, as signed
+        wallet_signature:
+          type: string
+        verified_via:
+          type: string
+          enum:
+            - eoa
+            - eip1271
+        created_at:
+          type: integer
+          format: int64
+          description: Unix milliseconds
+        reset_of:
+          type: string
+          nullable: true
+          description: The enrolment this one reset, or null
+    ApiE2eePqEnrolmentFields:
+      type: object
+      description: >-
+        The fields of the wallet-signed PqEnrolment typed data (the statement is
+        fixed and rebuilt by the server)
+      required:
+        - wallet
+        - profile
+        - key_type
+        - root_key_hash
+        - control_key_hash
+        - previous_root_key_hash
+        - device_set
+        - nonce
+        - issued_at
+      properties:
+        wallet:
+          type: string
+          description: Lowercase 0x address
+        profile:
+          type: string
+          description: The caller's profile id
+        key_type:
+          type: integer
+          description: 8 (SLH-DSA-SHAKE-128s)
+        root_key_hash:
+          type: string
+          description: keccak256 of the root public key, 0x + 64 hex
+        control_key_hash:
+          type: string
+          description: keccak256 of the enrolling device's approval public key
+        previous_root_key_hash:
+          type: string
+          description: 32 zero bytes in v1
+        device_set:
+          type: string
+          description: >-
+            H("6529.PqDeviceSet.v1", keccak256(concatenation of the sorted
+            device_keys as 32 bytes each))
+        nonce:
+          type: string
+          description: 32 random bytes, 0x + 64 hex, never reused
+        issued_at:
+          type: integer
+          format: int64
+          description: Unix seconds
+    ApiE2eePqEnrolmentRequest:
+      type: object
+      required:
+        - enrolment
+        - device_keys
+        - wallet_signature
+      properties:
+        enrolment:
+          $ref: "#/components/schemas/ApiE2eePqEnrolmentFields"
+        device_keys:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: >-
+            The confirmed device set: active devices of the caller, including
+            the enrolling device
+          items:
+            type: string
+        wallet_signature:
+          type: string
+    ApiE2eePqGrant:
+      type: object
+      required:
+        - id
+        - seq
+        - profile_id
+        - enrolment_id
+        - device_key
+        - approval_key_hash
+        - ciphersuites
+        - issued_at
+        - expires_at
+        - signer_key_hash
+        - signer_public_key
+        - signature
+        - created_at
+      properties:
+        id:
+          type: string
+          description: EIP-712 digest of the KeyGrant (version 3)
+        seq:
+          type: integer
+          format: int64
+          description: Server order; the validity algorithm runs in ascending seq
+        profile_id:
+          type: string
+        enrolment_id:
+          type: string
+        device_key:
+          type: string
+        approval_key_hash:
+          type: string
+        ciphersuites:
+          type: array
+          items:
+            type: integer
+        issued_at:
+          type: integer
+          format: int64
+          description: Unix seconds
+        expires_at:
+          type: integer
+          format: int64
+          description: Unix seconds
+        signer_key_hash:
+          type: string
+        signer_public_key:
+          type: string
+        signature:
+          type: string
+          description: Standard base64 of the 7,856-byte SLH-DSA signature
+        created_at:
+          type: integer
+          format: int64
+          description: Unix milliseconds, when the server stored the grant
+    ApiE2eePqGrantFields:
+      type: object
+      description: The fields of the KeyGrant typed data
+      required:
+        - version
+        - profile
+        - enrolment
+        - device_key
+        - approval_key_hash
+        - ciphersuites
+        - issued_at
+        - expires_at
+        - signer_key_hash
+      properties:
+        version:
+          type: integer
+          description: "3"
+        profile:
+          type: string
+        enrolment:
+          type: string
+          description: The id of the enrolment the grant chains to
+        device_key:
+          type: string
+          description: The device's Ed25519 MLS key, 0x + 64 hex
+        approval_key_hash:
+          type: string
+          description: keccak256 of the device's approval public key, or 32 zero bytes
+        ciphersuites:
+          type: array
+          minItems: 1
+          maxItems: 4
+          description: >-
+            Canonical set (strictly ascending) equal to the device's registered
+            wallet-grant suites
+          items:
+            type: integer
+        issued_at:
+          type: integer
+          format: int64
+          description: Unix seconds, at most 600 s ahead of the server
+        expires_at:
+          type: integer
+          format: int64
+          description: Unix seconds, minute aligned, at most 181 days after issued_at
+        signer_key_hash:
+          type: string
+          description: keccak256 of the signer's public key
+    ApiE2eePqGrantRequest:
+      type: object
+      required:
+        - grant
+        - signer_public_key
+        - signature
+      properties:
+        grant:
+          $ref: "#/components/schemas/ApiE2eePqGrantFields"
+        signer_public_key:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+        signature:
+          type: string
+          minLength: 10476
+          maxLength: 10476
+          description: Standard base64 (with padding) of the 7,856-byte signature
+    ApiE2eePqPreviousEnrolment:
+      type: object
+      required:
+        - id
+        - root_key_hash
+        - created_at
+        - superseded_at
+      properties:
+        id:
+          type: string
+        root_key_hash:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+          description: Unix milliseconds
+        superseded_at:
+          type: integer
+          format: int64
+          description: Unix milliseconds
+    ApiE2eePqProfile:
+      type: object
+      required:
+        - profile_id
+        - enrolment
+        - previous_enrolments
+        - grants
+        - devices
+        - cutoff_at
+      properties:
+        profile_id:
+          type: string
+        enrolment:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiE2eePqEnrolment"
+        previous_enrolments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiE2eePqPreviousEnrolment"
+        grants:
+          type: array
+          description: The grants under the current enrolment, seq ascending
+          items:
+            $ref: "#/components/schemas/ApiE2eePqGrant"
+        devices:
+          type: array
+          description: Every stored device of the profile, revoked ones included
+          items:
+            $ref: "#/components/schemas/ApiE2eePqProfileDevice"
+        cutoff_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: E2EE_PQ_CUTOFF in unix milliseconds, or null
+    ApiE2eePqProfileDevice:
+      type: object
+      required:
+        - device_key
+        - created_at
+        - revoked_at
+        - approval_public_key
+        - approval_key_signature
+      properties:
+        device_key:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+          description: Unix milliseconds
+        revoked_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: Unix milliseconds
+        approval_public_key:
+          type: string
+          nullable: true
+        approval_key_signature:
+          type: string
+          nullable: true
+          description: The Ed25519 announcement signature, 0x + 128 hex
     ApiE2eeRegisterDeviceRequest:
       type: object
       required:

@@ -27,6 +27,14 @@ export class ApiE2eeMe {
     * Whether this server accepts encrypted attachments (E2EE_ATTACHMENTS_ENABLED); clients hide attaching while false
     */
     'attachments_enabled': boolean;
+    /**
+    * E2EE_PQ_CUTOFF in unix milliseconds, or null while no cutoff is set (D258(b) sections 5 and 6)
+    */
+    'pq_cutoff_at': number | null;
+    /**
+    * The caller\'s current post-quantum enrolment id, or null
+    */
+    'pq_enrolment_id': string | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -61,6 +69,18 @@ export class ApiE2eeMe {
             "name": "attachments_enabled",
             "baseName": "attachments_enabled",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "pq_cutoff_at",
+            "baseName": "pq_cutoff_at",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "pq_enrolment_id",
+            "baseName": "pq_enrolment_id",
+            "type": "string",
             "format": ""
         }    ];
 
