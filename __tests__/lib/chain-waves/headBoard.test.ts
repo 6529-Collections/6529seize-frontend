@@ -871,6 +871,8 @@ describe("following a decision at the head", () => {
     // A second decision opens; the wave's decisions are read again.
     open = [DECISION, second];
     await jest.advanceTimersByTimeAsync(5 * 60 * 1000);
+    // The new decision's first read starts as its list comes back.
+    await jest.advanceTimersByTimeAsync(10);
     expect(
       get.mock.calls.some(([path]) =>
         String(path).startsWith(`/v1/decisions/${second}/leaderboard`)
@@ -897,6 +899,8 @@ describe("following a decision at the head", () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(shownTotal()).toBe(10);
     await jest.advanceTimersByTimeAsync(15_000);
+    // The leaderboard read starts as the decisions come back.
+    await jest.advanceTimersByTimeAsync(10);
     expect(shownTotal()).toBe(20);
   });
 });
