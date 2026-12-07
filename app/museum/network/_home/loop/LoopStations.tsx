@@ -379,7 +379,8 @@ function namedFirst(
 }
 
 export type SignersState =
-  | { readonly kind: "idle" | "reading" | "failed" }
+  | { readonly kind: "idle" | "reading" }
+  | { readonly kind: "failed"; readonly attempt: number }
   | { readonly kind: "read"; readonly report: SignersReport };
 
 /** Who holds the work, from the records, while the signers are not yet read. */

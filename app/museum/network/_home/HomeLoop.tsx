@@ -309,35 +309,9 @@ export function HomeLoop({
     () => false
   );
 
-  // A read that fails is tried again a little later, while the Held
-  // station shows the Safe that holds the work.
-  const signersRetry = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (signersRetry.current !== null) {
-        window.clearTimeout(signersRetry.current);
-      }
-    },
-    []
-  );
-  const loadSigners = useCallback(() => {
-    if (signersRetry.current !== null) {
-      window.clearTimeout(signersRetry.current);
-      signersRetry.current = null;
-    }
-    const read = (attempt: number): void => {
-      const fail = () => {
-        setSigners({ kind: "failed" });
-        if (attempt < SIGNERS_RETRIES) {
-          signersRetry.current = window.setTimeout(
-            () => {
-              signersRetry.current = null;
-              read(attempt + 1);
-            },
-            SIGNERS_RETRY_MS * (attempt + 1)
-          );
-        }
-      };
+  /** Reads the Safe's signers; `attempt` counts the reads since the first failed. */
+  const readSigners = useCallback(
+    (attempt: number) => {
       setSigners({ kind: "reading" });
       fetch(signersHref, { signal: AbortSignal.timeout(SIGNERS_TIMEOUT_MS) })
         .then(async (response) => {
@@ -345,20 +319,31 @@ export function HomeLoop({
             status?: string;
             report?: SignersReport;
           };
-          if (
-            response.ok &&
-            body.status === "ready" &&
-            body.report !== undefined
-          ) {
-            setSigners({ kind: "read", report: body.report });
-          } else {
-            fail();
-          }
+          setSigners(
+            response.ok && body.status === "ready" && body.report !== undefined
+              ? { kind: "read", report: body.report }
+              : { kind: "failed", attempt }
+          );
         })
-        .catch(fail);
-    };
-    read(0);
-  }, [signersHref]);
+        .catch(() => setSigners({ kind: "failed", attempt }));
+    },
+    [signersHref]
+  );
+  const loadSigners = useCallback(() => readSigners(0), [readSigners]);
+
+  // A read that fails is tried again a little later, while the Held
+  // station shows the Safe that holds the work.
+  useEffect(() => {
+    if (signers.kind !== "failed" || signers.attempt >= SIGNERS_RETRIES) {
+      return undefined;
+    }
+    const next = signers.attempt + 1;
+    const timer = window.setTimeout(
+      () => readSigners(next),
+      SIGNERS_RETRY_MS * next
+    );
+    return () => window.clearTimeout(timer);
+  }, [signers, readSigners]);
 
   // The Safe's signers are read when the tour first comes into view, so
   // they are there by the Held station.
