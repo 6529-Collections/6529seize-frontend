@@ -81,13 +81,15 @@ describe("a moved wave's leaderboard at the head, through the list's own query",
     forgetWaveMoves();
   });
 
-  const loadTwoPages = async () => {
+  const loadTwoPages = async (
+    sort: WaveDropsLeaderboardSort = WaveDropsLeaderboardSort.RANK
+  ) => {
     const hook = renderHook(
       () =>
         useWaveDropsLeaderboard({
           waveId: WAVE,
           pageSize: 2,
-          sort: WaveDropsLeaderboardSort.RANK,
+          sort,
           maxPages: 10,
         }),
       { wrapper }
@@ -151,6 +153,25 @@ describe("a moved wave's leaderboard at the head, through the list's own query",
       "b",
       "c",
       "d",
+    ]);
+  });
+
+  it("keeps a moved wave's list in its own order when it isn't sorted by rank", async () => {
+    rememberWaveMove(WAVE, true);
+    const { result } = await loadTwoPages(WaveDropsLeaderboardSort.CREATED_AT);
+    applyHeadFigures(client, head, new Set([WAVE]));
+    await waitFor(() =>
+      expect(result.current.drops.map((one) => one.rank)).toEqual([2, 4, 1, 3])
+    );
+    expect(result.current.drops.map((one) => one.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(cachedPages()).toEqual([
+      ["a", "b"],
+      ["c", "d"],
     ]);
   });
 });
