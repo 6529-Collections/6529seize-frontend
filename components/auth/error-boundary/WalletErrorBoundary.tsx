@@ -8,14 +8,6 @@ interface Props {
   children: ReactNode;
 }
 
-/**
- * Kept by "Clear Storage & Reload": trades in flight (`6529-market…`), a
- * wallet prompt that may still send (`6529-wallet-asked:`) and transactions
- * 6529 Desktop reported late. Clearing them could let a trade that may have
- * gone through be declined or bought again.
- */
-const KEEP_ON_RESET = /^6529-(market|wallet-asked|desktop-late)/;
-
 interface State {
   hasError: boolean;
   error: Error | null;
@@ -59,9 +51,7 @@ export class WalletErrorBoundary extends Component<Props, State> {
   private readonly handleReset = async () => {
     try {
       await clearAllWalletAuth();
-      for (const key of Object.keys(localStorage)) {
-        if (!KEEP_ON_RESET.test(key)) localStorage.removeItem(key);
-      }
+      localStorage.clear();
       window.location.reload();
     } catch (error) {
       console.error("Failed to clear storage:", error);

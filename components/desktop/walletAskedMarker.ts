@@ -2,6 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import { sha256, stringToHex } from "viem";
+import {
+  readTabDurable,
+  removeTabDurable,
+  writeTabDurable,
+} from "@/lib/storage/tab-durable-storage";
 
 /**
  * Whether a forwarded transaction request has been put to the browser
@@ -12,7 +17,9 @@ import { sha256, stringToHex } from "viem";
  * was sent, and a second Send could buy twice.
  *
  * Each tab also keeps its own writes in memory, so storage that is blocked
- * or throws cannot bring Send or Decline back in that tab.
+ * or throws cannot bring Send or Decline back in that tab, and a copy in its
+ * sessionStorage (`tab-durable-storage`), so "Clear Storage & Reload" or
+ * another tab clearing localStorage cannot either.
  */
 interface WalletAskedMarker {
   /** Wallet prompts opened for the request and not yet refused. */
@@ -86,12 +93,7 @@ export const readWalletAskedMarker = (requestId: string): WalletAskedMarker =>
   read(requestId);
 
 function read(requestId: string): WalletAskedMarker {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(storageKey(requestId));
-  } catch {
-    // Storage unavailable: this tab's own writes still count.
-  }
+  const raw = readTabDurable(storageKey(requestId));
   const own = memory.get(requestId);
   const cached = snapshots.get(requestId);
   if (cached?.raw === raw && cached.own === own) return cached.value;
@@ -105,7 +107,7 @@ function prune(now: number, keep: string): void {
   for (const key of Object.keys(localStorage)) {
     if (!key.startsWith(PREFIX) || key === keep) continue;
     const { at } = parse(localStorage.getItem(key));
-    if (at !== undefined && now - at > KEEP_FOR_MS) localStorage.removeItem(key);
+    if (at !== undefined && now - at > KEEP_FOR_MS) removeTabDurable(key);
   }
 }
 
@@ -116,12 +118,12 @@ function write(
   const now = Date.now();
   const next = { ...change(read(requestId)), at: now };
   memory.set(requestId, next);
+  const key = storageKey(requestId);
+  writeTabDurable(key, JSON.stringify(next));
   try {
-    const key = storageKey(requestId);
-    localStorage.setItem(key, JSON.stringify(next));
     prune(now, key);
   } catch {
-    // Without storage the tab's memory above still applies.
+    // Pruning waits for the next write.
   }
   for (const listener of listeners) listener();
 }

@@ -373,55 +373,36 @@ describe("desktopBrowserWalletConnector", () => {
       ).rejects.toMatchObject({ code: -32603 });
     });
 
-    it("passes the shell's code and reason with a failure (signed out while the page was open)", async () => {
-      const { connector, runRequest } = setup(wallet.address, true);
-      runRequest.mockResolvedValue({
-        ok: false,
-        code: "not-signed-in",
-        reason: "signed-out",
-      });
-      await expect(
-        request(connector, "eth_sendTransaction", [viemTransaction()])
-      ).rejects.toMatchObject({
+    it("passes on the errors 6529 Desktop's forwarding throws with their details", async () => {
+      // Inside 6529 Desktop, runRequest, prepare and onTransactionRefused
+      // come from the forwarding module and throw errors that carry the
+      // shell's answer (services/desktop/forwardedTransactionFailures.ts).
+      const detailed = Object.assign(new Error("forwarded"), {
         desktopForwarding: { code: "not-signed-in", reason: "signed-out" },
       });
-    });
-
-    it("passes a hash the shell could not confirm with its code", async () => {
-      const { connector, runRequest } = setup(wallet.address, true);
-      runRequest.mockResolvedValue({
-        ok: false,
-        code: "unverified",
-        reason: "transaction-not-visible",
-        transactionHash: HASH,
-      });
+      const sending = setup(wallet.address, true);
+      sending.runRequest.mockRejectedValue(detailed);
       await expect(
-        request(connector, "eth_sendTransaction", [viemTransaction()])
-      ).rejects.toMatchObject({
-        desktopForwarding: {
-          code: "unverified",
-          reason: "transaction-not-visible",
-          transactionHash: HASH,
-        },
-      });
-    });
+        request(sending.connector, "eth_sendTransaction", [viemTransaction()])
+      ).rejects.toBe(detailed);
 
-    it("marks its own refusals, which never reach the shell", async () => {
       const refusing = setup(wallet.address, true);
-      refusing.prepare.mockReturnValue(null);
+      refusing.prepare.mockImplementation(() => {
+        throw detailed;
+      });
       await expect(
         request(refusing.connector, "eth_sendTransaction", [viemTransaction()])
-      ).rejects.toMatchObject({
-        desktopForwarding: { code: "refused", reason: "app-refused" },
-      });
+      ).rejects.toBe(detailed);
+
       const unsupported = setup(wallet.address, false);
+      unsupported.onTransactionRefused.mockImplementation(() => {
+        throw detailed;
+      });
       await expect(
         request(unsupported.connector, "eth_sendTransaction", [
           viemTransaction(),
         ])
-      ).rejects.toMatchObject({
-        desktopForwarding: { code: "unsupported", reason: "app-refused" },
-      });
+      ).rejects.toBe(detailed);
     });
 
     it("reports the forwarding data cap as a capability per chain", async () => {

@@ -1,6 +1,11 @@
 import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { Address, PublicClient } from "viem";
+import {
+  readTabDurable,
+  removeTabDurable,
+  writeTabDurable,
+} from "@/lib/storage/tab-durable-storage";
 import type { MarketSendAttempt } from "./market-send-attempt";
 
 /**
@@ -54,20 +59,15 @@ export function recordForwardedSend(
   attemptId: string,
   record: ForwardedSendRecord
 ): void {
-  try {
-    localStorage.setItem(key(attemptId), JSON.stringify(record));
-  } catch {
-    // Without the record, only a transaction hash resolves the attempt.
-  }
+  // Without the record, only a transaction hash resolves the attempt.
+  writeTabDurable(key(attemptId), JSON.stringify(record));
 }
 
 export function readForwardedSend(
   attemptId: string
 ): ForwardedSendRecord | null {
   try {
-    const value: unknown = JSON.parse(
-      localStorage.getItem(key(attemptId)) ?? "null"
-    );
+    const value: unknown = JSON.parse(readTabDurable(key(attemptId)) ?? "null");
     return isRecord(value) ? value : null;
   } catch {
     return null;
@@ -75,11 +75,7 @@ export function readForwardedSend(
 }
 
 export function clearForwardedSend(attemptId: string): void {
-  try {
-    localStorage.removeItem(key(attemptId));
-  } catch {
-    // Nothing to clear.
-  }
+  removeTabDurable(key(attemptId));
 }
 
 /** What the "nothing was sent" check found. */
@@ -174,7 +170,7 @@ const isReleased = (item: unknown): item is ReleasedForwardedSend => {
 /** JSON from storage as a list (empty when missing or unreadable). */
 function storedList(storageKey: string): unknown[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    const value: unknown = JSON.parse(readTabDurable(storageKey) ?? "[]");
     return Array.isArray(value) ? (value as unknown[]) : [];
   } catch {
     return [];
@@ -192,12 +188,9 @@ export function readReleasedForwardedSends(
 export function recordReleasedForwardedSend(
   record: ReleasedForwardedSend
 ): void {
-  try {
-    const kept = readReleasedForwardedSends(record.releasedAt).slice(-15);
-    localStorage.setItem(RELEASED_KEY, JSON.stringify([...kept, record]));
-  } catch {
-    // Without storage an open trade still sees a late event while mounted.
-  }
+  // Without storage an open trade still sees a late event while mounted.
+  const kept = readReleasedForwardedSends(record.releasedAt).slice(-15);
+  writeTabDurable(RELEASED_KEY, JSON.stringify([...kept, record]));
 }
 
 interface KeptLateTransaction {

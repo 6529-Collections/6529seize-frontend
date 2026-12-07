@@ -19,6 +19,7 @@ const reload = () => __resetWalletAskedMemoryForTests();
 describe("wallet asked marker", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     reload();
   });
 

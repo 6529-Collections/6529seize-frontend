@@ -114,15 +114,11 @@ let sendsTransactions = false;
 let signsSafeTx = false;
 /** Whether the shell signs 6529 Network changes with this website's table. */
 let signsNetwork = false;
-/** The trades the shell forwards with this website's market table. */
-let marketActions: readonly string[] = [];
 /** Counts capability lookups, so only the latest one sets the flags. */
 let capabilityLookups = 0;
 let stopLateTransactions: (() => void) | null = null;
 /** The chain of the open transaction request, for its explorer link. */
 let ownerChainId = 1;
-/** Whether the request that owns the dialog is a transaction. */
-let ownerTransaction = false;
 
 const setStatus = (next: DesktopWalletRequestStatus) => {
   status = next;
@@ -306,20 +302,6 @@ async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
 }
 
 /**
- * The market module (table check, late reports), loaded only inside 6529
- * Desktop; one import site, so one loader in the first load.
- */
-const loadMarket = () => import("@/lib/desktop/wallet-market/capability");
-
-/** The market table check. */
-async function marketActionsWith(
-  capabilities: unknown
-): Promise<readonly string[]> {
-  const { walletBridgeMarketActions } = await loadMarket();
-  return walletBridgeMarketActions(capabilities);
-}
-
-/**
  * The methods the shell forwards: none unless it advertises forwarding
  * (`getInfo().supportsWalletForwarding === true`) and defines the bridge.
  * Also notes whether it accepts a request's `context`.
@@ -345,15 +327,11 @@ export async function getDesktopWalletMethods(): Promise<
     // The network table loads on demand; if it cannot, only 6529 Network
     // signatures continue in the browser.
     const network = await signsNetworkWith(capabilities).catch(() => false);
-    // Likewise the market table: if it cannot load, trades continue in the
-    // browser.
-    const market = await marketActionsWith(capabilities).catch(() => []);
     if (latest()) {
       acceptsContext = walletBridgeAcceptsContext(capabilities);
       sendsTransactions = walletBridgeSendsTransactions(capabilities);
       signsSafeTx = walletBridgeSignsSafeTx(capabilities);
       signsNetwork = network;
-      marketActions = market;
     }
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
@@ -367,7 +345,6 @@ function clearCapabilities(): readonly WalletForwardingMethod[] {
   sendsTransactions = false;
   signsSafeTx = false;
   signsNetwork = false;
-  marketActions = [];
   return [];
 }
 
@@ -391,13 +368,6 @@ export const desktopWalletSignsSafeTx = (): boolean => signsSafeTx;
  * changes (it reported this website's network table).
  */
 export const desktopWalletSignsNetwork = (): boolean => signsNetwork;
-
-/**
- * Whether this 6529 Desktop sends this trade (`buy`, ...) to the browser
- * wallet (it reported this website's market table).
- */
-export const desktopWalletTrades = (action: string): boolean =>
-  marketActions.includes(action);
 
 const applyShellStatus = (value: unknown) => {
   const shellStatus = parseWalletBridgeStatus(value);
@@ -433,30 +403,15 @@ function readLateTransaction(value: unknown): SentTransaction | null {
     : null;
 }
 
-/**
- * The window event that carries each transaction 6529 Desktop reports as
- * sent after its request ended (`detail`: `{ hash, chainId }`), for the
- * market to reconcile its own sends.
- */
-export const DESKTOP_LATE_TRANSACTION_EVENT = "desktop-late-transaction";
-
 /** Shows a transaction sent after its request ended, unless one is open. */
 function watchLateTransactions(): void {
   const bridge = getDesktopWallet();
   if (!bridge?.onLateTransaction || stopLateTransactions) return;
   stopLateTransactions = bridge.onLateTransaction((value) => {
     const sent = readLateTransaction(value);
-    if (!sent) return;
-    if (status.kind !== "waiting") {
+    if (sent && status.kind !== "waiting") {
       setStatus({ kind: "lateTransaction", ...sent });
     }
-    // Kept for a day for trade sheets opened later.
-    void loadMarket()
-      .then((market) => market.keepLateTransaction(sent))
-      .catch(() => undefined);
-    globalThis.dispatchEvent(
-      new CustomEvent(DESKTOP_LATE_TRANSACTION_EVENT, { detail: sent })
-    );
   });
 }
 
@@ -491,7 +446,6 @@ type FinishedKind =
 const TRANSACTION_REFUSALS = new Set([
   "unknown-transaction",
   "transaction-rule",
-  "market-rule",
 ]);
 
 const FAILURE_STATUS: Partial<Record<string, FinishedKind>> = {
@@ -516,7 +470,11 @@ function transactionStatus(
     : { kind: "transactionUnverified", ...sent };
 }
 
-function finish(response: WalletBridgeResponse): WalletBridgeResponse {
+/** Sets the dialog's message for the owner request's answer. */
+function finish(
+  response: WalletBridgeResponse,
+  transaction: boolean
+): WalletBridgeResponse {
   const forTransaction = transactionStatus(response);
   if (forTransaction) {
     setStatus(forTransaction);
@@ -526,7 +484,6 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
   } else if (response.reason === "unverified-signature") {
     setStatus({ kind: "unverified" });
   } else if (
-    ownerTransaction &&
     response.reason !== undefined &&
     TRANSACTION_REFUSALS.has(response.reason)
   ) {
@@ -536,7 +493,7 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
     // A transaction that ended in the app may still be sent from the
     // browser: say so instead of "try again".
     setStatus(
-      ownerTransaction && (kind === "cancelled" || kind === "expired")
+      transaction && (kind === "cancelled" || kind === "expired")
         ? { kind: "transactionEnded" }
         : { kind }
     );
@@ -563,7 +520,6 @@ export async function runDesktopWalletRequest(
     ownerRequest = id;
     ownerFingerprint = fingerprint;
     ownerChainId = request.chainId;
-    ownerTransaction = request.method === "eth_sendTransaction";
   }
   try {
     const response = parseWalletBridgeResponse(
@@ -572,7 +528,9 @@ export async function runDesktopWalletRequest(
         ? "eth_sendTransaction"
         : "personal_sign"
     );
-    return ownerRequest === id ? finish(response) : response;
+    return ownerRequest === id
+      ? finish(response, request.method === "eth_sendTransaction")
+      : response;
   } finally {
     if (ownerRequest === id) {
       ownerRequest = null;
@@ -609,9 +567,7 @@ export function __resetDesktopBrowserWalletForTests(): void {
   sendsTransactions = false;
   signsSafeTx = false;
   signsNetwork = false;
-  marketActions = [];
   ownerChainId = 1;
-  ownerTransaction = false;
   stopLateTransactions?.();
   stopLateTransactions = null;
   lastRequest = 0;

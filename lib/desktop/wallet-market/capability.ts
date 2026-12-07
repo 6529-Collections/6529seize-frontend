@@ -1,7 +1,7 @@
+import { getDesktopWallet } from "@/helpers/desktop-shell";
+import { watchLateReports } from "./late";
 import { MARKET_ACTIONS, type MarketAction, walletMarketHash } from "./table";
-
-// Loaded with the table check, so late reports cost the first load nothing.
-export { keepLateTransaction } from "./late";
+import { setDesktopTradeActions } from "./trades";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -26,4 +26,30 @@ export function walletBridgeMarketActions(
     return [];
   }
   return MARKET_ACTIONS;
+}
+
+let loading: Promise<void> | null = null;
+
+/**
+ * Reads this 6529 Desktop's capabilities once and sets the trades it
+ * forwards (`trades.ts`), and starts keeping its late transaction reports.
+ * Loaded only inside 6529 Desktop: by the forwarding precheck when the
+ * connector installs, and by a trade sheet for a browser-wallet identity.
+ * A read that fails is tried again on the next call.
+ */
+export function loadDesktopTrades(): Promise<void> {
+  loading ??= (async () => {
+    watchLateReports();
+    const capabilities = await getDesktopWallet()?.capabilities();
+    setDesktopTradeActions(walletBridgeMarketActions(capabilities));
+  })().catch(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+/** @api Forgets the read between tests. */
+export function __resetDesktopTradesForTests(): void {
+  loading = null;
+  setDesktopTradeActions([]);
 }

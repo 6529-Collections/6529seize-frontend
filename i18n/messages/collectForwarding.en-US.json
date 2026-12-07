@@ -15,5 +15,6 @@
   "collectForwarding.lateChecking": "6529 Desktop reported a transaction from your wallet that the network does not show yet, and it may be this trade. This sheet checks again every 15 seconds; meanwhile check your wallet's activity.",
   "collectForwarding.lateSent": "Your wallet sent this trade's transaction, or bought this item, after the trade was declined or released here (transaction {hash}). This sheet does not offer it again for a day: check your wallet's activity.",
   "collectForwarding.networkEstimate": "Estimated network fee",
+  "collectForwarding.tradeOnWebsite": "6529 Desktop does not send this trade to your browser wallet. Continue on {site} in your browser.",
   "collectForwarding.walletSetsFee": "Your wallet sets the final network fee when it sends; it can be higher than this estimate."
 }

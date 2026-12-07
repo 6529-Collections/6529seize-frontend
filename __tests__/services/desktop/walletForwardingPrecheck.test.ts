@@ -21,11 +21,11 @@ import {
   desktopWalletAcceptsContext,
   desktopWalletSignsNetwork,
   desktopWalletSignsSafeTx,
-  desktopWalletTrades,
   showDesktopWalletRefusal,
   showDesktopWalletSafeTxRefusal,
   showDesktopWalletTransactionRefusal,
 } from "@/services/desktop/desktopBrowserWallet";
+import { desktopWalletTrades } from "@/lib/desktop/wallet-market/trades";
 import {
   buildSafeTxVectors,
   SAFE_TX_SIGNER,
@@ -53,12 +53,18 @@ jest.mock("@/config/env", () => {
     },
   };
 });
-jest.mock("@/helpers/desktop-shell", () => ({ isDesktopShell: jest.fn() }));
+jest.mock("@/helpers/desktop-shell", () => ({
+  isDesktopShell: jest.fn(),
+  getDesktopWallet: jest.fn(() => null),
+}));
+jest.mock("@/lib/desktop/wallet-market/trades", () => ({
+  desktopWalletTrades: jest.fn(() => false),
+  setDesktopTradeActions: jest.fn(),
+}));
 jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
   desktopWalletAcceptsContext: jest.fn(),
   desktopWalletSignsNetwork: jest.fn(() => false),
   desktopWalletSignsSafeTx: jest.fn(() => false),
-  desktopWalletTrades: jest.fn(() => false),
   showDesktopWalletRefusal: jest.fn(),
   showDesktopWalletSafeTxRefusal: jest.fn(),
   showDesktopWalletTransactionRefusal: jest.fn(),
@@ -259,7 +265,12 @@ describe("walletForwardingPrecheck", () => {
     );
     if (!parsedBuy.ok) throw new Error(parsedBuy.problem);
     jest.mocked(desktopWalletTrades).mockReturnValue(false);
-    expect(walletForwardingPrecheck(parsedBuy.value)).toBeNull();
+    // A transaction refusal throws, marked as never reaching the shell.
+    expect(() => walletForwardingPrecheck(parsedBuy.value)).toThrow(
+      expect.objectContaining({
+        desktopForwarding: { code: "refused", reason: "app-refused" },
+      })
+    );
     expect(showDesktopWalletTransactionRefusal).toHaveBeenCalled();
     jest.mocked(desktopWalletTrades).mockReturnValue(true);
     expect(walletForwardingPrecheck(parsedBuy.value)).toEqual({

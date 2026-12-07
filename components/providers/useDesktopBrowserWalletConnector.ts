@@ -8,8 +8,6 @@ import {
   getDesktopWalletMethods,
   isBrowserWalletProfile,
   loadBrowserWalletProfiles,
-  runDesktopWalletRequest,
-  showDesktopWalletTransactionRefusal,
   watchDesktopWalletStatus,
 } from "@/services/desktop/desktopBrowserWallet";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
@@ -24,10 +22,8 @@ const loadWalletAddressReader = () =>
   import("@/services/auth/auth.utils").then(
     (module) => module.getWalletAddress
   );
-const loadPrecheck = () =>
-  import("@/services/desktop/walletForwardingPrecheck").then(
-    (module) => module.walletForwardingPrecheck
-  );
+const loadForwarding = () =>
+  import("@/services/desktop/walletForwardingPrecheck");
 
 /**
  * Installs the 6529 Desktop wallet-forwarding connector on the wallet-stack
@@ -42,11 +38,11 @@ export function useDesktopBrowserWalletConnector(
     if (currentAdapter === null || !isDesktopShell()) return undefined;
     let cancelled = false;
     const install = async () => {
-      const [methods, , getWalletAddress, precheck] = await Promise.all([
+      const [methods, , getWalletAddress, forwarding] = await Promise.all([
         getDesktopWalletMethods(),
         loadBrowserWalletProfiles(),
         loadWalletAddressReader(),
-        loadPrecheck(),
+        loadForwarding(),
       ]);
       const { wagmiConfig } = currentAdapter;
       if (
@@ -65,9 +61,9 @@ export function useDesktopBrowserWalletConnector(
             const address = getWalletAddress();
             return isBrowserWalletProfile(address) ? address : null;
           },
-          prepare: precheck,
-          runRequest: runDesktopWalletRequest,
-          onTransactionRefused: showDesktopWalletTransactionRefusal,
+          prepare: forwarding.walletForwardingPrecheck,
+          runRequest: forwarding.forwardWalletRequest,
+          onTransactionRefused: forwarding.refuseForwardedTransaction,
           sendsTransactions: desktopWalletSendsTransactions,
         })
       );

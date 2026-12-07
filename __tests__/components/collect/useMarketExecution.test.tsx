@@ -189,6 +189,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockForwarded = false;
   localStorage.clear();
+  sessionStorage.clear();
   mockClient.getTransactionCount.mockResolvedValue(7);
   mockWalletValue = mockWallet;
   mockClientReady = true;

@@ -15,7 +15,7 @@ import type {
   CollectTradeReview,
 } from "@/components/collect/collect.types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import * as desktopBrowserWallet from "@/services/desktop/desktopBrowserWallet";
+import { setDesktopTradeActions } from "@/lib/desktop/wallet-market/trades";
 import type { ReactNode } from "react";
 import type { readMarketIntent } from "@/components/collect/market-operation-storage";
 
@@ -73,6 +73,10 @@ jest.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 let mockForwarding = false;
+// The capability read is 6529 Desktop's; the tests set the trades directly.
+jest.mock("@/lib/desktop/wallet-market/capability", () => ({
+  loadDesktopTrades: jest.fn(async () => undefined),
+}));
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => mockForwarding,
 }));
@@ -210,9 +214,7 @@ it("sends 6529 Desktop's browser forwarding to the website to trade", () => {
 });
 it("lets 6529 Desktop's browser forwarding trade what its market table lists", () => {
   mockForwarding = true;
-  const trades = jest
-    .spyOn(desktopBrowserWallet, "desktopWalletTrades")
-    .mockImplementation((action) => action === "buy");
+  setDesktopTradeActions(["buy"]);
   render(
     <CollectTradeController
       action="buy"
@@ -223,14 +225,11 @@ it("lets 6529 Desktop's browser forwarding trade what its market table lists", (
   expect(
     screen.queryByRole("button", { name: "Continue in your browser" })
   ).not.toBeInTheDocument();
-  expect(trades).toHaveBeenCalledWith("buy");
-  trades.mockRestore();
+  setDesktopTradeActions([]);
 });
 it("keeps the website notice for a trade the market table does not list", () => {
   mockForwarding = true;
-  const trades = jest
-    .spyOn(desktopBrowserWallet, "desktopWalletTrades")
-    .mockImplementation((action) => action === "buy");
+  setDesktopTradeActions(["buy"]);
   render(
     <CollectTradeController
       action="accept"
@@ -241,7 +240,7 @@ it("keeps the website notice for a trade the market table does not list", () => 
   expect(
     screen.getByRole("button", { name: "Continue in your browser" })
   ).toBeInTheDocument();
-  trades.mockRestore();
+  setDesktopTradeActions([]);
 });
 it("keeps recovery bound to the original operation after the funding wallet changes profiles", async () => {
   render(

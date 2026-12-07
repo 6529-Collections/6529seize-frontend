@@ -102,6 +102,7 @@ describe("BrowserWalletRequestPanel: transactions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     __resetWalletAskedMemoryForTests();
     account = { isConnected: true, address: ADDRESS, chainId: 1 };
     globalThis.fetch = jest.fn(async () => ({

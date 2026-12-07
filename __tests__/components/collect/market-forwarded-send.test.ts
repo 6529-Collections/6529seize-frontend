@@ -21,7 +21,10 @@ function client(latest: number, pending: number): CountClient {
 }
 
 describe("forwarded market sends", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it("sends no gas or fee fields through forwarding, and the reviewed ones otherwise", () => {
     const request = { to: "0x01", value: 1n, data: "0x" };

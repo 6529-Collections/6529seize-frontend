@@ -1,5 +1,27 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { WalletErrorBoundary } from "@/components/auth/error-boundary/WalletErrorBoundary";
+import {
+  readForwardedSend,
+  readKeptLateTransactions,
+  readReleasedForwardedSends,
+  recordForwardedSend,
+  recordReleasedForwardedSend,
+} from "@/components/collect/market-forwarded-send";
+import {
+  readPersistedMarketIntent,
+  saveMarketIntent,
+} from "@/components/collect/market-operation-storage";
+import {
+  __resetWalletAskedMemoryForTests,
+  markWalletAsked,
+  readWalletAskedMarker,
+  walletMayHaveSent,
+} from "@/components/desktop/walletAskedMarker";
+import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
+import {
+  DESKTOP_LATE_TRANSACTIONS_KEY,
+  keepLateTransaction,
+} from "@/lib/desktop/wallet-market/late";
 
 const mockClearAllWalletAuth = jest.fn(async () => undefined);
 
@@ -25,9 +47,33 @@ function Broken(): never {
   throw new Error("render failed");
 }
 
+const WALLET = "0x1111111111111111111111111111111111111111";
+const HASH = `0x${"cd".repeat(32)}`;
+const attempt = {
+  id: "attempt-1",
+  purpose: "TRANSACTION",
+  digest: "a".repeat(64),
+  snapshotBlock: 100,
+  walletRequested: true,
+  expectedRevision: "r1",
+} as const;
+const request = {
+  profile_id: "profile",
+  wallet: WALLET,
+  recipient: WALLET,
+  currency: "0x0000000000000000000000000000000000000000",
+  kind: "BUY",
+  quantity: "1",
+  asset_key: "1:nft:1",
+  amount_wei: "1",
+  acknowledge_external_recipient: false,
+} as ApiMarketPrepareRequest;
+
 describe("WalletErrorBoundary reset", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
+    __resetWalletAskedMemoryForTests();
     jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -35,20 +81,19 @@ describe("WalletErrorBoundary reset", () => {
     jest.restoreAllMocks();
   });
 
-  it("clears storage but keeps trades in flight, wallet prompts and late reports", async () => {
-    const kept = {
-      "6529-wallet-asked:abc": '{"open":["t"],"errored":false,"sent":false}',
-      "6529-market:profile-1:operation-1": "{}",
-      "6529-market-batch:profile-1:batch-1": "{}",
-      "6529-market-forwarded:attempt-1": '{"nonce":3,"startedAt":1}',
-      "6529-market-forwarded-released": "[]",
-      "6529-desktop-late-transactions": "[]",
-    };
-    for (const [key, value] of Object.entries(kept)) {
-      localStorage.setItem(key, value);
-    }
+  it("clears storage, yet the reloaded tab keeps its wallet prompts and trades in flight", async () => {
+    markWalletAsked("request-1", "prompt");
+    keepLateTransaction({ hash: HASH, chainId: 1 });
+    recordReleasedForwardedSend({
+      operationId: "operation-1",
+      wallet: WALLET,
+      orderHash: null,
+      attempt,
+      releasedAt: Date.now(),
+    });
+    recordForwardedSend("attempt-1", { nonce: 7, startedAt: 1 });
+    saveMarketIntent("profile", "operation-1", { request });
     localStorage.setItem("wagmi.store", "{}");
-    localStorage.setItem("some-other-key", "1");
 
     render(
       <WalletErrorBoundary>
@@ -56,12 +101,22 @@ describe("WalletErrorBoundary reset", () => {
       </WalletErrorBoundary>
     );
     fireEvent.click(screen.getByText("Clear Storage & Reload"));
-
     await waitFor(() => expect(localStorage.getItem("wagmi.store")).toBeNull());
     expect(mockClearAllWalletAuth).toHaveBeenCalled();
-    expect(localStorage.getItem("some-other-key")).toBeNull();
-    for (const [key, value] of Object.entries(kept)) {
-      expect(localStorage.getItem(key)).toBe(value);
-    }
+    expect(localStorage.length).toBe(0);
+
+    // The same tab after the reload: its memory is gone, its session is not.
+    __resetWalletAskedMemoryForTests();
+    expect(walletMayHaveSent(readWalletAskedMarker("request-1"))).toBe(true);
+    expect(
+      readKeptLateTransactions(DESKTOP_LATE_TRANSACTIONS_KEY).map(
+        (item) => item.hash
+      )
+    ).toEqual([HASH]);
+    expect(readReleasedForwardedSends()).toHaveLength(1);
+    expect(readForwardedSend("attempt-1")).toEqual({ nonce: 7, startedAt: 1 });
+    expect(readPersistedMarketIntent("profile", "operation-1")?.request).toEqual(
+      request
+    );
   });
 });

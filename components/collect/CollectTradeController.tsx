@@ -22,6 +22,7 @@ import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import { fetchCollectCapabilities } from "@/services/api/collect-api";
 import {
@@ -57,7 +58,7 @@ import {
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { getWebsiteHost } from "@/services/desktop/continueInBrowser";
-import { desktopWalletTrades } from "@/services/desktop/desktopBrowserWallet";
+import { useDesktopWalletTrades } from "@/hooks/desktop/useDesktopWalletTrades";
 import { useMarketSettlement } from "./useMarketSettlement";
 import { marketReceiptRefreshInterval } from "./market-receipt-refresh";
 import { useCollectOfferIntent } from "./useCollectOfferIntent";
@@ -359,7 +360,8 @@ function CollectTradeControllerContent({
   // lists (until its capabilities are read, none); the others continue on
   // the website, with the browser wallet.
   const browserWallet = useIsDesktopBrowserWallet();
-  const forwarding = browserWallet && !desktopWalletTrades(action);
+  const desktopTrades = useDesktopWalletTrades(browserWallet);
+  const forwarding = browserWallet && !desktopTrades.includes(action);
   const reasonKey = marketConnectionReason({
     capabilityEnabled:
       capability.data?.actions.some(
@@ -393,7 +395,7 @@ function CollectTradeControllerContent({
   const disabledReason =
     forwardedLateSendReason(locale, lateSend) ??
     (forwarding
-      ? t(locale, "desktopWalletRequest.tradeOnWebsite", {
+      ? t(locale, "collectForwarding.tradeOnWebsite", {
           site: getWebsiteHost(),
         })
       : undefined) ??

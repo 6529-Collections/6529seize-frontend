@@ -4,17 +4,30 @@ import {
 } from "@/lib/desktop/wallet-forwarding";
 import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
 import { describeWalletRequest } from "@/lib/desktop/walletRequestDescribe";
+import { loadDesktopTrades } from "@/lib/desktop/wallet-market/capability";
+import { desktopWalletTrades } from "@/lib/desktop/wallet-market/trades";
 import {
   desktopWalletAcceptsContext,
   desktopWalletSignsNetwork,
   desktopWalletSignsSafeTx,
-  desktopWalletTrades,
   showDesktopWalletRefusal,
   showDesktopWalletSafeTxRefusal,
   showDesktopWalletTransactionRefusal,
 } from "@/services/desktop/desktopBrowserWallet";
 import { takeWalletRequestContext } from "@/services/desktop/walletRequestContexts";
 import type { PreparedWalletRequest } from "@/wagmiConfig/desktopBrowserWalletConnector";
+import { appRefusedTransactionError } from "./forwardedTransactionFailures";
+
+// The connector's transaction failure handling, loaded with this module.
+export {
+  forwardWalletRequest,
+  refuseForwardedTransaction,
+} from "./forwardedTransactionFailures";
+
+// This module loads when the 6529 Desktop connector installs (never on the
+// web): read which trades this 6529 Desktop forwards, and keep its late
+// transaction reports from now on, so the first load carries neither.
+void loadDesktopTrades();
 
 /**
  * The content remembered for this message, only when the shell accepts it
@@ -45,6 +58,20 @@ function contextFor(
 }
 
 /**
+ * Says why in the app and refuses. A listing or offer is a signature: the
+ * signature refusal words it. A transaction throws its refusal, marked as
+ * never reaching the shell, so the market knows the wallet was not asked.
+ */
+function refuse(request: WalletRequest): null {
+  if (request.method !== "eth_sendTransaction") {
+    showDesktopWalletRefusal();
+    return null;
+  }
+  showDesktopWalletTransactionRefusal();
+  throw appRefusedTransactionError("refused");
+}
+
+/**
  * The browser page's allow-list, applied before the shell is asked: a
  * request the page would refuse (a message or typed data it cannot
  * describe, a transaction outside the transaction rules) shows "Continue
@@ -60,26 +87,13 @@ export function walletForwardingPrecheck(
 ): PreparedWalletRequest | null {
   const origin = globalThis.location.origin;
   const described = describeWalletRequest(request, origin);
-  if (!described.ok) {
-    if (request.method === "eth_sendTransaction") {
-      showDesktopWalletTransactionRefusal();
-    } else {
-      showDesktopWalletRefusal();
-    }
-    return null;
-  }
   // A trade goes only to a 6529 Desktop with the same market table.
   if (
-    described.value.kind === "market" &&
-    !desktopWalletTrades(described.value.trade.action)
+    !described.ok ||
+    (described.value.kind === "market" &&
+      !desktopWalletTrades(described.value.trade.action))
   ) {
-    // A listing or offer is a signature: the signature refusal words it.
-    if (request.method === "eth_sendTransaction") {
-      showDesktopWalletTransactionRefusal();
-    } else {
-      showDesktopWalletRefusal();
-    }
-    return null;
+    return refuse(request);
   }
   // A Safe transaction goes only to a 6529 Desktop with the same SafeTx table.
   if (described.value.kind === "safeTx" && !desktopWalletSignsSafeTx()) {

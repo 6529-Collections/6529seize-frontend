@@ -1,8 +1,11 @@
 "use client";
 
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
-import { DESKTOP_LATE_TRANSACTION_EVENT } from "@/services/desktop/desktopBrowserWallet";
-import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
+import {
+  DESKTOP_LATE_TRANSACTION_EVENT,
+  DESKTOP_LATE_TRANSACTIONS_KEY,
+  watchLateReports,
+} from "@/lib/desktop/wallet-market/late";
 import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -90,8 +93,8 @@ async function matchReleased(
 }
 
 /**
- * The kept late reports plus the one an event carries (keeping it in
- * storage loads lazily, so it may not be there yet).
+ * The kept late reports plus the one an event carries (when storage could
+ * not keep it, the event is all there is).
  */
 function lateReports(
   event?: Event
@@ -162,6 +165,7 @@ export function useForwardedLateMarketSend(
   const buyWallet = scope.buy?.wallet ?? null;
   useEffect(() => {
     if (!client) return undefined;
+    watchLateReports();
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const recovered = new Set<string>();

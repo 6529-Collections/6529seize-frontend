@@ -7,8 +7,10 @@ import {
   LATE_RECHECK_MS,
   useForwardedLateMarketSend,
 } from "@/components/collect/useForwardedLateMarketSend";
-import { DESKTOP_LATE_TRANSACTION_EVENT } from "@/services/desktop/desktopBrowserWallet";
-import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
+import {
+  DESKTOP_LATE_TRANSACTION_EVENT,
+  DESKTOP_LATE_TRANSACTIONS_KEY,
+} from "@/lib/desktop/wallet-market/late";
 
 const HASH = `0x${"cd".repeat(32)}`;
 const ASSET = "1:0x33fd426905f149f8376e227d0c9d3340aad17af1:7";
@@ -66,6 +68,7 @@ describe("useForwardedLateMarketSend", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     __resetForwardedLateMatchesForTests();
   });
 

@@ -21,6 +21,7 @@ const hash = `0x${"b".repeat(64)}` as const;
 afterEach(() => {
   jest.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 it.each(["transactionHash", "approvalHash"] as const)(
   "keeps %s in memory when browser storage fails after sending",

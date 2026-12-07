@@ -2,10 +2,16 @@ import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepar
 import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import { isAddress, isHex, type Hex } from "viem";
 import {
+  readTabDurable,
+  writeTabDurable,
+} from "@/lib/storage/tab-durable-storage";
+import {
   isMarketSendAttempt,
   type MarketSendAttempt,
 } from "./market-send-attempt";
 
+// Mirrored in the tab (`tab-durable-storage`), so "Clear Storage & Reload"
+// keeps a trade in flight.
 const key = (profileId: string, operationId: string) =>
   `6529-market:${profileId}:${operationId}`;
 // Keep a just-returned hash available even if storage becomes unavailable after the wallet opens.
@@ -30,8 +36,10 @@ export function saveMarketIntent(
   memory.set(storageKey, intent);
   try {
     const serialized = JSON.stringify(intent);
-    localStorage.setItem(storageKey, serialized);
-    return localStorage.getItem(storageKey) === serialized;
+    return (
+      writeTabDurable(storageKey, serialized) &&
+      readTabDurable(storageKey) === serialized
+    );
   } catch {
     return false;
   }
@@ -55,7 +63,7 @@ export function readPersistedMarketIntent(
 ): SavedMarketIntent | null {
   try {
     const parsed: unknown = JSON.parse(
-      localStorage.getItem(key(profileId, operationId)) ?? "null"
+      readTabDurable(key(profileId, operationId)) ?? "null"
     );
     if (parsed === null || typeof parsed !== "object" || !("request" in parsed))
       return null;
