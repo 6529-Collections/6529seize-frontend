@@ -702,7 +702,10 @@ export function HomeLoop({
           aria-label={t(locale, "museum.catalogue.home.loop.mapLabel")}
           className="tw-hidden lg:tw-col-start-2 lg:tw-row-start-3 lg:tw-mt-6 lg:tw-flex lg:tw-items-center lg:tw-gap-6 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10"
         >
-          <LoopMap station={station} size={96} label={counter} />
+          {/* The ring shows its station on hover. */}
+          <span title={counter} className="tw-flex tw-shrink-0">
+            <LoopMap station={station} size={96} />
+          </span>
           <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
             {Array.from({ length: STATIONS }, (_, index) => {
               const number = index + 1;
