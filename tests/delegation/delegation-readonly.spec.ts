@@ -586,6 +586,9 @@ for (const guide of [
       fresh: "Partir de zéro",
       existing: "Déjà collectionneur",
       airdrops: "Choisir la destination des airdrops",
+      airdropsHeading: "Vérifier où arrivent les airdrops",
+      identityHeading: "Créer votre identité depuis votre portefeuille social",
+      networkAirdrops: "Ouvrir Délégations sur le 6529 Network",
     },
   },
   {
@@ -597,6 +600,9 @@ for (const guide of [
       fresh: "Neu anfangen",
       existing: "Du sammelst bereits",
       airdrops: "Airdrop-Ziel wählen",
+      airdropsHeading: "Airdrop-Ziel prüfen",
+      identityHeading: "Deine Identität mit deiner Social-Wallet erstellen",
+      networkAirdrops: "Delegationen im 6529 Network öffnen",
     },
   },
   {
@@ -653,14 +659,40 @@ for (const guide of [
       }
       await expectNoHorizontalOverflow(page);
       if ("setup" in guide) {
-        const airdrops = page.getByRole("link", {
-          name: guide.setup.airdrops,
+        const freshSetup = main.getByRole("tabpanel", {
+          name: guide.setup.fresh,
+          exact: true,
+        });
+        await expect(freshSetup).toBeVisible();
+        // The setup renders with the guide; the network panel loads separately.
+        const networkActive =
+          (await freshSetup
+            .getByRole("heading", {
+              level: 3,
+              name: guide.setup.identityHeading,
+              exact: true,
+            })
+            .count()) > 0;
+        const airdropStep = freshSetup.getByRole("listitem").filter({
+          has: page.getByRole("heading", {
+            level: 3,
+            name: guide.setup.airdropsHeading,
+            exact: true,
+          }),
+        });
+        await expect(airdropStep).toHaveCount(1);
+        const airdrops = airdropStep.getByRole("link", {
+          name: networkActive
+            ? guide.setup.networkAirdrops
+            : guide.setup.airdrops,
           exact: true,
         });
         await expect(airdrops).toBeVisible();
         await expect(airdrops).toHaveAttribute(
           "href",
-          "/safe-collecting/register-delegation?collection=MEMES&use_case=3"
+          networkActive
+            ? "/safe-collecting#chain-delegations"
+            : "/safe-collecting/register-delegation?collection=MEMES&use_case=3"
         );
         await page
           .getByRole("tab", { name: guide.setup.existing, exact: true })
