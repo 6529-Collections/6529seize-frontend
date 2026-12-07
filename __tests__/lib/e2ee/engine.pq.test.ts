@@ -5,15 +5,13 @@
  * device approval (D258(b), contract v1.1 sections 1-5, 8, 9 and v1.2
  * section 10): enrolment and re-authorization, approval with a code or the
  * recovery code, pins and key changes, the cutoff, an older server, and a
- * resumed re-authorization. A fast fake SLH-DSA signer (support/
+ * resumed re-authorization. The v1.3 rules have engine.pq-v13.test.ts. A fast fake SLH-DSA signer (support/
  * fakePqSigner.ts) stands in everywhere but in the last case, which uses
  * the real one.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { ApiE2eeDevice } from "@/lib/e2ee/api-types";
-import type { EngineContext } from "@/lib/e2ee/engine/context";
 import * as pqEngine from "@/lib/e2ee/engine/pq";
 import { deviceTrust } from "@/lib/e2ee/engine/trust";
 import type { PqKeyChange } from "@/lib/e2ee/pq/key-change";
@@ -21,41 +19,31 @@ import { keyHash, matchApprovalCode } from "@/lib/e2ee/pq/records";
 import { PqSigner } from "@/lib/e2ee/pq/signer";
 import { slhDsaVerifierOf } from "@/lib/e2ee/pq/validity";
 import { PQ_WASM_MANIFEST } from "@/lib/e2ee/pq/wasm";
-import type { E2eeEngineExt, E2eePqProgress } from "@/lib/e2ee/types";
+import type { E2eePqProgress } from "@/lib/e2ee/types";
 import { fakePqVerify } from "./support/fakePqSigner";
 import {
   addDevice,
   addUser,
   createWorld,
   settle,
-  startDevice,
   stopDevice,
   texts,
-  type TestDevice,
-  type TestUser,
   type World,
 } from "./support/harness";
+import {
+  addSyncDevice,
+  aliceAndBob,
+  ctxOf,
+  DAY,
+  deviceRecord,
+  enrolled,
+  keyOf,
+  leafKeys,
+  OTHER_SECRET,
+  SECRET,
+} from "./support/pqWorld";
 
 jest.setTimeout(240_000);
-
-const SECRET = new Uint8Array(32).fill(7);
-const OTHER_SECRET = new Uint8Array(32).fill(9);
-const DAY = 86_400_000;
-
-/** The engine's context, to read pins and judge a device directly. */
-const ctxOf = (device: TestDevice): EngineContext =>
-  (device.engine as unknown as { ctx: EngineContext }).ctx;
-
-const keyOf = (device: TestDevice): string => {
-  const key = device.engine.getLocalDeviceKey();
-  if (key === null) throw new Error("device not enrolled");
-  return key;
-};
-
-const leafKeys = (engine: E2eeEngineExt, g: string): string[] =>
-  (engine.getConversation(g)?.members ?? []).flatMap((member) =>
-    member.devices.map((device) => device.deviceKey)
-  );
 
 /** The fake server's groups whose members are all `profileId`'s devices. */
 const selfGroupRosters = (world: World, profileId: string): string[][] =>
@@ -85,17 +73,6 @@ const changesSeenBy = (
     .filter(([ctx]) => ctx.profileId === profileId)
     .map(([, change]) => change);
 
-/** A server record of a device. */
-const deviceRecord = (world: World, deviceKey: string): ApiE2eeDevice => {
-  for (const profileId of world.users.keys()) {
-    const found = world.ds
-      .devicesOf(profileId)
-      .find((device) => device.device_key === deviceKey);
-    if (found) return found as ApiE2eeDevice;
-  }
-  throw new Error("no such device");
-};
-
 const pqRequests = (world: World) =>
   world.ds.state.requests.filter(
     (request) =>
@@ -103,51 +80,6 @@ const pqRequests = (world: World) =>
       /^e2ee\/pq\//.test(request.path) ||
       /\/pq$/.test(request.path)
   );
-
-async function addSyncDevice(
-  world: World,
-  user: TestUser,
-  readSync = true
-): Promise<TestDevice> {
-  world.clock.advance(1000);
-  const device = await startDevice(world, user.profileId, user.account, {
-    extra: { readSync },
-  });
-  user.devices.push(device);
-  return device;
-}
-
-/**
- * Alice (laptop A1, phone A2, both syncing reads) and Bob in a DM, settled,
- * with every approval key announced.
- */
-async function aliceAndBob(world: World) {
-  world.ds.setPqVerify(fakePqVerify);
-  const alice = await addUser(world, "alice", { readSync: true });
-  const a2 = await addSyncDevice(world, alice);
-  const bob = await addUser(world, "bob");
-  await settle(world);
-  const g = await bob.primary.engine.createConversation({
-    profileIds: ["alice"],
-    kind: "dm",
-  });
-  await settle(world);
-  // Past the self-group claim budget's warm-up (self-group-budget.ts).
-  world.clock.advance(96 * 60_000);
-  await settle(world);
-  return { alice, a1: alice.primary, a2, bob, g };
-}
-
-/** Alice enrols on A1 keeping A2; everything settles. */
-async function enrolled(world: World) {
-  const setup = await aliceAndBob(world);
-  const id = await setup.a1.engine.enrolPq({
-    recoverySecret: SECRET,
-    keepDeviceKeys: [keyOf(setup.a2)],
-  });
-  await settle(world);
-  return { ...setup, id };
-}
 
 describe("E2EE engine: post-quantum device approval", () => {
   let report: jest.SpiedFunction<typeof pqEngine.reportPqKeyChange>;
@@ -184,7 +116,7 @@ describe("E2EE engine: post-quantum device approval", () => {
 
     const prompts = a1.signCalls;
     const progress: E2eePqProgress[] = [];
-    const id = await a1.engine.enrolPq({
+    const { enrolmentId: id } = await a1.engine.enrolPq({
       recoverySecret: SECRET,
       keepDeviceKeys: [a2Key],
       onProgress: (step) => progress.push(step),
@@ -415,18 +347,19 @@ describe("E2EE engine: post-quantum device approval", () => {
     const a5 = await addDevice(world, alice);
     await settle(world);
     const a5Key = keyOf(a5);
-    const second = await a5.engine.enrolPq({
+    const { enrolmentId: second, revoked } = await a5.engine.enrolPq({
       recoverySecret: OTHER_SECRET,
       keepDeviceKeys: [a2Key],
     });
     await settle(world);
     expect(second).not.toBe(first);
     expect(deviceRecord(world, a1Key).revoked_at).not.toBeNull();
+    expect(revoked).toBe(1);
     expect(a5.engine.getPqState().thisDevice.approved).toBe(true);
 
     // Bob: a key that differs from the pin waits for his accept.
     expect(bob.primary.engine.getPqState().needsAccept).toEqual([
-      { profileId: "alice", reason: "replaced" },
+      { profileId: "alice", reason: "replaced", enrolmentId: second },
     ]);
     expect(bob.primary.engine.getConversation(g)?.untrustedDevices).toEqual([
       {
@@ -451,7 +384,21 @@ describe("E2EE engine: post-quantum device approval", () => {
       ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]?.enrolmentId
     ).toBe(first);
 
-    await bob.primary.engine.acceptPqKey("alice");
+    // Ignore hides Alice's key change, not one device, until it changes
+    // again; her devices stay out (v1.3 review S10).
+    await bob.primary.engine.ignorePqKey("alice", second);
+    expect(bob.primary.engine.getConversation(g)?.untrustedDevices).toEqual([]);
+    expect(bob.primary.engine.getPqState().needsAccept).toEqual([]);
+    world.clock.advance(11 * 60_000);
+    await settle(world);
+    expect(bob.primary.engine.getConversation(g)?.untrustedDevices).toEqual([]);
+    expect(leafKeys(bob.primary.engine, g)).not.toContain(a5Key);
+
+    // Accept names the key Bob saw (v1.3 11.7); an older one is refused.
+    await expect(
+      bob.primary.engine.acceptPqKey("alice", first)
+    ).rejects.toMatchObject({ code: "E2EE_PQ_KEY_CHANGED" });
+    await bob.primary.engine.acceptPqKey("alice", second);
     await settle(world);
     expect(
       ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]?.enrolmentId

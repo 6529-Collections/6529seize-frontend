@@ -7,10 +7,12 @@ import { t, type MessageKey } from "@/i18n/messages";
 import type {
   E2eeConversation,
   E2eeEngine,
+  E2eePqKeyChange,
   E2eePqState,
   E2eeUntrustedDevice,
 } from "@/lib/e2ee/types";
 import { formatE2eeWallet, getMemberName } from "../e2eeFormat";
+import { ownKeyChangeKey } from "../pq/E2eePqOwnKeyChange";
 import { useE2eePqState } from "../pq/useE2eePq";
 import { E2eeBanner } from "../ui/E2eeBanner";
 
@@ -27,6 +29,8 @@ interface Pending {
   readonly decision: Decision;
 }
 
+const NEW_KEY: E2eeUntrustedDevice["reason"] = "pq-new-key";
+
 const isPqReason = (reason: E2eeUntrustedDevice["reason"]): boolean =>
   reason.startsWith("pq-");
 
@@ -40,6 +44,13 @@ const messageKey = (device: E2eeUntrustedDevice, self: boolean): MessageKey => {
     ? "e2ee.banner.untrustedNewWalletSelf"
     : "e2ee.banner.untrustedNewWallet";
 };
+
+/** The person's key change waiting for an accept (`needsAccept`), if any. */
+const keyChangeOf = (
+  device: E2eeUntrustedDevice,
+  pq: E2eePqState | null
+): E2eePqKeyChange | null =>
+  pq?.needsAccept.find((item) => item.profileId === device.profileId) ?? null;
 
 /** What a post-quantum reason says (D258(b)), for the person or for you. */
 function pqMessageKey(
@@ -55,12 +66,10 @@ function pqMessageKey(
       ? "e2ee.pq.banner.notEnrolledSelf"
       : "e2ee.pq.banner.notEnrolled";
   }
+  const accept = keyChangeOf(device, pq);
   if (self) {
-    return "e2ee.pq.banner.newKeySelf";
+    return accept ? ownKeyChangeKey(accept) : "e2ee.pq.banner.replacedSelf";
   }
-  const accept = pq?.needsAccept.find(
-    (item) => item.profileId === device.profileId
-  );
   if (accept?.reason === "late") {
     return "e2ee.pq.banner.late";
   }
@@ -121,11 +130,27 @@ function DecisionButton({
   );
 }
 
-/** A person's devices that only wait (for them) offer nothing to do here. */
-const hasActions = (device: E2eeUntrustedDevice): boolean =>
-  device.reason !== "pq-unapproved" && device.reason !== "pq-not-enrolled";
+/**
+ * A person's devices that only wait (for them) offer nothing to do here,
+ * nor does a new key this device has not read yet (no key to name).
+ */
+const hasActions = (
+  device: E2eeUntrustedDevice,
+  pq: E2eePqState | null
+): boolean => {
+  if (device.reason === NEW_KEY) {
+    return keyChangeOf(device, pq) !== null;
+  }
+  return (
+    device.reason !== "pq-unapproved" && device.reason !== "pq-not-enrolled"
+  );
+};
 
-/** Add device (wallet reasons) or Accept (a new post-quantum key), and Ignore. */
+/**
+ * Add device and Ignore (wallet reasons), or Accept and Ignore of the new
+ * post-quantum key the banner shows (the person's key change, not one
+ * device).
+ */
 function BannerActions({
   device,
   name,
@@ -139,7 +164,7 @@ function BannerActions({
 }) {
   const locale = useBrowserLocale();
   const wallet = formatE2eeWallet(device.wallet);
-  const newKey = device.reason === "pq-new-key";
+  const newKey = device.reason === NEW_KEY;
   const shared = { device, pending, onDecide };
   return (
     <>
@@ -177,7 +202,7 @@ function helpKey(
   device: E2eeUntrustedDevice,
   self: boolean
 ): MessageKey | null {
-  if (device.reason === "pq-new-key") {
+  if (device.reason === NEW_KEY) {
     return self ? "e2ee.pq.banner.acceptHelpSelf" : "e2ee.pq.banner.acceptHelp";
   }
   return isPqReason(device.reason) ? null : "e2ee.banner.untrustedHelp";
@@ -190,7 +215,8 @@ function helpKey(
  * wallet and adds the device. Under post-quantum device approval (D258(b))
  * a device waits for its owner's approval, or for the owner to turn
  * protection on, with nothing to do here; a person's new post-quantum key
- * waits for "Accept". "Ignore" keeps the device out.
+ * waits for "Accept". "Ignore" keeps the device out, or, on a new key,
+ * hides that person's key change until their key changes again.
  */
 export function E2eeUntrustedDeviceBanners({
   conversation,
@@ -210,8 +236,16 @@ export function E2eeUntrustedDeviceBanners({
   }
 
   const run = (device: E2eeUntrustedDevice, decision: Decision) => {
+    const keyChange =
+      device.reason === NEW_KEY ? keyChangeOf(device, pq) : null;
+    if (keyChange) {
+      // Exactly the key the banner shows (v1.3 11.7), for the person.
+      return decision === "accept"
+        ? engine.acceptPqKey(keyChange.profileId, keyChange.enrolmentId)
+        : engine.ignorePqKey(keyChange.profileId, keyChange.enrolmentId);
+    }
     if (decision === "accept") {
-      return engine.acceptPqKey(device.profileId);
+      return Promise.resolve();
     }
     return decision === "add"
       ? engine.trustDevice(device.deviceKey)
@@ -252,7 +286,7 @@ export function E2eeUntrustedDeviceBanners({
             key={device.deviceKey}
             tone={device.reason === "pq-unapproved" ? "info" : "warning"}
             action={
-              hasActions(device) ? (
+              hasActions(device, pq) ? (
                 <BannerActions
                   device={device}
                   name={name}

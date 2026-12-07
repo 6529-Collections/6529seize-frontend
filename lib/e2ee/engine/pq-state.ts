@@ -1,6 +1,10 @@
 import type { E2eeApiClient } from "../api";
 import { asE2eeApiError } from "../api-errors";
-import type { ApiE2eePqEnrolment, ApiE2eePqProfile } from "../api-types";
+import type {
+  ApiE2eePqEnrolment,
+  ApiE2eePqGrant,
+  ApiE2eePqProfile,
+} from "../api-types";
 import { digestBytes } from "../digests";
 import {
   getDefaultPqApprovalKeyStore,
@@ -31,8 +35,16 @@ import { RetryableError } from "./errors";
  * use it live in pq.ts.
  */
 
-/** Like the device directory: a person's record is read again after 5 minutes. */
-const PQ_PROFILE_TTL_MS = 5 * 60_000;
+/**
+ * A person's record is read again after 30 minutes. Changes come sooner
+ * through E2EE_PQ_CHANGED and device events, which mark it stale.
+ */
+const PQ_PROFILE_TTL_MS = 30 * 60_000;
+/**
+ * At most one read of a person's record a minute for E2EE_PQ_CHANGED
+ * (events in between coalesce), and for a no-I/O check that found none.
+ */
+const PQ_EVENT_REFRESH_MS = 60_000;
 
 /** The pq fields of GET /e2ee/me. */
 interface PqServerFields {
@@ -45,6 +57,7 @@ interface PqServerFields {
 /** One person's pq record as this device checked it. */
 export interface PqEvaluation {
   readonly profileId: string;
+  /** The record as served, its grants without their signatures. */
   readonly profile: ApiE2eePqProfile;
   /**
    * The current enrolment when its record and wallet signature check out
@@ -53,7 +66,7 @@ export interface PqEvaluation {
   readonly enrolment: ApiE2eePqEnrolment | null;
   /** The server lists an enrolment that does not check out here. */
   readonly enrolmentRejected: boolean;
-  /** Contract section 3 under `enrolment`. */
+  /** Contract section 3 under `enrolment` (grants without signatures). */
   readonly validity: PqValidity;
   /**
    * Device key -> keyHash of its announced approval key, for the devices
@@ -94,14 +107,48 @@ interface PqStateDeps {
   readonly signer?: E2eePqSigner | undefined;
   /** Absent: the IndexedDB store (memory where IndexedDB is missing). */
   readonly approvalKeyStore?: PqApprovalKeyStore | undefined;
-  /** Hands a detected key change to the notices (pq.ts reportPqKeyChange). */
-  readonly reportKeyChange: (change: PqKeyChange) => Promise<void>;
+  /**
+   * Hands a detected key change to the notices (pq.ts reportPqKeyChange);
+   * true once they took it.
+   */
+  readonly reportKeyChange: (change: PqKeyChange) => Promise<boolean>;
 }
 
 const lower = (value: string): string => value.toLowerCase();
 
 const isNotFound = (error: unknown): boolean =>
   asE2eeApiError(error)?.status === 404;
+
+/**
+ * A checked grant without its signature (about 10 KB as base64): cached
+ * records keep each grant's verdict and id, not the bytes that proved it.
+ */
+const withoutSignature = (grant: ApiE2eePqGrant): ApiE2eePqGrant => ({
+  ...grant,
+  signature: "",
+});
+
+function withoutSignatures(
+  profile: ApiE2eePqProfile,
+  validity: PqValidity
+): { profile: ApiE2eePqProfile; validity: PqValidity } {
+  return {
+    profile: { ...profile, grants: profile.grants.map(withoutSignature) },
+    validity: {
+      ...validity,
+      grants: validity.grants.map((verdict) => ({
+        ...verdict,
+        grant: withoutSignature(verdict.grant),
+      })),
+      latestValidGrants: new Map(
+        [...validity.latestValidGrants].map(([deviceKey, grant]) => [
+          deviceKey,
+          withoutSignature(grant),
+        ])
+      ),
+    },
+  };
+}
 
 export class PqState {
   private readonly deps: PqStateDeps;
@@ -115,6 +162,13 @@ export class PqState {
     createPqVerifiedGrantCache();
   private ownedSigner: PqSigner | null = null;
   private store: PqApprovalKeyStore | null = null;
+  /** When an E2EE_PQ_CHANGED refresh of each person last ran. */
+  private readonly eventRefreshes = new Map<string, number>();
+  /** When a no-I/O check last asked for each person's record. */
+  private readonly warmed = new Map<string, number>();
+  /** Key changes handed to the notices in this run ("profile
+enrolment"). */
+  private readonly reported = new Set<string>();
 
   /**
    * The pq fields of the last GET /e2ee/me in this run: undefined before
@@ -131,6 +185,16 @@ export class PqState {
   keyState: "unknown" | "announced" | "conflict" = "unknown";
   /** Grants still to sign after an enrolment (contract F2), or null. */
   reauthorization: { done: number; total: number } | null = null;
+  /**
+   * Background signing found no signing worker: renewals and the rest of an
+   * enrolment wait for the user (v1.3 section 11.8).
+   */
+  signingWaits = false;
+  /**
+   * Grants 6529.io refused in this run ("enrolment:device", with
+   * ":renewal" for a renewal): not signed again until a reload.
+   */
+  readonly refusedGrants = new Set<string>();
   /** An enrolment runs on this device: background re-signing waits. */
   enrolling = false;
   /** The background pass in flight (pq.ts runPqBackground). */
@@ -162,8 +226,52 @@ export class PqState {
     return this.store;
   }
 
-  reportKeyChange(change: PqKeyChange): Promise<void> {
+  reportKeyChange(change: PqKeyChange): Promise<boolean> {
     return this.deps.reportKeyChange(change);
+  }
+
+  /** True the first time in this run a key change is about to be reported. */
+  claimReport(profileId: string, enrolmentId: string): boolean {
+    const key = `${profileId}
+${enrolmentId}`;
+    if (this.reported.has(key)) {
+      return false;
+    }
+    this.reported.add(key);
+    return true;
+  }
+
+  /**
+   * True when a no-I/O check may ask for the person's record now: not in
+   * the last minute.
+   */
+  claimWarm(profileId: string): boolean {
+    const now = this.deps.now();
+    const last = this.warmed.get(profileId);
+    if (last !== undefined && now - last < PQ_EVENT_REFRESH_MS) {
+      return false;
+    }
+    this.warmed.set(profileId, now);
+    return true;
+  }
+
+  /**
+   * E2EE_PQ_CHANGED for the person: the cached record, older than the
+   * event, no longer decides anything that reads it (an add reads it again
+   * first). Returns how long the event-driven read waits: at most one a
+   * minute per person, so a burst of events costs one download.
+   */
+  noteChanged(profileId: string): number {
+    this.invalidate(profileId);
+    const last = this.eventRefreshes.get(profileId);
+    return last === undefined
+      ? 0
+      : Math.max(0, last + PQ_EVENT_REFRESH_MS - this.deps.now());
+  }
+
+  /** The event-driven read of the person's record starts now. */
+  noteEventRefresh(profileId: string): void {
+    this.eventRefreshes.set(profileId, this.deps.now());
   }
 
   /** Stops the signer this state made (not an injected one). */
@@ -213,7 +321,10 @@ export class PqState {
     }
   }
 
-  /** Drops every cached record (the server's pq support went away). */
+  /**
+   * Drops every cached record (the server's pq support went away). The
+   * pins live in the trust record and stay.
+   */
   clear(): void {
     for (const profileId of this.entries.keys()) {
       this.invalidate(profileId);
@@ -345,10 +456,9 @@ export class PqState {
     });
     return {
       profileId,
-      profile,
+      ...withoutSignatures(profile, validity),
       enrolment,
       enrolmentRejected: profile.enrolment !== null && enrolment === null,
-      validity,
       announced,
       fetchedAt: this.deps.now(),
     };

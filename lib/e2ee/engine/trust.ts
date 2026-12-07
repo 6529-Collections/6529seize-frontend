@@ -26,12 +26,14 @@ import {
  * by a wallet the user added (`ownWallets`). The wallets seen for the own
  * profile are still pinned, but only to judge revocations, as before.
  *
- * Post-quantum device approval (D258(b), contract section 5, engine/pq.ts)
- * comes first: for a person with a pinned enrolment a device is trusted
- * only when approved under it (wallet pins and "Add device" no longer
- * count); a person whose key waits for the user's accept has no trusted
- * device; past the cutoff a person with no enrolment has none either.
- * Before the cutoff a person with no enrolment keeps the rules above.
+ * Post-quantum device approval (D258(b), contract section 5 and v1.3
+ * section 11, engine/pq-pins.ts) comes first: for a person with a pinned
+ * enrolment a device is trusted only when approved under it (wallet pins
+ * and "Add device" no longer count, nor do they while the server's
+ * post-quantum answer is missing); a person whose key waits for the user's
+ * accept has no trusted device; past the cutoff a person with no enrolment
+ * has none either. Before the cutoff a person with no enrolment keeps the
+ * rules above.
  */
 
 type DeviceTrust = "trusted" | E2eeUntrustedDevice["reason"];
@@ -128,17 +130,15 @@ const isApproved = (ctx: EngineContext, deviceKey: string): boolean =>
 
 /**
  * The trust the post-quantum rule decides for a device of `profileId`, or
- * null when today's rules apply (no device approval on the server, or a
- * person with no enrolment before the cutoff).
+ * null when today's rules apply (a person with no enrolment before the
+ * cutoff, which is every person on a server that never had device
+ * approval).
  */
 export function pqDeviceTrust(
   ctx: EngineContext,
   profileId: string,
-  verdict: PqVerdict | null
+  verdict: PqVerdict
 ): DeviceTrust | null {
-  if (verdict === null) {
-    return null;
-  }
   switch (verdict.kind) {
     case "pinned":
       return verdict.approved ? "trusted" : "pq-unapproved";
@@ -161,8 +161,8 @@ const pqSnapshotTrust = (
  * Whether this device trusts a member device for its owner (roster and
  * notices). Before anything is pinned for another person, `firstSighting`
  * says which wallets their first sighting would pin (when omitted, all).
- * Synchronous: the post-quantum rule reads the cached record; without one
- * yet, today's rules answer (display only).
+ * Synchronous: the post-quantum rule reads the cached record; without one,
+ * a person with a pinned enrolment is not trusted (v1.3 section 11.3).
  */
 export function isTrustedMemberDevice(
   ctx: EngineContext,

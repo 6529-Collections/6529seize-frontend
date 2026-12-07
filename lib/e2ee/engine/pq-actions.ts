@@ -1,4 +1,4 @@
-import type { E2eePqProgress, E2eePqState } from "../types";
+import type { E2eePqEnrolResult, E2eePqProgress, E2eePqState } from "../types";
 import type { EngineContext } from "./context";
 import { E2eeError } from "./errors";
 import {
@@ -6,6 +6,8 @@ import {
   approveOwnDevice,
   approveThisDeviceWithRecoveryCode,
   enrolPq,
+  finishPqSigning,
+  ignorePqKey,
   pqStateOf,
 } from "./pq";
 import { pqVerdict } from "./pq-pins";
@@ -39,14 +41,15 @@ export class PqActions {
     readonly recoverySecret: Uint8Array;
     readonly keepDeviceKeys: readonly string[];
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
-  }): Promise<string> {
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<E2eePqEnrolResult> {
     this.hooks.requireReady();
-    const id = await enrolPq(this.ctx, input, {
+    const result = await enrolPq(this.ctx, input, {
       revokeDevice: (deviceKey) => this.hooks.revokeDevice(deviceKey),
       refreshMe: () => this.hooks.refreshMe(),
     });
     await this.afterOwnApproval();
-    return id;
+    return result;
   }
 
   async approveOwnDevice(code: string): Promise<string> {
@@ -63,12 +66,12 @@ export class PqActions {
   }
 
   /**
-   * Accepts the person's current key, then adds their devices approved
+   * Accepts the person's key the user saw, then adds their devices approved
    * under it to each active chat they are in.
    */
-  async acceptKey(profileId: string): Promise<void> {
+  async acceptKey(profileId: string, enrolmentId: string): Promise<void> {
     this.hooks.requireReady();
-    await acceptPqKey(this.ctx, profileId);
+    await acceptPqKey(this.ctx, profileId, enrolmentId);
     if (profileId === this.ctx.profileId) {
       await this.afterOwnApproval();
       return;
@@ -83,17 +86,32 @@ export class PqActions {
     }
   }
 
+  async ignoreKey(profileId: string, enrolmentId: string): Promise<void> {
+    this.hooks.requireReady();
+    await this.ctx.queue.run(() =>
+      ignorePqKey(this.ctx, profileId, enrolmentId)
+    );
+  }
+
+  /** The signing that waited for the user (`signingWaits`), now. */
+  async finishSigning(): Promise<void> {
+    this.hooks.requireReady();
+    await finishPqSigning(this.ctx);
+    await this.afterOwnApproval();
+  }
+
   /**
    * "Add device" under post-quantum approval, which it never overrides:
-   * "accepted" when the device waited for a new key (now accepted),
-   * "trusted" when it is approved already, "legacy" when today's rules
-   * decide (the caller approves the wallet). A device only its owner can
-   * approve, or one past the cutoff, throws E2EE_NOT_ALLOWED.
+   * "trusted" when the device is approved already, "legacy" when today's
+   * rules decide (the caller approves the wallet). A device only its owner
+   * can approve, one past the cutoff, and one whose owner's new key waits
+   * for an accept (which names the key the user saw, `acceptKey`) throw
+   * E2EE_NOT_ALLOWED.
    */
   async trustGate(target: {
     readonly profileId: string;
     readonly deviceKey: string;
-  }): Promise<"accepted" | "trusted" | "legacy"> {
+  }): Promise<"trusted" | "legacy"> {
     const trust = await this.ctx.queue.run(async () =>
       pqDeviceTrust(
         this.ctx,
@@ -101,14 +119,13 @@ export class PqActions {
         await pqVerdict(this.ctx, target.profileId, target.deviceKey)
       )
     );
-    if (trust === "pq-new-key") {
-      await this.acceptKey(target.profileId);
-      return "accepted";
+    if (trust === null) {
+      return "legacy";
     }
-    if (trust === "pq-unapproved" || trust === "pq-not-enrolled") {
+    if (trust !== "trusted") {
       throw new E2eeError("E2EE_NOT_ALLOWED");
     }
-    return trust === null ? "legacy" : "trusted";
+    return "trusted";
   }
 
   /**

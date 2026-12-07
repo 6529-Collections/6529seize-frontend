@@ -184,7 +184,8 @@ function EncryptedChats({ e2ee }: { readonly e2ee: UseE2eeResult }) {
 /**
  * The ready inbox: notices and reminders, then the chats. While this device
  * waits for post-quantum approval its code takes the chats' place, above
- * any chats it already holds.
+ * any chats it already holds, as does the accept of the profile's own new
+ * key before that.
  */
 function ReadyInbox({
   e2ee,
@@ -194,7 +195,8 @@ function ReadyInbox({
   readonly phone: boolean;
 }) {
   const pq = useE2eePq();
-  const waiting = isPqWaiting(pq);
+  const waiting =
+    pq !== null && (pq.pq.ownKeyChange !== null || isPqWaiting(pq));
   const inset = phone ? "tw-mx-4" : "tw-mx-2";
   return (
     <div

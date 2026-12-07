@@ -6,11 +6,15 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import type { E2eeEngine, E2eePqState } from "@/lib/e2ee/types";
 import { useE2eeNow } from "../useE2eeNow";
+import { E2eePqApproveForm } from "./E2eePqApproveForm";
 import { E2eePqEnrolDialog } from "./E2eePqEnrolDialog";
+import { E2eePqOwnKeyChange } from "./E2eePqOwnKeyChange";
 import { E2eePqThisDeviceApproval } from "./E2eePqThisDeviceApproval";
+import { getPqErrorKey } from "./e2eePqErrors";
 import { formatPqCutoff } from "./e2eePqFormat";
-import { isPqWaiting, useE2eePq } from "./useE2eePq";
+import { type E2eePqView, isPqWaiting, useE2eePq } from "./useE2eePq";
 
 type PqPill = "on" | "off" | "waiting";
 
@@ -32,11 +36,146 @@ const PILLS: Record<
   },
 };
 
+const TEXT_CLASS = "tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300";
+
+/**
+ * This approved device's approval names no approval key of its own yet
+ * (v1.3 11.5): its code, for another device of the profile to finish it.
+ */
+function FinishThisDevice({ code }: { readonly code: string }) {
+  const locale = useBrowserLocale();
+  const labelId = useId();
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-2">
+      <p id={labelId} className={TEXT_CLASS}>
+        {t(locale, "e2ee.pq.finish.thisDevice")}
+      </p>
+      <output
+        aria-labelledby={labelId}
+        className="tw-block tw-w-fit tw-select-all tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-font-mono tw-text-lg tw-font-semibold tw-tracking-widest tw-text-iron-50"
+      >
+        {code}
+      </output>
+    </div>
+  );
+}
+
+/** Other approved devices to finish setting up with the code they show. */
+function FinishOtherDevices({
+  engine,
+  pq,
+}: {
+  readonly engine: E2eeEngine;
+  readonly pq: E2eePqState;
+}) {
+  const locale = useBrowserLocale();
+  return (
+    <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+      {pq.unboundOwnDevices.map((device) => (
+        <li key={device.deviceKey} className="tw-flex tw-flex-col tw-gap-2">
+          <p className={TEXT_CLASS}>
+            {t(locale, "e2ee.pq.finish.other", { label: device.label })}
+          </p>
+          <E2eePqApproveForm
+            engine={engine}
+            pending={pq.unboundOwnDevices}
+            label={t(locale, "e2ee.pq.approve.labelFor", {
+              label: device.label,
+            })}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Renewals and the rest of an enrolment that wait because this browser
+ * can't run the signing worker (v1.3 11.8): Sign now signs them here.
+ */
+function SigningWaits({ engine }: { readonly engine: E2eeEngine }) {
+  const locale = useBrowserLocale();
+  const [signing, setSigning] = useState(false);
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
+  const sign = async () => {
+    if (signing) {
+      return;
+    }
+    setSigning(true);
+    setErrorKey(null);
+    try {
+      await engine.finishPqSigning();
+    } catch (error) {
+      setErrorKey(getPqErrorKey(error));
+    } finally {
+      setSigning(false);
+    }
+  };
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-2">
+      <p className={TEXT_CLASS}>{t(locale, "e2ee.pq.signingWaits")}</p>
+      {errorKey ? (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
+          {t(locale, errorKey)}
+        </p>
+      ) : null}
+      <output aria-live="polite" className="tw-block tw-text-xs">
+        {signing ? t(locale, "e2ee.pq.signing") : null}
+      </output>
+      <div className="tw-flex tw-flex-wrap tw-gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={signing}
+          onClick={() => void sign()}
+        >
+          {t(locale, "e2ee.pq.action.signNow")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The pill: waiting while this device can't use the profile's protection. */
+function pillOf(view: E2eePqView): PqPill {
+  if (isPqWaiting(view) || view.pq.ownKeyChange) {
+    return "waiting";
+  }
+  return view.pq.enrolled ? "on" : "off";
+}
+
+/**
+ * What protection means for this device now: the profile's own new key to
+ * accept, this device's code while it waits, or on and off.
+ */
+function CardStatus({ view }: { readonly view: E2eePqView }) {
+  const locale = useBrowserLocale();
+  const { engine, pq } = view;
+  if (pq.ownKeyChange) {
+    return <E2eePqOwnKeyChange engine={engine} change={pq.ownKeyChange} />;
+  }
+  if (isPqWaiting(view)) {
+    return (
+      <E2eePqThisDeviceApproval
+        engine={engine}
+        approvalCode={pq.thisDevice.approvalCode}
+      />
+    );
+  }
+  return (
+    <p className={TEXT_CLASS}>
+      {t(locale, pq.enrolled ? "e2ee.pq.card.on" : "e2ee.pq.card.off")}
+    </p>
+  );
+}
+
 /**
  * Post-quantum protection on Devices & security (D258(b)), after encrypted
  * backup, whose recovery code it uses: off with Turn on (and the cutoff
- * when there is one), on with any re-authorization still running, or this
- * device's code while it waits for approval.
+ * when there is one), on with any re-authorization still running, this
+ * device's code while it waits for approval or for its key to be finished,
+ * the profile's own new key to accept, other devices to finish setting up,
+ * and approvals that wait to be signed here.
  */
 export function E2eePqCard() {
   const locale = useBrowserLocale();
@@ -49,13 +188,7 @@ export function E2eePqCard() {
     return null;
   }
   const { engine, pq } = view;
-  const waiting = isPqWaiting(view);
-  let pill: PqPill = "off";
-  if (waiting) {
-    pill = "waiting";
-  } else if (pq.enrolled) {
-    pill = "on";
-  }
+  const pill = pillOf(view);
   const cutoff = pq.enrolled ? null : formatPqCutoff(locale, pq, now, zone);
   const reauthorizing = pq.reauthorization
     ? t(locale, "e2ee.pq.reauthorizing", {
@@ -63,6 +196,10 @@ export function E2eePqCard() {
         total: formatInteger(locale, pq.reauthorization.total),
       })
     : null;
+  const finishCode =
+    pq.thisDevice.needsKeyBinding && !pq.ownKeyChange
+      ? pq.thisDevice.approvalCode
+      : null;
   return (
     <section
       aria-labelledby={titleId}
@@ -81,16 +218,11 @@ export function E2eePqCard() {
           {t(locale, PILLS[pill].key)}
         </span>
       </div>
-      {waiting ? (
-        <E2eePqThisDeviceApproval
-          engine={engine}
-          approvalCode={pq.thisDevice.approvalCode}
-        />
-      ) : (
-        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(locale, pq.enrolled ? "e2ee.pq.card.on" : "e2ee.pq.card.off")}
-        </p>
-      )}
+      <CardStatus view={view} />
+      {finishCode ? <FinishThisDevice code={finishCode} /> : null}
+      {pq.thisDevice.canApprove && pq.unboundOwnDevices.length > 0 ? (
+        <FinishOtherDevices engine={engine} pq={pq} />
+      ) : null}
       {cutoff ? (
         <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-amber-200">
           {cutoff}
@@ -101,6 +233,7 @@ export function E2eePqCard() {
           {reauthorizing}
         </output>
       ) : null}
+      {pq.signingWaits ? <SigningWaits engine={engine} /> : null}
       {pq.enrolled ? null : (
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <Button variant="action" size="sm" onClick={() => setEnrolling(true)}>

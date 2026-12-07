@@ -657,7 +657,7 @@ export async function refreshMe(
 ): Promise<{ ownRevocation: OwnRevocation }> {
   const me = await getOwnMe(ctx);
   ctx.lastMeAt = ctx.now();
-  notePqServer(ctx, me);
+  await notePqServer(ctx, me);
   ctx.directory.seed(me.devices);
   const infos: E2eeDeviceInfo[] = [];
   for (const record of me.devices) {

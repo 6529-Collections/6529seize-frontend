@@ -87,7 +87,10 @@ type E2eeErrorCode =
   | "E2EE_PQ_WRONG_RECOVERY_CODE" // not the root of the enrolment
   | "E2EE_PQ_ALREADY_ENROLLED" // 409: enrolled, and resets are off
   | "E2EE_PQ_RESET_BLOCKED" // 409: an approved device was seen in 7 days
-  | "E2EE_PQ_REFUSED"; // 400: the server refused a record (message: reason)
+  | "E2EE_PQ_REFUSED" // 400: the server refused a record (message: reason)
+  | "E2EE_PQ_SELF_REFUSED" // enrolled, but this device's own grant refused
+  | "E2EE_PQ_BAD_RESPONSE" // the stored enrolment is not the one signed
+  | "E2EE_PQ_KEY_CHANGED"; // the key to accept is no longer the server's
 
 export class E2eeError extends Error {
   readonly code: E2eeErrorCode;

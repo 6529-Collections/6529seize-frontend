@@ -7,10 +7,10 @@ import type { PqEvaluation } from "./pq-state";
 
 /**
  * Who is trusted under which post-quantum enrolment (D258(b), contract
- * section 5 with v1.2 section 10): server support and the cutoff, the pins
- * in the trust record (`StoredTrust.pqPins`), key changes (section 9) and
- * the verdict for one device. trust.ts maps verdicts to device trust; pq.ts
- * runs the flows on top.
+ * section 5 with v1.2 section 10 and v1.3 section 11): server support and
+ * the cutoff, the pins in the trust record (`StoredTrust.pqPins`), key
+ * changes (section 9) and the verdict for one device. trust.ts maps
+ * verdicts to device trust; pq.ts runs the flows on top.
  *
  * - The first enrolment seen for a person is pinned by itself when it is no
  *   reset and predates the cutoff; any other waits for the user's accept,
@@ -18,7 +18,12 @@ import type { PqEvaluation } from "./pq-state";
  *   stays until then).
  * - A pinned person's device is trusted only when approved under the pin; a
  *   person with no enrolment keeps today's rules until the cutoff and is
- *   refused after it.
+ *   refused after it. An enrolment whose wallet signature fails here makes
+ *   its person approve nothing.
+ * - Without the server's post-quantum answer in this run (an older or
+ *   rolled-back server, or GET /e2ee/me not answered yet) nothing falls back
+ *   to wallets for a pinned person, and the last cutoff this device saw
+ *   still counts for everyone else (11.2, 11.3).
  */
 
 const NEEDS_ACCEPT = "needs-accept";
@@ -33,49 +38,11 @@ export type PqVerdict =
 
 export const lower = (value: string): string => value.toLowerCase();
 
-// ---------------------------------------------------------------------------
-// Server support and the cutoff
-// ---------------------------------------------------------------------------
-
-/** This run's GET /e2ee/me carried the pq fields. */
-export const pqAvailable = (ctx: EngineContext): boolean =>
-  ctx.pq.server !== null && ctx.pq.server !== undefined;
-
-/** Takes the pq fields of a GET /e2ee/me answer (absent: an older server). */
-export function notePqServer(ctx: EngineContext, me: ApiE2eeMe): void {
-  const previous = ctx.pq.server;
-  const present =
-    me.pq_cutoff_at !== undefined || me.pq_enrolment_id !== undefined;
-  if (!present) {
-    ctx.pq.server = null;
-    if (previous) {
-      ctx.pq.clear();
-    }
-    return;
-  }
-  const enrolmentId =
-    typeof me.pq_enrolment_id === "string" ? lower(me.pq_enrolment_id) : null;
-  ctx.pq.server = { cutoffAt: me.pq_cutoff_at ?? null, enrolmentId };
-  if (previous?.enrolmentId !== enrolmentId) {
-    ctx.pq.invalidate(ctx.profileId);
-  }
-}
-
-/** The cutoff: the person's record's, else this profile's /e2ee/me. */
-export const cutoffOf = (
-  ctx: EngineContext,
-  evaluation: PqEvaluation | null
-): number | null =>
-  evaluation?.profile.cutoff_at ?? ctx.pq.server?.cutoffAt ?? null;
-
-/** The cutoff has passed for `profileId` (judged from the cached record). */
-export function pqCutoffPassed(ctx: EngineContext, profileId: string): boolean {
-  const cutoff = cutoffOf(ctx, ctx.pq.snapshot(profileId));
-  return cutoff !== null && ctx.now() >= cutoff;
-}
+const UNAPPROVED: PqVerdict = { kind: "pinned", approved: false };
+const NOT_ENROLLED: PqVerdict = { kind: "not-enrolled" };
 
 // ---------------------------------------------------------------------------
-// Pins (contract 5, points 1 and 2) and key changes (section 9)
+// Trust record
 // ---------------------------------------------------------------------------
 
 const emptyTrust = (): StoredTrust => ({
@@ -84,40 +51,6 @@ const emptyTrust = (): StoredTrust => ({
   ignored: [],
   ownWallets: [],
 });
-
-const pqPinOf = (ctx: EngineContext, profileId: string): StoredPqPin | null =>
-  ctx.device?.trust?.pqPins?.[profileId] ?? null;
-
-const seenOf = (ctx: EngineContext, profileId: string): string | null =>
-  ctx.device?.trust?.pqSeen?.[profileId] ?? null;
-
-const pinMatches = (pin: StoredPqPin, enrolment: ApiE2eePqEnrolment) =>
-  pin.enrolmentId === lower(enrolment.id) &&
-  pin.rootKeyHash === lower(enrolment.root_key_hash);
-
-/**
- * Hands a key change to the engine's reporter (pq.ts reportPqKeyChange)
- * after the current task, so the notices may queue work of their own.
- */
-function noteKeyChange(
-  ctx: EngineContext,
-  profileId: string,
-  kind: PqKeyChange["kind"],
-  enrolment: ApiE2eePqEnrolment
-): void {
-  const change: PqKeyChange = {
-    profileId,
-    kind,
-    enrolmentId: lower(enrolment.id),
-    rootKeyHash: lower(enrolment.root_key_hash),
-    at: enrolment.created_at,
-  };
-  void ctx.tasks.track(
-    Promise.resolve()
-      .then(() => ctx.pq.reportKeyChange(change))
-      .catch(() => undefined)
-  );
-}
 
 /**
  * Saves a change of the trust record with the device (no WASM export). The
@@ -137,6 +70,154 @@ async function updateTrust(
   ctx.store.touch();
 }
 
+const pqPinOf = (ctx: EngineContext, profileId: string): StoredPqPin | null =>
+  ctx.device?.trust?.pqPins?.[profileId] ?? null;
+
+const seenOf = (ctx: EngineContext, profileId: string): string | null =>
+  ctx.device?.trust?.pqSeen?.[profileId] ?? null;
+
+const pinMatches = (pin: StoredPqPin, enrolment: ApiE2eePqEnrolment) =>
+  pin.enrolmentId === lower(enrolment.id) &&
+  pin.rootKeyHash === lower(enrolment.root_key_hash);
+
+// ---------------------------------------------------------------------------
+// Server support and the cutoff
+// ---------------------------------------------------------------------------
+
+/** This run's GET /e2ee/me carried the pq fields. */
+export const pqAvailable = (ctx: EngineContext): boolean =>
+  ctx.pq.server !== null && ctx.pq.server !== undefined;
+
+/**
+ * Remembers with the trust record that this device saw the server's pq
+ * fields, and the cutoff they named (v1.3 section 11.2).
+ */
+async function rememberPqServer(
+  ctx: EngineContext,
+  cutoffAt: number | null
+): Promise<void> {
+  const trust = ctx.device?.trust;
+  if (
+    trust?.pqServerSeen === true &&
+    (trust.pqLastCutoffAt ?? null) === cutoffAt
+  ) {
+    return;
+  }
+  await updateTrust(ctx, (current) => ({
+    ...current,
+    pqServerSeen: true,
+    pqLastCutoffAt: cutoffAt,
+  }));
+}
+
+/**
+ * Takes the pq fields of a GET /e2ee/me answer. Absent fields (an older or
+ * rolled-back server) drop the cached records; the pins, and what this
+ * device remembers of the fields, stay.
+ */
+export async function notePqServer(
+  ctx: EngineContext,
+  me: ApiE2eeMe
+): Promise<void> {
+  const previous = ctx.pq.server;
+  const present =
+    me.pq_cutoff_at !== undefined || me.pq_enrolment_id !== undefined;
+  if (!present) {
+    ctx.pq.server = null;
+    if (previous) {
+      ctx.pq.clear();
+    }
+    return;
+  }
+  const cutoffAt = me.pq_cutoff_at ?? null;
+  const enrolmentId =
+    typeof me.pq_enrolment_id === "string" ? lower(me.pq_enrolment_id) : null;
+  ctx.pq.server = { cutoffAt, enrolmentId };
+  if (previous?.enrolmentId !== enrolmentId) {
+    ctx.pq.invalidate(ctx.profileId);
+  }
+  await rememberPqServer(ctx, cutoffAt);
+}
+
+/**
+ * The cutoff this device goes by: this run's GET /e2ee/me, else the last
+ * one it saw (v1.3 section 11.2).
+ */
+const knownCutoff = (ctx: EngineContext): number | null => {
+  const server = ctx.pq.server;
+  return server ? server.cutoffAt : (ctx.device?.trust?.pqLastCutoffAt ?? null);
+};
+
+/** The cutoff: the person's record's, else the one this device goes by. */
+export const cutoffOf = (
+  ctx: EngineContext,
+  evaluation: PqEvaluation | null
+): number | null => evaluation?.profile.cutoff_at ?? knownCutoff(ctx);
+
+/** The cutoff has passed for `profileId` (judged without I/O). */
+export function pqCutoffPassed(ctx: EngineContext, profileId: string): boolean {
+  const cutoff = cutoffOf(
+    ctx,
+    pqAvailable(ctx) ? ctx.pq.snapshot(profileId) : null
+  );
+  return cutoff !== null && ctx.now() >= cutoff;
+}
+
+// ---------------------------------------------------------------------------
+// Pins (contract 5, points 1 and 2) and key changes (section 9)
+// ---------------------------------------------------------------------------
+
+/** Notes that the notices took the key change to `enrolmentId`. */
+async function markSeen(
+  ctx: EngineContext,
+  profileId: string,
+  enrolmentId: string
+): Promise<void> {
+  if (seenOf(ctx, profileId) === enrolmentId) {
+    return;
+  }
+  await updateTrust(ctx, (trust) => ({
+    ...trust,
+    pqSeen: { ...trust.pqSeen, [profileId]: enrolmentId },
+  }));
+}
+
+/**
+ * Hands a key change to the engine's reporter (pq.ts reportPqKeyChange)
+ * after the current task, so the notices may queue work of their own. Each
+ * change goes out once per run; only a delivered one is remembered across
+ * reloads (`pqSeen`), so one the notices could not take is offered again.
+ */
+function noteKeyChange(
+  ctx: EngineContext,
+  profileId: string,
+  kind: PqKeyChange["kind"],
+  enrolment: ApiE2eePqEnrolment
+): void {
+  const enrolmentId = lower(enrolment.id);
+  if (
+    seenOf(ctx, profileId) === enrolmentId ||
+    !ctx.pq.claimReport(profileId, enrolmentId)
+  ) {
+    return;
+  }
+  const change: PqKeyChange = {
+    profileId,
+    kind,
+    enrolmentId,
+    rootKeyHash: lower(enrolment.root_key_hash),
+    at: enrolment.created_at,
+  };
+  void ctx.tasks.track(
+    Promise.resolve()
+      .then(() => ctx.pq.reportKeyChange(change))
+      .then((delivered) =>
+        delivered ? markSeen(ctx, profileId, enrolmentId) : undefined
+      )
+      .catch(() => undefined)
+  );
+}
+
 /** First sight pins by itself: no reset, created before the cutoff. */
 function autoPinnable(ctx: EngineContext, evaluation: PqEvaluation): boolean {
   const enrolment = evaluation.enrolment;
@@ -149,9 +230,8 @@ function autoPinnable(ctx: EngineContext, evaluation: PqEvaluation): boolean {
 }
 
 /**
- * Pins `enrolment` for the person. A first pin is reported as "enrolled";
- * replacing another pin as "replaced", unless that enrolment was reported
- * already.
+ * Pins `enrolment` for the person and reports the change: a first pin as
+ * "enrolled", replacing another pin as "replaced".
  */
 export async function pinEnrolment(
   ctx: EngineContext,
@@ -162,31 +242,21 @@ export async function pinEnrolment(
   if (!ctx.device || (previous && pinMatches(previous, enrolment))) {
     return;
   }
-  const id = lower(enrolment.id);
-  const reported = seenOf(ctx, profileId) === id;
   const pin: StoredPqPin = {
-    enrolmentId: id,
+    enrolmentId: lower(enrolment.id),
     rootKeyHash: lower(enrolment.root_key_hash),
   };
   await updateTrust(ctx, (trust) => ({
     ...trust,
     pqPins: { ...trust.pqPins, [profileId]: pin },
-    pqSeen: { ...trust.pqSeen, [profileId]: id },
   }));
-  if (!reported) {
-    noteKeyChange(
-      ctx,
-      profileId,
-      previous ? "replaced" : "enrolled",
-      enrolment
-    );
-  }
+  noteKeyChange(ctx, profileId, previous ? "replaced" : "enrolled", enrolment);
 }
 
 /**
  * Contract 5 points 1 and 2 on a fresh record: pins a first enrolment that
- * may be pinned by itself, and reports once a server enrolment that differs
- * from the pin (which stays until the user accepts the new one).
+ * may be pinned by itself, and reports a server enrolment that differs from
+ * the pin (which stays until the user accepts the new one).
  */
 export async function applyPinRules(
   ctx: EngineContext,
@@ -204,70 +274,111 @@ export async function applyPinRules(
     }
     return;
   }
-  const id = lower(enrolment.id);
-  if (pinMatches(pin, enrolment) || seenOf(ctx, profileId) === id) {
-    return;
+  if (!pinMatches(pin, enrolment)) {
+    noteKeyChange(ctx, profileId, "replaced", enrolment);
   }
+}
+
+/**
+ * "Ignore" on a person's new key: their key change to `enrolmentId` stops
+ * showing until their key changes again (`isIgnoredPqKey`).
+ */
+export async function ignorePqKeyChange(
+  ctx: EngineContext,
+  profileId: string,
+  enrolmentId: string
+): Promise<void> {
   await updateTrust(ctx, (trust) => ({
     ...trust,
-    pqSeen: { ...trust.pqSeen, [profileId]: id },
+    pqIgnored: { ...trust.pqIgnored, [profileId]: lower(enrolmentId) },
   }));
-  noteKeyChange(ctx, profileId, "replaced", enrolment);
+}
+
+/** The person's current key change (from the cached record) was ignored. */
+export function isIgnoredPqKey(ctx: EngineContext, profileId: string): boolean {
+  const ignored = ctx.device?.trust?.pqIgnored?.[profileId];
+  const current = ctx.pq.snapshot(profileId)?.enrolment?.id;
+  return (
+    ignored !== undefined && current !== undefined && lower(current) === ignored
+  );
 }
 
 // ---------------------------------------------------------------------------
-// Verdicts (contract 5)
+// Verdicts (contract 5, v1.3 section 11)
 // ---------------------------------------------------------------------------
 
 /**
  * The rule for one device of the evaluated person. A pinned person whose
- * record no longer shows a usable enrolment approves nothing (fails closed).
+ * record no longer shows a usable enrolment, and anyone whose listed
+ * enrolment fails its wallet check here, approves nothing (fails closed).
  */
 export function verdictOf(
   ctx: EngineContext,
   evaluation: PqEvaluation,
   deviceKey: string
 ): PqVerdict {
+  if (evaluation.enrolmentRejected) {
+    return UNAPPROVED;
+  }
   const pin = pqPinOf(ctx, evaluation.profileId);
   const enrolment = evaluation.enrolment;
   const approved = (): boolean =>
     evaluation.validity.approved.has(lower(deviceKey));
   if (pin !== null) {
     if (enrolment === null) {
-      return { kind: "pinned", approved: false };
+      return UNAPPROVED;
     }
     return pinMatches(pin, enrolment)
       ? { kind: "pinned", approved: approved() }
       : { kind: NEEDS_ACCEPT, reason: "replaced" };
   }
   if (enrolment === null) {
-    return { kind: "not-enrolled" };
+    return NOT_ENROLLED;
   }
-  return autoPinnable(ctx, evaluation)
-    ? { kind: "pinned", approved: approved() }
-    : { kind: NEEDS_ACCEPT, reason: "late" };
+  if (autoPinnable(ctx, evaluation)) {
+    return { kind: "pinned", approved: approved() };
+  }
+  return {
+    kind: NEEDS_ACCEPT,
+    reason: enrolment.reset_of === null ? "late" : "replaced",
+  };
 }
 
 /**
+ * The rule without the person's record (v1.3 sections 11.2 and 11.3): a
+ * pinned person approves nothing, anyone else counts as not enrolled (today's
+ * rules until the cutoff this device goes by, refused after it).
+ */
+const verdictWithoutRecord = (
+  ctx: EngineContext,
+  profileId: string
+): PqVerdict => (pqPinOf(ctx, profileId) === null ? NOT_ENROLLED : UNAPPROVED);
+
+/** The verdict keeps the device out (trust.ts pqDeviceTrust agrees). */
+const refuses = (
+  ctx: EngineContext,
+  profileId: string,
+  verdict: PqVerdict
+): boolean => verdict.kind !== "not-enrolled" || pqCutoffPassed(ctx, profileId);
+
+/**
  * The verdict for a device after reading its owner's record (and pinning a
- * first enrolment). Null: today's rules apply (no device approval on this
- * server). Before this run's first /e2ee/me, a person with a pin waits
- * (RetryableError) rather than fall back to today's rules.
+ * first enrolment). Without the server's post-quantum answer the record
+ * rules above decide; before this run's first GET /e2ee/me a device they
+ * would keep out waits (RetryableError) instead.
  */
 export async function pqVerdict(
   ctx: EngineContext,
   profileId: string,
   deviceKey: string
-): Promise<PqVerdict | null> {
+): Promise<PqVerdict> {
   const server = ctx.pq.server;
-  if (server === null) {
-    return null;
-  }
-  if (server === undefined) {
-    if (pqPinOf(ctx, profileId) !== null) {
+  if (!server) {
+    const verdict = verdictWithoutRecord(ctx, profileId);
+    if (server === undefined && refuses(ctx, profileId, verdict)) {
       throw new RetryableError("post-quantum state not known yet");
     }
-    return null;
+    return verdict;
   }
   const evaluation = await ctx.pq.evaluate(profileId);
   await applyPinRules(ctx, evaluation);
@@ -275,19 +386,47 @@ export async function pqVerdict(
 }
 
 /**
- * The same rule from the cached record only (no I/O). Null without a
- * record yet: callers fall back to today's rules (display only).
+ * Reads, in the background, the record of a person a no-I/O check had to
+ * judge without one, at most once a minute per person, so later checks
+ * (and the member list) see it.
+ */
+function warmRecord(ctx: EngineContext, profileId: string): void {
+  if (
+    ctx.disposed ||
+    ctx.device?.registered !== true ||
+    !ctx.pq.claimWarm(profileId)
+  ) {
+    return;
+  }
+  void ctx.tasks.track(
+    ctx.pq
+      .evaluate(profileId)
+      .then((evaluation) => applyPinRules(ctx, evaluation))
+      .then(() => ctx.store.touch())
+      .catch(() => undefined)
+  );
+}
+
+/**
+ * The same rule from the cached record only (no I/O): rosters, notices and
+ * self-group read sync. A person with no cached record is judged by the
+ * record rules above (a pinned one is not trusted), and their record is
+ * read in the background when that keeps a device out.
  */
 export function pqSnapshotVerdict(
   ctx: EngineContext,
   profileId: string,
   deviceKey: string
-): PqVerdict | null {
-  if (!pqAvailable(ctx)) {
-    return null;
+): PqVerdict {
+  const evaluation = pqAvailable(ctx) ? ctx.pq.snapshot(profileId) : null;
+  if (evaluation !== null) {
+    return verdictOf(ctx, evaluation, deviceKey);
   }
-  const evaluation = ctx.pq.snapshot(profileId);
-  return evaluation === null ? null : verdictOf(ctx, evaluation, deviceKey);
+  const verdict = verdictWithoutRecord(ctx, profileId);
+  if (pqAvailable(ctx) && refuses(ctx, profileId, verdict)) {
+    warmRecord(ctx, profileId);
+  }
+  return verdict;
 }
 
 export const approvedNow = (verdict: PqVerdict | null): boolean =>

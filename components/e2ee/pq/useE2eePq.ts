@@ -44,9 +44,12 @@ export function useE2eePq(): E2eePqView | null {
   return { engine, pq };
 }
 
-/** This device waits for approval under the profile's enrolment. */
-export const isPqWaiting = (view: E2eePqView | null): view is E2eePqView =>
-  view !== null &&
+/**
+ * This device waits for approval under the profile's enrolment (and not
+ * first for the accept of the profile's new key, `ownKeyChange`).
+ */
+export const isPqWaiting = (view: E2eePqView): boolean =>
   view.pq.enrolled &&
   view.pq.checked &&
+  view.pq.ownKeyChange === null &&
   !view.pq.thisDevice.approved;

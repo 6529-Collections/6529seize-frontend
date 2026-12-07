@@ -100,7 +100,8 @@ export interface E2eeMember {
  *   their own devices approve it (`approveOwnDevice`).
  * - "pq-new-key": the person's post-quantum key is new to this device (an
  *   enrolment after the cutoff, a reset, or one that replaced the key this
- *   device knew); `acceptPqKey` (or `trustDevice`) accepts it.
+ *   device knew); `acceptPqKey`, naming the enrolment the user saw, accepts
+ *   it, and `ignorePqKey` hides that key change.
  * - "pq-not-enrolled": past the cutoff, the person has not turned on
  *   post-quantum protection; only enrolling lets their devices in.
  */
@@ -130,6 +131,28 @@ export interface E2eePqPendingDevice {
   createdAt: number;
 }
 
+/** A person's post-quantum key that waits for the user's accept (D258(b)). */
+export interface E2eePqKeyChange {
+  profileId: string;
+  /**
+   * "late": they turned protection on after the cutoff, first seen here.
+   * "replaced": it differs from the key this device knew, or it set up
+   * protection again (a reset).
+   */
+  reason: "late" | "replaced";
+  /** The enrolment to accept (`acceptPqKey`), lowercase. */
+  enrolmentId: string;
+}
+
+/** What `enrolPq` did once the profile's enrolment was stored. */
+export interface E2eePqEnrolResult {
+  enrolmentId: string;
+  /** Devices revoked at the end: unchecked ones and expired ones. */
+  revoked: number;
+  /** Kept devices whose approval 6529.io refused (they stay unapproved). */
+  refused: number;
+}
+
 /**
  * Post-quantum device approval for this profile (D258(b)), as a snapshot.
  * `available` is false on a server without device approval; the rest then
@@ -156,17 +179,36 @@ export interface E2eePqState {
     canApprove: boolean;
     /** The code this device shows to be approved (XXXX-XXXX-XXXX), once announced. */
     approvalCode: string | null;
+    /**
+     * Approved, but its approval names no approval key of its own (it was
+     * approved before announcing one), so it can't approve devices yet:
+     * another device of the profile approves `approvalCode` to finish it.
+     */
+    needsKeyBinding: boolean;
   };
   /** Other active devices of the profile not approved under its enrolment. */
   pendingOwnDevices: E2eePqPendingDevice[];
+  /**
+   * Other approved devices of the profile that announced an approval key
+   * their approval doesn't name yet: their code finishes setting them up.
+   */
+  unboundOwnDevices: E2eePqPendingDevice[];
   /** Approvals still being signed after an enrolment, or null. */
   reauthorization: E2eePqProgress | null;
   /**
-   * People (this profile included) whose post-quantum key waits for the
-   * user's accept (`acceptPqKey`): "late" (enrolled after the cutoff, or a
-   * reset) or "replaced" (differs from the key this device knew).
+   * Approvals this device should sign in the background (renewals, or the
+   * rest of an enrolment) wait for the user: the signing worker can't run
+   * here, and signing in the page waits for `finishPqSigning`.
    */
-  needsAccept: { profileId: string; reason: "late" | "replaced" }[];
+  signingWaits: boolean;
+  /**
+   * People (this profile included) whose post-quantum key waits for the
+   * user's accept (`acceptPqKey`). A key change the user ignored
+   * (`ignorePqKey`) is left out, except this profile's own.
+   */
+  needsAccept: E2eePqKeyChange[];
+  /** This profile's own entry of `needsAccept`, or null. */
+  ownKeyChange: E2eePqKeyChange | null;
 }
 
 export interface E2eeAttachment {
@@ -507,18 +549,22 @@ export interface E2eeEngine {
    * backup's recovery secret, asks the wallet to sign the enrolment of this
    * device and `keepDeviceKeys` (one prompt), approves this device and then
    * each other kept device, and finally revokes this profile's other active
-   * devices. Needs this device's announced approval key. Resolves with the
-   * enrolment id.
+   * devices. Needs this device's announced approval key. E2EE_PQ_SELF_REFUSED
+   * when the enrolment is stored but 6529.io refused this device's own
+   * approval. Aborting `signal` before the wallet answers discards a late
+   * signature (E2EE_SIGNATURE_REJECTED; nothing is sent).
    */
   enrolPq(input: {
     recoverySecret: Uint8Array;
     keepDeviceKeys: string[];
     onProgress?: (progress: E2eePqProgress) => void;
-  }): Promise<string>;
+    signal?: AbortSignal;
+  }): Promise<E2eePqEnrolResult>;
   /**
-   * Approves the one pending device of this profile whose approval code
-   * was typed, and resolves with its device key. E2EE_PQ_CODE_NO_MATCH when
-   * no device, or more than one, has that code.
+   * Approves the one device of this profile whose approval code was typed:
+   * a pending one, or an approved one whose approval names no approval key
+   * yet (`unboundOwnDevices`). Resolves with its device key.
+   * E2EE_PQ_CODE_NO_MATCH when no device, or more than one, has that code.
    */
   approveOwnDevice(code: string): Promise<string>;
   /**
@@ -526,14 +572,31 @@ export interface E2eeEngine {
    * E2EE_PQ_WRONG_RECOVERY_CODE when it is not the enrolment's root.
    */
   approveThisDeviceWithRecoveryCode(recoverySecret: Uint8Array): Promise<void>;
-  /** Accepts the person's current post-quantum key ("Verify the new key"). */
-  acceptPqKey(profileId: string): Promise<void>;
+  /**
+   * Accepts the person's post-quantum key the user saw (`needsAccept`).
+   * E2EE_PQ_KEY_CHANGED when the server's current enrolment is another one.
+   */
+  acceptPqKey(profileId: string, enrolmentId: string): Promise<void>;
+  /**
+   * Ignores the person's key change to `enrolmentId`: its banners go away
+   * and their devices stay out. A later key change shows again.
+   */
+  ignorePqKey(profileId: string, enrolmentId: string): Promise<void>;
+  /**
+   * Signs, in the page, the approvals that wait because the signing worker
+   * can't run here (`signingWaits`): renewals and the rest of an enrolment.
+   */
+  finishPqSigning(): Promise<void>;
 }
 
 /** The SLH-DSA operations the engine uses (lib/e2ee/pq/signer.ts). */
 export type E2eePqSigner = Pick<
   PqSigner,
-  "publicKeyFromSeed" | "sign" | "verify" | "rootSeedFromRecoverySecret"
+  | "publicKeyFromSeed"
+  | "sign"
+  | "verify"
+  | "rootSeedFromRecoverySecret"
+  | "canSignInBackground"
 >;
 
 export interface E2eeEngineDeps {

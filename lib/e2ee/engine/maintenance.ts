@@ -24,6 +24,7 @@ import {
   type DeviceStatus,
   type RequiredChanges,
 } from "./required-changes";
+import { isIgnoredPqKey } from "./pq-pins";
 import { sleep } from "./runtime";
 import type { GroupRuntime } from "./store";
 import { catchUpGroup } from "./sync";
@@ -124,8 +125,10 @@ const untrustedEntry = (
 });
 
 /**
- * Trusted active devices per member principal (engine/trust.ts); the others
- * are listed for "Add device" unless they are leaves already or ignored.
+ * Trusted active devices per member principal that are not leaves yet
+ * (engine/trust.ts); the others are listed for "Add device" unless ignored.
+ * A leaf has no add to decide, so a member whose devices are all leaves
+ * costs no grant check and no post-quantum record read.
  */
 async function activeDevices(
   ctx: EngineContext,
@@ -153,6 +156,7 @@ async function activeDevices(
     for (const device of await ctx.directory.getProfileDevices(profileId)) {
       const key = device.device_key.toLowerCase();
       if (
+        leaves.has(key) ||
         device.profile_id !== profileId ||
         !(await isUsableDevice(ctx, device))
       ) {
@@ -161,7 +165,10 @@ async function activeDevices(
       const trust = await deviceTrust(ctx, device);
       if (trust === "trusted") {
         keys.push(key);
-      } else if (!leaves.has(key) && !isIgnoredDevice(ctx, key)) {
+      } else if (
+        !isIgnoredDevice(ctx, key) &&
+        !(trust === "pq-new-key" && isIgnoredPqKey(ctx, profileId))
+      ) {
         untrusted.push(untrustedEntry(device, trust));
       }
     }

@@ -1,6 +1,7 @@
 import { keccak256 } from "viem";
 
 import { concatBytes, hexToBytes, utf8Encode } from "@/lib/e2ee/bytes";
+import { PQ_NO_WORKER } from "@/lib/e2ee/pq/protocol";
 import { PQ_SIGNATURE_BYTES } from "@/lib/e2ee/pq/records";
 import type { E2eePqSigner } from "@/lib/e2ee/types";
 
@@ -12,6 +13,9 @@ import type { E2eePqSigner } from "@/lib/e2ee/types";
  * `verify` accepts exactly what its `sign` makes, so the engine and the fake
  * delivery service (`setPqVerify(fakePqVerify)`) check grants end to end.
  * Anyone who knows the public key can forge it: tests only.
+ *
+ * `{ worker: false }` acts as a signer whose worker can't run: background
+ * signatures fail with `E2EE_PQ:NO_WORKER`, as the real signer's do.
  */
 
 const PK_TAG = utf8Encode("fake pq pk");
@@ -44,19 +48,40 @@ export const fakePqVerify = (
 interface FakePqSigner extends E2eePqSigner {
   /** Signatures made so far. */
   readonly signatures: () => number;
+  /** Background signatures made so far. */
+  readonly backgroundSignatures: () => number;
+  /** Whether a background signature can run (the worker is up). */
+  setWorker(running: boolean): void;
 }
 
-export function createFakePqSigner(): FakePqSigner {
+export function createFakePqSigner(
+  options: { readonly worker?: boolean } = {}
+): FakePqSigner {
   let signatures = 0;
+  let backgroundSignatures = 0;
+  let worker = options.worker ?? true;
   return {
     signatures: () => signatures,
+    backgroundSignatures: () => backgroundSignatures,
+    setWorker: (running) => {
+      worker = running;
+    },
+    canSignInBackground: () => Promise.resolve(worker),
     publicKeyFromSeed: (seed) => {
       if (seed.length !== 48) {
         return Promise.reject(new Error("E2EE_PQ:SEED: 48 bytes"));
       }
       return Promise.resolve(fakePublicKey(seed));
     },
-    sign: (seed, message) => {
+    sign: (seed, message, _context, callOptions) => {
+      if (callOptions?.background === true) {
+        if (!worker) {
+          return Promise.reject(
+            new Error(`${PQ_NO_WORKER}: the signing worker is not running`)
+          );
+        }
+        backgroundSignatures += 1;
+      }
       signatures += 1;
       const signature = new Uint8Array(PQ_SIGNATURE_BYTES);
       signature.set(hash(fakePublicKey(seed), message), 0);

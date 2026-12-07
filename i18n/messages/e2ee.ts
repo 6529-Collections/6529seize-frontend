@@ -819,11 +819,19 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.card.on":
     "A new device joins your chats only when one of your devices, or your recovery code, approves it.",
   "e2ee.pq.cutoff":
-    "From {date}, until you turn this on, you can’t be added to new encrypted chats and your new devices can’t join.",
+    "From {date}, until you turn this on, none of your devices can be added to an encrypted chat: the devices you have now stay out of chats created from then on, and new devices can’t join any chat.",
   "e2ee.pq.cutoffPassed":
-    "Since {date}, until you turn this on, you can’t be added to new encrypted chats and your new devices can’t join.",
+    "Since {date}, until you turn this on, none of your devices can be added to an encrypted chat: the devices you have stay out of chats created since then, and new devices can’t join any chat.",
   "e2ee.pq.action.turnOn": "Turn on",
   "e2ee.pq.reauthorizing": "Re-authorizing your devices ({done} of {total})",
+  "e2ee.pq.signingWaits":
+    "This browser can’t sign approvals in the background, so some wait for you. Each takes about 2 seconds, and the page pauses while it signs.",
+  "e2ee.pq.action.signNow": "Sign now",
+  "e2ee.pq.signing": "Signing approvals. This takes a few seconds.",
+  "e2ee.pq.finish.thisDevice":
+    "Finish setting up this device: enter this code on another of your devices.",
+  "e2ee.pq.finish.other": "Finish setting up {label}: enter the code it shows.",
+  "e2ee.pq.ownKey.title": "Check your new security key",
   "e2ee.pq.nudge.title":
     "Protect your chats against future attacks on wallet keys",
   "e2ee.pq.nudge.body":
@@ -852,6 +860,8 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.enrol.sign.title": "Sign in your wallet",
   "e2ee.pq.enrol.sign.body":
     "Your wallet asks for one signature to turn on post-quantum protection.",
+  "e2ee.pq.enrol.sign.slow":
+    "Your wallet hasn’t answered yet. Check it, or cancel and try again.",
   "e2ee.pq.enrol.progress.title": "Re-authorizing your devices",
   "e2ee.pq.enrol.progress.body":
     "Each device takes about 2 seconds. You can close this window; it continues in the background.",
@@ -864,6 +874,12 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.enrol.done.revoked.other": "Revoked {count} devices.",
   "e2ee.pq.enrol.done.partial":
     "Not every step finished. Your devices finish re-authorizing in the background. Check Devices & security for any device you unchecked.",
+  "e2ee.pq.enrol.done.refused.one":
+    "6529.io refused the approval of {count} device. It joins your chats once one of your devices approves its code.",
+  "e2ee.pq.enrol.done.refused.other":
+    "6529.io refused the approval of {count} devices. Each joins your chats once one of your devices approves its code.",
+  "e2ee.pq.enrol.done.selfRefused":
+    "6529.io refused this device’s own approval, so it can’t approve your other devices yet. Approve it with your recovery code.",
   "e2ee.pq.enrol.done.action": "Done",
   "e2ee.pq.waiting.title": "Approve this device",
   "e2ee.pq.waiting.body":
@@ -899,18 +915,26 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.banner.late":
     "{name} turned on post-quantum protection after the cutoff.",
   "e2ee.pq.banner.newKey": "{name} has a new security key.",
-  "e2ee.pq.banner.newKeySelf": "Your security key changed on another device.",
+  "e2ee.pq.banner.lateSelf":
+    "You turned on post-quantum protection on another device after the cutoff.",
+  "e2ee.pq.banner.replacedSelf": "Your security key changed on another device.",
   "e2ee.pq.banner.acceptHelp": "Accept it only if you have checked with them.",
   "e2ee.pq.banner.acceptHelpSelf": "Accept it only if you made that change.",
   "e2ee.pq.banner.accept": "Accept",
   "e2ee.pq.banner.acceptAria": "Accept the new security key of {name}",
-  "e2ee.pq.banner.ignoreAria": "Ignore the new device of {name}",
+  "e2ee.pq.banner.ignoreAria": "Ignore the new security key of {name}",
   "e2ee.pq.banner.notEnrolled":
     "{name} hasn’t turned on post-quantum protection, so their new device can’t join this chat.",
   "e2ee.pq.banner.notEnrolledSelf":
     "You haven’t turned on post-quantum protection, so your new device can’t join this chat.",
   "e2ee.pq.error.declined":
     "You declined the signature in your wallet. Nothing changed.",
+  "e2ee.pq.error.walletCancelled":
+    "You cancelled the wallet signature. Nothing changed, even if your wallet answers later.",
+  "e2ee.pq.error.badResponse":
+    "6529.io’s answer didn’t match what your wallet signed, so this device didn’t accept it.",
+  "e2ee.pq.error.keyChanged":
+    "This security key changed again. Check the new one before you accept it.",
   "e2ee.pq.error.walletFailed":
     "Your wallet couldn’t sign. Nothing changed. Check your wallet and try again.",
   "e2ee.pq.error.devicesChanged": "Your devices changed. Check the list again.",

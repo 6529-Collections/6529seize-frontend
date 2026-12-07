@@ -1,31 +1,24 @@
 import { asE2eeApiError } from "../api-errors";
-import type {
-  ApiE2eeDeviceGrant,
-  ApiE2eePqEnrolment,
-  ApiE2eePqGrant,
-} from "../api-types";
+import type { ApiE2eePqEnrolment } from "../api-types";
 import { digestBytes } from "../digests";
-import {
-  loadApprovalKey,
-  loadOrCreateApprovalKey,
-} from "../pq/approval-key-store";
+import { loadOrCreateApprovalKey } from "../pq/approval-key-store";
 import type { PqKeyChange } from "../pq/key-change";
 import {
   announcementDigest,
   approvalCode,
   buildEnrolmentFields,
   buildEnrolmentTypedData,
-  buildKeyGrantFields,
+  enrolmentId as enrolmentIdOf,
   matchApprovalCode,
   PQ_MAX_ENROLMENT_DEVICES,
-  PQ_RENEWAL_WINDOW_SECONDS,
   pqPublicKeyOf,
   rootSeedFromRecoverySecret,
-  signKeyGrant,
   ZERO32,
   type PqPublicKey,
 } from "../pq/records";
 import type {
+  E2eePqEnrolResult,
+  E2eePqKeyChange,
   E2eePqPendingDevice,
   E2eePqProgress,
   E2eePqState,
@@ -40,25 +33,45 @@ import {
   applyPinRules,
   approvedNow,
   cutoffOf,
+  ignorePqKeyChange,
+  isIgnoredPqKey,
   lower,
   pinEnrolment,
   pqAvailable,
   verdictOf,
 } from "./pq-pins";
+import {
+  backgroundSigning,
+  namesNoKey,
+  postGrant,
+  pqRequestError,
+  registeredSuites,
+  renewApprovals,
+  resumeReauthorization,
+  setSigningWaits,
+  signerRole,
+  suitesOf,
+  withOwnSeed,
+} from "./pq-signing";
 import type { PqEvaluation } from "./pq-state";
 
 /**
  * Post-quantum device approval in the engine (D258(b), contract v1.1
- * sections 1-5, 8 and 9, with v1.2 section 10). Who is trusted under which
- * enrolment lives in pq-pins.ts; this module runs the device's own side:
+ * sections 1-5, 8 and 9, with v1.2 section 10 and v1.3 section 11). Who is
+ * trusted under which enrolment lives in pq-pins.ts, and the signing of
+ * approvals with this device's key in pq-signing.ts; this module runs the
+ * device's own side:
  *
  * - Background (after each GET /e2ee/me): this device's approval key is
  *   made and announced (F1), the profile's own record is checked, approvals
- *   left over from an enrolment are signed (F2) and this device's own
- *   approval is renewed in its last 14 days (F7).
- * - Flows: enrolment (F2), approving another device with its code (F4),
- *   approving this device with the recovery code (F5) and accepting a new
- *   key (F6), plus the state snapshot the UI reads.
+ *   left over from an enrolment are signed (F2) and approvals of the
+ *   profile's devices are renewed in their last 14 days (F7, 11.4). The
+ *   signing runs only in the signing worker; without one it waits for the
+ *   user (`finishPqSigning`, 11.8).
+ * - Flows: enrolment (F2), approving another device with its code (F4, and
+ *   binding a key later, 11.5), approving this device with the recovery
+ *   code (F5) and accepting or ignoring a new key (F6, 11.7), plus the state
+ *   snapshot the UI reads.
  *
  * Nothing here runs on a server whose /e2ee/me has no pq fields. Seeds and
  * secrets never reach an error or a log line.
@@ -79,15 +92,17 @@ const touch = (ctx: EngineContext): void => {
 };
 
 /**
- * Hands a key change to the chat notices (contract section 9). Called once
- * per change, outside the engine queue (pq-pins.ts detects them).
+ * Hands a key change to the chat notices (contract section 9) and resolves
+ * with whether they took it; only a change they took is remembered as
+ * reported (pq-pins.ts). Called at most once per change and run, outside
+ * the engine queue.
  */
 export function reportPqKeyChange(
   _ctx: EngineContext,
   _change: PqKeyChange
-): Promise<void> {
-  // 6529seize-frontend#5285's recordPqKeyChangeNotices (lib/e2ee/engine/notices.ts) is called here once that PR is on main.
-  return Promise.resolve();
+): Promise<boolean> {
+  // 6529seize-frontend#5285's recordPqKeyChangeNotices (lib/e2ee/engine/notices.ts) is called here, resolving true, once that PR is on main.
+  return Promise.resolve(false);
 }
 
 // ---------------------------------------------------------------------------
@@ -103,15 +118,18 @@ async function ensureApprovalKey(
   ctx: EngineContext
 ): Promise<PqPublicKey | null> {
   const deviceKey = requireDevice(ctx).deviceKey;
-  const key = await loadOrCreateApprovalKey(
-    ctx.pq.approvalKeyStore(),
-    ctx.pq.signer(),
-    ctx.profileId,
-    deviceKey
-  );
-  key.seed.fill(0);
-  const own: PqPublicKey = { publicKey: key.publicKey, keyHash: key.keyHash };
-  ctx.pq.ownKey = own;
+  let own = ctx.pq.ownKey;
+  if (own === null) {
+    const key = await loadOrCreateApprovalKey(
+      ctx.pq.approvalKeyStore(),
+      ctx.pq.signer(),
+      ctx.profileId,
+      deviceKey
+    );
+    key.seed.fill(0);
+    own = { publicKey: key.publicKey, keyHash: key.keyHash };
+    ctx.pq.ownKey = own;
+  }
   const listed = ctx.directory.cached(deviceKey)?.approval_public_key ?? null;
   if (listed === null) {
     await announce(ctx, deviceKey, own);
@@ -161,55 +179,6 @@ function setKeyState(ctx: EngineContext, ours: boolean): void {
   }
 }
 
-/**
- * How this device's approval key stands in K: "bound" to this device (it
- * may approve others), the "unbound-control" key (it may sign only its own
- * binding grant, v1.2 section 10.1), or null.
- */
-function signerRole(
-  ctx: EngineContext,
-  evaluation: PqEvaluation
-): "bound" | "unbound-control" | null {
-  const own = ctx.pq.ownKey;
-  const deviceKey = ctx.device?.deviceKey;
-  if (
-    own === null ||
-    deviceKey === undefined ||
-    ctx.pq.keyState !== "announced" ||
-    evaluation.enrolment === null
-  ) {
-    return null;
-  }
-  const entry = evaluation.validity.keys.get(own.keyHash);
-  if (entry?.deviceKey === deviceKey) {
-    return "bound";
-  }
-  return entry?.role === "control" && entry.deviceKey === null
-    ? "unbound-control"
-    : null;
-}
-
-/** Runs `use` with this device's approval-key seed, wiped afterwards. */
-async function withOwnSeed<T>(
-  ctx: EngineContext,
-  task: (seed: Uint8Array) => Promise<T>
-): Promise<T> {
-  const key = await loadApprovalKey(
-    ctx.pq.approvalKeyStore(),
-    ctx.pq.signer(),
-    ctx.profileId,
-    requireDevice(ctx).deviceKey
-  );
-  if (key === null) {
-    throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
-  }
-  try {
-    return await task(key.seed);
-  } finally {
-    key.seed.fill(0);
-  }
-}
-
 /** Runs `use` with the root key of a recovery secret, wiped afterwards. */
 async function withRootSeed<T>(
   ctx: EngineContext,
@@ -226,201 +195,6 @@ async function withRootSeed<T>(
   } finally {
     seed.fill(0);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Grants
-// ---------------------------------------------------------------------------
-
-/** The suites a device registered with its wallet grant (contract 2.2). */
-const registeredSuites = (grant: ApiE2eeDeviceGrant): number[] =>
-  grant.version === 2 && grant.ciphersuites
-    ? [...grant.ciphersuites]
-    : [grant.ciphersuite];
-
-/** Engine errors for the server's post-quantum refusals. */
-function pqRequestError(error: unknown): unknown {
-  const apiError = asE2eeApiError(error);
-  if (apiError?.code === "E2EE_PQ_CONFLICT") {
-    if (apiError.reason === "enrolled") {
-      return new E2eeError("E2EE_PQ_ALREADY_ENROLLED", undefined, {
-        cause: error,
-      });
-    }
-    if (apiError.reason === "reset_blocked") {
-      return new E2eeError("E2EE_PQ_RESET_BLOCKED", undefined, {
-        cause: error,
-      });
-    }
-  }
-  if (
-    apiError?.code === "E2EE_BAD_PQ_ENROLMENT" ||
-    apiError?.code === "E2EE_BAD_PQ_GRANT"
-  ) {
-    return new E2eeError("E2EE_PQ_REFUSED", apiError.reason ?? apiError.code, {
-      cause: error,
-    });
-  }
-  return error;
-}
-
-interface GrantInput {
-  readonly enrolmentId: string;
-  readonly deviceKey: string;
-  readonly approvalKeyHash: string;
-  readonly ciphersuites: readonly number[];
-  readonly signerKeyHash: string;
-}
-
-/** Signs a KeyGrant v3 with `seed` (about two seconds) and stores it. */
-async function postGrant(
-  ctx: EngineContext,
-  seed: Uint8Array,
-  input: GrantInput
-): Promise<ApiE2eePqGrant> {
-  const fields = buildKeyGrantFields({
-    profile: ctx.profileId,
-    enrolment: input.enrolmentId,
-    deviceKey: input.deviceKey,
-    approvalKeyHash: input.approvalKeyHash,
-    ciphersuites: input.ciphersuites,
-    issuedAtSeconds: Math.floor(ctx.now() / 1000),
-    signerKeyHash: input.signerKeyHash,
-  });
-  const request = await signKeyGrant(ctx.pq.signer(), seed, fields);
-  try {
-    return await ctx.api.createPqGrant(request);
-  } catch (error) {
-    throw pqRequestError(error);
-  }
-}
-
-/** A device's registered suites from its record; null when it is gone. */
-async function suitesOf(
-  ctx: EngineContext,
-  deviceKey: string
-): Promise<number[] | null> {
-  if (deviceKey === ctx.device?.deviceKey) {
-    return registeredSuites(ctx.device.grant);
-  }
-  const record = await ctx.directory.getDevice(deviceKey, 0);
-  return record?.revoked_at === null ? registeredSuites(record.grant) : null;
-}
-
-const isRefusal = (error: unknown): boolean =>
-  error instanceof E2eeError && error.code === "E2EE_PQ_REFUSED";
-
-/**
- * F2, resumable: signs a grant with this device's approval key for each
- * device of the enrolment's confirmed set that is active and has no valid
- * grant yet, this device first (with the unbound control key that is the
- * only grant it may sign). Another device's grant names its announced key
- * when the announcement verifies, else ZERO32. A grant the server refuses
- * is skipped; anything else stops the run for a later pass.
- */
-async function resumeReauthorization(
-  ctx: EngineContext,
-  onProgress?: (progress: E2eePqProgress) => void
-): Promise<void> {
-  const own = await ctx.pq.evaluate(ctx.profileId, 0);
-  const deviceKey = ctx.device?.deviceKey;
-  const enrolment = own.enrolment;
-  const ownKey = ctx.pq.ownKey;
-  const role = signerRole(ctx, own);
-  if (
-    !enrolment ||
-    !deviceKey ||
-    !ownKey ||
-    role === null ||
-    verdictOf(ctx, own, deviceKey).kind !== "pinned"
-  ) {
-    return;
-  }
-  const active = new Set(
-    own.profile.devices
-      .filter((device) => device.revoked_at === null)
-      .map((device) => lower(device.device_key))
-  );
-  const pending = enrolment.device_keys
-    .map(lower)
-    .filter(
-      (key) => active.has(key) && !own.validity.latestValidGrants.has(key)
-    );
-  const ordered = [
-    ...pending.filter((key) => key === deviceKey),
-    ...pending.filter((key) => key !== deviceKey),
-  ];
-  if (
-    ordered.length === 0 ||
-    (role === "unbound-control" && ordered[0] !== deviceKey)
-  ) {
-    return;
-  }
-  const progress = { done: 0, total: ordered.length };
-  const report = (): void => {
-    ctx.pq.reauthorization = { ...progress };
-    onProgress?.({ ...progress });
-    touch(ctx);
-  };
-  report();
-  try {
-    await withOwnSeed(ctx, async (seed) => {
-      for (const key of ordered) {
-        const suites = await suitesOf(ctx, key);
-        if (suites !== null) {
-          await postGrant(ctx, seed, {
-            enrolmentId: enrolment.id,
-            deviceKey: key,
-            approvalKeyHash:
-              key === deviceKey
-                ? ownKey.keyHash
-                : (own.announced.get(key) ?? ZERO32),
-            ciphersuites: suites,
-            signerKeyHash: ownKey.keyHash,
-          }).catch((error: unknown) => {
-            if (!isRefusal(error)) {
-              throw error;
-            }
-          });
-        }
-        progress.done += 1;
-        report();
-      }
-    });
-  } finally {
-    ctx.pq.reauthorization = null;
-    ctx.pq.invalidate(ctx.profileId);
-    touch(ctx);
-  }
-}
-
-/** F7: this device re-signs its own approval in its last 14 days. */
-async function renewOwnApproval(ctx: EngineContext): Promise<void> {
-  const own = await ctx.pq.evaluate(ctx.profileId);
-  const deviceKey = ctx.device?.deviceKey;
-  const ownKey = ctx.pq.ownKey;
-  if (!deviceKey || !ownKey || !own.enrolment) {
-    return;
-  }
-  const latest = own.validity.latestValidGrants.get(deviceKey);
-  if (
-    signerRole(ctx, own) !== "bound" ||
-    latest === undefined ||
-    latest.expires_at - Math.floor(ctx.now() / 1000) > PQ_RENEWAL_WINDOW_SECONDS
-  ) {
-    return;
-  }
-  const enrolmentId = own.enrolment.id;
-  await withOwnSeed(ctx, (seed) =>
-    postGrant(ctx, seed, {
-      enrolmentId,
-      deviceKey,
-      approvalKeyHash: ownKey.keyHash,
-      ciphersuites: registeredSuites(requireDevice(ctx).grant),
-      signerKeyHash: ownKey.keyHash,
-    })
-  );
-  ctx.pq.invalidate(ctx.profileId);
 }
 
 // ---------------------------------------------------------------------------
@@ -448,8 +222,7 @@ async function pqPass(ctx: EngineContext): Promise<void> {
     () => ensureApprovalKey(ctx),
     () => refreshPqProfile(ctx, ctx.profileId),
     // While an enrolment runs here, it signs these itself.
-    () => (ctx.pq.enrolling ? Promise.resolve() : resumeReauthorization(ctx)),
-    () => (ctx.pq.enrolling ? Promise.resolve() : renewOwnApproval(ctx)),
+    () => (ctx.pq.enrolling ? Promise.resolve() : backgroundSigning(ctx)),
   ];
   for (const step of steps) {
     if (ctx.disposed || !pqAvailable(ctx) || ctx.device?.registered !== true) {
@@ -509,6 +282,13 @@ function requirePq(ctx: EngineContext): void {
   }
 }
 
+/** The user gave up on the wallet step: a late answer is discarded. */
+function throwIfCancelled(signal: AbortSignal | undefined): void {
+  if (signal?.aborted === true) {
+    throw new E2eeError(E2EE_SIGNATURE_REJECTED);
+  }
+}
+
 async function signWithWallet(
   ctx: EngineContext,
   typedData: ReturnType<typeof buildEnrolmentTypedData>
@@ -550,8 +330,9 @@ function keptDevices(
 
 /**
  * F2: turns on post-quantum protection for this profile (see
- * E2eeEngine.enrolPq). The enrolling device pins its own enrolment. The
- * devices not kept are revoked at the end, after the approvals.
+ * E2eeEngine.enrolPq). The enrolling device pins its own enrolment once the
+ * server's answer is the record the wallet signed. The devices not kept are
+ * revoked at the end, after the approvals.
  */
 export async function enrolPq(
   ctx: EngineContext,
@@ -559,9 +340,10 @@ export async function enrolPq(
     readonly recoverySecret: Uint8Array;
     readonly keepDeviceKeys: readonly string[];
     readonly onProgress?: ((progress: E2eePqProgress) => void) | undefined;
+    readonly signal?: AbortSignal | undefined;
   },
   hooks: PqEnrolHooks
-): Promise<string> {
+): Promise<E2eePqEnrolResult> {
   requirePq(ctx);
   if (input.recoverySecret.length !== RECOVERY_SECRET_BYTES) {
     throw new E2eeError("E2EE_INVALID_INPUT", "recoverySecret");
@@ -574,8 +356,10 @@ export async function enrolPq(
     throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
   }
   const { keep, revoke } = keptDevices(ctx, deviceKey, input.keepDeviceKeys);
+  throwIfCancelled(input.signal);
   ctx.pq.enrolling = true;
   let id: string;
+  let refused: number;
   try {
     const rootKeyHash = await withRootSeed(
       ctx,
@@ -594,6 +378,7 @@ export async function enrolPq(
       ctx,
       buildEnrolmentTypedData(fields)
     );
+    throwIfCancelled(input.signal);
     let enrolment: ApiE2eePqEnrolment;
     try {
       enrolment = await ctx.api.createPqEnrolment({
@@ -604,6 +389,13 @@ export async function enrolPq(
     } catch (error) {
       throw pqRequestError(error);
     }
+    // Pinned only as signed: the server's record must be this enrolment.
+    if (
+      lower(enrolment.id) !== enrolmentIdOf(fields) ||
+      lower(enrolment.root_key_hash) !== rootKeyHash
+    ) {
+      throw new E2eeError("E2EE_PQ_BAD_RESPONSE");
+    }
     await pinEnrolment(ctx, ctx.profileId, enrolment);
     ctx.pq.server = {
       cutoffAt: ctx.pq.server?.cutoffAt ?? null,
@@ -612,20 +404,26 @@ export async function enrolPq(
     ctx.pq.invalidate(ctx.profileId);
     id = lower(enrolment.id);
     // This device's own grant first: it binds the control key (v1.2).
-    await resumeReauthorization(ctx, input.onProgress);
+    ({ refused } = await resumeReauthorization(ctx, {
+      background: false,
+      onProgress: input.onProgress,
+    }));
   } finally {
     ctx.pq.enrolling = false;
     ctx.pq.invalidate(ctx.profileId);
     await refreshPqProfile(ctx, ctx.profileId);
   }
-  // The devices left out of the confirmed set go once this device is
-  // approved under the enrolment: nothing is revoked when the wallet
-  // prompt is declined, and after a reset an unapproved device could not
-  // revoke one approved under the old enrolment (v1.2 section 10.4).
+  // The devices left out of the confirmed set (and expired ones) go once
+  // this device is approved under the enrolment: nothing is revoked when
+  // the wallet prompt is declined, and after a reset an unapproved device
+  // could not revoke one approved under the old enrolment (v1.2 section
+  // 10.4).
+  let revoked = 0;
   for (const target of revoke) {
     await hooks.revokeDevice(target);
+    revoked += 1;
   }
-  return id;
+  return { enrolmentId: id, revoked, refused };
 }
 
 /** The profile's own record, read now, with this device's verdict on it. */
@@ -645,8 +443,33 @@ async function ownRecord(
 }
 
 /**
- * F4: approves the one pending own device whose code was typed, with this
- * device's bound approval key. Resolves with its device key.
+ * Devices of this profile a code may approve: active ones with a verified
+ * announced key, either waiting for approval or approved under a grant that
+ * names no approval key yet (v1.3 section 11.5).
+ */
+function codeCandidates(
+  own: PqEvaluation,
+  deviceKey: string
+): { deviceKey: string; approvalKeyHash: string }[] {
+  return own.profile.devices
+    .filter((device) => device.revoked_at === null)
+    .map((device) => lower(device.device_key))
+    .filter(
+      (key) =>
+        key !== deviceKey &&
+        own.announced.has(key) &&
+        (!own.validity.approved.has(key) || namesNoKey(own, key))
+    )
+    .map((key) => ({
+      deviceKey: key,
+      approvalKeyHash: own.announced.get(key) ?? ZERO32,
+    }));
+}
+
+/**
+ * F4: approves the one own device whose code was typed, with this device's
+ * bound approval key; the grant names that device's announced key.
+ * Resolves with its device key.
  */
 export async function approveOwnDevice(
   ctx: EngineContext,
@@ -659,20 +482,7 @@ export async function approveOwnDevice(
   if (ownKey === null || signerRole(ctx, own) !== "bound") {
     throw new E2eeError("E2EE_PQ_CANNOT_APPROVE");
   }
-  const candidates = own.profile.devices
-    .filter((device) => device.revoked_at === null)
-    .map((device) => lower(device.device_key))
-    .filter(
-      (key) =>
-        key !== deviceKey &&
-        !own.validity.approved.has(key) &&
-        own.announced.has(key)
-    )
-    .map((key) => ({
-      deviceKey: key,
-      approvalKeyHash: own.announced.get(key) ?? ZERO32,
-    }));
-  const match = matchApprovalCode(code, candidates);
+  const match = matchApprovalCode(code, codeCandidates(own, deviceKey));
   const suites = match ? await suitesOf(ctx, match.deviceKey) : null;
   if (match === null || suites === null) {
     throw new E2eeError("E2EE_PQ_CODE_NO_MATCH");
@@ -726,18 +536,49 @@ export async function approveThisDeviceWithRecoveryCode(
   await refreshPqProfile(ctx, ctx.profileId);
 }
 
-/** F6: pins the person's current enrolment ("Verify the new key"). */
+/**
+ * F6 with v1.3 section 11.7: pins the person's enrolment the user saw. The
+ * server's current one must still be `enrolmentId`.
+ */
 export async function acceptPqKey(
   ctx: EngineContext,
-  profileId: string
+  profileId: string,
+  enrolmentId: string
 ): Promise<void> {
   requirePq(ctx);
   const evaluation = await ctx.pq.evaluate(profileId, 0);
-  if (evaluation.enrolment === null) {
+  const enrolment = evaluation.enrolment;
+  if (enrolment === null) {
     throw new E2eeError("E2EE_PQ_NOT_ENROLLED");
   }
-  await pinEnrolment(ctx, profileId, evaluation.enrolment);
+  if (lower(enrolment.id) !== lower(enrolmentId)) {
+    throw new E2eeError("E2EE_PQ_KEY_CHANGED");
+  }
+  await pinEnrolment(ctx, profileId, enrolment);
   touch(ctx);
+}
+
+/** "Ignore" on a person's new key: see E2eeEngine.ignorePqKey. */
+export async function ignorePqKey(
+  ctx: EngineContext,
+  profileId: string,
+  enrolmentId: string
+): Promise<void> {
+  requirePq(ctx);
+  await ignorePqKeyChange(ctx, profileId, enrolmentId);
+  ctx.store.dropUntrustedReason(profileId, "pq-new-key");
+}
+
+/**
+ * The signing that waited for the user because the signing worker can't
+ * run here (`signingWaits`), now, in the page.
+ */
+export async function finishPqSigning(ctx: EngineContext): Promise<void> {
+  requirePq(ctx);
+  await ensureApprovalKey(ctx);
+  await resumeReauthorization(ctx, { background: false });
+  await renewApprovals(ctx, false);
+  setSigningWaits(ctx, false);
 }
 
 // ---------------------------------------------------------------------------
@@ -750,18 +591,27 @@ const UNAVAILABLE_STATE: E2eePqState = {
   enrolmentId: null,
   cutoffAt: null,
   checked: false,
-  thisDevice: { approved: false, canApprove: false, approvalCode: null },
+  thisDevice: {
+    approved: false,
+    canApprove: false,
+    approvalCode: null,
+    needsKeyBinding: false,
+  },
   pendingOwnDevices: [],
+  unboundOwnDevices: [],
   reauthorization: null,
+  signingWaits: false,
   needsAccept: [],
+  ownKeyChange: null,
 };
 
 const platformOf = (platform: string): E2eePqPendingDevice["platform"] =>
   platform === "desktop" || platform === "phone" ? platform : "web";
 
-function pendingOwnDevices(
+/** Other active devices of this profile that `include` picks. */
+function ownDevicesWhere(
   ctx: EngineContext,
-  own: PqEvaluation
+  include: (deviceKey: string) => boolean
 ): E2eePqPendingDevice[] {
   const deviceKey = ctx.device?.deviceKey;
   return ctx.ownDevices
@@ -769,7 +619,7 @@ function pendingOwnDevices(
       (device) =>
         device.revoked_at === null &&
         lower(device.device_key) !== deviceKey &&
-        !own.validity.approved.has(lower(device.device_key))
+        include(lower(device.device_key))
     )
     .map((device) => ({
       deviceKey: lower(device.device_key),
@@ -779,13 +629,22 @@ function pendingOwnDevices(
     }));
 }
 
-function needsAccept(ctx: EngineContext): E2eePqState["needsAccept"] {
-  const out: E2eePqState["needsAccept"] = [];
+function needsAccept(ctx: EngineContext): E2eePqKeyChange[] {
+  const out: E2eePqKeyChange[] = [];
   for (const profileId of ctx.pq.cachedProfiles().sort()) {
     const evaluation = ctx.pq.snapshot(profileId);
+    const enrolment = evaluation?.enrolment ?? null;
     const verdict = evaluation ? verdictOf(ctx, evaluation, "") : null;
-    if (verdict?.kind === "needs-accept") {
-      out.push({ profileId, reason: verdict.reason });
+    if (
+      verdict?.kind === "needs-accept" &&
+      enrolment !== null &&
+      (profileId === ctx.profileId || !isIgnoredPqKey(ctx, profileId))
+    ) {
+      out.push({
+        profileId,
+        reason: verdict.reason,
+        enrolmentId: lower(enrolment.id),
+      });
     }
   }
   return out;
@@ -804,6 +663,8 @@ function computePqState(ctx: EngineContext): E2eePqState {
     own !== null && deviceKey !== null ? verdictOf(ctx, own, deviceKey) : null;
   const pinned = own !== null && verdict?.kind === "pinned";
   const ownKey = ctx.pq.ownKey;
+  const canApprove = pinned && signerRole(ctx, own) === "bound";
+  const accepts = needsAccept(ctx);
   return {
     available: true,
     enrolled: enrolmentId !== null,
@@ -812,17 +673,37 @@ function computePqState(ctx: EngineContext): E2eePqState {
     checked: verdict !== null,
     thisDevice: {
       approved: approvedNow(verdict),
-      canApprove: pinned && signerRole(ctx, own) === "bound",
+      canApprove,
       approvalCode:
         deviceKey !== null && ownKey !== null && ctx.pq.keyState === "announced"
           ? approvalCode(deviceKey, ownKey.keyHash)
           : null,
+      needsKeyBinding:
+        approvedNow(verdict) &&
+        own !== null &&
+        deviceKey !== null &&
+        own.announced.has(deviceKey) &&
+        namesNoKey(own, deviceKey),
     },
-    pendingOwnDevices: pinned ? pendingOwnDevices(ctx, own) : [],
+    pendingOwnDevices: pinned
+      ? ownDevicesWhere(ctx, (key) => !own.validity.approved.has(key))
+      : [],
+    unboundOwnDevices: canApprove
+      ? ownDevicesWhere(
+          ctx,
+          (key) =>
+            own.validity.approved.has(key) &&
+            own.announced.has(key) &&
+            namesNoKey(own, key)
+        )
+      : [],
     reauthorization: ctx.pq.reauthorization
       ? { ...ctx.pq.reauthorization }
       : null,
-    needsAccept: needsAccept(ctx),
+    signingWaits: ctx.pq.signingWaits,
+    needsAccept: accepts,
+    ownKeyChange:
+      accepts.find((item) => item.profileId === ctx.profileId) ?? null,
   };
 }
 

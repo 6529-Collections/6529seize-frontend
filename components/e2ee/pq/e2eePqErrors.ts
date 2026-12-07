@@ -27,6 +27,9 @@ const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   E2EE_PQ_NEEDS_ACCEPT: ELSEWHERE,
   E2EE_PQ_NOT_ENROLLED: "e2ee.pq.error.unavailable",
   E2EE_PQ_WRONG_RECOVERY_CODE: "e2ee.pq.error.wrongRecoveryCode",
+  E2EE_PQ_SELF_REFUSED: REFUSED,
+  E2EE_PQ_BAD_RESPONSE: "e2ee.pq.error.badResponse",
+  E2EE_PQ_KEY_CHANGED: "e2ee.pq.error.keyChanged",
 };
 
 /** Copy for a post-quantum flow's failure (engine codes only, never text). */

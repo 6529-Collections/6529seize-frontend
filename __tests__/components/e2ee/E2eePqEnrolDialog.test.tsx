@@ -9,7 +9,7 @@ import { E2eePqEnrolDialog } from "@/components/e2ee/pq/E2eePqEnrolDialog";
 import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { BackupError } from "@/lib/e2ee/backup/errors";
 import { E2eeError } from "@/lib/e2ee/engine/errors";
-import type { E2eePqProgress } from "@/lib/e2ee/types";
+import type { E2eePqEnrolResult, E2eePqProgress } from "@/lib/e2ee/types";
 import {
   contextFor,
   createFakeE2eeEngine,
@@ -44,7 +44,18 @@ jest.mock("@/components/e2ee/backup/BackupSetupDialog", () => ({
 const THIS_KEY = `0x${"11".repeat(32)}`;
 const PHONE_KEY = `0x${"22".repeat(32)}`;
 const OLD_KEY = `0x${"33".repeat(32)}`;
+const EXPIRED_KEY = `0x${"44".repeat(32)}`;
 const FAR = Date.UTC(2099, 0, 1);
+const ENROLMENT_ID = `0x${"e".repeat(64)}`;
+
+const result = (
+  overrides: Partial<E2eePqEnrolResult> = {}
+): E2eePqEnrolResult => ({
+  enrolmentId: ENROLMENT_ID,
+  revoked: 0,
+  refused: 0,
+  ...overrides,
+});
 const CODE =
   "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789-ABCD-EFGH-JKMN-PQRS-TVWX-YZ01";
 
@@ -67,10 +78,13 @@ function backupManager(phase: E2eeBackupSnapshot["phase"]) {
   };
 }
 
-function engineWithDevices(): FakeE2eeEngine {
+function engineWithDevices(
+  extra: ReturnType<typeof device>[] = []
+): FakeE2eeEngine {
   return createFakeE2eeEngine({
     pq: pqState(),
     devices: [
+      ...extra,
       device({
         deviceKey: THIS_KEY,
         label: "Chrome on Windows",
@@ -134,7 +148,7 @@ describe("E2eePqEnrolDialog", () => {
     const { manager, secret } = backupManager("on");
     const engine = engineWithDevices();
     let report: ((progress: E2eePqProgress) => void) | undefined;
-    let finish: (id: string) => void = () => undefined;
+    let finish: (done: E2eePqEnrolResult) => void = () => undefined;
     let sent: Uint8Array | null = null;
     (engine.enrolPq as jest.Mock).mockImplementation(
       (input: {
@@ -143,7 +157,7 @@ describe("E2eePqEnrolDialog", () => {
       }) => {
         sent = new Uint8Array(input.recoverySecret);
         report = input.onProgress;
-        return new Promise<string>((resolve) => {
+        return new Promise<E2eePqEnrolResult>((resolve) => {
           finish = resolve;
         });
       }
@@ -184,7 +198,7 @@ describe("E2eePqEnrolDialog", () => {
       screen.getAllByText("Re-authorizing your devices (1 of 2)")[0]
     ).toBeVisible();
 
-    await act(async () => finish(`0x${"e".repeat(64)}`));
+    await act(async () => finish(result({ revoked: 1 })));
     expect(
       await screen.findByRole("heading", {
         name: "Post-quantum protection is on",
@@ -193,6 +207,138 @@ describe("E2eePqEnrolDialog", () => {
     expect(screen.getByText("Revoked 1 device.")).toBeVisible();
     // The recovery secret is wiped once it is no longer needed.
     expect(secret).toEqual(new Uint8Array(32));
+  });
+
+  it("counts the expired devices it revokes too, as the engine reports them", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices([
+      device({
+        deviceKey: EXPIRED_KEY,
+        label: "Expired tablet",
+        expiresAt: Date.UTC(2020, 0, 1),
+      }),
+    ]);
+    (engine.enrolPq as jest.Mock).mockResolvedValueOnce(result({ revoked: 2 }));
+    renderDialog(engine, manager);
+    await reachDevices();
+    // Not offered to keep, and counted with the unchecked one.
+    expect(
+      screen.queryByRole("checkbox", { name: /Expired tablet/u })
+    ).toBeNull();
+    expect(
+      screen.getByText("1 device is revoked when you finish.")
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Old laptop/u }));
+    expect(
+      screen.getByText("2 devices are revoked when you finish.")
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(await screen.findByText("Revoked 2 devices.")).toBeVisible();
+    expect(engine.enrolPq).toHaveBeenCalledWith(
+      expect.objectContaining({ keepDeviceKeys: [THIS_KEY, PHONE_KEY] })
+    );
+  });
+
+  it("offers Cancel after a minute without the wallet's answer and drops a late one", async () => {
+    jest.useFakeTimers();
+    try {
+      const { manager } = backupManager("on");
+      const engine = engineWithDevices();
+      let signal: AbortSignal | undefined;
+      let answer: (done: E2eePqEnrolResult) => void = () => undefined;
+      (engine.enrolPq as jest.Mock).mockImplementationOnce(
+        (input: { signal?: AbortSignal }) => {
+          signal = input.signal;
+          return new Promise<E2eePqEnrolResult>((resolve) => {
+            answer = resolve;
+          });
+        }
+      );
+      renderDialog(engine, manager);
+      await reachDevices();
+      fireEvent.click(
+        screen.getByRole("button", { name: "These are all mine" })
+      );
+      await screen.findByRole("heading", { name: "Sign in your wallet" });
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(
+        screen.getByText(
+          "Your wallet hasn’t answered yet. Check it, or cancel and try again."
+        )
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(signal?.aborted).toBe(true);
+      expect(
+        screen.getByRole("heading", { name: "Confirm your devices" })
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          "You cancelled the wallet signature. Nothing changed, even if your wallet answers later."
+        )
+      ).toBeVisible();
+      // The wallet's late answer changes nothing here.
+      await act(async () => answer(result()));
+      expect(
+        screen.getByRole("heading", { name: "Confirm your devices" })
+      ).toBeVisible();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("says when 6529.io refused this device's own approval", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(async () => {
+      engine.update({ pq: pqState({ enrolled: true }) });
+      throw new E2eeError("E2EE_PQ_SELF_REFUSED", "suites");
+    });
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "6529.io refused this device’s own approval, so it can’t approve your other devices yet. Approve it with your recovery code."
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(/^Not every step finished\./u)).toBeNull();
+  });
+
+  it("counts the kept devices whose approval 6529.io refused", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockResolvedValueOnce(result({ refused: 1 }));
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "6529.io refused the approval of 1 device. It joins your chats once one of your devices approves its code."
+      )
+    ).toBeVisible();
+  });
+
+  it("does not take an answer that differs from what the wallet signed", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    (engine.enrolPq as jest.Mock).mockImplementationOnce(async () => {
+      engine.update({ pq: pqState({ enrolled: true }) });
+      throw new E2eeError("E2EE_PQ_BAD_RESPONSE");
+    });
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "6529.io’s answer didn’t match what your wallet signed, so this device didn’t accept it."
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Post-quantum protection is on" })
+    ).toBeNull();
   });
 
   it("keeps a refused recovery code on its step", async () => {

@@ -26,10 +26,18 @@ const PQ_UNAVAILABLE: E2eePqState = {
   enrolmentId: null,
   cutoffAt: null,
   checked: false,
-  thisDevice: { approved: false, canApprove: false, approvalCode: null },
+  thisDevice: {
+    approved: false,
+    canApprove: false,
+    approvalCode: null,
+    needsKeyBinding: false,
+  },
   pendingOwnDevices: [],
+  unboundOwnDevices: [],
   reauthorization: null,
+  signingWaits: false,
   needsAccept: [],
+  ownKeyChange: null,
 };
 
 /**
@@ -281,10 +289,16 @@ export function createFakeE2eeEngine(
     renameThisDevice: jest.fn(async () => undefined),
     renameDevice: jest.fn(async () => undefined),
     getPqState: () => state.pq,
-    enrolPq: jest.fn(async () => `0x${"e".repeat(64)}`),
+    enrolPq: jest.fn(async () => ({
+      enrolmentId: `0x${"e".repeat(64)}`,
+      revoked: 0,
+      refused: 0,
+    })),
     approveOwnDevice: jest.fn(async () => `0x${"d".repeat(64)}`),
     approveThisDeviceWithRecoveryCode: jest.fn(async () => undefined),
     acceptPqKey: jest.fn(async () => undefined),
+    ignorePqKey: jest.fn(async () => undefined),
+    finishPqSigning: jest.fn(async () => undefined),
   };
   return engine;
 }

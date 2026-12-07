@@ -662,20 +662,32 @@ export class EngineController {
 
   /**
    * A person's post-quantum record changed (an enrolment, a grant or an
-   * approval-key announcement, D258(b)): their record and devices are read
-   * again, this profile's own state is refreshed when it is theirs, and the
-   * chats they are in are maintained (devices approved now get added).
+   * approval-key announcement, D258(b)). The cached record no longer
+   * decides an add by itself (pq-state.ts noteChanged: an add reads it
+   * again first). The event's own work runs at most once a minute per
+   * person, events in between coalescing, since each read downloads the
+   * whole record: their record and devices are read again, this profile's
+   * own state is refreshed when it is theirs, and the chats they are in
+   * are maintained (devices approved now get added).
    */
   onPqChanged(profileId: string): void {
-    this.ctx.pq.invalidate(profileId);
-    this.ctx.directory.invalidateProfile(profileId);
+    const wait = this.ctx.pq.noteChanged(profileId);
+    this.ctx.timers.arm(
+      `pq:${profileId}`,
+      Math.max(WAKE_DEBOUNCE_MS, wait),
+      () => {
+        this.ctx.pq.noteEventRefresh(profileId);
+        this.ctx.directory.invalidateProfile(profileId);
+        this.background(() => this.refreshAfterPqChange(profileId));
+      }
+    );
+  }
+
+  private async refreshAfterPqChange(profileId: string): Promise<void> {
     if (profileId === this.ctx.profileId) {
-      this.debounce("pq:me", () => this.hooks.refreshMe());
+      await this.hooks.refreshMe();
     } else {
-      this.debounce(
-        `pq:${profileId}`,
-        () => this.hooks.refreshPq?.(profileId) ?? Promise.resolve()
-      );
+      await this.hooks.refreshPq?.(profileId);
     }
     for (const [g, runtime] of this.ctx.store.groups) {
       if (

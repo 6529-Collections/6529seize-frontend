@@ -759,9 +759,6 @@ class E2eeEngineImpl implements E2eeEngineExt {
     }
     // D258(b): post-quantum approval is never overridden (pq-actions.ts).
     const gate = await this.pq.trustGate(target);
-    if (gate === "accepted") {
-      return;
-    }
     if (gate === "legacy") {
       await this.ctx.queue.run(() => approveDevice(this.ctx, target));
     }
@@ -839,7 +836,11 @@ class E2eeEngineImpl implements E2eeEngineExt {
   approveOwnDevice = (code: string) => this.pq.approveOwnDevice(code);
   approveThisDeviceWithRecoveryCode = (recoverySecret: Uint8Array) =>
     this.pq.approveThisDevice(recoverySecret);
-  acceptPqKey = (profileId: string) => this.pq.acceptKey(profileId);
+  acceptPqKey = (profileId: string, enrolmentId: string) =>
+    this.pq.acceptKey(profileId, enrolmentId);
+  ignorePqKey = (profileId: string, enrolmentId: string) =>
+    this.pq.ignoreKey(profileId, enrolmentId);
+  finishPqSigning = () => this.pq.finishSigning();
 }
 
 /** Creates the engine for one profile; resolves once local state is loaded. */

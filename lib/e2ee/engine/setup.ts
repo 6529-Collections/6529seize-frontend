@@ -74,7 +74,9 @@ export function createContext(options: E2eeEngineOptions): EngineContext {
     signer: options.pqSigner,
     approvalKeyStore: options.pqApprovalKeyStore,
     reportKeyChange: (change) =>
-      holder.ctx ? reportPqKeyChange(holder.ctx, change) : Promise.resolve(),
+      holder.ctx
+        ? reportPqKeyChange(holder.ctx, change)
+        : Promise.resolve(false),
   });
   const ctx: EngineContext = {
     options,

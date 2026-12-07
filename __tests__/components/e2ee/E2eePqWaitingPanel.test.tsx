@@ -192,6 +192,61 @@ describe("E2eePqWaitingPanel", () => {
       expect(screen.getByText("Collectors")).toBeVisible();
     });
 
+    it("asks to accept the profile's own new key before showing a code", async () => {
+      const KEY_ID = `0x${"5e".repeat(32)}`;
+      const engine = waitingEngine({
+        ownKeyChange: {
+          profileId: "profile-self",
+          reason: "late",
+          enrolmentId: KEY_ID,
+        },
+      });
+      renderInbox(engine);
+      expect(
+        screen.getByRole("heading", { name: "Check your new security key" })
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          "You turned on post-quantum protection on another device after the cutoff."
+        )
+      ).toBeVisible();
+      expect(
+        screen.getByText("Accept it only if you made that change.")
+      ).toBeVisible();
+      // No code yet: until the key is accepted no approval would count.
+      expect(screen.queryByText(APPROVAL_CODE)).toBeNull();
+      expect(
+        screen.queryByRole("heading", { name: "Approve this device" })
+      ).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+      await waitFor(() =>
+        expect(engine.acceptPqKey).toHaveBeenCalledWith("profile-self", KEY_ID)
+      );
+    });
+
+    it("says when the key changed again before the accept", async () => {
+      const engine = waitingEngine({
+        ownKeyChange: {
+          profileId: "profile-self",
+          reason: "replaced",
+          enrolmentId: `0x${"5e".repeat(32)}`,
+        },
+      });
+      (engine.acceptPqKey as jest.Mock).mockRejectedValueOnce(
+        new E2eeError("E2EE_PQ_KEY_CHANGED")
+      );
+      renderInbox(engine);
+      expect(
+        screen.getByText("Your security key changed on another device.")
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+      expect(
+        await screen.findByText(
+          "This security key changed again. Check the new one before you accept it."
+        )
+      ).toBeVisible();
+    });
+
     it.each([
       ["before this device's standing is checked", { checked: false }],
       ["once this device is approved", { thisDevice: { approved: true } }],

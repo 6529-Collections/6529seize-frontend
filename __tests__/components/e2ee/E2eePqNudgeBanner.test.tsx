@@ -97,7 +97,9 @@ describe("the reminder to turn on post-quantum protection", () => {
       <E2eePqNudgeBanner />
     );
     expect(
-      screen.getByText(/^From .+, until you turn this on, you can’t be added/u)
+      screen.getByText(
+        /^From .+, until you turn this on, none of your devices can be added to an encrypted chat: the devices you have now stay out of chats created from then on, and new devices can’t join any chat\.$/u
+      )
     ).toBeVisible();
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^Remind me on / }));

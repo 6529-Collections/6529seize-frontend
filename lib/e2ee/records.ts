@@ -140,10 +140,25 @@ export interface StoredTrust {
    */
   pqPins?: Record<string, StoredPqPin>;
   /**
-   * Per person, the server enrolment id last reported as a key change
-   * (engine/pq.ts), so a change is reported once, across reloads too.
+   * Per person, the server enrolment id whose key change the chat notices
+   * took (engine/pq-pins.ts), so a delivered change is not reported again
+   * after a reload. Only delivered changes are written.
    */
   pqSeen?: Record<string, string>;
+  /**
+   * This device has seen the server's post-quantum fields on GET /e2ee/me
+   * (contract v1.3 section 11.2). Kept when they go away: a server that
+   * stops answering them makes pinned people's devices untrusted, not
+   * trusted by wallet again.
+   */
+  pqServerSeen?: boolean;
+  /** The last cutoff (ms, or null for none) those fields named. */
+  pqLastCutoffAt?: number | null;
+  /**
+   * Per person, the enrolment id of a key change the user ignored: its
+   * banners stay hidden until the person's key changes again.
+   */
+  pqIgnored?: Record<string, string>;
 }
 
 /** A pinned post-quantum enrolment: its id and root key hash (lowercase). */
