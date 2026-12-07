@@ -20,6 +20,7 @@ import {
   cutVisible,
   dropInvisible,
   isDevicePlatform,
+  limitMarks,
   MAX_DEVICE_LABEL_LENGTH,
 } from "@/lib/e2ee/device-label";
 import { getDmPeerId } from "@/lib/e2ee/dm-conversations";
@@ -369,22 +370,23 @@ const POP_DIRECTIONAL_ISOLATE = String.fromCodePoint(0x2069);
 
 /**
  * A device name from the server's device directory, as a notice may show
- * it: without unsafe or invisible characters, on one line, at most 48
- * visible characters.
+ * it: without unsafe or invisible characters, on one line, at most three
+ * combining marks per character, at most 48 visible characters.
  */
 export function cleanNoticeDeviceLabel(label: string): string {
   const cleaned = dropInvisible(label)
     .replaceAll(UNSAFE_LABEL_CHARS, " ")
     .replaceAll(/\s+/gu, " ")
     .trim();
-  return cutVisible(cleaned, MAX_DEVICE_LABEL_LENGTH).trim();
+  return cutVisible(limitMarks(cleaned), MAX_DEVICE_LABEL_LENGTH).trim();
 }
 
 type NoticeDevices = NonNullable<NonNullable<E2eeMessage["notice"]>["devices"]>;
 
 /**
- * "Chrome on Windows and 6529 app on iPhone" for a device notice. Each
- * device name is isolated from the text around it.
+ * "“Chrome on Windows” and 6529 app" for a device notice. Each name from
+ * the server is quoted, so it cannot pass for the app's own words, and
+ * isolated from the text around it.
  */
 function formatNoticeDevices(
   locale: SupportedLocale,
@@ -395,7 +397,9 @@ function formatNoticeDevices(
     devices.map((device) => {
       const label = cleanNoticeDeviceLabel(device.label);
       if (label.length > 0) {
-        return `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`;
+        return t(locale, "e2ee.notice.deviceName", {
+          name: `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`,
+        });
       }
       return t(locale, noticePlatformKey(device.platform));
     })

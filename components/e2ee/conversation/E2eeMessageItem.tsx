@@ -290,7 +290,9 @@ function NoticeItem({
         }`}
       >
         <Icon aria-hidden="true" className="tw-size-3.5 tw-flex-shrink-0" />
-        <span className="tw-min-w-0 tw-break-words">{text}</span>
+        <span className="tw-min-w-0 tw-overflow-hidden tw-break-words">
+          {text}
+        </span>
         <span aria-hidden="true">·</span>
         <time dateTime={new Date(message.serverTs).toISOString()}>{date}</time>
         {onVerify ? (

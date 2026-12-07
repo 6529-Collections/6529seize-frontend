@@ -1,9 +1,5 @@
 import type { ApiE2eeDevice } from "../api-types";
-import {
-  cutVisible,
-  isDevicePlatform,
-  MAX_DEVICE_LABEL_LENGTH,
-} from "../device-label";
+import { boundDeviceLabel, isDevicePlatform } from "../device-label";
 import type { StoredNotice, StoredNoticeDevice } from "../records";
 import type { EngineContext } from "./context";
 import {
@@ -16,11 +12,17 @@ import {
 export const NOTICE_LOOKUP_TIMEOUT_MS = 3_000;
 
 /**
- * The record's device name, cut to 48 visible characters; "" when the
- * server sent none.
+ * The record's device name with combining marks limited and cut to 48
+ * visible characters; "" when the server sent none.
  */
 const storedLabel = (value: unknown): string =>
-  typeof value === "string" ? cutVisible(value, MAX_DEVICE_LABEL_LENGTH) : "";
+  typeof value === "string" ? boundDeviceLabel(value) : "";
+
+/** The record's device key, lowercase; "" when the server sent none. */
+function recordKey(record: ApiE2eeDevice): string {
+  const value: unknown = record.device_key;
+  return typeof value === "string" ? value.toLowerCase() : "";
+}
 
 type NoticeLookupContext = Pick<EngineContext, "directory" | "scheduler">;
 
@@ -71,7 +73,8 @@ export async function noticeDeviceInfo(
   const out = new Map<string, StoredNoticeDevice>();
   keys.forEach((key, index) => {
     const record = records[index];
-    if (record) {
+    // A record for another device than the one asked for names nothing.
+    if (record && recordKey(record) === key.toLowerCase()) {
       out.set(key, {
         label: storedLabel(record.label),
         // Only a known platform is kept: the display looks it up by name.
@@ -91,8 +94,12 @@ export async function deriveNamedCommitNotices(
   ctx: NoticeLookupContext,
   change: Omit<CommitChange, "deviceInfo">
 ): Promise<StoredNotice[]> {
+  // A self group has no timeline (addNotices drops its notices).
+  const selfGroup = change.metadataAfter.kind === "self";
   return deriveCommitNotices({
     ...change,
-    deviceInfo: await noticeDeviceInfo(ctx, noticeDeviceKeys(change)),
+    deviceInfo: selfGroup
+      ? new Map()
+      : await noticeDeviceInfo(ctx, noticeDeviceKeys(change)),
   });
 }

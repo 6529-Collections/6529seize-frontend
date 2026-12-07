@@ -895,7 +895,7 @@ describe("E2eeConversationView", () => {
     });
     const FSI = String.fromCodePoint(0x2068);
     const PDI = String.fromCodePoint(0x2069);
-    const iso = (label: string) => `${FSI}${label}${PDI}`;
+    const iso = (label: string) => `“${FSI}${label}${PDI}”`;
     const liveRegionText = () =>
       [...document.querySelectorAll('[aria-live="polite"]')]
         .map((region) => region.textContent ?? "")

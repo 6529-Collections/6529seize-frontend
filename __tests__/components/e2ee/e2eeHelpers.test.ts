@@ -274,10 +274,11 @@ describe("format helpers", () => {
       });
     const text = (notice: E2eeMessage) =>
       getNoticeText("en-US", notice, members, SELF_ID);
-    // Each device name sits between isolates so its direction stays its own.
+    // Each device name is quoted and sits between isolates, so its
+    // direction stays its own.
     const FSI = String.fromCodePoint(0x2068);
     const PDI = String.fromCodePoint(0x2069);
-    const iso = (label: string) => `${FSI}${label}${PDI}`;
+    const iso = (label: string) => `“${FSI}${label}${PDI}”`;
 
     it("names one added device, and you for your own", () => {
       expect(
@@ -393,7 +394,7 @@ describe("format helpers", () => {
             ],
           })
         )
-      ).toBe("alice added 2 new devices: 6529 app and Unnamed device");
+      ).toBe("alice added 2 new devices: 6529 app and unnamed device");
     });
 
     it("keeps a device name from reordering or breaking the sentence", () => {
@@ -451,7 +452,7 @@ describe("format helpers", () => {
               devices: [{ label: "", platform }],
             })
           )
-        ).toBe("alice added a new device: Unnamed device");
+        ).toBe("alice added a new device: unnamed device");
       }
     });
 
@@ -485,6 +486,44 @@ describe("format helpers", () => {
           })
         )
       ).toBe("alice removed a device: 6529 app");
+    });
+
+    it("keeps stacked combining marks and long names within bounds", () => {
+      const strike = String.fromCodePoint(0x336);
+      const heavy = `a${strike.repeat(300)}`.repeat(48);
+      const cleaned = cleanNoticeDeviceLabel(heavy);
+      // At most three marks on a letter, and never more than 160 units.
+      expect(cleaned.startsWith(`a${strike.repeat(3)}a`)).toBe(true);
+      expect(cleaned.length).toBeLessThanOrEqual(160);
+      // Accents and keycaps keep their marks.
+      const keycap = `1${String.fromCodePoint(0xfe0f, 0x20e3)}`;
+      expect(
+        cleanNoticeDeviceLabel(`Cafe${String.fromCodePoint(0x301)} ${keycap}`)
+      ).toBe(`Cafe${String.fromCodePoint(0x301)} ${keycap}`);
+    });
+
+    it("treats a blank-looking name as no name, and quotes a fake time", () => {
+      const brailleBlank = String.fromCodePoint(0x2800);
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [{ label: brailleBlank.repeat(10), platform: "web" }],
+          })
+        )
+      ).toBe("alice added a new device: Browser");
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [
+              { label: "Chrome on Windows · 2 Jan, 09:14", platform: "web" },
+            ],
+          })
+        )
+      ).toBe(
+        `alice added a new device: ${iso("Chrome on Windows · 2 Jan, 09:14")}`
+      );
     });
 
     it("tells device notices apart from other notices and messages", () => {
