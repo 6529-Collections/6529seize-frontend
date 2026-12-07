@@ -151,15 +151,20 @@ file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
   note for other systems name the systems as a list, with Intel Macs
   ("macOS 13.5 or later") and Linux ("without calls") only when listed.
   Without Linux they keep "Linux comes later".
-- With Linux listed: the Linux visitor's note (no calls, no self-install
-  of updates, a link to the guide), the code-signature fact ("none on
-  Linux"), the guide's **Install on Linux** section (`chmod +x`, a Secret
-  Service credential store such as GNOME Keyring or KWallet to sign in,
-  open it once after moving the file), Linux lines under **Update**,
-  **Find the logs** and **Uninstall**, and known issue 6 "Linux: no calls,
-  and updates by hand".
+- With Linux listed:
+  - the Linux visitor's note: no calls, no self-install of updates, and a
+    link to the guide;
+  - the code-signature fact: "none on Linux";
+  - the guide's **Install on Linux** section: `libfuse2t64` on Ubuntu
+    24.04, `chmod +x`, a Secret Service credential store such as GNOME
+    Keyring or KWallet to sign in, and opening it once after moving the
+    file;
+  - Linux lines under **Update**, **Find the logs** and **Uninstall**;
+  - known issue 6, "Linux: no calls, and updates by hand".
 - With the universal image listed: known issue 7 becomes "Macs need macOS
-  13.5 or later".
+  13.5 or later", and the all-files table says "Apple silicon and Intel"
+  for the universal image and "Apple silicon only" for an older
+  Apple-silicon-only one.
 
 The guide and the known issues read the list at request time for this
 (`connection()`), as the download page does.
@@ -194,13 +199,17 @@ The known issues are the ones verified for the first signed test builds;
 update them with each release. Entry 8, under **Coming from 6529 Desktop
 Classic**, says what Classic did that 6529 Desktop does not carry over
 (seed wallets, the IPFS node and local indexers, running in the
-background) and how to move a sign-in from Classic with **Connect
-Device**.
+background). Entry 7 names the first release with the universal Mac image,
+which needs macOS 13.5 or later, and says what an Apple silicon Mac on
+macOS 13.0 to 13.4 should do: an earlier release can install it there by
+itself, and macOS then does not open it.
 
 The guide's **Find the logs** section names `web-server.log` and
 `web-server.previous.log` and their folder per system: Windows
 `%LOCALAPPDATA%\io.6529.desktop\logs`, Mac `~/Library/Logs/io.6529.desktop`,
-and Linux `~/.local/share/io.6529.desktop/logs` once Linux is listed. Feedback goes to the public "6529 Desktop"
+and Linux `~/.local/share/io.6529.desktop/logs` once Linux is listed.
+
+Feedback goes to the public "6529 Desktop"
 wave, a subwave of Ministry of Validation, with a report template: the
 system and its version, the app version shown in the title bar, what you
 did, what happened, and a screenshot.
