@@ -24,6 +24,7 @@ import {
   findMember,
   formatE2eeDateTime,
   formatE2eeTimestamp,
+  getE2eeIsoDateTime,
   getDmPeer,
   getMemberName,
   getNoticeText,
@@ -294,7 +295,7 @@ function NoticeItem({
           {text}
         </span>
         <span aria-hidden="true">·</span>
-        <time dateTime={new Date(message.serverTs).toISOString()}>{date}</time>
+        <time dateTime={getE2eeIsoDateTime(message.serverTs)}>{date}</time>
         {onVerify ? (
           <button
             type="button"

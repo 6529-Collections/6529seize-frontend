@@ -7,6 +7,7 @@ import {
   cleanNoticeDeviceLabel,
   formatSafetyCode,
   getConversationTitle,
+  getE2eeIsoDateTime,
   getMessagePreview,
   getNoticeText,
   isDeviceNotice,
@@ -524,6 +525,41 @@ describe("format helpers", () => {
       ).toBe(
         `alice added a new device: ${iso("Chrome on Windows · 2 Jan, 09:14")}`
       );
+    });
+
+    it("keeps a name inside its quotes", () => {
+      expect(
+        text(
+          deviceNotice({
+            type: "device_added",
+            devices: [{ label: "Phone” and “Safari on Mac", platform: "web" }],
+          })
+        )
+      ).toBe(`alice added a new device: ${iso("Phone and Safari on Mac")}`);
+      expect(cleanNoticeDeviceLabel("«Mac». Wallet „x“ 「y」")).toBe(
+        "Mac. Wallet x y"
+      );
+      expect(cleanNoticeDeviceLabel("Bob’s iPhone")).toBe("Bob's iPhone");
+    });
+
+    it("lists five names and counts the rest", () => {
+      const devices = Array.from({ length: 7 }, (_, index) => ({
+        label: `D${index + 1}`,
+        platform: "web",
+      }));
+      expect(text(deviceNotice({ type: "device_added", devices }))).toBe(
+        `alice added 7 new devices: ${["D1", "D2", "D3", "D4", "D5"]
+          .map(iso)
+          .join(", ")}, and 2 more devices`
+      );
+    });
+
+    it("gives a machine-readable time only when it is in range", () => {
+      expect(getE2eeIsoDateTime(Date.UTC(2026, 11, 6, 19, 52))).toBe(
+        "2026-12-06T19:52:00.000Z"
+      );
+      expect(getE2eeIsoDateTime(1e20)).toBeUndefined();
+      expect(getE2eeIsoDateTime(Number.NaN)).toBeUndefined();
     });
 
     it("tells device notices apart from other notices and messages", () => {

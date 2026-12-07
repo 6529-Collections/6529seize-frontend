@@ -55,6 +55,24 @@ const isGroupedWith = (
       (previous.imported?.createdAt ?? previous.ts)
   ) < GROUP_WINDOW_MS;
 
+/**
+ * An own-device notice saved before notices named their devices. Those
+ * were hidden, and the chat-creation commit wrote one for the creator's
+ * other devices, which are not new; they stay hidden. Notices that name
+ * their devices (D258) always show.
+ */
+const isHiddenLegacyOwnDeviceNotice = (
+  message: E2eeMessage,
+  selfProfileId: string | null
+): boolean => {
+  const notice = message.notice;
+  if (!isDeviceNotice(message) || !notice || notice.devices !== undefined) {
+    return false;
+  }
+  const owner = notice.targetProfileIds[0] ?? notice.actorProfileId;
+  return selfProfileId !== null && owner === selfProfileId;
+};
+
 const getSequencedMax = (messages: readonly E2eeMessage[]): number => {
   let max = 0;
   for (const message of messages) {
@@ -173,7 +191,7 @@ interface E2eeTimelineProps {
  */
 export function E2eeTimeline({
   conversation,
-  messages,
+  messages: allMessages,
   engine,
   selfProfileId,
   canAct,
@@ -185,6 +203,13 @@ export function E2eeTimeline({
   const locale = useBrowserLocale();
   // Day separators change at midnight in the display time zone.
   const zone = useDisplayTimeZone();
+  const messages = useMemo(
+    () =>
+      allMessages.filter(
+        (message) => !isHiddenLegacyOwnDeviceNotice(message, selfProfileId)
+      ),
+    [allMessages, selfProfileId]
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
   const hasScrolledRef = useRef(false);
@@ -242,7 +267,7 @@ export function E2eeTimeline({
     readonly firstId: string | null;
   } | null>(null);
   const pagingRef = useRef(false);
-  const firstId = messages[0]?.id ?? null;
+  const firstId = allMessages[0]?.id ?? null;
   // Any other first record or chat may have older history again: offer the
   // control until a page shows otherwise.
   if (

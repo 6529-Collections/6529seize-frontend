@@ -2,6 +2,7 @@ import type { ApiE2eeDevice } from "../api-types";
 import { boundDeviceLabel, isDevicePlatform } from "../device-label";
 import type { StoredNotice, StoredNoticeDevice } from "../records";
 import type { EngineContext } from "./context";
+import { requestWithDeadline } from "./runtime";
 import {
   deriveCommitNotices,
   noticeDeviceKeys,
@@ -27,30 +28,13 @@ function recordKey(record: ApiE2eeDevice): string {
 type NoticeLookupContext = Pick<EngineContext, "directory" | "scheduler">;
 
 /** The directory record, or null on an error or after the deadline. */
-function lookupWithDeadline(
+const lookupWithDeadline = (
   ctx: NoticeLookupContext,
   deviceKey: string
-): Promise<ApiE2eeDevice | null> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (record: ApiE2eeDevice | null) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      ctx.scheduler.clearTimeout(timer);
-      resolve(record);
-    };
-    const timer = ctx.scheduler.setTimeout(
-      () => finish(null),
-      NOTICE_LOOKUP_TIMEOUT_MS
-    );
-    ctx.directory
-      .getDevice(deviceKey)
-      .then(finish)
-      .catch(() => finish(null));
-  });
-}
+): Promise<ApiE2eeDevice | null> =>
+  requestWithDeadline(ctx.scheduler, NOTICE_LOOKUP_TIMEOUT_MS, () =>
+    ctx.directory.getDevice(deviceKey)
+  ).catch(() => null);
 
 /**
  * The directory's name and platform for each device a device notice names

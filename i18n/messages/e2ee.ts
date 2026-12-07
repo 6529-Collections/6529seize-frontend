@@ -522,6 +522,8 @@ export const E2EE_MESSAGES = {
     "{name} removed {count} devices: {devices}",
   "e2ee.notice.unnamedDevice": "unnamed device",
   "e2ee.notice.deviceName": "“{name}”",
+  "e2ee.notice.moreDevices.one": "{count} more device",
+  "e2ee.notice.moreDevices.other": "{count} more devices",
   "e2ee.notice.verify": "Verify",
   "e2ee.notice.verifyLabel": "Verify this chat’s safety code",
   "e2ee.notice.renamed": "{actor} renamed the chat to “{name}”",

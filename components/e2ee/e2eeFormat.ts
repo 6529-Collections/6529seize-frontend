@@ -166,6 +166,12 @@ export function getE2eeDayLabel(
 }
 
 /** Date and time in the display zone, naming the zone outside the device's. */
+/** The machine-readable time for `<time>`, or none for a time out of range. */
+export function getE2eeIsoDateTime(ms: number): string | undefined {
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 export function formatE2eeDateTime(
   locale: SupportedLocale,
   ms: number,
@@ -361,6 +367,19 @@ function noticePlatformKey(platform: string): MessageKey {
 const UNSAFE_LABEL_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
 
 /**
+ * Quotation marks of any script. The notice quotes each device name, so a
+ * name must not carry its own quotes and close the quotation early.
+ */
+const QUOTATION_MARKS =
+  /[\p{Pi}\p{Pf}"\u201A\u201E\u300C-\u300F\u301D-\u301F\uFF02]/gu;
+
+/** Curly apostrophes, as in "Bob’s iPhone", become straight ones. */
+const CURLY_APOSTROPHES = /[\u2018\u2019]/gu;
+
+/** Device names listed in one line; the rest are counted. */
+const MAX_NAMED_DEVICES = 5;
+
+/**
  * First strong isolate and pop directional isolate: a device name between
  * them keeps its own direction, so a right-to-left name cannot pull the
  * sentence's punctuation or wallet into its run.
@@ -374,8 +393,14 @@ const POP_DIRECTIONAL_ISOLATE = String.fromCodePoint(0x2069);
  * combining marks per character, at most 48 visible characters.
  */
 export function cleanNoticeDeviceLabel(label: string): string {
-  const cleaned = dropInvisible(label)
-    .replaceAll(UNSAFE_LABEL_CHARS, " ")
+  // Direction marks and separators become spaces before invisible
+  // characters are dropped, so they cannot join two words into one.
+  const cleaned = dropInvisible(
+    label
+      .replaceAll(UNSAFE_LABEL_CHARS, " ")
+      .replaceAll(CURLY_APOSTROPHES, "'")
+      .replaceAll(QUOTATION_MARKS, "")
+  )
     .replaceAll(/\s+/gu, " ")
     .trim();
   return cutVisible(limitMarks(cleaned), MAX_DEVICE_LABEL_LENGTH).trim();
@@ -392,18 +417,29 @@ function formatNoticeDevices(
   locale: SupportedLocale,
   devices: NoticeDevices
 ): string {
-  return formatList(
-    locale,
-    devices.map((device) => {
-      const label = cleanNoticeDeviceLabel(device.label);
-      if (label.length > 0) {
-        return t(locale, "e2ee.notice.deviceName", {
-          name: `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`,
-        });
-      }
-      return t(locale, noticePlatformKey(device.platform));
-    })
-  );
+  const names = devices.slice(0, MAX_NAMED_DEVICES).map((device) => {
+    const label = cleanNoticeDeviceLabel(device.label);
+    if (label.length > 0) {
+      return t(locale, "e2ee.notice.deviceName", {
+        name: `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`,
+      });
+    }
+    return t(locale, noticePlatformKey(device.platform));
+  });
+  const more = devices.length - names.length;
+  if (more > 0) {
+    names.push(
+      tCount(
+        locale,
+        {
+          one: "e2ee.notice.moreDevices.one",
+          other: "e2ee.notice.moreDevices.other",
+        },
+        more
+      )
+    );
+  }
+  return formatList(locale, names);
 }
 
 /** True for the notices that name devices a commit added or removed. */

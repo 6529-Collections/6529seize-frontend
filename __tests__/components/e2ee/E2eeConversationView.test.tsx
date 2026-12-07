@@ -932,6 +932,35 @@ describe("E2eeConversationView", () => {
       ).toBeInTheDocument();
     });
 
+    it("keeps hiding own-device notices saved before they named devices", () => {
+      const legacy = message({
+        id: "notice-1-1",
+        seq: 1,
+        kind: "notice",
+        senderProfileId: SELF_ID,
+        senderDeviceKey: null,
+        notice: {
+          type: "device_added",
+          actorProfileId: SELF_ID,
+          targetProfileIds: [SELF_ID],
+        },
+      });
+      const othersLegacy = message({
+        ...legacy,
+        id: "notice-1-2",
+        senderProfileId: ALICE_ID,
+        notice: {
+          type: "device_added",
+          actorProfileId: ALICE_ID,
+          targetProfileIds: [ALICE_ID],
+        },
+      });
+      renderView(conversation(), [legacy, othersLegacy, ...timeline.slice(1)]);
+      const log = screen.getByRole("list", { name: "Messages" });
+      expect(within(log).queryByText("You added a device")).toBeNull();
+      expect(within(log).getByText("alice added a device")).toBeInTheDocument();
+    });
+
     it("marks an unverified device in words and with warning styling", () => {
       renderView(conversation(), [
         ...timeline,

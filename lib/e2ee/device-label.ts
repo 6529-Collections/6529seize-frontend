@@ -82,8 +82,9 @@ export function dropInvisible(value: string): string {
 const COMBINING_MARK = /\p{M}/u;
 
 /**
- * The name with at most MAX_MARKS_PER_CHARACTER combining marks in a row,
- * so marks cannot pile up above or below the line.
+ * The name with at most MAX_MARKS_PER_CHARACTER combining marks on each
+ * character, so marks cannot pile up above or below the line. A kept
+ * zero-width joiner does not start a new character for this count.
  */
 export function limitMarks(value: string): string {
   let out = "";
@@ -94,7 +95,7 @@ export function limitMarks(value: string): string {
       if (marks > MAX_MARKS_PER_CHARACTER) {
         continue;
       }
-    } else {
+    } else if (!KEPT_JOINERS.has(character.codePointAt(0) ?? 0)) {
       marks = 0;
     }
     out += character;

@@ -42,6 +42,17 @@ describe("device names from the server (D258)", () => {
     );
   });
 
+  it("does not restart the mark count at a zero-width joiner", () => {
+    const mark = cp(0x336);
+    const joiner = cp(0x200d);
+    expect(limitMarks(`a${`${mark.repeat(3)}${joiner}`.repeat(5)}`)).toBe(
+      `a${mark.repeat(3)}${joiner.repeat(5)}`
+    );
+    // An emoji ZWJ sequence keeps its variation selectors.
+    const eyeInBubble = cp(0x1f441, 0xfe0f, 0x200d, 0x1f5e8, 0xfe0f);
+    expect(limitMarks(eyeInBubble)).toBe(eyeInBubble);
+  });
+
   it("cuts by visible character and by a total of 160 units", () => {
     const flag = cp(0x1f1ef, 0x1f1f5);
     expect(cutVisible(`ab${flag}cd`, 3)).toBe(`ab${flag}`);
