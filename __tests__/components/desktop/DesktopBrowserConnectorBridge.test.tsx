@@ -11,7 +11,7 @@ import {
 import {
   __resetBrowserConnectorForTests,
   cancelBrowserConnectorSignIn,
-  copyBrowserConnectorLink,
+  getBrowserConnectorLink,
   getBrowserConnectorStatus,
   startBrowserConnectorSignIn,
 } from "@/services/desktop/browserConnectorSignIn";
@@ -175,47 +175,14 @@ describe("browser connector sign-in in 6529 Desktop", () => {
     expect(getBrowserConnectorStatus()).toBe("waiting");
   });
 
-  it("copies the same link it opened, only while the request waits", async () => {
+  it("gives the link it opened, only while the request waits", async () => {
     installDesktopShell();
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText },
-    });
-    try {
-      await expect(copyBrowserConnectorLink()).rejects.toThrow(
-        "No sign-in link"
-      );
-      await startBrowserConnectorSignIn();
-      await copyBrowserConnectorLink();
-      expect(writeText).toHaveBeenCalledWith(
-        api.openExternal.mock.calls[0]?.[0]
-      );
+    expect(getBrowserConnectorLink()).toBeUndefined();
+    await startBrowserConnectorSignIn();
+    expect(getBrowserConnectorLink()).toBe(api.openExternal.mock.calls[0]?.[0]);
 
-      cancelBrowserConnectorSignIn();
-      await expect(copyBrowserConnectorLink()).rejects.toThrow(
-        "No sign-in link"
-      );
-      expect(writeText).toHaveBeenCalledTimes(1);
-    } finally {
-      Reflect.deleteProperty(navigator, "clipboard");
-    }
-  });
-
-  it("refuses to copy the link where there is no clipboard", async () => {
-    installDesktopShell();
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: undefined,
-    });
-    try {
-      await startBrowserConnectorSignIn();
-      await expect(copyBrowserConnectorLink()).rejects.toThrow(TypeError);
-      // The request still waits for the browser.
-      expect(getBrowserConnectorStatus()).toBe("waiting");
-    } finally {
-      Reflect.deleteProperty(navigator, "clipboard");
-    }
+    cancelBrowserConnectorSignIn();
+    expect(getBrowserConnectorLink()).toBeUndefined();
   });
 
   it("does not leave a request waiting when the browser cannot be opened", async () => {

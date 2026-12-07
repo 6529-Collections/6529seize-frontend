@@ -6,13 +6,14 @@ import {
   GlobeAltIcon,
   QrCodeIcon,
 } from "@heroicons/react/24/outline";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
   cancelBrowserConnectorSignIn,
-  copyBrowserConnectorLink,
+  getBrowserConnectorLink,
   getBrowserConnectorStatus,
   getServerBrowserConnectorStatus,
   startBrowserConnectorSignIn,
@@ -77,6 +78,12 @@ function Option({
   );
 }
 
+// "Copy link for another browser", with its copy and its words, loads only
+// while the dialog waits for the browser: none of it is in the first load.
+const DesktopCopyLink = dynamic(() => import("./DesktopCopyLink"), {
+  ssr: false,
+});
+
 const STATUS_MESSAGES = {
   waiting: "desktopConnect.status.waiting",
   "signing-in": "desktopConnect.status.signingIn",
@@ -112,13 +119,6 @@ export default function DesktopConnectDialog() {
   // starts only one. Closing clears it; a cleared attempt's result is ignored.
   const startAttempt = useRef<{ picker: number } | null>(null);
   const [startingPicker, setStartingPicker] = useState<number | null>(null);
-  // The last "Copy link" result (null: none yet), said in the live regions
-  // below.
-  const [copied, setCopied] = useState<boolean | null>(null);
-  // Counts browser sign-in starts. A copy that settles after a cancel and a
-  // new start belongs to the earlier wait and is ignored, as a stale start
-  // is.
-  const copyRun = useRef(0);
   const picker = getDesktopConnectPickerVersion();
   const isOpen = openWalletConnect !== null;
   const isStarting = isOpen && startingPicker === picker;
@@ -179,8 +179,6 @@ export default function DesktopConnectDialog() {
     startAttempt.current = attempt;
     setStartingPicker(picker);
     setProblem(null);
-    copyRun.current += 1;
-    setCopied(null);
     const setup = getDesktopWalletSetup();
     startBrowserConnectorSignIn(setup)
       .catch(() => {
@@ -202,18 +200,10 @@ export default function DesktopConnectDialog() {
     alertText = t(locale, "desktopConnect.status.walletConnectFailed");
   } else if (status === "failed" || status === "expired") {
     alertText = t(locale, STATUS_MESSAGES[status]);
-  } else if (status === "waiting" && copied === false) {
-    alertText = t(locale, "desktopConnect.copyFailed");
   }
   const statusText =
     status === "waiting" || status === "signing-in"
       ? t(locale, STATUS_MESSAGES[status])
-      : null;
-  // Reuses the title strip's "Link copied" (desktop.titleStrip.linkCopied)
-  // so the root dictionary carries no second copy of it.
-  const copiedText =
-    status === "waiting" && copied
-      ? t(locale, "desktop.titleStrip.linkCopied")
       : null;
 
   return (
@@ -254,38 +244,22 @@ export default function DesktopConnectDialog() {
           className="tw-block tw-text-sm tw-text-iron-200 empty:tw-hidden"
         >
           {statusText}
-          {/* After the instruction, which stays for the whole wait. */}
-          {copiedText && <span className="tw-block">{copiedText}</span>}
         </output>
+        {/* For a wallet in a browser other than the default one. */}
         {status === "waiting" && (
-          <>
-            {/* For a wallet in a browser other than the default one. */}
-            <button
-              type="button"
-              className={SECONDARY_CLASS}
-              onClick={() => {
-                const run = copyRun.current;
-                const settle = (ok: boolean) => {
-                  if (copyRun.current === run) setCopied(ok);
-                };
-                copyBrowserConnectorLink()
-                  .then(() => settle(true))
-                  .catch(() => settle(false));
-              }}
-            >
-              {t(locale, "desktopConnect.copyLink")}
-            </button>
-            <button
-              type="button"
-              className={SECONDARY_CLASS}
-              onClick={() => {
-                if (getDesktopWalletSetup()) close();
-                else cancelBrowserConnectorSignIn();
-              }}
-            >
-              {t(locale, "desktopConnect.cancel")}
-            </button>
-          </>
+          <DesktopCopyLink locale={locale} getLink={getBrowserConnectorLink} />
+        )}
+        {status === "waiting" && (
+          <button
+            type="button"
+            className={SECONDARY_CLASS}
+            onClick={() => {
+              if (getDesktopWalletSetup()) close();
+              else cancelBrowserConnectorSignIn();
+            }}
+          >
+            {t(locale, "desktopConnect.cancel")}
+          </button>
         )}
       </div>
     </MobileWrapperDialog>
