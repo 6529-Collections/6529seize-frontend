@@ -200,8 +200,11 @@ async function unlessUnanswered<T>(
   }
 }
 
-/** Whether the author is in the group, or null when the gateway can't say. */
-async function isGroupMember(
+/**
+ * Whether the author is in the group, or null when the gateway can't say.
+ * Wave settings check the admin group with it too.
+ */
+export async function isGroupMember(
   group: { readonly groupId: Hex; readonly version: number },
   author: Hex,
   signal?: AbortSignal

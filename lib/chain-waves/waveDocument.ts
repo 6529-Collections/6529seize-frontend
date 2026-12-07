@@ -1,0 +1,133 @@
+import type { Hex } from "viem";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { docBytes, docCid } from "./docs";
+
+/**
+ * A wave's document on the 6529 Network (P40 5.2 docClass 3), named by the
+ * wave's metadataCid: canonical JSON and a newline, `kind` "wave", `v` 1, as
+ * the waves import writes it and 6529.io's mirror reads it (name, picture,
+ * description, chat settings, admin post deletion). A settings change is a
+ * new document with only the edited fields changed; every other field,
+ * known here or not, is kept as it is.
+ */
+
+type WaveDocument = Readonly<Record<string, unknown>>;
+
+/** The document fields a settings editor changes; absent ones stay. */
+export interface WaveDocumentEdit {
+  readonly adminDropDeletionEnabled?: boolean | undefined;
+  readonly linksDisabled?: boolean | undefined;
+  /** null turns slow mode off. */
+  readonly slowModeCooldownMs?: number | null | undefined;
+  readonly repliesOpen?: boolean | undefined;
+  readonly repliesCollapsed?: boolean | undefined;
+}
+
+const NOT_A_WAVE_DOCUMENT =
+  "This wave's document on the 6529 Network isn't one this site can change.";
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, index) => byte === b[index]);
+
+/**
+ * The wave's document from bytes read for `cid`. The bytes must hash to the
+ * CID, so the gateway that served them can't change what is edited; the
+ * document must be a wave's, and canonical, so re-writing it changes only
+ * what an edit changes.
+ */
+export function readWaveDocument(bytes: Uint8Array, cid: Hex): WaveDocument {
+  if (docCid(bytes).toLowerCase() !== cid.toLowerCase()) {
+    throw new ChainOperationError(
+      "draft_mismatch",
+      "The 6529 Network gateway sent a wave document that doesn't match the wave. Nothing was signed."
+    );
+  }
+  let doc: unknown;
+  try {
+    doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new ChainOperationError("rejected", NOT_A_WAVE_DOCUMENT);
+  }
+  if (
+    !isRecord(doc) ||
+    doc["kind"] !== "wave" ||
+    doc["v"] !== 1 ||
+    typeof doc["name"] !== "string" ||
+    !sameBytes(docBytes(doc), bytes)
+  ) {
+    throw new ChainOperationError("rejected", NOT_A_WAVE_DOCUMENT);
+  }
+  return doc;
+}
+
+function checkedSlowMode(value: number | null): number | null {
+  if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) {
+    throw new ChainOperationError(
+      "rejected",
+      "That slow mode isn't one this site can set."
+    );
+  }
+  return value;
+}
+
+/** `record` with `key` set to `value`, or without `key` when value is null. */
+function withField(
+  record: Readonly<Record<string, unknown>>,
+  key: string,
+  value: unknown
+): Readonly<Record<string, unknown>> {
+  const { [key]: _dropped, ...rest } = record;
+  return value === null ? rest : { ...rest, [key]: value };
+}
+
+/**
+ * The document with `edit` applied, or null when the edit changes nothing.
+ * Chat fields go under `chat` (replies under `chat.replies`), the admin post
+ * deletion flag at the top, as 6529.io's mirror reads them.
+ */
+export function editWaveDocument(
+  doc: WaveDocument,
+  edit: WaveDocumentEdit
+): WaveDocument | null {
+  let next: Readonly<Record<string, unknown>> = doc;
+  if (edit.adminDropDeletionEnabled !== undefined) {
+    next = withField(
+      next,
+      "admin_drop_deletion_enabled",
+      edit.adminDropDeletionEnabled
+    );
+  }
+  const chatEdited =
+    edit.linksDisabled !== undefined ||
+    edit.slowModeCooldownMs !== undefined ||
+    edit.repliesOpen !== undefined ||
+    edit.repliesCollapsed !== undefined;
+  let chat = isRecord(next["chat"]) ? next["chat"] : {};
+  if (edit.linksDisabled !== undefined) {
+    chat = withField(chat, "links_disabled", edit.linksDisabled);
+  }
+  if (edit.slowModeCooldownMs !== undefined) {
+    chat = withField(
+      chat,
+      "slow_mode_cooldown_ms",
+      checkedSlowMode(edit.slowModeCooldownMs)
+    );
+  }
+  if (edit.repliesOpen !== undefined || edit.repliesCollapsed !== undefined) {
+    let replies = isRecord(chat["replies"]) ? chat["replies"] : {};
+    if (edit.repliesOpen !== undefined) {
+      replies = withField(replies, "open", edit.repliesOpen);
+    }
+    if (edit.repliesCollapsed !== undefined) {
+      replies = withField(replies, "collapsed", edit.repliesCollapsed);
+    }
+    chat = withField(chat, "replies", replies);
+  }
+  if (chatEdited) {
+    next = withField(next, "chat", chat);
+  }
+  return sameBytes(docBytes(next), docBytes(doc)) ? null : next;
+}

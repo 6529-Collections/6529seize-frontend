@@ -1,0 +1,295 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import {
+  chainGateway,
+  chainGatewayGet,
+} from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { docBytes, storeDoc } from "./docs";
+import { isGroupMember } from "./entryGateway";
+import {
+  ChainEntryPendingError,
+  sendWalletWrite,
+  type ChainEntryStage,
+} from "./entryWriters";
+import type { ChainWave } from "./gateway";
+import { isChainId, resolveWave } from "./ids";
+import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
+import { identityOfWallet, walletSigning } from "./signing";
+import {
+  editWaveDocument,
+  readWaveDocument,
+  type WaveDocumentEdit,
+} from "./waveDocument";
+
+/**
+ * A moved wave's settings on the 6529 Network: who may change them, and the
+ * change itself, a WAVE_POLICY_REPLACE at the wave's scope with a new wave
+ * document. The wallet signs; the chain takes it only from the wave's
+ * manager (P40 5.4, P61 1.15): its controller, a member of its admin group
+ * (not a group of everyone), or a live ADMIN role. Only the controller may
+ * change the admin group (W2). A refusal in a block still costs the fee, so
+ * every check runs before the wallet is asked.
+ */
+
+/** The wave as a settings change reads it: its groups and its document. */
+interface ChainWaveHub {
+  readonly waveId: Hex;
+  readonly version: number;
+  readonly controller: Hex;
+  readonly status: "open" | "closed";
+  readonly readGroup: ChainGroupRef;
+  readonly postGroup: ChainGroupRef;
+  readonly adminGroup: ChainGroupRef;
+  /** The wave document's CID, or null when the wave has none. */
+  readonly metadataCid: Hex | null;
+}
+
+/** Who the connected wallet is to the wave on the 6529 Network. */
+interface ChainWaveManager {
+  readonly principalId: Hex;
+  /** The wave's controller: the only one who may change its admin group. */
+  readonly controller: boolean;
+  /** May sign the wave's settings; null when the gateway can't say. */
+  readonly manager: boolean | null;
+}
+
+const HEAD = { at: "head" } as const;
+const ZERO_ID = /^0x0{64}$/i;
+const CID_BYTES = /^0x01[0-9a-f]{70,72}$/i;
+const lower = (value: string): string => value.toLowerCase();
+
+const SETTINGS_PENDING =
+  "Your change was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you change it again.";
+const UNREADABLE_WAVE =
+  "The 6529 Network gateway answered with a wave this site can't read. Nothing was signed.";
+
+function groupRefOf(value: unknown): ChainGroupRef {
+  const ref = value as { readonly groupId?: unknown; readonly version?: unknown };
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    typeof ref.groupId !== "string" ||
+    !isChainId(ref.groupId) ||
+    typeof ref.version !== "number" ||
+    !Number.isInteger(ref.version) ||
+    ref.version < 0
+  ) {
+    throw new ChainOperationError("draft_mismatch", UNREADABLE_WAVE);
+  }
+  return { groupId: lower(ref.groupId) as Hex, version: ref.version };
+}
+
+/** The gateway's wave with the fields ChainWave doesn't type, checked. */
+function hubOf(wave: ChainWave): ChainWaveHub {
+  const raw = wave as unknown as Readonly<Record<string, unknown>>;
+  const cid = raw["metadataCid"];
+  if (
+    !Number.isInteger(wave.version) ||
+    wave.version < 1 ||
+    !isChainId(wave.controller) ||
+    (cid !== null &&
+      cid !== undefined &&
+      cid !== "0x" &&
+      (typeof cid !== "string" || !CID_BYTES.test(cid)))
+  ) {
+    throw new ChainOperationError("draft_mismatch", UNREADABLE_WAVE);
+  }
+  return {
+    waveId: lower(wave.waveId) as Hex,
+    version: wave.version,
+    controller: lower(wave.controller) as Hex,
+    status: wave.status,
+    readGroup: groupRefOf(raw["readGroup"]),
+    postGroup: groupRefOf(raw["postGroup"]),
+    adminGroup: groupRefOf(raw["adminGroup"]),
+    metadataCid:
+      typeof cid === "string" && CID_BYTES.test(cid)
+        ? (lower(cid) as Hex)
+        : null,
+  };
+}
+
+/**
+ * Whether the admin group is one of everyone (every clause holds and there
+ * is none): the chain gives no one manager rights through it. Null when the
+ * gateway can't say, or the wave pins a version other than the current one.
+ */
+async function isGroupOfEveryone(
+  ref: ChainGroupRef,
+  signal?: AbortSignal
+): Promise<boolean | null> {
+  const group = await chainGatewayGet<{
+    readonly groupId?: string;
+    readonly version?: number;
+    readonly definition?: {
+      readonly predicateMode?: string;
+      readonly clauses?: readonly unknown[];
+    };
+  } | null>(`/v1/groups/${ref.groupId}`, {
+    signal,
+    query: HEAD,
+    nullOn404: true,
+  }).catch(() => null);
+  if (
+    group === null ||
+    lower(group.groupId ?? "") !== ref.groupId ||
+    (ref.version !== 0 && ref.version !== group.version) ||
+    !Array.isArray(group.definition?.clauses)
+  ) {
+    return null;
+  }
+  return (
+    group.definition.predicateMode === "all_clauses" &&
+    group.definition.clauses.length === 0
+  );
+}
+
+/**
+ * Whether `principalId` may sign the wave's settings. A RoleGrant ADMIN
+ * isn't read: no wave holds one that this site knows of (imported waves
+ * carry none, and this site writes none), so someone holding only such a
+ * grant finds the editors closed rather than open on a guess.
+ */
+async function managerOf(
+  wave: ChainWaveHub,
+  principalId: Hex,
+  signal?: AbortSignal
+): Promise<ChainWaveManager> {
+  const controller = wave.controller === lower(principalId);
+  if (controller || ZERO_ID.test(wave.adminGroup.groupId)) {
+    return { principalId, controller, manager: controller };
+  }
+  const [member, everyone] = await Promise.all([
+    isGroupMember(wave.adminGroup, principalId, signal),
+    isGroupOfEveryone(wave.adminGroup, signal),
+  ]);
+  let manager: boolean | null = null;
+  if (member === false || everyone === true) {
+    manager = false;
+  } else if (member === true && everyone === false) {
+    manager = true;
+  }
+  return { principalId, controller, manager };
+}
+
+/**
+ * Who the wallet is to a 6529.io wave on the 6529 Network: its identity,
+ * whether it controls the wave, and whether it may sign its settings.
+ * Null when the wallet has no identity there; refuses a wave that isn't on
+ * the 6529 Network or is closed.
+ */
+export async function chainWaveManager(
+  waveId: string,
+  wallet: Hex,
+  signal?: AbortSignal
+): Promise<ChainWaveManager | null> {
+  const identity = await chainGateway.getIdentityByWallet(wallet, signal);
+  if (!identity) {
+    return null;
+  }
+  const wave = hubOf(await resolveWave(waveId, signal));
+  if (wave.status !== "open") {
+    return { principalId: identity.principalId, controller: false, manager: false };
+  }
+  return managerOf(wave, identity.principalId, signal);
+}
+
+const sameRef = (a: ChainGroupRef, b: ChainGroupRef): boolean =>
+  a.groupId === b.groupId && a.version === b.version;
+
+export interface ChainWaveSettingsReceipt {
+  /** False when the edit changed nothing, so nothing was sent. */
+  readonly changed: boolean;
+  readonly txId: Hex | null;
+  readonly metadataCid: Hex | null;
+}
+
+/**
+ * Changes a moved wave's document fields (chat settings, admin post
+ * deletion): reads the wave and its document (checked against its CID),
+ * applies the edit and keeps the new document in the gateway's store, then
+ * sends WAVE_POLICY_REPLACE with the wave's groups unchanged, against the
+ * wave read just before the draft. Returns once a block holds it; 6529.io
+ * shows it once its mirror has copied it.
+ */
+export async function writeChainWaveSettings(
+  config: Config,
+  wallet: Hex,
+  input: {
+    readonly waveId: string;
+    readonly edit: WaveDocumentEdit;
+    readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  },
+  signal?: AbortSignal
+): Promise<ChainWaveSettingsReceipt> {
+  input.onStage?.("preparing");
+  const identity = await identityOfWallet(wallet, signal);
+  const wave = hubOf(await resolveWave(input.waveId, signal));
+  if (wave.status !== "open") {
+    throw new ChainOperationError("rejected", "This wave is closed.");
+  }
+  const { manager } = await managerOf(wave, identity.principalId, signal);
+  if (manager === null) {
+    throw new ChainOperationError(
+      "rejected",
+      "The 6529 Network couldn't confirm that you can change this wave's settings. Try again in a minute."
+    );
+  }
+  if (!manager) {
+    throw new ChainOperationError(
+      "rejected",
+      "Only this wave's controller or a member of its admin group can change its settings."
+    );
+  }
+  if (wave.metadataCid === null) {
+    throw new ChainOperationError(
+      "rejected",
+      "This wave has no document on the 6529 Network for this site to change."
+    );
+  }
+  const doc = readWaveDocument(
+    await chainGateway.getDoc(wave.metadataCid, signal),
+    wave.metadataCid
+  );
+  const next = editWaveDocument(doc, input.edit);
+  if (next === null) {
+    return { changed: false, txId: null, metadataCid: wave.metadataCid };
+  }
+  const metadataCid = await storeDoc(docBytes(next), signal);
+  // Another manager's change since the first read would be replaced
+  // without being seen: stop instead, so the page shows it first.
+  const current = hubOf(await resolveWave(input.waveId, signal));
+  if (
+    current.version !== wave.version ||
+    current.metadataCid !== wave.metadataCid ||
+    !sameRef(current.readGroup, wave.readGroup) ||
+    !sameRef(current.postGroup, wave.postGroup) ||
+    !sameRef(current.adminGroup, wave.adminGroup)
+  ) {
+    throw new ChainOperationError(
+      "rejected",
+      "This wave's settings changed on the 6529 Network just now. Check them and try again.",
+      "STALE_VERSION"
+    );
+  }
+  const draft = await sendWalletWrite(
+    (actor) =>
+      wavePolicyReplace(identity.principalId, actor, {
+        waveId: current.waveId,
+        expectedVersion: current.version,
+        readGroup: current.readGroup,
+        postGroup: current.postGroup,
+        adminGroup: current.adminGroup,
+        metadataCid,
+      }),
+    walletSigning(config, wallet),
+    {
+      pending: () => new ChainEntryPendingError(SETTINGS_PENDING, null),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.waveId },
+    }
+  );
+  return { changed: true, txId: draft.txId, metadataCid };
+}
