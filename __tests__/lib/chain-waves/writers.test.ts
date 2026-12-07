@@ -18,11 +18,11 @@ import {
 } from "@/lib/chain-waves/writers";
 import { DECISION, ENTRY, VOTER, WALLET } from "./wavesDraftFixture";
 import { repCategoryId } from "@/lib/chain/codec/ids";
-import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
+import { followInBlock, followedInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn() },
+  chainGateway: { getIdentityByWallet: jest.fn(), getTx: jest.fn() },
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
   wavesGateway: {
@@ -64,6 +64,7 @@ jest.mock("@/lib/chain-identity/operation", () => ({
 }));
 jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   followInBlock: jest.fn(),
+  followedInBlock: jest.fn(() => []),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   ...jest.requireActual("@/lib/chain-identity/session"),
@@ -105,6 +106,7 @@ const OPEN_CONFIG = {
 const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
 const run = runOperation as jest.Mock;
 const sessionKey = usableSessionKey as jest.Mock;
+const getTx = chainGateway.getTx as jest.Mock;
 
 const lastRequest = () => run.mock.calls.at(-1)?.[0];
 const lastSigner = () => run.mock.calls.at(-1)?.[2];
@@ -157,6 +159,148 @@ describe("writeChainVote", () => {
       },
     });
     expect(run.mock.calls.at(-1)?.[4]).toBe("included");
+  });
+
+  it("resolves sent, saying the wallet is asked and then the vote sent", async () => {
+    const stages: string[] = [];
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _primaryType: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(mockDraft("VoteSet"));
+        return {};
+      }
+    );
+
+    await expect(
+      writeChainVote(config, WALLET, {
+        dropId: DROP_UUID,
+        amount: 25n,
+        onStage: (stage) => stages.push(stage),
+      })
+    ).resolves.toBe("sent");
+
+    expect(stages).toEqual(["wallet", "sending"]);
+  });
+
+  it("replaces the vote this browser saw a block take when the head read missed it", async () => {
+    const held = [
+      {
+        txId: `0x${"7e".repeat(32)}`,
+        primaryType: "VoteSet",
+        scope: DROP_UUID,
+        wallet: WALLET.toLowerCase(),
+        phase: "in_block",
+        resultName: null,
+        amount: 7,
+        height: 95,
+      },
+      // Another wallet's vote, and one refused: neither is replaced.
+      {
+        primaryType: "VoteSet",
+        scope: DROP_UUID,
+        wallet: OTHER_WALLET.toLowerCase(),
+        phase: "in_block",
+        resultName: null,
+        amount: 9,
+        height: 99,
+      },
+      {
+        primaryType: "VoteSet",
+        scope: DROP_UUID,
+        wallet: WALLET.toLowerCase(),
+        phase: "in_block",
+        resultName: "STALE_VERSION",
+        amount: 8,
+        height: 98,
+      },
+    ];
+    // One read per vote; the transaction is read again each time.
+    (followedInBlock as jest.Mock)
+      .mockReturnValueOnce(held)
+      .mockReturnValueOnce(held);
+    getTx.mockResolvedValue({ status: "in_block", height: 95 });
+
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 7n })
+    ).resolves.toBe("unchanged");
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+
+    expect(lastRequest()).toMatchObject({
+      body: { amount: "25", priorVoteVersion: "95" },
+    });
+    expect(getTx).toHaveBeenCalledWith(`0x${"7e".repeat(32)}`, undefined);
+  });
+
+  /** This browser's vote on the drop a block took, as the follower keeps it. */
+  const heldRecord = (extra: Record<string, unknown> = {}) => ({
+    txId: `0x${"7e".repeat(32)}`,
+    primaryType: "VoteSet",
+    scope: DROP_UUID,
+    wallet: WALLET.toLowerCase(),
+    phase: "in_block",
+    resultName: null,
+    amount: 7,
+    height: 95,
+    ...extra,
+  });
+
+  it("takes the held vote at the height the chain gives it now", async () => {
+    (followedInBlock as jest.Mock).mockReturnValueOnce([heldRecord()]);
+    getTx.mockResolvedValueOnce({ status: "final", height: 97 });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "97" },
+    });
+  });
+
+  it.each([
+    ["no longer found", null],
+    ["back in the pool", { status: "pending" }],
+    ["refused", { status: "failed", height: 95 }],
+    ["at the head's height", { status: "in_block", height: 88 }],
+  ])(
+    "leaves the head read standing when the held vote is %s",
+    async (_case, tx) => {
+      (followedInBlock as jest.Mock).mockReturnValueOnce([heldRecord()]);
+      getTx.mockResolvedValueOnce(tx);
+      await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+      expect(lastRequest()).toMatchObject({
+        body: { priorVoteVersion: "88" },
+      });
+    }
+  );
+
+  it("doesn't read a held vote at or below the head, waiting, or final", async () => {
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ height: 88 }),
+      heldRecord({ phase: "waiting", height: 99 }),
+      heldRecord({ phase: "final", height: 99 }),
+    ]);
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(getTx).not.toHaveBeenCalled();
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "88" },
+    });
+  });
+
+  it("counts a held vote of 0 as no vote, which the next replaces at version 0", async () => {
+    const reset = [heldRecord({ amount: 0, height: 95 })];
+    (followedInBlock as jest.Mock)
+      .mockReturnValueOnce(reset)
+      .mockReturnValueOnce(reset);
+    getTx.mockResolvedValue({ status: "in_block", height: 95 });
+
+    // The head read still has 10: voting 0 again sends nothing.
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 0n })
+    ).resolves.toBe("unchanged");
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 10n });
+    expect(lastRequest()).toMatchObject({
+      body: { amount: "10", priorVoteVersion: "0" },
+    });
   });
 
   it("names an entry made on the chain by its id", async () => {
@@ -364,10 +508,14 @@ describe("writeChainVote", () => {
       });
     });
 
-    it("sends nothing for a vote equal to the current one", async () => {
-      await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 10n });
+    it("sends nothing for a vote equal to the current one, and says so", async () => {
+      await expect(
+        writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 10n })
+      ).resolves.toBe("unchanged");
       gateway.getVoterVotes.mockResolvedValue(null);
-      await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 0n });
+      await expect(
+        writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 0n })
+      ).resolves.toBe("unchanged");
       expect(run).not.toHaveBeenCalled();
     });
 
@@ -468,7 +616,7 @@ describe("a write a block took", () => {
       });
       await expect(
         writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
-      ).resolves.toBeUndefined();
+      ).resolves.toBe("sent");
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0]?.[0]).toContain(draft.txId);
       expect(warn.mock.calls[0]?.[0]).toContain("storage");

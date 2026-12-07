@@ -5,6 +5,7 @@ import {
   noticeMessage,
   type CommitChange,
 } from "@/lib/e2ee/engine/notices";
+import { toE2eeMessage } from "@/lib/e2ee/engine/store";
 import type { GroupMetadata } from "@/lib/e2ee/wasm-types";
 
 const meta = (overrides: Partial<GroupMetadata> = {}): GroupMetadata => ({
@@ -47,12 +48,8 @@ describe("notices (contract 8.6)", () => {
         })
       )
     ).toEqual([
+      // The creator's other devices join with the chat: no device notice.
       { type: "created", actorProfileId: "alice", targetProfileIds: ["bob"] },
-      {
-        type: "device_added",
-        actorProfileId: "alice",
-        targetProfileIds: ["alice"],
-      },
     ]);
   });
 
@@ -163,6 +160,133 @@ describe("notices (contract 8.6)", () => {
     ]);
   });
 
+  describe("names each added or removed device (D258)", () => {
+    const deviceInfo = new Map([
+      ["a2", { label: "Chrome on Windows", platform: "web" }],
+      ["a3", { label: "6529 app on iPhone", platform: "phone" }],
+      ["b2", { label: "Safari on Mac", platform: "web" }],
+      ["b3", { label: "6529 Desktop on Mac", platform: "desktop" }],
+    ]);
+    const members = [
+      { deviceKey: "a1", profileId: "alice" },
+      { deviceKey: "b1", profileId: "bob" },
+      { deviceKey: "b2", profileId: "bob" },
+    ];
+
+    it("one notice per owner, each naming its devices in commit order", () => {
+      expect(
+        deriveCommitNotices(
+          change({
+            membersBefore: members,
+            added: [
+              { deviceKey: "a2", profileId: "alice" },
+              { deviceKey: "b3", profileId: "bob" },
+              { deviceKey: "a3", profileId: "alice" },
+            ],
+            deviceInfo,
+          })
+        )
+      ).toEqual([
+        {
+          type: "device_added",
+          actorProfileId: "alice",
+          targetProfileIds: ["alice"],
+          devices: [
+            { label: "Chrome on Windows", platform: "web" },
+            { label: "6529 app on iPhone", platform: "phone" },
+          ],
+        },
+        {
+          type: "device_added",
+          actorProfileId: "alice",
+          targetProfileIds: ["bob"],
+          devices: [{ label: "6529 Desktop on Mac", platform: "desktop" }],
+        },
+      ]);
+    });
+
+    it("splits an owner's verified and unverified devices, with wallets", () => {
+      expect(
+        deriveCommitNotices(
+          change({
+            membersBefore: members,
+            added: [
+              { deviceKey: "a2", profileId: "alice" },
+              { deviceKey: "a3", profileId: "alice" },
+            ],
+            addedWallets: new Map([
+              ["a2", "0xaaa"],
+              ["a3", "0xccc"],
+            ]),
+            unverifiedAdds: new Set(["a3"]),
+            deviceInfo,
+          })
+        )
+      ).toEqual([
+        {
+          type: "device_added",
+          actorProfileId: "alice",
+          targetProfileIds: ["alice"],
+          detail: "0xaaa",
+          devices: [{ label: "Chrome on Windows", platform: "web" }],
+        },
+        {
+          type: "device_added",
+          actorProfileId: "alice",
+          targetProfileIds: ["alice"],
+          detail: "0xccc",
+          unverified: true,
+          devices: [{ label: "6529 app on iPhone", platform: "phone" }],
+        },
+      ]);
+    });
+
+    it("names removed devices and marks unknown ones with empty strings", () => {
+      expect(
+        deriveCommitNotices(
+          change({
+            committerProfileId: "bob",
+            membersBefore: [...members, { deviceKey: "b9", profileId: "bob" }],
+            removed: [
+              { deviceKey: "b2", profileId: "bob" },
+              { deviceKey: "b9", profileId: "bob" },
+            ],
+            deviceInfo,
+          })
+        )
+      ).toEqual([
+        {
+          type: "device_removed",
+          actorProfileId: "bob",
+          targetProfileIds: ["bob"],
+          devices: [
+            { label: "Safari on Mac", platform: "web" },
+            { label: "", platform: "" },
+          ],
+        },
+      ]);
+    });
+
+    it("gives no device notice for a member who joins or leaves", () => {
+      expect(
+        deriveCommitNotices(
+          change({
+            membersBefore: members,
+            added: [
+              { deviceKey: "c1", profileId: "carol" },
+              { deviceKey: "c2", profileId: "carol" },
+            ],
+            removed: [
+              { deviceKey: "b1", profileId: "bob" },
+              { deviceKey: "b2", profileId: "bob" },
+            ],
+            deviceInfo,
+          })
+        ).map((notice) => notice.type)
+      ).toEqual(["joined", "removed"]);
+    });
+  });
+
   it("rename and admin changes", () => {
     expect(
       deriveCommitNotices(
@@ -230,5 +354,37 @@ describe("notices (contract 8.6)", () => {
     const other = { ...notice, kind: "message" } as StoredMessage;
     expect(collapsibleSafetyNotice([notice, other])).toBeNull();
     expect(collapsibleSafetyNotice([])).toBeNull();
+  });
+
+  it("restores a saved device notice keeping only string device fields", () => {
+    const saved = noticeMessage({
+      g: "g",
+      seq: 3,
+      index: 0,
+      serverTs: 100,
+      notice: {
+        type: "device_added",
+        actorProfileId: "alice",
+        targetProfileIds: ["alice"],
+        // As a restored backup could carry it.
+        devices: [
+          { label: "Chrome on Windows", platform: "web" },
+          { label: 7, platform: null },
+          "not a device",
+          null,
+        ] as unknown as { label: string; platform: string }[],
+      },
+    });
+    expect(toE2eeMessage(saved).notice?.devices).toEqual([
+      { label: "Chrome on Windows", platform: "web" },
+      { label: "", platform: "" },
+      { label: "", platform: "" },
+      { label: "", platform: "" },
+    ]);
+    const notArray = {
+      ...saved,
+      notice: { ...saved.notice!, devices: "x" },
+    } as unknown as StoredMessage;
+    expect(toE2eeMessage(notArray).notice).not.toHaveProperty("devices");
   });
 });

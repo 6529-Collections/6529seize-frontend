@@ -99,6 +99,8 @@
   "emma.review.downloadAsset": "Download {asset} CSV",
   "emma.review.saveOrShareAsset": "Save or share {asset} CSV",
   "emma.review.saveOrShare": "Save or share",
+  "emma.review.shareAsset": "Share {asset} CSV",
+  "emma.review.share": "Share",
   "emma.review.downloadCsv": "Download CSV",
   "emma.review.contractAndToken": "Contract: The Memes - {contract} | Token ID: {tokenId}",
   "emma.review.changeToken": "Change Token ID",

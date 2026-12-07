@@ -1,16 +1,17 @@
-// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
+// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 //
 // Optional entry point `@6529-collections/provenance-core/iiif`: IIIF Presentation API 3.0 manifests
-// and collections built from profile V1.1 and V1.2 records. Nothing here fetches or checks bytes; the caller
+// and collections built from profile V1.1 to V1.3 records. Nothing here fetches or checks bytes; the caller
 // passes payloads whose bytes already matched their registry digest, and the pixel size of each
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 import { pinMatchesDigest } from "./pin";
 import { edgeHoldsAt } from "./recordCatalog";
 import { subjectDerives } from "./subjectId";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape";
+import { EXPORT_PROFILES, isProfileV13 } from "./profileVersions";
 
 export { imageSize, type ImageSize } from "./imageSize";
 
@@ -207,8 +208,9 @@ export interface IiifImageNeed {
 // painted (profile/docs/families/PRV_ENTITY.md).
 const PAINTED_ROLES = new Set(["component", "manifestation", "derivative"]);
 const DOCUMENTATION_ROLE = "documentation";
-// The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata.
-const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
+// The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata, and
+// V1.3 a date as recorded and two rights kinds.
+const PROFILES: ReadonlySet<string> = new Set(EXPORT_PROFILES);
 // The rights scope that covers the images a Manifest paints. PRV_RIGHTS.md names it for image
 // reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. A statement with this
 // scope decides `rights` when there is one. Another scope, such as `display` or `all_listed_uses`,
@@ -219,6 +221,13 @@ const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
 const REPRODUCTION_SCOPE = "image_reproduction";
 // Kinds that can withhold the images whatever their scope, so any one of them blocks `rights`.
 const BLOCKING_KINDS = new Set(["restriction", "takedown"]);
+// V1.3 kinds the profile does not say limit a use: an author's moral rights, and a community's
+// protocol, which the record says the institution follows and whose own page says what it asks
+// (profile/docs/families/PRV_RIGHTS.md). In a payload that names V1.3 they are listed in `metadata`,
+// and neither set nor stop `rights`, whatever their status, scope or licence; docs/standards/iiif.md
+// says why. Under any other profile the kind means nothing the build knows, so the record counts as
+// any statement does: one under a profile the build does not read stops `rights`.
+const NEUTRAL_KINDS = new Set(["moral_rights", "cultural_protocol"]);
 // The statuses under which a licence's URI can set `rights`.
 const GRANTING_STATUSES = new Set(["licensed", "public_domain"]);
 const DEFAULT_MAX_COLLECTION_DEPTH = 32;
@@ -352,7 +361,7 @@ const readable = (p: ProfilePayload): p is ProfilePayload & { body: Rec } =>
   PROFILES.has(p.profile) && p.visibility === "public" && isRec(p.body);
 
 function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
-  // The latest version of each subject, when it is public, under V1.1 or V1.2, and has the
+  // The latest version of each subject, when it is public, under V1.1 to V1.3, and has the
   // profile's types. An older public version of a subject whose latest version is sealed is
   // superseded, so it has no say here.
   const out = new Map<string, Entry>();
@@ -504,7 +513,7 @@ export function iiifImageNeeds(records: readonly IiifSourceRecord[]): IiifImageN
 }
 
 /**
- * Builds IIIF Presentation 3.0 Manifests and Collections from profile V1.1 and V1.2 records:
+ * Builds IIIF Presentation 3.0 Manifests and Collections from profile V1.1 to V1.3 records:
  *
  * - a Manifest for each active `PRV_ENTITY` whose own `media` holds an image to paint (role
  *   `component`, `manifestation` or `derivative`), one Canvas per image;
@@ -783,6 +792,16 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       const named = [licence ? str(licence["name"]) : undefined, licence ? str(licence["uri"]) : undefined];
       parts.push(`scope ${str(b["scope"]) ?? "not given"}`, `status ${str(b["status"]) ?? "not given"}`);
       if (named.some((s) => s !== undefined)) parts.push(`licence ${named.filter((s) => s).join(", ")}`);
+      // V1.3: the cultural protocol the statement cites, with the labels applied.
+      const protocol = isRec(b["protocol"]) ? b["protocol"] : undefined;
+      if (protocol) {
+        const cited = [str(protocol["name"]), str(protocol["uri"])].filter((s) => s !== undefined);
+        const labels = Array.isArray(protocol["labels"])
+          ? protocol["labels"].filter((l): l is string => typeof l === "string" && l !== "")
+          : [];
+        if (cited.length > 0) parts.push(`protocol ${cited.join(", ")}`);
+        if (labels.length > 0) parts.push(`labels ${labels.join(", ")}`);
+      }
       const valid = str(b["valid"]);
       if (valid) parts.push(`valid ${valid}`);
       const jurisdiction = str(b["jurisdiction"]);
@@ -806,7 +825,12 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
    * statement that applies to its images now, everywhere. Undefined when no statement, or more than
    * one, could set it. docs/standards/iiif.md states the rule.
    */
-  const rightsOf = (statements: readonly IiifSourceRecord[]): string | undefined => {
+  const rightsOf = (all: readonly IiifSourceRecord[]): string | undefined => {
+    // A V1.3 moral rights or cultural protocol statement takes no part in the rule, read or not:
+    // its kind alone says it neither grants nor withholds a use of the images. Only a payload that
+    // names V1.3 gets this; under an unknown profile the kind is unread and the record still stops
+    // `rights` below.
+    const statements = all.filter((r) => !(isProfileV13(r.payload) && NEUTRAL_KINDS.has(r.payload.kind)));
     // A statement whose body is not read could conflict, and so could a restriction or a takedown.
     if (statements.some((r) => !bodyRead(r) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
     // The one statement on image reproduction is the candidate. Without one, the one statement with
@@ -857,6 +881,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     if (Object.keys(creators).length > 0) md.push({ label: field("Creator"), value: creators });
     const date = str(e.body["date"]);
     if (date) md.push({ label: field("Date"), value: plain(date) });
+    // V1.3: the date as its source wrote it, in that source's languages.
+    const recorded = date ? langMap(e.body["date_as_recorded"]) : undefined;
+    if (recorded) md.push({ label: field("Date as recorded"), value: toIiif(recorded) });
     const ids = e.body["identifiers"];
     if (Array.isArray(ids)) {
       const values = ids

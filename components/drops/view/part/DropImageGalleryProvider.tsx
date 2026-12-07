@@ -155,7 +155,7 @@ function DropImageGalleryModal({
 }) {
   const modalImageRef = useRef<HTMLImageElement>(null);
   const { isCapacitor } = useCapacitor();
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: activeItem.src,
       fallbackFileName: localImage?.name ?? "image",
@@ -179,6 +179,7 @@ function DropImageGalleryModal({
         onOpen={openMedia}
         openLabel={openLabel}
         onDownload={downloadMedia}
+        onShare={shareMedia}
         isDownloading={isDownloading}
         onFullscreen={handleFullScreen}
         fullscreenTargetAvailable={!isCapacitor}

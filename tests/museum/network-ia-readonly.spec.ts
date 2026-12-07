@@ -268,7 +268,9 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         exact: true,
       });
       await expectMuseumHeading(page, route.heading);
-      await expect(page).toHaveTitle(museumDocumentTitle(route.heading));
+      await expect(page).toHaveTitle(
+        museumDocumentTitle(route.documentTitle ?? route.heading)
+      );
       await expectMuseumColophon(page);
       await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
       await expectNoDeadMuseumLinks(page);

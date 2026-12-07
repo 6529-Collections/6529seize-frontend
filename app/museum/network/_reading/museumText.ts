@@ -163,6 +163,9 @@ function plainParagraph(paragraph: string): string | null {
   const text = plainInline(lines.join(" "));
   // "Overview · Selection method · Sources": a contents line, not a sentence.
   if (/ · .+ · /u.test(text) && !/[.!?]/u.test(text)) return null;
+  // "… · Edition 1.0.0 · Published 9 August 2026 · …": a publication line,
+  // whose version number has full stops but is no sentence.
+  if (/ · (?:Edition|Published|Research through) /u.test(text)) return null;
   return text === "" ? null : text;
 }
 

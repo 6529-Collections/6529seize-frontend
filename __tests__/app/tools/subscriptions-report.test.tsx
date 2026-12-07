@@ -649,6 +649,35 @@ describe("Subscriptions report page", () => {
     }
   });
 
+  it("offers Download and Share for the csv in apps that save to the phone", async () => {
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    const pluginSpy = jest
+      .spyOn(Capacitor, "isPluginAvailable")
+      .mockImplementation((name) => name === "MediaSave");
+    try {
+      render(
+        <AuthContext.Provider value={{ setToast } as any}>
+          <CookieConsentProvider>
+            <Page />
+          </CookieConsentProvider>
+        </AuthContext.Provider>
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Download" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Save or share" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+      pluginSpy.mockRestore();
+    }
+  });
+
   it("includes the selected season in the csv download request", async () => {
     const user = userEvent.setup();
 

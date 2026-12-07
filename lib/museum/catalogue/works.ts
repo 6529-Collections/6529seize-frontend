@@ -357,6 +357,33 @@ function creditLineFor(
   return year === null ? publicCredit : `${publicCredit}, ${year}`;
 }
 
+/** A record's effective time in milliseconds; minus infinity when it has none. */
+function effectiveTime(record: Rec): number {
+  const time = Date.parse(record.profile?.effectiveAt ?? "");
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/**
+ * The rights record a work's rights line comes from when several apply:
+ * the one with the latest effective date, the Museum's most recent
+ * statement of the rights, and among those the lowest subject ID. The rule
+ * keeps the choice the same whatever order the registry lists records in.
+ */
+function chosenRights<Rights extends { readonly record: Rec }>(
+  rights: readonly Rights[]
+): Rights | null {
+  return (
+    [...rights].sort((left, right) => {
+      const byTime = effectiveTime(right.record) - effectiveTime(left.record);
+      if (byTime !== 0 && !Number.isNaN(byTime)) return byTime;
+      const leftId = left.record.subjectId.toLowerCase();
+      const rightId = right.record.subjectId.toLowerCase();
+      if (leftId === rightId) return 0;
+      return leftId < rightId ? -1 : 1;
+    })[0] ?? null
+  );
+}
+
 function copyrightOf(recorded: string | null): string | null {
   const copyrightAt = recorded?.indexOf("©") ?? -1;
   return copyrightAt === -1 || recorded === null
@@ -396,7 +423,7 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
   const path =
     group.length === 0 ? null : pathOf(group, programTitlesFor(context, group));
   const { entry, label } = workTexts(context, record);
-  const rights = rightsOf(view, record)[0] ?? null;
+  const rights = chosenRights(rightsOf(view, record));
   const recorded =
     workImage(view, record)?.recordedCredit ?? creditLineOf(view, record);
   const playable = playableOf(view, record);

@@ -59,6 +59,7 @@ import {
   artistRecordFor,
   editionText,
   largestImageUrl,
+  mediaCheckText,
   rightsHolderUnnamed,
   rightsText,
   safeHttpsUrl,
@@ -425,6 +426,14 @@ function recordFacts(work: CatalogueWork): Fact[] {
   const rights = rightsFact(work);
   if (rights !== null) facts.push(rights);
   if (work.token !== null) facts.push(tokenFact(work.token));
+  // A video or HTML work plays without the check a still image gets.
+  const media = mediaCheckText(work);
+  if (media !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.work.record.media"),
+      value: <span className="tw-max-w-3xl tw-text-iron-300">{media}</span>,
+    });
+  }
   return facts;
 }
 
