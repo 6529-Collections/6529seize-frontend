@@ -217,6 +217,33 @@ export function tokenText(caip19: string): string | null {
 /** Where the project, bound to its contract, goes in the line's template. */
 const PROJECT_SLOT = Symbol("project");
 
+/** Where the details go in the line's template. */
+const DETAILS_SLOT = Symbol("details");
+
+/** A name or detail up to this length stays on one line on screen; a longer one may wrap. */
+const WHOLE_UNIT_LIMIT = 32;
+
+const NO_BREAK_SPACE = " ";
+
+/** A short name or detail with no line break at its spaces; a long one as written. */
+function keptWhole(text: string): string {
+  return text.length <= WHOLE_UNIT_LIMIT
+    ? text.replaceAll(" ", NO_BREAK_SPACE)
+    : text;
+}
+
+/**
+ * A piece of the line's template that may break only at its first space:
+ * " · Art Blocks 500" keeps "· Art Blocks 500" together, so no line ends on
+ * the separator.
+ */
+function breakAtFirstSpace(text: string): string {
+  const first = text.indexOf(" ");
+  return first === -1
+    ? text
+    : text.slice(0, first + 1) + keptWhole(text.slice(first + 1));
+}
+
 /** The line's template: the project, then its details and the mark when it has them. */
 function projectLineKey(
   hasDetails: boolean,
@@ -236,12 +263,16 @@ function projectLineKey(
  * The details are the Curated Series when the record gives one, otherwise
  * the category. The contract's address is the part `address` makes from its
  * short and full forms, so a page can keep the full address beside the
- * short one.
+ * short one. With `wholeUnits`, for a line on screen, a wrapped line breaks
+ * only between the project's words and before each "·": a short contract
+ * name, each detail and the mark stay whole, each with its "·".
  */
 export function platformProjectParts<Value>(
   project: CataloguePlatformProject,
-  address: (short: string, full: string) => Value
+  address: (short: string, full: string) => Value,
+  { wholeUnits = false }: Readonly<{ wholeUnits?: boolean }> = {}
 ): Array<string | Value> {
+  const whole = (text: string) => (wholeUnits ? keptWhole(text) : text);
   const projectParts = tRich<Value>(
     locale,
     project.contractName === null
@@ -250,17 +281,21 @@ export function platformProjectParts<Value>(
     {
       platform: project.platform,
       projectId: String(project.projectId),
-      contract: project.contractName ?? "",
+      contract: whole(project.contractName ?? ""),
       address: address(shortAddress(project.address), project.address),
     }
   );
   const details = project.heritageSeries ?? project.category;
   const key = projectLineKey(details !== null, project.ab500);
   if (key === null) return projectParts;
-  return tRich<typeof PROJECT_SLOT>(locale, key, {
+  return tRich<typeof PROJECT_SLOT | typeof DETAILS_SLOT>(locale, key, {
     project: PROJECT_SLOT,
-    details: details ?? "",
-  }).flatMap((part) => (typeof part === "string" ? [part] : projectParts));
+    details: DETAILS_SLOT,
+  }).flatMap((part) => {
+    if (part === PROJECT_SLOT) return projectParts;
+    if (part === DETAILS_SLOT) return [whole(details ?? "")];
+    return [wholeUnits ? breakAtFirstSpace(part) : part];
+  });
 }
 
 /** A platform project in words, its contract's address in short. */
