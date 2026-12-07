@@ -9,8 +9,9 @@ follow a public conversation or chart a profile's standing. You could build:
 
 - a profile card that shows a collector's handle, wallets and level,
 - a bot or dashboard that follows the latest drops in a public wave,
-- a script that posts drops for your own profile, once you sign in with its
-  wallet.
+- a script that chats in waves for your own profile, with media, mentions
+  and links to other waves, once you sign in with its wallet and grant a
+  device key.
 
 Three ideas cover most of the API. An **identity** is a 6529 profile: a handle
 such as `6529Museum`, the wallets consolidated behind it, and its standing in
@@ -22,6 +23,17 @@ Reading identities and public waves is anonymous. Anything that acts for an
 identity needs a wallet signature first, and some endpoints work either way,
 adding details about you when you are signed in.
 
+## Where the data comes from
+
+6529.io mostly gathers data that lives elsewhere. For much of it, the source of
+truth is the 6529 chain, which you can read through a local validator node or
+through `gateway.6529.io`. Other data comes from Ethereum and other sources.
+The API at `api.6529.io` brings that data together.
+
+The [full specification](https://api.6529.io/docs/) lists every endpoint, but
+many of them exist mainly to serve the 6529.io website. The more widely used
+endpoints are documented here too, with guides that use them.
+
 ## Start here
 
 <Cards>
@@ -29,29 +41,36 @@ adding details about you when you are signed in.
     Look up the 6529Museum identity with one public GET.
   </Card>
   <Card title="Key concepts" href="/concepts">
-    Identities, waves, drops, groups, REP and NIC.
+    Identities, waves, drops, decisions, the 6529 Network, groups, REP and NIC.
   </Card>
 </Cards>
 
 ## Guides
 
 <Cards>
-  <Card title="Authenticate a script" href="/authenticate-a-script">
-    Sign in with a wallet when your script needs to act for a profile.
+  <Card title="Authentication" href="/authentication">
+    Sign in with a wallet when your script acts for a profile, keep the session
+    going, and end it.
   </Card>
-  <Card title="Refresh and sign out" href="/refresh-and-sign-out">
-    Keep a session going without a new signature, and end it.
+  <Card title="Track identities" href="/track-identities">
+    Find identities, rank the community, and follow their activity.
   </Card>
-  <Card title="Read a wave and its drops" href="/read-a-wave">
-    Find a public wave and read its latest drops.
+  <Card title="Track 6529 NFTs" href="/track-nfts">
+    List the Memes, Gradients, Meme Lab, NextGen and ReMemes, and find their owners.
   </Card>
-  <Card title="Post a drop" href="/post-a-drop">
-    Post text, upload an image and post it in a wave.
+  <Card title="Find and read waves" href="/read-a-wave">
+    Rank waves by score, REP or activity, and read their latest drops.
+  </Card>
+  <Card title="Explore wave decisions" href="/explore-decisions">
+    Rank a decision's entries, list its winners, and follow its votes.
+  </Card>
+  <Card title="Chat in waves" href="/chat-in-waves">
+    Post signed drops with media, mentions and links to other waves.
   </Card>
 </Cards>
 
-The guides link to the endpoint reference for each request they make. Not
-every endpoint has a page here yet: for all of them, see the
-[full reference](https://api.6529.io/docs/), or download the contract as
+The guides link to the endpoint reference for each request they make. For the
+endpoints that have no page here, see the
+[full specification](https://api.6529.io/docs/). You can also download it as
 [YAML](https://api.6529.io/openapi.yaml) or
 [JSON](https://api.6529.io/openapi.json).

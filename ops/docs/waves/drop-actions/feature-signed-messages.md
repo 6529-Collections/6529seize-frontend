@@ -443,11 +443,12 @@ post again."
   the author's own device, so a proxy can't post, edit or react for them."
 - **Scripts and external API clients:** a client that signs in through the
   documented script login (`/api/auth/session-nonce` with `client_type=native`,
-  see [API Authentication and Media Drop Flow](../../api-tool/feature-api-authentication-and-media-drop-flow.md))
-  gets a session but no device grant: that login accepts no device key, so
-  signing in again does not help. Its `POST /api/drops` in a moved wave is
-  refused as above. There is no published guide yet for an external client to
-  hold a device grant and sign its drops.
+  see [API Docs](../../api-tool/feature-api-docs.md)) gets a session but no
+  device grant. That login accepts no device key, so signing in again does not
+  help. Its unsigned `POST /api/drops` in a moved wave is refused as above. The
+  `Chat in waves` guide at `/tools/api/chat-in-waves` shows how a script
+  registers a device grant with its wallet and posts drops that the device key
+  signs.
 - **6529.io's own bots:** bots that write inside 6529.io's backend process
   are not refused. The GitHub bot posts through the API like any client: when
   it cannot sign, its post is refused and the GitHub webhook answers HTTP 503,

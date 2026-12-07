@@ -2174,14 +2174,6 @@
     "/tools/agent-login": {
       "classification": "auth"
     },
-    "/tools/api": {
-      "classification": "crawlable",
-      "family": "tools"
-    },
-    "/tools/api/authentication": {
-      "classification": "crawlable",
-      "family": "tools"
-    },
     "/tools/app-wallets": {
       "classification": "crawlable",
       "family": "tools"

@@ -7,7 +7,7 @@ import { MISSING_NEXT_ASSET_ROUTE } from "../lib/proxy/plainResponses";
  * Where the API docs site is served. It must equal `API_DOCS_BASE_PATH` in
  * `standalone/api-docs/docs.config.mjs`, the path the docs are built for.
  */
-export const API_DOCS_BASE_PATH = "/api/docs";
+export const API_DOCS_BASE_PATH = "/tools/api";
 
 type Rewrite = { source: string; destination: string };
 type Rewrites = {
@@ -37,9 +37,11 @@ function listPages(dir: string, prefix: readonly string[] = []): string[][] {
 
 /**
  * `6529 run api-docs:bundle` copies the docs export into
- * `public/api/docs/` before a deploy build. Next serves those files as they
- * are, but a page is `concepts.html` while its URL is `/api/docs/concepts`,
- * so each page gets a rewrite. Any other docs path that is not a real file
+ * `public/tools/api/` before a deploy build. Next serves those files as they
+ * are, but a page is `concepts.html` while its URL is `/tools/api/concepts`,
+ * so each page gets a rewrite. The docs' router loads a page's payload from its
+ * URL plus `.txt`, which for the home page is `/tools/api.txt`; the export
+ * writes that one as `index.txt`. Any other docs path that is not a real file
  * answers a plain 404 instead of falling through to the profile routes.
  */
 export function getApiDocsRewrites(publicDir: string): Rewrite[] {
@@ -49,6 +51,9 @@ export function getApiDocsRewrites(publicDir: string): Rewrite[] {
   );
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- read at build time, inside the app's own public/ folder.
   const pages = existsSync(exportDir) ? listPages(exportDir) : [];
+  const hasHome = pages.some(
+    (segments) => segments.length === 1 && segments[0] === "index"
+  );
   return [
     ...pages.map((segments) => {
       const bad = segments.find((segment) => !PAGE_SEGMENT.test(segment));
@@ -65,6 +70,14 @@ export function getApiDocsRewrites(publicDir: string): Rewrite[] {
         destination: `${API_DOCS_BASE_PATH}/${segments.join("/")}.html`,
       };
     }),
+    ...(hasHome
+      ? [
+          {
+            source: `${API_DOCS_BASE_PATH}.txt`,
+            destination: `${API_DOCS_BASE_PATH}/index.txt`,
+          },
+        ]
+      : []),
     {
       source: `${API_DOCS_BASE_PATH}/:path*`,
       destination: MISSING_NEXT_ASSET_ROUTE,

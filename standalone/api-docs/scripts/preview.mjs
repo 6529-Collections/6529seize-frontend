@@ -8,9 +8,10 @@ import { docsDir } from "./pnpm.mjs";
  * A plain static file server for the export, mounted at the same path the
  * site is built for, that answers URLs the way the app does once the export
  * is bundled into its `public/`: files are served as they are, a page URL
- * such as `/api/docs/concepts` serves `concepts.html`, a page URL with a
- * trailing slash redirects to the URL without it, and anything else gets the
- * 404 page. Every URL it answers is listed from the export, again whenever
+ * such as `/tools/api/concepts` serves `concepts.html`, `/tools/api.txt`
+ * serves the home page's `index.txt`, a page URL with a trailing slash
+ * redirects to the URL without it, and anything else gets a plain-text 404.
+ * Every URL it answers is listed from the export, again whenever
  * a URL is not in the list (so a rebuild's new files are found); a request
  * never names a file or a redirect target itself.
  */
@@ -56,6 +57,11 @@ function indexExport() {
     const segments = path.relative(outDir, file).split(path.sep);
     files.set(`${API_DOCS_BASE_PATH}/${segments.join("/")}`, file);
     const name = segments.at(-1);
+    // The docs' router asks for the home page's payload at the base path
+    // plus `.txt`.
+    if (segments.length === 1 && name === "index.txt") {
+      files.set(`${API_DOCS_BASE_PATH}.txt`, file);
+    }
     if (
       !name.endsWith(".html") ||
       name === "404.html" ||
@@ -72,7 +78,6 @@ function indexExport() {
 }
 
 let exportIndex = indexExport();
-const notFoundPage = path.join(outDir, "404.html");
 
 function lookUp(pathname) {
   const page = pathname.endsWith("/")
@@ -141,7 +146,12 @@ const server = http.createServer((request, response) => {
     response.writeHead(308, { location: found.redirect }).end();
     return;
   }
-  sendFile(response, 404, notFoundPage);
+  response
+    .writeHead(404, {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+    })
+    .end("Not Found");
 });
 
 server.listen(port, "127.0.0.1", () => {

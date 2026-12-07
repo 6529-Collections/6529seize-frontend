@@ -21,7 +21,7 @@ const skipCheck = args.has("--skip-check");
 const intoPublic = args.has("--into-public");
 
 const outDir = path.join(docsDir, "out");
-/** Where the app serves the export: `public/api/docs` for `/api/docs`. */
+/** Where the app serves the export: `public/tools/api` for `/tools/api`. */
 const publicTarget = path.join(
   repoRoot,
   "public",
@@ -73,7 +73,11 @@ function runCheck() {
   }
 }
 
-/** Every guide and reference page, the search index and the 404 page. */
+/**
+ * Every guide and reference page with the payload the docs' router loads for
+ * it (`index.txt` for the home page, which the app also serves at
+ * `/tools/api.txt`), the search index and the 404 page.
+ */
 function expectedFiles() {
   const meta = JSON.parse(
     readFileSync(path.join(docsDir, "content/docs/meta.json"), "utf8")
@@ -84,13 +88,16 @@ function expectedFiles() {
   const guides = meta.pages.filter(
     (entry) => !entry.startsWith("---") && !entry.startsWith("...")
   );
-  return [
-    ...guides.map((guide) => `${guide}.html`),
+  const pages = [
+    ...guides,
     ...reference.chapters.flatMap((chapter) =>
       chapter.operations.map(
-        (operation) => `reference/${chapter.slug}/${operation.slug}.html`
+        (operation) => `reference/${chapter.slug}/${operation.slug}`
       )
     ),
+  ];
+  return [
+    ...pages.flatMap((page) => [`${page}.html`, `${page}.txt`]),
     "search.json",
     "404.html",
     "6529.svg",

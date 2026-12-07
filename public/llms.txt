@@ -32,8 +32,8 @@ The help index, glossary, and this entry point are regenerated at build time. Fe
 
 - [Swagger docs](https://api.6529.io/docs): browsable reference for the 6529 REST API (identities, profiles, waves, drops, NFTs, TDH).
 - [OpenAPI spec](https://api.6529.io/openapi.yaml): the raw, machine-readable contract ([JSON](https://api.6529.io/openapi.json)). Prefer this for tooling and codegen.
-- [API guide](https://6529.io/tools/api): terminology, an authentication quickstart, and media-upload examples.
-- [Authentication guide](https://6529.io/tools/api/authentication): session-v2 wallet authentication for external clients, with Node.js examples.
+- [API docs](https://6529.io/tools/api): guides with curl and JavaScript examples for identities, NFTs, waves, wave decisions and signed chat drops, and a reference for the endpoints they use.
+- [Authentication guide](https://6529.io/tools/api/authentication): wallet sign-in for scripts and other external clients, with session refresh and sign-out.
 - Respect documented rate limits, cache responses where possible, and do not hammer endpoints.
 
 ## Website agent integration

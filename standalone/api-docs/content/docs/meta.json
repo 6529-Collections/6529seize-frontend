@@ -6,10 +6,12 @@
     "first-request",
     "concepts",
     "---Guides---",
-    "authenticate-a-script",
-    "refresh-and-sign-out",
+    "authentication",
+    "track-identities",
+    "track-nfts",
     "read-a-wave",
-    "post-a-drop",
+    "explore-decisions",
+    "chat-in-waves",
     "---Reference---",
     "...reference"
   ]

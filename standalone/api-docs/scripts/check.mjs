@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { API_DOCS_BASE_PATH } from "../docs.config.mjs";
+import { readFetchCall } from "./fetch-calls.mjs";
 import { docsDir, repoRoot } from "./pnpm.mjs";
 
 /**
@@ -15,13 +17,12 @@ import { docsDir, repoRoot } from "./pnpm.mjs";
  *    takes that curl's method; in JavaScript examples every API URL is the
  *    first argument of `fetch`, whose `method` option gives the method.
  * 3. Every internal link in a guide points to a guide or reference page.
- * 4. No guide links to the app's old API guide (6529.io/tools/api), which
- *    this site replaces.
+ * 4. No guide links to a page of this site by its full 6529.io URL, which
+ *    the link check in 3 cannot follow.
  *
  * Then it lists the operations the docs use whose contract changed since a
  * base revision (default: the merge base with origin/main), with the guides
- * to review, including the old guide under `app/tools/api/` while it exists.
- * That list never fails the check; the errors above do.
+ * to review. That list never fails the check; the errors above do.
  *
  * Usage: 6529 run api-docs:check [-- --since <git-ref>] [-- --no-changes]
  */
@@ -40,13 +41,15 @@ const HTTP_METHODS = [
 ];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
- * The app's old API guide (6529.io/tools/api), which this site replaces.
- * Until it is retired, it is listed for review when an endpoint it mentions
- * changes; it never fails the check.
+ * A full 6529.io URL to a page of this site. Guides link to their pages by
+ * path (`/concepts`), so the link check can tell whether the page exists.
  */
-const RELATED_GUIDE_DIRS = ["app/tools/api"];
-const OLD_GUIDE_LINK =
-  /https?:\/\/(?:www\.)?6529\.io\/tools\/api(?![\w-])[^\s)"'<>]*/g;
+const SELF_LINK = new RegExp(
+  String.raw`https?://(?:www\.)?6529\.io` +
+    API_DOCS_BASE_PATH.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`) +
+    String.raw`(?![\w-])[^\s)"'<>]*`,
+  "g"
+);
 const SCRIPT_LANGUAGES = new Set([
   "js",
   "javascript",
@@ -57,8 +60,6 @@ const SCRIPT_LANGUAGES = new Set([
   "typescript",
   "tsx",
 ]);
-const RELATED_CALL =
-  /\b(?:(GET|POST|PUT|PATCH|DELETE)\s+)?(?:https:\/\/api\.6529\.io|(?<![\w/.-]))\/api(\/[\w\-./{}$]+)/g;
 const API_URL = /https:\/\/api\.6529\.io\/api(\/[^\s"'`<>)\\]*)?/g;
 const INTERNAL_LINK = /\]\((\/[^)\s]*)\)|\bhref=["'](\/[^"']*)["']/g;
 
@@ -279,7 +280,7 @@ function curlMethod(curlArgs) {
 
 /**
  * API calls and internal links in one guide, with their line numbers. Fails
- * links to the old guide and API URLs a JavaScript example does not fetch.
+ * full URLs to this site and API URLs a JavaScript example does not fetch.
  */
 function readGuide(file) {
   const lines = readFileSync(file, "utf8").split("\n");
@@ -288,11 +289,11 @@ function readGuide(file) {
   let fence = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    for (const match of line.matchAll(OLD_GUIDE_LINK)) {
+    for (const match of line.matchAll(SELF_LINK)) {
       fail(
         `${rel(file)}:${i + 1}`,
-        `links to ${match[0]}, the old API guide this site replaces. ` +
-          "Link to a page here instead, moving the content here first if it has none."
+        `links to ${match[0]} by its full URL. Link to the page by its path ` +
+          "on this site, such as /concepts, so this check can verify it."
       );
     }
     const opening = line.match(/^\s*(`{3,}|~{3,})\s*([\w+-]*)/);
@@ -362,28 +363,19 @@ function callsInCommand(command, starts) {
   });
 }
 
-/** Index of the parenthesis that closes the one at `open`. */
-function closingParen(text, open) {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    if (text[i] === "(") depth += 1;
-    else if (text[i] === ")" && --depth === 0) return i;
-  }
-  return text.length;
-}
-
 /**
  * The API calls in one JavaScript example. Each API URL must be the first
- * argument of `fetch`; the call's `method` option gives the method (GET when
- * absent). Other API URLs fail, since the check cannot tell how they are used.
+ * argument of `fetch`, as a string or template literal that it reads to its
+ * end. The options object's own `method` key, a string, gives the method (GET
+ * when absent). Other API URLs, and methods it cannot read, fail.
  */
 function callsInScript(file, { text, starts }) {
   const calls = [];
   for (const match of text.matchAll(API_URL)) {
     const line = starts.findLast(({ offset }) => offset <= match.index).line;
-    const url = trimTrailingPunctuation(match[1] ?? "/");
     const opening = text.slice(0, match.index).match(/\bfetch\(\s*[`"']$/);
     if (!opening) {
+      const url = trimTrailingPunctuation(match[1] ?? "/");
       fail(
         `${rel(file)}:${line}`,
         `${API_ORIGIN}${url} in a JavaScript example must be the first argument of fetch(), ` +
@@ -391,10 +383,33 @@ function callsInScript(file, { text, starts }) {
       );
       continue;
     }
-    const open = opening.index + opening[0].indexOf("(");
-    const call = text.slice(open, closingParen(text, open) + 1);
-    const method = call.match(/\bmethod:\s*[`"']([A-Za-z]+)[`"']/)?.[1];
-    calls.push({ line, method: method?.toUpperCase() ?? "GET", url });
+    const call = readFetchCall(
+      text,
+      opening.index + opening[0].indexOf("("),
+      match.index - 1
+    );
+    const url = call.url.slice(API_ORIGIN.length) || "/";
+    if (call.error === "url") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} must take the URL as one string or ` +
+          "template literal, so this check can read all of it."
+      );
+    } else if (call.error === "quoted-substitution") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} has \${...} in a quoted string, ` +
+          "which JavaScript sends as text. Use a template literal."
+      );
+    } else if (call.error === "method") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} must pass an object literal with ` +
+          "its method as a string, so this check can read the method."
+      );
+    } else {
+      calls.push({ line, method: call.method, url });
+    }
   }
   return calls;
 }
@@ -404,8 +419,17 @@ function checkLiteralValue(index, parameter, value) {
   if (Array.isArray(schema.enum) && !schema.enum.map(String).includes(value)) {
     return `allows ${schema.enum.map((option) => JSON.stringify(String(option))).join(", ")}`;
   }
-  if (schema.type === "integer" && !/^-?\d+$/.test(value))
-    return "is an integer";
+  if (schema.type === "integer" || schema.type === "number") {
+    const numeric =
+      schema.type === "integer" ? /^-?\d+$/ : /^-?\d+(?:\.\d+)?$/;
+    if (!numeric.test(value)) return `is ${schema.type === "integer" ? "an integer" : "a number"}`;
+    if (typeof schema.minimum === "number" && Number(value) < schema.minimum) {
+      return `is at least ${schema.minimum}`;
+    }
+    if (typeof schema.maximum === "number" && Number(value) > schema.maximum) {
+      return `is at most ${schema.maximum}`;
+    }
+  }
   if (schema.type === "boolean" && !["true", "false"].includes(value)) {
     return "is a boolean";
   }
@@ -535,26 +559,6 @@ for (const file of guideFiles) {
   }
 }
 
-for (const dir of RELATED_GUIDE_DIRS) {
-  if (!existsSync(path.join(repoRoot, dir))) continue;
-  for (const file of listFiles(path.join(repoRoot, dir), [
-    ".tsx",
-    ".ts",
-    ".mdx",
-    ".md",
-  ])) {
-    for (const match of readFileSync(file, "utf8").matchAll(RELATED_CALL)) {
-      const routePath = matchRoute(current, trimTrailingPunctuation(match[2]));
-      if (!routePath) continue;
-      const methods = match[1] ? [match[1].toLowerCase()] : HTTP_METHODS;
-      for (const method of methods) {
-        const entry = current.byRoute.get(`${method} ${routePath}`);
-        if (entry) useOf(entry).guides.add(rel(file));
-      }
-    }
-  }
-}
-
 // --- Report -----------------------------------------------------------------
 
 console.log(`API docs check against ${CONTRACT}`);
@@ -583,31 +587,42 @@ function reportChanges() {
     const previous = indexOperations(
       parse(git(["show", `${base}:${CONTRACT}`]))
     );
-    const changed = [...used.values()].filter(({ entry }) => {
-      const before = entry.operation.operationId
-        ? previous.byId.get(entry.operation.operationId)
-        : previous.byRoute.get(`${entry.method} ${entry.path}`);
-      return (
-        before && fingerprint(previous, before) !== fingerprint(current, entry)
-      );
+    // A renamed operation is found by its method and path.
+    const before = (entry) =>
+      (entry.operation.operationId &&
+        previous.byId.get(entry.operation.operationId)) ||
+      previous.byRoute.get(`${entry.method} ${entry.path}`);
+    const uses = [...used.values()];
+    const added = uses.filter(({ entry }) => !before(entry));
+    const changed = uses.filter(({ entry }) => {
+      const old = before(entry);
+      return old && fingerprint(previous, old) !== fingerprint(current, entry);
     });
     console.log("");
-    if (changed.length === 0) {
+    if (changed.length === 0 && added.length === 0) {
       console.log(
         `No contract changes since ${baseLabel} in operations the docs use.`
       );
       return;
     }
-    console.log(`Review needed: the contract changed since ${baseLabel} for:`);
-    for (const { key, entry, page, guides } of changed) {
-      console.log(`  ${key}  ${entry.method.toUpperCase()} ${entry.path}`);
-      if (page)
-        console.log(
-          `    ${page} regenerates from the contract on the next api-docs:build`
-        );
-      for (const guide of [...guides].sort((a, b) => a.localeCompare(b)))
-        console.log(`    review the text of ${guide}`);
-    }
+    const list = (heading, items) => {
+      if (items.length === 0) return;
+      console.log(heading);
+      for (const { key, entry, page, guides } of items) {
+        console.log(`  ${key}  ${entry.method.toUpperCase()} ${entry.path}`);
+        if (page)
+          console.log(
+            `    ${page} regenerates from the contract on the next api-docs:build`
+          );
+        for (const guide of [...guides].sort((a, b) => a.localeCompare(b)))
+          console.log(`    review the text of ${guide}`);
+      }
+    };
+    list(`Review needed: the contract changed since ${baseLabel} for:`, changed);
+    list(
+      `Review needed: the docs use operations the contract at ${baseLabel} did not have:`,
+      added
+    );
     console.log(
       "Follow ops/skills/api-docs/SKILL.md for what to review in each guide."
     );
