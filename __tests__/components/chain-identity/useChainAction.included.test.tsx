@@ -371,6 +371,26 @@ describe("useChainAction: done once a block holds the change", () => {
     await act(async () => {
       settle(null);
     });
+    // Nothing said its block wasn't kept: the line says only that it
+    // isn't followed any more.
+    expect(
+      screen.getByText(
+        "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/wasn't kept/)).not.toBeInTheDocument();
+    expect(busy()).toBe("false");
+  });
+
+  it("says its block wasn't kept when a change waiting for a block is followed no more", async () => {
+    (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
+    await send();
+    await waitFor(() => expect(listeners).toHaveLength(1));
+    move(record("waiting"));
+    expect(busy()).toBe("true");
+    await act(async () => {
+      settle(null);
+    });
     expect(
       screen.getByText(
         "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."

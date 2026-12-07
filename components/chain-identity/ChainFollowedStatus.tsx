@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import ChainActionStatus from "./ChainActionStatus";
-import { mayStillGoIn, stateOf, type ChainActionState } from "./useChainAction";
+import {
+  followedNoMore,
+  mayStillGoIn,
+  stateOf,
+  type ChainActionState,
+} from "./useChainAction";
 
 const noop = () => undefined;
 
@@ -82,7 +87,7 @@ export default function ChainFollowedStatus({
         waiting.kind !== "done" &&
         mayStillGoIn(waiting)
       ) {
-        show({ kind: "unkept", lapsed: true });
+        show(followedNoMore(waiting));
       }
     };
     follow().catch(() => undefined);

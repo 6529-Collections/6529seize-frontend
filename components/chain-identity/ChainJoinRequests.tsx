@@ -491,7 +491,8 @@ function JoinRequestCard({
         {!unsent &&
           !ended &&
           action.state.kind !== "done" &&
-          action.state.kind !== "unkept" && (
+          action.state.kind !== "unkept" &&
+          action.state.kind !== "unfollowed" && (
             <Button
               variant="secondary"
               size="sm"

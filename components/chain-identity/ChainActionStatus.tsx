@@ -171,6 +171,8 @@ function progressText(
       return state.lapsed
         ? t(locale, "chainIdentity.action.notKeptLapsed")
         : words.stageWaiting;
+    case "unfollowed":
+      return t(locale, "chainIdentity.action.unfollowed");
     case "preparing":
     case "signingDocument":
     case "signing":

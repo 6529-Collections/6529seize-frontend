@@ -44,6 +44,11 @@ export type ChainActionState =
    * block took it after all; otherwise it waits for a later block.
    */
   | { readonly kind: "unkept"; readonly lapsed: boolean }
+  /**
+   * Followed no more before it ended, after a block not final refused it:
+   * 6529.io can't tell whether a later block took it after all.
+   */
+  | { readonly kind: "unfollowed" }
   | { readonly kind: "failed"; readonly error: unknown };
 
 /** How a change a block took ended, for the work that waits for it. */
@@ -117,6 +122,21 @@ export const mayStillGoIn = (state: ChainActionState): boolean =>
   (state.kind === "done" && !state.final) ||
   (state.kind === "unkept" && !state.lapsed) ||
   (state.kind === "failed" && refusedNotFinalStatus(state.error) !== null);
+
+/**
+ * Where a change stands once it is followed no more without an end while it
+ * may still go in (`last`: the last move heard, null when none came after a
+ * refusal in a block not final). Its block not kept: still that, now past
+ * waiting. A refusal not final: only that it isn't followed any more. The
+ * page can't tell either way, so it asks for a reload, and offers the
+ * change again.
+ */
+export const followedNoMore = (
+  last: ChainActionState | null
+): ChainActionState =>
+  last?.kind === "unkept"
+    ? { kind: "unkept", lapsed: true }
+    : { kind: "unfollowed" };
 
 /** What the action shows for where a followed change stands now. */
 export function stateOf(record: InBlockRecord): ChainActionState {
@@ -231,7 +251,7 @@ async function followAction(
             (last.kind === "failed" &&
               refusedNotFinalStatus(last.error) !== null)));
       if (outcome === null && unsettled) {
-        context.update({ kind: "unkept", lapsed: true });
+        context.update(followedNoMore(last));
       }
     }
     if (outcome === "final") {
@@ -259,7 +279,10 @@ export const shownBeforeHandOff = (
   handedOff: boolean
 ): ChainActionState =>
   handedOff &&
-  (state.kind === "done" || state.kind === "unkept" || state.kind === "failed")
+  (state.kind === "done" ||
+    state.kind === "unkept" ||
+    state.kind === "unfollowed" ||
+    state.kind === "failed")
     ? { kind: "idle" }
     : state;
 

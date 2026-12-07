@@ -122,6 +122,28 @@ describe("ChainFollowedStatus: the page shows a create or join after its section
     expect(onState).toHaveBeenLastCalledWith({ kind: "unkept", lapsed: true });
   });
 
+  it("says only that it stopped following, and tells the page, when a refusal not final is followed no more", async () => {
+    const onState = jest.fn();
+    render(
+      <ChainRuleVersionContext.Provider value={6}>
+        <ChainFollowedStatus txId={TX} onMove={jest.fn()} onState={onState} />
+      </ChainRuleVersionContext.Provider>
+    );
+    await waitFor(() => expect(listeners).toHaveLength(1));
+    move(record("in_block", "NONCE"));
+    await act(async () => {
+      settle(null);
+    });
+    expect(
+      screen.getByText(
+        "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/wasn't kept/)).not.toBeInTheDocument();
+    // The page holds create and join no more.
+    expect(onState).toHaveBeenLastCalledWith({ kind: "unfollowed" });
+  });
+
   it("stays done when a change in a block is followed no more", async () => {
     show();
     await waitFor(() => expect(writeOutcome).toHaveBeenCalledWith(TX));

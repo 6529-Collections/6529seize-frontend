@@ -179,6 +179,7 @@
   "chainIdentity.action.done": "Done.",
   "chainIdentity.action.createJoinAfterFinal": "You can create or join once this is final.",
   "chainIdentity.action.notKeptLapsed": "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again.",
+  "chainIdentity.action.unfollowed": "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again.",
   "chainIdentity.action.failed": "Nothing changed. {reason}",
   "chainIdentity.action.failedCharged": "The change didn't go through, and its fee was still charged. {reason}",
   "chainIdentity.action.feeHint": "Get $fake6529 for fees.",
