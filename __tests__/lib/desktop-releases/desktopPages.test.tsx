@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { load } from "cheerio";
 import { renderToStaticMarkup } from "react-dom/server";
 import { publicKeyToAddress } from "viem/accounts";
 
@@ -189,6 +190,31 @@ function storeHasSignedList(list: unknown = TEST_LIST) {
     bytes,
     signFeed(bytes, TEST_FEED_SIGNING_KEY.address, DESKTOP_DOMAIN)
   );
+}
+
+/** The title and the words a files table shows beside a file name. */
+function fileWords(html: string, name: string): string[] {
+  const $ = load(html);
+  const cell = $("td")
+    .filter((_, element) => $(element).children("span").eq(2).text() === name)
+    .first();
+  return cell
+    .children("span")
+    .slice(0, 2)
+    .map((_, element) => $(element).text())
+    .get();
+}
+
+/** The check commands the page lists for a system. */
+function checkCommands(html: string, system: string): string[] {
+  const $ = load(html);
+  return $("li")
+    .filter(
+      (_, element) => $(element).children("span").first().text() === system
+    )
+    .find("code")
+    .map((_, element) => $(element).text())
+    .get();
 }
 
 /** Every path the page links under /desktop/download. */
@@ -442,6 +468,18 @@ describe("the /desktop pages", () => {
 
   it("offer the Linux AppImage first to a Linux visitor once a release lists it", async () => {
     mockUserAgent = LINUX_UA;
+    storeHasSignedList();
+    const before = load(renderToStaticMarkup(await DesktopRoute()));
+    expect(
+      before("p").filter((_, element) =>
+        before(element).text().startsWith("The Linux version has no calls")
+      )
+    ).toHaveLength(0);
+    expect(
+      before("p").filter((_, element) => before(element).text() === NO_LINUX)
+    ).toHaveLength(1);
+
+    resetDesktopReleaseListCacheForTests();
     storeHasSignedList(LINUX_LIST);
     const html = renderToStaticMarkup(await DesktopRoute());
     expect(html).toContain("Test release 0.1.0-rc.6");
@@ -455,9 +493,17 @@ describe("the /desktop pages", () => {
     expect(html.indexOf("Also available:")).toBeLessThan(
       html.indexOf("Download for Windows")
     );
-    expect(html).toMatch(
-      /The Linux version has no calls, and it does not install updates itself\. The <a href="\/desktop\/guide"[^>]*>guide<\/a> shows how to start it and what it needs\./
+    const $ = load(html);
+    const note = $("p").filter((_, element) =>
+      $(element).text().startsWith("The Linux version has no calls")
     );
+    expect(note).toHaveLength(1);
+    expect(note.text()).toBe(
+      "The Linux version has no calls, and it does not install updates itself. The guide shows how to start it and what it needs."
+    );
+    expect(note.find("a")).toHaveLength(1);
+    expect(note.find("a").attr("href")).toBe("/desktop/guide");
+    expect(note.find("a").text()).toBe("guide");
     expect(html).not.toContain(NO_LINUX);
   });
 
@@ -494,8 +540,9 @@ describe("the /desktop pages", () => {
   it("show how to check the AppImage, and that it is not code-signed", async () => {
     storeHasSignedList(LINUX_LIST);
     const html = renderToStaticMarkup(await DesktopRoute());
-    expect(html).toContain("Linux, in a terminal");
-    expect(html).toContain(`sha256sum ${APPIMAGE}`);
+    expect(checkCommands(html, "Linux, in a terminal")).toEqual([
+      `sha256sum ${APPIMAGE}`,
+    ]);
     expect(html).toContain(
       "Linux: the AppImage is not code-signed. Check its SHA-256 before you open it."
     );
@@ -553,6 +600,17 @@ describe("the /desktop pages", () => {
     expect(html).toContain(
       "Mac (Apple silicon and Intel), macOS 13.5 or later · 215.0 MB"
     );
+    expect(html.indexOf("Download for Mac")).toBeLessThan(
+      html.indexOf("Also available:")
+    );
+    expect(fileWords(html, UNIVERSAL_DMG)).toEqual([
+      "Mac",
+      "App (.dmg), Apple silicon and Intel",
+    ]);
+    expect(fileWords(html, RC6_ARM_DMG)).toEqual([
+      "Mac",
+      "The same disk image under its earlier name, for updates from earlier versions",
+    ]);
     expect(html).not.toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
     expect(html).not.toContain("Mac with Apple silicon");
     expect(html).toContain(`shasum -a 256 ${UNIVERSAL_DMG}`);
@@ -657,14 +715,42 @@ describe("the /desktop pages", () => {
     expect(page).toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
     expect(page).not.toContain("Intel)");
     const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(issues).not.toContain("7. Macs need macOS 13.5 or later");
     expect(issues).toContain(
       "Macs with Apple silicon only, macOS 13.5 or later"
     );
   });
 
   it("say in the known issues what the Linux version lacks once a release lists it", async () => {
+    /** Entry 6: its heading, and the links in it up to entry 7. */
+    const entry6 = (page: string) => {
+      const $ = load(page);
+      const heading = $("article h3").filter((_, element) =>
+        $(element).text().startsWith("6. ")
+      );
+      const body = heading.nextUntil("h3");
+      return {
+        count: heading.length,
+        title: heading.text(),
+        links: body
+          .find("a")
+          .map((_, element) => $(element).attr("href"))
+          .get(),
+      };
+    };
+    storeHasSignedList();
+    expect(
+      entry6(renderToStaticMarkup(await DesktopKnownIssuesRoute()))
+    ).toEqual({ count: 1, title: "6. No Linux version yet", links: [] });
+
+    resetDesktopReleaseListCacheForTests();
     storeHasSignedList(LINUX_LIST);
     const html = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(entry6(html)).toEqual({
+      count: 1,
+      title: "6. Linux: no calls, and updates by hand",
+      links: ["https://6529.io/desktop", "https://6529.io/desktop"],
+    });
     expect(html).toContain("6. Linux: no calls, and updates by hand");
     expect(html).toContain("The Linux version has no calls.");
     expect(html).toContain(
@@ -693,6 +779,14 @@ describe("the /desktop pages", () => {
   it("list every file with its SHA-256, how to check one, and the list's key", async () => {
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopRoute());
+    expect(fileWords(html, DMG)).toEqual([
+      "Mac",
+      "App (.dmg), Apple silicon only",
+    ]);
+    expect(fileWords(html, SETUP)).toEqual([
+      "Windows",
+      "Installer (setup.exe)",
+    ]);
     for (const file of TEST_LIST.releases[1]!.files) {
       expect(html).toContain(
         `href="/desktop/download/0.1.0-rc.2/${encodeURIComponent(file.name)}"`
@@ -851,24 +945,38 @@ describe("the /desktop pages", () => {
 
   it("tell Classic users what 6529 Desktop does not carry over", async () => {
     storeHasSignedList();
-    const html = renderToStaticMarkup(
-      await DesktopKnownIssuesRoute()
-    ).replaceAll("&#x27;", "'");
-    // The last match: the first is the "On this page" list.
-    const start = html.lastIndexOf(">Coming from 6529 Desktop Classic<");
-    expect(start).toBeGreaterThan(html.indexOf(">7. "));
-    const classic = html.slice(start);
-    expect(classic).toContain(
-      ">8. What Classic did that 6529 Desktop does not<"
+    const $ = load(renderToStaticMarkup(await DesktopKnownIssuesRoute()));
+    const heading = $("article h2").filter(
+      (_, element) => $(element).text() === "Coming from 6529 Desktop Classic"
     );
-    const items = [...classic.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) =>
-      match[1]?.replaceAll(/<[^>]+>/g, "")
+    expect(heading).toHaveLength(1);
+    const after = heading.nextAll();
+    expect(after.filter("h3").first().text()).toBe(
+      "8. What Classic did that 6529 Desktop does not"
     );
+    const list = after.filter("ul").first();
+    expect(
+      list
+        .children("li")
+        .map((_, item) => $(item).children("strong").first().text())
+        .get()
+    ).toEqual([
+      "Seed wallets.",
+      "The IPFS node and the local indexers.",
+      "Running in the background.",
+    ]);
+    // The entry links nowhere: it names no step that has a page.
+    expect(after.find("a")).toHaveLength(0);
+    const items = list
+      .children("li")
+      .map((_, item) => $(item).text())
+      .get();
     expect(items).toEqual([
-      "Seed wallets. 6529 Desktop never holds your keys. Before you uninstall Classic, open each seed wallet there, write down its recovery phrase or private key, and import it into a wallet you control. Then sign in to 6529 Desktop with that wallet, in your browser or with a phone wallet.",
+      "Seed wallets. 6529 Desktop never holds your keys. Before you uninstall Classic, open each seed wallet there, write down its recovery phrase (Classic calls it the Mnemonic Phrase) or private key, and import it into a wallet you control. Then sign in to 6529 Desktop with that wallet, in your browser or with a phone wallet.",
       "The IPFS node and the local indexers. Classic could run its own IPFS node and index Ethereum and TDH on your computer. 6529 Desktop does neither: it loads media and shows figures the way 6529.io does.",
       "Running in the background. Classic could keep those services running after you closed its window. 6529 Desktop quits when you close it.",
     ]);
+    const classic = after.text();
     expect(classic).toContain(
       "Your identity, waves, messages and notifications are the same as on 6529.io."
     );
