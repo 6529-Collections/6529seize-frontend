@@ -250,16 +250,18 @@ export default function ChainStartedJoin({
     // stand), or waiting for a block.
     const refusedNotFinal =
       tx.data?.status === "failed" && tx.data.final === false ? tx.data : null;
+    let line = inBlockWords(locale).stageWaiting;
+    if (inBlock) {
+      line = inBlockWords(locale).stageDone;
+    } else if (refusedNotFinal) {
+      line = t(locale, "chainIdentity.requests.refusedBecause", {
+        reason: refusedReason(locale, refusedNotFinal),
+      });
+    }
     return (
       <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
         <p aria-live="polite" className="tw-m-0 tw-text-sm tw-text-iron-200">
-          {inBlock
-            ? inBlockWords(locale).stageDone
-            : refusedNotFinal
-              ? t(locale, "chainIdentity.requests.refusedBecause", {
-                  reason: refusedReason(locale, refusedNotFinal),
-                })
-              : inBlockWords(locale).stageWaiting}
+          {line}
         </p>
       </li>
     );
