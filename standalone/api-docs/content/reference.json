@@ -94,6 +94,16 @@
           "title": "List waves"
         },
         {
+          "operationId": "getWaveRepCategories",
+          "slug": "get-wave-rep-categories",
+          "title": "List a wave's REP categories"
+        },
+        {
+          "operationId": "getGlobalRepCategoryWaves",
+          "slug": "get-global-rep-category-waves",
+          "title": "Rank waves in a REP category"
+        },
+        {
           "operationId": "getWaveDropsV2",
           "slug": "get-wave-drops-v2",
           "title": "Read a wave's drops"

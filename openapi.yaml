@@ -20400,8 +20400,17 @@ paths:
     get:
       tags:
         - ProfileREP
-      summary: Get visible waves using a REP category
+      summary: Rank waves in a REP category
+      description: >-
+        Lists the waves that received REP in one category, with their total REP,
+        the number of identities that gave it and the 3 that gave the most.
+        Category names are case sensitive. The list includes subwaves. Waves you
+        can't read are left out; sign in to include the private waves you can
+        read.
       operationId: getGlobalRepCategoryWaves
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -20420,12 +20429,14 @@ paths:
           description: URL-encoded REP category name.
         - name: page
           in: query
+          description: Default is 1
           required: false
           schema:
             type: integer
             minimum: 1
         - name: page_size
           in: query
+          description: Default is 50
           required: false
           schema:
             type: integer
@@ -20433,6 +20444,7 @@ paths:
             maximum: 200
         - name: order
           in: query
+          description: Default is DESC
           required: false
           schema:
             type: string
@@ -20441,6 +20453,10 @@ paths:
               - DESC
         - name: order_by
           in: query
+          description: >-
+            `rep`, the default, ranks waves by the size of their total REP, so a
+            large negative total ranks high too. `last_modified` ranks by the
+            latest rating, and `wave` by name.
           required: false
           schema:
             type: string
@@ -23488,22 +23504,34 @@ paths:
     get:
       tags:
         - WaveREP
-      summary: Get wave REP categories
+      summary: List a wave's REP categories
+      description: >-
+        Lists the categories a wave received REP in, largest total first. Each
+        category gives its `total_rep`, the number of identities that gave REP
+        in it, and the identities that gave the most.
+        `authenticated_user_contribution` is your own REP in the category when
+        you sign in, and `null` otherwise. A wave you can't read returns 404.
       operationId: getWaveRepCategories
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
+          description: The wave's ID.
           required: true
           schema:
             type: string
         - name: page
           in: query
+          description: Default is 1
           required: false
           schema:
             type: integer
             minimum: 1
         - name: page_size
           in: query
+          description: Default is 10
           required: false
           schema:
             type: integer
@@ -23511,6 +23539,7 @@ paths:
             maximum: 100
         - name: top_contributors_limit
           in: query
+          description: Contributors listed for each category. Default is 5
           required: false
           schema:
             type: integer
@@ -25082,13 +25111,24 @@ paths:
     get:
       tags:
         - WavesV2
-      summary: Get V2 waves
+      summary: List waves
       description: >-
-        Returns a paginated list of wave overviews. Use view=SEARCH for the
-        regular waves search, view=OVERVIEW for overview rankings, view=HOT for
-        hot waves, and view=FAVOURITES for waves where an identity has written
-        the most messages.
+        Lists waves a page at a time; `view` picks the list. `SEARCH`, the
+        default, searches waves by `name`, `author` or `group_id`, newest first
+        when `name` is absent. `OVERVIEW` ranks top-level waves by
+        `overview_type`. With `SCORED_RECENTLY_DROPPED_TO`, `TRUSTED_VISIBLE`
+        waves come first, then the lower visibility tiers, and `score_sort`
+        orders the waves within each tier. `HOT` lists top-level waves that
+        anyone can read and chat in where at least 3 identities posted in the
+        last 24 hours, most drops first. `FAVOURITES` lists the non-DM waves
+        where `identity` has written the most chat messages. Every list holds
+        only waves you can read. Signed in, all lists but `HOT` also include the
+        private waves you can read. Each wave carries its `wave_score` and
+        `wave_rep`.
       operationId: getWavesV2
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -25098,7 +25138,7 @@ paths:
       parameters:
         - name: view
           in: query
-          description: Defaults to SEARCH
+          description: The list to return. `SEARCH` by default.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWavesV2ListType"
@@ -25114,8 +25154,9 @@ paths:
         - name: page_size
           in: query
           description: >-
-            Number of waves to return. Per-view defaults and maximums match the
-            legacy endpoints.
+            Waves per page. `SEARCH`: 20 by default, 50 at most. `OVERVIEW`: 10
+            by default, 20 at most. `HOT`: 25 by default and at most.
+            `FAVOURITES`: 50 by default, 100 at most.
           required: false
           schema:
             type: integer
@@ -25124,7 +25165,9 @@ paths:
             maximum: 100
         - name: name
           in: query
-          description: SEARCH view only. Search by name or part of name.
+          description: >-
+            SEARCH view only. Keeps the waves whose name contains this text,
+            closest matches first.
           required: false
           schema:
             type: string
@@ -25158,7 +25201,10 @@ paths:
             type: boolean
         - name: overview_type
           in: query
-          description: OVERVIEW view only. Type of overview.
+          description: >-
+            OVERVIEW view only, and required there. `MOST_SUBSCRIBED` ranks
+            waves by `subscribers_count`, `RECENTLY_DROPPED_TO` by their latest
+            drop, and `SCORED_RECENTLY_DROPPED_TO` by `wave_score`.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWavesOverviewType"
@@ -25180,14 +25226,18 @@ paths:
         - name: score_sort
           in: query
           description: >-
-            Score-aware broad discovery sort. Applies when overview_type is
-            SCORED_RECENTLY_DROPPED_TO.
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Orders the
+            waves within each visibility tier, highest first: `BALANCED` (the
+            default) by `visibility_score`, `QUALITY` by `quality_score`,
+            `HOTNESS` by `hotness_score` and `REP` by `rep_sort_score`.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWaveScoreSort"
         - name: min_visibility_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `visibility_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25196,7 +25246,9 @@ paths:
             maximum: 100
         - name: min_quality_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `quality_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25205,7 +25257,9 @@ paths:
             maximum: 100
         - name: min_hotness_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `hotness_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25214,7 +25268,9 @@ paths:
             maximum: 100
         - name: min_rep_sort_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `rep_sort_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25223,7 +25279,9 @@ paths:
             maximum: 100
         - name: visibility_tier
           in: query
-          description: Score-aware overview visibility tier filter.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves of one visibility tier.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWaveVisibilityTier"
@@ -40924,12 +40982,18 @@ components:
         total_rep:
           type: number
           format: int64
+          description: The wave's total REP in the category.
         contributor_count:
           type: number
           format: int64
+          description: The number of identities that gave the wave REP in the category.
         last_modified:
           type: string
+          description: When the wave's latest rating in the category changed.
         top_contributors:
+          description: >-
+            The 3 identities that gave the wave the most REP in the category, by
+            size.
           type: array
           items:
             $ref: "#/components/schemas/ApiGlobalRepCategoryWaveContributor"
@@ -54093,6 +54157,9 @@ components:
         subscribers_count:
           type: integer
           format: int64
+          description: >-
+            The wave's number of subscribers. `overview_type=MOST_SUBSCRIBED`
+            ranks waves by it.
         has_competition:
           type: boolean
         is_dm_wave:
@@ -54486,15 +54553,19 @@ components:
         total_rep:
           type: number
           format: int64
+          description: The sum of the REP the wave received.
         positive_rep:
           type: number
           format: int64
+          description: The sum of the positive REP the wave received.
         negative_rep:
           type: number
           format: int64
+          description: The sum of the negative REP the wave received.
         contributor_count:
           type: number
           format: int64
+          description: The number of identities that gave the wave REP.
         positive_contributor_count:
           type: number
           format: int64
@@ -54548,20 +54619,38 @@ components:
       properties:
         score_version:
           type: string
+          description: The version of the score formula.
         visibility_tier:
           $ref: "#/components/schemas/ApiWaveVisibilityTier"
         quality_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Grows with the level of the wave's creator, with the
+            posts and followers it has from higher-level identities, and with
+            the REP it received.
         hotness_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Measures the posts of the last 7 days, weighted by
+            their authors' level, and falls as the wave goes quiet. Part of it
+            comes from `quality_score`.
         rep_sort_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. The wave's total REP on a logarithmic scale where 50
+            means none: positive REP raises it, and negative REP lowers it.
         visibility_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Combines `quality_score` and `hotness_score`. Hotness
+            counts in full only once `quality_score` reaches 25.
+            `visibility_tier` follows from it: `TRUSTED_VISIBLE` from 55,
+            `EXPLORATION_NEUTRAL` from 25, `DEMOTED` from 10, and `SUPPRESSED`
+            below that.
         components:
           $ref: "#/components/schemas/ApiWaveScoreComponents"
         penalties:
@@ -54573,6 +54662,7 @@ components:
         calculated_at:
           type: integer
           format: int64
+          description: When the scores were calculated, in milliseconds since 1970.
     ApiWaveScoreComponents:
       type: object
       required:
