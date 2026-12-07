@@ -4,6 +4,13 @@ import type { StoredTrust } from "../records";
 import type { E2eeUntrustedDevice } from "../types";
 import type { ClaimedPackage } from "./claims";
 import { checkpoint, type EngineContext } from "./context";
+import {
+  pqCutoffPassed,
+  pqMayRevoke,
+  pqSnapshotVerdict,
+  pqVerdict,
+  type PqVerdict,
+} from "./pq-pins";
 
 /**
  * Trust on first use for device owners. The delivery service decides which
@@ -18,6 +25,13 @@ import { checkpoint, type EngineContext } from "./context";
  * device is added automatically only when signed by this device's wallet or
  * by a wallet the user added (`ownWallets`). The wallets seen for the own
  * profile are still pinned, but only to judge revocations, as before.
+ *
+ * Post-quantum device approval (D258(b), contract section 5, engine/pq.ts)
+ * comes first: for a person with a pinned enrolment a device is trusted
+ * only when approved under it (wallet pins and "Add device" no longer
+ * count); a person whose key waits for the user's accept has no trusted
+ * device; past the cutoff a person with no enrolment has none either.
+ * Before the cutoff a person with no enrolment keeps the rules above.
  */
 
 type DeviceTrust = "trusted" | E2eeUntrustedDevice["reason"];
@@ -113,15 +127,52 @@ const isApproved = (ctx: EngineContext, deviceKey: string): boolean =>
   trustOf(ctx).approved.includes(deviceKey.toLowerCase());
 
 /**
+ * The trust the post-quantum rule decides for a device of `profileId`, or
+ * null when today's rules apply (no device approval on the server, or a
+ * person with no enrolment before the cutoff).
+ */
+export function pqDeviceTrust(
+  ctx: EngineContext,
+  profileId: string,
+  verdict: PqVerdict | null
+): DeviceTrust | null {
+  if (verdict === null) {
+    return null;
+  }
+  switch (verdict.kind) {
+    case "pinned":
+      return verdict.approved ? "trusted" : "pq-unapproved";
+    case "needs-accept":
+      return "pq-new-key";
+    case "not-enrolled":
+      return pqCutoffPassed(ctx, profileId) ? "pq-not-enrolled" : null;
+  }
+}
+
+/** The post-quantum trust from the cached record only (no I/O). */
+const pqSnapshotTrust = (
+  ctx: EngineContext,
+  profileId: string,
+  deviceKey: string
+): DeviceTrust | null =>
+  pqDeviceTrust(ctx, profileId, pqSnapshotVerdict(ctx, profileId, deviceKey));
+
+/**
  * Whether this device trusts a member device for its owner (roster and
  * notices). Before anything is pinned for another person, `firstSighting`
  * says which wallets their first sighting would pin (when omitted, all).
+ * Synchronous: the post-quantum rule reads the cached record; without one
+ * yet, today's rules answer (display only).
  */
 export function isTrustedMemberDevice(
   ctx: EngineContext,
   member: { profileId: string; deviceKey: string; wallet: string | null },
   firstSighting?: ReadonlySet<string>
 ): boolean {
+  const pq = pqSnapshotTrust(ctx, member.profileId, member.deviceKey);
+  if (pq !== null) {
+    return pq === "trusted";
+  }
   if (isApproved(ctx, member.deviceKey)) {
     return true;
   }
@@ -150,6 +201,10 @@ export function ownDeviceNeedsApproval(
   const key = device.device_key.toLowerCase();
   if (key === ctx.device?.deviceKey || device.revoked_at !== null) {
     return false;
+  }
+  const pq = pqSnapshotTrust(ctx, ctx.profileId, key);
+  if (pq !== null) {
+    return pq !== "trusted";
   }
   return (
     classifyDevice({
@@ -210,11 +265,23 @@ export function classifyDevice(input: {
   return input.pinned ? "trusted" : "new-wallet";
 }
 
-/** Trust of a device whose grant is acceptable (caller checked `ok`). */
+/**
+ * Trust of a device whose grant is acceptable (caller checked `ok`). The
+ * post-quantum rule reads its owner's record first (and pins a first
+ * enrolment).
+ */
 export async function deviceTrust(
   ctx: EngineContext,
   device: ApiE2eeDevice
 ): Promise<DeviceTrust> {
+  const pq = pqDeviceTrust(
+    ctx,
+    device.profile_id,
+    await pqVerdict(ctx, device.profile_id, device.device_key)
+  );
+  if (pq !== null) {
+    return pq;
+  }
   const verification = await ctx.directory.verify(device);
   return classifyDevice({
     approved: isApproved(ctx, device.device_key),
@@ -300,6 +367,51 @@ export async function approveDevice(
   });
   if (device.profileId === ctx.profileId) {
     refreshOwnApprovals(ctx);
+  }
+}
+
+/**
+ * Re-reads, for every listed device of this profile, whether it needs
+ * approval and whether this device may revoke it, after the post-quantum
+ * record changed. Leaves the list alone when a GET /e2ee/me replaced it
+ * meanwhile.
+ */
+export async function refreshOwnDeviceApprovals(
+  ctx: EngineContext
+): Promise<void> {
+  const listed = ctx.store.devices;
+  const registered = ctx.device?.registered === true;
+  let changed = false;
+  const next: typeof listed = [];
+  for (const info of listed) {
+    const record = ctx.directory.cached(info.deviceKey);
+    if (!record || info.isThisDevice || !registered) {
+      next.push(info);
+      continue;
+    }
+    const usable =
+      record.revoked_at === null && (await ctx.directory.verify(record)).ok;
+    const needsApproval =
+      usable && ownDeviceNeedsApproval(ctx, record, info.verified);
+    const canRevoke = pqMayRevoke(ctx, info.deviceKey);
+    if (
+      needsApproval === (info.needsApproval ?? false) &&
+      canRevoke === (info.canRevoke ?? true)
+    ) {
+      next.push(info);
+      continue;
+    }
+    changed = true;
+    const { canRevoke: _previous, ...rest } = info;
+    next.push({
+      ...rest,
+      needsApproval,
+      ...(canRevoke ? {} : { canRevoke: false }),
+    });
+  }
+  if (changed && ctx.store.devices === listed) {
+    ctx.store.devices = next;
+    ctx.store.touch();
   }
 }
 

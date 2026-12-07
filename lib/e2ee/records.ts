@@ -132,6 +132,24 @@ export interface StoredTrust {
    * (with a verifying signature and grant).
    */
   legacyOwnWallets?: string[];
+  /**
+   * Post-quantum device approval (D258(b), contract section 5): the
+   * enrolment pinned for each person (this profile included). Once pinned,
+   * that person's devices are trusted only when approved under it. Absent
+   * on records written before device approval.
+   */
+  pqPins?: Record<string, StoredPqPin>;
+  /**
+   * Per person, the server enrolment id last reported as a key change
+   * (engine/pq.ts), so a change is reported once, across reloads too.
+   */
+  pqSeen?: Record<string, string>;
+}
+
+/** A pinned post-quantum enrolment: its id and root key hash (lowercase). */
+export interface StoredPqPin {
+  enrolmentId: string;
+  rootKeyHash: string;
 }
 
 export interface StoredMember {

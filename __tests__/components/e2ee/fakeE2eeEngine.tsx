@@ -16,7 +16,20 @@ import type {
   E2eeInitialSyncStatus,
   E2eeMember,
   E2eeMessage,
+  E2eePqState,
 } from "@/lib/e2ee/types";
+
+/** A server without post-quantum device approval (D258(b)). */
+const PQ_UNAVAILABLE: E2eePqState = {
+  available: false,
+  enrolled: false,
+  enrolmentId: null,
+  cutoffAt: null,
+  thisDevice: { approved: false, canApprove: false, approvalCode: null },
+  pendingOwnDevices: [],
+  reauthorization: null,
+  needsAccept: [],
+};
 
 export const SELF_ID = "profile-self";
 export const ALICE_ID = "profile-alice";
@@ -247,6 +260,11 @@ export function createFakeE2eeEngine(
     revokeDevice: jest.fn(async () => undefined),
     renameThisDevice: jest.fn(async () => undefined),
     renameDevice: jest.fn(async () => undefined),
+    getPqState: () => PQ_UNAVAILABLE,
+    enrolPq: jest.fn(async () => `0x${"e".repeat(64)}`),
+    approveOwnDevice: jest.fn(async () => `0x${"d".repeat(64)}`),
+    approveThisDeviceWithRecoveryCode: jest.fn(async () => undefined),
+    acceptPqKey: jest.fn(async () => undefined),
   };
   return engine;
 }

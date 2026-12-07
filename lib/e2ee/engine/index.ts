@@ -54,6 +54,9 @@ import { ReadSync } from "./read-sync";
 import { searchHistory } from "./history-search";
 import { latestReadSeq } from "./history";
 import { PollActions } from "./polls";
+import { refreshPqProfile, runPqBackground } from "./pq";
+import { PqActions } from "./pq-actions";
+import { pqMayRevoke } from "./pq-pins";
 import { previewReport, sendReport } from "./report";
 import { renameEngineDevice } from "./rename";
 import { queueImported, queueMessage, queueTargeted } from "./send";
@@ -71,6 +74,7 @@ import {
   findApprovalTarget,
   ignoreUntrustedDevice,
   isTrustedMemberDevice,
+  refreshOwnDeviceApprovals,
 } from "./trust";
 
 /** Contract section 12 engine: framework-agnostic, one instance per profile. */
@@ -86,6 +90,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
   private readonly polls: PollActions;
   private readonly enrollment: EnrollmentFlight;
   private readonly readSync: ReadSync;
+  private readonly pq: PqActions;
 
   constructor(ctx: EngineContext) {
     this.ctx = ctx;
@@ -113,6 +118,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
         await resolveProfiles(this.ctx, memberProfileIds(this.ctx));
         await this.readSync.afterSync();
       },
+      refreshPq: (profileId) => refreshPqProfile(this.ctx, profileId),
     });
     this.polls = new PollActions(
       ctx,
@@ -137,6 +143,16 @@ class E2eeEngineImpl implements E2eeEngineExt {
       loadDevicesAtLimit: () => this.loadDevicesAtLimit(),
       refreshMe: () => this.refreshMe(),
       start: () => this.start(),
+    });
+    this.pq = new PqActions(ctx, {
+      requireReady: () => this.requireReady(),
+      refreshMe: () => this.refreshMe(),
+      revokeDevice: (deviceKey) => this.revokeDevice(deviceKey),
+      maintain: (g) => this.controller.maintain(g),
+      addOtherDevices: (g) => this.controller.addOtherDevices(g),
+      background: (task) => {
+        this.background(task);
+      },
     });
   }
 
@@ -233,6 +249,11 @@ class E2eeEngineImpl implements E2eeEngineExt {
       await this.wipe();
     } else if (result.ownRevocation === "unverified") {
       await this.suspend(E2EE_REVOCATION_UNVERIFIED);
+    } else {
+      // D258(b): approval key, own record, leftover approvals, renewal.
+      this.background(() =>
+        runPqBackground(this.ctx, () => refreshOwnDeviceApprovals(this.ctx))
+      );
     }
   }
 
@@ -305,11 +326,14 @@ class E2eeEngineImpl implements E2eeEngineExt {
    */
   private async wipe(): Promise<void> {
     this.controller.stopBackground();
+    const deviceKey = this.ctx.device?.deviceKey ?? null;
     await this.ctx.queue.run(async () => {
       this.ctx.timers.cancelAll();
       this.ctx.mls?.dispose();
       this.ctx.mls = null;
       this.ctx.device = null;
+      this.ctx.pq.ownKey = null;
+      this.ctx.pq.keyState = "unknown";
       this.ctx.lastState = null;
       this.ctx.store.groups.clear();
       this.ctx.knownDeviceProfiles.clear();
@@ -322,6 +346,13 @@ class E2eeEngineImpl implements E2eeEngineExt {
       } catch {
         // Best effort: a stale backup state is dropped on the next start
         // anyway (its device key no longer matches).
+      }
+      if (deviceKey !== null) {
+        // A revoked device's approval key approves nothing any more.
+        await this.ctx.pq
+          .approvalKeyStore()
+          .delete(this.ctx.profileId, deviceKey)
+          .catch(() => undefined);
       }
       setStatus(this.ctx, NEEDS_ENROLLMENT);
     });
@@ -395,6 +426,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
     this.ctx.disposed = true;
     this.controller.stopBackground();
     this.ctx.timers.dispose();
+    this.ctx.pq.dispose();
     void this.ctx.queue.drain().finally(() => {
       this.ctx.mls?.dispose();
       this.ctx.mls = null;
@@ -725,7 +757,14 @@ class E2eeEngineImpl implements E2eeEngineExt {
     if (!target) {
       return;
     }
-    await this.ctx.queue.run(() => approveDevice(this.ctx, target));
+    // D258(b): post-quantum approval is never overridden (pq-actions.ts).
+    const gate = await this.pq.trustGate(target);
+    if (gate === "accepted") {
+      return;
+    }
+    if (gate === "legacy") {
+      await this.ctx.queue.run(() => approveDevice(this.ctx, target));
+    }
     this.ctx.store.dropUntrusted(target.deviceKey);
     const chats = [...this.ctx.store.groups].filter(
       ([, runtime]) =>
@@ -755,6 +794,10 @@ class E2eeEngineImpl implements E2eeEngineExt {
   async revokeDevice(deviceKey: string): Promise<void> {
     this.requireReady();
     const target = deviceKey.toLowerCase();
+    // D258(b) v1.2: an unapproved device never revokes an approved one.
+    if (!pqMayRevoke(this.ctx, target)) {
+      throw new E2eeError("E2EE_NOT_ALLOWED");
+    }
     // Decided before the request: this device's own E2EE_DEVICE_REVOKED hint
     // can arrive first and start a wipe that clears ctx.device.
     const isThisDevice = target === this.ctx.device?.deviceKey;
@@ -787,6 +830,16 @@ class E2eeEngineImpl implements E2eeEngineExt {
     // sync) shows the new name.
     await this.refreshMe();
   }
+
+  // -- post-quantum device approval (D258(b)) ---------------------------------
+
+  getPqState = () => this.pq.state();
+  enrolPq = (input: Parameters<E2eeEngineExt["enrolPq"]>[0]) =>
+    this.pq.enrol(input);
+  approveOwnDevice = (code: string) => this.pq.approveOwnDevice(code);
+  approveThisDeviceWithRecoveryCode = (recoverySecret: Uint8Array) =>
+    this.pq.approveThisDevice(recoverySecret);
+  acceptPqKey = (profileId: string) => this.pq.acceptKey(profileId);
 }
 
 /** Creates the engine for one profile; resolves once local state is loaded. */

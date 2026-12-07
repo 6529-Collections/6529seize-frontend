@@ -76,7 +76,18 @@ type E2eeErrorCode =
   | "E2EE_ACCOUNT_MISMATCH"
   | "E2EE_COMMIT_FAILED"
   | "E2EE_SEND_FAILED"
-  | "E2EE_DISPOSED";
+  | "E2EE_DISPOSED"
+  // Post-quantum device approval (D258(b), engine/pq.ts)
+  | "E2EE_PQ_UNAVAILABLE" // the server has no device approval
+  | "E2EE_PQ_NO_APPROVAL_KEY" // this device has no announced approval key
+  | "E2EE_PQ_NOT_ENROLLED" // the profile has no enrolment
+  | "E2EE_PQ_NEEDS_ACCEPT" // its enrolment waits for the user's accept
+  | "E2EE_PQ_CANNOT_APPROVE" // this device holds no key that may approve
+  | "E2EE_PQ_CODE_NO_MATCH" // no pending device, or several, has the code
+  | "E2EE_PQ_WRONG_RECOVERY_CODE" // not the root of the enrolment
+  | "E2EE_PQ_ALREADY_ENROLLED" // 409: enrolled, and resets are off
+  | "E2EE_PQ_RESET_BLOCKED" // 409: an approved device was seen in 7 days
+  | "E2EE_PQ_REFUSED"; // 400: the server refused a record (message: reason)
 
 export class E2eeError extends Error {
   readonly code: E2eeErrorCode;

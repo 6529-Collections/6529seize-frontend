@@ -10,11 +10,16 @@ import {
 import { createE2eeEngine } from "@/lib/e2ee/engine";
 import { buildGrant, E2EE_LEGACY_CIPHERSUITE } from "@/lib/e2ee/grant";
 import type * as PayloadCodec from "@/lib/e2ee/payload";
+import {
+  createMemoryPqApprovalKeyStore,
+  type PqApprovalKeyStore,
+} from "@/lib/e2ee/pq/approval-key-store";
 import { createMemoryE2eeStorage, type E2eeStorage } from "@/lib/e2ee/storage";
 import type {
   E2eeEngineExt,
   E2eeEngineOptions,
   E2eeMessage,
+  E2eePqSigner,
   E2eeScheduler,
   WasmModule,
 } from "@/lib/e2ee/types";
@@ -24,6 +29,8 @@ import {
   createFakeDeliveryService,
   type FakeDeliveryService,
 } from "@/tests/support/e2ee/fakeDeliveryService.cjs";
+
+import { createFakePqSigner } from "./fakePqSigner";
 
 /**
  * Integration harness: real OpenMLS WASM, the shared fake delivery service,
@@ -122,9 +129,18 @@ export interface World {
   wasm: WasmModule;
   users: Map<string, TestUser>;
   devices: TestDevice[];
+  /**
+   * Post-quantum approval signer of every device (D258(b)): a fast fake
+   * unless the world was made with another.
+   */
+  pqSigner: E2eePqSigner;
+  /** Approval keys of every device, by profile and device key. */
+  pqKeys: PqApprovalKeyStore;
 }
 
-export async function createWorld(): Promise<World> {
+export async function createWorld(
+  options: { pqSigner?: E2eePqSigner } = {}
+): Promise<World> {
   const clock = new TestClock();
   return {
     ds: createFakeDeliveryService({ now: clock.now }),
@@ -133,6 +149,8 @@ export async function createWorld(): Promise<World> {
     wasm: await loadTestWasm(),
     users: new Map(),
     devices: [],
+    pqSigner: options.pqSigner ?? createFakePqSigner(),
+    pqKeys: createMemoryPqApprovalKeyStore(),
   };
 }
 
@@ -248,6 +266,8 @@ export async function startDevice(
     loadWasm: async () => world.wasm,
     polling: false,
     isBlocked: (other) => world.ds.state["blocks"].has(`${profileId}>${other}`),
+    pqSigner: world.pqSigner,
+    pqApprovalKeyStore: world.pqKeys,
     ...options.extra,
   };
   if (options.noWake === true) {

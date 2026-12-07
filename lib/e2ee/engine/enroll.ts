@@ -35,6 +35,7 @@ import {
   ONE_TIME_POOL,
   uploadKeyPackages,
 } from "./key-packages";
+import { notePqServer, pqMayRevoke } from "./pq-pins";
 import {
   isTrustedOwnRevoker,
   ownDeviceNeedsApproval,
@@ -517,6 +518,7 @@ function toDeviceInfo(
   { verified, usable }: { verified: boolean; usable: boolean }
 ): E2eeDeviceInfo {
   const own = record.device_key.toLowerCase() === ctx.device?.deviceKey;
+  const mayRevoke = pqMayRevoke(ctx, record.device_key);
   const platform =
     record.platform === "desktop" || record.platform === "phone"
       ? record.platform
@@ -541,6 +543,8 @@ function toDeviceInfo(
       usable &&
       ctx.device?.registered === true &&
       ownDeviceNeedsApproval(ctx, record, verified),
+    // An unapproved device never revokes an approved one (D258(b) v1.2).
+    ...(mayRevoke ? {} : { canRevoke: false }),
   };
 }
 
@@ -653,6 +657,7 @@ export async function refreshMe(
 ): Promise<{ ownRevocation: OwnRevocation }> {
   const me = await getOwnMe(ctx);
   ctx.lastMeAt = ctx.now();
+  notePqServer(ctx, me);
   ctx.directory.seed(me.devices);
   const infos: E2eeDeviceInfo[] = [];
   for (const record of me.devices) {

@@ -72,6 +72,8 @@ interface ControllerHooks {
   /** Called after every sync pass (e.g. resolve new members' profiles). */
   afterSync: () => Promise<void>;
   resumeLookups?: () => Promise<void>;
+  /** Reads a person's post-quantum record again (D258(b)); never throws. */
+  refreshPq?: (profileId: string) => Promise<void>;
 }
 
 export class EngineController {
@@ -648,8 +650,40 @@ export class EngineController {
           );
         }
         break;
+      case "E2EE_PQ_CHANGED":
+        if (profileId) {
+          this.onPqChanged(profileId);
+        }
+        break;
       default:
         break;
+    }
+  }
+
+  /**
+   * A person's post-quantum record changed (an enrolment, a grant or an
+   * approval-key announcement, D258(b)): their record and devices are read
+   * again, this profile's own state is refreshed when it is theirs, and the
+   * chats they are in are maintained (devices approved now get added).
+   */
+  onPqChanged(profileId: string): void {
+    this.ctx.pq.invalidate(profileId);
+    this.ctx.directory.invalidateProfile(profileId);
+    if (profileId === this.ctx.profileId) {
+      this.debounce("pq:me", () => this.hooks.refreshMe());
+    } else {
+      this.debounce(
+        `pq:${profileId}`,
+        () => this.hooks.refreshPq?.(profileId) ?? Promise.resolve()
+      );
+    }
+    for (const [g, runtime] of this.ctx.store.groups) {
+      if (
+        isActive(runtime) &&
+        runtime.record.members.some((leaf) => leaf.profileId === profileId)
+      ) {
+        this.debounce(`maintain:${g}`, () => this.maintain(g));
+      }
     }
   }
 
@@ -666,6 +700,8 @@ export class EngineController {
   ): string[] {
     this.ctx.directory.invalidateProfile(profileId);
     this.ctx.directory.invalidateDevice(deviceKey);
+    // Its approval and announced key are read again with the device list.
+    this.ctx.pq.invalidate(profileId);
     if (revoked && deviceKey === this.ctx.device?.deviceKey) {
       this.background(() => this.hooks.onOwnRevoked());
       return [];

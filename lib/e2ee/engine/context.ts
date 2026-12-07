@@ -17,6 +17,7 @@ import {
 import type { E2eeEngineOptions, E2eeScheduler, WasmModule } from "../types";
 import type { DeviceDirectory } from "./directory";
 import { E2eeError } from "./errors";
+import type { PqState } from "./pq-state";
 import type { SerialQueue, TaskTracker, TimerSet } from "./runtime";
 import type { EngineStore, GroupRuntime } from "./store";
 
@@ -35,6 +36,8 @@ export interface EngineContext {
   readonly timers: TimerSet;
   readonly store: EngineStore;
   readonly directory: DeviceDirectory;
+  /** Post-quantum device approval (D258(b)): records, keys, flow state. */
+  readonly pq: PqState;
   readonly lookupReads: LookupReads;
   readonly knownDeviceProfiles: Map<string, string | null>;
   wasm: WasmModule | null;

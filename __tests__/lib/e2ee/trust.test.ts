@@ -81,6 +81,8 @@ function fakeCtx(verifications: Map<string, GrantVerification>) {
     stateVersion: 0,
     disposed: false,
     options: {},
+    // A server without post-quantum device approval: today's rules.
+    pq: { server: null },
     store: { touch: jest.fn(), devices: [] },
     directory: {
       verify: async (record: ApiE2eeDevice) =>

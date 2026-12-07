@@ -1,0 +1,396 @@
+import type { E2eeApiClient } from "../api";
+import { asE2eeApiError } from "../api-errors";
+import type { ApiE2eePqEnrolment, ApiE2eePqProfile } from "../api-types";
+import { digestBytes } from "../digests";
+import {
+  getDefaultPqApprovalKeyStore,
+  type PqApprovalKeyStore,
+} from "../pq/approval-key-store";
+import type { PqKeyChange } from "../pq/key-change";
+import {
+  announcementDigest,
+  keyHash,
+  PQ_SIGNATURE_CONTEXT,
+  type PqPublicKey,
+} from "../pq/records";
+import { PqSigner } from "../pq/signer";
+import {
+  createPqVerifiedGrantCache,
+  evaluatePqValidity,
+  verifyEnrolmentSignature,
+  type PqValidity,
+  type PqVerifiedGrantCache,
+} from "../pq/validity";
+import type { E2eePqSigner, E2eePqState } from "../types";
+import { RetryableError } from "./errors";
+
+/**
+ * Post-quantum device approval state of one engine (D258(b)): a cache of
+ * each person's GET /e2ee/profiles/{id}/pq record, evaluated with contract
+ * section 3, plus this device's approval-key and flow state. The rules that
+ * use it live in pq.ts.
+ */
+
+/** Like the device directory: a person's record is read again after 5 minutes. */
+const PQ_PROFILE_TTL_MS = 5 * 60_000;
+
+/** The pq fields of GET /e2ee/me. */
+interface PqServerFields {
+  /** When wallet-only devices stop being trusted (ms), or null. */
+  readonly cutoffAt: number | null;
+  /** The profile's current enrolment id (lowercase), or null. */
+  readonly enrolmentId: string | null;
+}
+
+/** One person's pq record as this device checked it. */
+export interface PqEvaluation {
+  readonly profileId: string;
+  readonly profile: ApiE2eePqProfile;
+  /**
+   * The current enrolment when its record and wallet signature check out
+   * here; null when there is none or it does not.
+   */
+  readonly enrolment: ApiE2eePqEnrolment | null;
+  /** The server lists an enrolment that does not check out here. */
+  readonly enrolmentRejected: boolean;
+  /** Contract section 3 under `enrolment`. */
+  readonly validity: PqValidity;
+  /**
+   * Device key -> keyHash of its announced approval key, for the devices
+   * whose Ed25519 announcement verifies (contract 2.3).
+   */
+  readonly announced: ReadonlyMap<string, string>;
+  readonly fetchedAt: number;
+}
+
+interface CachedEvaluation {
+  evaluation: PqEvaluation;
+  stale: boolean;
+}
+
+interface InFlight {
+  /** Which read this is (reads are numbered as they start). */
+  readonly seq: number;
+  readonly generation: number;
+  readonly promise: Promise<PqEvaluation>;
+}
+
+interface PqStateDeps {
+  readonly api: E2eeApiClient;
+  readonly now: () => number;
+  /**
+   * Ed25519 check with the MLS module; null while the module is not loaded
+   * (announcements cannot be checked yet).
+   */
+  readonly verifyEd25519: (
+    publicKey: string,
+    digest32: Uint8Array,
+    signature: string
+  ) => boolean | null;
+  readonly verifyContractSignature?:
+    | ((wallet: string, hash: string, signature: string) => Promise<boolean>)
+    | undefined;
+  /** The engine's signer; absent: a worker signer created on first use. */
+  readonly signer?: E2eePqSigner | undefined;
+  /** Absent: the IndexedDB store (memory where IndexedDB is missing). */
+  readonly approvalKeyStore?: PqApprovalKeyStore | undefined;
+  /** Hands a detected key change to the notices (pq.ts reportPqKeyChange). */
+  readonly reportKeyChange: (change: PqKeyChange) => Promise<void>;
+}
+
+const lower = (value: string): string => value.toLowerCase();
+
+const isNotFound = (error: unknown): boolean =>
+  asE2eeApiError(error)?.status === 404;
+
+export class PqState {
+  private readonly deps: PqStateDeps;
+  private readonly entries = new Map<string, CachedEvaluation>();
+  private readonly inFlight = new Map<string, InFlight>();
+  private readonly generations = new Map<string, number>();
+  /** The read whose result each cached evaluation is: an older one never replaces it. */
+  private readonly storedSeq = new Map<string, number>();
+  private reads = 0;
+  private readonly grantCache: PqVerifiedGrantCache =
+    createPqVerifiedGrantCache();
+  private ownedSigner: PqSigner | null = null;
+  private store: PqApprovalKeyStore | null = null;
+
+  /**
+   * The pq fields of the last GET /e2ee/me in this run: undefined before
+   * the first answer, null when the server has none (a server from before
+   * device approval: then nothing PQ happens).
+   */
+  server: PqServerFields | null | undefined = undefined;
+  /** This device's approval key (public part), once loaded or made. */
+  ownKey: PqPublicKey | null = null;
+  /**
+   * "announced": the server lists this device's own key. "conflict": it
+   * lists another one (write-once), so this device cannot approve.
+   */
+  keyState: "unknown" | "announced" | "conflict" = "unknown";
+  /** Grants still to sign after an enrolment (contract F2), or null. */
+  reauthorization: { done: number; total: number } | null = null;
+  /** An enrolment runs on this device: background re-signing waits. */
+  enrolling = false;
+  /** The background pass in flight (pq.ts runPqBackground). */
+  background: Promise<void> | null = null;
+  backgroundAgain = false;
+  /** Bumps whenever a cached record changes. */
+  version = 0;
+  /** The last getPqState() result and its signature (stable snapshots). */
+  stateCache: {
+    readonly signature: string;
+    readonly state: E2eePqState;
+  } | null = null;
+
+  constructor(deps: PqStateDeps) {
+    this.deps = deps;
+  }
+
+  /** The signer: the injected one, or a worker signer made on first use. */
+  signer(): E2eePqSigner {
+    if (this.deps.signer) {
+      return this.deps.signer;
+    }
+    this.ownedSigner ??= new PqSigner();
+    return this.ownedSigner;
+  }
+
+  approvalKeyStore(): PqApprovalKeyStore {
+    this.store ??= this.deps.approvalKeyStore ?? getDefaultPqApprovalKeyStore();
+    return this.store;
+  }
+
+  reportKeyChange(change: PqKeyChange): Promise<void> {
+    return this.deps.reportKeyChange(change);
+  }
+
+  /** Stops the signer this state made (not an injected one). */
+  dispose(): void {
+    this.ownedSigner?.terminate();
+    this.ownedSigner = null;
+  }
+
+  /** Whether the Ed25519 announcement of `deviceKey`'s approval key verifies. */
+  verifyAnnouncement(
+    deviceKey: string,
+    approvalPublicKey: string,
+    signature: string
+  ): boolean | null {
+    let digest: string;
+    try {
+      digest = announcementDigest(deviceKey, keyHash(approvalPublicKey));
+    } catch {
+      return false;
+    }
+    return this.deps.verifyEd25519(
+      lower(deviceKey),
+      digestBytes(digest),
+      lower(signature)
+    );
+  }
+
+  /** The cached evaluation of `profileId`, fresh or not (no I/O). */
+  snapshot(profileId: string): PqEvaluation | null {
+    return this.entries.get(profileId)?.evaluation ?? null;
+  }
+
+  /** The people with a cached evaluation. */
+  cachedProfiles(): string[] {
+    return [...this.entries.keys()];
+  }
+
+  /**
+   * Marks the record stale: the next evaluate() reads it again. The
+   * snapshot stays for synchronous readers until then.
+   */
+  invalidate(profileId: string): void {
+    this.generations.set(profileId, this.generation(profileId) + 1);
+    const cached = this.entries.get(profileId);
+    if (cached) {
+      cached.stale = true;
+    }
+  }
+
+  /** Drops every cached record (the server's pq support went away). */
+  clear(): void {
+    for (const profileId of this.entries.keys()) {
+      this.invalidate(profileId);
+    }
+    this.entries.clear();
+    this.version += 1;
+  }
+
+  /**
+   * The person's evaluation, read again when older than `maxAgeMs` or
+   * invalidated; concurrent reads share one request. `maxAgeMs` 0 always
+   * starts a new read (a flow that must see the server's current record).
+   * A failed read returns the cached one when the caller accepts an older
+   * one, and otherwise throws a RetryableError.
+   */
+  async evaluate(
+    profileId: string,
+    maxAgeMs = PQ_PROFILE_TTL_MS
+  ): Promise<PqEvaluation> {
+    const forced = maxAgeMs <= 0;
+    const cached = this.entries.get(profileId);
+    if (
+      cached &&
+      !cached.stale &&
+      !forced &&
+      this.deps.now() - cached.evaluation.fetchedAt <= maxAgeMs
+    ) {
+      return cached.evaluation;
+    }
+    const generation = this.generation(profileId);
+    let running = forced ? undefined : this.inFlight.get(profileId);
+    if (running?.generation !== generation) {
+      this.reads += 1;
+      const seq = this.reads;
+      running = {
+        seq,
+        generation,
+        promise: this.load(profileId, generation, seq),
+      };
+      this.inFlight.set(profileId, running);
+    }
+    try {
+      return await running.promise;
+    } catch {
+      // As device lookups (directory.ts): an older record when the caller
+      // takes one, else a failure to retry later.
+      if (cached && !forced) {
+        return cached.evaluation;
+      }
+      throw new RetryableError("post-quantum record lookup failed");
+    }
+  }
+
+  private generation(profileId: string): number {
+    return this.generations.get(profileId) ?? 0;
+  }
+
+  private async load(
+    profileId: string,
+    generation: number,
+    seq: number
+  ): Promise<PqEvaluation> {
+    try {
+      const profile = await this.read(profileId);
+      const evaluation = await this.check(profileId, profile);
+      if ((this.storedSeq.get(profileId) ?? 0) < seq) {
+        this.storedSeq.set(profileId, seq);
+        this.entries.set(profileId, {
+          evaluation,
+          // Invalidated while it was read: the next caller reads again.
+          stale: this.generation(profileId) !== generation,
+        });
+        this.version += 1;
+      }
+      return evaluation;
+    } finally {
+      if (this.inFlight.get(profileId)?.seq === seq) {
+        this.inFlight.delete(profileId);
+      }
+    }
+  }
+
+  private async read(profileId: string): Promise<ApiE2eePqProfile> {
+    try {
+      const profile = await this.deps.api.getProfilePq(profileId);
+      if (profile.profile_id !== profileId) {
+        throw new RetryableError("post-quantum record of another profile");
+      }
+      return profile;
+    } catch (error) {
+      if (!isNotFound(error)) {
+        throw error;
+      }
+      // No record: as a profile that never enrolled.
+      return {
+        profile_id: profileId,
+        enrolment: null,
+        previous_enrolments: [],
+        grants: [],
+        devices: [],
+        cutoff_at: this.server?.cutoffAt ?? null,
+      };
+    }
+  }
+
+  private async check(
+    profileId: string,
+    profile: ApiE2eePqProfile
+  ): Promise<PqEvaluation> {
+    const announced = this.announcedKeys(profile);
+    const enrolment = await this.checkedEnrolment(profileId, profile);
+    const validity = await evaluatePqValidity({
+      profileId,
+      enrolment,
+      grants: enrolment ? profile.grants : [],
+      devices: profile.devices,
+      nowMs: this.deps.now(),
+      // The signer is made only when there is a grant to check.
+      verify: (publicKey, message, signature) =>
+        this.signer().verify(
+          publicKey,
+          message,
+          PQ_SIGNATURE_CONTEXT,
+          signature
+        ),
+      verifyAnnouncement: (deviceKey) =>
+        Promise.resolve(announced.has(lower(deviceKey))),
+      cache: this.grantCache,
+    });
+    return {
+      profileId,
+      profile,
+      enrolment,
+      enrolmentRejected: profile.enrolment !== null && enrolment === null,
+      validity,
+      announced,
+      fetchedAt: this.deps.now(),
+    };
+  }
+
+  /** The listed enrolment when its wallet signature checks out here. */
+  private async checkedEnrolment(
+    profileId: string,
+    profile: ApiE2eePqProfile
+  ): Promise<ApiE2eePqEnrolment | null> {
+    if (profile.enrolment === null) {
+      return null;
+    }
+    const verification = await verifyEnrolmentSignature(profile.enrolment, {
+      verifyContractSignature: this.deps.verifyContractSignature,
+      expectedProfileId: profileId,
+    });
+    return verification.ok ? profile.enrolment : null;
+  }
+
+  /** keyHash of each device's announced key whose announcement verifies. */
+  private announcedKeys(profile: ApiE2eePqProfile): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const device of profile.devices) {
+      const publicKey = device.approval_public_key;
+      const signature = device.approval_key_signature;
+      if (publicKey === null || signature === null) {
+        continue;
+      }
+      const ok = this.verifyAnnouncement(
+        device.device_key,
+        publicKey,
+        signature
+      );
+      if (ok === null) {
+        // The MLS module is not loaded: nothing can be judged yet.
+        throw new RetryableError("post-quantum announcements not checkable");
+      }
+      if (ok) {
+        out.set(lower(device.device_key), keyHash(publicKey));
+      }
+    }
+    return out;
+  }
+}

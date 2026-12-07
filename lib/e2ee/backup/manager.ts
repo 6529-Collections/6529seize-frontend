@@ -605,6 +605,42 @@ export class E2eeBackupManager {
     }
   }
 
+  // -- recovery secret ------------------------------------------------------------
+
+  /**
+   * The 32-byte secret of a recovery code, once it is checked to open the
+   * active backup's envelope (D258(b): the post-quantum root key comes from
+   * it). Restores nothing and imports nothing. A malformed code fails with
+   * E2EE_BACKUP_CODE_FORMAT, a code that does not open the backup with
+   * E2EE_BACKUP_WRONG_CODE, and no backup with E2EE_BACKUP_NONE. The caller
+   * wipes the secret when done.
+   */
+  unlockRecoverySecret(codeInput: string): Promise<Uint8Array> {
+    return this.serial(async () => {
+      const secret = await parseRecoveryCode(codeInput);
+      if (!secret) {
+        throw new BackupError("E2EE_BACKUP_CODE_FORMAT");
+      }
+      try {
+        const active = await this.loadState();
+        if (!active?.active) {
+          throw new BackupError("E2EE_BACKUP_NONE");
+        }
+        const backupKey = await openEnvelope({
+          envelope: active.envelope,
+          recoverySecret: secret,
+          backupId: active.backup_id,
+          profileId: this.deps.profileId,
+        });
+        backupKey.fill(0);
+        return secret;
+      } catch (error) {
+        secret.fill(0);
+        throw error;
+      }
+    });
+  }
+
   // -- restore ------------------------------------------------------------------
 
   /**

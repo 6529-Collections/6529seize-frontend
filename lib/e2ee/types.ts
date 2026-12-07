@@ -5,6 +5,8 @@ import type { BackupHistory } from "./backup/format";
 import type { BackupStateStore } from "./backup/state";
 import type { E2eeNoticeType } from "./notice-types";
 import type { PollDefinition } from "./payload";
+import type { PqApprovalKeyStore } from "./pq/approval-key-store";
+import type { PqSigner } from "./pq/signer";
 import type { E2eeStorage } from "./storage";
 import type { WasmModule } from "./wasm-types";
 
@@ -53,9 +55,17 @@ export interface E2eeDeviceInfo {
    * Another active device of this profile that this device does not add to
    * chats until the user adds it ("Add device", `trustDevice`): its wallet
    * is not this device's and was not added here, or its signature could not
-   * be checked here.
+   * be checked here. Once the profile has turned on post-quantum protection
+   * (D258(b)): a device not approved under it, which is approved with its
+   * code (`approveOwnDevice`), never with "Add device".
    */
   needsApproval?: boolean;
+  /**
+   * False when this device may not revoke it: the profile has turned on
+   * post-quantum protection, this device is not approved under it and the
+   * listed device is (contract v1.2 section 10.4). Absent otherwise.
+   */
+  canRevoke?: boolean;
 }
 
 export interface E2eeMember {
@@ -83,12 +93,74 @@ export interface E2eeMember {
  * A device of a chat member that is not added automatically: its grant is
  * signed by a wallet not yet trusted for that person ("new-wallet"), or by a
  * contract wallet whose signature this device could not check ("unverified").
+ * Post-quantum device approval (D258(b)) adds three reasons that "Add
+ * device" never overrides:
+ * - "pq-unapproved": the person turned on post-quantum protection and none
+ *   of their devices, nor their recovery code, has approved this one yet;
+ *   their own devices approve it (`approveOwnDevice`).
+ * - "pq-new-key": the person's post-quantum key is new to this device (an
+ *   enrolment after the cutoff, a reset, or one that replaced the key this
+ *   device knew); `acceptPqKey` (or `trustDevice`) accepts it.
+ * - "pq-not-enrolled": past the cutoff, the person has not turned on
+ *   post-quantum protection; only enrolling lets their devices in.
  */
 export interface E2eeUntrustedDevice {
   profileId: string;
   deviceKey: string;
   wallet: string; // lowercase
-  reason: "new-wallet" | "unverified";
+  reason:
+    | "new-wallet"
+    | "unverified"
+    | "pq-unapproved"
+    | "pq-new-key"
+    | "pq-not-enrolled";
+}
+
+/** Progress of signing approvals for several devices. */
+export interface E2eePqProgress {
+  done: number;
+  total: number;
+}
+
+/** Another device of this profile that waits for approval (D258(b)). */
+export interface E2eePqPendingDevice {
+  deviceKey: string;
+  label: string;
+  platform: "web" | "desktop" | "phone";
+  createdAt: number;
+}
+
+/**
+ * Post-quantum device approval for this profile (D258(b)), as a snapshot.
+ * `available` is false on a server without device approval; the rest then
+ * says nothing and no flow runs.
+ */
+export interface E2eePqState {
+  available: boolean;
+  /** The profile has turned on post-quantum protection. */
+  enrolled: boolean;
+  /** Its current enrolment id, or null. */
+  enrolmentId: string | null;
+  /** When wallet-only devices stop being trusted (ms), or null. */
+  cutoffAt: number | null;
+  thisDevice: {
+    /** Approved under the profile's enrolment. */
+    approved: boolean;
+    /** Holds an approval key that may approve other devices now. */
+    canApprove: boolean;
+    /** The code this device shows to be approved (XXXX-XXXX-XXXX), once announced. */
+    approvalCode: string | null;
+  };
+  /** Other active devices of the profile not approved under its enrolment. */
+  pendingOwnDevices: E2eePqPendingDevice[];
+  /** Approvals still being signed after an enrolment, or null. */
+  reauthorization: E2eePqProgress | null;
+  /**
+   * People (this profile included) whose post-quantum key waits for the
+   * user's accept (`acceptPqKey`): "late" (enrolled after the cutoff, or a
+   * reset) or "replaced" (differs from the key this device knew).
+   */
+  needsAccept: { profileId: string; reason: "late" | "replaced" }[];
 }
 
 export interface E2eeAttachment {
@@ -420,7 +492,43 @@ export interface E2eeEngine {
   renameThisDevice(label: string): Promise<void>; // local label only is fine
   /** Renames one of this profile's devices on the server and reloads the list. */
   renameDevice(deviceKey: string, label: string): Promise<void>;
+
+  // post-quantum device approval (D258(b)); subscribe() notifies changes
+  /** Snapshot of this profile's post-quantum approval state. */
+  getPqState(): E2eePqState;
+  /**
+   * Turns on post-quantum protection: derives the root key from the
+   * backup's recovery secret, asks the wallet to sign the enrolment of this
+   * device and `keepDeviceKeys` (one prompt), approves this device and then
+   * each other kept device, and finally revokes this profile's other active
+   * devices. Needs this device's announced approval key. Resolves with the
+   * enrolment id.
+   */
+  enrolPq(input: {
+    recoverySecret: Uint8Array;
+    keepDeviceKeys: string[];
+    onProgress?: (progress: E2eePqProgress) => void;
+  }): Promise<string>;
+  /**
+   * Approves the one pending device of this profile whose approval code
+   * was typed, and resolves with its device key. E2EE_PQ_CODE_NO_MATCH when
+   * no device, or more than one, has that code.
+   */
+  approveOwnDevice(code: string): Promise<string>;
+  /**
+   * Approves this device with the root key of the backup's recovery secret.
+   * E2EE_PQ_WRONG_RECOVERY_CODE when it is not the enrolment's root.
+   */
+  approveThisDeviceWithRecoveryCode(recoverySecret: Uint8Array): Promise<void>;
+  /** Accepts the person's current post-quantum key ("Verify the new key"). */
+  acceptPqKey(profileId: string): Promise<void>;
 }
+
+/** The SLH-DSA operations the engine uses (lib/e2ee/pq/signer.ts). */
+export type E2eePqSigner = Pick<
+  PqSigner,
+  "publicKeyFromSeed" | "sign" | "verify" | "rootSeedFromRecoverySecret"
+>;
 
 export interface E2eeEngineDeps {
   profileId: string;
@@ -501,6 +609,13 @@ export interface E2eeEngineExtraDeps {
    * what siblings send happen either way.
    */
   readSync?: boolean;
+  /**
+   * Post-quantum approval signer (D258(b)); default: a Web Worker signer
+   * made on first use. Tests inject an in-thread or a fake one.
+   */
+  pqSigner?: E2eePqSigner;
+  /** Where this device keeps its approval key; default IndexedDB. */
+  pqApprovalKeyStore?: PqApprovalKeyStore;
 }
 
 export type E2eeEngineOptions = E2eeEngineDeps & E2eeEngineExtraDeps;
