@@ -10,6 +10,7 @@ import {
   shortArtistList,
   sortNewestFirst,
   selectedWorksNote,
+  shownDate,
   sourceLabel,
   stepGroupCount,
   thumbnailWorks,
@@ -17,6 +18,10 @@ import {
   yearOf,
 } from "@/app/museum/network/acquisitions/_components/acquisitionData";
 import { DESCRIPTION_MAX } from "@/app/museum/network/artists/_components/artistData";
+import {
+  collectionEntryFromSteps,
+  collectionEntryOf,
+} from "@/lib/museum/catalogue/acquisitions";
 import type {
   CatalogueAcquisition,
   CatalogueWork,
@@ -47,6 +52,7 @@ function acquisition(
     texts: [],
     records: [],
     date: null,
+    entry: null,
     ...overrides,
   } as unknown as CatalogueAcquisition;
 }
@@ -240,6 +246,98 @@ describe("sortNewestFirst", () => {
       "Old",
       "Undated",
     ]);
+  });
+});
+
+describe("the date an acquisition's card shows", () => {
+  it("reads the records' entry: the day it was received, or the day it was decided", () => {
+    expect(
+      collectionEntryOf({
+        collection_entry: {
+          status: "entered",
+          entered_on: "2026-10-19",
+          as_of: "2026-12-07",
+        },
+      })
+    ).toEqual({ kind: "entered", date: "2026-10-19" });
+    expect(
+      collectionEntryOf({
+        collection_entry: { status: "not_entered", decided_on: "2026-07-09" },
+      })
+    ).toEqual({ kind: "decided", date: "2026-07-09" });
+  });
+
+  it("reads nothing from an absent or malformed entry", () => {
+    for (const profile of [
+      {},
+      { collection_entry: null },
+      { collection_entry: "entered" },
+      { collection_entry: { status: "entered" } },
+      { collection_entry: { status: "entered", entered_on: "19 October" } },
+      { collection_entry: { status: "entered", entered_on: "2026-02-30" } },
+      { collection_entry: { status: "entered", entered_on: 20261019 } },
+      { collection_entry: { status: "not_entered", entered_on: "2026-07-09" } },
+      { collection_entry: { status: "pending", entered_on: "2026-07-09" } },
+    ]) {
+      expect(collectionEntryOf(profile)).toBeNull();
+    }
+  });
+
+  it("takes a lot in the Collection's last receipt, not its accession", () => {
+    expect(
+      collectionEntryFromSteps("inCollection", [
+        step("received", "2026-10-18T09:00:00Z"),
+        step("received", "2026-10-19T15:03:59Z"),
+        step("accessioned", "2026-11-29T14:00:00Z"),
+      ])
+    ).toEqual({ kind: "entered", date: "2026-10-19" });
+    expect(
+      collectionEntryFromSteps("inCollection", [
+        step("accessioned", "2026-11-29T14:00:00Z"),
+      ])
+    ).toBeNull();
+  });
+
+  it("takes a lot coming's first decision: the vote, else the acceptance, else a selection", () => {
+    expect(
+      collectionEntryFromSteps("coming", [
+        step("authorized", "2026-07-01T12:00:00Z"),
+        step("voted", "2026-07-20T12:00:00Z"),
+        step("voted", "2026-07-09T23:00:00Z"),
+        step("paid", "2026-09-16T23:54:47Z"),
+      ])
+    ).toEqual({ kind: "decided", date: "2026-07-09" });
+    expect(
+      collectionEntryFromSteps("proposed", [
+        step("authorized", "2026-07-01"),
+        step("accepted", "2026-07-03"),
+      ])
+    ).toEqual({ kind: "decided", date: "2026-07-03" });
+    expect(
+      collectionEntryFromSteps("coming", [step("authorized", null)])
+    ).toBeNull();
+    expect(
+      collectionEntryFromSteps(null, [step("voted", "2026-07-09")])
+    ).toBeNull();
+  });
+
+  it("shows the entry's date, else the acquisition's own, and sorts by it", () => {
+    const entered = acquisition("Entered", {
+      date: "2026-11-29T14:00:00Z",
+      entry: { kind: "entered", date: "2026-10-19" },
+    });
+    const decided = acquisition("Decided", {
+      date: "2026-09-16T23:59:23Z",
+      entry: { kind: "decided", date: "2026-07-09" },
+    });
+    const plain = acquisition("Plain", { date: "2026-08-01" });
+    expect(shownDate(entered)).toBe("2026-10-19");
+    expect(shownDate(plain)).toBe("2026-08-01");
+    expect(
+      sortNewestFirst(locale, [decided, plain, entered]).map(
+        (item) => item.title
+      )
+    ).toEqual(["Entered", "Plain", "Decided"]);
   });
 });
 

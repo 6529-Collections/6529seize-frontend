@@ -103,14 +103,27 @@ function timeOf(date: string | null): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
-/** Newest first; undated last; then by accession number, latest first. */
+/**
+ * The date an acquisition's card shows: the day the Museum received its
+ * works, or the day a lot not yet held was decided; else its own date.
+ */
+export function shownDate(
+  acquisition: Pick<CatalogueAcquisition, "entry" | "date">
+): string | null {
+  return acquisition.entry?.date ?? acquisition.date;
+}
+
+/**
+ * Newest first by the date each card shows; undated last; then by accession
+ * number, latest first.
+ */
 export function sortNewestFirst(
   locale: SupportedLocale,
   acquisitions: readonly CatalogueAcquisition[]
 ): CatalogueAcquisition[] {
   return [...acquisitions].sort((left, right) => {
-    const leftTime = timeOf(left.date);
-    const rightTime = timeOf(right.date);
+    const leftTime = timeOf(shownDate(left));
+    const rightTime = timeOf(shownDate(right));
     if (leftTime !== rightTime) {
       if (leftTime === null) return 1;
       if (rightTime === null) return -1;

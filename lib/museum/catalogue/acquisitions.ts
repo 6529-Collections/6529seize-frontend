@@ -1,4 +1,8 @@
-import { documentPath, identifiersOf } from "@/lib/museum/onchain/fields";
+import {
+  asRecord,
+  documentPath,
+  identifiersOf,
+} from "@/lib/museum/onchain/fields";
 import { artistLink } from "./artists";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft } from "./context";
@@ -37,6 +41,7 @@ import type {
   CatalogueStatus,
   CatalogueText,
   CatalogueWork,
+  CollectionEntry,
   Funding,
   PathStep,
 } from "./types";
@@ -282,6 +287,88 @@ function memeCardOf(
   return null;
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** A calendar day written `YYYY-MM-DD`, or null for anything else. */
+function isoDay(value: unknown): string | null {
+  if (typeof value !== "string" || !ISO_DAY.test(value)) return null;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(time) ||
+    new Date(time).toISOString().slice(0, 10) !== value
+    ? null
+    : value;
+}
+
+/** The UTC day of a step's date, which is a day or an instant. */
+function utcDayOf(date: string | null): string | null {
+  if (date === null) return null;
+  if (ISO_DAY.test(date)) return isoDay(date);
+  const time = Date.parse(date);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
+}
+
+/**
+ * The `collection_entry` of a curated acquisition record's Museum profile:
+ * `entered` with `entered_on`, or `not_entered` with `decided_on`. Null when
+ * it is absent, names another status, or its day is not a `YYYY-MM-DD` day.
+ */
+export function collectionEntryOf(
+  profile: Readonly<Record<string, unknown>>
+): CollectionEntry | null {
+  const entry = asRecord(profile["collection_entry"]);
+  if (entry === null) return null;
+  if (entry["status"] === "entered") {
+    const date = isoDay(entry["entered_on"]);
+    return date === null ? null : { kind: "entered", date };
+  }
+  if (entry["status"] === "not_entered") {
+    const date = isoDay(entry["decided_on"]);
+    return date === null ? null : { kind: "decided", date };
+  }
+  return null;
+}
+
+/** The decision steps a lot's decision date is taken from, preferred first. */
+const DECISION_STEPS: readonly PathStep["step"][] = [
+  "voted",
+  "accepted",
+  "authorized",
+];
+
+/** The UTC days of the steps of one kind, earliest first. */
+function stepDays(
+  steps: readonly PathStep[],
+  kind: PathStep["step"]
+): string[] {
+  return steps
+    .filter((step) => step.step === kind)
+    .map((step) => utcDayOf(step.date))
+    .filter((day): day is string => day !== null)
+    .sort((left, right) => left.localeCompare(right));
+}
+
+/**
+ * The entry while no record carries `collection_entry`: for a lot in the
+ * Collection, the day of its last custody receipt; for one coming or
+ * proposed, the earliest day of its first kind of decision (the Network's
+ * vote, else the Museum's acceptance, else a selection). Null otherwise.
+ */
+export function collectionEntryFromSteps(
+  status: CatalogueStatus | null,
+  steps: readonly PathStep[]
+): CollectionEntry | null {
+  if (status === "inCollection") {
+    const date = stepDays(steps, "received").at(-1);
+    return date === undefined ? null : { kind: "entered", date };
+  }
+  if (status !== "coming" && status !== "proposed") return null;
+  for (const kind of DECISION_STEPS) {
+    const date = stepDays(steps, kind)[0];
+    if (date !== undefined) return { kind: "decided", date };
+  }
+  return null;
+}
+
 interface GroupFacts {
   readonly subjects: readonly Rec[];
   readonly events: readonly Rec[];
@@ -391,6 +478,7 @@ function catalogueAcquisition(
   const recordSubjects = context.classified
     ? subjects.filter((record) => entityKind(record) !== "work")
     : group;
+  const status = acquisitionStatus(groupWorks, drafts, path);
   return {
     slug: context.acquisitionSlugs[index]!,
     href: link.href,
@@ -398,7 +486,7 @@ function catalogueAcquisition(
     accessionNumber:
       group.flatMap((record) => identifiersOf(record, "accession_number"))[0] ??
       null,
-    status: acquisitionStatus(groupWorks, drafts, path),
+    status,
     path,
     source: donorLink(context, credit, builtArtists),
     decisions: drafts.map((draft) => decisionLink(context, draft)),
@@ -421,6 +509,11 @@ function catalogueAcquisition(
       ...recordLinesFor(context.view, recordSubjects),
     ],
     date: accessionStep?.date ?? steps.at(-1)?.date ?? null,
+    entry:
+      group
+        .map((record) => collectionEntryOf(museumProfile(record)))
+        .find((item): item is CollectionEntry => item !== null) ??
+      collectionEntryFromSteps(status, steps),
     proof: proofOf(primary),
   };
 }

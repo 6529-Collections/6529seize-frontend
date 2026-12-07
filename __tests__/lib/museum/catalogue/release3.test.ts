@@ -306,14 +306,41 @@ function scaffold(): Payload[] {
         identifiers: [{ scheme: "accession_number", value: "6529NM.2026.006" }],
         members: [ref("6529NM-W-0037")],
       },
-      { ext: { [NS]: { acquisition_path: "meme_card_funding" } } }
+      {
+        ext: {
+          [NS]: {
+            acquisition_path: "meme_card_funding",
+            // The day the Museum received the lot, before its accession.
+            profile: {
+              collection_entry: {
+                status: "entered",
+                entered_on: "2026-10-19",
+                as_of: "2026-12-07",
+              },
+            },
+          },
+        },
+      }
     ),
-    // A proposal still open in the Wave.
-    entity("set", "6529NM-CA-2026-098", {
-      label: { en: "A proposed acquisition" },
-      classified_as: [AAT_LOTS, AAT_GIFT],
-      members: [ref("6529NM-W-0050")],
-    }),
+    // A proposal still open in the Wave, with a malformed entry day.
+    entity(
+      "set",
+      "6529NM-CA-2026-098",
+      {
+        label: { en: "A proposed acquisition" },
+        classified_as: [AAT_LOTS, AAT_GIFT],
+        members: [ref("6529NM-W-0050")],
+      },
+      {
+        ext: {
+          [NS]: {
+            profile: {
+              collection_entry: { status: "entered", entered_on: "19 October" },
+            },
+          },
+        },
+      }
+    ),
     vote("6529NM-GOV-1400001", "gift_acceptance", "open", "6529NM-CA-2026-098"),
     // A proposal the Wave did not adopt.
     workPayload("6529NM-W-0051", "A declined work", null),
@@ -390,7 +417,19 @@ function scaffold(): Payload[] {
         classified_as: [AAT_LOTS, AAT_PURCHASE],
         members: [ref("6529NM-W-0060"), ref("6529NM-W-0061")],
       },
-      { ext: { [NS]: { acquisition_path: "open_call" } } }
+      {
+        ext: {
+          [NS]: {
+            acquisition_path: "open_call",
+            profile: {
+              collection_entry: {
+                status: "not_entered",
+                decided_on: "2026-07-09",
+              },
+            },
+          },
+        },
+      }
     ),
     vote("6529NM-GOV-1400003", "approval", "adopted", "6529NM-CA-2026-096"),
     payload(
@@ -1416,6 +1455,33 @@ describe("release 3", () => {
     expect(
       acquisition("6529NM-CA-2026-006").steps.map((step) => step.step)
     ).toEqual(["voted"]);
+  });
+
+  it("dates each acquisition once: the day its works were received, or the decision's day", () => {
+    // From the records: an entry day, and a decision day for a lot not held.
+    expect(acquisition("6529NM-CA-2026-099").entry).toEqual({
+      kind: "entered",
+      date: "2026-10-19",
+    });
+    expect(acquisition("6529NM-CA-2026-096").entry).toEqual({
+      kind: "decided",
+      date: "2026-07-09",
+    });
+    // Until the records carry it: the receipt of a lot received, then
+    // accessioned, and the vote of a lot coming.
+    expect(
+      acquisition("6529NM-CA-2026-001").steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+    expect(acquisition("6529NM-CA-2026-001").entry).toEqual({
+      kind: "entered",
+      date: "2026-08-01",
+    });
+    expect(acquisition("6529NM-CA-2026-006").entry).toEqual({
+      kind: "decided",
+      date: "2026-08-27",
+    });
+    // A malformed entry is ignored, and an open vote decides nothing yet.
+    expect(acquisition("6529NM-CA-2026-098").entry).toBeNull();
   });
 
   it("totals the card proceeds and the price exactly, in wei", () => {

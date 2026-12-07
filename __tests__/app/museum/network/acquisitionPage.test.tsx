@@ -21,6 +21,7 @@ jest.mock("@/lib/museum/catalogue/runtime.server", () => ({
 // Imported after the mocks so the page reads the fake catalogue.
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import MuseumAcquisitionPage from "@/app/museum/network/acquisitions/[slug]/page";
+import MuseumAcquisitionsPage from "@/app/museum/network/acquisitions/page";
 
 const proof = (id: string): RecordProof =>
   ({
@@ -81,8 +82,25 @@ const acquisition = {
   stories: [story],
   statements: [],
   records: [],
+  // Accessioned on 29 November; the Museum received its works on 19 October.
   date: "2026-11-29",
+  entry: { kind: "entered", date: "2026-10-19" },
   proof: proof("1"),
+} as unknown as CatalogueAcquisition;
+
+/** A lot not yet held: its card and page give the day it was decided. */
+const coming = {
+  ...acquisition,
+  slug: "made-up-call",
+  href: "/museum/network/acquisitions/made-up-call",
+  title: "Made-up Call",
+  accessionNumber: null,
+  status: "coming",
+  path: "openCall",
+  date: "2026-09-16T23:59:23Z",
+  entry: { kind: "decided", date: "2026-07-09" },
+  texts: [],
+  stories: [],
 } as unknown as CatalogueAcquisition;
 
 const catalogue = {
@@ -100,10 +118,10 @@ const catalogue = {
     loadedAt: "2026-11-29T00:00:00Z",
     custodyAccount: null,
   },
-  acquisitions: [acquisition],
+  acquisitions: [acquisition, coming],
   decisions: [],
   acquisitionBySlug: (slug: string) =>
-    slug === acquisition.slug ? acquisition : null,
+    [acquisition, coming].find((item) => item.slug === slug) ?? null,
   standardsFor: () => null,
 } as unknown as Catalogue;
 
@@ -111,13 +129,71 @@ beforeEach(() => {
   jest.mocked(getCatalogue).mockResolvedValue({ status: "ready", catalogue });
 });
 
-async function renderPage() {
+async function renderPage(slug: string = acquisition.slug) {
   render(
     await MuseumAcquisitionPage({
-      params: Promise.resolve({ slug: acquisition.slug }),
+      params: Promise.resolve({ slug }),
     })
   );
 }
+
+/** The `<time>` a fact gives under its label, as its `dateTime`. */
+function factDate(label: string): string | null {
+  const term = screen.getByText(label, { selector: "dt" });
+  return (
+    term.nextElementSibling?.querySelector("time")?.getAttribute("dateTime") ??
+    null
+  );
+}
+
+describe("An acquisition's date", () => {
+  it("labels the day the Museum received the works on the page", async () => {
+    await renderPage();
+    expect(factDate("Received")).toBe("2026-10-19");
+    expect(screen.queryByText("Decided", { selector: "dt" })).toBeNull();
+    expect(screen.queryByText("Accessioned", { selector: "dt" })).toBeNull();
+  });
+
+  it("labels the decision's day for a lot not yet held", async () => {
+    await renderPage(coming.slug);
+    expect(factDate("Decided")).toBe("2026-07-09");
+    expect(screen.queryByText("Received", { selector: "dt" })).toBeNull();
+  });
+
+  it("keeps the acquisition's own date, labelled by its step, without an entry", async () => {
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue,
+        acquisitionBySlug: () => ({ ...acquisition, entry: null }),
+      } as unknown as Catalogue,
+    });
+    await renderPage();
+    expect(factDate("Date")).toBe("2026-11-29");
+  });
+
+  it("names both card dates: the day received, and the day decided", async () => {
+    render(await MuseumAcquisitionsPage());
+    const card = (title: string) =>
+      screen
+        .getByRole("link", { name: title })
+        .closest("article") as HTMLElement;
+    const entered = card("Made-up Works");
+    expect(within(entered).getByText("In the Collection")).toBeInTheDocument();
+    expect(entered.querySelector("time")?.getAttribute("dateTime")).toBe(
+      "2026-10-19"
+    );
+    expect(entered).toHaveTextContent("Received 19 October 2026");
+    expect(entered).not.toHaveTextContent("Decided");
+    const decided = card("Made-up Call");
+    expect(decided.querySelector("time")?.getAttribute("dateTime")).toBe(
+      "2026-07-09"
+    );
+    expect(decided).toHaveTextContent("Decided 9 July 2026");
+    expect(decided).not.toHaveTextContent("Received");
+    expect(decided).not.toHaveTextContent("16 September 2026");
+  });
+});
 
 describe("Acquisition page", () => {
   it("tells how the works came in a section of its own, which a link can open", async () => {

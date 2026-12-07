@@ -207,6 +207,16 @@ a release that is still open. An organization page lists the works its records
 link, or else, under a heading that says so, the works whose copyright or
 credit line names it.
 
+Each card on **Acquisitions** gives one date, and the acquisition's page
+gives the same one. For an acquisition in the Collection it is the day the
+Museum received its works, the day of the lot's last custody receipt:
+"Received 19 October 2026" on the card, **Received** on the page. For one not
+yet held it is the day it was decided: "Decided 9 July 2026" on the card,
+**Decided** on the page. The date comes from `collection_entry` in the curated acquisition's
+Museum profile. Until a record carries it, the steps give it: the last
+receipt, or the first vote, acceptance or selection, in that order. The cards
+are listed newest first by that date.
+
 An acquisition page tells how its works came to the Museum under **How it
 came to the Museum** (`#how-it-came`), when its records keep that story: a
 `gift-and-acquisition.md`, `community-funded-acquisition.md` or

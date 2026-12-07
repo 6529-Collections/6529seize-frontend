@@ -145,7 +145,22 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
       value: <Links links={[acquisition.source]} />,
     });
   }
-  if (acquisition.date !== null) {
+  if (acquisition.entry !== null) {
+    // The day the Museum received the works, or the decision's day.
+    facts.push({
+      label: t(
+        locale,
+        acquisition.entry.kind === "entered"
+          ? "museum.catalogue.acquisitions.entered"
+          : "museum.catalogue.acquisitions.decided"
+      ),
+      value: (
+        <time dateTime={acquisition.entry.date}>
+          {formatRecordDate(acquisition.entry.date)}
+        </time>
+      ),
+    });
+  } else if (acquisition.date !== null) {
     // The date is the accession's, else the last step's, and says which.
     const step = datedStep(acquisition.steps);
     facts.push({

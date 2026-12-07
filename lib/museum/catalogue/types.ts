@@ -292,7 +292,28 @@ export interface CatalogueAcquisition {
   readonly records: readonly CatalogueRecordLine[];
   /** ISO date of accession, or of authorization when not yet accessioned. */
   readonly date: string | null;
+  /**
+   * The date the acquisition's card and page show; null when neither the
+   * records nor the steps give one, and `date` is shown as it is.
+   */
+  readonly entry: CollectionEntry | null;
   readonly proof: RecordProof;
+}
+
+/**
+ * One date meaning for an acquisition: the day the Museum received its
+ * works (`entered`), or, for a lot the Museum does not hold yet, the day it
+ * was decided (`decided`). Read from the curated acquisition record's
+ * `ext.6529networkmuseum.profile.collection_entry`: `status` `entered` with
+ * `entered_on`, the UTC day of the lot's last custody receipt, or
+ * `not_entered` with `decided_on`. Until a record carries it, the steps
+ * give it: the last receipt of a lot in the Collection, else the first
+ * decision of one coming or proposed.
+ */
+export interface CollectionEntry {
+  readonly kind: "entered" | "decided";
+  /** The UTC day, `YYYY-MM-DD`. */
+  readonly date: string;
 }
 
 export interface CatalogueSeries {
