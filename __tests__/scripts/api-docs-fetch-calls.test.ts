@@ -6,7 +6,11 @@ const MODULE = pathToFileURL(
   path.join(process.cwd(), "standalone/api-docs/scripts/fetch-calls.mjs")
 ).href;
 
-type FetchCall = { url: string; method?: string; error?: "url" | "method" };
+type FetchCall = {
+  url: string;
+  method?: string;
+  error?: "url" | "escape" | "quoted-substitution" | "method";
+};
 
 /**
  * Reads each `fetch(...)` source with the docs check's reader, in Node, since
@@ -75,9 +79,7 @@ describe("API docs check: reading fetch() calls", () => {
       `fetch("${URL}", { async *method() {} })`,
       `fetch("${URL}", { "meth\\u006fd": "POST" })`,
     ]);
-    expect(calls.map((call) => call.error)).toEqual(
-      Array(13).fill("method")
-    );
+    expect(calls.map((call) => call.error)).toEqual(Array(13).fill("method"));
   });
 
   it("reads the URL literal, and refuses one JavaScript would not send as written", () => {
@@ -86,6 +88,9 @@ describe("API docs check: reading fetch() calls", () => {
       `fetch("${URL}" + query)`,
       `fetch("${URL}/\${id}")`,
       `fetch('${URL}/\${id')`,
+      `fetch("${URL}?name=abc\\u0026page_szie=50")`,
+      `fetch(\`${URL}?name=\${name}\\u0026page_szie=50\`)`,
+      `fetch(\`${URL}?name=\${name.replace(/\\s/g, "")}\`)`,
     ]);
     expect(calls[0]).toEqual({
       url: "https://api.6529.io/api/v2/waves?name=${}&page_size=50",
@@ -101,5 +106,10 @@ describe("API docs check: reading fetch() calls", () => {
       url: `${URL}/\${id`,
       error: "quoted-substitution",
     });
+    // An escape can send characters the check would not read, such as `&`.
+    expect(calls[4].error).toBe("escape");
+    expect(calls[5].error).toBe("escape");
+    // A backslash in a substitution's code is not part of the URL text.
+    expect(calls[6]).toEqual({ url: `${URL}?name=\${}`, method: "GET" });
   });
 });
