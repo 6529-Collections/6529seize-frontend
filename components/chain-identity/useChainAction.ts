@@ -127,6 +127,97 @@ export function stateOf(record: InBlockRecord): ChainActionState {
   }
 }
 
+/** What following a change needs of the hook that sent it. */
+interface FollowContext {
+  /** Whether the page is still on the step that sent the change. */
+  readonly onStep: () => boolean;
+  readonly mounted: () => boolean;
+  readonly update: (next: ChainActionState) => void;
+  /** Keeps how to stop hearing moves; null stops hearing them now. */
+  readonly setStop: (stop: (() => void) | null) => void;
+  readonly onDone: (draft: ChainDraft) => void;
+  readonly onMove: () => void;
+  /** The wallet the site's notices tell of each move. */
+  readonly wallet: Hex | null;
+}
+
+/**
+ * Follows a change a block took (or refused in a block not final) until
+ * its block is final: the page shows each move while it is still on the
+ * step that sent it and re-reads its data, and `afterFinal` runs at the
+ * end whatever the page does. `done`: the page already said it is done. A
+ * refusal in a block not final that doesn't stand (a block takes the
+ * change after all) is done from then: `afterIncluded` and `onDone` run at
+ * that point. Best effort: the change is in.
+ */
+async function followAction(
+  action: PreparedChainAction,
+  status: ChainTxStatus,
+  done: boolean,
+  context: FollowContext
+): Promise<void> {
+  const txId = action.draft.txId.toLowerCase();
+  let said = done;
+  const sayDone = async () => {
+    if (said) {
+      return;
+    }
+    said = true;
+    await action.afterIncluded?.(action.draft);
+    if (context.mounted() && context.onStep()) {
+      context.onDone(action.draft);
+    }
+  };
+  try {
+    const [{ followWrite, writeOutcome }, { subscribeInBlock }] =
+      await Promise.all([
+        import("@/lib/chain-waves/followWrite"),
+        import("@/lib/chain-waves/inBlockWatch"),
+      ]);
+    if (context.mounted() && context.onStep()) {
+      context.setStop(
+        subscribeInBlock((record) => {
+          if (record.txId.toLowerCase() !== txId || !context.onStep()) {
+            return;
+          }
+          const next = stateOf(record);
+          context.update(next);
+          if (next.kind === "done") {
+            sayDone().catch(() => undefined);
+          }
+          // What the page read at inclusion may no longer stand.
+          context.onMove();
+        })
+      );
+    }
+    // Named "Your change" in the site's notices, for its wallet.
+    await followWrite(action.draft, status, {
+      wallet: context.wallet,
+      write: null,
+    });
+    const outcome = await writeOutcome(action.draft.txId);
+    if (context.onStep()) {
+      context.setStop(null);
+      // Final when it returned: no move said so.
+      if (outcome === "final") {
+        context.update({ kind: "done", final: true });
+      }
+    }
+    if (outcome === "final") {
+      await sayDone();
+    }
+    if (outcome === "final" || outcome === "failed") {
+      await action.afterFinal?.(action.draft, outcome);
+    }
+  } catch (error) {
+    console.warn(
+      `A change a block holds isn't followed until final (${txId}): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
 /**
  * What a section shows of its action once it handed the change to the
  * page (`handedOff`): nothing after the change is in, since the page shows
@@ -208,83 +299,25 @@ export function useChainAction(
     stopFollowing.current = null;
   }, []);
 
-  /**
-   * Follows a change a block took (or refused in a block not final) until
-   * its block is final: the page shows each move while it is still on this
-   * step, and `afterFinal` runs at the end whatever the page does. `done`:
-   * the page already said it is done. A refusal in a block not final that
-   * doesn't stand (a block takes the change after all) is done from then:
-   * `afterIncluded` and `onDone` run at that point.
-   */
+  /** Follows a change a block took: see `followAction`. */
   const follow = useCallback(
     (action: PreparedChainAction, status: ChainTxStatus, done: boolean) => {
       const mine = step.current;
-      const txId = action.draft.txId.toLowerCase();
-      let said = done;
-      const sayDone = async () => {
-        if (said) {
-          return;
-        }
-        said = true;
-        await action.afterIncluded?.(action.draft);
-        if (mounted.current && step.current === mine) {
-          onDoneRef.current?.(action.draft);
-        }
-      };
-      const follower = async () => {
-        const [{ followWrite, writeOutcome }, { subscribeInBlock }] =
-          await Promise.all([
-            import("@/lib/chain-waves/followWrite"),
-            import("@/lib/chain-waves/inBlockWatch"),
-          ]);
-        if (mounted.current && step.current === mine) {
-          stopFollowing.current = subscribeInBlock((record) => {
-            if (record.txId.toLowerCase() !== txId || step.current !== mine) {
-              return;
-            }
-            const next = stateOf(record);
-            update(next);
-            if (next.kind === "done") {
-              sayDone().catch(() => undefined);
-            }
-            // What the page read at inclusion may no longer stand.
-            onMoveRef.current?.();
-          });
-        }
-        // Named "Your change" in the site's notices, for its wallet.
-        await followWrite(action.draft, status, {
-          wallet: walletRef.current ?? null,
-          write: null,
-        });
-        const outcome = await writeOutcome(action.draft.txId);
-        if (step.current === mine) {
-          stopFollowing.current?.();
-          stopFollowing.current = null;
-          // Final when it returned: no move said so.
-          if (outcome === "final") {
-            update({ kind: "done", final: true });
+      void followAction(action, status, done, {
+        onStep: () => step.current === mine,
+        mounted: () => mounted.current,
+        update,
+        setStop: (stop) => {
+          // Null stops hearing the moves now.
+          if (stop === null) {
+            stopFollowing.current?.();
           }
-        }
-        if (outcome === "final") {
-          await sayDone();
-        }
-        if (outcome === "final" || outcome === "failed") {
-          await action.afterFinal?.(action.draft, outcome);
-        }
-      };
-      const run = async () => {
-        try {
-          await follower();
-        } catch (error) {
-          // Following is best effort: the change is in.
-          console.warn(
-            `A change a block holds isn't followed until final (${txId}): ${
-              error instanceof Error ? error.message : String(error)
-            }`
-          );
-        }
-      };
-      void run();
+          stopFollowing.current = stop;
+        },
+        onDone: (draft) => onDoneRef.current?.(draft),
+        onMove: () => onMoveRef.current?.(),
+        wallet: walletRef.current ?? null,
+      });
     },
     [update]
   );

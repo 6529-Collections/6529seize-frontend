@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -324,20 +324,15 @@ function JoinRequestCard({
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
-  const [ended, setEnded] = useState(false);
-  // A refusal followed from a block not final that a final block kept:
-  // this request can't be signed again either.
+  const [endedByRelay, setEnded] = useState(false);
+  // Nor once a final block kept a refusal followed from a block not final.
   const failedError =
     action.state.kind === "failed" ? action.state.error : null;
-  useEffect(() => {
-    if (
-      failedError instanceof ChainOperationError &&
+  const ended =
+    endedByRelay ||
+    (failedError instanceof ChainOperationError &&
       failedError.reason === "failed" &&
-      !isRefusedNotFinal(failedError)
-    ) {
-      setEnded(true);
-    }
-  }, [failedError]);
+      !isRefusedNotFinal(failedError));
   const requester = joinRequester(op);
   const identity = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "identity", op.principal],

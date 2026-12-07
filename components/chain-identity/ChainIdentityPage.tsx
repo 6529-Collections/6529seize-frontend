@@ -259,7 +259,11 @@ export default function ChainIdentityPage() {
       <div className="tw-max-w-4xl tw-space-y-4">
         {included && (
           <div id="chain-identity-included">
-            <ChainFollowedStatus txId={included} onMove={changed} />
+            <ChainFollowedStatus
+              key={included}
+              txId={included}
+              onMove={changed}
+            />
           </div>
         )}
         {!current && (
