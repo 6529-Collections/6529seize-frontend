@@ -395,6 +395,12 @@ function callsInScript(file, { text, starts }) {
         `the fetch() of ${API_ORIGIN}${url} must take the URL as one string or ` +
           "template literal, so this check can read all of it."
       );
+    } else if (call.error === "quoted-substitution") {
+      fail(
+        `${rel(file)}:${line}`,
+        `the fetch() of ${API_ORIGIN}${url} has \${...} in a quoted string, ` +
+          "which JavaScript sends as text. Use a template literal."
+      );
     } else if (call.error === "method") {
       fail(
         `${rel(file)}:${line}`,

@@ -80,15 +80,26 @@ describe("API docs check: reading fetch() calls", () => {
     );
   });
 
-  it("reads a template literal URL to its end", () => {
+  it("reads the URL literal, and refuses one JavaScript would not send as written", () => {
     const calls = read([
       `fetch(\`https://api.6529.io/api/v2/waves?name=\${encodeURIComponent(name)}&page_size=50\`)`,
       `fetch("${URL}" + query)`,
+      `fetch("${URL}/\${id}")`,
+      `fetch('${URL}/\${id')`,
     ]);
     expect(calls[0]).toEqual({
       url: "https://api.6529.io/api/v2/waves?name=${}&page_size=50",
       method: "GET",
     });
     expect(calls[1]).toEqual({ url: URL, error: "url" });
+    // A quoted string sends `${id}` as text, and a lone `${` stays inside it.
+    expect(calls[2]).toEqual({
+      url: `${URL}/\${id}`,
+      error: "quoted-substitution",
+    });
+    expect(calls[3]).toEqual({
+      url: `${URL}/\${id`,
+      error: "quoted-substitution",
+    });
   });
 });

@@ -77,17 +77,19 @@ export function codeEnd(text, start, close) {
 }
 
 /**
- * A string literal's text, with each `${...}` part of a template literal
- * replaced by `${}`, so the check reads it as a value it cannot know.
+ * The text of the string literal between `start` and `end`. In a template
+ * literal each `${...}` part becomes `${}`, so the check reads it as a value
+ * it cannot know; a quoted string keeps its text as it is.
  */
 function literalText(text, start, end) {
+  const template = text[start - 1] === "`";
   let result = "";
   let i = start;
   while (i < end) {
     if (text[i] === "\\") {
       result += text.slice(i, i + 2);
       i += 2;
-    } else if (text[i] === "$" && text[i + 1] === "{") {
+    } else if (template && text[i] === "$" && text[i + 1] === "{") {
       result += "${}";
       i = codeEnd(text, i + 2, "}") + 1;
     } else {
@@ -200,11 +202,16 @@ function fetchMethod(text, from, to) {
  * first argument is the string or template literal with its quote at `quote`.
  * Returns `{ url, method }`, where `url` is the literal's text with each
  * `${...}` part as `${}`, or `{ url, error }`: `"url"` when the first argument
- * goes on past the literal, `"method"` when the method cannot be read.
+ * goes on past the literal, `"quoted-substitution"` when a quoted string holds
+ * `${`, which JavaScript sends as text, and `"method"` when the method cannot
+ * be read.
  */
 export function readFetchCall(text, open, quote) {
   const end = stringEnd(text, quote);
   const url = literalText(text, quote + 1, end - 1);
+  if (text[quote] !== "`" && url.includes("${")) {
+    return { url, error: "quoted-substitution" };
+  }
   const callEnd = codeEnd(text, open + 1, ")");
   const afterUrl = skipSpace(text, end, callEnd);
   if (afterUrl < callEnd && text[afterUrl] !== ",") return { url, error: "url" };
