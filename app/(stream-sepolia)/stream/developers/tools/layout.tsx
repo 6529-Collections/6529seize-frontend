@@ -2,12 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { HistoryNotice } from "@/components/stream-sepolia/HistoryNotice";
-import { InstanceNotice, InstanceSwitch } from "@/components/stream-sepolia/InstanceSwitch";
-import { RefundBanner } from "@/components/stream-sepolia/RefundBanner";
-import { TxResultBar } from "@/components/stream-sepolia/TxResultBar";
-import { StreamClients } from "@/components/stream-sepolia/StreamClients";
-import { StreamNav } from "@/components/stream-sepolia/StreamNav";
 import { publicEnv } from "@/config/env";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -24,7 +18,6 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
   }
   return (
     <main className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-pb-16 tw-text-iron-100">
-      <StreamClients />
       <div
         role="note"
         className="tw-border-0 tw-border-b tw-border-solid tw-border-amber-400/20 tw-bg-amber-400/[0.06] tw-px-4 tw-py-2 tw-text-center tw-text-[13px] tw-text-amber-200"
@@ -44,17 +37,11 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
           <p className="tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400">
             {t(DEFAULT_LOCALE, "streamSepolia.eyebrow")}
           </p>
-          <StreamNav />
         </div>
         <div className="tw-pt-8">
-          <InstanceNotice />
-          <HistoryNotice />
-          <RefundBanner />
-          <TxResultBar />
           {children}
         </div>
         <footer className="tw-mt-16 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-6">
-          <InstanceSwitch />
         </footer>
       </div>
     </main>
