@@ -14,7 +14,7 @@ import {
   submitMarketTransaction,
 } from "@/services/api/market-api";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
-import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/services/desktop/desktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useRef, useState } from "react";

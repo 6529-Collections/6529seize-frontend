@@ -1,5 +1,8 @@
+import { waitFor } from "@testing-library/react";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 import {
   __resetDesktopBrowserWalletForTests,
+  DESKTOP_LATE_TRANSACTION_EVENT,
   desktopWalletSendsTransactions,
   getDesktopWalletMethods,
   getDesktopWalletRequestStatus,
@@ -204,6 +207,35 @@ describe("desktopBrowserWallet: transactions", () => {
       hash: HASH,
       chainId: 11_155_111,
     });
+  });
+
+  it.each(["cancelled", "expired"])(
+    "says a %s transaction may still be sent from the browser",
+    async (code) => {
+      bridge.request.mockResolvedValue({ ok: false, code });
+      await runDesktopWalletRequest(TRANSACTION);
+      expect(getDesktopWalletRequestStatus()).toEqual({
+        kind: "transactionEnded",
+      });
+    }
+  );
+
+  it("passes late transactions to the market and keeps them for a day", async () => {
+    localStorage.clear();
+    const events: unknown[] = [];
+    const listener = (event: Event) => {
+      events.push((event as CustomEvent<unknown>).detail);
+    };
+    globalThis.addEventListener(DESKTOP_LATE_TRANSACTION_EVENT, listener);
+    watchDesktopWalletStatus();
+    lateListener?.({ ok: true, value: HASH, chainId: 1 });
+    globalThis.removeEventListener(DESKTOP_LATE_TRANSACTION_EVENT, listener);
+    expect(events).toEqual([{ hash: HASH, chainId: 1 }]);
+    await waitFor(() =>
+      expect(
+        JSON.parse(localStorage.getItem(DESKTOP_LATE_TRANSACTIONS_KEY) ?? "[]")
+      ).toEqual([expect.objectContaining({ hash: HASH, chainId: 1 })])
+    );
   });
 
   it("ignores malformed late events", () => {

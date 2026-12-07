@@ -1,10 +1,8 @@
 "use client";
 
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
-import {
-  DESKTOP_LATE_TRANSACTION_EVENT,
-  DESKTOP_LATE_TRANSACTIONS_KEY,
-} from "@/services/desktop/desktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTION_EVENT } from "@/services/desktop/desktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 import { useEffect, useRef, useState } from "react";
 import { usePublicClient } from "wagmi";
 import {
@@ -65,6 +63,23 @@ async function matchReleased(
 }
 
 /**
+ * The kept late reports plus the one an event carries (keeping it in
+ * storage loads lazily, so it may not be there yet).
+ */
+function lateReports(
+  event?: Event
+): readonly { readonly hash: string; readonly at: number }[] {
+  const kept = readKeptLateTransactions(DESKTOP_LATE_TRANSACTIONS_KEY);
+  const detail: unknown =
+    event instanceof CustomEvent ? (event.detail as unknown) : undefined;
+  if (typeof detail !== "object" || detail === null) return kept;
+  const { hash, chainId } = detail as Record<string, unknown>;
+  if (typeof hash !== "string" || chainId !== 1) return kept;
+  if (kept.some((item) => item.hash === hash)) return kept;
+  return [...kept, { hash, at: Date.now() }];
+}
+
+/**
  * 6529 Desktop's browser forwarding can report a transaction the browser
  * wallet sent after the app's request ended (cancelled, expired, a new
  * page, or answered in the browser). The reports are kept for a day.
@@ -92,8 +107,8 @@ export function useForwardedLateMarketSend(
   useEffect(() => {
     if (!client) return undefined;
     let active = true;
-    const check = async () => {
-      const late = readKeptLateTransactions(DESKTOP_LATE_TRANSACTIONS_KEY);
+    const check = async (event?: Event) => {
+      const late = lateReports(event);
       const released = readReleasedForwardedSends().filter(
         (record) =>
           record.operationId === operation?.id ||
@@ -117,8 +132,8 @@ export function useForwardedLateMarketSend(
       if (active) setUnmatched(stillUnmatched);
     };
     void check();
-    const listener = () => {
-      void check();
+    const listener = (event: Event) => {
+      void check(event);
     };
     globalThis.addEventListener(DESKTOP_LATE_TRANSACTION_EVENT, listener);
     return () => {

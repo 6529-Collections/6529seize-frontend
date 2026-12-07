@@ -6,8 +6,11 @@ import type { MarketSendAttempt } from "./market-send-attempt";
  * (cancelled, expired, signed out) may still be sent from the browser, so
  * the send attempt stays open ("may have submitted"). Before asking the
  * wallet, the app records the account's next nonce and the time. Once the
- * browser can no longer answer, an unchanged nonce shows that nothing was
- * sent from the account at all, and the attempt can be released.
+ * browser can no longer answer, the user confirms the wallet shows nothing
+ * open or pending, and one node's mined and pending counts are unchanged,
+ * the attempt can be released. That is not a proof: a prompt still open in
+ * the wallet could send later, so a late report for a released send blocks
+ * the trade (`useForwardedLateMarketSend`).
  */
 
 /**

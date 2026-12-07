@@ -75,8 +75,7 @@ type DesktopWalletRequestStatus =
   | { readonly kind: "cancelled" }
   | { readonly kind: "expired" }
   /** A transaction request ended in the app; the browser may still send it. */
-  | { readonly kind: "transactionCancelled" }
-  | { readonly kind: "transactionExpired" }
+  | { readonly kind: "transactionEnded" }
   | { readonly kind: "busy" }
   /** The browser page or the app would not sign it: use the website. */
   | { readonly kind: "refused" }
@@ -306,12 +305,17 @@ async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
   return walletBridgeSignsNetwork(capabilities);
 }
 
-/** The market table check, loaded only inside 6529 Desktop. */
+/**
+ * The market module (table check, late reports), loaded only inside 6529
+ * Desktop; one import site, so one loader in the first load.
+ */
+const loadMarket = () => import("@/lib/desktop/wallet-market/capability");
+
+/** The market table check. */
 async function marketActionsWith(
   capabilities: unknown
 ): Promise<readonly string[]> {
-  const { walletBridgeMarketActions } =
-    await import("@/lib/desktop/wallet-market/capability");
+  const { walletBridgeMarketActions } = await loadMarket();
   return walletBridgeMarketActions(capabilities);
 }
 
@@ -436,33 +440,6 @@ function readLateTransaction(value: unknown): SentTransaction | null {
  */
 export const DESKTOP_LATE_TRANSACTION_EVENT = "desktop-late-transaction";
 
-/** Where late transactions are kept for a day (at most 16), for the market. */
-export const DESKTOP_LATE_TRANSACTIONS_KEY = "6529-desktop-late-transactions";
-
-function keepLateTransaction(sent: SentTransaction): void {
-  try {
-    const now = Date.now();
-    const kept: unknown = JSON.parse(
-      localStorage.getItem(DESKTOP_LATE_TRANSACTIONS_KEY) ?? "[]"
-    );
-    const list = (Array.isArray(kept) ? (kept as unknown[]) : [])
-      .filter((item) => {
-        const at =
-          typeof item === "object" && item !== null
-            ? (item as Record<string, unknown>)["at"]
-            : undefined;
-        return typeof at === "number" && now - at < 86_400_000;
-      })
-      .slice(-15);
-    localStorage.setItem(
-      DESKTOP_LATE_TRANSACTIONS_KEY,
-      JSON.stringify([...list, { ...sent, at: now }])
-    );
-  } catch {
-    // The event below still reaches an open trade.
-  }
-}
-
 /** Shows a transaction sent after its request ended, unless one is open. */
 function watchLateTransactions(): void {
   const bridge = getDesktopWallet();
@@ -473,7 +450,10 @@ function watchLateTransactions(): void {
     if (status.kind !== "waiting") {
       setStatus({ kind: "lateTransaction", ...sent });
     }
-    keepLateTransaction(sent);
+    // Kept for a day for trade sheets opened later.
+    void loadMarket()
+      .then((market) => market.keepLateTransaction(sent))
+      .catch(() => undefined);
     globalThis.dispatchEvent(
       new CustomEvent(DESKTOP_LATE_TRANSACTION_EVENT, { detail: sent })
     );
@@ -555,13 +535,11 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
     const kind = FAILURE_STATUS[response.code] ?? "failed";
     // A transaction that ended in the app may still be sent from the
     // browser: say so instead of "try again".
-    if (ownerTransaction && kind === "cancelled") {
-      setStatus({ kind: "transactionCancelled" });
-    } else if (ownerTransaction && kind === "expired") {
-      setStatus({ kind: "transactionExpired" });
-    } else {
-      setStatus({ kind });
-    }
+    setStatus(
+      ownerTransaction && (kind === "cancelled" || kind === "expired")
+        ? { kind: "transactionEnded" }
+        : { kind }
+    );
   }
   return response;
 }

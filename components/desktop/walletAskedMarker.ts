@@ -11,7 +11,7 @@ import { sha256, stringToHex } from "viem";
  * tab offers Send or Decline for it again: a decline would claim nothing
  * was sent, and a second Send could buy twice.
  */
-export interface WalletAskedMarker {
+interface WalletAskedMarker {
   /** Wallet prompts opened for the request and not yet refused. */
   readonly open: readonly string[];
   /** A prompt ended in a wallet error, which may still have sent it. */

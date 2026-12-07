@@ -1,5 +1,6 @@
 {
   "browserConnector.wallet.refusal.market-rule": "This page will not ask your wallet to send this trade: its terms are outside what 6529 Desktop allows for a trade. Nothing was sent. Continue on {site} in your browser instead.",
+  "browserConnector.wallet.withWallet": "This request is already with your wallet, in this tab or another one, or the wallet reported an error after it was sent there. Finish it in your wallet, or cancel it in 6529 Desktop.",
   "browserConnector.market.title.buy": "Buy {collection} #{tokenId}",
   "browserConnector.market.title.buyCopies": "Buy {quantity} copies of {collection} #{tokenId}",
   "browserConnector.market.intro": "6529 Desktop asks {address} to send this purchase from the Collect market:",

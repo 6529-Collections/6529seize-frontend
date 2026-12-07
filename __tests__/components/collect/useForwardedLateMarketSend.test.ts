@@ -2,10 +2,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import { recordReleasedForwardedSend } from "@/components/collect/market-forwarded-send";
 import { useForwardedLateMarketSend } from "@/components/collect/useForwardedLateMarketSend";
-import {
-  DESKTOP_LATE_TRANSACTION_EVENT,
-  DESKTOP_LATE_TRANSACTIONS_KEY,
-} from "@/services/desktop/desktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTION_EVENT } from "@/services/desktop/desktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 
 const HASH = `0x${"cd".repeat(32)}`;
 const mockAttempt = jest.fn();
@@ -92,6 +90,19 @@ describe("useForwardedLateMarketSend", () => {
       useForwardedLateMarketSend(null, jest.fn(), "0xorder")
     );
     await waitFor(() => expect(result.current.blockedHash).toBe(HASH));
+  });
+
+  it("uses the event's own report before it is kept in storage", async () => {
+    mockAttempt.mockReturnValue(attempt);
+    mockVerify.mockResolvedValue(HASH);
+    const recover = jest.fn(async () => undefined);
+    renderHook(() => useForwardedLateMarketSend(operation, recover));
+    globalThis.dispatchEvent(
+      new CustomEvent(DESKTOP_LATE_TRANSACTION_EVENT, {
+        detail: { hash: HASH, chainId: 1 },
+      })
+    );
+    await waitFor(() => expect(recover).toHaveBeenCalledWith(operation, HASH));
   });
 
   it("keeps a late transaction the read node cannot see yet as unmatched", async () => {

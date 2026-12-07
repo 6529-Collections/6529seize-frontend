@@ -1,5 +1,8 @@
 import { MARKET_ACTIONS, type MarketAction, walletMarketHash } from "./table";
 
+// Loaded with the table check, so late reports cost the first load nothing.
+export { keepLateTransaction } from "./late";
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
