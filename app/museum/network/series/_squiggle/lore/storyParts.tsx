@@ -41,7 +41,7 @@ const KIND_KEYS: Readonly<Record<SourceKind, MessageKey>> = {
   artist: "museum.squiggle.lore.kind.artist",
   artBlocks: "museum.squiggle.lore.kind.artBlocks",
   chain: "museum.squiggle.lore.kind.chain",
-  museumRecord: "museum.squiggle.lore.kind.museumRecord",
+  museum: "museum.squiggle.lore.kind.museum",
   press: "museum.squiggle.lore.kind.press",
   community: "museum.squiggle.lore.kind.community",
 };
@@ -73,7 +73,7 @@ export function tokenLink(id: number) {
   );
 }
 
-/** The kind of account a source carries, as a small outlined word. */
+/** The kind of source a page is, as a small outlined word. */
 export function Kind({ kind }: Readonly<{ kind: SourceKind }>) {
   return (
     <span className="tw-mr-2 tw-inline-flex tw-items-center tw-whitespace-nowrap tw-rounded-sm tw-border tw-border-solid tw-border-iron-600 tw-px-1.5 tw-py-px tw-align-[0.1em] tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-200">
@@ -259,37 +259,50 @@ export function CrossLink({
   );
 }
 
-/** A story: heading, text, the Squiggles it names, and its sources. */
+/**
+ * A story: heading, text, the Squiggles it names, and its sources. From the
+ * large breakpoint the Squiggles stand in a column beside the text; from
+ * the extra-large one, two or more of them pair up in a wider column, so
+ * they do not run far below the text.
+ */
 export function Story({
   id,
   heading,
   children,
   sources,
-  figures,
+  figures = [],
 }: Readonly<{
   /** The heading's id, the target of links from the other rooms. */
   id: string;
   heading: string;
   children: ReactNode;
   sources: readonly SourceEntry[];
-  figures?: ReactNode;
+  /** The Squiggles the story names, each a keyed `TokenFigure`. */
+  figures?: readonly ReactNode[];
 }>) {
+  const paired = figures.length > 1;
   return (
     <section
       aria-labelledby={id}
       className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-10"
     >
-      <div className="tw-grid tw-min-w-0 tw-gap-x-12 tw-gap-y-8 lg:tw-grid-cols-[minmax(0,48rem)_11rem]">
+      <div
+        className={`tw-grid tw-min-w-0 tw-gap-x-12 tw-gap-y-8 lg:tw-grid-cols-[minmax(0,48rem)_11rem] ${
+          paired ? "xl:tw-grid-cols-[minmax(0,48rem)_22rem]" : ""
+        }`}
+      >
         <div className="tw-min-w-0 lg:tw-col-start-1">
           <h2 id={id} className={HEADING}>
             {heading}
           </h2>
           <div className={PROSE}>{children}</div>
         </div>
-        {figures === undefined ? null : (
+        {figures.length === 0 ? null : (
           <ul
             aria-label={t(locale, "museum.squiggle.lore.figures")}
-            className="tw-m-0 tw-grid tw-max-w-md tw-list-none tw-grid-cols-2 tw-gap-4 tw-p-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-max-w-none lg:tw-grid-cols-1 lg:tw-content-start"
+            className={`tw-m-0 tw-grid tw-max-w-md tw-list-none tw-grid-cols-2 tw-gap-4 tw-p-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-max-w-none lg:tw-grid-cols-1 lg:tw-content-start ${
+              paired ? "xl:tw-grid-cols-2" : ""
+            }`}
           >
             {figures}
           </ul>

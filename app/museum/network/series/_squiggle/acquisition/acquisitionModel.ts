@@ -1,4 +1,5 @@
 import { hasFunding } from "@/app/museum/network/acquisitions/_components/acquisitionData";
+import { isoDay } from "@/components/museum/catalogue/museumDate";
 import { asRecord, bodyOf, bodyText } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import { etherFromWei } from "@/lib/museum/squiggle/format";
@@ -48,6 +49,27 @@ export const RECORD_DAYS = {
   /** The art discussion's vote closes on THE VAULT, at 03:59 UTC. */
   art: "2026-10-16T03:59:00Z",
 } as const;
+
+/** When a transfer fell, beside the day of the chronology entry that reports it. */
+type TransferWhen =
+  | { readonly kind: "time"; readonly time: string }
+  | { readonly kind: "sameDay" }
+  | { readonly kind: "date"; readonly day: string };
+
+/**
+ * On the entry's day, the transfer's UTC time ("13:54"), or only that it was
+ * the same day when its record gives no time; on another day, its own day
+ * (`YYYY-MM-DD`). Null when the transfer's date is not an ISO date.
+ */
+export function transferWhen(date: string, entry: string): TransferWhen | null {
+  const day = isoDay(date);
+  if (day === null) return null;
+  if (day !== isoDay(entry)) return { kind: "date", day };
+  const moment = /T\d{2}:\d{2}/u.test(date) ? new Date(date) : null;
+  return moment === null || Number.isNaN(moment.getTime())
+    ? { kind: "sameDay" }
+    : { kind: "time", time: moment.toISOString().slice(11, 16) };
+}
 
 /** The repository file of the lot's sources and chronology, as its record names it. */
 const CHRONOLOGY_FILE = "/source-and-chronology.md";

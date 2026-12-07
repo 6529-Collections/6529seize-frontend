@@ -10,7 +10,7 @@ import {
   type SquiggleParams,
   type SquiggleType,
 } from "@/lib/museum/squiggle/script";
-import { decimal, hueRun, reversedDirection, typeChanges } from "./stepModel";
+import { decimal, reversedDirection, typeChanges } from "./stepModel";
 
 const locale = DEFAULT_LOCALE;
 
@@ -123,7 +123,7 @@ export function ChangesPanel({
         label={t(locale, "museum.squiggle.steps.param.startHue")}
         byte={29}
         value={bytes[29]!}
-        valueText={decimal(hueRun(params).first, 1)}
+        valueText={String(bytes[29]!)}
         onChange={set(29)}
       />
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">

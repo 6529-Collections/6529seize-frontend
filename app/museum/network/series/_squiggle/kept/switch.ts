@@ -1,3 +1,5 @@
+import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
+
 /**
  * The address parameter that keeps Art Blocks' servers switched off for the
  * room: `?artblocks=off`. A shared or reloaded address opens in that state,
@@ -23,4 +25,14 @@ export function addressWithArtBlocks(href: string, off: boolean): string {
   if (off) url.searchParams.set(ART_BLOCKS_PARAM, ART_BLOCKS_OFF);
   else url.searchParams.delete(ART_BLOCKS_PARAM);
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * The Kept room's own address with the switch's state, so a link back into
+ * the room (the Retry link when the token set can't be read) keeps Art
+ * Blocks' servers off when the visitor had switched them off.
+ */
+export function keptRoomHref(off: boolean): string {
+  const href = squiggleRoutes.room("kept");
+  return off ? `${href}?${ART_BLOCKS_PARAM}=${ART_BLOCKS_OFF}` : href;
 }

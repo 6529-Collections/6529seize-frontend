@@ -30,8 +30,7 @@
   "museum.squiggle.numbers.types.example": "Chromie Squiggle #{number}, a {type} Squiggle",
   "museum.squiggle.numbers.types.table.type": "Type",
   "museum.squiggle.numbers.spectrums.heading": "Spectrums",
-  "museum.squiggle.numbers.spectrums.line": "In Art Blocks' spectrum names, {normal} of the {total} are Normal, {hyper} HyperRainbow, {full} Full Spectrum and {perfect} Perfect Spectrum.",
-  "museum.squiggle.numbers.spectrums.cut": "The {name} bar is cut short; the others are drawn to a scale of 0 to {max}.",
+  "museum.squiggle.numbers.spectrums.line": "In Art Blocks' spectrum names, {normal} of the {total} Squiggles are Normal. The chart shows the other {rest}: {hyper} HyperRainbow, {full} Full Spectrum and {perfect} Perfect Spectrum.",
   "museum.squiggle.numbers.spectrums.table.spectrum": "Spectrum",
   "museum.squiggle.numbers.other.heading": "Other traits",
   "museum.squiggle.numbers.other.table.value": "Value",
@@ -45,7 +44,7 @@
   "museum.squiggle.numbers.steps.line": "The type sets Steps Between: 50 for Slinky and Pipe, 1,000 for Fuzzy and 200 for the rest, so {low} Squiggles have 50, {middle} have 200 and {high} have 1,000.",
   "museum.squiggle.numbers.hue.heading": "Colour at the start of the line",
   "museum.squiggle.numbers.hue.line": "In bands of {width} hues on the script's colour wheel, from 0 to 255, each band holds between {min} and {max} of the {total} Squiggles.",
-  "museum.squiggle.numbers.hue.note": "The first disc's hue is byte 29 of the hash, which Art Blocks lists as Start Color. A byte of 255 gives hue 0: on the script's wheel of 255 hues, hue 255 is hue 0. When Color Direction is Reverse, the script mirrors the hue on the wheel before it draws.",
+  "museum.squiggle.numbers.hue.note": "The chart counts the hue of the first disc the script draws. On a Forward line that hue is byte 29 of the hash, which Art Blocks lists as Start Color; on a Reverse line it is byte 29 mirrored on the wheel. The wheel has 255 hues, so hue 255 is hue 0: a Forward line whose byte 29 is 255 starts at hue 0.",
   "museum.squiggle.numbers.hue.alt": "Column chart of the first disc's hue in {bands} bands of {width} hues, each column in its own colour: between {min} and {max} Squiggles in each band.",
   "museum.squiggle.numbers.hue.band": "{from}–{to}",
   "museum.squiggle.numbers.hue.bandLabel": "Hues {from}–{to}",
@@ -58,7 +57,7 @@
   "museum.squiggle.numbers.prices.reservedMany": "Of the {count} minted after the pause, {paid} carried {amount} ETH, sent by the artist's own address; the other {free} carried no payment.",
   "museum.squiggle.numbers.prices.table.price": "Price",
   "museum.squiggle.numbers.minters.line": "In the public mint, {senders} different addresses sent the mint transactions.",
-  "museum.squiggle.numbers.minters.recipients": "The tokens went to {recipients} addresses.",
+  "museum.squiggle.numbers.minters.recipients": "The {count} Squiggles of the public mint went to {recipients} addresses.",
   "museum.squiggle.numbers.source": "Source: every hash and mint as the Art Blocks contract records them, read at block {block} on {date}, from the token set the Museum keeps on IPFS: {cid}.",
   "museum.squiggle.numbers.prices.reservedRange": "The {count} minted after the pause carried {prices} different amounts, from {min} to {max} ETH."
 }

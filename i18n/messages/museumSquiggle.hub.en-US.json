@@ -3,6 +3,7 @@
   "museum.squiggle.hub.museumToken": "The Museum holds {token}, a Ribbed Squiggle minted on 15 January 2021.",
   "museum.squiggle.hub.museumTokenLink": "#6529",
   "museum.squiggle.hub.wallHeading": "Squiggles from across the series",
+  "museum.squiggle.hub.wallNote": "Squiggles {step} numbers apart, from #0 to #{last}, with the Museum's #{museum} placed in the middle.",
   "museum.squiggle.hub.wallMuseum": "#{number}, in the Collection",
   "museum.squiggle.hub.roomsHeading": "Rooms"
 }

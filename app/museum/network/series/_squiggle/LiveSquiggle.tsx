@@ -49,6 +49,10 @@ export function LiveSquiggle({
         {showInstructions ? (
           <span className="tw-text-iron-300">
             {t(locale, "museum.squiggle.live.instructions")}
+            {/* Keys help only where there is a keyboard to hand: a fine pointer (mouse or trackpad). */}
+            <span className="tw-hidden [@media(pointer:fine)]:tw-inline">
+              {` ${t(locale, "museum.squiggle.live.keys")}`}
+            </span>
           </span>
         ) : null}
         <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2">

@@ -25,7 +25,6 @@ import {
   type TableColumn,
 } from "./ChartParts";
 import {
-  barScale,
   busiest,
   countOf,
   HUE_BAND_WIDTH,
@@ -328,11 +327,14 @@ function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
 
 function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const { spectrums, total } = numbers;
-  const scale = barScale(spectrums.map((entry) => entry.count));
-  const cut = scale.cut === null ? undefined : spectrums[scale.cut];
+  // Normal is stated in the sentence; the chart draws the rare spectrums on
+  // one scale, so their bars compare truly.
+  const rare = spectrums.filter((entry) => entry.key !== "Normal");
+  const largest = Math.max(1, ...rare.map((entry) => entry.count));
   const heading = t(locale, "museum.squiggle.numbers.spectrums.heading");
-  const [normal, hyper, full, perfect] = seriesCounts([
-    countOf(spectrums, "Normal"),
+  const normal = countOf(spectrums, "Normal");
+  const [rest, hyper, full, perfect] = seriesCounts([
+    total - normal,
     countOf(spectrums, "HyperRainbow"),
     countOf(spectrums, "Full Spectrum"),
     countOf(spectrums, "Perfect Spectrum"),
@@ -343,7 +345,8 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         <Line>
           {t(locale, "museum.squiggle.numbers.spectrums.line", {
             total: figure(total),
-            normal: normal!,
+            normal: figure(normal),
+            rest: rest!,
             hyper: hyper!,
             full: full!,
             perfect: perfect!,
@@ -351,24 +354,15 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         </Line>
       </div>
       <BarList
-        items={spectrums.map((entry, index) => ({
+        items={rare.map((entry) => ({
           key: entry.key,
           label: entry.key,
           value: countShare(entry.count, total),
-          ratio: index === scale.cut ? 1 : entry.count / scale.max,
-          cut: index === scale.cut,
+          ratio: entry.count / largest,
         }))}
         layout="stacked"
         valueRoom="7.5rem"
       />
-      {cut === undefined ? null : (
-        <Note>
-          {t(locale, "museum.squiggle.numbers.spectrums.cut", {
-            name: cut.key,
-            max: figure(scale.max),
-          })}
-        </Note>
-      )}
       <ChartTable
         name={heading}
         columns={[
@@ -626,19 +620,12 @@ function reservedPriceLine(numbers: SquiggleNumbers): string | null {
   });
 }
 
-function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+/** The public mint's prices as bars, drawn only when there is more than one. */
+function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const { publicPrices, publicMint } = numbers;
-  const line = priceLine(publicPrices, publicMint.count);
-  const reservedLine = reservedPriceLine(numbers);
   const largest = Math.max(1, ...publicPrices.map((price) => price.count));
-  const heading = t(locale, "museum.squiggle.numbers.prices.heading");
   return (
-    <RoomSection id="squiggle-numbers-prices" title={heading}>
-      {line === null ? null : (
-        <div className="tw-mb-6">
-          <Line>{line}</Line>
-        </div>
-      )}
+    <div className="tw-mb-8">
       <BarList
         items={publicPrices.map((price) => ({
           key: price.wei,
@@ -650,7 +637,7 @@ function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         valueRoom="4rem"
       />
       <ChartTable
-        name={heading}
+        name={t(locale, "museum.squiggle.numbers.prices.heading")}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.prices.table.price") },
           ...countColumns(),
@@ -661,7 +648,29 @@ function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           share(price.count, publicMint.count),
         ])}
       />
-      <div className="tw-mt-8 tw-flex tw-flex-col tw-gap-3">
+    </div>
+  );
+}
+
+function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const { publicPrices, publicMint } = numbers;
+  const line = priceLine(publicPrices, publicMint.count);
+  const reservedLine = reservedPriceLine(numbers);
+  // A single price is said in its sentence; a chart of one bar says no more.
+  const charted = publicPrices.length > 1;
+  return (
+    <RoomSection
+      id="squiggle-numbers-prices"
+      title={t(locale, "museum.squiggle.numbers.prices.heading")}
+    >
+      {charted && line !== null ? (
+        <div className="tw-mb-6">
+          <Line>{line}</Line>
+        </div>
+      ) : null}
+      {charted ? <PriceChart numbers={numbers} /> : null}
+      <div className="tw-flex tw-flex-col tw-gap-3">
+        {!charted && line !== null ? <Line>{line}</Line> : null}
         <Line>
           {t(locale, "museum.squiggle.numbers.minters.line", {
             senders: proseCount(numbers.publicSenders),
@@ -670,6 +679,7 @@ function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         {numbers.publicRecipients === numbers.publicSenders ? null : (
           <Line>
             {t(locale, "museum.squiggle.numbers.minters.recipients", {
+              count: proseCount(publicMint.count),
               recipients: proseCount(numbers.publicRecipients),
             })}
           </Line>

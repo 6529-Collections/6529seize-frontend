@@ -1,9 +1,9 @@
 "use client";
 
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
-import { FOCUS_RING } from "@/components/museum/catalogue/styles";
+import { useEffect, useRef } from "react";
+import { FOCUS_RING, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
@@ -13,9 +13,21 @@ import type { SquiggleRow } from "./explorerModel";
 import { SquiggleImage } from "./SquiggleImage";
 
 const locale = DEFAULT_LOCALE;
-const GAP = 16;
-const MIN_CARD = 168;
-const CAPTION = 44;
+
+/** Cards on the first page, and how many each "Show more" adds. */
+export const GRID_PAGE = 120;
+
+const GRID =
+  "tw-m-0 tw-grid tw-list-none tw-gap-x-4 tw-gap-y-6 tw-p-0 tw-min-w-0";
+
+/**
+ * The columns, worked out by CSS alone: as many cards at least 10.5 rem wide
+ * as fit, and never fewer than two. The loading placeholders use the same.
+ */
+const COLUMNS = {
+  gridTemplateColumns:
+    "repeat(auto-fill, minmax(min(10.5rem, calc((100% - 1rem) / 2)), 1fr))",
+} as const;
 
 function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
   const held = row.id === MUSEUM_TOKEN;
@@ -32,13 +44,14 @@ function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
       >
         <SquiggleImage
           hash={row.hash}
+          lazy
           label={t(locale, "museum.squiggle.explorer.cardLabel", {
             number: row.id,
             type: row.traits.type,
           })}
         />
       </div>
-      <span className="tw-mt-2 tw-flex tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-2 tw-text-sm">
+      <span className="tw-mt-2 tw-flex tw-h-5 tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-2 tw-text-sm">
         <span className="tw-font-medium tw-tabular-nums tw-text-iron-100 group-hover:tw-text-white">
           {`#${row.id}`}
         </span>
@@ -52,62 +65,70 @@ function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
   );
 }
 
+/** Placeholder cards while the index loads, in the grid's own columns and rows. */
+export function SquiggleGridSkeleton() {
+  return (
+    <div aria-busy="true" className={GRID} style={COLUMNS}>
+      {Array.from({ length: 20 }, (_, key) => (
+        <div key={key} className="tw-min-w-0">
+          <div className="tw-aspect-[3/2] tw-rounded-md tw-bg-iron-900" />
+          <div className="tw-mt-2 tw-h-5 tw-w-12 tw-rounded tw-bg-iron-900" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The first `limit` of `rows` in a CSS grid, and a button that shows the
+ * next page. Pictures draw only as they near the screen. After "Show more",
+ * focus moves to the first new card.
+ */
 export function SquiggleGrid({
   rows,
-}: Readonly<{ rows: readonly SquiggleRow[] }>) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const [offset, setOffset] = useState(0);
-  useLayoutEffect(() => {
-    const element = listRef.current;
-    if (element === null) return undefined;
-    const measure = () => {
-      setWidth(element.clientWidth);
-      setOffset(element.getBoundingClientRect().top + window.scrollY);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const columns = Math.max(2, Math.floor((width + GAP) / (MIN_CARD + GAP)));
-  const cardWidth = width > 0 ? (width - GAP * (columns - 1)) / columns : 0;
-  const rowHeight = (cardWidth * 2) / 3 + CAPTION + GAP;
-  const lines = Math.ceil(rows.length / columns);
-  const virtualizer = useWindowVirtualizer({
-    count: width > 0 ? lines : 0,
-    estimateSize: () => rowHeight,
-    overscan: 3,
-    scrollMargin: offset,
-  });
-  // A new row height drops the virtualizer's sizes before the rows paint.
-  useLayoutEffect(() => {
-    virtualizer.measure();
-  }, [rowHeight, virtualizer]);
+  limit,
+  onMore,
+}: Readonly<{
+  rows: readonly SquiggleRow[];
+  limit: number;
+  onMore: () => void;
+}>) {
+  const list = useRef<HTMLUListElement>(null);
+  /** The first new card's place, between a "Show more" and its render. */
+  const focusAt = useRef<number | null>(null);
+  useEffect(() => {
+    const at = focusAt.current;
+    if (at === null) return;
+    focusAt.current = null;
+    list.current?.children.item(at)?.querySelector("a")?.focus();
+  }, [limit]);
+  const visible = rows.slice(0, limit);
+  const remaining = rows.length - visible.length;
   return (
-    <div ref={listRef} className="tw-min-w-0">
-      <ul
-        className="tw-relative tw-m-0 tw-list-none tw-p-0"
-        style={{ height: virtualizer.getTotalSize() }}
-      >
-        {virtualizer.getVirtualItems().map((line) => (
-          <li
-            key={line.key}
-            className="tw-absolute tw-left-0 tw-top-0 tw-grid tw-w-full"
-            style={{
-              transform: `translateY(${line.start - virtualizer.options.scrollMargin}px)`,
-              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-              columnGap: GAP,
-            }}
-          >
-            {rows
-              .slice(line.index * columns, line.index * columns + columns)
-              .map((row) => (
-                <SquiggleCard key={row.id} row={row} />
-              ))}
+    <>
+      <ul ref={list} className={GRID} style={COLUMNS}>
+        {visible.map((row) => (
+          <li key={row.id} className="tw-min-w-0">
+            <SquiggleCard row={row} />
           </li>
         ))}
       </ul>
-    </div>
+      {remaining > 0 ? (
+        <div className="tw-mt-10 tw-flex tw-justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              focusAt.current = visible.length;
+              onMore();
+            }}
+            className={QUIET_BUTTON}
+          >
+            {t(locale, "museum.squiggle.explorer.more", {
+              count: formatInteger(locale, Math.min(GRID_PAGE, remaining)),
+            })}
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 }

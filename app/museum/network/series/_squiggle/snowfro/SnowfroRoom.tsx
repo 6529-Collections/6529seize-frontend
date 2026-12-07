@@ -79,7 +79,7 @@ export function SnowfroRoom({
           })}
         </p>
         <p className="tw-m-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-          <Kind kind="museumRecord" />
+          <Kind kind="museum" />
           {textSource(SNOWFRO_SOURCES.lacmaRecord).line}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function SnowfroRoom({
         ]}
         {...(tokens === undefined
           ? {}
-          : { figures: <TokenFigure token={tokens[0]} /> })}
+          : { figures: [<TokenFigure key={0} token={tokens[0]} />] })}
       >
         <p>{t(locale, "museum.squiggle.snowfro.origin.p1")}</p>
         <Said quote="museum.squiggle.snowfro.origin.q1" from="link" />
@@ -188,7 +188,7 @@ export function SnowfroRoom({
         ]}
         {...(tokens === undefined
           ? {}
-          : { figures: <TokenFigure token={tokens[9998]} /> })}
+          : { figures: [<TokenFigure key={9998} token={tokens[9998]} />] })}
       >
         <p>{t(locale, "museum.squiggle.snowfro.gifts.p1")}</p>
         <Said quote="museum.squiggle.snowfro.gifts.q1" from="coindesk" />
@@ -214,12 +214,10 @@ export function SnowfroRoom({
         {...(tokens === undefined
           ? {}
           : {
-              figures: (
-                <>
-                  <TokenFigure token={tokens[9999]} />
-                  <TokenFigure token={tokens[8107]} />
-                </>
-              ),
+              figures: [
+                <TokenFigure key={9999} token={tokens[9999]} />,
+                <TokenFigure key={8107} token={tokens[8107]} />,
+              ],
             })}
       >
         {tokens === undefined ? null : (
@@ -249,14 +247,15 @@ export function SnowfroRoom({
         {...(tokens === undefined
           ? {}
           : {
-              figures: (
+              figures: [
                 <TokenFigure
+                  key={6529}
                   token={tokens[6529]}
                   extra={
                     <CollectionLink href={museumRoutes.work(MUSEUM_WORK_ID)} />
                   }
-                />
-              ),
+                />,
+              ],
             })}
       >
         <p>{t(locale, "museum.squiggle.snowfro.ribbed.p1")}</p>
@@ -280,7 +279,7 @@ export function SnowfroRoom({
         sources={[textSource(SNOWFRO_SOURCES.podcast)]}
         {...(tokens === undefined
           ? {}
-          : { figures: <TokenFigure token={tokens[1981]} /> })}
+          : { figures: [<TokenFigure key={1981} token={tokens[1981]} />] })}
       >
         <p>{t(locale, "museum.squiggle.snowfro.favourites.p1")}</p>
         <Said quote="museum.squiggle.snowfro.favourites.q1" from="podcast" />

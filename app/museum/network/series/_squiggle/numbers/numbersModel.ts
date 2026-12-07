@@ -342,16 +342,6 @@ export function busiest<Entry extends { readonly count: number }>(
   return best;
 }
 
-/** The smallest of 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10ⁿ at or above `value`. */
-export function niceCeiling(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 1;
-  const power = 10 ** Math.floor(Math.log10(value));
-  for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
-    if (step * power >= value - 1e-9) return step * power;
-  }
-  return 10 * power;
-}
-
 /**
  * An axis from 0 that reaches `max`, with at most `count` steps of 1, 2,
  * 2.5 or 5 × 10ⁿ. Returns the top and every tick, 0 first.
@@ -376,24 +366,6 @@ export function niceTicks(
     ticks.push(Math.round(tick * 1e6) / 1e6);
   }
   return { top, ticks };
-}
-
-/**
- * A scale for labelled bars. When the largest value is more than `ratio`
- * times the next, its bar is cut and the others are drawn to a scale that
- * fits the next largest, so small counts stay visible.
- */
-export function barScale(
-  values: readonly number[],
-  ratio = 4
-): { readonly max: number; readonly cut: number | null } {
-  const sorted = [...values].sort((left, right) => right - left);
-  const first = sorted[0] ?? 0;
-  const second = sorted[1] ?? 0;
-  if (second > 0 && first > ratio * second) {
-    return { max: niceCeiling(second * 1.1), cut: values.indexOf(first) };
-  }
-  return { max: Math.max(first, 1), cut: null };
 }
 
 /** The words for 0 to 100, in the room's strings. */

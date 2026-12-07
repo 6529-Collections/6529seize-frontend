@@ -20,12 +20,24 @@ import { SquiggleImage } from "../SquiggleImage";
 
 const locale = DEFAULT_LOCALE;
 
-/** Twenty-three tokens spread evenly from #0, with the Museum's #6529 in the middle. */
-function wallTokens(count: number): number[] {
+/** The wall's spacing: one Squiggle every 435 numbers from #0. */
+export const WALL_STEP = 435;
+
+/**
+ * The wall: every token number a multiple of `WALL_STEP` below `count`
+ * (twenty-three of the 10,000, #0 to #9570), with the Museum's #6529 set
+ * in the middle of the run.
+ */
+export function wallTokens(count: number): number[] {
   const tokens: number[] = [];
-  for (let id = 0; id < count; id += 435) tokens.push(id);
+  for (let id = 0; id < count; id += WALL_STEP) tokens.push(id);
   tokens.splice(Math.floor(tokens.length / 2), 0, MUSEUM_TOKEN);
   return tokens;
+}
+
+/** The last spaced token on the wall of a set of `count`. */
+function lastWallToken(count: number): number {
+  return Math.floor(Math.max(0, count - 1) / WALL_STEP) * WALL_STEP;
 }
 
 const GREY_DISCS: SquiggleStages = {
@@ -36,14 +48,34 @@ const GREY_DISCS: SquiggleStages = {
   limitSpans: null,
 };
 
+/**
+ * The token the Script room's card draws, and opens the room on
+ * (`script?token=2`): the room draws any Squiggle step by step, and #6529,
+ * its default, is the Kept room's card.
+ */
+const SCRIPT_CARD_TOKEN = 2;
+
+/** SquiggleDAO's Hyper Bold, which the Lore room draws beside its story. */
+const LORE_CARD_TOKEN = 9139;
+
+/** Erick Calderon's favourite, which the Snowfro room draws. */
+const SNOWFRO_CARD_TOKEN = 1981;
+
 /** The drawing on each room's card. */
 interface RoomPicture {
   readonly id: number;
-  readonly backgroundIndex?: number;
   readonly stages?: SquiggleStages;
 }
 
-function roomPicture(
+/**
+ * Each card draws a Squiggle its room shows: #1 from the explorer's first
+ * row, the first Slinky of the Types room's examples, #2 at the Script
+ * room's discs step (grey, before colour), #0 for Day 0, Snowfro's #1981,
+ * SquiggleDAO's #9139 from Lore, the first Pipe of the Mints and traits
+ * room's type chart, and #6529 for Kept. The Acquisition room shows only
+ * #6529, so its card repeats the Kept room's token.
+ */
+export function roomPicture(
   room: SquiggleRoom,
   facts: readonly SquiggleFacts[]
 ): RoomPicture {
@@ -54,44 +86,47 @@ function roomPicture(
       return { id: 1 };
     case "types":
       return { id: firstOf((fact) => fact.traits.type === "Slinky") };
+    case "script":
+      return { id: SCRIPT_CARD_TOKEN, stages: GREY_DISCS };
     case "day-0":
       return { id: 0 };
-    case "lore":
-      return { id: 9999 };
-    case "script":
-      return { id: MUSEUM_TOKEN, stages: GREY_DISCS };
     case "snowfro":
-      return { id: 0, backgroundIndex: 4 };
+      return { id: SNOWFRO_CARD_TOKEN };
+    case "lore":
+      return { id: LORE_CARD_TOKEN };
     case "numbers":
-      return { id: firstOf((fact) => fact.traits.spectrum === "HyperRainbow") };
+      return { id: firstOf((fact) => fact.traits.type === "Pipe") };
     case "kept":
       return { id: MUSEUM_TOKEN };
     case "acquisition":
-      return { id: MUSEUM_TOKEN, backgroundIndex: 10 };
+      return { id: MUSEUM_TOKEN };
   }
 }
 
-/** The picture's ground and stages, only where it sets them. */
-function pictureOptions(picture: RoomPicture): {
-  backgroundIndex?: number;
-  stages?: SquiggleStages;
-} {
-  return {
-    ...(picture.backgroundIndex === undefined
-      ? {}
-      : { backgroundIndex: picture.backgroundIndex }),
-    ...(picture.stages === undefined ? {} : { stages: picture.stages }),
-  };
+/** Where a room's card leads: the Script room opens on the card's token. */
+export function roomCardHref(room: SquiggleRoom): string {
+  const href = squiggleRoutes.room(room);
+  return room === "script" ? `${href}?token=${SCRIPT_CARD_TOKEN}` : href;
 }
 
 function Wall({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
   const tokens = wallTokens(facts.length);
   return (
     <section aria-labelledby="squiggle-wall" className="tw-mb-16">
-      <h2 id="squiggle-wall" className="tw-sr-only">
+      <h2
+        id="squiggle-wall"
+        className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
+      >
         {t(locale, "museum.squiggle.hub.wallHeading")}
       </h2>
-      <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-2 tw-gap-2 tw-p-0 sm:tw-grid-cols-4 lg:tw-grid-cols-6 xl:tw-grid-cols-8 [&>li:nth-child(n+13)]:tw-hidden sm:[&>li:nth-child(n+13)]:tw-block">
+      <p className="tw-m-0 tw-mb-6 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
+        {t(locale, "museum.squiggle.hub.wallNote", {
+          step: WALL_STEP,
+          last: lastWallToken(facts.length),
+          museum: MUSEUM_TOKEN,
+        })}
+      </p>
+      <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-3 tw-gap-2 tw-p-0 sm:tw-grid-cols-4 lg:tw-grid-cols-6 xl:tw-grid-cols-8">
         {tokens.map((id) => {
           const fact = facts[id];
           if (fact === undefined) return null;
@@ -149,34 +184,43 @@ function FloorPlan({
       >
         {t(locale, "museum.squiggle.hub.roomsHeading")}
       </h2>
-      <ol className="tw-m-0 tw-grid tw-list-none tw-gap-4 tw-p-0 sm:tw-grid-cols-2 xl:tw-grid-cols-4">
+      {/*
+       * Three columns from md, so the nine rooms fill a 3 by 3 plan. Below
+       * md each room is a row: a small picture beside its number, name and
+       * line, so a phone sees the plan in about two screens.
+       */}
+      <ol className="tw-m-0 tw-grid tw-list-none tw-gap-3 tw-p-0 md:tw-grid-cols-3 md:tw-gap-4">
         {SQUIGGLE_ROOMS.map((room, index) => {
           const picture = facts === null ? null : roomPicture(room, facts);
           const fact = picture === null ? undefined : facts?.[picture.id];
+          const stages =
+            picture?.stages === undefined ? {} : { stages: picture.stages };
           return (
             <li key={room} className="tw-min-w-0">
               <Link
-                href={squiggleRoutes.room(room)}
-                className={`tw-group tw-flex tw-h-full tw-flex-col tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-no-underline hover:tw-border-iron-500 ${FOCUS_RING}`}
+                href={roomCardHref(room)}
+                className={`tw-group tw-flex tw-h-full tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-no-underline hover:tw-border-iron-500 md:tw-flex-col ${FOCUS_RING}`}
               >
                 {fact === undefined || picture === null ? null : (
-                  <SquiggleImage
-                    hash={fact.token.hash}
-                    lazy
-                    label={t(locale, "museum.squiggle.explorer.cardLabel", {
-                      number: picture.id,
-                      type: fact.traits.type,
-                    })}
-                    {...pictureOptions(picture)}
-                  />
+                  <span className="tw-flex tw-w-28 tw-shrink-0 tw-items-center tw-bg-white sm:tw-w-40 md:tw-w-full">
+                    <SquiggleImage
+                      hash={fact.token.hash}
+                      lazy
+                      label={t(locale, "museum.squiggle.explorer.cardLabel", {
+                        number: picture.id,
+                        type: fact.traits.type,
+                      })}
+                      {...stages}
+                    />
+                  </span>
                 )}
-                <span className="tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-p-4">
+                <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1 tw-p-3 sm:tw-p-4 md:tw-gap-2">
                   <span className="tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
                     {t(locale, "museum.squiggle.rooms.number", {
                       number: index + 1,
                     })}
                   </span>
-                  <span className="tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50 group-hover:tw-text-white">
+                  <span className="tw-text-base tw-font-semibold tw-leading-snug tw-text-iron-50 group-hover:tw-text-white md:tw-text-lg">
                     {roomName(room)}
                   </span>
                   <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
@@ -194,7 +238,7 @@ function FloorPlan({
 
 /**
  * The exhibition's entrance on the series page: a line of facts, a wall of
- * Squiggles drawn from their hashes, and the eight rooms.
+ * Squiggles drawn from their hashes, and the nine rooms.
  */
 export function SquiggleHub({
   set,
