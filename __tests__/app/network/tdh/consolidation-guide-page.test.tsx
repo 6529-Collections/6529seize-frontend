@@ -46,6 +46,9 @@ afterEach(() => {
 const captions = () =>
   Array.from(document.querySelectorAll("figcaption"), (el) => el.textContent);
 
+/** The page's hero: the header around the lede. */
+const hero = () => document.querySelector("[data-ex-lede]")!.closest("header")!;
+
 describe("Your wallets", () => {
   it("opens on the rule, decided and live, with the guided setup", async () => {
     await renderPage();
@@ -211,7 +214,7 @@ describe("Your wallets, by where identities live", () => {
     expect(captions()).toContainEqual(
       expect.stringContaining("D needs fresh links to all three.")
     );
-    expect(screen.getByText("D136")).toBeInTheDocument();
+    expect(within(hero()).getByText("D136")).toBeInTheDocument();
     expect(
       within(document.getElementById("why")!).getByRole("radio", {
         name: "I added a wallet",
@@ -253,7 +256,7 @@ describe("Your wallets, by where identities live", () => {
     expect(captions()).toContainEqual(
       expect.stringContaining("Your wallets count as one collector")
     );
-    expect(screen.queryByText("D136")).toBeNull();
+    expect(within(hero()).queryByText("D136")).toBeNull();
     const why = document.getElementById("why")!;
     expect(
       within(why).queryByRole("radio", { name: "I added a wallet" })
