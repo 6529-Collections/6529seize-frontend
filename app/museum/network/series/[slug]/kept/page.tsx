@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import { getSquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet.server";
 import { KeptRecord } from "../../_squiggle/kept/KeptRecord";
@@ -8,6 +7,7 @@ import { KeptSources } from "../../_squiggle/kept/KeptSources";
 import {
   ART_BLOCKS_PARAM,
   artBlocksSwitchedOff,
+  keptRoomHref,
 } from "../../_squiggle/kept/switch";
 import { RoomShell } from "../../_squiggle/RoomShell";
 import {
@@ -41,16 +41,16 @@ export default async function KeptRoomPage({
 }: KeptRoomProps) {
   await connection();
   await requireSquiggleSeries(params);
+  const off = artBlocksSwitchedOff((await searchParams)[ART_BLOCKS_PARAM]);
   const state = await getSquiggleTokenSet();
   if (state.status !== "ready") {
     return (
       <RoomShell room="kept">
-        <TokenSetUnavailable retryHref={squiggleRoutes.room("kept")} />
+        <TokenSetUnavailable retryHref={keptRoomHref(off)} />
       </RoomShell>
     );
   }
   const hash = state.set.tokens[MUSEUM_TOKEN]!.hash;
-  const off = artBlocksSwitchedOff((await searchParams)[ART_BLOCKS_PARAM]);
   return (
     <RoomShell room="kept">
       <KeptSources hash={hash} initialArtBlocksOff={off} />

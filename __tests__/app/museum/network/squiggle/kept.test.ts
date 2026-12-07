@@ -38,6 +38,7 @@ import {
 import {
   addressWithArtBlocks,
   artBlocksSwitchedOff,
+  keptRoomHref,
 } from "@/app/museum/network/series/_squiggle/kept/switch";
 
 const bytes = (values: Iterable<number>): Bytes =>
@@ -341,5 +342,11 @@ describe("Art Blocks switch in the address", () => {
     expect(addressWithArtBlocks(`${room}?artblocks=off`, false)).toBe(
       "/museum/network/series/chromie-squiggle/kept"
     );
+  });
+
+  it("keeps the switch off in the room's own links", () => {
+    const room = "/museum/network/series/chromie-squiggle/kept";
+    expect(keptRoomHref(true)).toBe(`${room}?artblocks=off`);
+    expect(keptRoomHref(false)).toBe(room);
   });
 });
