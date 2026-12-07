@@ -38,9 +38,8 @@ export function buildE2eeApiClient({
       post(`e2ee/devices/${enc(deviceKey)}/revoke`, body),
     uploadKeyPackages: (deviceKey, body) =>
       post(`e2ee/devices/${enc(deviceKey)}/key-packages`, body),
-    // D258(b) F8: this client checks device approvals itself.
-    claimKeyPackages: (body) =>
-      post(`e2ee/key-packages/claim`, { ...body, pq_aware: true }),
+    // `pq_aware` (D258(b) F8) is the engine's call (engine/claims.ts).
+    claimKeyPackages: (body) => post(`e2ee/key-packages/claim`, body),
     checkEligibility: (body) => post(`e2ee/eligibility`, body),
     createGroup: (body) => post(`e2ee/groups`, body),
     getGroup: (group, deviceKey) =>

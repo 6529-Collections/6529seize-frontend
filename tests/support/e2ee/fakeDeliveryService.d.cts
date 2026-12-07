@@ -124,6 +124,11 @@ export interface FakeDeliveryService {
   setPqWalletReset(enabled: boolean): void;
   /** Checks grant signatures; without one only their length is checked. */
   setPqVerify(verify: FakePqVerify | null): void;
+  /**
+   * true: a claim body with a field the server does not know is refused
+   * (400), as the backend's Joi schema does (`pq_aware` only with pq on).
+   */
+  setStrictClaimFields(strict: boolean): void;
 }
 
 export function createFakeDeliveryService(options?: {
@@ -141,6 +146,8 @@ export function createFakeDeliveryService(options?: {
   pqWalletReset?: boolean;
   /** Checks grant signatures; without one only their length is checked. */
   pqVerify?: FakePqVerify;
+  /** Refuses unknown claim fields (400), as the backend's Joi schema does. */
+  strictClaimFields?: boolean;
 }): FakeDeliveryService;
 export function createFakeApiClient(
   ds: FakeDeliveryService,

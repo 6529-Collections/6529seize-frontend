@@ -672,16 +672,51 @@ describe("fake delivery service: post-quantum device approval", () => {
       await expect(claim(true)).resolves.toContain(late.deviceKey);
     });
 
-    it("sends pq_aware from the fake API client, as the real one does", async () => {
+    it("passes the claim body through from the fake API client, as the real one does", async () => {
       const api = createFakeApiClient(ds, PROFILE);
-      const result = await api.claimKeyPackages({
+      const claimWith = async (extra: { pq_aware?: boolean }) =>
+        (
+          await api.claimKeyPackages({
+            targets: [{ profile_id: PROFILE }],
+            claimer_device_key: DEV1.deviceKey,
+            ciphersuite: SUITE,
+            ...extra,
+          })
+        ).results[0]?.key_packages.map((item) => item.device.device_key);
+      // The engine decides pq_aware (engine/claims.ts); the client adds none.
+      await expect(claimWith({})).resolves.not.toContain(late.deviceKey);
+      await expect(claimWith({ pq_aware: true })).resolves.toContain(
+        late.deviceKey
+      );
+    });
+
+    it("refuses unknown claim fields when strict, as the backend's Joi schema does", async () => {
+      ds.setStrictClaimFields(true);
+      const body = {
         targets: [{ profile_id: PROFILE }],
         claimer_device_key: DEV1.deviceKey,
         ciphersuite: SUITE,
+      };
+      await expect(
+        call("POST", "e2ee/key-packages/claim", { ...body, pq_aware: true })
+      ).resolves.toMatchObject({ status: 200 });
+      await expect(
+        call("POST", "e2ee/key-packages/claim", { ...body, other: 1 })
+      ).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_REQUEST" },
       });
-      expect(
-        result.results[0]?.key_packages.map((item) => item.device.device_key)
-      ).toContain(late.deviceKey);
+      // A server from before device approval does not know pq_aware.
+      ds.setPqEnabled(false);
+      await expect(
+        call("POST", "e2ee/key-packages/claim", { ...body, pq_aware: true })
+      ).resolves.toMatchObject({
+        status: 400,
+        body: { code: "E2EE_BAD_REQUEST" },
+      });
+      await expect(
+        call("POST", "e2ee/key-packages/claim", body)
+      ).resolves.toMatchObject({ status: 200 });
     });
 
     it("after the cutoff, leaves wallet-only devices out of every claim and refuses adding them", async () => {

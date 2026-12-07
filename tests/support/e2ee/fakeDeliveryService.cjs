@@ -42,6 +42,11 @@
  * - `options.pqEnabled: false` (`setPqEnabled`) is a server from before
  *   device approval: GET e2ee/me has no pq fields, the pq routes answer 404
  *   and claims and roster adds ignore approvals.
+ * - `options.strictClaimFields` (`setStrictClaimFields`) refuses a claim
+ *   body with a field the server does not know (400 E2EE_BAD_REQUEST), as
+ *   the backend's Joi schema does: `pq_aware` is known only while
+ *   `pqEnabled`, so with both a server from before device approval refuses
+ *   it.
  */
 
 const crypto = require("node:crypto");
@@ -477,6 +482,7 @@ function createFakeDeliveryService(options = {}) {
     pqCutoffAt: options.pqCutoffAt ?? null,
     pqWalletReset: options.pqWalletReset === true,
     pqVerify: options.pqVerify || null,
+    strictClaimFields: options.strictClaimFields === true,
     /** profileId -> current enrolment record. */
     pqEnrolments: new Map(),
     /** profileId -> superseded enrolments, oldest first. */
@@ -1529,7 +1535,22 @@ function createFakeDeliveryService(options = {}) {
     return hits <= limit;
   }
 
+  /** The claim body's fields the server knows (see `strictClaimFields`). */
+  function claimFieldsKnown(body) {
+    const known = new Set([
+      "targets",
+      "claimer_device_key",
+      "ciphersuite",
+      "group",
+      ...(s.pqEnabled ? ["pq_aware"] : []),
+    ]);
+    return Object.keys(body).every((field) => known.has(field));
+  }
+
   function claim(profileId, body) {
+    if (s.strictClaimFields && !claimFieldsKnown(body)) {
+      fail(400, "E2EE_BAD_REQUEST");
+    }
     const claimerDevice = requireOwnDevice(profileId, body.claimer_device_key);
     const claimer = claimerDevice.device_key;
     // The request's suite, else the claimer's (v1 suite or lowest of v2).
@@ -2606,6 +2627,10 @@ function createFakeDeliveryService(options = {}) {
     setPqVerify(verify) {
       s.pqVerify = verify;
     },
+    /** true: a claim body with an unknown field is refused (400), as Joi does. */
+    setStrictClaimFields(strict) {
+      s.strictClaimFields = strict;
+    },
   };
 }
 
@@ -2656,9 +2681,8 @@ function createFakeApiClient(ds, profileId) {
       call("POST", `e2ee/devices/${enc(key)}/revoke`, body),
     uploadKeyPackages: (key, body) =>
       call("POST", `e2ee/devices/${enc(key)}/key-packages`, body),
-    // As lib/e2ee/api-client.ts (D258(b) F8).
-    claimKeyPackages: (body) =>
-      call("POST", "e2ee/key-packages/claim", { ...body, pq_aware: true }),
+    // As lib/e2ee/api-client.ts: the engine decides `pq_aware`.
+    claimKeyPackages: (body) => call("POST", "e2ee/key-packages/claim", body),
     checkEligibility: (body) => call("POST", "e2ee/eligibility", body),
     createGroup: (body) => call("POST", "e2ee/groups", body),
     getGroup: (g, deviceKey) =>
