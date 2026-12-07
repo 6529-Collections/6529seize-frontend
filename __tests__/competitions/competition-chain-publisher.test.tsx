@@ -134,7 +134,7 @@ function Harness({ options = {} }: { readonly options?: HarnessOptions }) {
   );
 }
 
-const renderPublisher = (options?: HarnessOptions) =>
+const renderPublisher = (options: HarnessOptions = {}) =>
   render(
     <WagmiContext.Provider value={{ chains: [] } as never}>
       <Harness options={options} />
