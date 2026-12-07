@@ -130,6 +130,14 @@ ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.
 
+When the record of a work or series names its Art Blocks project
+(`platform_project`), one line shows it: on a work page as **Project** in
+**Record**, and on a series page under the artists. The line gives the project
+number and its contract, then the Curated Series or, without one, the Art
+Blocks category, then the Art Blocks 500 mark when `art_blocks.ab500` is true.
+The contract address is shortened on screen and given in full on hover and to
+screen readers.
+
 When the registry records a Network vote voter by voter (an `api_status`
 observation `<decision>.TALLY-NN` about the decision), the decision page adds
 **How the 6529 Network voted** after **Voting**. It gives when the proposal was
