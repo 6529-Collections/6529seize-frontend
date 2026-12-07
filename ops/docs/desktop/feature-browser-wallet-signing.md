@@ -71,9 +71,8 @@ your browser wallet too:
   wallet) shows **Continue in your browser**.
 - A moved wave's settings that live in its document (its name, chat links, slow
   mode, replies and **Admins can delete posts**), in 6529 Desktop 0.1.0-rc.6 and
-  later, by the wave's managers on the 6529 Network (its controller, anyone
-  holding its admin role, and the members of its admin group unless that group
-  admits everyone). See below.
+  later, by the wave's controller or a member of its admin group on the 6529
+  Network (the people 6529.io opens these settings for). See below.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it

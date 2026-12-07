@@ -142,6 +142,8 @@ describe("a wave settings change on the browser wallet page", () => {
     // 2^60 is past a safe integer: the page and 6529.io could read it apart.
     ["a huge slow mode", withChat({ slow_mode_cooldown_ms: 2 ** 60 })],
     ["a zero slow mode", withChat({ slow_mode_cooldown_ms: 0 })],
+    // 6529.io takes slow mode from one second.
+    ["a slow mode under a second", withChat({ slow_mode_cooldown_ms: 999 })],
     ["a string flag", withChat({ links_disabled: "true" })],
     ["a number flag", { ...CURRENT, admin_drop_deletion_enabled: 1 }],
     ["replies that aren't an object", withChat({ replies: true })],
@@ -161,6 +163,42 @@ describe("a wave settings change on the browser wallet page", () => {
     await expect(
       answerFor(stringToBytes(`${JSON.stringify(doc, null, 1)}\n`))
     ).resolves.toEqual({ kind: "other" });
+  });
+
+  it("doesn't describe a document with a byte-order mark", async () => {
+    const doc = docBytes({ ...CURRENT, admin_drop_deletion_enabled: true });
+    const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...doc]);
+    await expect(answerFor(withBom)).resolves.toEqual({ kind: "other" });
+  });
+
+  it.each([
+    ["a no-break space", "Garden\u00a0Wave"],
+    ["a doubled space", "Garden  Wave"],
+    ["a word joiner", "Garden\u2060 Wave"],
+    ["a soft hyphen", "Gar\u00adden Wave"],
+  ])(
+    "refuses a rename that would look the same, with %s",
+    async (_label, name) => {
+      await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
+        kind: "other",
+      });
+    }
+  );
+
+  it("refuses a new name with a bidirectional control", async () => {
+    await expect(
+      answerFor(docBytes({ ...CURRENT, name: "Garden Wave \u202e2" }))
+    ).resolves.toEqual({ kind: "other" });
+  });
+
+  it("shows a new name with an emoji that uses a zero-width joiner", async () => {
+    const name = "Garden Wave 👩\u200d🌾";
+    await expect(answerFor(docBytes({ ...CURRENT, name }))).resolves.toEqual({
+      kind: "changes",
+      changes: [
+        { field: "name", before: "Garden Wave", after: "Garden Wave 👩🌾" },
+      ],
+    });
   });
 
   it("doesn't describe a document with a __proto__ key", async () => {

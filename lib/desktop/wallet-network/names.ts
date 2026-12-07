@@ -11,6 +11,7 @@
 
 import { sha256, type Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
 import { canonicalJson } from "@/lib/device-signing/canonical-json";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { isNetworkHandle } from "./rules";
@@ -75,7 +76,14 @@ const handle = (value: unknown): string | null => {
  * Control, format (bidi, zero-width) and line-separator characters: a name
  * with them could reorder or hide text next to it, so they are removed.
  */
-const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+/**
+ * Bidirectional controls (marks, embeddings, overrides, isolates): a new
+ * name with any is refused, since it can make the name read differently
+ * from its characters. The joiners emoji use (ZWJ, ZWNJ) are not among
+ * them.
+ */
+const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 
 /** A wave name without hidden characters, cut to `MAX_WAVE_NAME` characters. */
 const waveName = (value: unknown): string | null => {
@@ -296,7 +304,12 @@ async function readWaveDocument(
     return { kind: "unavailable" };
   }
   try {
-    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // ignoreBOM keeps a byte-order mark in the text, so the canonical
+    // check below refuses it (the writer never writes one).
+    const source = new TextDecoder("utf-8", {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(bytes);
     const doc: unknown = JSON.parse(source);
     if (
       !isRecord(doc) ||
@@ -341,12 +354,15 @@ const isOptionalFlag = (value: unknown): value is boolean | undefined =>
 const isSlowMode = (value: unknown): value is number | null | undefined =>
   value === undefined ||
   value === null ||
-  (typeof value === "number" && Number.isSafeInteger(value) && value > 0);
+  (typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= SLOW_MODE_MIN_MS);
 
 /**
  * A wave document's settings, read as strictly as the website writes them:
  * the name a string of 1 to 250 characters; each flag absent or a boolean;
- * slow mode absent, null or a positive safe integer; `chat` and
+ * slow mode absent, null or a whole number of ms from 6529.io's floor
+ * (1000); `chat` and
  * `chat.replies` absent or objects. Null when any is otherwise, so a value
  * 6529.io could read one way and this page another is never shown.
  */
@@ -406,8 +422,12 @@ function withoutSettings(doc: Json): Json {
     : { ...rest, chat: { ...chat, replies: otherReplies } };
 }
 
-/** A name as the page shows it: hidden characters removed, never cut. */
-const shownName = (value: string): string => value.replace(HIDDEN, "");
+/**
+ * A name as the page shows and compares it: hidden and ignorable characters
+ * removed, runs of spaces (no-break spaces too) read as one, never cut.
+ */
+const shownName = (value: string): string =>
+  value.replace(HIDDEN, "").replace(/\s+/gu, " ").trim();
 
 /**
  * The settings a new document changes, in the page's order, or null when
@@ -503,6 +523,13 @@ export async function readWavePolicyChange(
     afterSettings === null ||
     canonicalJson(withoutSettings(before.doc)) !==
       canonicalJson(withoutSettings(after.doc))
+  ) {
+    return { kind: "other" };
+  }
+  // A new name with bidirectional controls can read unlike its characters.
+  if (
+    afterSettings.name !== beforeSettings.name &&
+    BIDI_CONTROLS.test(afterSettings.name)
   ) {
     return { kind: "other" };
   }
