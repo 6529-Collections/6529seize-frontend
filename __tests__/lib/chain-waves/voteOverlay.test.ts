@@ -604,6 +604,25 @@ describe("the viewer's votes at the head of the 6529 Network", () => {
     stop();
   });
 
+  it("leaves out an older vote from a node behind one already read", async () => {
+    // Read 2 is stamped below read 1 but above the 9's block, and holds an
+    // older vote of 3. A read at or after a vote's block stands over it, so
+    // only the heights check, run first, keeps the 9.
+    mockReadDecisionVotes
+      .mockResolvedValueOnce(decisionRead(D1, 200, [[ENTRY, 9, 150]]))
+      .mockResolvedValueOnce(decisionRead(D1, 180, [[ENTRY, 3, 100]]));
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shown()).toBe(9);
+
+    now.mockReturnValue(1_000_000 + 31_000);
+    await fetchHeadDrop(3);
+    await settle();
+    expect(mockReadDecisionVotes).toHaveBeenCalledTimes(2);
+    expect(shown()).toBe(9);
+    stop();
+  });
+
   it("keeps what it showed when a later read fails", async () => {
     mockReadDecisionVotes
       .mockResolvedValueOnce(decisionRead(D1, 200, [[ENTRY, 9, 190]]))
