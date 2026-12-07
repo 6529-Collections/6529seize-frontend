@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
@@ -27,12 +28,16 @@ export default function CollectPurchaseSummary({
   readonly deliverySlot?: ReactNode;
 }) {
   const locale = useBrowserLocale();
+  // In 6529 Desktop's browser forwarding the wallet sets the fee: the
+  // reviewed cap and total are estimates there, not limits.
+  const walletSetsFees = useIsDesktopBrowserWallet();
   const { amounts } = purchase;
   const maximum = purchase.currency === "ETH" ? amounts.maximumTotalWei : null;
   let totalNote = t(locale, "collect.review.gasUnknownNote");
   if (purchase.currency === "WETH")
     totalNote = t(locale, "collect.review.separateCurrencies");
   if (maximum !== null) totalNote = t(locale, "collect.review.maximumNote");
+  if (walletSetsFees) totalNote = t(locale, "collect.review.walletSetsFee");
   const feeRecipients = [
     ...new Set(purchase.fees.map((fee) => fee.recipient.toLowerCase())),
   ];
@@ -66,11 +71,22 @@ export default function CollectPurchaseSummary({
         >
           <Money wei={amounts.purchaseWei} currency={purchase.currency} />
         </AmountRow>
-        <AmountRow label={t(locale, "collect.review.networkCap")}>
+        <AmountRow
+          label={t(
+            locale,
+            walletSetsFees
+              ? "collect.review.networkEstimate"
+              : "collect.review.networkCap"
+          )}
+        >
           {amounts.networkFeeCapWei === null ? (
             t(locale, "collect.review.gasUnknown")
           ) : (
-            <Money wei={amounts.networkFeeCapWei} currency="ETH" cap />
+            <Money
+              wei={amounts.networkFeeCapWei}
+              currency="ETH"
+              cap={!walletSetsFees}
+            />
           )}
         </AmountRow>
       </dl>
@@ -108,8 +124,21 @@ export default function CollectPurchaseSummary({
       <div className="tw-space-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-4">
         {maximum !== null && (
           <dl className="tw-m-0">
-            <AmountRow prominent label={t(locale, "collect.review.maximum")}>
-              <Money wei={maximum} currency="ETH" cap capDecimals={5} />
+            <AmountRow
+              prominent
+              label={t(
+                locale,
+                walletSetsFees
+                  ? "collect.review.estimatedTotal"
+                  : "collect.review.maximum"
+              )}
+            >
+              <Money
+                wei={maximum}
+                currency="ETH"
+                cap={!walletSetsFees}
+                capDecimals={5}
+              />
             </AmountRow>
           </dl>
         )}

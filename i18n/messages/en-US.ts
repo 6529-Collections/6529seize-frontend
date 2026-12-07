@@ -4142,9 +4142,9 @@ export const EN_US_ROOT_MESSAGES = {
     "Your browser did not open. Open {site} in your browser yourself.",
   "desktopWalletRequest.cancelled": "The signature request was cancelled.",
   "desktopWalletRequest.transactionCancelled":
-    "Cancelled in 6529 Desktop. If your wallet still sends it, 6529 Desktop shows it here.",
+    "Cancelled in 6529 Desktop. If your wallet still sends it in the next 15 minutes while 6529 Desktop runs, it shows here; otherwise check your wallet's activity.",
   "desktopWalletRequest.transactionExpired":
-    "The request ended in 6529 Desktop. If your wallet still sends it, 6529 Desktop shows it here.",
+    "The request ended in 6529 Desktop. If your wallet still sends it in the next 15 minutes while 6529 Desktop runs, it shows here; otherwise check your wallet's activity.",
   "desktopWalletRequest.expired": "The signature request timed out. Try again.",
   "desktopWalletRequest.refused":
     "The browser page would not sign this request. Continue on {site} in your browser instead.",
@@ -4217,6 +4217,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.switchNetworkAction": "Switch network",
   "browserConnector.wallet.sign": "Sign in wallet",
   "browserConnector.wallet.decline": "Decline",
+  "browserConnector.wallet.withWallet":
+    "This request is already with your wallet, in this tab or another one, or the wallet reported an error after it was sent there. Finish it in your wallet, or cancel it in 6529 Desktop.",
   "browserConnector.wallet.signing": "Waiting for your wallet…",
   "browserConnector.wallet.failed":
     "Your wallet did not sign this, and nothing was sent. Try again, or decline.",

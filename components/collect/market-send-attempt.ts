@@ -157,6 +157,11 @@ function forwardedNotSent(failure: ForwardingFailure): boolean {
   );
 }
 
+/** Whether an error is a 6529 Desktop forwarded send's failure. */
+export function isForwardedSendFailure(error: unknown): boolean {
+  return forwardingFailure(error) !== null;
+}
+
 /** Whether a forwarded send was refused before the wallet could be asked (`WALLET_NOT_REQUESTED`). */
 export function isForwardedSendNeverAsked(error: unknown): boolean {
   const forwarded = forwardingFailure(error);

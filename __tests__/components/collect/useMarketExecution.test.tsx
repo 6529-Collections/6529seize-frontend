@@ -8,6 +8,11 @@ import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import type { ApiMarketSendAttemptRequest } from "@/generated/models/ApiMarketSendAttemptRequest";
 import { createMarketSendAttempt } from "@/components/collect/market-send-attempt";
+import {
+  readForwardedSend,
+  readReleasedForwardedSends,
+  recordForwardedSend,
+} from "@/components/collect/market-forwarded-send";
 
 const walletAddress = "0x1111111111111111111111111111111111111111";
 const hash = `0x${"a".repeat(64)}` as const;
@@ -27,6 +32,7 @@ const mockAccount = {
   connector: { uid: "wallet-one" },
 };
 const mockClient = {
+  getTransactionCount: jest.fn(),
   getChainId: jest.fn(),
   getTransaction: jest.fn(),
   getCode: jest.fn(),
@@ -59,6 +65,10 @@ const mockConnection = {
   address: walletAddress,
 };
 jest.mock("@/components/auth/Auth", () => ({ useAuth: () => mockAuth }));
+let mockForwarded = false;
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => mockForwarded,
+}));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => mockConnection,
 }));
@@ -176,6 +186,9 @@ function deferred<T>() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockForwarded = false;
+  localStorage.clear();
+  mockClient.getTransactionCount.mockResolvedValue(7);
   mockWalletValue = mockWallet;
   mockClientReady = true;
   mockAccount.address = walletAddress;
@@ -1695,4 +1708,203 @@ it.each([
   await act(() => result.current.recoverTransaction(active, hash));
   expect(mockSubmission).not.toHaveBeenCalled();
   expect(mockWallet.sendTransaction).not.toHaveBeenCalled();
+});
+
+/** A forwarded send's failure as 6529 Desktop's connector throws it. */
+function forwardedFailure(
+  code: string,
+  reason?: string,
+  transactionHash?: string
+) {
+  return Object.assign(new Error(code), {
+    code: -32603,
+    desktopForwarding: {
+      code,
+      ...(reason === undefined ? {} : { reason }),
+      ...(transactionHash === undefined ? {} : { transactionHash }),
+    },
+  });
+}
+
+describe("6529 Desktop browser forwarding", () => {
+  beforeEach(() => {
+    mockForwarded = true;
+  });
+
+  it("records the account's agreed nonce, then sends without gas or fee fields", async () => {
+    const { buyExpected, buyOperation } = buyReview();
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    expect(mockWallet.sendTransaction).toHaveBeenCalledTimes(1);
+    const sent = mockWallet.sendTransaction.mock.calls[0]![0] as Record<
+      string,
+      unknown
+    >;
+    expect(sent).not.toHaveProperty("gas");
+    expect(sent).not.toHaveProperty("maxFeePerGas");
+    expect(sent).not.toHaveProperty("maxPriorityFeePerGas");
+    expect(
+      mockClient.getTransactionCount.mock.invocationCallOrder.every(
+        (order) =>
+          order < mockWallet.sendTransaction.mock.invocationCallOrder[0]!
+      )
+    ).toBe(true);
+    const attemptId = (mockBegin.mock.calls[0]![1] as { attempt_id: string })
+      .attempt_id;
+    expect(readForwardedSend(attemptId)).toMatchObject({ nonce: 7 });
+  });
+
+  it("keeps no nonce record when the mined and pending counts differ", async () => {
+    const { buyExpected, buyOperation } = buyReview();
+    mockClient.getTransactionCount.mockImplementation(
+      async ({ blockTag }: { blockTag: string }) =>
+        blockTag === "pending" ? 8 : 7
+    );
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    const attemptId = (mockBegin.mock.calls[0]![1] as { attempt_id: string })
+      .attempt_id;
+    expect(readForwardedSend(attemptId)).toBeNull();
+  });
+
+  it("keeps a cancelled send open: the browser may still send it", async () => {
+    const { buyExpected, buyOperation } = buyReview();
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      forwardedFailure("cancelled", "cancelled-in-app")
+    );
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    expect(mockReject).not.toHaveBeenCalled();
+    expect(result.current.message).toBeTruthy();
+  });
+
+  it("releases on the browser page's own decline, and remembers the release", async () => {
+    const { buyExpected, buyOperation } = buyReview();
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      forwardedFailure("rejected", "answered-in-browser")
+    );
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    expect(mockReject).toHaveBeenCalledWith(
+      buyOperation.id,
+      expect.objectContaining({ reason: "USER_REJECTED" })
+    );
+    expect(readReleasedForwardedSends()).toHaveLength(1);
+  });
+
+  it("reports a refusal before the browser as never requested", async () => {
+    const { buyExpected, buyOperation } = buyReview();
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      forwardedFailure("refused", "app-refused")
+    );
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    expect(mockReject).toHaveBeenCalledWith(
+      buyOperation.id,
+      expect.objectContaining({ reason: "WALLET_NOT_REQUESTED" })
+    );
+  });
+
+  it("keeps an unconfirmed hash, never a mismatched one", async () => {
+    const other = `0x${"b".repeat(64)}`;
+    const { buyExpected, buyOperation } = buyReview();
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      forwardedFailure("unverified", "transaction-not-visible", hash)
+    );
+    const first = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => first.result.current.confirm(buyOperation, buyExpected));
+    expect(persisted?.["transactionHash"]).toBe(hash);
+    expect(mockReject).not.toHaveBeenCalled();
+
+    persisted = null;
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      forwardedFailure("failed", "transaction-mismatch", other)
+    );
+    const second = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => second.result.current.confirm(buyOperation, buyExpected));
+    expect(persisted?.["transactionHash"]).toBeUndefined();
+  });
+
+  describe("releaseForwardedSend", () => {
+    const attemptId = "5d3c2f0e-7a4b-4c1d-9e2f-0a1b2c3d4e5f";
+    function openSend() {
+      const { buyExpected, buyOperation } = buyReview();
+      const attempt = {
+        id: attemptId,
+        purpose: "TRANSACTION",
+        digest: "a".repeat(64),
+        snapshotBlock: 100,
+        walletRequested: true,
+        expectedRevision: buyOperation.revision,
+      };
+      persisted = { request: buyExpected, sendAttempt: attempt };
+      const open = {
+        ...buyOperation,
+        send_attempt: {
+          attempt_id: attemptId,
+          purpose: "TRANSACTION",
+          transaction_digest: attempt.digest,
+          snapshot_block: 100,
+          status: "ACTIVE",
+          transaction_hash: null,
+        },
+      } as unknown as ApiMarketOperation;
+      mockFetch.mockResolvedValue(open);
+      return open;
+    }
+
+    it("says none without a record", async () => {
+      const open = openSend();
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      await expect(
+        act(() => result.current.releaseForwardedSend(open))
+      ).resolves.toBe("none");
+      expect(mockReject).not.toHaveBeenCalled();
+    });
+
+    it("waits until the browser can no longer answer", async () => {
+      const open = openSend();
+      recordForwardedSend(attemptId, { nonce: 7, startedAt: Date.now() });
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      await expect(
+        act(() => result.current.releaseForwardedSend(open))
+      ).resolves.toBe("tooEarly");
+      expect(mockReject).not.toHaveBeenCalled();
+    });
+
+    it("keeps the trade when the account sent a transaction since", async () => {
+      const open = openSend();
+      recordForwardedSend(attemptId, {
+        nonce: 7,
+        startedAt: Date.now() - 21 * 60 * 1000,
+      });
+      mockClient.getTransactionCount.mockResolvedValue(8);
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      await expect(
+        act(() => result.current.releaseForwardedSend(open))
+      ).resolves.toBe("sent");
+      expect(mockReject).not.toHaveBeenCalled();
+    });
+
+    it("releases with USER_REJECTED once nothing was sent, and clears the record", async () => {
+      const open = openSend();
+      recordForwardedSend(attemptId, {
+        nonce: 7,
+        startedAt: Date.now() - 21 * 60 * 1000,
+      });
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      await expect(
+        act(() => result.current.releaseForwardedSend(open))
+      ).resolves.toBe("released");
+      expect(mockReject).toHaveBeenCalledWith(
+        open.id,
+        expect.objectContaining({
+          attempt_id: attemptId,
+          reason: "USER_REJECTED",
+        })
+      );
+      expect(readForwardedSend(attemptId)).toBeNull();
+      expect(readReleasedForwardedSends()).toHaveLength(1);
+    });
+  });
 });

@@ -120,14 +120,22 @@ wallet:
   box.
 
 For a market trade sent this way, your browser wallet sets the network fee, so
-the trade sheet shows its fee as an estimate. While the wallet prompt for a
-market transaction is open, or after a wallet error, the browser page offers no
-**Decline** (the wallet could still send it); cancel in 6529 Desktop instead.
+the trade sheet shows the fee and the total as estimates. Once a market
+transaction has been put to your wallet (in any tab of the browser page, before
+or after a reload), or your wallet reported an error for it, the page offers
+neither **Send** nor **Decline** for it again: finish it in your wallet, or
+cancel it in 6529 Desktop.
+
 A market transaction cancelled or timed out in 6529 Desktop counts as possibly
-sent: if the wallet still sends it, 6529 Desktop reports it and the trade picks
-it up. Otherwise enter its hash, or, 20 minutes after you asked, use **Check
-whether anything was sent**: when no transaction left your wallet since, the
-trade is released and you can try again.
+sent. If your wallet still sends it within 15 minutes while 6529 Desktop runs,
+6529 Desktop reports it: an open trade picks it up, and a trade that was
+released blocks a new purchase of that listing and shows the transaction.
+Otherwise enter the transaction hash from your wallet's activity. Or, 20 minutes
+after you asked, confirm that your wallet shows no open request and no pending
+transaction for it and use **Check whether anything was sent**: when your
+wallet's transaction count, mined and pending, is the same as when you asked,
+the trade is released. This is a check of one public node's answer, not a
+proof: a request still open in your wallet could send later.
 
 Listing an item and making an offer on the Collect market are signatures, not
 transactions: the browser page asks your wallet to sign the order (see "Market

@@ -655,10 +655,18 @@ function acceptCases(): Case[] {
         f.resolvers = [f.resolvers[0]!, { ...f.resolvers[0]! }];
       }
     ),
-    c("accept-proof-too-long", withProof, (f) => {
-      f.resolvers[0]!.criteriaProof = Array.from({ length: 33 }, () =>
-        leaf(43n)
+    c("accept-proof-too-long", () => {
+      // A root the 33-entry proof does lead to: only the length refuses it.
+      const proof = Array.from({ length: 33 }, (_item, index) =>
+        leaf(1000n + BigInt(index))
       );
+      const root = proof.reduce(
+        (hash, sibling) => pair(hash, sibling),
+        leaf(42n)
+      );
+      const fill = collectionOffer(BigInt(root));
+      fill.resolvers[0]!.criteriaProof = proof;
+      return fill;
     }),
     c("accept-restricted-without-zone-data", gradientOffer, (f) => {
       f.extraData = h("0x");

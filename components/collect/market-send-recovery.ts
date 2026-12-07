@@ -1,4 +1,5 @@
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
+import { recordReleasedForwardedSend } from "./market-forwarded-send";
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import type { ApiMarketTransaction } from "@/generated/models/ApiMarketTransaction";
 import type { ApiMarketSendAttemptRequest } from "@/generated/models/ApiMarketSendAttemptRequest";
@@ -13,6 +14,7 @@ import { readMarketIntent, saveMarketIntent } from "./market-operation-storage";
 import {
   createMarketSendAttempt,
   forwardedTransactionHash,
+  isForwardedSendFailure,
   isForwardedSendNeverAsked,
   isMarketSendRejected,
   marketTransactionDigest,
@@ -166,6 +168,14 @@ export async function sendReviewedMarketTransaction(options: {
     return { hash, attempt };
   } catch (error) {
     if (!walletRequested || isMarketSendRejected(error)) {
+      if (isForwardedSendFailure(error))
+        recordReleasedForwardedSend({
+          operationId: operation.id,
+          wallet: operation.wallet,
+          orderHash: expected.order?.order_hash ?? null,
+          attempt,
+          releasedAt: Date.now(),
+        });
       try {
         onOperation(
           await rejectUnsentMarketAttempt(

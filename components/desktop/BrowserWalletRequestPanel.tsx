@@ -49,6 +49,15 @@ import {
 import BrowserWalletMarketOrderView from "./BrowserWalletMarketOrderView";
 import BrowserWalletMarketView from "./BrowserWalletMarketView";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
+import {
+  markWalletAsked,
+  markWalletErrored,
+  markWalletRefused,
+  markWalletSent,
+  readWalletAskedMarker,
+  useWalletAskedMarker,
+  walletMayHaveSent,
+} from "./walletAskedMarker";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
 /**
@@ -423,14 +432,21 @@ export default function BrowserWalletRequestPanel({
   };
 
   /**
-   * A transaction's wallet prompt that is open, or that ended in a wallet
-   * error, may still send it: then the page offers no Decline (its
-   * `rejected` must mean nothing went to the wallet). The app's Cancel
-   * stays, and the request then counts as possibly sent.
+   * A transaction's wallet prompt that is open (in this tab, an earlier
+   * load of it or another tab of the same request), that ended in a wallet
+   * error, or that sent it, may still send it or has: then no tab offers
+   * Send or Decline again (a `rejected` must mean nothing went to the
+   * wallet, and a second Send could buy twice). The app's Cancel stays, and
+   * the request then counts as possibly sent.
    */
+  const transactionId =
+    fragment?.request.method === "eth_sendTransaction"
+      ? fragment.envelope.id
+      : null;
+  const marker = useWalletAskedMarker(transactionId);
   const walletMaySend =
-    fragment?.request.method === "eth_sendTransaction" &&
-    (step.kind === "signing" || step.kind === "failed");
+    transactionId !== null &&
+    (step.kind === "signing" || walletMayHaveSent(marker));
 
   const decline = (code: "rejected" | "refused") => {
     if (!fragment || expired) return;
@@ -463,9 +479,14 @@ export default function BrowserWalletRequestPanel({
       setStep({ kind: "idle" });
       return;
     }
+    const isTransaction = request.method === "eth_sendTransaction";
+    // One wallet prompt per transaction request, across tabs and reloads.
+    if (isTransaction && walletMayHaveSent(readWalletAskedMarker(envelope.id)))
+      return;
     attempt.current += 1;
     const current = attempt.current;
     const stillCurrent = () => current === attempt.current && !answered.current;
+    const token = isTransaction ? markWalletAsked(envelope.id) : "";
     setStep({ kind: "signing" });
     try {
       const value = await signRequest(request, {
@@ -473,7 +494,7 @@ export default function BrowserWalletRequestPanel({
         signTypedData: signTypedDataAsync,
         sendTransaction: sendTransactionAsync,
       });
-      const isTransaction = request.method === "eth_sendTransaction";
+      if (isTransaction) markWalletSent(envelope.id, token);
       // A sent transaction is on its way whatever happens here: its hash
       // always goes back (6529 Desktop checks late ones on chain). This page
       // serves one request; the link carries its id, and the shell takes
@@ -487,10 +508,17 @@ export default function BrowserWalletRequestPanel({
       if (isTransaction) answered.current = false;
       returnToApp({ v: 1, id: envelope.id, ok: true, value }, false);
     } catch (error) {
+      const refused = isUserRejectedSigningError(error);
+      if (isTransaction) {
+        // A refusal proves this prompt sent nothing; any other wallet error
+        // may have sent it, and stays so for every tab of this request.
+        if (refused) markWalletRefused(envelope.id, token);
+        else markWalletErrored(envelope.id);
+      }
       if (!stillCurrent()) return;
       // Closing or refusing the wallet prompt is not a decline: nothing was
       // signed, and the user can sign again or decline here.
-      if (isUserRejectedSigningError(error)) {
+      if (refused) {
         setStep({ kind: "rejected" });
         return;
       }
@@ -506,11 +534,16 @@ export default function BrowserWalletRequestPanel({
     describedBy: string
   ) => (
     <>
+      {walletMaySend && step.kind !== "signing" && (
+        <p className="tw-m-0 tw-w-full tw-text-sm tw-text-iron-200">
+          {t(locale, "browserConnector.wallet.withWallet")}
+        </p>
+      )}
       <WalletGate
         locale={locale}
         request={request}
         signing={step.kind === "signing"}
-        disabled={!allowed}
+        disabled={!allowed || walletMaySend}
         describedBy={describedBy}
         onSign={() => {
           sign().catch(showFailure);

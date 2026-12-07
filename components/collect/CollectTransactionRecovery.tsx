@@ -11,6 +11,7 @@ const CHECK_MESSAGES = {
   tooEarly: "collect.trade.checkNothingSent.tooEarly",
   sent: "collect.trade.checkNothingSent.sent",
   unavailable: "collect.trade.checkNothingSent.unavailable",
+  lateUnmatched: "collect.trade.checkNothingSent.lateUnmatched",
   none: "collect.trade.checkNothingSent.none",
 } as const;
 
@@ -31,12 +32,14 @@ export default function CollectTransactionRecovery({
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [walletIsClear, setWalletIsClear] = useState(false);
   const [checkResult, setCheckResult] = useState<
     keyof typeof CHECK_MESSAGES | null
   >(null);
   const inFlight = useRef(false);
   const checkNothingSent = async () => {
-    if (!onCheckNothingSent || disabled || inFlight.current) return;
+    if (!onCheckNothingSent || disabled || !walletIsClear || inFlight.current)
+      return;
     inFlight.current = true;
     setChecking(true);
     setCheckResult(null);
@@ -132,11 +135,24 @@ export default function CollectTransactionRecovery({
       </Button>
       {onCheckNothingSent && (
         <>
+          <label
+            htmlFor={`${id}-clear`}
+            className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-text-sm tw-text-iron-200"
+          >
+            <input
+              id={`${id}-clear`}
+              type="checkbox"
+              checked={walletIsClear}
+              onChange={(event) => setWalletIsClear(event.target.checked)}
+              className="tw-size-5"
+            />
+            {t(locale, "collect.trade.checkNothingSent.confirm")}
+          </label>
           <Button
             type="button"
             variant="secondary"
             fullWidth
-            disabled={disabled || pending}
+            disabled={disabled || pending || !walletIsClear}
             loading={checking}
             onClick={() => {
               void checkNothingSent();

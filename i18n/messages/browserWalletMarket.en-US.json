@@ -70,5 +70,6 @@
   "browserConnector.market.accept.confirm": "I want to sell {collection} #{tokenId} and receive {amount} {currency}.",
   "browserConnector.market.fee.unknown": "{address} (a recipient this page does not know)",
   "browserConnector.market.order.notStarted": "This order would start on {date}, not now. 6529 Desktop signs only orders that are live now.",
-  "browserConnector.market.deliver.otherWarning": "This purchase sends the item to another address, not to this wallet. This wallet pays; that address receives the item."
+  "browserConnector.market.deliver.otherWarning": "This purchase sends the item to another address, not to this wallet. This wallet pays; that address receives the item.",
+  "browserConnector.wallet.refusal.market-clock": "This page will not ask your wallet to sign this order: it would only start later than this computer's clock shows, and 6529 Desktop signs only orders that are live now. If the computer's clock is wrong, correct it and start again in 6529 Desktop. Nothing was signed."
 }

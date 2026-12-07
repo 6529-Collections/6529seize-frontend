@@ -153,6 +153,7 @@ export type WalletRequestRefusal =
   | "unknown-transaction"
   | "transaction-rule"
   | "market-rule"
+  | "market-clock"
   | "safe-tx-rule"
   | "network-rule"
   | "settle-signer"
@@ -481,7 +482,22 @@ function describeMarketOrder(
     address,
     BigInt(Math.floor(nowMs / 1000))
   );
-  if (!checked.ok) return refuse(checked.problem);
+  if (!checked.ok) {
+    // Refused only because it would start later than this clock allows:
+    // say so, since a clock that is far behind looks the same.
+    const start = typedData.message["startTime"];
+    const startSeconds =
+      typeof start === "string" && /^\d{1,20}$/.test(start)
+        ? BigInt(start)
+        : null;
+    if (
+      checked.problem === "market-rule" &&
+      startSeconds !== null &&
+      checkMarketOrder(typedData.message, address, startSeconds).ok
+    )
+      return refuse("market-clock");
+    return refuse(checked.problem);
+  }
   return { ok: true, value: { kind: "market", trade: checked.value } };
 }
 

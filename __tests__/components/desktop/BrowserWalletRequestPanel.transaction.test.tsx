@@ -1,10 +1,11 @@
 /**
  * @jest-environment-options {"url": "http://localhost:6529/browser-connector"}
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExecutionRevertedError, numberToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { markWalletAsked } from "@/components/desktop/walletAskedMarker";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
 import {
   buildWalletRequestFragment,
@@ -97,6 +98,7 @@ describe("BrowserWalletRequestPanel: transactions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     account = { isConnected: true, address: ADDRESS, chainId: 1 };
     globalThis.fetch = jest.fn(async () => ({
       ok: true,
@@ -344,5 +346,60 @@ describe("BrowserWalletRequestPanel: transactions", () => {
       ok: false,
       code: "rejected",
     });
+  });
+
+  it("offers neither Send nor Decline after a reload while the wallet may still send", async () => {
+    // An earlier load of this page put the request to the wallet.
+    markWalletAsked(ID, "earlier-load");
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText(/This request is already with your wallet/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Decline" })
+    ).not.toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("hides Decline when another tab puts the request to the wallet", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByRole("button", { name: "Decline" })
+    ).toBeInTheDocument();
+    act(() => {
+      markWalletAsked(ID, "other-tab");
+      globalThis.dispatchEvent(new StorageEvent("storage", { key: null }));
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument()
+    );
+  });
+
+  it("never opens a second wallet prompt after a wallet error", async () => {
+    sendTransactionAsync.mockRejectedValueOnce(new Error("relay dropped"));
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText("Checked: this transaction would go through now.")
+    ).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(sendButton()).toBeDisabled());
+    expect(
+      screen.queryByRole("button", { name: "Decline" })
+    ).not.toBeInTheDocument();
+    expect(sendTransactionAsync).toHaveBeenCalledTimes(1);
   });
 });

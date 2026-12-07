@@ -340,7 +340,11 @@ function CollectTradeControllerContent({
   };
   useMarketSettlement(displayedOperation, onSettled, onMarketChange);
   const execution = useMarketExecution(receiveOperation);
-  useForwardedLateMarketSend(displayedOperation, execution.recoverTransaction);
+  const lateSend = useForwardedLateMarketSend(
+    displayedOperation,
+    execution.recoverTransaction,
+    expected?.order?.order_hash ?? selectedOrder?.identity.order_hash ?? null
+  );
   // 6529 Desktop's browser forwarding sends only the trades its market table
   // lists (until its capabilities are read, none); the others continue on
   // the website, with the browser wallet.
@@ -377,6 +381,11 @@ function CollectTradeControllerContent({
   // In 6529 Desktop's browser forwarding, trading happens on the website:
   // the sheet cannot be confirmed and says why, beside the notice's button.
   const disabledReason =
+    (lateSend.blockedHash === null
+      ? undefined
+      : t(locale, "collect.trade.forwardedLateSent", {
+          hash: lateSend.blockedHash,
+        })) ??
     (forwarding
       ? t(locale, "desktopWalletRequest.tradeOnWebsite", {
           site: getWebsiteHost(),

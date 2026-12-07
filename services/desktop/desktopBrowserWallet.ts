@@ -436,6 +436,33 @@ function readLateTransaction(value: unknown): SentTransaction | null {
  */
 export const DESKTOP_LATE_TRANSACTION_EVENT = "desktop-late-transaction";
 
+/** Where late transactions are kept for a day (at most 16), for the market. */
+export const DESKTOP_LATE_TRANSACTIONS_KEY = "6529-desktop-late-transactions";
+
+function keepLateTransaction(sent: SentTransaction): void {
+  try {
+    const now = Date.now();
+    const kept: unknown = JSON.parse(
+      localStorage.getItem(DESKTOP_LATE_TRANSACTIONS_KEY) ?? "[]"
+    );
+    const list = (Array.isArray(kept) ? (kept as unknown[]) : [])
+      .filter((item) => {
+        const at =
+          typeof item === "object" && item !== null
+            ? (item as Record<string, unknown>)["at"]
+            : undefined;
+        return typeof at === "number" && now - at < 86_400_000;
+      })
+      .slice(-15);
+    localStorage.setItem(
+      DESKTOP_LATE_TRANSACTIONS_KEY,
+      JSON.stringify([...list, { ...sent, at: now }])
+    );
+  } catch {
+    // The event below still reaches an open trade.
+  }
+}
+
 /** Shows a transaction sent after its request ended, unless one is open. */
 function watchLateTransactions(): void {
   const bridge = getDesktopWallet();
@@ -446,6 +473,7 @@ function watchLateTransactions(): void {
     if (status.kind !== "waiting") {
       setStatus({ kind: "lateTransaction", ...sent });
     }
+    keepLateTransaction(sent);
     globalThis.dispatchEvent(
       new CustomEvent(DESKTOP_LATE_TRANSACTION_EVENT, { detail: sent })
     );
@@ -518,6 +546,7 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
   } else if (response.reason === "unverified-signature") {
     setStatus({ kind: "unverified" });
   } else if (
+    ownerTransaction &&
     response.reason !== undefined &&
     TRANSACTION_REFUSALS.has(response.reason)
   ) {

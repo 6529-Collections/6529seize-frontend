@@ -134,9 +134,17 @@ const APP_REFUSED = "app-refused";
 
 /** The provider error for a forwarded transaction's failure, with its details. */
 function toTransactionError(failure: DesktopForwardingFailure): Error {
-  return Object.assign(toProviderError(failure.code), {
-    desktopForwarding: failure,
-  });
+  // A transaction cancelled or timed out in the app may still be sent from
+  // the browser: not a user rejection (4001), which callers read as "not sent".
+  const error =
+    failure.code === "cancelled" || failure.code === "expired"
+      ? new InternalRpcError(
+          asError(
+            "Ended in 6529 Desktop; the browser wallet may still send it."
+          )
+        )
+      : toProviderError(failure.code);
+  return Object.assign(error, { desktopForwarding: failure });
 }
 
 const sameAddress = (left: string, right: string) =>

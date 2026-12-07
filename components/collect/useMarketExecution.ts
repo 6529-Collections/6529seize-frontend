@@ -14,6 +14,7 @@ import {
   submitMarketTransaction,
 } from "@/services/api/market-api";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/services/desktop/desktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useRef, useState } from "react";
@@ -58,7 +59,9 @@ import {
   forwardedSendWasQuiet,
   marketWalletRequest,
   readForwardedSend,
+  readKeptLateTransactions,
   recordForwardedSend,
+  recordReleasedForwardedSend,
 } from "./market-forwarded-send";
 
 async function checkMarketWallet(
@@ -150,11 +153,23 @@ async function executeReviewedMarketOperation(options: {
         const attemptId = readMarketIntent(expected.profile_id, operation.id)
           ?.sendAttempt?.id;
         if (attemptId) {
-          const nonce = await client
-            .getTransactionCount({ address: account, blockTag: "pending" })
-            .catch(() => null);
-          if (nonce !== null)
-            recordForwardedSend(attemptId, { nonce, startedAt: Date.now() });
+          // Mined and pending counts must agree; otherwise no record is
+          // kept, and only a transaction hash resolves an unknown outcome.
+          const counts = await Promise.all([
+            client.getTransactionCount({
+              address: account,
+              blockTag: "latest",
+            }),
+            client.getTransactionCount({
+              address: account,
+              blockTag: "pending",
+            }),
+          ]).catch(() => null);
+          if (counts !== null && counts[0] === counts[1])
+            recordForwardedSend(attemptId, {
+              nonce: counts[0],
+              startedAt: Date.now(),
+            });
         }
         return wallet.sendTransaction(
           marketWalletRequest(request, fees, walletSetsFees)
@@ -541,6 +556,35 @@ export function useMarketExecution(
           Date.now()
         );
         if (quiet !== "quiet") return quiet;
+        // A late transaction 6529 Desktop reported since the send that the
+        // read node cannot match yet may be this one: no release then.
+        for (const late of readKeptLateTransactions(
+          DESKTOP_LATE_TRANSACTIONS_KEY
+        )) {
+          if (late.at < record.startedAt) continue;
+          try {
+            await verifyRecoveredMarketTransaction(
+              client,
+              current,
+              attempt,
+              late.hash
+            );
+            return "sent";
+          } catch (error) {
+            if (
+              !(error instanceof Error) ||
+              error.message !== "MARKET_REVIEW_MISMATCH"
+            )
+              return "lateUnmatched";
+          }
+        }
+        recordReleasedForwardedSend({
+          operationId: current.id,
+          wallet: current.wallet,
+          orderHash: saved.request.order?.order_hash ?? null,
+          attempt,
+          releasedAt: Date.now(),
+        });
         onOperation(
           await rejectUnsentMarketAttempt(
             current,

@@ -1,4 +1,5 @@
 import type { Address, PublicClient } from "viem";
+import type { MarketSendAttempt } from "./market-send-attempt";
 
 /**
  * 6529 Desktop's browser forwarding: a market send that ends in the app
@@ -24,7 +25,7 @@ export function marketWalletRequest<R extends object, F extends object>(
 
 /** Recorded before the forwarded request opens. */
 interface ForwardedSendRecord {
-  /** The account's next nonce (pending) before the request. */
+  /** The account's next nonce before the request (mined and pending agreed). */
   readonly nonce: number;
   /** When the request was made (ms). */
   readonly startedAt: number;
@@ -86,7 +87,9 @@ export type ForwardedSendCheck =
   | "sent"
   /** The chain could not be read. */
   | "unavailable"
-  /** No record for this send (not forwarded here, or storage was lost). */
+  /** 6529 Desktop reported a transaction that could not be matched yet. */
+  | "lateUnmatched"
+  /** No record for this send (not forwarded here, the nonce could not be read, or storage was lost). */
   | "none";
 
 /**
@@ -112,4 +115,86 @@ export async function forwardedSendWasQuiet(
   } catch {
     return "unavailable";
   }
+}
+
+/**
+ * A forwarded market send the app released on an answer (the browser page's
+ * own decline or refusal, a refusal before the browser, or the nonce
+ * check). A wallet prompt could still have sent it, so a late transaction
+ * that matches it blocks the trade instead of being ignored.
+ */
+export interface ReleasedForwardedSend {
+  readonly operationId: string;
+  readonly wallet: string;
+  /** The listing a buy fills (its order hash), if any. */
+  readonly orderHash: string | null;
+  readonly attempt: MarketSendAttempt;
+  readonly releasedAt: number;
+}
+
+const RELEASED_KEY = "6529-market-forwarded-released";
+const RELEASED_FOR_MS = 86_400_000;
+
+const isReleased = (item: unknown): item is ReleasedForwardedSend => {
+  if (typeof item !== "object" || item === null) return false;
+  const fields = item as Record<string, unknown>;
+  return (
+    typeof fields["operationId"] === "string" &&
+    typeof fields["wallet"] === "string" &&
+    typeof fields["releasedAt"] === "number" &&
+    typeof fields["attempt"] === "object" &&
+    fields["attempt"] !== null
+  );
+};
+
+/** JSON from storage as a list (empty when missing or unreadable). */
+function storedList(storageKey: string): unknown[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    return Array.isArray(value) ? (value as unknown[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function readReleasedForwardedSends(
+  now = Date.now()
+): readonly ReleasedForwardedSend[] {
+  return storedList(RELEASED_KEY)
+    .filter(isReleased)
+    .filter((item) => now - item.releasedAt < RELEASED_FOR_MS);
+}
+
+export function recordReleasedForwardedSend(
+  record: ReleasedForwardedSend
+): void {
+  try {
+    const kept = readReleasedForwardedSends(record.releasedAt).slice(-15);
+    localStorage.setItem(RELEASED_KEY, JSON.stringify([...kept, record]));
+  } catch {
+    // Without storage an open trade still sees a late event while mounted.
+  }
+}
+
+interface KeptLateTransaction {
+  readonly hash: string;
+  readonly chainId: number;
+  readonly at: number;
+}
+
+const isKeptLate = (item: unknown): item is KeptLateTransaction => {
+  if (typeof item !== "object" || item === null) return false;
+  const fields = item as Record<string, unknown>;
+  return (
+    typeof fields["hash"] === "string" &&
+    fields["chainId"] === 1 &&
+    typeof fields["at"] === "number"
+  );
+};
+
+/** Late transactions 6529 Desktop reported (kept by the desktop wallet module). */
+export function readKeptLateTransactions(
+  storageKey: string
+): readonly KeptLateTransaction[] {
+  return storedList(storageKey).filter(isKeptLate);
 }
