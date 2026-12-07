@@ -1,5 +1,8 @@
 import { publicEnv } from "@/config/env";
-import { normalizeDecentralizedMediaUrl } from "./decentralized-media";
+import {
+  parseDecentralizedMediaRef,
+  to6529ResolverUrl,
+} from "./decentralized-media";
 
 /**
  * A stored picture address (a profile picture, a banner) as a URL an image
@@ -12,12 +15,19 @@ import { normalizeDecentralizedMediaUrl } from "./decentralized-media";
  */
 export function toLoadableImageUrl(
   value: string | null | undefined,
-  resolverEndpoint: string | undefined = publicEnv.MEDIA_RESOLVER_ENDPOINT
+  resolverEndpoint?: string
 ): string | null {
-  const url = normalizeDecentralizedMediaUrl(value, resolverEndpoint);
-  if (url === undefined) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
     return null;
   }
+  const ref = parseDecentralizedMediaRef(trimmed);
+  const url = ref
+    ? to6529ResolverUrl(
+        ref,
+        resolverEndpoint ?? publicEnv.MEDIA_RESOLVER_ENDPOINT
+      )
+    : trimmed;
   try {
     return new URL(url).protocol === "https:" ? url : null;
   } catch {
