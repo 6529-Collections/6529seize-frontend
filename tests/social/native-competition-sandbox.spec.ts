@@ -9012,6 +9012,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         if (/hydration|hydrating|server rendered HTML/i.test(message.text()))
           runtimeErrors.push(message.text());
       });
+      // The panel's spring runs on the page's frame clock, which Motion takes
+      // when it loads: the clock goes in first, so the catch below can hold
+      // time still. Until then time flows as usual.
+      await page.clock.install();
       await installCompetitionApi(page);
       if (surface !== "web")
         await installSurfaceSimulation(
@@ -9050,12 +9054,26 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         };
       });
       const session = await page.context().newCDPSession(page);
+      // Catch the panel in flight with time held still: it opens one frame at
+      // a time until it is mid-flight, and its box, the header and the touch
+      // are read and sent on that frame, however slow the runner. Time runs
+      // again once the finger holds the panel.
+      await page.clock.pauseAt(Date.now() + 1_000);
       await opener.click();
-      await page.waitForFunction(() => {
-        const view = document.querySelector("[data-wave-details-spring]");
-        const x = view?.getBoundingClientRect().x;
-        return x !== undefined && x > 20 && x < innerWidth - 140;
-      });
+      await expect
+        .poll(
+          async () => {
+            await page.clock.runFor(16);
+            return page.evaluate(() => {
+              const x = document
+                .querySelector("[data-wave-details-spring]")
+                ?.getBoundingClientRect().x;
+              return x !== undefined && x > 20 && x < innerWidth - 140;
+            });
+          },
+          { intervals: [0] }
+        )
+        .toBe(true);
       const view = page
         .getByRole("dialog")
         .locator("[data-wave-details-spring]");
@@ -9075,6 +9093,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         (element) => element.getBoundingClientRect().x
       );
       expect(held).toBeGreaterThan(1);
+      await page.clock.resume();
       await page.waitForTimeout(120);
       expect(
         await view.evaluate((element) => element.getBoundingClientRect().x)

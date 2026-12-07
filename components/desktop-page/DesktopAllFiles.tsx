@@ -11,6 +11,7 @@ import {
   getDesktopDownloadPath,
   getDesktopInstallers,
   listDesktopReleaseFiles,
+  type DesktopInstaller,
 } from "@/lib/desktop-releases/releaseFiles";
 import type { DesktopRelease } from "@/lib/desktop-releases/releases";
 import { DESKTOP_RELEASE_LIST_KEYS } from "@/lib/desktop-releases/signingKeys";
@@ -61,6 +62,30 @@ function ReleaseListCheck() {
   );
 }
 
+/** The command that prints an installer's SHA-256 on its own system. */
+function checkCommand({ kind, file }: DesktopInstaller): {
+  readonly system: string;
+  readonly commands: readonly string[];
+} {
+  switch (kind) {
+    case "windows":
+      return {
+        system: t(LOCALE, "desktopPage.check.system.windows"),
+        commands: [`Get-FileHash .\\${file.name}`],
+      };
+    case "macos":
+      return {
+        system: t(LOCALE, "desktopPage.check.system.mac"),
+        commands: [`shasum -a 256 ${file.name}`],
+      };
+    case "linux":
+      return {
+        system: t(LOCALE, "desktopPage.check.system.linux"),
+        commands: [`sha256sum ${file.name}`],
+      };
+  }
+}
+
 /**
  * How to check a download: the command for each system, who signed the
  * installers, and where the SHA-256 values come from.
@@ -70,25 +95,14 @@ export function DesktopCheckDownload({
 }: {
   readonly release: DesktopRelease;
 }) {
+  const installers = getDesktopInstallers(release);
   return (
     <div className="tw-flex tw-flex-col tw-gap-6">
       <div className="tw-flex tw-flex-col tw-gap-3">
         <p className={`tw-m-0 ${BODY}`}>
           {t(LOCALE, "desktopPage.check.body")}
         </p>
-        <ReleaseCommandList
-          rows={getDesktopInstallers(release).map(({ kind, file }) =>
-            kind === "windows"
-              ? {
-                  system: t(LOCALE, "desktopPage.check.system.windows"),
-                  commands: [`Get-FileHash .\\${file.name}`],
-                }
-              : {
-                  system: t(LOCALE, "desktopPage.check.system.mac"),
-                  commands: [`shasum -a 256 ${file.name}`],
-                }
-          )}
-        />
+        <ReleaseCommandList rows={installers.map(checkCommand)} />
       </div>
       <div className="tw-flex tw-flex-col tw-gap-3">
         <h3 className={SUBHEADING}>
@@ -102,6 +116,11 @@ export function DesktopCheckDownload({
         <p className={`tw-m-0 ${BODY}`}>
           {t(LOCALE, "desktopPage.check.signed.macos")}
         </p>
+        {installers.some((entry) => entry.kind === "linux") && (
+          <p className={`tw-m-0 ${BODY}`}>
+            {t(LOCALE, "desktopPage.check.signed.linux")}
+          </p>
+        )}
       </div>
       <ReleaseListCheck />
     </div>

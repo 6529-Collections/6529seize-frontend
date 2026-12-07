@@ -3,9 +3,11 @@
 import Link from "next/link";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { confirmFeeLine } from "@/lib/chain-identity/feePayer";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
@@ -136,17 +138,46 @@ function ChainActionStatusContent({
     );
   }
 
-  const key = {
-    preparing: "chainIdentity.action.preparing",
-    signingDocument: "chainIdentity.action.signingDocument",
-    signing: "chainIdentity.action.signing",
-    sending: "chainIdentity.action.sending",
-    held: "chainIdentity.action.held",
-    done: "chainIdentity.action.done",
-  } as const;
   return (
     <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
-      {t(locale, key[state.kind])}
+      {progressText(locale, state)}
     </p>
   );
+}
+
+const PROGRESS_COPY = {
+  preparing: "chainIdentity.action.preparing",
+  signingDocument: "chainIdentity.action.signingDocument",
+  signing: "chainIdentity.action.signing",
+  sending: "chainIdentity.action.sending",
+  held: "chainIdentity.action.held",
+} as const;
+
+/**
+ * The line for a change on its way or done. Done once a block holds it,
+ * with the note that it is final in a few minutes until its block is.
+ */
+function progressText(
+  locale: SupportedLocale,
+  state: Exclude<ChainActionState, { kind: "idle" | "confirm" | "failed" }>
+): string {
+  const words = inBlockWords(locale);
+  switch (state.kind) {
+    case "done":
+      return state.final
+        ? t(locale, "chainIdentity.action.done")
+        : words.stageDone;
+    case "unkept":
+      return state.lapsed
+        ? t(locale, "chainIdentity.action.notKeptLapsed")
+        : words.stageWaiting;
+    case "unfollowed":
+      return t(locale, "chainIdentity.action.unfollowed");
+    case "preparing":
+    case "signingDocument":
+    case "signing":
+    case "sending":
+    case "held":
+      return t(locale, PROGRESS_COPY[state.kind]);
+  }
 }

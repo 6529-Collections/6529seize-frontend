@@ -135,10 +135,13 @@ export default function ChainIdentityHandle({
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
   useDebounce(() => setDebounced(input), 400, [input]);
-  const action = useChainAction(() => {
-    setInput("");
-    onChanged();
-  });
+  const action = useChainAction(
+    () => {
+      setInput("");
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const handle = normalizeHandle(debounced);
   const availability = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "handle", handle, principalId],

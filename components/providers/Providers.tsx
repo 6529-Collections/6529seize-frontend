@@ -58,7 +58,7 @@ import AndroidBackNavigation from "@/components/navigation/AndroidBackNavigation
 import DesktopNavigationBridge from "@/components/desktop/DesktopNavigationBridge";
 import DesktopNotificationsBridge from "@/components/desktop/DesktopNotificationsBridge";
 import DesktopBrowserConnectorBridge from "@/components/desktop/DesktopBrowserConnectorBridge";
-import DesktopConnectDialog from "@/components/desktop/DesktopConnectDialog";
+import DesktopConnectDialogGate from "@/components/desktop/DesktopConnectDialogGate";
 import DesktopBrowserWalletBridge from "@/components/desktop/DesktopBrowserWalletBridge";
 import DesktopWalletRequestDialog from "@/components/desktop/DesktopWalletRequestDialog";
 import DesktopTitleStrip from "@/components/header/titlebar/DesktopTitleStrip";
@@ -105,7 +105,7 @@ export default function Providers({
                 <DesktopNavigationBridge />
                 <DesktopNotificationsBridge />
                 <DesktopBrowserConnectorBridge />
-                <DesktopConnectDialog />
+                <DesktopConnectDialogGate />
                 <DesktopBrowserWalletBridge />
                 <DesktopWalletRequestDialog />
                 <DesktopTitleStrip />
