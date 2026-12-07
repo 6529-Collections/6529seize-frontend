@@ -70,13 +70,18 @@ interface Hooks {
 }
 
 let confirmNow: () => Promise<void>;
+let cancelNow: () => void;
 const onDone = jest.fn();
+const onMove = jest.fn();
+const WALLET: Hex = "0x00000000000000000000000000000000000000aa";
 
 function Harness({ hooks }: { readonly hooks: Hooks }) {
-  const action = useChainAction(onDone);
+  const action = useChainAction(onDone, { onMove, wallet: WALLET });
   confirmNow = action.confirm;
+  cancelNow = action.cancel;
   return (
     <>
+      <span data-testid="busy">{String(action.busy)}</span>
       <button
         type="button"
         onClick={() =>
@@ -99,18 +104,29 @@ function Harness({ hooks }: { readonly hooks: Hooks }) {
   );
 }
 
-async function sendWith(hooks: Hooks = {}) {
-  render(
+function renderHarness(hooks: Hooks = {}) {
+  return render(
     <ChainRuleVersionContext.Provider value={6}>
       <Harness hooks={hooks} />
     </ChainRuleVersionContext.Provider>
   );
+}
+
+async function startAndConfirm() {
   act(() => screen.getByRole("button", { name: "Start" }).click());
   await screen.findByRole("button", { name: "Sign with wallet" });
   await act(async () => {
     await confirmNow();
   });
 }
+
+async function send(hooks: Hooks = {}) {
+  const view = renderHarness(hooks);
+  await startAndConfirm();
+  return view;
+}
+
+const busy = () => screen.getByTestId("busy").textContent;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -132,7 +148,7 @@ beforeEach(() => {
 describe("useChainAction: done once a block holds the change", () => {
   it("waits only for a block, and says done with the note that it is final in a few minutes", async () => {
     (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
-    await sendWith();
+    await send();
     expect(submitAndAwait).toHaveBeenCalledWith(
       draft,
       [{ role: 0, keyType: 1, sig: "0x5151" }],
@@ -143,8 +159,12 @@ describe("useChainAction: done once a block holds the change", () => {
       screen.getByText("Done. Final in a few minutes.")
     ).toBeInTheDocument();
     expect(onDone).toHaveBeenCalledTimes(1);
+    // Named "Your change" for the wallet, in the site's notices.
     await waitFor(() =>
-      expect(followWrite).toHaveBeenCalledWith(draft, IN_BLOCK)
+      expect(followWrite).toHaveBeenCalledWith(draft, IN_BLOCK, {
+        wallet: WALLET,
+        write: null,
+      })
     );
   });
 
@@ -156,7 +176,7 @@ describe("useChainAction: done once a block holds the change", () => {
     });
     const afterFinal = jest.fn();
     onDone.mockImplementation(() => order.push("done"));
-    await sendWith({ afterIncluded, afterFinal });
+    await send({ afterIncluded, afterFinal });
     expect(order).toEqual(["included", "done"]);
     await waitFor(() => expect(writeOutcome).toHaveBeenCalledWith(TX));
     expect(afterFinal).not.toHaveBeenCalled();
@@ -180,7 +200,7 @@ describe("useChainAction: done once a block holds the change", () => {
       height: 7,
     });
     const afterFinal = jest.fn();
-    await sendWith({ afterFinal });
+    await send({ afterFinal });
     expect(screen.getByText("Done.")).toBeInTheDocument();
     await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
     await act(async () => {
@@ -192,7 +212,7 @@ describe("useChainAction: done once a block holds the change", () => {
   it("says when the block that held it wasn't kept, and when its time passed", async () => {
     (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
     const afterFinal = jest.fn();
-    await sendWith({ afterFinal });
+    await send({ afterFinal });
     await waitFor(() => expect(listeners).toHaveLength(1));
     move(record("waiting"));
     expect(screen.getByText("Waiting for a block.")).toBeInTheDocument();
@@ -219,7 +239,7 @@ describe("useChainAction: done once a block holds the change", () => {
       )
     );
     const afterIncluded = jest.fn();
-    await sendWith({ afterIncluded });
+    await send({ afterIncluded });
     expect(screen.getByRole("alert")).toHaveTextContent(
       /^The change didn't go through, and its fee was still charged\./
     );
@@ -245,7 +265,7 @@ describe("useChainAction: done once a block holds the change", () => {
         { status, draft }
       )
     );
-    await sendWith();
+    await send();
     const alert = screen.getByRole("alert");
     expect(alert).not.toHaveTextContent(/fee was still charged/);
     expect(alert).not.toHaveTextContent(/didn't go through|Nothing changed/);
@@ -253,7 +273,10 @@ describe("useChainAction: done once a block holds the change", () => {
     expect(onDone).not.toHaveBeenCalled();
     // Followed until its block is final: the refusal may not stand.
     await waitFor(() =>
-      expect(followWrite).toHaveBeenCalledWith(draft, status)
+      expect(followWrite).toHaveBeenCalledWith(draft, status, {
+        wallet: WALLET,
+        write: null,
+      })
     );
   });
 
@@ -268,7 +291,7 @@ describe("useChainAction: done once a block holds the change", () => {
       )
     );
     const afterFinal = jest.fn();
-    await sendWith({ afterFinal });
+    await send({ afterFinal });
     await waitFor(() => expect(listeners).toHaveLength(1));
     move(record("failed", "HANDLE_TAKEN"));
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -291,7 +314,7 @@ describe("useChainAction: done once a block holds the change", () => {
       )
     );
     const afterIncluded = jest.fn();
-    await sendWith({ afterIncluded });
+    await send({ afterIncluded });
     await waitFor(() => expect(listeners).toHaveLength(1));
     move(record("in_block"));
     expect(
@@ -299,5 +322,64 @@ describe("useChainAction: done once a block holds the change", () => {
     ).toBeInTheDocument();
     await waitFor(() => expect(afterIncluded).toHaveBeenCalledWith(draft));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+  it("takes back done when a final block refuses it after all, and re-reads the page on each move", async () => {
+    (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
+    await send();
+    await waitFor(() => expect(listeners).toHaveLength(1));
+    expect(onMove).not.toHaveBeenCalled();
+    move(record("waiting"));
+    expect(screen.getByText("Waiting for a block.")).toBeInTheDocument();
+    // Still on its way: nothing is offered again meanwhile.
+    expect(busy()).toBe("true");
+    move(record("failed", "HANDLE_TAKEN"));
+    expect(screen.queryByText(/^Done/)).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^The change didn't go through, and its fee was still charged\./
+    );
+    expect(busy()).toBe("false");
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
+
+  it("is busy while a refusal in a block not final may not stand", async () => {
+    (submitAndAwait as jest.Mock).mockRejectedValue(
+      new ChainOperationError(
+        "failed",
+        "refused",
+        "NONCE",
+        {},
+        { status: { status: "failed", final: false, height: 7 }, draft }
+      )
+    );
+    await send();
+    expect(busy()).toBe("true");
+  });
+
+  it("runs afterFinal once even after the page is gone", async () => {
+    (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
+    const afterFinal = jest.fn();
+    const view = await send({ afterFinal });
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+    view.unmount();
+    await act(async () => {
+      settle("final");
+    });
+    expect(afterFinal).toHaveBeenCalledTimes(1);
+    expect(afterFinal).toHaveBeenCalledWith(draft, "final");
+  });
+
+  it("runs afterFinal once after the page moved on to a new step, and shows nothing of it", async () => {
+    (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
+    const afterFinal = jest.fn();
+    await send({ afterFinal });
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+    act(() => cancelNow());
+    move(record("waiting"));
+    expect(screen.queryByText("Waiting for a block.")).not.toBeInTheDocument();
+    await act(async () => {
+      settle("final");
+    });
+    expect(afterFinal).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Done.")).not.toBeInTheDocument();
   });
 });

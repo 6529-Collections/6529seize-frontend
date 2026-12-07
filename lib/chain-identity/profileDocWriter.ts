@@ -13,12 +13,8 @@ import {
   followWrite,
   writeOutcome,
 } from "@/lib/chain-waves/followWrite";
-import {
-  chainGateway,
-  ChainGatewayError,
-  type ChainIdentity,
-  type ChainTxStatus,
-} from "./gateway";
+import { isFinalStatus } from "./chainTx";
+import { chainGateway, ChainGatewayError, type ChainIdentity } from "./gateway";
 import {
   ChainOperationError,
   isRefusedNotFinal,
@@ -172,10 +168,6 @@ function assertSiteFieldsOnly(
   }
 }
 
-/** In a final block, by its status or the node's `final` beside it. */
-const isFinalStatus = (status: ChainTxStatus): boolean =>
-  status.status === "final" || status.final === true;
-
 async function replaceOnce(
   config: Config,
   edit: (current: ReadonlyMap<string, string> | null) => Map<string, string>,
@@ -207,7 +199,8 @@ async function replaceOnce(
   });
   const sig = await prepared.signer.sign(prepared.draft);
   // Done once a block holds it; see chainProfileDocWriter.
-  const about = { wallet };
+  // Named "Your change" in the site's notices, for the signing wallet.
+  const about = { wallet, write: null };
   try {
     const status = await submitAndAwait(
       prepared.draft,

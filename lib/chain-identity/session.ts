@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
-import { chainGateway } from "./gateway";
+import { draftExpiresAt, isFinalStatus } from "./chainTx";
+import { chainGateway, type ChainDraft } from "./gateway";
 import {
   capabilityRevoke,
   createdGrantId,
@@ -11,6 +12,7 @@ import {
 import {
   createSessionKeyPair,
   sessionKeyStore,
+  type PendingSessionKey,
   type StoredSessionKey,
 } from "./sessionKey";
 import { readGrant } from "./state";
@@ -38,7 +40,7 @@ export interface SessionPlan {
   readonly currencyAsset: Hex;
   /** The operations the grant lists, ascending. */
   readonly ops: readonly number[];
-  /** The new key; nothing keeps it until the grant is final. */
+  /** The new key; kept pending once a block holds its grant. */
   readonly pair: Awaited<ReturnType<typeof createSessionKeyPair>>;
 }
 
@@ -107,22 +109,134 @@ export const sessionGrantOperation = (
     ops: plan.ops,
   });
 
-/** Keeps the key in this browser once its grant is final. */
+/** The stored key for the plan, enrolled by the grant `grantTxId`. */
+const keyRecord = (
+  principalId: Hex,
+  plan: SessionPlan,
+  grantTxId: Hex
+): StoredSessionKey => ({
+  principalId: principalId.toLowerCase() as Hex,
+  keyId: plan.pair.keyId,
+  publicKeyHex: plan.pair.publicKeyHex,
+  keyPair: plan.pair.keyPair,
+  grantId: createdGrantId(grantTxId),
+  expiresAtMs: plan.expiresAtMs,
+  ops: plan.ops,
+});
+
+/** Keeps the key in this browser as the identity's key. */
 export async function keepSessionKey(
   principalId: Hex,
   plan: SessionPlan,
   grantTxId: Hex
 ): Promise<void> {
-  const record: StoredSessionKey = {
-    principalId: principalId.toLowerCase() as Hex,
-    keyId: plan.pair.keyId,
-    publicKeyHex: plan.pair.publicKeyHex,
-    keyPair: plan.pair.keyPair,
-    grantId: createdGrantId(grantTxId),
-    expiresAtMs: plan.expiresAtMs,
-    ops: plan.ops,
+  await sessionKeyStore.write(keyRecord(principalId, plan, grantTxId));
+}
+
+/**
+ * Keeps the key once a block holds its grant (`draft`), as pending: it
+ * lives only in the page until then, and a page closed before the grant is
+ * final would lose it with the grant paid for. A pending key signs nothing
+ * (`usableSessionKey` reads only the identity's key), and the identity's
+ * current key, if any, stays its key until the new grant is final.
+ */
+export async function keepPendingSessionKey(
+  principalId: Hex,
+  plan: SessionPlan,
+  draft: ChainDraft
+): Promise<void> {
+  await sessionKeyStore.writePending({
+    ...keyRecord(principalId, plan, draft.txId),
+    grantTxId: draft.txId,
+    // Without an expiry in the header, the key's own end bounds the wait.
+    pendingUntilMs: draftExpiresAt(draft) ?? plan.expiresAtMs,
+  });
+}
+
+const sameKey = (record: StoredSessionKey, keyId: Hex): boolean =>
+  record.keyId.toLowerCase() === keyId.toLowerCase();
+
+/** The pending key as the identity's key, once its grant is final. */
+async function promote(record: PendingSessionKey): Promise<void> {
+  const key: StoredSessionKey = {
+    principalId: record.principalId,
+    keyId: record.keyId,
+    publicKeyHex: record.publicKeyHex,
+    keyPair: record.keyPair,
+    grantId: record.grantId,
+    expiresAtMs: record.expiresAtMs,
+    ops: record.ops,
   };
-  await sessionKeyStore.write(record);
+  await sessionKeyStore.write(key);
+  await sessionKeyStore.removePending(record.principalId);
+}
+
+/** Makes the pending key `keyId` the identity's key: its grant is final. */
+export async function promotePendingSessionKey(
+  principalId: Hex,
+  keyId: Hex
+): Promise<void> {
+  const pending = await sessionKeyStore.readPending(principalId);
+  if (pending !== null && sameKey(pending, keyId)) {
+    await promote(pending);
+  }
+}
+
+/** Drops the pending key `keyId`: a final block refused its grant. */
+export async function dropPendingSessionKey(
+  principalId: Hex,
+  keyId: Hex
+): Promise<void> {
+  const pending = await sessionKeyStore.readPending(principalId);
+  if (pending !== null && sameKey(pending, keyId)) {
+    await sessionKeyStore.removePending(principalId);
+  }
+}
+
+/**
+ * How long past its expiresAt a grant no node knows is still waited for:
+ * a node's finalized time trails the clock.
+ */
+const PENDING_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * The identity's pending key after checking its grant on the 6529 Network
+ * (when a page loads, and while it waits): made the identity's key when
+ * the grant is final, dropped when a final block refused it or no node
+ * knows it well past its time; else still pending. Null with none left. A
+ * read that fails leaves it pending.
+ */
+export async function settlePendingSessionKey(
+  principalId: Hex,
+  nowMs: number = Date.now(),
+  signal?: AbortSignal
+): Promise<PendingSessionKey | null> {
+  let pending: PendingSessionKey | null;
+  try {
+    pending = await sessionKeyStore.readPending(principalId);
+  } catch {
+    return null;
+  }
+  if (pending === null) {
+    return null;
+  }
+  let tx: Awaited<ReturnType<typeof chainGateway.getTx>>;
+  try {
+    tx = await chainGateway.getTx(pending.grantTxId, signal);
+  } catch {
+    return pending;
+  }
+  if (tx !== null && isFinalStatus(tx)) {
+    await promote(pending);
+    return null;
+  }
+  const refused = tx?.status === "failed" && tx.final !== false;
+  const lost = tx === null && nowMs > pending.pendingUntilMs + PENDING_GRACE_MS;
+  if (refused || lost) {
+    await sessionKeyStore.removePending(principalId);
+    return null;
+  }
+  return pending;
 }
 
 /** This browser's usable session key for the identity, or null. */
@@ -156,20 +270,8 @@ export async function sessionRevokeOperation(
     : null;
 }
 
-/** Forgets this browser's key for the identity. */
-export const forgetSessionKey = (principalId: Hex): Promise<void> =>
-  sessionKeyStore.remove(principalId);
-
-/**
- * Forgets this browser's key for the identity only while it is still the
- * key `keyId`: a key kept since stays.
- */
-export async function forgetSessionKeyIf(
-  principalId: Hex,
-  keyId: Hex
-): Promise<void> {
-  const record = await sessionKeyStore.read(principalId);
-  if (record?.keyId.toLowerCase() === keyId.toLowerCase()) {
-    await sessionKeyStore.remove(principalId);
-  }
+/** Forgets this browser's keys for the identity, a pending one too. */
+export async function forgetSessionKey(principalId: Hex): Promise<void> {
+  await sessionKeyStore.remove(principalId);
+  await sessionKeyStore.removePending(principalId);
 }

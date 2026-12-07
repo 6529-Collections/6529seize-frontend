@@ -6,10 +6,10 @@ import {
   draftFeePayer,
   type ChainDraftPayer,
 } from "@/lib/chain-identity/feePayer";
+import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import type { ChainDraft, ChainTxStatus } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
-  isRefusedNotFinal,
   submitAndAwait,
   type ChainSigner,
 } from "@/lib/chain-identity/operation";
@@ -85,9 +85,16 @@ const isStatus = (value: unknown): value is ChainTxStatus =>
   value !== null &&
   typeof (value as Partial<ChainTxStatus>).status === "string";
 
-/** In a final block, by its status or the node's `final` beside it. */
-const isFinalStatus = (status: ChainTxStatus): boolean =>
-  status.status === "final" || status.final === true;
+/**
+ * The status of a refusal in a block the node says isn't final, when
+ * `error` carries one: the refusal may not stand. A page that words the
+ * refusal its own way ("stated") keeps the status beside its words.
+ */
+function refusedNotFinalStatus(error: unknown): ChainTxStatus | null {
+  const status =
+    error instanceof ChainOperationError ? error.context.status : undefined;
+  return status?.status === "failed" && status.final === false ? status : null;
+}
 
 /** A refusal read from a followed record, as the page words a refusal. */
 const refusalOf = (record: InBlockRecord, final: boolean) =>
@@ -102,7 +109,7 @@ const refusalOf = (record: InBlockRecord, final: boolean) =>
   );
 
 /** What the action shows for where a followed change stands now. */
-function stateOf(record: InBlockRecord): ChainActionState {
+export function stateOf(record: InBlockRecord): ChainActionState {
   switch (record.phase) {
     case "in_block":
       // A refusal in a block not final isn't done, nor certain yet.
@@ -121,6 +128,20 @@ function stateOf(record: InBlockRecord): ChainActionState {
 }
 
 /**
+ * What a section shows of its action once it handed the change to the
+ * page (`handedOff`): nothing after the change is in, since the page shows
+ * where it stands; every step before as usual.
+ */
+export const shownBeforeHandOff = (
+  state: ChainActionState,
+  handedOff: boolean
+): ChainActionState =>
+  handedOff &&
+  (state.kind === "done" || state.kind === "unkept" || state.kind === "failed")
+    ? { kind: "idle" }
+    : state;
+
+/**
  * One change on the 6529 Network, step by step: prepare (draft and check),
  * show the fee, sign, wait until a block holds it. The transaction is never
  * signed before the person has seen its fee and confirmed. A profile save
@@ -133,21 +154,37 @@ function stateOf(record: InBlockRecord): ChainActionState {
  * then on. Only what needs the final block waits for it, in the background:
  * the note's move to plain done, and `afterFinal`. The change is followed
  * in this browser until then (inBlockWatch.ts), so the page says so when
- * its block isn't kept. A refusal is never done; one in a block the node
- * says isn't final carries no fee sentence until that block is final.
+ * its block isn't kept, and re-reads its data on each move (`onMove`).
+ * With `wallet`, the site's notices tell that wallet of each move once the
+ * page is gone. A refusal is never done; one in a block the node says
+ * isn't final carries no fee sentence until that block is final.
+ *
+ * `onDone` gets the change's draft once it is done.
  */
-export function useChainAction(onDone?: () => void) {
+export function useChainAction(
+  onDone?: (draft: ChainDraft) => void,
+  options: {
+    /** Re-reads the page's data after each move of a followed change. */
+    readonly onMove?: (() => void) | undefined;
+    /** The wallet the changes are signed for. */
+    readonly wallet?: Hex | null | undefined;
+  } = {}
+) {
   const [state, setState] = useState<ChainActionState>({ kind: "idle" });
   const prepared = useRef<PreparedChainAction | null>(null);
   const mounted = useRef(true);
   const onDoneRef = useRef(onDone);
+  const onMoveRef = useRef(options.onMove);
+  const walletRef = useRef(options.wallet);
   /** Counts the person's steps: a change followed shows only while its own. */
   const step = useRef(0);
   const stopFollowing = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onDoneRef.current = onDone;
-  }, [onDone]);
+    onMoveRef.current = options.onMove;
+    walletRef.current = options.wallet;
+  }, [onDone, options.onMove, options.wallet]);
 
   useEffect(() => {
     mounted.current = true;
@@ -191,7 +228,7 @@ export function useChainAction(onDone?: () => void) {
         said = true;
         await action.afterIncluded?.(action.draft);
         if (mounted.current && step.current === mine) {
-          onDoneRef.current?.();
+          onDoneRef.current?.(action.draft);
         }
       };
       const follower = async () => {
@@ -210,9 +247,15 @@ export function useChainAction(onDone?: () => void) {
             if (next.kind === "done") {
               sayDone().catch(() => undefined);
             }
+            // What the page read at inclusion may no longer stand.
+            onMoveRef.current?.();
           });
         }
-        await followWrite(action.draft, status);
+        // Named "Your change" in the site's notices, for its wallet.
+        await followWrite(action.draft, status, {
+          wallet: walletRef.current ?? null,
+          write: null,
+        });
         const outcome = await writeOutcome(action.draft.txId);
         if (step.current === mine) {
           stopFollowing.current?.();
@@ -310,19 +353,16 @@ export function useChainAction(onDone?: () => void) {
           final: isStatus(status) && isFinalStatus(status),
         });
       }
-      onDoneRef.current?.();
+      onDoneRef.current?.(action.draft);
       if (action.held !== true && isStatus(status)) {
         follow(action, status, true);
       }
     } catch (error) {
       update({ kind: "failed", error });
       // Followed until its block is final: the refusal may not stand.
-      if (
-        isRefusedNotFinal(error) &&
-        error instanceof ChainOperationError &&
-        error.context.status !== undefined
-      ) {
-        follow(action, error.context.status, false);
+      const refused = refusedNotFinalStatus(error);
+      if (refused !== null) {
+        follow(action, refused, false);
       }
     }
   }, [follow, nextStep, update]);
@@ -333,11 +373,16 @@ export function useChainAction(onDone?: () => void) {
     update({ kind: "idle" });
   }, [nextStep, update]);
 
+  // Busy too while a sent change may still go in: its block wasn't kept and
+  // it waits for another, or a block not final refused it. Sending it again
+  // then could make a second one.
   const busy =
     state.kind === "preparing" ||
     state.kind === "signingDocument" ||
     state.kind === "signing" ||
-    state.kind === "sending";
+    state.kind === "sending" ||
+    (state.kind === "unkept" && !state.lapsed) ||
+    (state.kind === "failed" && refusedNotFinalStatus(state.error) !== null);
 
   return { state, prepare, confirm, cancel, busy } as const;
 }

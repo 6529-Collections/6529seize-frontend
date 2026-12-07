@@ -34,7 +34,9 @@ type ChainRatingWriter = (input: ChainRatingInput) => Promise<void>;
 /**
  * The toast for a REP or NIC change that went in. On the 6529 Network
  * (`onChain`) a block holds it with its result OK, and its block is final
- * in a few minutes: the toast says so under `title`.
+ * in a few minutes; 6529.io's REP and NIC lists show it once it is final,
+ * so the toast says both under `title`, as for an entry: until then the
+ * lists still show the old rating.
  */
 export function ratingSavedToast(
   locale: SupportedLocale,
@@ -42,7 +44,7 @@ export function ratingSavedToast(
   onChain: boolean
 ): AppToastInput {
   return onChain
-    ? { type: "success", title, description: inBlockWords(locale).note }
+    ? { type: "success", title, description: inBlockWords(locale).entryNote }
     : { type: "success", message: title };
 }
 

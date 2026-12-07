@@ -113,6 +113,37 @@ it("refreshes the identity once a block holds the join, before its block is fina
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 });
 
+it("keeps following a join the identity shows until its block is final, and only then lets it go", async () => {
+  relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  gateway["getTx"]!.mockResolvedValue({
+    status: "in_block",
+    final: false,
+    height: 9,
+  });
+  const onChanged = jest.fn();
+  const { rerender } = renderRow(onChanged);
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  // The identity read at the head has the wallet: done, final soon.
+  rerender(
+    <ChainStartedJoin
+      join={join}
+      identity={identity([IDENTITY_WALLET, JOINING_WALLET])}
+      onChanged={onChanged}
+    />
+  );
+  expect(
+    await screen.findByText("Done. Final in a few minutes.")
+  ).toBeInTheDocument();
+  expect(snapshotStartedJoins()).toHaveLength(1);
+  // Final: the identity is read again and the row lets the join go.
+  gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2), {
+    timeout: 8_000,
+  });
+  await waitFor(() => expect(snapshotStartedJoins()).toEqual([]));
+  // One poll of the chain passes in real time.
+}, 15_000);
+
 it("gives a refusal in a block not final yet its reason alone, with no fee sentence", async () => {
   relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
   gateway["getTx"]!.mockResolvedValue({

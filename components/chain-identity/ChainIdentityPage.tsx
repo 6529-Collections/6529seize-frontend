@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
+import type { Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
 import { ChainSection, shortHex } from "./chainIdentityUi";
+import ChainFollowedStatus from "./ChainFollowedStatus";
 import ChainIdentityCreate from "./ChainIdentityCreate";
 import ChainIdentityFees from "./ChainIdentityFees";
 import ChainIdentityHandle from "./ChainIdentityHandle";
@@ -146,8 +148,16 @@ export default function ChainIdentityPage() {
   const { seizeConnect } = useSeizeConnectContext();
   const wallet = address;
   const active = useChainIdentityActive();
-  const { identity, ops, ruleVersion, balances, given, session, refresh } =
-    useChainIdentityData(active ? wallet : undefined);
+  const {
+    identity,
+    ops,
+    ruleVersion,
+    balances,
+    given,
+    session,
+    pendingSession,
+    refresh,
+  } = useChainIdentityData(active ? wallet : undefined);
   const rules = moneyRulesOf(ruleVersion);
   const hints = BALANCE_HINTS[rules];
   const hint = (key: MessageKey | null) =>
@@ -157,6 +167,9 @@ export default function ChainIdentityPage() {
   const changed = useCallback(() => {
     void refresh();
   }, [refresh]);
+  // A create or join a block took: their sections go once the identity
+  // reads at the head, so the page shows where it stands until final.
+  const [included, setIncluded] = useState<Hex | null>(null);
 
   const header = (
     <header className="tw-pb-6">
@@ -244,12 +257,18 @@ export default function ChainIdentityPage() {
     <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
       {header}
       <div className="tw-max-w-4xl tw-space-y-4">
+        {included && (
+          <div id="chain-identity-included">
+            <ChainFollowedStatus txId={included} onMove={changed} />
+          </div>
+        )}
         {!current && (
           <ChainJoinRequests
             wallet={wallet}
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
+            onIncluded={setIncluded}
           />
         )}
         <ChainSection
@@ -315,6 +334,7 @@ export default function ChainIdentityPage() {
             config={config}
             rejoinWaitMs={rejoinWaitMs}
             onChanged={changed}
+            onIncluded={setIncluded}
           />
         )}
 
@@ -347,6 +367,7 @@ export default function ChainIdentityPage() {
               config={config}
               principalId={current.principalId}
               sessionKey={session.data ?? null}
+              pendingKey={pendingSession.data ?? null}
               onChanged={changed}
             />
             <ChainSection

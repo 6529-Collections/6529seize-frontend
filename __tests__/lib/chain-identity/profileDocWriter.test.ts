@@ -176,6 +176,7 @@ describe("replacing the profile document", () => {
     expect(result).toEqual({ txId: `0x${"1".padStart(64, "0")}`, final: false });
     expect(followWrite).toHaveBeenCalledWith({ txId: result.txId }, status, {
       wallet: WALLET,
+      write: null,
     });
   });
 
@@ -337,6 +338,7 @@ describe("replacing the profile document", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {
         wallet: WALLET,
+        write: null,
       });
       expect(writeOutcome).toHaveBeenCalledWith(`0x${"1".padStart(64, "0")}`);
       expect(submitAndAwait).toHaveBeenCalledTimes(1);

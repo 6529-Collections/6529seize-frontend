@@ -1,24 +1,11 @@
 import type { Hex } from "viem";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import type { ChainDraft, ChainTxStatus } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import type { InBlockAbout, InBlockPhase } from "./inBlock";
-
-/** The draft's expiresAt (ms), or null when its header gives none. */
-function expiresAtOf(draft: ChainDraft): number | null {
-  const header = draft.typedData.message["header"];
-  const value =
-    typeof header === "object" && header !== null
-      ? (header as Readonly<Record<string, unknown>>)["expiresAt"]
-      : undefined;
-  const ms =
-    typeof value === "string" || typeof value === "number"
-      ? Number(value)
-      : Number.NaN;
-  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
-}
 
 /**
  * Follows a write a block took until its block is final; resolves once
@@ -32,7 +19,7 @@ export async function followWrite(
   about: InBlockAbout = {}
 ): Promise<ChainDraft> {
   try {
-    const expiresAt = expiresAtOf(draft);
+    const expiresAt = draftExpiresAt(draft);
     if (expiresAt !== null) {
       const { followInBlock } = await import("./inBlockWatch");
       followInBlock(

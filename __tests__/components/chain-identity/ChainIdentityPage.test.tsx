@@ -165,6 +165,46 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
   expect(await screen.findByText("Done.")).toBeInTheDocument();
 });
 
+it("keeps saying where a create stands after the identity appears and its section goes", async () => {
+  // No identity, until a block holds the create: read at the head, the
+  // identity is there from then.
+  let created = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    created
+      ? {
+          principalId: PRINCIPAL,
+          handle: "tester_two",
+          wallets: [WALLET],
+          level: { level: 1, tdh: "0" },
+        }
+      : null
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    created = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  await screen.findByRole("heading", { name: "Create your identity" });
+  fireEvent.change(screen.getByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  expect(await screen.findByText("Available.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The create section goes once the identity reads; the page says it is
+  // done and final in a few minutes, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Create your identity" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+});
+
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);

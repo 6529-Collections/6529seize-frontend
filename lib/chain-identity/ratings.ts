@@ -288,10 +288,11 @@ export async function writeChainRating(
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }
   const sig = await signer.sign(draft);
-  // No wallet on the record: the notices that name a followed write by its
-  // type would call a REP or NIC rating "Your wave REP". It is followed so
-  // 6529.io's REP and NIC refresh waits for its block to be final.
-  const about = {};
+  // Followed with the rater's wallet, so the site's notices tell the rater
+  // when its block isn't kept or a final block refuses it, and named as
+  // "Your change": its type alone would read as wave REP. 6529.io's REP and
+  // NIC refresh waits for its block to be final too.
+  const about = { wallet: raterWallet, write: null };
   let status: ChainTxStatus;
   try {
     status = await submitAndAwait(

@@ -12,9 +12,10 @@ import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySessi
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import {
+  dropPendingSessionKey,
   forgetSessionKey,
-  forgetSessionKeyIf,
-  keepSessionKey,
+  keepPendingSessionKey,
+  promotePendingSessionKey,
   planSession,
   sessionGrantOperation,
   sessionRevokeOperation,
@@ -45,9 +46,10 @@ jest.mock("@/lib/chain-identity/session", () => ({
   planSession: jest.fn(),
   sessionGrantOperation: jest.fn(),
   sessionRevokeOperation: jest.fn(),
-  keepSessionKey: jest.fn(async () => undefined),
+  keepPendingSessionKey: jest.fn(async () => undefined),
+  promotePendingSessionKey: jest.fn(async () => undefined),
+  dropPendingSessionKey: jest.fn(async () => undefined),
   forgetSessionKey: jest.fn(async () => undefined),
-  forgetSessionKeyIf: jest.fn(async () => undefined),
 }));
 jest.mock("@/lib/chain-waves/followWrite", () => ({
   followWrite: jest.fn(async (draft: unknown) => draft),
@@ -143,7 +145,7 @@ async function enableKey() {
 }
 
 describe("ChainIdentitySession: done once a block holds the grant", () => {
-  it("keeps the key before it says done, so a page closed before final doesn't lose it", async () => {
+  it("keeps the key as pending before it says done, and makes it the key once final", async () => {
     const onChanged = renderSession(null);
     await enableKey();
     fireEvent.click(
@@ -158,15 +160,22 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
       undefined,
       "included"
     );
-    expect(keepSessionKey).toHaveBeenCalledWith(PRINCIPAL, plan, draft.txId);
+    // Kept (pending) before done, so a page closed before final keeps it;
+    // it signs nothing until then.
+    expect(keepPendingSessionKey).toHaveBeenCalledWith(PRINCIPAL, plan, draft);
     expect(
-      (keepSessionKey as jest.Mock).mock.invocationCallOrder[0]
+      (keepPendingSessionKey as jest.Mock).mock.invocationCallOrder[0]
     ).toBeLessThan(onChanged.mock.invocationCallOrder[0]!);
     await waitFor(() => expect(writeOutcome).toHaveBeenCalledWith(draft.txId));
+    expect(promotePendingSessionKey).not.toHaveBeenCalled();
+    const changes = onChanged.mock.calls.length;
     await act(async () => {
       settle("final");
     });
-    expect(forgetSessionKeyIf).not.toHaveBeenCalled();
+    expect(promotePendingSessionKey).toHaveBeenCalledWith(PRINCIPAL, KEY_ID);
+    expect(dropPendingSessionKey).not.toHaveBeenCalled();
+    // The page reads the key again.
+    expect(onChanged.mock.calls.length).toBeGreaterThan(changes);
   });
 
   it("drops that key once a final block refuses the grant after all", async () => {
@@ -177,11 +186,44 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
     );
     await screen.findByText("Done. Final in a few minutes.");
     await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
-    expect(forgetSessionKeyIf).not.toHaveBeenCalled();
+    expect(dropPendingSessionKey).not.toHaveBeenCalled();
     await act(async () => {
       settle("failed");
     });
-    expect(forgetSessionKeyIf).toHaveBeenCalledWith(PRINCIPAL, KEY_ID);
+    expect(dropPendingSessionKey).toHaveBeenCalledWith(PRINCIPAL, KEY_ID);
+    expect(promotePendingSessionKey).not.toHaveBeenCalled();
+  });
+
+  it("says a new key works once its grant is final, and offers no second key meanwhile", async () => {
+    const pendingKey = {
+      ...storedKey,
+      keyId: KEY_ID,
+      grantTxId: draft.txId,
+      pendingUntilMs: Date.UTC(2026, 11, 7),
+    };
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainIdentitySession
+          wallet={WALLET}
+          config={{} as never}
+          principalId={PRINCIPAL}
+          sessionKey={null}
+          pendingKey={pendingKey as never}
+          onChanged={jest.fn()}
+        />
+      </QueryClientProvider>
+    );
+    expect(
+      await screen.findByText(
+        "This browser's new key works once its grant is final, in a few minutes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Give this browser a key" })
+    ).not.toBeInTheDocument();
   });
 
   it("forgets the key as soon as a block holds the revoke", async () => {

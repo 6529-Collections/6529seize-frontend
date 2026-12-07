@@ -143,7 +143,8 @@ export default function ChainIdentityWallets({
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
-  const leave = useChainAction(onChanged);
+  const leave = useChainAction(onChanged, { onMove: onChanged, wallet });
+  // The join's first signature is held for the new wallet: nothing is sent.
   const join = useChainAction(() => setJoining(""));
   const started = useSyncExternalStore(
     subscribeStartedJoins,

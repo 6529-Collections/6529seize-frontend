@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -31,6 +31,7 @@ import {
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
+import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
@@ -42,7 +43,7 @@ import {
   feeRefusalCause,
 } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -106,22 +107,46 @@ async function settleRelayed(
   } catch (error) {
     // The chain ran the join and it failed: say it from this wallet's side.
     if (error instanceof ChainOperationError && error.reason === "failed") {
-      onEnded();
       const reason = joinerReason(locale, error.resultName, names);
-      // A block the node says isn't final: the refusal may not stand, and
-      // who paid what isn't certain until it is.
+      if (isRefusedNotFinal(error)) {
+        // A block the node says isn't final: the refusal may not stand, and
+        // who paid what isn't certain until it is. The request stays, and
+        // the refusal is followed until its block is final (its status
+        // goes with the words).
+        throw new ChainOperationError(
+          "stated",
+          t(locale, "chainIdentity.requests.refusedBecause", { reason }),
+          error.resultName,
+          {},
+          error.context
+        );
+      }
+      onEnded();
       throw new ChainOperationError(
         "stated",
-        isRefusedNotFinal(error)
-          ? t(locale, "chainIdentity.requests.refusedBecause", { reason })
-          : t(locale, "chainIdentity.requests.failedInBlock", {
-              identity: names.mid,
-              reason,
-            })
+        t(locale, "chainIdentity.requests.failedInBlock", {
+          identity: names.mid,
+          reason,
+        })
       );
     }
     throw error;
   }
+}
+
+/**
+ * Follows a join sent again until its block is final, so the page can say
+ * where it stands. Best effort: the join is in.
+ */
+function followJoin(op: RelayOperation, wallet: Hex, status: ChainTxStatus) {
+  const follow = async () => {
+    const { followWrite } = await import("@/lib/chain-waves/followWrite");
+    await followWrite(heldJoinDraft(op, wallet), status, {
+      wallet,
+      write: null,
+    });
+  };
+  follow().catch(() => undefined);
 }
 
 /** Why a join failed, as the joining wallet would put it. */
@@ -259,6 +284,7 @@ function JoinRequestCard({
   onChanged,
   onActive,
   onGone,
+  onIncluded,
 }: {
   readonly op: RelayOperation;
   readonly wallet: Hex;
@@ -271,9 +297,26 @@ function JoinRequestCard({
   readonly onActive: (op: RelayOperation) => void;
   /** Takes a declined request off the page. */
   readonly onGone: (txId: Hex) => void;
+  /** Hears the join once a block holds it: the page shows where it stands. */
+  readonly onIncluded?: ((txId: Hex) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
-  const action = useChainAction(onChanged);
+  // The card goes as soon as the identity reads at the head with this
+  // wallet, so the page shows where the join stands from then.
+  const [handedOff, setHandedOff] = useState(false);
+  const handOff = () => {
+    if (onIncluded) {
+      setHandedOff(true);
+      onIncluded(op.tx_id);
+    }
+  };
+  const action = useChainAction(
+    () => {
+      handOff();
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   // Both signatures are with 6529.io, which couldn't reach the chain yet.
   const [unsent, setUnsent] = useState(false);
   const [resending, setResending] = useState(false);
@@ -282,6 +325,19 @@ function JoinRequestCard({
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
   const [ended, setEnded] = useState(false);
+  // A refusal followed from a block not final that a final block kept:
+  // this request can't be signed again either.
+  const failedError =
+    action.state.kind === "failed" ? action.state.error : null;
+  useEffect(() => {
+    if (
+      failedError instanceof ChainOperationError &&
+      failedError.reason === "failed" &&
+      !isRefusedNotFinal(failedError)
+    ) {
+      setEnded(true);
+    }
+  }, [failedError]);
   const requester = joinRequester(op);
   const identity = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "identity", op.principal],
@@ -306,6 +362,7 @@ function JoinRequestCard({
 
   const sign = () => {
     onActive(op);
+    setHandedOff(false);
     void action.prepare(() =>
       Promise.resolve({
         // Checked again here: what the wallet signs is exactly this join.
@@ -347,10 +404,12 @@ function JoinRequestCard({
       // The first try's error no longer stands.
       action.cancel();
       setResendText(
-        status.status === "final" || status.final === true
+        isFinalStatus(status)
           ? t(locale, "chainIdentity.action.done")
           : inBlockWords(locale).stageDone
       );
+      followJoin(op, wallet, status);
+      handOff();
       onChanged();
     } catch (error) {
       setResendText(chainFailureText(locale, error));
@@ -449,7 +508,7 @@ function JoinRequestCard({
           )}
       </div>
       <ChainActionStatus
-        state={action.state}
+        state={shownBeforeHandOff(action.state, handedOff)}
         note={t(locale, "chainIdentity.requests.joinNote", {
           identity: names.mid,
         })}
@@ -491,11 +550,14 @@ export default function ChainJoinRequests({
   config,
   rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /** Hears a join once a block holds it: the page shows where it stands. */
+  readonly onIncluded?: ((txId: Hex) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
@@ -635,6 +697,7 @@ export default function ChainJoinRequests({
               )
             }
             onChanged={changed}
+            onIncluded={onIncluded}
           />
         ))}
       </ul>

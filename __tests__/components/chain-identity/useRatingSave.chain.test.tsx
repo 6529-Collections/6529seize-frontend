@@ -82,7 +82,8 @@ it("says done once a block holds the rating, and refreshes 6529.io's REP once it
   expect(setToast).toHaveBeenCalledWith({
     type: "success",
     title: expect.any(String),
-    description: "Final in a few minutes.",
+    // The lists show it once final: the toast says so, as for an entry.
+    description: "Final in a few minutes. It shows up here once it's final.",
   });
   // 6529.io's index reads final blocks: a refresh now would show the old
   // rating, so it waits.

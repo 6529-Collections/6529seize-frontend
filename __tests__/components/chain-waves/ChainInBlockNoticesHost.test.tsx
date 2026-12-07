@@ -15,8 +15,13 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
+let mockWavesOn = true;
 jest.mock("@/lib/chain-waves/config", () => ({
-  isChainWavesEnabled: () => true,
+  isChainWavesEnabled: () => mockWavesOn,
+}));
+let mockIdentityOn = false;
+jest.mock("@/lib/chain-identity/config", () => ({
+  isChainIdentityEnabled: () => mockIdentityOn,
 }));
 const mockOverlayViewers: (string | null)[] = [];
 jest.mock("@/lib/chain-waves/voteOverlay", () => ({
@@ -62,12 +67,50 @@ const record = (
 
 describe("the in-block notices on every page", () => {
   beforeEach(() => {
+    mockWavesOn = true;
+    mockIdentityOn = false;
     mockAddress = "0xAaAa";
     mockOverlayViewers.length = 0;
     // Each test hears its own render's listener.
     mockListeners.length = 0;
     mockResume.mockClear();
     mockSetToast.mockClear();
+  });
+
+  it("tells identity changes too when only identities are on the 6529 Network", async () => {
+    mockWavesOn = false;
+    mockIdentityOn = true;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChainInBlockNotices />
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(mockResume).toHaveBeenCalled());
+    // No vote overlay without waves.
+    expect(mockOverlayViewers).toEqual([]);
+    const [listener] = mockListeners;
+    listener?.(
+      { ...record("waiting"), primaryType: "RatingSet", write: null },
+      "in_block",
+      true,
+      false
+    );
+    await waitFor(() =>
+      expect(mockSetToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Your change: Waiting for a block" })
+      )
+    );
+  });
+
+  it("follows nothing with neither on", async () => {
+    mockWavesOn = false;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChainInBlockNotices />
+      </QueryClientProvider>
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockResume).not.toHaveBeenCalled();
   });
 
   it("loads no vote overlay with no wallet connected", async () => {
