@@ -1629,7 +1629,7 @@ function advanceApprovalScaffold(): Payload[] {
     museumAcceptance(
       "6529NM.2026.001.GAA-01",
       "6529NM-CA-2026-001",
-      "2026-08-01T22:50:00Z"
+      "2026-08-01T22:55:00Z"
     ),
     waveStatus("6529NM-GOV-1400001", "PARTICIPATORY", 12),
     // Listed in this order, so the adopted vote on both works comes last.
@@ -1676,6 +1676,45 @@ function advanceApprovalScaffold(): Payload[] {
       "governance",
       "not_adopted",
       "6529NM-CA-2026-091",
+      "2026-06-01T12:00:00Z"
+    ),
+    // A gift whose only adopted vote names its other work, not this one.
+    workPayload("6529NM-W-0057", "A gift beside a voted one", null),
+    workPayload("6529NM-W-0058", "The voted one", null),
+    giftSet("6529NM-CA-2026-089", "A gift beside a voted one", [
+      "6529NM-W-0057",
+      "6529NM-W-0058",
+    ]),
+    giftVote("6529NM-GOV-1400017", "adopted", "6529NM-W-0058"),
+    waveStatus("6529NM-GOV-1400017", "WINNER", 7),
+    // An adopted governance decision that names a gift, but not as authority.
+    workPayload("6529NM-W-0059", "A gift a governance vote names", null),
+    giftSet("6529NM-CA-2026-088", "A gift a governance vote names", [
+      "6529NM-W-0059",
+    ]),
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400018",
+      {
+        decided_by: [{ agent: MUSEUM_WAVE, role: "tdh_vote" }],
+        outcome: "adopted",
+      },
+      {
+        effective_at: "2026-06-01T12:00:00Z",
+        about: [{ ref: ref("6529NM-CA-2026-088"), role: "acquisition" }],
+      }
+    ),
+    // A gift vote that names a gift as authority, not as what it decides.
+    workPayload("6529NM-W-0060", "A gift a gift vote cites", null),
+    giftSet("6529NM-CA-2026-087", "A gift a gift vote cites", [
+      "6529NM-W-0060",
+    ]),
+    authorityDecision(
+      "6529NM-GOV-1400019",
+      "gift_acceptance",
+      "adopted",
+      "6529NM-CA-2026-087",
       "2026-06-01T12:00:00Z"
     ),
   ];
@@ -1726,9 +1765,28 @@ describe("release 3 with a gift the Network approved in advance", () => {
     }
   });
 
+  it("counts no vote that names only another work of the gift", () => {
+    expect(work("6529NM-W-0058", approved).pathFact?.networkDecision).toBe(
+      "voteAdopted"
+    );
+    const fact = work("6529NM-W-0057", approved).pathFact!;
+    expect(fact.networkDecision).toBeNull();
+    expect(pathLineText(fact)).toBe("Gift");
+  });
+
+  it("reads authority only from an adopted governance approval, and never as a vote", () => {
+    // A governance vote naming the gift in another role, and a gift vote
+    // naming it as authority, are neither an advance approval nor a vote.
+    for (const id of ["6529NM-W-0059", "6529NM-W-0060"]) {
+      const fact = work(id, approved).pathFact!;
+      expect(fact.networkDecision).toBeNull();
+      expect(pathLineText(fact)).toBe("Gift");
+    }
+  });
+
   it("counts everyone who took part in an adopted vote on the gift itself", () => {
-    // The adopted vote that names this work comes before the open vote and
-    // the adopted vote on W-0054 alone, though both are listed first.
+    // The adopted vote that names this work comes before the open vote,
+    // which is listed first; the adopted vote on W-0054 alone is left out.
     const fact = work("6529NM-W-0053", approved).pathFact!;
     expect(fact).toEqual({
       path: "gift",

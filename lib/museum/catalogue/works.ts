@@ -216,6 +216,8 @@ function approvedInAdvance(
 ): boolean {
   if (
     draft.type !== "governance" ||
+    // An unknown kind also reads as governance; only a stated one counts.
+    draft.record.profile?.kind !== "governance" ||
     draft.outcome !== "adopted" ||
     !draft.authorityGroups.includes(groupIndex)
   ) {
@@ -230,7 +232,8 @@ function approvedInAdvance(
  * A vote on the acquisition itself comes first, with its outcome and the
  * number of voters its Wave status gives: an adopted vote before an open
  * one, an open one before one not adopted, and among equals the vote that
- * names the work. Else an approval given in advance; else neither. An
+ * names the work. A vote that names only other works of the gift is left
+ * out. Else an approval given in advance; else neither. An
  * approval given in advance never gives a count: its voters voted on the
  * approval, not on the acquisition.
  */
@@ -246,7 +249,10 @@ function networkFactOf(
     .filter(
       (draft) =>
         ACQUISITION_VOTES.has(draft.type) &&
-        !draft.authorityGroups.includes(groupIndex)
+        !draft.authorityGroups.includes(groupIndex) &&
+        // A vote that names other works of the gift, and not this one, is
+        // not a vote on this work.
+        (draft.works.size === 0 || draft.works.has(work.subjectId))
     )
     .map((draft) => ({
       draft,

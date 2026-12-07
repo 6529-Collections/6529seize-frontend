@@ -161,7 +161,8 @@ export interface CatalogueWork {
      * acquisition itself (for a gift, a gift vote), by its outcome:
      * `voteAdopted`, `voteOpen` (open, or no outcome recorded) or
      * `voteNotAdopted`. Else `advanceApproval`, an adopted preapproval that
-     * names the acquisition and came before the Museum accepted it. Null when
+     * names the acquisition and, when both dates are known, came before the
+     * Museum accepted it. Null when
      * no Network decision does either.
      */
     readonly networkDecision:
