@@ -1,0 +1,297 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
+import { ApiCompetitionRulesInputTypeEnum } from "@/generated/models/ApiCompetitionRulesInput";
+import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import { derivedId } from "@/lib/chain/codec/ids";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  ChainOperationError,
+  runOperation,
+} from "@/lib/chain-identity/operation";
+import { createdDecisionId } from "@/lib/chain-waves/decisionOps";
+import {
+  openChainDecision,
+  writeChainDecision,
+} from "@/lib/chain-waves/decisionWriters";
+import { wavesGateway } from "@/lib/chain-waves/gateway";
+import { VOTER, WALLET } from "./wavesDraftFixture";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    getIdentity: jest.fn(),
+    uploadDoc: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-waves/gateway", () => ({
+  wavesGateway: {
+    getWave: jest.fn(),
+    getWaveRights: jest.fn(),
+    getGroup: jest.fn(),
+    getDecision: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  runOperation: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
+  sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+
+const config = {} as Config;
+const WAVE: Hex = `0x${"22".repeat(32)}`;
+const WAVE_UUID = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+const GROUP_UUID = "5c0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+const GROUP = derivedId(
+  `0x${GROUP_UUID.replace(/-/g, "")}${"00".repeat(16)}`,
+  0n,
+  0x0401
+);
+const CREATE_TX: Hex = `0x${"c1".repeat(32)}`;
+const OPEN_TX: Hex = `0x${"c2".repeat(32)}`;
+const DECISION = createdDecisionId(CREATE_TX);
+const DAY = 86_400_000;
+
+const gateway = wavesGateway as jest.Mocked<typeof wavesGateway>;
+const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
+const uploadDoc = chainGateway.uploadDoc as jest.Mock;
+const run = runOperation as jest.Mock;
+
+const inBlock = (txId: Hex, primaryType: string) => ({
+  draft: {
+    txId,
+    typedData: {
+      primaryType,
+      message: { header: { expiresAt: "1896410000000" } },
+    },
+  },
+  status: { status: "in_block" as const, height: 57_100 },
+});
+
+const draft = (): ApiCompetitionDraftInput =>
+  ({
+    title: "Pick of the week",
+    description: null,
+    participation: {
+      scope: { group_id: GROUP_UUID },
+      no_of_applications_allowed_per_participant: 1,
+      required_media: [],
+      required_metadata: [],
+      signature_required: false,
+      terms: null,
+      period: { min: null, max: null },
+    },
+    voting: {
+      scope: { group_id: null },
+      credit_type: ApiWaveCreditType.Tdh,
+      credit_scope: ApiWaveCreditScope.Wave,
+      credit_category: null,
+      creditor_id: null,
+      signature_required: false,
+      period: { min: null, max: null },
+      forbid_negative_votes: true,
+    },
+    rules: {
+      type: ApiCompetitionRulesInputTypeEnum.Rank,
+      winning_threshold: null,
+      winning_threshold_min_duration_ms: null,
+      max_winners: null,
+      max_votes_per_identity_to_drop: null,
+      time_lock_ms: null,
+      decisions_strategy: {
+        first_decision_time: Date.now() + 7 * DAY,
+        subsequent_decisions: [],
+        is_rolling: false,
+      },
+    },
+    outcomes: [],
+    presentation: [],
+  }) as ApiCompetitionDraftInput;
+
+const draftDecision = (overrides: Record<string, unknown> = {}) =>
+  ({
+    decisionId: DECISION,
+    legacyId: null,
+    waveId: WAVE,
+    configVersion: 1,
+    status: "draft",
+    kind: "rank",
+    due: false,
+    config: { firstResult: String(Date.now() + 7 * DAY) },
+    ...overrides,
+  }) as never;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  identityByWallet.mockResolvedValue({ principalId: VOTER, wallets: [WALLET] });
+  uploadDoc.mockResolvedValue({});
+  gateway.getWave.mockResolvedValue({
+    waveId: WAVE,
+    legacyId: WAVE_UUID,
+    version: 4,
+    controller: VOTER,
+    status: "open",
+    policyVersion: 1,
+  });
+  gateway.getWaveRights.mockResolvedValue({
+    waveId: WAVE,
+    principalId: VOTER,
+    active: true,
+    waveOpen: true,
+    isManager: true,
+  });
+  gateway.getGroup.mockResolvedValue({
+    groupId: GROUP,
+    legacyId: GROUP_UUID,
+    version: 2,
+  });
+  gateway.getDecision.mockResolvedValue(draftDecision());
+  run.mockReset();
+  run
+    .mockResolvedValueOnce(inBlock(CREATE_TX, "DecisionCreate"))
+    .mockResolvedValueOnce(inBlock(OPEN_TX, "DecisionOpen"));
+});
+
+const publish = (onProgress = jest.fn(), onCreated = jest.fn()) =>
+  writeChainDecision(config, WALLET, {
+    waveId: WAVE,
+    scope: WAVE_UUID,
+    draft: draft(),
+    onProgress,
+    onCreated,
+  });
+
+describe("writeChainDecision", () => {
+  it("creates the decision, then opens it, both signed by the wallet", async () => {
+    const onProgress = jest.fn();
+    const onCreated = jest.fn();
+    const receipt = await publish(onProgress, onCreated);
+
+    expect(receipt).toEqual({
+      decisionId: DECISION,
+      createTxId: CREATE_TX,
+      waveId: WAVE,
+    });
+    expect(run).toHaveBeenCalledTimes(2);
+    const [create, open] = run.mock.calls.map((call) => call[0]);
+    expect(run.mock.calls.map((call) => call[1])).toEqual([
+      "DecisionCreate",
+      "DecisionOpen",
+    ]);
+    expect(create).toMatchObject({
+      opType: "DECISION_CREATE",
+      principal: VOTER,
+      keyType: 1,
+      signer: WALLET,
+      body: {
+        waveId: WAVE,
+        expectedVersion: 4,
+        submitGroup: { groupId: GROUP, version: 0 },
+        voteGroup: { groupId: `0x${"00".repeat(32)}`, version: 0 },
+        decision: { kind: 1, minVote: "0", maxEntriesPerAuthor: 1 },
+      },
+    });
+    expect(open).toMatchObject({
+      opType: "DECISION_OPEN",
+      keyType: 1,
+      body: { decisionId: DECISION, expectedConfigVersion: 1 },
+    });
+    // The decision document is stored before step 1 is signed.
+    expect(uploadDoc).toHaveBeenCalledTimes(1);
+    expect(create.body.metadataCid).toBe(uploadDoc.mock.calls[0]?.[1]);
+    expect(onCreated).toHaveBeenCalledWith(receipt);
+    expect(onProgress.mock.calls).toEqual([
+      [1, "preparing"],
+      [2, "preparing"],
+    ]);
+  });
+
+  it("refuses a signer who doesn't manage the wave before anything is stored or signed", async () => {
+    gateway.getWaveRights.mockResolvedValue({
+      waveId: WAVE,
+      principalId: VOTER,
+      active: true,
+      waveOpen: true,
+      isManager: false,
+    });
+    await expect(publish()).rejects.toThrow(
+      "Only a wave manager can create a decision here."
+    );
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses a group that isn't on the 6529 Network before signing", async () => {
+    gateway.getGroup.mockResolvedValue(null);
+    await expect(publish()).rejects.toThrow(
+      "A group this decision uses isn't on the 6529 Network yet."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("keeps step 1's decision when step 2 is refused, and doesn't say done", async () => {
+    run.mockReset();
+    run
+      .mockResolvedValueOnce(inBlock(CREATE_TX, "DecisionCreate"))
+      .mockRejectedValueOnce(
+        new ChainOperationError("failed", "refused", "STALE_VERSION")
+      );
+    const onCreated = jest.fn();
+    await expect(publish(jest.fn(), onCreated)).rejects.toBeInstanceOf(
+      ChainOperationError
+    );
+    expect(onCreated).toHaveBeenCalledWith({
+      decisionId: DECISION,
+      createTxId: CREATE_TX,
+      waveId: WAVE,
+    });
+  });
+});
+
+describe("openChainDecision", () => {
+  it("opens a draft left by an earlier step 1", async () => {
+    run.mockReset();
+    run.mockResolvedValueOnce(inBlock(OPEN_TX, "DecisionOpen"));
+    await openChainDecision(config, WALLET, {
+      decisionId: DECISION,
+      scope: WAVE_UUID,
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      opType: "DECISION_OPEN",
+      body: { decisionId: DECISION, expectedConfigVersion: 1 },
+    });
+  });
+
+  it("refuses a draft whose first result time has passed", async () => {
+    gateway.getDecision.mockResolvedValue(
+      draftDecision({ config: { firstResult: String(Date.now() - DAY) } })
+    );
+    await expect(
+      openChainDecision(config, WALLET, {
+        decisionId: DECISION,
+        scope: WAVE_UUID,
+      })
+    ).rejects.toThrow("first result time has passed");
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a decision already open", async () => {
+    gateway.getDecision.mockResolvedValue(
+      draftDecision({ status: "published" })
+    );
+    await openChainDecision(config, WALLET, {
+      decisionId: DECISION,
+      scope: WAVE_UUID,
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+});

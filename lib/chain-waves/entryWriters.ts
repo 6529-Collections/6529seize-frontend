@@ -120,12 +120,12 @@ function declinedOr(error: unknown): unknown {
 /**
  * Signs and sends one wallet write, reporting its stage, and waits until a
  * block holds it. A wait that ends after the signature reads as pending,
- * not as a failure: the write is out.
+ * not as a failure: the write is out. Decisions use it too.
  */
-async function sendWalletWrite(
+export async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
-  pending: (txId: Hex) => ChainEntryPendingError,
+  pending: (txId: Hex) => ChainOperationError,
   onStage: ((stage: ChainEntryStage) => void) | undefined,
   signal: AbortSignal | undefined,
   about: InBlockAbout

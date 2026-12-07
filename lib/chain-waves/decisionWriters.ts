@@ -1,0 +1,286 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import type { DecisionCreateBody, GroupRef } from "@/lib/chain/codec/ops";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  assertDecisionCreatable,
+  decisionConfigOf,
+  decisionDocuments,
+} from "./decisionConfig";
+import { createdDecisionId, decisionCreate, decisionOpen } from "./decisionOps";
+import { freshDocNonce, storeDoc } from "./docs";
+import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
+import { wavesGateway, type ChainWave } from "./gateway";
+import { chainIdOf, LegacyObjectKind, resolveGroup, resolveWave } from "./ids";
+import { identityOfWallet, walletSigning } from "./signing";
+
+/**
+ * Publishing a decision on the 6529 Network: two transactions, both signed
+ * by the connected wallet of a wave manager (the chain takes neither from a
+ * session key). Step 1, DECISION_CREATE, makes the decision as a DRAFT;
+ * step 2, DECISION_OPEN, publishes it. Each returns once a block holds it,
+ * and its block is then followed until final (inBlockWatch.ts). A DRAFT
+ * left by a step 2 that didn't go in is opened later with
+ * `openChainDecision`.
+ */
+
+export type ChainDecisionStep = 1 | 2;
+
+/** The decision step 1 made, so step 2 (now or later) can open it. */
+export interface ChainDecisionReceipt {
+  readonly decisionId: Hex;
+  readonly createTxId: Hex;
+  readonly waveId: Hex;
+}
+
+/**
+ * A step the 6529 Network took but that no block held when the wait ended.
+ * It may still land: the page says so and offers no retry of that step.
+ */
+export class ChainDecisionPendingError extends ChainOperationError {
+  constructor(
+    message: string,
+    readonly step: ChainDecisionStep,
+    readonly receipt: ChainDecisionReceipt | null
+  ) {
+    super("timeout", message);
+    this.name = "ChainDecisionPendingError";
+  }
+}
+
+const CREATE_PENDING =
+  "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you publish it again.";
+const OPEN_PENDING =
+  "Opening your decision was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
+const NOT_MANAGER = "Only a wave manager can create a decision here.";
+const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
+const NO_GROUP: GroupRef = { groupId: ZERO_WORD, version: 0 };
+/** A clock a little off leaves the edge of a time to the chain. */
+const CLOCK_MARGIN_MS = 60_000;
+
+const refuse = (sentence: string): never => {
+  throw new ChainOperationError("rejected", sentence);
+};
+
+type Report = (step: ChainDecisionStep, stage: ChainEntryStage) => void;
+
+/** Throws unless `principalId` manages the open wave, as the chain reads it. */
+async function assertManager(
+  wave: Pick<ChainWave, "waveId" | "status">,
+  principalId: Hex,
+  signal: AbortSignal | undefined
+): Promise<void> {
+  if (wave.status !== "open") {
+    refuse("This wave is closed.");
+  }
+  const rights = await wavesGateway.getWaveRights(
+    wave.waveId,
+    principalId,
+    signal
+  );
+  if (rights?.isManager !== true) {
+    refuse(NOT_MANAGER);
+  }
+}
+
+/** A 6529.io group as the decision's GroupRef: its current version. */
+async function groupRefOf(
+  groupId: string | null | undefined,
+  signal: AbortSignal | undefined
+): Promise<GroupRef> {
+  if (!groupId) {
+    return NO_GROUP;
+  }
+  const group = await resolveGroup(groupId, signal);
+  return { groupId: group.groupId, version: 0 };
+}
+
+/** A REP decision's creditor, as the principal the chain knows it by. */
+async function creditorOf(
+  draft: ApiCompetitionDraftInput,
+  signal: AbortSignal | undefined
+): Promise<Hex> {
+  const profileId = draft.voting.creditor_id;
+  if (draft.voting.credit_type !== ApiWaveCreditType.Rep || !profileId) {
+    return ZERO_WORD;
+  }
+  const principalId = chainIdOf(profileId, LegacyObjectKind.PROFILE);
+  const identity =
+    principalId === null
+      ? null
+      : await chainGateway.getIdentity(principalId, signal);
+  if (identity === null || principalId === null) {
+    return refuse("This decision's REP giver isn't on the 6529 Network yet.");
+  }
+  return principalId;
+}
+
+const timeOf = (value: unknown): number => {
+  const parsed =
+    typeof value === "string" || typeof value === "number"
+      ? Number(value)
+      : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** Step 2: opens the DRAFT `decisionId`, signed by the wallet. */
+async function openDecision(
+  config: Config,
+  wallet: Hex,
+  principalId: Hex,
+  decisionId: Hex,
+  report: Report,
+  scope: string,
+  signal: AbortSignal | undefined
+): Promise<void> {
+  report(2, "preparing");
+  const decision = await wavesGateway.getDecision(decisionId, signal);
+  if (decision === null) {
+    refuse(
+      "This decision isn't on the 6529 Network yet. Try again in a minute."
+    );
+    return;
+  }
+  if (decision.status === "published") {
+    return;
+  }
+  if (decision.status !== "draft") {
+    refuse(
+      "This draft changed on the 6529 Network since you opened it. Reload the page."
+    );
+  }
+  const firstResult = timeOf(decision.config["firstResult"]);
+  if (firstResult !== 0 && firstResult <= Date.now() + CLOCK_MARGIN_MS) {
+    refuse(
+      "This draft's first result time has passed, so it can't be opened. Changing its schedule isn't on this site yet."
+    );
+  }
+  const wave = await wavesGateway.getWave(decision.waveId, signal);
+  if (wave === null) {
+    refuse("This wave isn't on the 6529 Network.");
+    return;
+  }
+  await assertManager(wave, principalId, signal);
+  await sendWalletWrite(
+    (actor) =>
+      decisionOpen(principalId, actor, {
+        decisionId,
+        expectedConfigVersion: decision.configVersion,
+      }),
+    walletSigning(config, wallet),
+    () =>
+      new ChainDecisionPendingError(OPEN_PENDING, 2, {
+        decisionId,
+        createTxId: ZERO_WORD,
+        waveId: decision.waveId,
+      }),
+    (stage) => report(2, stage),
+    signal,
+    { scope }
+  );
+}
+
+/**
+ * Publishes a decision draft on the 6529 Network: checks the signer
+ * manages the wave and the settings are ones the chain takes, stores the
+ * decision's documents, then sends step 1 and, once a block holds it,
+ * step 2. `onCreated` hears step 1's decision as soon as a block holds it,
+ * so the page can offer step 2 again if step 2 doesn't go in.
+ */
+export async function writeChainDecision(
+  config: Config,
+  wallet: Hex,
+  input: {
+    /** The wave's chain id, or its 6529.io id when it was imported. */
+    readonly waveId: string;
+    /** 6529.io's id for the wave, which the pages hold the write under. */
+    readonly scope: string;
+    readonly draft: ApiCompetitionDraftInput;
+    readonly onProgress?: Report | undefined;
+    readonly onCreated?: ((receipt: ChainDecisionReceipt) => void) | undefined;
+  },
+  signal?: AbortSignal
+): Promise<ChainDecisionReceipt> {
+  const report: Report = (step, stage) => input.onProgress?.(step, stage);
+  report(1, "preparing");
+  const author = await identityOfWallet(wallet, signal);
+  const wave = await resolveWave(input.waveId, signal);
+  await assertManager(wave, author.principalId, signal);
+  const settings = decisionConfigOf(input.draft, Date.now());
+  const [submitGroup, voteGroup, creditor] = await Promise.all([
+    groupRefOf(input.draft.participation.scope.group_id, signal),
+    groupRefOf(input.draft.voting.scope.group_id, signal),
+    creditorOf(input.draft, signal),
+  ]);
+  const documents = decisionDocuments(input.draft, freshDocNonce());
+  const body: DecisionCreateBody = {
+    waveId: wave.waveId,
+    expectedVersion: wave.version,
+    submitGroup,
+    voteGroup,
+    metadataCid: documents.decision.cid,
+    decision: {
+      ...settings,
+      creditor,
+      outcomeTemplateHash: documents.outcomeTemplateHash,
+    },
+  };
+  assertDecisionCreatable(body, author.principalId);
+  if (documents.template !== null) {
+    await storeDoc(documents.template.bytes, signal);
+  }
+  await storeDoc(documents.decision.bytes, signal);
+  const receiptOf = (txId: Hex): ChainDecisionReceipt => ({
+    decisionId: createdDecisionId(txId),
+    createTxId: txId,
+    waveId: wave.waveId,
+  });
+  const created = await sendWalletWrite(
+    (actor) => decisionCreate(author.principalId, actor, body),
+    walletSigning(config, wallet),
+    (txId) => new ChainDecisionPendingError(CREATE_PENDING, 1, receiptOf(txId)),
+    (stage) => report(1, stage),
+    signal,
+    { scope: input.scope }
+  );
+  const receipt = receiptOf(created.txId);
+  input.onCreated?.(receipt);
+  await openDecision(
+    config,
+    wallet,
+    author.principalId,
+    receipt.decisionId,
+    report,
+    input.scope,
+    signal
+  );
+  return receipt;
+}
+
+/** Step 2 alone: opens a DRAFT decision step 1 made earlier. */
+export async function openChainDecision(
+  config: Config,
+  wallet: Hex,
+  input: {
+    readonly decisionId: Hex;
+    readonly scope: string;
+    readonly onProgress?: Report | undefined;
+  },
+  signal?: AbortSignal
+): Promise<void> {
+  const report: Report = (step, stage) => input.onProgress?.(step, stage);
+  report(2, "preparing");
+  const author = await identityOfWallet(wallet, signal);
+  await openDecision(
+    config,
+    wallet,
+    author.principalId,
+    input.decisionId,
+    report,
+    input.scope,
+    signal
+  );
+}
