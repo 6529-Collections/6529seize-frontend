@@ -70,13 +70,12 @@ export function withLocalManualSubmission(
       [State.Confirmed, State.Skipped].includes(action.state)
     )
       return action;
-    const serverProof = action.manual_transaction;
-    const previousSetup =
-      submission.configPhase !== undefined &&
-      action.state === State.Confirmed &&
-      serverProof?.state === ManualState.Confirmed &&
-      serverProof.hash === action.hash;
-    if (serverProof && !previousSetup) return action;
+    const serverState = action.manual_transaction?.state;
+    if (
+      serverState === ManualState.Submitted ||
+      serverState === ManualState.Mined
+    )
+      return action;
     const phaseName = normalize(launch.phases[action.phase]?.name);
     const phaseKey = phaseName === "public" ? "publicphase" : phaseName;
     const matches = submission.configPhase
@@ -202,14 +201,20 @@ export function getLaunchInlineStatuses(
       [Kind.Initialize, Kind.Update].includes(action.kind)
   );
   const initial = phaseKey === "phase0";
+  const configProof = config?.manual_transaction;
+  const verifiedProof =
+    configProof?.state === ManualState.Confirmed ? configProof : undefined;
   const waiting: Status | undefined =
     config &&
     config.state !== State.Confirmed &&
-    config.manual_transaction?.state !== ManualState.Mined
+    configProof?.state !== ManualState.Mined
       ? { key: initial ? "waitingInit" : "waitingPhase", phase }
       : undefined;
   const newSetupProgress =
-    config && config.manual_transaction?.hash !== config.hash
+    config &&
+    configProof &&
+    configProof.hash !== config.hash &&
+    !(config.state === State.Confirmed && verifiedProof)
       ? manualStatus(config, launch.chain_id)
       : undefined;
   let setup: Status | undefined;
@@ -217,7 +222,7 @@ export function getLaunchInlineStatuses(
   else if (config?.state === State.Confirmed)
     setup = {
       key: initial ? "initialized" : "phaseVerified",
-      hash: config.hash ?? undefined,
+      hash: config.hash ?? verifiedProof?.hash,
       chainId: launch.chain_id,
     };
   else if (config) setup = getRowStatus([config], undefined, launch.chain_id);

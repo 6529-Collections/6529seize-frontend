@@ -272,28 +272,86 @@ it("shows a local configuration submission only on the matching phase", () => {
   );
 });
 
-it("keeps a different server-recorded hash visible after a local submission", () => {
+it.each([
+  [ManualState.Submitted, "submitted"],
+  [ManualState.Mined, "mined"],
+])(
+  "keeps an in-flight %s server proof visible after a local submission",
+  (state, key) => {
+    const current = launch(true);
+    current.phases = [
+      { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+    ];
+    current.actions.push({
+      ...current.actions[0]!,
+      id: "team",
+      kind: ActionKind.Airdrop,
+      label: "Airdrop - Team",
+      state: ActionState.Pending,
+      manual_transaction: { hash: "recorded", state },
+    });
+    const local = withLocalManualSubmission(current, {
+      claim: current.claim_id,
+      hash: "local",
+      action: "TEAM_AIRDROP",
+      configPhase: undefined,
+    });
+    expect(getLaunchInlineStatuses(local, "phase0")?.team).toMatchObject({
+      key,
+      hash: "recorded",
+    });
+  }
+);
+
+it.each([ManualState.Reverted, ManualState.NeedsReview])(
+  "shows a new local retry immediately over a %s server proof",
+  (state) => {
+    const current = launch(false);
+    current.phases = [
+      { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+    ];
+    const setup = current.actions[0]!;
+    setup.manual_transaction = { hash: "old-setup", state };
+    current.actions.push({
+      ...setup,
+      id: "team",
+      kind: ActionKind.Airdrop,
+      label: "Airdrop - Team",
+      manual_transaction: { hash: "old-airdrop", state },
+    });
+    const configurationRetry = withLocalManualSubmission(current, {
+      claim: current.claim_id,
+      hash: "new-setup",
+      action: undefined,
+      configPhase: "phase0",
+    });
+    expect(
+      getLaunchInlineStatuses(configurationRetry, "phase0")?.setup
+    ).toMatchObject({ key: "submitted", hash: "new-setup" });
+    const airdropRetry = withLocalManualSubmission(current, {
+      claim: current.claim_id,
+      hash: "new-airdrop",
+      action: "TEAM_AIRDROP",
+      configPhase: undefined,
+    });
+    expect(getLaunchInlineStatuses(airdropRetry, "phase0")?.team).toMatchObject(
+      { key: "submitted", hash: "new-airdrop" }
+    );
+  }
+);
+
+it("keeps the initialized status when only the confirmed proof supplies a hash", () => {
   const current = launch(true);
   current.phases = [
     { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
   ];
-  current.actions.push({
-    ...current.actions[0]!,
-    id: "team",
-    kind: ActionKind.Airdrop,
-    label: "Airdrop - Team",
-    state: ActionState.Pending,
-    manual_transaction: { hash: "recorded", state: ManualState.Mined },
-  });
-  const local = withLocalManualSubmission(current, {
-    claim: current.claim_id,
-    hash: "local",
-    action: "TEAM_AIRDROP",
-    configPhase: undefined,
-  });
-  expect(getLaunchInlineStatuses(local, "phase0")?.team).toMatchObject({
-    key: "mined",
-    hash: "recorded",
+  current.actions[0]!.manual_transaction = {
+    hash: "verified-setup",
+    state: ManualState.Confirmed,
+  };
+  expect(getLaunchInlineStatuses(current, "phase0")?.setup).toMatchObject({
+    key: "initialized",
+    hash: "verified-setup",
   });
 });
 
