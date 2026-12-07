@@ -223,7 +223,7 @@ const DETAILS_SLOT = Symbol("details");
 /** A name or detail up to this length stays on one line on screen; a longer one may wrap. */
 const WHOLE_UNIT_LIMIT = 32;
 
-const NO_BREAK_SPACE = " ";
+const NO_BREAK_SPACE = "\u00a0";
 
 /** A short name or detail with no line break at its spaces; a long one as written. */
 function keptWhole(text: string): string {

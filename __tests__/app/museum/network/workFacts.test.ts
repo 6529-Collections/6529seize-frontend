@@ -590,7 +590,7 @@ describe("the platform project line", () => {
       platformProjectParts(value, (short) => short, {
         wholeUnits: true,
       }).join("");
-    const nb = " ";
+    const nb = "\u00a0";
     expect(onScreen(squiggle)).toBe(
       `Art Blocks project 0 on the contract “Art${nb}Blocks” (0x059e…ac3a) ·${nb}Curated${nb}Series${nb}1 ·${nb}Art${nb}Blocks${nb}500`
     );
