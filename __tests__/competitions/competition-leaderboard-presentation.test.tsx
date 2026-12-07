@@ -195,6 +195,11 @@ jest.mock("@/components/competitions/CompetitionLoadMore", () => ({
 jest.mock("@/components/competitions/CompetitionState", () => ({
   CompetitionState: () => null,
 }));
+// Entry editing on for every test in this file, as it will be once its API
+// route is live.
+jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
+  isEntryEditEnabled: () => true,
+}));
 beforeEach(() => {
   mockType = "RANK";
   mockCapabilities = [];
