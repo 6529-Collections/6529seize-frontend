@@ -1066,8 +1066,8 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText("0x4444444444444444444444444444444444444444")
-    ).toBeInTheDocument();
+      screen.getByText("0x4444444444444444444444444444444444444444")
+    ).toHaveClass("tw-sr-only");
     expect(
       screen.getByText(/This is the first of two signatures\./)
     ).toBeInTheDocument();
@@ -1088,6 +1088,46 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(signTypedDataAsync).toHaveBeenCalledWith(
       expect.objectContaining({ primaryType: "IdentityJoin" })
     );
+  });
+
+  it("starts a join for another wallet unticked, even after the last one was ticked", async () => {
+    const confirm = {
+      name: "I control this wallet, and I want it to sign for my identity.",
+    };
+    const { rerender } = render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    await screen.findByText(/^Start adding the wallet 0x4444/);
+    await userEvent.click(screen.getByRole("checkbox", confirm));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).not.toBeDisabled()
+    );
+    // The same request, now naming another wallet to add.
+    const join = buildNetworkVectors().find(
+      (item) => item.name === "identity-join"
+    );
+    if (!join) throw new Error("identity-join");
+    const typed = JSON.parse(join.params[1]) as {
+      message: { body: Record<string, unknown> };
+    };
+    typed.message.body["wallet"] = "0x5555555555555555555555555555555555555555";
+    rerender(
+      <BrowserWalletRequestPanel
+        hash={await fragmentForRequest("eth_signTypedData_v4", [
+          NETWORK_VECTOR_WALLET,
+          JSON.stringify(typed),
+        ])}
+      />
+    );
+    expect(
+      await screen.findByText(/^Start adding the wallet 0x5555/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", confirm)).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Sign in wallet" })
+    ).toBeDisabled();
   });
 
   it("shows a high-impact delegation for the identity with its delegate, tokens and expiry", async () => {

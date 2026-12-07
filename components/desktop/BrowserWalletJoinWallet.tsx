@@ -32,14 +32,15 @@ export default function BrowserWalletJoinWallet({
       <p className="tw-m-0 tw-font-semibold">
         {t(locale, "browserConnector.network.join.heading")}
       </p>
-      <p
-        className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2 tw-font-mono tw-text-lg tw-text-white"
-        aria-label={getAddress(joining)}
-      >
-        {groupAddress(joining).map((group, index) => (
-          // Groups repeat ("0000"); their position identifies them.
-          <span key={`${index}:${group}`}>{group}</span>
-        ))}
+      <p className="tw-m-0 tw-font-mono tw-text-lg tw-text-white">
+        {/* Read out once, whole; the groups are for the eye only. */}
+        <span className="tw-sr-only">{getAddress(joining)}</span>
+        <span aria-hidden="true" className="tw-flex tw-flex-wrap tw-gap-x-2">
+          {groupAddress(joining).map((group, index) => (
+            // Groups repeat ("0000"); their position identifies them.
+            <span key={`${index}:${group}`}>{group}</span>
+          ))}
+        </span>
       </p>
       <p className="tw-m-0 tw-text-sm">
         {t(locale, "browserConnector.network.join.warning")}

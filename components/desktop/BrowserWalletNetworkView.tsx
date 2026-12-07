@@ -65,10 +65,13 @@ const FAKE6529_DECIMALS = 18;
 function exactFake6529(locale: Locale, baseUnits: string): string {
   const value = BigInt(baseUnits);
   const whole = (value / FAKE6529_UNIT).toString();
-  const fraction = (value % FAKE6529_UNIT)
+  const digits = (value % FAKE6529_UNIT)
     .toString()
-    .padStart(FAKE6529_DECIMALS, "0")
-    .replace(/0+$/, "");
+    .padStart(FAKE6529_DECIMALS, "0");
+  // The decimals without their trailing zeros.
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === "0") end -= 1;
+  const fraction = digits.slice(0, end);
   return formatDecimalString(
     locale,
     fraction === "" ? whole : `${whole}.${fraction}`
@@ -375,9 +378,9 @@ function RecipientNotice({
 }) {
   if (state === "checking") {
     return (
-      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+      <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-300">
         {t(locale, "browserConnector.network.recipientChecking")}
-      </p>
+      </output>
     );
   }
   if (state === "same") return null;

@@ -367,8 +367,9 @@ export default function BrowserWalletRequestPanel({
   const { signTypedDataAsync } = useSignTypedData();
   const { sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<Step>({ kind: "idle" });
-  // A join is offered only once the user ticks that they control the wallet.
-  const [joinConfirmed, setJoinConfirmed] = useState(false);
+  // The join (request id and joining wallet) the user ticked "I control
+  // this wallet" for; a new or changed join starts unticked.
+  const [joinConfirmedFor, setJoinConfirmedFor] = useState<string | null>(null);
   const feeCurrency = useNetworkFeeCurrency(
     verified.kind === "ready" && verified.description.kind === "network"
   );
@@ -392,8 +393,14 @@ export default function BrowserWalletRequestPanel({
   const feeBlocked =
     (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
   const recipientBlocked = transferRecipient.state !== "same";
-  const joinBlocked =
-    (networkChange?.joining ?? null) !== null && !joinConfirmed;
+  const joinKey =
+    verified.kind === "ready" && networkChange?.joining
+      ? `${verified.fragment.envelope.id}:${networkChange.joining}`
+      : null;
+  const joinConfirmed = joinKey !== null && joinConfirmedFor === joinKey;
+  const setJoinConfirmed = (confirmed: boolean) =>
+    setJoinConfirmedFor(confirmed ? joinKey : null);
+  const joinBlocked = joinKey !== null && !joinConfirmed;
   const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
 
   const fragment =
