@@ -75,8 +75,9 @@ export const NETWORK_OPERATION_LANES: Readonly<
  * 6529 Network writes them (`ChainDelegations.tsx`): its collections (any
  * collection, The Memes, Meme Lab, 6529 Gradient) and use cases (1 to 17,
  * primary address 997, delegation management 998), lower case. The
- * high-impact use cases (all, minting, airdrops, mint to address, primary
- * address, delegation management) get a warning on the page. An expiry is 0
+ * high-impact use cases (all, minting, airdrops, voting and governance,
+ * manage access, mint to address, primary address, delegation management)
+ * get a warning on the page. An expiry is 0
  * (never) or a time in seconds up to `maxExpiry` (the year 3000, the
  * NFTDelegation "never" the transaction rules use). A revoke may name any
  * collection and use cases 1 to 998, so imported records can be revoked.
@@ -90,7 +91,7 @@ export const NETWORK_DELEGATION = {
     "0x0c58ef43ff3032005e472cb5709f8908acb00205",
   ],
   useCases: [...Array.from({ length: 17 }, (_, index) => index + 1), 997, 998],
-  highImpactUseCases: [1, 2, 3, 17, 997, 998],
+  highImpactUseCases: [1, 2, 3, 4, 16, 17, 997, 998],
   maxExpiry: 64_060_588_800n,
   maxRevokeUseCase: 998,
 } as const;

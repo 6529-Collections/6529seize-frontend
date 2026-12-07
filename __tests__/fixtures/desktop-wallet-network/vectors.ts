@@ -1187,6 +1187,14 @@ function delegationRefusals(): NetworkVector[] {
       delegate: `0x${"00".repeat(20)}`,
     }),
     refusedRevoke("delegation-revoke-use-case-999", { useCase: "999" }),
+    refusedRevoke("delegation-revoke-use-case-0", { useCase: "0" }),
+    refusedRevoke("delegation-revoke-all-tokens-with-id", {
+      tokenId: `0x${"00".repeat(31)}05`,
+    }),
+    refusedRevoke("delegation-revoke-zero-holder", {
+      scope: "2",
+      holder: ZERO_WORD,
+    }),
     refusedRevoke("delegation-revoke-join-lane-1", {}, { nonceLane: 1 }),
   ];
 }

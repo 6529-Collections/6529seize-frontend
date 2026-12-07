@@ -1,5 +1,5 @@
 {
-  "sha256": "4387bfac3cc48e0486d403004a978f2a706890e8627b5d0a6a7591dc6004e195",
+  "sha256": "7ed792cf3f5d15bdc34643d51fc807178387d864edef8115131ca5a0fccc2b6a",
   "canonical": {
     "delegation": {
       "collections": [
@@ -8,7 +8,7 @@
         "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
         "0x0c58ef43ff3032005e472cb5709f8908acb00205"
       ],
-      "highImpactUseCases": [1, 2, 3, 17, 997, 998],
+      "highImpactUseCases": [1, 2, 3, 4, 16, 17, 997, 998],
       "maxExpiry": "64060588800",
       "maxRevokeUseCase": 998,
       "useCases": [

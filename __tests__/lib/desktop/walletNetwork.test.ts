@@ -243,6 +243,8 @@ describe("6529 Network signatures", () => {
       expiresAtMs: 1_800_000_600_000n,
       grant: null,
       recipient: null,
+      joining: null,
+      delegation: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -271,6 +273,8 @@ describe("6529 Network signatures", () => {
       expiresAtMs: 1_800_003_600_000n,
       grant: null,
       recipient: `0x${"11".repeat(32)}`,
+      joining: null,
+      delegation: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([

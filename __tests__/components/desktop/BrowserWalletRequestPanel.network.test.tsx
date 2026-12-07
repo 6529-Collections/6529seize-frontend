@@ -916,7 +916,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
           return {
             ok: true,
             status: 200,
-            json: async () => ({ data: { handle: "punk6529" } }),
+            json: async () => ({ data: { handle: "testidentity" } }),
           };
         }
         return {
@@ -935,13 +935,13 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       );
       expect(
         await screen.findByText(
-          "Move 25 $fake6529 from this wallet to your identity 0x1111…1111."
+          "Move 25 $fake6529 from this wallet to the identity 0x1111…1111."
         )
       ).toBeInTheDocument();
       expect(
         screen.getByText("This wallet's own $fake6529, not your identity's.")
       ).toBeInTheDocument();
-      expect(await screen.findByText("punk6529")).toBeInTheDocument();
+      expect(await screen.findByText("testidentity")).toBeInTheDocument();
       expect(
         screen.getByText(/A transfer can't be taken back\./)
       ).toBeInTheDocument();
@@ -968,7 +968,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       );
       expect(
         await screen.findByText(
-          "Move 0.000000000000000001 $fake6529 from this wallet to your identity 0x1111…1111."
+          "Move 0.000000000000000001 $fake6529 from this wallet to the identity 0x1111…1111."
         )
       ).toBeInTheDocument();
     });
@@ -1071,6 +1071,10 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       screen.getByText(/This is the first of two signatures\./)
     ).toBeInTheDocument();
+    // What the added wallet can do, yours included.
+    expect(
+      screen.getByText(/add or remove wallets, yours included/)
+    ).toBeInTheDocument();
     const sign = screen.getByRole("button", { name: "Sign in wallet" });
     expect(sign).toBeDisabled();
     await userEvent.click(
@@ -1101,8 +1105,10 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       screen.getByText("Every token in the collection")
     ).toBeInTheDocument();
     expect(screen.getByText("Never")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /This is a high-impact use case/
+    // The panel keeps its own (empty) alert box too, so look for the text.
+    expect(screen.getByText(/This is a high-impact use case/)).toHaveAttribute(
+      "role",
+      "alert"
     );
     const sign = screen.getByRole("button", { name: "Sign in wallet" });
     await waitFor(() => expect(sign).not.toBeDisabled());

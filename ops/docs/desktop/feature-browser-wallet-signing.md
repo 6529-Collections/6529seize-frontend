@@ -50,8 +50,9 @@ your browser wallet too:
 - Adding a wallet to your identity, in 6529 Desktop 0.1.0-rc.6 and later: the
   first of its two signatures, by your identity's signed-in wallet. The page shows
   the wallet you add in full (in groups of four characters), says that once it
-  has joined it can sign for your identity and for now no other wallet can remove
-  it, and offers Sign only after you tick **I control this wallet, and I want it
+  has joined it can sign for your identity as your other wallets can (change it,
+  spend its $fake6529, and add or remove wallets, yours included, as the 6529
+  Network's rules allow), and offers Sign only after you tick **I control this wallet, and I want it
   to sign for my identity.** The wallet you add then signs on 6529.io with its own
   browser wallet, as before; that second signature is not sent through 6529
   Desktop.
@@ -64,7 +65,9 @@ your browser wallet too:
   new delegation only for the Delegation Center's collections (any collection,
   The Memes, Meme Lab, 6529 Gradient) and use cases, to a delegate other than this
   wallet, never expiring or ending at a time that has not passed. A revoke may name
-  any record your identity or this wallet holds, including imported ones.
+  any record your identity or this wallet holds, including imported ones. A
+  delegation to this wallet itself (for example a primary address naming this
+  wallet) shows **Continue in your browser**.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it

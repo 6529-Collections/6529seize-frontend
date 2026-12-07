@@ -381,6 +381,21 @@ export default function BrowserWalletRequestPanel({
       : null
   );
 
+  // A 6529 Network change is offered only once the fee token is confirmed,
+  // a transfer only once its recipient is too, and a join only once the user
+  // ticks that they control the wallet. The Sign button is disabled while
+  // any of these holds, and sign() refuses as well.
+  const networkChange =
+    verified.kind === "ready" && verified.description.kind === "network"
+      ? verified.description.network
+      : null;
+  const feeBlocked =
+    (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
+  const recipientBlocked = transferRecipient.state !== "same";
+  const joinBlocked =
+    (networkChange?.joining ?? null) !== null && !joinConfirmed;
+  const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
+
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
       ? verified.fragment
@@ -444,6 +459,8 @@ export default function BrowserWalletRequestPanel({
 
   const sign = async () => {
     if (verified.kind !== "ready" || expired || answered.current) return;
+    // A check that holds the change back holds the wallet prompt back too.
+    if (networkBlocked) return;
     const { request, envelope } = verified.fragment;
     // The gate shows the button only for this account; check again here.
     if (
@@ -616,18 +633,6 @@ export default function BrowserWalletRequestPanel({
   ) {
     const { request } = verified.fragment;
     const { description } = verified;
-    // A 6529 Network change is offered only once the fee token is confirmed,
-    // and a transfer only once its recipient is too.
-    const feeBlocked =
-      description.kind === "network" &&
-      description.network.maxFee !== null &&
-      feeCurrency.state !== "same";
-    const recipientBlocked = transferRecipient.state !== "same";
-    const joinBlocked =
-      description.kind === "network" &&
-      description.network.joining !== null &&
-      !joinConfirmed;
-    const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
     // Known to be wrong or not checkable: nothing to sign, so no Sign button.
     const feeRefused =
       (feeBlocked && feeCurrency.state !== "checking") ||

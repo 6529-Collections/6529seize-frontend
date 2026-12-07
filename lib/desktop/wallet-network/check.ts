@@ -570,8 +570,9 @@ function balanceTransfer(body: Json): BodyResult {
 /**
  * IDENTITY_REMOVE (0x0110) as the website writes it ("Leave this
  * identity"): the signing wallet takes itself out of its identity. Never
- * another wallet (the 6529 Network refuses that too, REMOVE_NOT_SELF), so a
- * signature here can't take a wallet away from anyone else.
+ * another wallet: the website removes only the signing wallet, so a
+ * signature here can't take a wallet away from anyone else (the 6529
+ * Network itself may let a wallet propose removing another one).
  */
 function identityRemove(body: Json, wallet: Address): BodyResult {
   const leaving = address(body["wallet"]);
