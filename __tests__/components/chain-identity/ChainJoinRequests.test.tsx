@@ -143,7 +143,9 @@ it("signs a held join after showing who asks and the fee, then waits for the cha
       "Sign only if you asked for this from your own identity. Once this wallet joins an identity, its NFTs count toward that identity's TDH, that identity's delegations (where airdrops go, for example) apply to it, and any of that identity's wallets can revoke this wallet's delegations."
     )
   ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review and sign" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
   expect(
     await screen.findByText(
       "Fee: at most 0.003 $fake6529, from that identity's balance."
@@ -348,7 +350,7 @@ it("says from the joining wallet's side the day a join that waits joins", async 
   );
   expect(
     await screen.findByText(
-      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\.$/
+      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\. If this wallet joins or creates another identity before then, this join doesn't apply\.$/
     )
   ).toBeInTheDocument();
   expect(
@@ -373,11 +375,56 @@ it("says from the joining wallet's side the day a join that waits joins", async 
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   expect(
     await screen.findByText(
-      "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it."
+      "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it. If this wallet joins or creates another identity before then, this join doesn't apply."
     )
   ).toBeInTheDocument();
   // The card keeps it: the page's own status would call the join done.
   expect(onIncluded).not.toHaveBeenCalled();
+});
+
+it("lets the wallet sign only once the asking identity's control read is in", async () => {
+  let answer: (read: ReturnType<typeof controlRead>) => void = () => undefined;
+  gateway["getIdentityControl"]!.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "Checking whether tester_one adds wallets at once or after a wait."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  await act(async () => answer(controlRead()));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  // Two long-standing wallets: the note says the join waits.
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest/
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+});
+
+it("won't let the wallet sign when the asking identity's control read fails", async () => {
+  gateway["getIdentityControl"]!.mockRejectedValue(new Error("unreachable"));
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "6529.io can't read tester_one's long-standing wallets right now, so it can't tell whether this join would wait. Reload the page to try again."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
 });
 
 it("says why when the chain refuses the join through the relay", async () => {

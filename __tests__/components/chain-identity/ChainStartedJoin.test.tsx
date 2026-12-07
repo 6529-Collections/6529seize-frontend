@@ -7,7 +7,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import ChainStartedJoin from "@/components/chain-identity/ChainStartedJoin";
+import ChainStartedJoin, {
+  type ControlReadStatus,
+} from "@/components/chain-identity/ChainStartedJoin";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import {
   snapshotStartedJoins,
@@ -411,24 +413,40 @@ describe("a join the identity control rule holds", () => {
     expiresAtMs: Date.UTC(2026, 10, 1),
   };
   const renderWith = (
-    control: ReturnType<typeof controlRead>,
-    started: StartedJoin = join
+    control: ReturnType<typeof controlRead> | null,
+    started: StartedJoin = join,
+    controlStatus: ControlReadStatus = "ready"
   ) => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    return render(
+    const onChanged = jest.fn();
+    const tree = (
+      read: ReturnType<typeof controlRead> | null,
+      status: ControlReadStatus
+    ) => (
       <QueryClientProvider client={client}>
         <ul>
           <ChainStartedJoin
             join={started}
             identity={identity([IDENTITY_WALLET])}
-            control={control}
-            onChanged={jest.fn()}
+            control={read}
+            controlStatus={status}
+            onChanged={onChanged}
           />
         </ul>
       </QueryClientProvider>
     );
+    const view = render(tree(control, controlStatus));
+    return {
+      ...view,
+      onChanged,
+      /** The section's control read, answered later. */
+      again: (
+        read: ReturnType<typeof controlRead> | null,
+        status: ControlReadStatus = "ready"
+      ) => view.rerender(tree(read, status)),
+    };
   };
 
   beforeEach(() => {
@@ -497,7 +515,7 @@ describe("a join the identity control rule holds", () => {
     expect(screen.queryByText(/wasn't added/)).not.toBeInTheDocument();
   });
 
-  it("gives no day for a waiting join under signing rules: it can't apply", async () => {
+  it("says a join it lists won't be added while the identity has signing rules", async () => {
     renderWith(
       controlRead({
         decides: false,
@@ -508,9 +526,74 @@ describe("a join the identity control rule holds", () => {
     );
     expect(
       await screen.findByText(
-        "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
+        "0x000000…0000bb won't be added while your identity has signing rules. Take it off this list."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/December 15/)).not.toBeInTheDocument();
+  });
+
+  it("past the window, says it is checking until a late control read lists it, never that it ended", async () => {
+    const { again } = renderWith(null, pastWindow, "loading");
+    expect(
+      await screen.findByText(
+        "Checking whether 0x000000…0000bb has joined your identity."
+      )
+    ).toBeInTheDocument();
+    await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalled());
+    expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
+    again(controlRead({ pending: [waitingChange({ changeId })] }));
+    expect(
+      await screen.findByText(
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
+  });
+
+  it("says plainly that it can't read the join when the control read failed", async () => {
+    renderWith(null, pastWindow, "failed");
+    expect(
+      await screen.findByText(
+        "6529.io can't read this join right now. Reload the page to check again, or take it off this list."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
+  });
+
+  it("reads a control read older than the join's block again, and says it is checking meanwhile", () =>
+    onFakeTimers(async () => {
+      const { onChanged } = renderWith(
+        controlRead({ pending: [waitingChange()], readHeight: 8 }),
+        pastWindow
+      );
+      expect(
+        await screen.findByText(
+          "Checking whether 0x000000…0000bb has joined your identity."
+        )
+      ).toBeInTheDocument();
+      const before = onChanged.mock.calls.length;
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(onChanged.mock.calls.length).toBeGreaterThan(before);
+      expect(
+        screen.queryByText(/This join has ended|wasn't added/)
+      ).not.toBeInTheDocument();
+    }));
+
+  it("says why a block refused it, after the window too", async () => {
+    gateway["getTx"]!.mockResolvedValue({
+      status: "failed",
+      final: true,
+      height: 9,
+      result: { code: "0x2105", name: "IDENTITY_FULL", detail: 0 },
+    });
+    renderWith(controlRead(), pastWindow);
+    expect(
+      await screen.findByText(
+        /^The join didn't go through, and its fee was still charged to your identity\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
   });
 });

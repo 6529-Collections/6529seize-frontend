@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import Button from "@/components/utils/button/Button";
@@ -10,15 +10,18 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
+  appliesFromMs,
   controlKind,
   draftControlCancel,
+  findChange,
   isSenior,
 } from "@/lib/chain-identity/controlChanges";
-import type {
-  ChainControlChange,
-  ChainIdentity,
-  ChainIdentityControl,
-  ChainLapsedControlChange,
+import {
+  chainGateway,
+  type ChainControlChange,
+  type ChainIdentity,
+  type ChainIdentityControl,
+  type ChainLapsedControlChange,
 } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
@@ -37,6 +40,7 @@ import {
   WHAT_KEYS,
 } from "./controlWords";
 import { useChainAction } from "./useChainAction";
+import { useChainClock } from "./useChainClock";
 
 const same = (a: string | null, b: string) =>
   a !== null && a.toLowerCase() === b.toLowerCase();
@@ -73,16 +77,28 @@ const lapsedText = (
     reason: lapsedReasonText(locale, change.reasonCode),
   });
 
+/** A fresh read before drafting no longer lists the change as waiting. */
+class ChangeGoneError extends Error {
+  constructor() {
+    super("the change no longer waits");
+    this.name = "ChangeGoneError";
+  }
+}
+
 /**
- * A cancel the chain refused because the change no longer waits: it
- * applied or lapsed at 00:00 UTC, or another wallet cancelled it first
- * (0x1002 NOT_FOUND). Null for any other outcome.
+ * A cancel that found its change no longer waiting: the read just before
+ * drafting it (nothing was signed or charged), or the chain's refusal (it
+ * applied or lapsed at 00:00 UTC, or another wallet cancelled it first:
+ * 0x1002 NOT_FOUND). Null for any other outcome.
  */
 function goneText(locale: SupportedLocale, error: unknown): string | null {
+  const reason = t(locale, "chainIdentity.waiting.gone");
+  if (error instanceof ChangeGoneError) {
+    return reason;
+  }
   if (chainRefusalName(error) !== "NOT_FOUND") {
     return null;
   }
-  const reason = t(locale, "chainIdentity.waiting.gone");
   if (isRefusedNotFinal(error)) {
     return reason;
   }
@@ -97,9 +113,12 @@ function goneText(locale: SupportedLocale, error: unknown): string | null {
  * wallet and a first policy, each with the day it applies; and the ones
  * that came due and didn't apply, with their reason. A senior wallet
  * cancels a waiting change with POLICY_CANCEL kind 4, signed by it alone.
- * 6529 Desktop's browser wallet doesn't sign a cancel yet (its table of
- * network operations has no POLICY_CANCEL), so there the list says to use
- * a browser instead.
+ * A list can be stale, and a cancel of a change that no longer waits is
+ * refused in a block with its fee charged: so the control read is read
+ * again before each cancel is drafted, and after a cancel fails, and once
+ * a listed change comes due, when its Cancel goes. 6529 Desktop's browser
+ * wallet doesn't sign a cancel yet (its table of network operations has no
+ * POLICY_CANCEL), so there the list says to use a browser instead.
  */
 export default function ChainWaitingChanges({
   wallet,
@@ -122,6 +141,16 @@ export default function ChainWaitingChanges({
     onMove: onChanged,
     wallet,
   });
+  const nowMs = useChainClock();
+  // A listed change that came due applies or lapses at 00:00 UTC.
+  const cameDue = control.pending.some(
+    (change) => appliesFromMs(change.dueMs) <= nowMs
+  );
+  useEffect(() => {
+    if (cameDue) {
+      onChanged();
+    }
+  }, [cameDue, onChanged]);
 
   // A cancel stays in view once its change has gone from the list.
   if (
@@ -141,15 +170,28 @@ export default function ChainWaitingChanges({
 
   const startCancel = (change: ChainControlChange) => {
     setTarget(change);
-    void cancel.prepare(async () => ({
-      draft: await draftControlCancel(
-        identity.principalId,
-        wallet,
-        change.changeId
-      ),
-      signer: walletSigner(config, wallet),
-      payer: "identity",
-    }));
+    void cancel.prepare(async () => {
+      // Read again first: a change that no longer waits would be refused
+      // in a block, and its fee charged.
+      const fresh = await chainGateway.getIdentityControl(identity.principalId);
+      const still =
+        fresh?.decides === true
+          ? findChange(fresh.pending, change.changeId)
+          : null;
+      if (still === null || appliesFromMs(still.dueMs) <= nowMs) {
+        onChanged();
+        throw new ChangeGoneError();
+      }
+      return {
+        draft: await draftControlCancel(
+          identity.principalId,
+          wallet,
+          change.changeId
+        ),
+        signer: walletSigner(config, wallet),
+        payer: "identity",
+      };
+    });
   };
 
   const note =
@@ -193,7 +235,7 @@ export default function ChainWaitingChanges({
                   >
                     {waitingText(locale, change, wallet)}
                   </span>
-                  {canCancel && (
+                  {canCancel && appliesFromMs(change.dueMs) > nowMs && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -213,7 +255,9 @@ export default function ChainWaitingChanges({
       <ChainActionStatus
         state={gone === null ? cancel.state : { kind: "idle" }}
         note={note}
-        onConfirm={() => void cancel.confirm()}
+        // Read the list again once the cancel ends, also when it failed:
+        // a change it found gone shouldn't keep its Cancel.
+        onConfirm={() => void cancel.confirm().then(onChanged)}
         onCancel={cancel.cancel}
       />
       {gone !== null && (

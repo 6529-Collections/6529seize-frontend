@@ -9,9 +9,10 @@ import {
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainWaitingChanges from "@/components/chain-identity/ChainWaitingChanges";
-import type {
-  ChainIdentity,
-  ChainIdentityControl,
+import {
+  chainGateway,
+  type ChainIdentity,
+  type ChainIdentityControl,
 } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
@@ -55,6 +56,17 @@ let mockDesktopWallet = false;
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => mockDesktopWallet,
 }));
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getIdentityControl: jest.fn() },
+}));
+/** 8 December 2026, a week before the fixture's change applies. */
+const BEFORE_DUE = Date.UTC(2026, 11, 8);
+let mockNow = BEFORE_DUE;
+jest.mock("@/components/chain-identity/useChainClock", () => ({
+  useChainClock: () => mockNow,
+}));
+const freshRead = chainGateway.getIdentityControl as jest.Mock;
 
 const identity = {
   principalId: JOIN_PRINCIPAL,
@@ -84,7 +96,10 @@ function renderList(control: ChainIdentityControl, onChanged = jest.fn()) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockDesktopWallet = false;
+  mockNow = BEFORE_DUE;
   (draftOperation as jest.Mock).mockResolvedValue(cancelDraft());
+  // The read just before a cancel: the change still waits.
+  freshRead.mockResolvedValue(controlRead({ pending: [waitingChange()] }));
 });
 
 it("lists every waiting change from the control read, with its wallet and day", () => {
@@ -157,7 +172,7 @@ it("says in plain words that the change no longer waits when the cancel comes to
   (submitAndAwait as jest.Mock).mockRejectedValueOnce(
     new ChainOperationError("failed", "refused", "NOT_FOUND")
   );
-  renderList(controlRead({ pending: [waitingChange()] }));
+  const { onChanged } = renderList(controlRead({ pending: [waitingChange()] }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
   fireEvent.click(
     await screen.findByRole("button", { name: "Sign with wallet" })
@@ -166,6 +181,31 @@ it("says in plain words that the change no longer waits when the cancel comes to
     "The change didn't go through, and its fee was still charged. That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it."
   );
   expect(document.body.textContent).not.toMatch(/NOT_FOUND/);
+  // The list is read again, so the stale row and its Cancel go.
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
+});
+
+it("reads the list again before a cancel, and signs nothing for a change that no longer waits", async () => {
+  freshRead.mockResolvedValue(controlRead({ pending: [] }));
+  const { onChanged } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /^That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it\.$/
+  );
+  expect(freshRead).toHaveBeenCalledWith(JOIN_PRINCIPAL);
+  expect(draftOperation).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
+});
+
+it("offers no Cancel once a listed change came due, and reads the list again", async () => {
+  // 00:01 UTC on 15 December: the change applies in the next block.
+  mockNow = Date.UTC(2026, 11, 15, 0, 1);
+  const { onChanged } = renderList(controlRead({ pending: [waitingChange()] }));
+  expect(
+    screen.queryByRole("button", { name: "Cancel change" })
+  ).not.toBeInTheDocument();
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
 });
 
 it("in 6529 Desktop's browser wallet, says a cancel needs a browser", () => {

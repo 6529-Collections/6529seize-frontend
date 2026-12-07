@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -504,6 +505,44 @@ describe("under the identity control rule", () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+  });
+
+  it("says it is checking a free wallet while the control read is still out", async () => {
+    let answer: (read: ReturnType<typeof controlRead>) => void = () =>
+      undefined;
+    gateway["getIdentityControl"]!.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    gateway["getWalletMembership"]!.mockResolvedValue({
+      wallet: JOINING_WALLET,
+      principalId: null,
+      leftAt: null,
+    });
+    renderWallets([IDENTITY_WALLET]);
+    fireEvent.change(screen.getByLabelText("Wallet address"), {
+      target: { value: JOINING_WALLET },
+    });
+    await waitFor(() =>
+      expect(gateway["getWalletMembership"]).toHaveBeenCalled()
+    );
+    // The wallet's own read is in: only the control read is still out.
+    await act(async () => undefined);
+    expect(screen.getByText("Checking the wallet.")).toBeInTheDocument();
+    expect(screen.queryByText("That wallet can join.")).not.toBeInTheDocument();
+    await act(async () =>
+      answer(
+        controlRead({
+          wallets: [{ wallet: IDENTITY_WALLET, standing: "senior" }],
+          seniors: 1,
+          atOnceSigners: 1,
+        })
+      )
+    );
+    expect(
+      await screen.findByText("That wallet can join.")
+    ).toBeInTheDocument();
   });
 
   it("starts nothing when the control read fails", async () => {

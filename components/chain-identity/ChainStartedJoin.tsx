@@ -37,6 +37,11 @@ const DATE_TIME: Intl.DateTimeFormatOptions = {
 
 const RELAY_POLL_MS = 15_000;
 const TX_POLL_MS = 5_000;
+/** How often a control read older than the join's block is read again. */
+const CONTROL_POLL_MS = 15_000;
+
+/** Where the identity's control read stands, as its section reads it. */
+export type ControlReadStatus = "ready" | "loading" | "failed";
 
 const httpStatus = (error: unknown): number | null => {
   const status = (error as { status?: unknown } | null)?.status;
@@ -44,6 +49,13 @@ const httpStatus = (error: unknown): number | null => {
 };
 
 type RowActions = "withdraw" | "retry" | "signIn" | "dismiss";
+
+/**
+ * Past the relay's window, what the chain's answers allow: "checking" while
+ * the control read or the transaction is still out, or the read is older
+ * than the join's block; "unreadable" when the read failed.
+ */
+type RowCheck = "none" | "checking" | "unreadable";
 
 interface RowInput {
   readonly wallet: string;
@@ -66,6 +78,9 @@ interface RowInput {
    * it lapsed and a later change cleared it.
    */
   readonly notAdded: boolean;
+  /** The control read lists it, under signing rules: it can't apply. */
+  readonly underRules: boolean;
+  readonly check: RowCheck;
 }
 
 /** Why a sent join the chain ran didn't go through. */
@@ -76,6 +91,19 @@ const refusedReason = (locale: SupportedLocale, tx: ChainTxStatus) =>
         new ChainOperationError("failed", "", tx.result.name)
       ) ?? "")
     : t(locale, "chainIdentity.wallets.reasonUnknown");
+
+/**
+ * A join a block refused: its reason, which may not stand while the block
+ * isn't final, and its fee isn't certain until it is.
+ */
+const refusedText = (locale: SupportedLocale, tx: ChainTxStatus) =>
+  tx.final === false
+    ? t(locale, "chainIdentity.requests.refusedBecause", {
+        reason: refusedReason(locale, tx),
+      })
+    : t(locale, "chainIdentity.wallets.startedRefused", {
+        reason: refusedReason(locale, tx),
+      });
 
 /** What a started join's row says and offers, from the relay and the chain. */
 function rowState(
@@ -112,6 +140,32 @@ function rowState(
       actions: "dismiss",
     };
   }
+  if (input.underRules) {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedUnderRules", {
+        wallet: input.wallet,
+      }),
+      actions: "dismiss",
+    };
+  }
+  if (input.check === "checking") {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedChecking", {
+        wallet: input.wallet,
+      }),
+      actions: "dismiss",
+    };
+  }
+  if (input.check === "unreadable") {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedUnknown"),
+      actions: "dismiss",
+    };
+  }
+  // Past the window the relay isn't read: a block's refusal says why.
+  if (input.expired && !sent && tx?.status === "failed") {
+    return { text: refusedText(locale, tx), actions: "dismiss" };
+  }
   // Expired unsent, unknown to the relay, withdrawn, or sent and then
   // unknown to the network after it expired.
   const ended =
@@ -138,19 +192,7 @@ function rowState(
     };
   }
   if (sent && tx?.status === "failed") {
-    // A block the node says isn't final: the refusal may not stand, and
-    // its fee isn't certain until it is.
-    return {
-      text:
-        tx.final === false
-          ? t(locale, "chainIdentity.requests.refusedBecause", {
-              reason: refusedReason(locale, tx),
-            })
-          : t(locale, "chainIdentity.wallets.startedRefused", {
-              reason: refusedReason(locale, tx),
-            }),
-      actions: "dismiss",
-    };
+    return { text: refusedText(locale, tx), actions: "dismiss" };
   }
   if (sent) {
     return {
@@ -195,18 +237,24 @@ function rowState(
  * decides first, before the relay's window: a join it lists as waiting
  * says the day it applies, one it lists as lapsed says why it didn't, and
  * one a block took that it no longer lists says the wallet wasn't added.
- * It can always be taken off this list.
+ * Past the relay's window, until the control read and the transaction are
+ * both in, and the read is from the join's block on, it says it is
+ * checking, never that the join ended; it re-reads an older read. It can
+ * always be taken off this list.
  */
 export default function ChainStartedJoin({
   join,
   identity,
   control = null,
+  controlStatus = "ready",
   onChanged,
 }: {
   readonly join: StartedJoin;
   readonly identity: ChainIdentity;
   /** The identity's control read, when there is one. */
   readonly control?: ChainIdentityControl | null | undefined;
+  /** Whether that read is in: null above is then a node without one. */
+  readonly controlStatus?: ControlReadStatus | undefined;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -299,6 +347,35 @@ export default function ChainStartedJoin({
     }
   }, [joined, settled, join.txId]);
 
+  // Past the relay's window the row rests on the chain's answers.
+  const pastWindow = expired && status !== "SUBMITTED";
+  // The height of the block that took it, OK: in a block or final.
+  const blockHeight =
+    tx.data?.status === "in_block" || tx.data?.status === "final"
+      ? (tx.data.height ?? null)
+      : null;
+  const readHeight = control?.readHeight ?? null;
+  // A read from before the join's block can't say where the join went.
+  const readLags =
+    pastWindow &&
+    !joined &&
+    control?.decides === true &&
+    !listed &&
+    blockHeight !== null &&
+    readHeight !== null &&
+    readHeight < blockHeight;
+  const onChangedRef = useRef(onChanged);
+  useEffect(() => {
+    onChangedRef.current = onChanged;
+  }, [onChanged]);
+  useEffect(() => {
+    if (!readLags) {
+      return;
+    }
+    const timer = setInterval(() => onChangedRef.current(), CONTROL_POLL_MS);
+    return () => clearInterval(timer);
+  }, [readLags]);
+
   if (joined) {
     if (settled) {
       return null;
@@ -351,6 +428,33 @@ export default function ChainStartedJoin({
     !control.wallets.some(
       (item) => item.wallet.toLowerCase() === join.joiningWallet.toLowerCase()
     );
+  let check: RowCheck = "none";
+  if (pastWindow && tx.data !== null) {
+    if (controlStatus === "failed") {
+      check = "unreadable";
+    } else if (
+      controlStatus === "loading" ||
+      tx.data === undefined ||
+      readLags
+    ) {
+      check = "checking";
+    } else if (
+      control?.decides === true &&
+      !listed &&
+      blockHeight !== null &&
+      readHeight === null
+    ) {
+      // A node that doesn't say where it read can't show it wasn't added.
+      check = "unreadable";
+    } else if (
+      control?.decides === true &&
+      !listed &&
+      tx.data.status === "in_block"
+    ) {
+      // Followed until final: each move reads the identity again.
+      check = "checking";
+    }
+  }
   const { text, actions } = rowState(locale, {
     wallet,
     expired,
@@ -367,6 +471,11 @@ export default function ChainStartedJoin({
       ? lapsedReasonText(locale, lapsedChange.reasonCode)
       : null,
     notAdded,
+    underRules:
+      control !== null &&
+      !control.decides &&
+      findChange(control.pending, changeId) !== null,
+    check,
   });
 
   return (

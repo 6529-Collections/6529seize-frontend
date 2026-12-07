@@ -460,13 +460,24 @@ function JoinRequestCard({
     (identity.data?.wallets ?? []).some(
       (item) => item.toLowerCase() === requester.toLowerCase()
     );
-  const blocked = blockedReason(locale, {
-    checked: checkedDraft !== null,
-    expired: expiresAtMs <= nowMs,
-    stranger: identity.isSuccess && !requesterInIdentity,
-    readiness,
-    names,
-  });
+  // Whether the join waits decides what the wallet is told before it
+  // signs, and whether the page may call it done: so no signing until the
+  // control read is in, and none when it can't be read.
+  const controlKnown = control.data !== undefined;
+  const controlFailed = control.isError && !controlKnown;
+  const blocked =
+    blockedReason(locale, {
+      checked: checkedDraft !== null,
+      expired: expiresAtMs <= nowMs,
+      stranger: identity.isSuccess && !requesterInIdentity,
+      readiness,
+      names,
+    }) ??
+    (controlFailed
+      ? t(locale, "chainIdentity.requests.controlUnread", {
+          identity: names.mid,
+        })
+      : null);
 
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
@@ -489,10 +500,18 @@ function JoinRequestCard({
       {blocked && (
         <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">{blocked}</p>
       )}
+      {blocked === null && !controlKnown && !ended && (
+        <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+          {t(locale, "chainIdentity.requests.checking", {
+            identity: names.mid,
+          })}
+        </p>
+      )}
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
         {blocked === null &&
           readiness !== null &&
           identity.isSuccess &&
+          controlKnown &&
           !ended &&
           !unsent && (
             <Button

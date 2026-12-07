@@ -41,7 +41,7 @@ import {
 import { chainRelay } from "@/lib/chain-identity/relay";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
-import ChainStartedJoin from "./ChainStartedJoin";
+import ChainStartedJoin, { type ControlReadStatus } from "./ChainStartedJoin";
 import ChainWaitingChanges from "./ChainWaitingChanges";
 import { chainErrorMessage } from "./chainErrorMessage";
 import {
@@ -249,6 +249,10 @@ export default function ChainIdentityWallets({
       chainGateway.getIdentityControl(identity.principalId, signal),
     staleTime: 5_000,
   });
+  let controlStatus: ControlReadStatus = "ready";
+  if (control.data === undefined) {
+    controlStatus = control.isError ? "failed" : "loading";
+  }
   const start =
     control.data === undefined ? null : joinStart(control.data, wallet, nowMs);
   const blockedText = joinBlockedText(
@@ -432,6 +436,7 @@ export default function ChainIdentityWallets({
                 join={item}
                 identity={identity}
                 control={control.data ?? null}
+                controlStatus={controlStatus}
                 onChanged={onChanged}
               />
             ))}
