@@ -29,6 +29,14 @@ const KIND_WORDS: Readonly<
     title: "desktopPage.files.kind.linux.title",
     what: "desktopPage.files.kind.linux.what",
   },
+  "macos-earlier-name": {
+    title: "desktopPage.files.kind.macosEarlierName.title",
+    what: "desktopPage.files.kind.macosEarlierName.what",
+  },
+  "macos-arm64": {
+    title: "desktopPage.files.kind.macosArm64.title",
+    what: "desktopPage.files.kind.macosArm64.what",
+  },
   checksums: {
     title: "desktopPage.files.kind.checksums.title",
     what: "desktopPage.files.kind.checksums.what",

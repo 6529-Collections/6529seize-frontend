@@ -30,6 +30,7 @@ import {
   getDesktopDownloadPath,
   getDesktopInstallers,
   hasDesktopInstaller,
+  isUniversalMacFile,
   type DesktopInstaller,
   type DesktopInstallerKind,
 } from "@/lib/desktop-releases/releaseFiles";
@@ -130,7 +131,13 @@ function kindsFor(
 }
 
 function summaryOf(installer: DesktopInstaller): string {
-  const summary = t(LOCALE, KIND_TEXT[installer.kind].summary);
+  // The universal Mac image runs on Intel Macs too.
+  const summary = t(
+    LOCALE,
+    installer.kind === "macos" && isUniversalMacFile(installer.file)
+      ? "desktopPage.download.summary.macosUniversal"
+      : KIND_TEXT[installer.kind].summary
+  );
   const size = formatDesktopFileSize(installer.file.size);
   return size
     ? t(LOCALE, "desktopPage.download.summaryWithSize", { summary, size })

@@ -71,6 +71,7 @@ const RC1_SETUP = "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe";
 const RC6_SETUP = "6529-Desktop_0.1.0-rc.6_windows-x64-setup.exe";
 const RC6_ARM_DMG = "6529-Desktop_0.1.0-rc.6_macos-arm64.dmg";
 const APPIMAGE = "6529-Desktop_0.1.0-rc.6_linux-x86_64.AppImage";
+const UNIVERSAL_DMG = "6529-Desktop_0.1.0-rc.6_macos-universal.dmg";
 
 /** A list in the shape 6529 Desktop's release tool writes; values made up. */
 const TEST_LIST = {
@@ -136,6 +137,14 @@ const LINUX_LIST = listWithNewest([
   { name: RC6_ARM_DMG, size: 215_000_000, sha256: hash("5") },
   { name: RC6_SETUP, size: 87_000_000, sha256: hash("6") },
   { name: APPIMAGE, size: 180_000_000, sha256: hash("8") },
+  { name: "SHA256SUMS", size: 400, sha256: hash("9") },
+]);
+
+/** rc.6 as the release tool writes it: the universal image twice. */
+const UNIVERSAL_LIST = listWithNewest([
+  { name: RC6_ARM_DMG, size: 215_000_000, sha256: hash("5") },
+  { name: UNIVERSAL_DMG, size: 215_000_000, sha256: hash("5") },
+  { name: RC6_SETUP, size: 87_000_000, sha256: hash("6") },
   { name: "SHA256SUMS", size: 400, sha256: hash("9") },
 ]);
 
@@ -526,6 +535,74 @@ describe("the /desktop pages", () => {
       html.indexOf(">Sign in<")
     );
     expect(html).not.toContain("Linux comes later");
+  });
+
+  it("offer the universal Mac image, for Apple silicon and Intel, once a release lists it", async () => {
+    mockUserAgent = MAC_UA;
+    storeHasSignedList(UNIVERSAL_LIST);
+    const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html).toContain(`aria-label="Download for Mac: ${UNIVERSAL_DMG}"`);
+    expect(html).toContain(
+      "Mac (Apple silicon and Intel), macOS 13.5 or later · 215.0 MB"
+    );
+    expect(html).not.toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
+    expect(html).not.toContain("Mac with Apple silicon");
+    expect(html).toContain(`shasum -a 256 ${UNIVERSAL_DMG}`);
+    expect(html).not.toContain(`shasum -a 256 ${RC6_ARM_DMG}`);
+    expect(html).toContain(
+      "The 6529.io experience as an app for Windows (64-bit) and macOS (Apple silicon and Intel)."
+    );
+    expect(html).toContain(
+      "Windows (64-bit, Intel or AMD) and Macs (Apple silicon or Intel) with macOS 13.5 or later. Linux comes later."
+    );
+    // The copy under the Apple silicon name is listed and handed out, and
+    // said to be the same image.
+    expect(html).toContain(
+      "The same disk image under its earlier name, for updates from earlier versions"
+    );
+    for (const name of [UNIVERSAL_DMG, RC6_ARM_DMG]) {
+      expect(html).toContain(
+        `href="/desktop/download/0.1.0-rc.6/${encodeURIComponent(name)}"`
+      );
+    }
+  });
+
+  it("call an Apple silicon image that is not the universal one's copy what it is", async () => {
+    storeHasSignedList(
+      listWithNewest([
+        { name: RC6_ARM_DMG, size: 150_000_000, sha256: hash("a") },
+        { name: UNIVERSAL_DMG, size: 215_000_000, sha256: hash("5") },
+      ])
+    );
+    const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html).toContain("App (.dmg), Apple silicon only");
+    expect(html).not.toContain("The same disk image under its earlier name");
+  });
+
+  it("name the universal image in the guide and lift the Apple silicon limit in the known issues", async () => {
+    storeHasSignedList(UNIVERSAL_LIST);
+    const guide = renderToStaticMarkup(await DesktopGuideRoute());
+    expect(guide).toContain(UNIVERSAL_DMG);
+    expect(guide).not.toContain(RC6_ARM_DMG);
+    expect(guide).toContain(
+      "Windows (64-bit, Intel or AMD) and Macs (Apple silicon or Intel) with macOS 13.5 or later. Linux comes later."
+    );
+    const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(issues).toContain("7. Macs need macOS 13.5 or later");
+    expect(issues).toContain(
+      "The Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later."
+    );
+    expect(issues).not.toContain("Macs with Apple silicon only");
+    expect(issues).toContain(NO_LINUX);
+  });
+
+  it("keep the Apple silicon words while the newest release has no universal image", async () => {
+    storeHasSignedList(LINUX_LIST);
+    const page = renderToStaticMarkup(await DesktopRoute());
+    expect(page).toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
+    expect(page).not.toContain("Intel)");
+    const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(issues).toContain("Macs with Apple silicon only");
   });
 
   it("say in the known issues what the Linux version lacks once a release lists it", async () => {

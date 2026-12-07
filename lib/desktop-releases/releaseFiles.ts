@@ -5,8 +5,18 @@ import type { DesktopRelease } from "./releases";
 /** The installers the page offers as a button, one per system. */
 export type DesktopInstallerKind = "windows" | "macos" | "linux";
 
-/** What a file of a release is, for the words the page shows beside it. */
-export type DesktopFileKind = DesktopInstallerKind | "checksums" | "other";
+/**
+ * What a file of a release is, for the words the page shows beside it.
+ * `macos-earlier-name` is the universal Mac image again under the Apple
+ * silicon name that earlier versions update from; `macos-arm64` is an
+ * Apple silicon image that is not that copy.
+ */
+export type DesktopFileKind =
+  | DesktopInstallerKind
+  | "macos-earlier-name"
+  | "macos-arm64"
+  | "checksums"
+  | "other";
 
 export type DesktopFileEntry = {
   readonly kind: DesktopFileKind;
@@ -17,31 +27,92 @@ export type DesktopInstaller = DesktopFileEntry & {
   readonly kind: DesktopInstallerKind;
 };
 
+// The Mac images: one universal app (Apple silicon and Intel) from the
+// release that adds Intel Macs, which the release tool also publishes
+// under the Apple silicon name, because earlier versions update only from
+// that name.
+const MAC_UNIVERSAL = /_macos-universal\.dmg$/;
+const MAC_ARM64 = /_macos-arm64\.dmg$/;
+
 // The names 6529 Desktop's release tool gives the installers:
 // 6529-Desktop_<version>_windows-x64-setup.exe,
-// 6529-Desktop_<version>_macos-arm64.dmg and, from the release that adds
-// Linux, 6529-Desktop_<version>_linux-x86_64.AppImage. In the page's order.
+// 6529-Desktop_<version>_macos-universal.dmg (or, before Intel Macs,
+// 6529-Desktop_<version>_macos-arm64.dmg) and, from the release that adds
+// Linux, 6529-Desktop_<version>_linux-x86_64.AppImage. In the page's order;
+// for each system the first pattern a file matches wins.
 const INSTALLERS: readonly {
   readonly kind: DesktopInstallerKind;
-  readonly pattern: RegExp;
+  readonly patterns: readonly RegExp[];
 }[] = [
-  { kind: "windows", pattern: /_windows-x64-setup\.exe$/ },
-  { kind: "macos", pattern: /_macos-arm64\.dmg$/ },
-  { kind: "linux", pattern: /_linux-x86_64\.AppImage$/ },
+  { kind: "windows", patterns: [/_windows-x64-setup\.exe$/] },
+  { kind: "macos", patterns: [MAC_UNIVERSAL, MAC_ARM64] },
+  { kind: "linux", patterns: [/_linux-x86_64\.AppImage$/] },
 ];
 
-/** The release's installers: at most one per system, Windows first. */
+function findInstallerFile(
+  release: DesktopRelease,
+  patterns: readonly RegExp[]
+): ValidatorReleaseFile | undefined {
+  for (const pattern of patterns) {
+    const file = release.files.find((entry) => pattern.test(entry.name));
+    if (file) {
+      return file;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The release's installers: at most one per system, Windows first. For the
+ * Mac, the universal image when the release lists one, else the Apple
+ * silicon one.
+ */
 export function getDesktopInstallers(
   release: DesktopRelease
 ): readonly DesktopInstaller[] {
   const installers: DesktopInstaller[] = [];
-  for (const { kind, pattern } of INSTALLERS) {
-    const file = release.files.find((entry) => pattern.test(entry.name));
+  for (const { kind, patterns } of INSTALLERS) {
+    const file = findInstallerFile(release, patterns);
     if (file) {
       installers.push({ kind, file });
     }
   }
   return installers;
+}
+
+/** Whether a Mac image is the universal one (Apple silicon and Intel). */
+export function isUniversalMacFile(
+  file: Pick<ValidatorReleaseFile, "name">
+): boolean {
+  return MAC_UNIVERSAL.test(file.name);
+}
+
+/**
+ * Whether the release's Mac installer runs on Intel Macs too. Copy that
+ * names Intel Macs is chosen by this, so it never appears before a release
+ * offers the universal image.
+ */
+export function hasUniversalMacInstaller(
+  release: DesktopRelease | undefined
+): boolean {
+  const mac = release
+    ? getDesktopInstallers(release).find((entry) => entry.kind === "macos")
+    : undefined;
+  return mac !== undefined && isUniversalMacFile(mac.file);
+}
+
+/** What a file that is not an installer is, beside the release's Mac one. */
+function otherKind(
+  file: ValidatorReleaseFile,
+  mac: ValidatorReleaseFile | undefined
+): DesktopFileKind {
+  if (file.name === "SHA256SUMS") {
+    return "checksums";
+  }
+  if (mac && isUniversalMacFile(mac) && MAC_ARM64.test(file.name)) {
+    return file.sha256 === mac.sha256 ? "macos-earlier-name" : "macos-arm64";
+  }
+  return "other";
 }
 
 /**
@@ -63,12 +134,10 @@ export function listDesktopReleaseFiles(
   release: DesktopRelease
 ): readonly DesktopFileEntry[] {
   const installers = getDesktopInstallers(release);
+  const mac = installers.find((entry) => entry.kind === "macos")?.file;
   const others: DesktopFileEntry[] = release.files
     .filter((file) => !installers.some((entry) => entry.file === file))
-    .map((file) => ({
-      kind: file.name === "SHA256SUMS" ? "checksums" : "other",
-      file,
-    }));
+    .map((file) => ({ kind: otherKind(file, mac), file }));
   // SHA256SUMS first, then the rest in name order. The names are machine
   // identifiers shown as written, so they sort the same in every locale.
   others.sort(

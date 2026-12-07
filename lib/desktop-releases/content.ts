@@ -6,6 +6,7 @@ import "@/i18n/namespaces/desktop-download";
 import {
   getDesktopInstallers,
   hasDesktopInstaller,
+  hasUniversalMacInstaller,
   type DesktopInstallerKind,
 } from "./releaseFiles";
 import type { DesktopRelease } from "./releases";
@@ -59,22 +60,40 @@ function guideFileRef(
   return t(LOCALE, description);
 }
 
+// The Mac as each list names it: Intel Macs only once the newest release
+// lists the universal image.
+const MAC_SYSTEM: Readonly<
+  Record<"full" | "short", Record<"appleSilicon" | "universal", MessageKey>>
+> = {
+  full: {
+    appleSilicon: "desktopPage.systems.macos",
+    universal: "desktopPage.systems.macosUniversal",
+  },
+  short: {
+    appleSilicon: "desktopPage.systems.short.macos",
+    universal: "desktopPage.systems.short.macosUniversal",
+  },
+};
+
 /**
  * The systems 6529 Desktop runs on, as a list in words. Windows and Mac are
- * always named; Linux only when the newest release lists its installer, so
- * nothing claims Linux before a release offers it.
+ * always named; Intel Macs and Linux only when the newest release lists
+ * their installers, so nothing claims them before a release offers them.
  */
 export function getDesktopSystemsText(
   release: DesktopRelease | undefined,
   style: "full" | "short"
 ): string {
-  const keys: MessageKey[] =
+  const mac =
+    MAC_SYSTEM[style][
+      hasUniversalMacInstaller(release) ? "universal" : "appleSilicon"
+    ];
+  const keys: MessageKey[] = [
     style === "full"
-      ? ["desktopPage.systems.windows", "desktopPage.systems.macos"]
-      : [
-          "desktopPage.systems.short.windows",
-          "desktopPage.systems.short.macos",
-        ];
+      ? "desktopPage.systems.windows"
+      : "desktopPage.systems.short.windows",
+    mac,
+  ];
   if (hasDesktopInstaller(release, "linux")) {
     keys.push(
       style === "full"
@@ -195,7 +214,7 @@ export function getDesktopGuideSections(
 /**
  * The known issues of the test release, as the release notes verify them.
  * The entries about systems follow the newest release: what it offers for
- * Linux and the Mac.
+ * Linux, and whether its Mac image runs on Intel Macs too.
  */
 export function getDesktopKnownIssuesMarkdown(
   release: DesktopRelease | undefined
@@ -211,6 +230,11 @@ export function getDesktopKnownIssuesMarkdown(
         ? "desktopPage.knownIssues.linux.listed"
         : "desktopPage.knownIssues.linux.none"
     ),
-    t(LOCALE, "desktopPage.knownIssues.mac.appleSilicon"),
+    t(
+      LOCALE,
+      hasUniversalMacInstaller(release)
+        ? "desktopPage.knownIssues.mac.universal"
+        : "desktopPage.knownIssues.mac.appleSilicon"
+    ),
   ].join("\n\n");
 }
