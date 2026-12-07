@@ -932,6 +932,56 @@ describe("E2eeConversationView", () => {
       ).toBeInTheDocument();
     });
 
+    it("marks an unverified device in words and with warning styling", () => {
+      renderView(conversation(), [
+        ...timeline,
+        message({
+          id: "notice-9-0",
+          seq: 9,
+          kind: "notice",
+          senderProfileId: ALICE_ID,
+          senderDeviceKey: null,
+          notice: {
+            type: "device_added",
+            actorProfileId: ALICE_ID,
+            targetProfileIds: [BOB_ID],
+            unverified: true,
+            devices: [{ label: "Firefox on Linux", platform: "web" }],
+          },
+        }),
+      ]);
+      const log = screen.getByRole("list", { name: "Messages" });
+      const words = within(log).getByText(
+        `alice added a new device that isn’t verified for bob on this device: ${iso("Firefox on Linux")}`
+      );
+      expect(words.closest("p")).toHaveClass("tw-text-amber-100");
+    });
+
+    it("reads out a second identical device line", () => {
+      const engine = renderView(conversation(), timeline);
+      const added = (seq: number) =>
+        message({
+          ...ownAdded,
+          id: `notice-${seq}-0`,
+          seq,
+        });
+      act(() =>
+        engine.update({ messages: { [GROUP_G]: [...timeline, added(7)] } })
+      );
+      const region = [
+        ...document.querySelectorAll('[aria-live="polite"]'),
+      ].find((node) => node.textContent?.includes("You added a new device"));
+      const first = region?.querySelector("span");
+      act(() =>
+        engine.update({
+          messages: { [GROUP_G]: [...timeline, added(7), added(8)] },
+        })
+      );
+      // Same words, a new element: the live region changes and is read out.
+      expect(region?.querySelector("span")).not.toBe(first);
+      expect(region?.textContent).toContain("You added a new device");
+    });
+
     it("announces device changes that arrive, not those already shown", () => {
       const engine = renderView(conversation(), [...timeline, aliceRemoved]);
       expect(liveRegionText()).not.toContain("removed a device");

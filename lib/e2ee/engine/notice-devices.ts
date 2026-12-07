@@ -1,4 +1,9 @@
 import type { ApiE2eeDevice } from "../api-types";
+import {
+  cutVisible,
+  isDevicePlatform,
+  MAX_DEVICE_LABEL_LENGTH,
+} from "../device-label";
 import type { StoredNotice, StoredNoticeDevice } from "../records";
 import type { EngineContext } from "./context";
 import {
@@ -7,18 +12,15 @@ import {
   type CommitChange,
 } from "./notices";
 
-/** Server and engine keep device names to 48 characters. */
-const MAX_LABEL_LENGTH = 48;
-const MAX_PLATFORM_LENGTH = 16;
 /** A directory lookup slower than this names its device as unknown. */
 export const NOTICE_LOOKUP_TIMEOUT_MS = 3_000;
 
 /**
- * A string field of a server record, cut to `max` characters (code points,
- * so a cut never splits an emoji); "" when the server sent none.
+ * The record's device name, cut to 48 visible characters; "" when the
+ * server sent none.
  */
-const serverString = (value: unknown, max: number): string =>
-  typeof value === "string" ? Array.from(value).slice(0, max).join("") : "";
+const storedLabel = (value: unknown): string =>
+  typeof value === "string" ? cutVisible(value, MAX_DEVICE_LABEL_LENGTH) : "";
 
 type NoticeLookupContext = Pick<EngineContext, "directory" | "scheduler">;
 
@@ -71,8 +73,9 @@ export async function noticeDeviceInfo(
     const record = records[index];
     if (record) {
       out.set(key, {
-        label: serverString(record.label, MAX_LABEL_LENGTH),
-        platform: serverString(record.platform, MAX_PLATFORM_LENGTH),
+        label: storedLabel(record.label),
+        // Only a known platform is kept: the display looks it up by name.
+        platform: isDevicePlatform(record.platform) ? record.platform : "",
       });
     }
   });

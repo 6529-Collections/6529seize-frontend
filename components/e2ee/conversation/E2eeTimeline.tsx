@@ -85,7 +85,7 @@ function getIncomingAnnouncement({
   readonly members: E2eeConversation["members"];
   readonly selfProfileId: string | null;
   readonly afterSeq: number;
-}): string[] | null {
+}): AnnouncementItem[] | null {
   let latest: E2eeMessage | null = null;
   const deviceNotices = new Map<string, E2eeMessage>();
   for (const message of messages) {
@@ -101,28 +101,42 @@ function getIncomingAnnouncement({
       latest = message;
     }
   }
-  const texts = [...deviceNotices.values()]
+  const items: AnnouncementItem[] = [...deviceNotices.values()]
     .slice(-MAX_DEVICE_ANNOUNCEMENTS)
-    .map((notice) => getNoticeText(locale, notice, members, selfProfileId));
+    .map((notice) => ({
+      key: notice.id,
+      text: getNoticeText(locale, notice, members, selfProfileId),
+    }));
   if (latest) {
-    texts.push(
-      t(locale, "e2ee.conversation.newMessage", {
+    items.push({
+      key: `message:${latest.id}`,
+      text: t(locale, "e2ee.conversation.newMessage", {
         name: getMemberName(
           locale,
           members,
           latest.senderProfileId,
           selfProfileId
         ),
-      })
-    );
+      }),
+    });
   }
-  return texts.length > 0 ? texts : null;
+  return items.length > 0 ? items : null;
+}
+
+/**
+ * One line of an announcement. The key is the item's id, so a new line
+ * with the same words as the last one still changes the live region and is
+ * read out.
+ */
+interface AnnouncementItem {
+  readonly key: string;
+  readonly text: string;
 }
 
 interface AnnouncementState {
   /** Highest sequenced message already considered; null before first load. */
   readonly seq: number | null;
-  readonly texts: readonly string[];
+  readonly items: readonly AnnouncementItem[];
 }
 
 function DaySeparator({ label }: { readonly label: string }) {
@@ -314,10 +328,10 @@ export function E2eeTimeline({
   );
   const [announcement, setAnnouncement] = useState<AnnouncementState>({
     seq: null,
-    texts: [],
+    items: [],
   });
   if (announcement.seq !== maxSeq) {
-    const texts =
+    const items =
       announcement.seq === null
         ? null
         : getIncomingAnnouncement({
@@ -329,7 +343,7 @@ export function E2eeTimeline({
             selfProfileId,
             afterSeq: announcement.seq,
           });
-    setAnnouncement({ seq: maxSeq, texts: texts ?? announcement.texts });
+    setAnnouncement({ seq: maxSeq, items: items ?? announcement.items });
   }
 
   const lastMessage = messages.at(-1);
@@ -521,11 +535,9 @@ export function E2eeTimeline({
           ) : null}
         </div>
         <p aria-live="polite" aria-atomic="true" className="tw-sr-only">
-          {announcement.texts.map((text, index) => (
-            // One announcement's lines, replaced together and never reordered.
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key lines of one atomic announcement.
-            <span key={`${index}-${text}`} className="tw-block">
-              {text}
+          {announcement.items.map((item) => (
+            <span key={item.key} className="tw-block">
+              {item.text}
             </span>
           ))}
         </p>

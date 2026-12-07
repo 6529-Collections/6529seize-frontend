@@ -16,6 +16,12 @@ import {
   withDisplayTimeZoneDate,
   type DisplayTimeZone,
 } from "@/lib/display-time-zone/displayTimeZone";
+import {
+  cutVisible,
+  dropInvisible,
+  isDevicePlatform,
+  MAX_DEVICE_LABEL_LENGTH,
+} from "@/lib/e2ee/device-label";
 import { getDmPeerId } from "@/lib/e2ee/dm-conversations";
 import { safeAttachmentName } from "@/lib/e2ee/attachment-name";
 import type {
@@ -327,14 +333,24 @@ function noticeNames(
   );
 }
 
-const NOTICE_PLATFORM_KEYS: Readonly<Partial<Record<string, MessageKey>>> = {
-  web: "e2ee.devices.platform.web",
-  desktop: "e2ee.devices.platform.desktop",
-  phone: "e2ee.devices.platform.phone",
-};
-
-/** Device names stay within the 48 characters the server stores. */
-const MAX_DEVICE_LABEL_LENGTH = 48;
+/**
+ * The platform's name, or "Unnamed device". The platform is server data:
+ * a switch, unlike an object lookup, cannot land on a built-in property
+ * such as "constructor".
+ */
+function noticePlatformKey(platform: string): MessageKey {
+  if (!isDevicePlatform(platform)) {
+    return "e2ee.notice.unnamedDevice";
+  }
+  switch (platform) {
+    case "web":
+      return "e2ee.devices.platform.web";
+    case "desktop":
+      return "e2ee.devices.platform.desktop";
+    case "phone":
+      return "e2ee.devices.platform.phone";
+  }
+}
 
 /**
  * Control characters, line and paragraph separators and bidirectional
@@ -353,15 +369,15 @@ const POP_DIRECTIONAL_ISOLATE = String.fromCodePoint(0x2069);
 
 /**
  * A device name from the server's device directory, as a notice may show
- * it: without unsafe characters, on one line, at most 48 characters (code
- * points, so a cut never splits an emoji).
+ * it: without unsafe or invisible characters, on one line, at most 48
+ * visible characters.
  */
 export function cleanNoticeDeviceLabel(label: string): string {
-  const cleaned = label
+  const cleaned = dropInvisible(label)
     .replaceAll(UNSAFE_LABEL_CHARS, " ")
     .replaceAll(/\s+/gu, " ")
     .trim();
-  return Array.from(cleaned).slice(0, MAX_DEVICE_LABEL_LENGTH).join("").trim();
+  return cutVisible(cleaned, MAX_DEVICE_LABEL_LENGTH).trim();
 }
 
 type NoticeDevices = NonNullable<NonNullable<E2eeMessage["notice"]>["devices"]>;
@@ -381,8 +397,7 @@ function formatNoticeDevices(
       if (label.length > 0) {
         return `${FIRST_STRONG_ISOLATE}${label}${POP_DIRECTIONAL_ISOLATE}`;
       }
-      const platformKey = NOTICE_PLATFORM_KEYS[device.platform];
-      return t(locale, platformKey ?? "e2ee.notice.unnamedDevice");
+      return t(locale, noticePlatformKey(device.platform));
     })
   );
 }

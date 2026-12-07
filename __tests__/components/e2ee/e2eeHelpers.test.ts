@@ -417,11 +417,16 @@ describe("format helpers", () => {
       ).toBe(`alice added a new device: ${iso("Evil swodniW")}`);
     });
 
-    it("cuts long names by code point and isolates right-to-left names", () => {
+    it("cuts long names by visible character and isolates right-to-left names", () => {
       const smile = String.fromCodePoint(0x1f600);
       // 47 letters and an emoji fill the 48 characters; nothing is split.
       expect(cleanNoticeDeviceLabel(`${"a".repeat(47)}${smile}xyz`)).toBe(
         `${"a".repeat(47)}${smile}`
+      );
+      // A flag is two code points but one visible character.
+      const flag = String.fromCodePoint(0x1f1ef, 0x1f1f5);
+      expect(cleanNoticeDeviceLabel(`${"a".repeat(47)}${flag}xyz`)).toBe(
+        `${"a".repeat(47)}${flag}`
       );
       const hebrew = String.fromCodePoint(0x5d3, 0x5e4, 0x5d3, 0x5e4, 0x5df);
       expect(
@@ -435,6 +440,51 @@ describe("format helpers", () => {
       ).toBe(
         `alice added a new device: ${iso(hebrew)}. Wallet 0x1111…1111 signed it`
       );
+    });
+
+    it("never crashes on a platform that names a built-in property", () => {
+      for (const platform of ["constructor", "toString", "__proto__"]) {
+        expect(
+          text(
+            deviceNotice({
+              type: "device_added",
+              devices: [{ label: "", platform }],
+            })
+          )
+        ).toBe("alice added a new device: Unnamed device");
+      }
+    });
+
+    it("drops characters that render as nothing, keeping emoji joiners", () => {
+      const zeroWidthSpace = String.fromCodePoint(0x200b);
+      const wordJoiner = String.fromCodePoint(0x2060);
+      const byteOrderMark = String.fromCodePoint(0xfeff);
+      const softHyphen = String.fromCodePoint(0xad);
+      const tag = String.fromCodePoint(0xe0041);
+      expect(
+        cleanNoticeDeviceLabel(
+          `Chr${zeroWidthSpace}ome${wordJoiner} on${softHyphen} Win${byteOrderMark}dows${tag}`
+        )
+      ).toBe("Chrome on Windows");
+      const family = String.fromCodePoint(
+        0x1f468,
+        0x200d,
+        0x1f469,
+        0x200d,
+        0x1f467
+      );
+      expect(cleanNoticeDeviceLabel(`${family} laptop`)).toBe(
+        `${family} laptop`
+      );
+      // Nothing visible left: the platform names the device.
+      expect(
+        text(
+          deviceNotice({
+            type: "device_removed",
+            devices: [{ label: `${zeroWidthSpace}${tag}`, platform: "phone" }],
+          })
+        )
+      ).toBe("alice removed a device: 6529 app");
     });
 
     it("tells device notices apart from other notices and messages", () => {

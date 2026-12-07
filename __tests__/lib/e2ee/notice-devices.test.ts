@@ -108,21 +108,23 @@ describe("noticeDeviceInfo (D258)", () => {
     expect(await result).toEqual(new Map());
   });
 
-  it("keeps only string fields, cut by code point", async () => {
+  it("keeps a string name cut by visible character, and only a known platform", async () => {
     const smile = String.fromCodePoint(0x1f600);
     const { ctx } = lookupContext({
       cached: {
         a: record("a", { label: 7, platform: null }),
         b: record("b", {
           label: `${"x".repeat(47)}${smile}tail`,
-          platform: "p".repeat(40),
+          platform: "constructor",
         }),
+        c: record("c", { platform: "desktop" }),
       },
     });
-    expect(await noticeDeviceInfo(ctx, ["a", "b"])).toEqual(
+    expect(await noticeDeviceInfo(ctx, ["a", "b", "c"])).toEqual(
       new Map([
         ["a", { label: "", platform: "" }],
-        ["b", { label: `${"x".repeat(47)}${smile}`, platform: "p".repeat(16) }],
+        ["b", { label: `${"x".repeat(47)}${smile}`, platform: "" }],
+        ["c", { label: "c label", platform: "desktop" }],
       ])
     );
   });

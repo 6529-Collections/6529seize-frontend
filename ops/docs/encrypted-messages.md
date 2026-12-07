@@ -500,12 +500,13 @@ appear.
 - When a member's device is added to or removed from the chat, every member's
   timeline names the device and shows the time. A new device's line also
   names the wallet that signed it, as in **alice added a new device: Chrome on
-  Windows. Wallet 0x1234…abcd signed it**. Your own devices appear on your other devices too, as **You added a new
-  device: …**. A screen reader announces these lines as they arrive. The
-  device name is the one 6529.io stores with the device; the wallet signature
-  does not cover it. **Verify** on the line opens **Chat info** with the
-  [safety code](#safety-code) to compare in person. Devices that join with a
-  new chat or a new member get no line of their own.
+  Windows. Wallet 0x1234…abcd signed it**. Your own devices appear on your
+  other devices too, as **You added a new device: …**. A screen reader
+  announces these lines as they arrive. The device name is the one 6529.io
+  stores with the device; the wallet signature does not cover it. **Verify**
+  on the line opens **Chat info** with the [safety code](#safety-code) to
+  compare in person. Devices that join with a new chat or a new member get no
+  line of their own.
 
 ### Browsing saved history
 
