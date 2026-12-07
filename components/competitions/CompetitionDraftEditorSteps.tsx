@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfig";
@@ -151,7 +151,11 @@ export function DraftOverviewStep({
   );
 }
 
-/** The decision editor's groups step: who can enter and who can vote. */
+/**
+ * The decision editor's groups step: who can enter and who can vote. On
+ * the 6529 Network a new group can't be made here yet, so its create
+ * button says so in the picker where it was pressed.
+ */
 export function DraftGroupsStep({
   locale,
   wave,
@@ -168,6 +172,8 @@ export function DraftGroupsStep({
   >["onInlineGroupCreate"];
 }) {
   const { config } = controller;
+  const [createTried, setCreateTried] =
+    useState<CreateWaveGroupConfigType | null>(null);
   return (
     <div className="tw-space-y-6">
       <p className="tw-text-sm tw-text-iron-400">
@@ -198,10 +204,21 @@ export function DraftGroupsStep({
           }
           onCriteriaReplacementChange={() => undefined}
           onGroupResolutionChange={() => undefined}
-          onInlineGroupCreate={onInlineGroupCreate}
+          onInlineGroupCreate={
+            onChain
+              ? () => {
+                  setCreateTried(groupType);
+                  return Promise.resolve(null);
+                }
+              : onInlineGroupCreate
+          }
           showMatchWaveAccess
           onMatchWaveAccess={() => controller.onGroupMatchView(groupType)}
-          errorMessage={null}
+          errorMessage={
+            onChain && createTried === groupType
+              ? t(locale, "chainIdentity.waves.decision.groupCreateOff")
+              : null
+          }
         />
       ))}
       <WaveAccessPreview
