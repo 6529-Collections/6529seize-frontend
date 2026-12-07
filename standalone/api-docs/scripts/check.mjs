@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
 import { API_DOCS_BASE_PATH } from "../docs.config.mjs";
+import { readFetchCall } from "./fetch-calls.mjs";
 import { docsDir, repoRoot } from "./pnpm.mjs";
 
 /**
@@ -362,168 +363,6 @@ function callsInCommand(command, starts) {
   });
 }
 
-const CLOSING_BRACKETS = { "(": ")", "[": "]", "{": "}" };
-
-/**
- * Index just past the string literal whose quote is at `start`. A template
- * literal's `${...}` parts are code, so a quote or bracket in them does not
- * end it.
- */
-function stringEnd(text, start) {
-  const quote = text[start];
-  let i = start + 1;
-  while (i < text.length) {
-    const char = text[i];
-    if (char === "\\") {
-      i += 2;
-    } else if (char === quote) {
-      return i + 1;
-    } else if (quote === "`" && char === "$" && text[i + 1] === "{") {
-      i = codeEnd(text, i + 2, "}") + 1;
-    } else {
-      i += 1;
-    }
-  }
-  return text.length;
-}
-
-/**
- * Index of the `close` bracket that ends the code from `start`, skipping
- * strings, comments and nested brackets.
- */
-function codeEnd(text, start, close) {
-  const expected = [close];
-  let i = start;
-  while (i < text.length) {
-    const char = text[i];
-    if (char === '"' || char === "'" || char === "`") {
-      i = stringEnd(text, i);
-      continue;
-    }
-    if (char === "/" && (text[i + 1] === "/" || text[i + 1] === "*")) {
-      const end =
-        text[i + 1] === "/" ? text.indexOf("\n", i) : text.indexOf("*/", i + 2);
-      i = end === -1 ? text.length : end + (text[i + 1] === "/" ? 0 : 2);
-      continue;
-    }
-    if (CLOSING_BRACKETS[char]) {
-      expected.push(CLOSING_BRACKETS[char]);
-    } else if (char === expected.at(-1)) {
-      expected.pop();
-      if (expected.length === 0) return i;
-    }
-    i += 1;
-  }
-  return text.length;
-}
-
-/**
- * A string literal's text, with each `${...}` part of a template literal
- * replaced by `${}`, so the check reads it as a value it cannot know.
- */
-function literalText(text, start, end) {
-  let result = "";
-  let i = start;
-  while (i < end) {
-    if (text[i] === "\\") {
-      result += text.slice(i, i + 2);
-      i += 2;
-    } else if (text[i] === "$" && text[i + 1] === "{") {
-      result += "${}";
-      i = codeEnd(text, i + 2, "}") + 1;
-    } else {
-      result += text[i];
-      i += 1;
-    }
-  }
-  return result;
-}
-
-/** Index of the first character at or after `i` that is not space or a comment. */
-function skipSpace(text, i, end) {
-  while (i < end) {
-    if (/\s/.test(text[i])) {
-      i += 1;
-    } else if (text.startsWith("//", i)) {
-      const lineEnd = text.indexOf("\n", i);
-      i = lineEnd === -1 ? end : lineEnd;
-    } else if (text.startsWith("/*", i)) {
-      const commentEnd = text.indexOf("*/", i + 2);
-      i = commentEnd === -1 ? end : commentEnd + 2;
-    } else {
-      break;
-    }
-  }
-  return i;
-}
-
-/**
- * The method of a `fetch` call whose URL literal ends at `from` and whose
- * arguments end at `to`: GET without options or without a `method` key in the
- * options object, else that key's value. Undefined when the check cannot
- * tell: options that are not an object literal, a spread or computed key
- * anywhere in them, or a method value that is not one string literal. Call
- * only when the URL argument ends at `from`.
- */
-function fetchMethod(text, from, to) {
-  let i = skipSpace(text, from, to);
-  if (i >= to) return "GET";
-  i = skipSpace(text, i + 1, to);
-  if (i >= to) return "GET";
-  if (text[i] !== "{") return undefined;
-  const close = codeEnd(text, i + 1, "}");
-  const after = skipSpace(text, close + 1, to);
-  if (after < to && text[after] !== ",") return undefined;
-  // Read every key of the object itself: nested objects, such as headers, are
-  // skipped. A spread or a computed key could set the method, so the check
-  // cannot read the method when the object has one.
-  let method = "GET";
-  i += 1;
-  while ((i = skipSpace(text, i, close)) < close) {
-    if (text.startsWith("...", i) || text[i] === "[") return undefined;
-    // An accessor or a method named `method` defines it too.
-    if (
-      /^(?:(?:get|set|async)\s+|\*\s*)(["']?)method\1\s*\(/.test(
-        text.slice(i, close)
-      )
-    ) {
-      return undefined;
-    }
-    const key = text
-      .slice(i, close)
-      .match(/^(?:(["'])method\1|method\b)(\s*:\s*)?/);
-    if (key) {
-      if (!key[2]) return undefined;
-      const valueStart = i + key[0].length;
-      const quote = text[valueStart];
-      if (!["'", '"', "`"].includes(quote)) return undefined;
-      const valueEnd = stringEnd(text, valueStart);
-      const value = text.slice(valueStart + 1, valueEnd - 1);
-      // The value must be the string alone, as in `method: "POST",`.
-      const next = skipSpace(text, valueEnd, close);
-      if (!/^[A-Za-z]+$/.test(value) || (next < close && text[next] !== ",")) {
-        return undefined;
-      }
-      method = value.toUpperCase();
-      i = next + 1;
-      continue;
-    }
-    // Skip this property to the comma after it.
-    while (i < close && text[i] !== ",") {
-      const char = text[i];
-      const next = skipSpace(text, i, close);
-      if (next !== i) i = next;
-      else if (char === '"' || char === "'" || char === "`")
-        i = stringEnd(text, i);
-      else if (CLOSING_BRACKETS[char])
-        i = codeEnd(text, i + 1, CLOSING_BRACKETS[char]) + 1;
-      else i += 1;
-    }
-    i += 1;
-  }
-  return method;
-}
-
 /**
  * The API calls in one JavaScript example. Each API URL must be the first
  * argument of `fetch`, as a string or template literal that it reads to its
@@ -544,31 +383,27 @@ function callsInScript(file, { text, starts }) {
       );
       continue;
     }
-    const quote = match.index - 1;
-    const end = stringEnd(text, quote);
-    const literal = literalText(text, match.index, end - 1);
-    const url = literal.slice(API_ORIGIN.length) || "/";
-    const open = opening.index + opening[0].indexOf("(");
-    const callEnd = codeEnd(text, open + 1, ")");
-    const afterUrl = skipSpace(text, end, callEnd);
-    if (afterUrl < callEnd && text[afterUrl] !== ",") {
+    const call = readFetchCall(
+      text,
+      opening.index + opening[0].indexOf("("),
+      match.index - 1
+    );
+    const url = call.url.slice(API_ORIGIN.length) || "/";
+    if (call.error === "url") {
       fail(
         `${rel(file)}:${line}`,
         `the fetch() of ${API_ORIGIN}${url} must take the URL as one string or ` +
           "template literal, so this check can read all of it."
       );
-      continue;
-    }
-    const method = fetchMethod(text, end, callEnd);
-    if (!method) {
+    } else if (call.error === "method") {
       fail(
         `${rel(file)}:${line}`,
         `the fetch() of ${API_ORIGIN}${url} must pass an object literal with ` +
           "its method as a string, so this check can read the method."
       );
-      continue;
+    } else {
+      calls.push({ line, method: call.method, url });
     }
-    calls.push({ line, method, url });
   }
   return calls;
 }
