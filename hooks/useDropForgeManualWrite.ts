@@ -5,12 +5,14 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useState,
   type RefObject,
 } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import {
   beginForgeManual,
   finishForgeManual,
+  getDropForgeManualAction,
 } from "@/services/api/drop-forge-api";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,6 +32,13 @@ type ManualAttempt = {
   lease: string | null;
   action: string | undefined;
   baselineHash: string | undefined;
+  configPhase: string | undefined;
+};
+export type DropForgeManualSubmission = {
+  claim: number;
+  hash: string;
+  action: string | undefined;
+  configPhase: string | undefined;
 };
 type VolatileProof = {
   key: string;
@@ -52,11 +61,17 @@ export function useDropForgeManualWrite(
   error: unknown,
   options:
     | string
-    | { fingerprint: string; storageSuffix?: string; coordinate?: boolean } = ""
+    | {
+        fingerprint: string;
+        storageSuffix?: string;
+        coordinate?: boolean;
+      } = ""
 ) {
   const { requestAuth, setToast } = useAuth();
   const locale = useBrowserLocale();
   const attempt = useRef<ManualAttempt | null>(null);
+  const [submittedAttempt, setSubmittedAttempt] =
+    useState<ManualAttempt | null>(null);
   const volatileProof = useRef<VolatileProof | null>(null);
   const fingerprint =
     typeof options === "string" ? options : options.fingerprint;
@@ -84,7 +99,7 @@ export function useDropForgeManualWrite(
     [contract, claim]
   );
   const execute = useCallback(
-    async (write: () => void, label?: string) => {
+    async (write: () => void, label?: string, configPhase?: string) => {
       if (!coordinate) {
         write();
         return;
@@ -111,6 +126,7 @@ export function useDropForgeManualWrite(
         key,
         lease: granted.lease_id,
         action: label,
+        configPhase,
         baselineHash: context.current.hash,
       };
       attempt.current = current;
@@ -128,6 +144,7 @@ export function useDropForgeManualWrite(
           return;
         }
         write();
+        setSubmittedAttempt(current);
       } catch (error_) {
         await cancel(current).catch(() => undefined);
         throw error_;
@@ -179,7 +196,18 @@ export function useDropForgeManualWrite(
       active = false;
     };
   }, [error]);
-  return execute;
+  const submitted: DropForgeManualSubmission | null =
+    hash &&
+    submittedAttempt?.key === key &&
+    hash !== submittedAttempt.baselineHash
+      ? {
+          claim,
+          hash,
+          action: getDropForgeManualAction(submittedAttempt.action),
+          configPhase: submittedAttempt.configPhase,
+        }
+      : null;
+  return { execute, submitted };
 }
 
 function useManualProofRecovery(

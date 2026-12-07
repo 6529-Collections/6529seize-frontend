@@ -1,6 +1,9 @@
 "use client";
 import DropForgeActionGroups from "./DropForgeActionGroups";
-import { ApiDropForgeActionStateEnum as ActionState } from "@/generated/models/ApiDropForgeAction";
+import {
+  ApiDropForgeActionKindEnum as ActionKind,
+  ApiDropForgeActionStateEnum as ActionState,
+} from "@/generated/models/ApiDropForgeAction";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
 import { useDropForgeSettings } from "@/hooks/useDropForgeSettings";
@@ -18,6 +21,8 @@ import {
 } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatTime } from "@/i18n/format";
+import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import "@/i18n/namespaces/drop-forge";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
@@ -51,6 +56,27 @@ function automationStatusKey(
   return "dropForge.automationArmed";
 }
 
+function getOpeningProgress(launch: ApiDropForgeLaunch) {
+  const steps = new Map<string, boolean>();
+  for (const action of launch.actions) {
+    if (
+      action.phase !== 0 ||
+      ![ActionKind.Initialize, ActionKind.Airdrop].includes(action.kind)
+    )
+      continue;
+    const key = action.label ?? action.id;
+    const done =
+      action.state === ActionState.Confirmed ||
+      (action.kind === ActionKind.Airdrop &&
+        action.state === ActionState.Skipped);
+    steps.set(key, (steps.get(key) ?? true) && done);
+  }
+  return {
+    total: steps.size,
+    confirmed: Array.from(steps.values()).filter(Boolean).length,
+  };
+}
+
 export default function DropForgeAutomationStatus({
   claimId,
   onConfirmedWork,
@@ -63,6 +89,8 @@ export default function DropForgeAutomationStatus({
   const [hash, setHash] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useVisibleInterval(() => setNow(Date.now()), 1000);
   const launch = query.data;
   const confirmed =
     launch?.actions
@@ -84,8 +112,8 @@ export default function DropForgeAutomationStatus({
   const resume =
     launch.state === LaunchState.Paused || launch.state === LaunchState.Blocked;
   const showPauseControl = !launch.manual_pending && (active || resume);
-  const displayedError = error ?? launch.error;
   const blockedActions = launch.actions.filter(isDropForgeActionBlocked);
+  const displayedError = error ?? launch.error;
   const retryActions = blockedActions.length ? blockedActions : launch.actions;
   const retryTimes = retryActions
     .map(getDropForgeActionRetryAt)
@@ -104,6 +132,55 @@ export default function DropForgeAutomationStatus({
     retryAt !== undefined
   );
   const title = t(locale, "dropForge.automation");
+  const opening = getOpeningProgress(launch);
+  const showOpeningProgress =
+    !!launch.phases[0] &&
+    now < launch.phases[0].end * 1000 &&
+    (statusKey === "dropForge.automationArmed" ||
+      statusKey === "dropForge.automationRunning" ||
+      statusKey === "dropForge.manualTransactionPending") &&
+    opening.total > 0;
+  const openingComplete = opening.confirmed === opening.total;
+  const openingStart = (launch.phases[0]?.start ?? 0) * 1000;
+  let progressLabel = t(locale, "dropForge.opening.progress", opening);
+  if (openingComplete) {
+    progressLabel =
+      now < openingStart
+        ? t(locale, "dropForge.opening.mintOpens", {
+            time: formatTime(locale, openingStart, {
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+            }),
+          })
+        : t(locale, "dropForge.opening.complete");
+  }
+  let progressTone =
+    "tw-w-fit tw-bg-iron-700/30 tw-text-iron-200 tw-ring-iron-500/40";
+  if (statusKey === "dropForge.automationBlocked")
+    progressTone =
+      "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40";
+  if (showOpeningProgress && openingComplete)
+    progressTone =
+      "tw-w-fit tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
+  const next =
+    active &&
+    !launch.manual_pending &&
+    settings.data?.automation_enabled !== false
+      ? launch.actions
+          .filter(
+            (action) =>
+              action.state === ActionState.Pending &&
+              !action.disabled_reason &&
+              !isDropForgeActionBlocked(action) &&
+              action.deadline * 1000 > now
+          )
+          .map((action) => ({
+            action,
+            at: Math.max(action.due, getDropForgeActionRetryAt(action) ?? 0),
+          }))
+          .sort((left, right) => left.at - right.at)[0]
+      : undefined;
   async function control(operation: ApiDropForgeControlRequest["operation"]) {
     if (!launch) return;
     setBusy(true);
@@ -150,12 +227,8 @@ export default function DropForgeAutomationStatus({
         headerRight={
           <output className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm">
             <DropForgeStatusPill
-              label={t(locale, statusKey)}
-              className={
-                statusKey === "dropForge.automationBlocked"
-                  ? "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40"
-                  : "tw-w-fit tw-bg-iron-700/30 tw-text-iron-200 tw-ring-iron-500/40"
-              }
+              label={showOpeningProgress ? progressLabel : t(locale, statusKey)}
+              className={progressTone}
             />
             {retryAt !== undefined && (
               <span className="tw-text-iron-400">
@@ -168,6 +241,21 @@ export default function DropForgeAutomationStatus({
         {displayedError && (
           <p role="alert" className="tw-text-sm tw-text-error">
             {displayedError}
+          </p>
+        )}
+        {retryAt === undefined && next && next.at * 1000 > now && (
+          <p className="tw-text-sm tw-text-iron-300">
+            {t(locale, "dropForge.nextAutomationAction", {
+              action:
+                next.action.label ??
+                launch.phases[next.action.phase]?.name ??
+                "",
+              time: formatTime(locale, next.at * 1000, {
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23",
+              }),
+            })}
           </p>
         )}
         <DropForgeActionGroups

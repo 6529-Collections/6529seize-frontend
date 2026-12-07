@@ -16,6 +16,7 @@ jest.mock("@tanstack/react-query", () => ({
   useQueryClient: () => mockClient,
 }));
 jest.mock("@/services/api/drop-forge-api", () => ({
+  ...jest.requireActual("@/services/api/drop-forge-api"),
   beginForgeManual: jest.fn(),
   finishForgeManual: jest.fn(),
 }));
@@ -56,7 +57,7 @@ it("opens the wallet directly for a claim without a Drop Forge launch", async ()
   );
   const write = jest.fn();
   await act(async () => {
-    await result.current(write, "phase1");
+    await result.current.execute(write, "phase1");
   });
   expect(write).toHaveBeenCalledTimes(1);
   expect(mockAuth).not.toHaveBeenCalled();
@@ -69,12 +70,16 @@ it("registers the new hash with the category and lease of its write, ignoring pr
   const hook = setup("old-hash");
   const write = jest.fn();
   await act(async () => {
-    await hook.result.current(write, "phase1");
+    await hook.result.current.execute(write, "phase1");
   });
   expect(write).toHaveBeenCalledTimes(1);
   expect(finishForgeManual).not.toHaveBeenCalled();
   expect(JSON.parse(localStorage.getItem(key)!).hash).toBeUndefined();
   hook.rerender({ hash: "new-hash", error: null, fingerprint: "original" });
+  expect(hook.result.current.submitted).toMatchObject({
+    hash: "new-hash",
+    action: "PHASE1_AIRDROP",
+  });
   await waitFor(() =>
     expect(finishForgeManual).toHaveBeenCalledWith(
       "creator",
@@ -97,7 +102,7 @@ it("releases a changed fingerprint and never persists a late hash for its cancel
   const write = jest.fn();
   let pending!: Promise<void>;
   act(() => {
-    pending = hook.result.current(write, "artist");
+    pending = hook.result.current.execute(write, "artist");
   });
   await waitFor(() => expect(beginForgeManual).toHaveBeenCalled());
   hook.rerender({ hash: undefined, error: null, fingerprint: "changed" });
@@ -114,7 +119,7 @@ it("releases a changed fingerprint and never persists a late hash for its cancel
 it("keeps another tab attempt intact when an old hash arrives", async () => {
   const hook = setup();
   await act(async () => {
-    await hook.result.current(jest.fn(), "phase2");
+    await hook.result.current.execute(jest.fn(), "phase2");
   });
   const other = JSON.stringify({ attempt_id: "another", lease: "other" });
   localStorage.setItem(key, other);
@@ -127,7 +132,7 @@ it("retains legacy writes when BEGIN explicitly returns no managed lease", async
   const hook = setup();
   const write = jest.fn();
   await act(async () => {
-    await hook.result.current(write, "team");
+    await hook.result.current.execute(write, "team");
   });
   expect(write).toHaveBeenCalledTimes(1);
   hook.rerender({ hash: "hash", error: null, fingerprint: "original" });
@@ -144,7 +149,7 @@ it("retains legacy writes when BEGIN explicitly returns no managed lease", async
 it("clears a rejected wallet attempt and ignores its late data", async () => {
   const hook = setup();
   await act(async () => {
-    await hook.result.current(jest.fn(), "phase0");
+    await hook.result.current.execute(jest.fn(), "phase0");
   });
   hook.rerender({
     hash: undefined,
@@ -165,7 +170,7 @@ it("retains failed cancellation evidence without showing a toast after unmount",
   );
   const hook = setup();
   await act(async () => {
-    await hook.result.current(jest.fn(), "phase0");
+    await hook.result.current.execute(jest.fn(), "phase0");
   });
   hook.rerender({
     hash: undefined,
@@ -189,7 +194,7 @@ it("blocks before acquiring a lease or prompting the wallet when storage cannot 
   const hook = setup();
   const write = jest.fn();
   await act(async () => {
-    await expect(hook.result.current(write, "phase0")).rejects.toThrow(
+    await expect(hook.result.current.execute(write, "phase0")).rejects.toThrow(
       "Browser storage is unavailable"
     );
   });
@@ -202,7 +207,7 @@ it("keeps a submitted hash in memory and retries the same proof if browser persi
   const hook = setup();
   const write = jest.fn();
   await act(async () => {
-    await hook.result.current(write, "phase1");
+    await hook.result.current.execute(write, "phase1");
   });
   const originalWrite = Storage.prototype.setItem;
   const storageWrite = jest
@@ -274,7 +279,7 @@ it("keeps payment evidence separate from an existing contract-write proof", asyn
       storageSuffix: "pay-artist",
     })
   );
-  await act(() => hook.result.current(jest.fn(), "PAY_ARTIST"));
+  await act(() => hook.result.current.execute(jest.fn(), "PAY_ARTIST"));
   expect(localStorage.getItem(key)).toBe(otherProof);
   expect(JSON.parse(localStorage.getItem(key + ":pay-artist")!)).toMatchObject({
     lease: "lease",

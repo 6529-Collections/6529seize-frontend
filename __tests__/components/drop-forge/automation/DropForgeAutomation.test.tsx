@@ -15,7 +15,12 @@ import type { ComponentProps } from "react";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/LaunchClaimContent";
-import { getLaunchInlineStatuses } from "@/components/drop-forge/launch/DropForgeInlineStatus";
+import {
+  DropForgeInlineStatus,
+  getLaunchInlineStatuses,
+  withLocalManualSubmission,
+} from "@/components/drop-forge/launch/DropForgeInlineStatus";
+import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
 import CraftLaunchActions from "@/components/drop-forge/craft/CraftLaunchActions";
 import ProcessAndFinalize from "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize";
 import {
@@ -190,6 +195,69 @@ it("shows inline prerequisites only for a saved plan and confirms manual artist 
   expect(verified?.artist?.key).toBe("completedManually");
   expect(verified?.team).toBeUndefined();
 });
+it("shows submitted and mined transactions on their own row with the explorer link", () => {
+  const current = launch(false);
+  current.manual_pending = true;
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  const setup = current.actions[0]!;
+  const hash = "0x" + "1".repeat(64);
+  const team = {
+    ...setup,
+    id: "team",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+  };
+  current.actions.push(team);
+  expect(getLaunchInlineStatuses(current, "phase0")?.setup).toBeUndefined();
+  const local = withLocalManualSubmission(current, {
+    claim: current.claim_id,
+    action: "TEAM_AIRDROP",
+    configPhase: undefined,
+    hash,
+  });
+  expect(getLaunchInlineStatuses(local, "phase0")?.team).toMatchObject({
+    key: "submitted",
+    hash,
+  });
+  setup.state = ActionState.Confirmed;
+  current.actions[1] = {
+    ...team,
+    manual_transaction: { hash, state: ManualState.Mined },
+  };
+  const status = getLaunchInlineStatuses(current, "phase0");
+  expect(status?.setup?.key).toBe("initialized");
+  render(<DropForgeInlineStatus status={status?.team} />);
+  expect(screen.getByText("Mined · confirming")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "View transaction" })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
+});
+
+it("shows completed opening work and the mint time in the collapsed header", async () => {
+  const current = launch(false);
+  const start = Math.floor(Date.now() / 1000) + 3600;
+  current.phases = [
+    { name: "Phase 0", start, end: start + 1800, root: "0x0", price_wei: "0" },
+  ];
+  current.actions[0]!.state = ActionState.Confirmed;
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  renderUI(
+    <DropForgeAutomationStatus
+      claimId={123}
+      onConfirmedWork={() => undefined}
+    />
+  );
+  const toggle = await screen.findByRole("button", {
+    name: "Automatic launch progress",
+  });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(
+    screen.getByText(/Phase 0 setup complete · Mint opens at/)
+  ).toBeVisible();
+});
+
 it("only offers Retry now when the server allows it and submits the current revision", async () => {
   const current = launch(false);
   const action = current.actions[0]!;

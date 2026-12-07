@@ -54,10 +54,10 @@ The launch surface combines:
    - on-chain claim state
    - `Automatic launch progress` below the on-chain claim when a plan exists.
      The panel starts collapsed each time you visit or refresh the page.
-     The status pill stays visible and updates as work progresses. Expand the
-     panel for phase details, automatic execution controls, or to record the
-     hash of an already-sent manual transaction if Drop Forge is still waiting
-     for it.
+     The status pill shows Phase 0 setup progress and the mint opening time
+     once opening work is complete. Expand the panel for the next scheduled
+     action, blockers, automatic execution controls, or to record the hash
+     of an already-sent manual transaction.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -76,6 +76,13 @@ The launch surface combines:
    data, and phase window fields, then run the initialize/update action.
 10. Run phase-specific airdrops when those sections are populated.
 
+Each manual phase transaction shows its own status and transaction link.
+`Submitted` means the wallet returned a hash. `Mined · confirming` means the
+transaction is on-chain and Drop Forge is verifying it. The row switches to
+`Initialized on-chain`, `Phase update verified`, or `Completed manually` once
+the result is verified. For a revert or verification mismatch, the affected
+row shows the problem and its transaction link.
+
 The manual phase controls sit below the automation panel and remain available to
 authorized operators when automation is blocked, subject to the existing
 transaction safety checks. In the panel, `Retry now` requests another attempt at
@@ -84,6 +91,10 @@ window permits. `Pause automatic execution` pauses future automated work.
 `Resume automatic execution` lets the schedule continue.
 
 ## Default Phase Schedule
+
+The Drop Forge Ops wave posts one setup summary per completed phase, including
+the transaction links and the actual airdrop counts. Blockers that require
+attention are reported separately.
 
 At 17:15 the following day, the dedicated operations wave receives one readonly
 post-mint preview. Normal previews are untagged; verification warnings alert once
