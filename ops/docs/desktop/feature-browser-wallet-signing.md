@@ -42,6 +42,8 @@ your browser wallet too:
   0.1.0-rc.6 and later, whenever the website asks your wallet to sign one.
   Your wallet sends a settle for itself and pays its fee from its own
   $fake6529, not for your identity.
+- Moving $fake6529 from your wallet to your identity, in 6529 Desktop
+  0.1.0-rc.6 and later (up to 10,000 $fake6529 at a time).
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
@@ -84,10 +86,23 @@ another token or the check fails, the page says so and offers nothing to sign
 settle offers no **Continue on 6529.io** there: the page says to start the
 settle again in 6529 Desktop instead.
 
-Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
+A move of $fake6529 to your identity shows the exact amount, that it comes from
+this wallet's own $fake6529, and the identity it goes to in full, with its
+handle where 6529 Network data has one; it says a transfer can't be taken back.
+Before it offers to sign, the page checks in 6529 Network data that this wallet
+belongs to that identity. While it checks, Sign is not offered; if the wallet
+belongs to another identity or to none, or the check fails, the page says so and
+offers nothing to sign (with **Check again** after a failed check, and
+**Continue on 6529.io**). The page signs only a move of $fake6529 from the
+wallet's own account to an identity, on nonce lane 0, with no memo: a transfer
+of another token, to an address, from your identity's account, above 10,000
+$fake6529 or on another lane is refused.
+
+Other transfers, adding a wallet to an identity, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
-Network signatures shows **Continue in your browser** for all of them.
+Network signatures, or supports an older list of them, shows **Continue in your
+browser** for all of them.
 
 ## Transactions Sent from the Browser
 

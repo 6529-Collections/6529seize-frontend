@@ -859,13 +859,15 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
   });
 
-  it("refuses a transfer, says nothing was signed and links to the website", async () => {
+  it("refuses a change it does not send, says nothing was signed and links to the website", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
       BASE_ENDPOINT: "https://6529.example",
     });
+    // Another network's change: never on the list (transfers to the
+    // wallet's own identity are, from rc.6).
     render(
-      <BrowserWalletRequestPanel hash={await fragmentFor("balance-transfer")} />
+      <BrowserWalletRequestPanel hash={await fragmentFor("other-network")} />
     );
     expect(
       await screen.findByText(
@@ -886,6 +888,151 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(assign.mock.calls[0]?.[0]).toMatch(
       /^localcore6529:\/\/wallet\?data=/
     );
+  });
+
+  describe("a transfer to the wallet's identity", () => {
+    const OWN = `0x${"11".repeat(32)}`;
+    /** The gateway: fees in $fake6529, the wallet in `identity`, handles. */
+    const gateway = (identity: () => string | null | "fail") =>
+      jest.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), "http://localhost").pathname;
+        if (path === "/v1/ops") {
+          return { ok: true, status: 200, json: async () => FEE_TOKEN_ANSWER };
+        }
+        if (path.startsWith("/v1/identities/by-wallet/")) {
+          const found = identity();
+          if (found === "fail") {
+            return { ok: false, status: 503, json: async () => ({}) };
+          }
+          return found === null
+            ? { ok: false, status: 404, json: async () => ({}) }
+            : {
+                ok: true,
+                status: 200,
+                json: async () => ({ data: { principalId: found } }),
+              };
+        }
+        if (path === `/v1/identities/${OWN}`) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: { handle: "punk6529" } }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ signer: shell.address }),
+        };
+      }) as unknown as typeof fetch;
+
+    it("shows the exact amount, who pays and the identity, then signs it", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 25 $fake6529 from this wallet to your identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("This wallet's own $fake6529, not your identity's.")
+      ).toBeInTheDocument();
+      expect(await screen.findByText("punk6529")).toBeInTheDocument();
+      expect(
+        screen.getByText(/A transfer can't be taken back\./)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/moves the \$fake6529 shown from this wallet/)
+      ).toBeInTheDocument();
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "BalanceTransfer" })
+      );
+    });
+
+    it("shows every decimal of the amount", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer-one-unit")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 0.000000000000000001 $fake6529 from this wallet to your identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+    });
+
+    it("offers nothing to sign when the wallet belongs to another identity", async () => {
+      globalThis.fetch = gateway(() => `0x${"22".repeat(32)}`);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /^Continue on / })
+      ).toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("offers nothing to sign when the wallet is in no identity", async () => {
+      globalThis.fetch = gateway(() => null);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers nothing to sign until the identity can be checked, with retry", async () => {
+      let answer: string | "fail" = "fail";
+      globalThis.fetch = gateway(() => answer);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          /couldn't check that the identity this transfer/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      answer = OWN;
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Sign in wallet" })
+        ).not.toBeDisabled()
+      );
+    });
   });
 
   it("offers no website link where the refusal gives other advice", async () => {

@@ -21,6 +21,7 @@ import {
 import {
   canonicalNetworkJson,
   NETWORK_GRANT_OPS,
+  NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
   networkOperationTypes,
   walletNetworkHash,
@@ -234,6 +235,7 @@ describe("6529 Network signatures", () => {
       maxFee: 2_250_000_000_000_000n,
       expiresAtMs: 1_800_000_600_000n,
       grant: null,
+      recipient: null,
     });
     expect(details).toEqual(
       expect.arrayContaining([
@@ -242,6 +244,49 @@ describe("6529 Network signatures", () => {
         { label: "body.maxEntries", value: "27" },
       ])
     );
+  });
+
+  it("describes a transfer: the exact amount and the identity it goes to, paid by the wallet", () => {
+    const described = describeVector(vector("balance-transfer"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { network, details } = described.value;
+    expect(network).toEqual({
+      operation: "BalanceTransfer",
+      title: "BalanceTransfer",
+      summary: {
+        tokens: "25000000000000000000",
+        recipient: `0x${"11".repeat(32)}`,
+      },
+      principal: null,
+      maxFee: 2_250_000_000_000_000n,
+      expiresAtMs: 1_800_003_600_000n,
+      grant: null,
+      recipient: `0x${"11".repeat(32)}`,
+    });
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "header.nonceLane", value: "0" },
+        { label: "body.recipientKind", value: "1" },
+        { label: "body.amount", value: "25000000000000000000" },
+      ])
+    );
+  });
+
+  it("pins a transfer to lane 0 and to the wallet's own account", () => {
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ BalanceTransfer: 0 });
+    for (const name of [
+      "balance-transfer-join-lane-1",
+      "balance-transfer-settle-lane-4",
+      "balance-transfer-safety-lane-8",
+      "balance-transfer-from-identity",
+    ]) {
+      expect(describeVector(vector(name))).toEqual({
+        ok: false,
+        refusal: "network-rule",
+      });
+    }
   });
 
   it("refuses a settle on any lane but its decision's, before the wallet is asked", () => {

@@ -13,6 +13,7 @@ import {
   useNetworkNames,
   type FeeCurrencyState,
   type NetworkNames,
+  type RecipientState,
 } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
@@ -35,13 +36,37 @@ const shortId = (value: string): string =>
 
 /**
  * What the signature can cost: nothing for an identity document; the fee
- * for a change; and for a session-key grant, the fee plus the key's budget.
+ * for a change; for a session-key grant, the fee plus the key's budget; and
+ * for a transfer, the amount moved plus the fee.
  */
 function safetyKey(network: NetworkSignature) {
   if (network.maxFee === null) return "browserConnector.wallet.safety";
+  if (network.operation === "BalanceTransfer") {
+    return "browserConnector.network.safetyTransfer";
+  }
   return network.grant === null
     ? "browserConnector.network.safety"
     : "browserConnector.network.safetyGrant";
+}
+
+const FAKE6529_UNIT = 10n ** 18n;
+const FAKE6529_DECIMALS = 18;
+
+/**
+ * A $fake6529 amount given in base units, with every decimal it has (never
+ * rounded: a transfer shows exactly what it moves), in the reader's locale.
+ */
+function exactFake6529(locale: Locale, baseUnits: string): string {
+  const value = BigInt(baseUnits);
+  const whole = (value / FAKE6529_UNIT).toString();
+  const fraction = (value % FAKE6529_UNIT)
+    .toString()
+    .padStart(FAKE6529_DECIMALS, "0")
+    .replace(/0+$/, "");
+  return formatDecimalString(
+    locale,
+    fraction === "" ? whole : `${whole}.${fraction}`
+  );
 }
 
 /** Whether (and how) each change can be changed afterwards (chain rules). */
@@ -57,6 +82,7 @@ const AFTER_KEYS = {
   "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
   SettlementRequest: "browserConnector.network.after.SettlementRequest",
   "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
+  BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -77,10 +103,11 @@ const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 
 /**
  * How many name lines a signature can show: its identity, the rated
- * identity or wave, the entry and the decision.
+ * identity or wave, the entry, the decision and a transfer's recipient.
  */
 const expectedNameLines = (network: NetworkSignature): number =>
   (network.principal === null ? 0 : 1) +
+  (network.recipient === null ? 0 : 1) +
   ["target", "entry", "decision"].filter((key) => key in network.summary)
     .length;
 
@@ -135,6 +162,8 @@ function sentenceValues(
   for (const [key, value] of Object.entries(summary)) {
     if (NUMBER_KEYS.has(key)) {
       values[key] = formatDecimalString(locale, value);
+    } else if (key === "tokens") {
+      values[key] = exactFake6529(locale, value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
     } else {
@@ -162,7 +191,8 @@ type NameKey =
   | "browserConnector.network.names.identity"
   | "browserConnector.network.names.target"
   | "browserConnector.network.names.wave"
-  | "browserConnector.network.names.decision";
+  | "browserConnector.network.names.decision"
+  | "browserConnector.network.names.recipient";
 
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
@@ -197,6 +227,7 @@ function nameLines(
     });
   }
   add("browserConnector.network.names.decision", names.decisionWave);
+  add("browserConnector.network.names.recipient", names.recipient);
   return lines;
 }
 
@@ -272,14 +303,124 @@ function FeeCurrencyNotice({
         </p>
       )}
       {state === "unavailable" && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-        >
-          {t(locale, "browserConnector.network.feeCurrencyRetry")}
-        </button>
+        <RetryButton locale={locale} onRetry={onRetry} />
       )}
+    </div>
+  );
+}
+
+/** "Check again", inside a red alert box. */
+function RetryButton({
+  locale,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly onRetry: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+    >
+      {t(locale, "browserConnector.network.feeCurrencyRetry")}
+    </button>
+  );
+}
+
+/**
+ * What the page says while it checks that a transfer goes to the identity
+ * this wallet belongs to, and when it is another identity or can't be
+ * checked ("same" says nothing). Only "same" offers to sign.
+ */
+function RecipientNotice({
+  locale,
+  state,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: RecipientState;
+  readonly onRetry: () => void;
+}) {
+  if (state === "checking") {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.recipientChecking")}
+      </p>
+    );
+  }
+  if (state === "same") return null;
+  return (
+    <div role="alert" className={ALERT_BOX_CLASS}>
+      <p className="tw-m-0">
+        {t(
+          locale,
+          state === "other"
+            ? "browserConnector.network.recipientOther"
+            : "browserConnector.network.recipientUnavailable"
+        )}
+      </p>
+      {state === "unavailable" && (
+        <RetryButton locale={locale} onRetry={onRetry} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Whose account the change is for: a settle and a transfer are paid from
+ * the wallet's own $fake6529 (a transfer also names the identity it goes
+ * to, in full); every other change names its identity.
+ */
+function AccountRows({
+  locale,
+  network,
+}: {
+  readonly locale: Locale;
+  readonly network: NetworkSignature;
+}) {
+  if (network.operation === "SettlementRequest") {
+    return (
+      <div>
+        <dt className="tw-text-iron-400">
+          {t(locale, "browserConnector.network.payer")}
+        </dt>
+        <dd className="tw-m-0 tw-text-iron-100">
+          {t(locale, "browserConnector.network.payerWallet")}
+        </dd>
+      </div>
+    );
+  }
+  if (network.recipient !== null) {
+    return (
+      <>
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.transferFrom")}
+          </dt>
+          <dd className="tw-m-0 tw-text-iron-100">
+            {t(locale, "browserConnector.network.transferFromWallet")}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.transferTo")}
+          </dt>
+          <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+            {network.recipient}
+          </dd>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div>
+      <dt className="tw-text-iron-400">
+        {t(locale, "browserConnector.network.identity")}
+      </dt>
+      <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+        {network.principal ?? t(locale, "browserConnector.network.newIdentity")}
+      </dd>
     </div>
   );
 }
@@ -359,9 +500,10 @@ function GrantKey({
 /**
  * A 6529 Network change for the browser page: what it does in one sentence,
  * names for its ids from 6529 Network data, whether it can be changed later,
- * the identity (for a settle, that the wallet itself pays), the most fee it
- * allows and how long the signature can be used, a notice for a session-key
- * grant, and every signed field.
+ * the identity (for a settle or a transfer, that the wallet itself pays),
+ * the most fee it allows and how long the signature can be used, a notice
+ * for a session-key grant, the check of a transfer's recipient, and every
+ * signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -369,6 +511,8 @@ export default function BrowserWalletNetworkView({
   details,
   feeCurrency,
   onRetryFeeCurrency,
+  recipient,
+  onRetryRecipient,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -376,6 +520,9 @@ export default function BrowserWalletNetworkView({
   /** Whether the network's fee token is confirmed as $fake6529. */
   readonly feeCurrency: FeeCurrencyState;
   readonly onRetryFeeCurrency: () => void;
+  /** For a transfer: whether it goes to this wallet's own identity. */
+  readonly recipient: RecipientState;
+  readonly onRetryRecipient: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -418,26 +565,7 @@ export default function BrowserWalletNetworkView({
         <p className="tw-m-0 tw-text-sm tw-text-iron-200">{t(locale, after)}</p>
       )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-        {network.operation === "SettlementRequest" ? (
-          <div>
-            <dt className="tw-text-iron-400">
-              {t(locale, "browserConnector.network.payer")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-100">
-              {t(locale, "browserConnector.network.payerWallet")}
-            </dd>
-          </div>
-        ) : (
-          <div>
-            <dt className="tw-text-iron-400">
-              {t(locale, "browserConnector.network.identity")}
-            </dt>
-            <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-              {network.principal ??
-                t(locale, "browserConnector.network.newIdentity")}
-            </dd>
-          </div>
-        )}
+        <AccountRows locale={locale} network={network} />
         {network.maxFee !== null && (
           <div>
             <dt className="tw-text-iron-400">
@@ -490,6 +618,13 @@ export default function BrowserWalletNetworkView({
         onRetry={onRetryFeeCurrency}
         settle={network.operation === "SettlementRequest"}
       />
+      {network.recipient !== null && (
+        <RecipientNotice
+          locale={locale}
+          state={recipient}
+          onRetry={onRetryRecipient}
+        />
+      )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}

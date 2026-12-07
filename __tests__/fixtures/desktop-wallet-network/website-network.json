@@ -1,5 +1,5 @@
 {
-  "sha256": "be18049ed853738e10d114aa609d5aa4eeecc69b895d4f49b1620bec92402756",
+  "sha256": "45782fc9a02ce9f69e72eab4412c68182581872d73a82482c19d2635d6df7a0a",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -16,9 +16,113 @@
       "maxFee": "10000000000000000000",
       "maxNonceLane": "15",
       "maxValidityMs": "86400000",
-      "maxWork": "6000000"
+      "maxWork": "6000000",
+      "transferCap": "10000000000000000000000"
+    },
+    "opLanes": {
+      "BalanceTransfer": 0
     },
     "operations": {
+      "BalanceTransfer": {
+        "BalanceTransfer": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "BalanceTransferBody"
+          }
+        ],
+        "BalanceTransferBody": [
+          {
+            "name": "assetId",
+            "type": "bytes32"
+          },
+          {
+            "name": "amount",
+            "type": "uint128"
+          },
+          {
+            "name": "recipientKind",
+            "type": "uint8"
+          },
+          {
+            "name": "recipient",
+            "type": "bytes32"
+          },
+          {
+            "name": "memo",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
       "CapabilityGrant": {
         "BudgetLimit": [
           {

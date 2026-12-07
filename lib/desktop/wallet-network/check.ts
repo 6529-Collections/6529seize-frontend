@@ -21,6 +21,7 @@ import {
   NETWORK_FEE_ASSET,
   NETWORK_GRANT_OPS,
   NETWORK_LIMITS,
+  NETWORK_OPERATION_LANES,
   NETWORK_OPERATIONS,
   PROFILE_DOCUMENT,
   type NetworkOperation,
@@ -163,13 +164,15 @@ interface NetworkHeader {
 }
 
 /**
- * The operations signed with principal zero: creating an identity, and a
- * settle, which the wallet sends for itself and pays from its own balance.
- * Every other operation names the identity it changes.
+ * The operations signed with principal zero: creating an identity, a
+ * settle, which the wallet sends for itself and pays from its own balance,
+ * and a transfer, which moves the wallet's own $fake6529. Every other
+ * operation names the identity it changes.
  */
 const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
   "IdentityCreate",
   "SettlementRequest",
+  "BalanceTransfer",
 ]);
 
 /**
@@ -252,13 +255,15 @@ export type NetworkTitle =
   | "SubmissionCreate"
   | "SubmissionWithdraw"
   | "SettlementRequest"
-  | "SettlementRequest.one";
+  | "SettlementRequest.one"
+  | "BalanceTransfer";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
   readonly title: NetworkTitle;
   readonly summary: Summary;
   readonly grant?: NetworkGrant;
+  readonly recipient?: Hex;
 }
 
 function identityCreate(body: Json): BodyResult {
@@ -502,6 +507,48 @@ function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
   };
 }
 
+const RECIPIENT_PRINCIPAL = 1n;
+
+/**
+ * BALANCE_TRANSFER (0x0901) as the website writes it (`fundIdentity`):
+ * $fake6529 from the wallet's own account (principal zero) to an identity
+ * (recipient kind 1, PRINCIPAL), with no memo, at least one base unit and at
+ * most the transfer cap. Never another asset or an address recipient. The
+ * browser page also checks, from 6529 Network data, that the identity is
+ * the one this wallet belongs to before it offers to sign.
+ */
+function balanceTransfer(body: Json): BodyResult {
+  const asset = word(body["assetId"]);
+  const amount = uint(body["amount"], 128);
+  const recipientKind = uint(body["recipientKind"], 8);
+  const recipient = word(body["recipient"]);
+  const memo = word(body["memo"]);
+  if (
+    asset !== NETWORK_FEE_ASSET ||
+    recipientKind !== RECIPIENT_PRINCIPAL ||
+    isZeroWord(recipient) ||
+    !isZeroWord(memo) ||
+    amount < 1n ||
+    amount > NETWORK_LIMITS.transferCap
+  ) {
+    return fail();
+  }
+  return {
+    title: "BalanceTransfer",
+    summary: { tokens: amount.toString(), recipient },
+    recipient,
+  };
+}
+
+/**
+ * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
+ * lane only.
+ */
+function checkLane(operation: NetworkOperation, header: NetworkHeader): void {
+  const lane = NETWORK_OPERATION_LANES[operation];
+  if (lane !== undefined && header.nonceLane !== BigInt(lane)) fail();
+}
+
 /** The body's field names, in order, from its pinned type. */
 type BodyFields = readonly string[];
 
@@ -533,6 +580,8 @@ function readBody(
       return submissionWithdraw(body);
     case "SettlementRequest":
       return settlementRequest(body, header);
+    case "BalanceTransfer":
+      return balanceTransfer(body);
   }
 }
 
@@ -552,6 +601,8 @@ export interface NetworkSignature {
   /** When the signed change stops being valid (Unix ms); null for a document. */
   readonly expiresAtMs: bigint | null;
   readonly grant: NetworkGrant | null;
+  /** The identity a transfer credits; null for every other change. */
+  readonly recipient: Hex | null;
 }
 
 type NetworkCheck =
@@ -594,6 +645,7 @@ export function checkNetworkMessage(
           maxFee: null,
           expiresAtMs: null,
           grant: null,
+          recipient: null,
         },
       };
     }
@@ -625,6 +677,7 @@ export function checkNetworkMessage(
       PRINCIPAL_ZERO_OPERATIONS.has(primaryType),
       nowMs
     );
+    checkLane(primaryType, header);
     const body = struct(outer["body"], bodyFields);
     const read = readBody(primaryType, body, header);
     return {
@@ -637,6 +690,7 @@ export function checkNetworkMessage(
         maxFee: header.maxFee,
         expiresAtMs: header.expiresAt,
         grant: read.grant ?? null,
+        recipient: read.recipient ?? null,
       },
     };
   } catch {

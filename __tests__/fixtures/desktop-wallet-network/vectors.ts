@@ -745,6 +745,104 @@ function settleRefusals(): NetworkVector[] {
   ];
 }
 
+const FAKE6529 = 10n ** 18n;
+/** The most one transfer moves: 10,000 $fake6529. */
+const TRANSFER_CAP = 10_000n * FAKE6529;
+/** $6529 (ASSET_6529), an asset a transfer never names. */
+const ASSET_6529: Hex =
+  "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d";
+
+/**
+ * BALANCE_TRANSFER as the website writes it (`fundIdentity`): $fake6529
+ * from the wallet's own account (principal zero) to an identity, on lane 0.
+ */
+const transfer = (amount: bigint = 25n * FAKE6529) =>
+  fundIdentity(wallet, PRINCIPAL, CURRENCY, amount);
+
+const TRANSFER_HEADER: HeaderOptions = { principal: ZERO_WORD, feeMode: 0 };
+
+/** Transfers both sides accept. */
+function transferAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "balance-transfer",
+      signed(transfer(), TRANSFER_HEADER),
+      ok("BalanceTransfer")
+    ),
+    typedVector(
+      "balance-transfer-one-unit",
+      signed(transfer(1n), TRANSFER_HEADER),
+      ok("BalanceTransfer")
+    ),
+    typedVector(
+      "balance-transfer-at-cap",
+      signed(transfer(TRANSFER_CAP), { ...TRANSFER_HEADER, feeMode: 3 }),
+      ok("BalanceTransfer")
+    ),
+  ];
+}
+
+/** Transfers each rule refuses. */
+function transferRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  const refusedBody = (name: string, patch: Body) =>
+    typedVector(
+      name,
+      signed(transfer(), { ...TRANSFER_HEADER, body: change(patch) }),
+      rule
+    );
+  const refusedHeader = (name: string, options: HeaderOptions) =>
+    typedVector(
+      name,
+      signed(transfer(), { ...TRANSFER_HEADER, ...options }),
+      rule
+    );
+  return [
+    refusedBody("balance-transfer-above-cap", {
+      amount: (TRANSFER_CAP + 1n).toString(),
+    }),
+    refusedBody("balance-transfer-zero-amount", { amount: "0" }),
+    refusedBody("balance-transfer-other-asset", { assetId: ASSET_6529 }),
+    refusedBody("balance-transfer-zero-asset", { assetId: ZERO_WORD }),
+    refusedBody("balance-transfer-to-address", {
+      recipientKind: "2",
+      recipient: walletWord(OTHER_WALLET),
+    }),
+    refusedBody("balance-transfer-unknown-recipient-kind", {
+      recipientKind: "0",
+    }),
+    refusedBody("balance-transfer-zero-recipient", { recipient: ZERO_WORD }),
+    refusedBody("balance-transfer-memo", { memo: TARGET }),
+    // From the identity's account: the website moves only the wallet's own.
+    refusedHeader("balance-transfer-from-identity", { principal: PRINCIPAL }),
+    refusedHeader("balance-transfer-join-lane-1", { nonceLane: 1 }),
+    refusedHeader("balance-transfer-settle-lane-4", { nonceLane: 4 }),
+    refusedHeader("balance-transfer-safety-lane-8", { nonceLane: 8 }),
+    refusedHeader("balance-transfer-fee-above-cap", {
+      maxFee: 10n * FAKE6529 + 1n,
+    }),
+    typedVector(
+      "balance-transfer-session-key",
+      signed(transfer(), {
+        ...TRANSFER_HEADER,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "balance-transfer-extra-field",
+      signed(transfer(), {
+        ...TRANSFER_HEADER,
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -926,6 +1024,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ok("SubmissionWithdraw")
     ),
     ...settleAccepted(),
+    ...transferAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -933,11 +1032,6 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       expect: ok("networkDrip"),
     },
     // Refused on both sides.
-    typedVector(
-      "balance-transfer",
-      signed(fundIdentity(wallet, PRINCIPAL, CURRENCY, 1_000n), created),
-      refused("unknown-typed-data")
-    ),
     typedVector(
       "identity-join",
       signed(identityJoin(PRINCIPAL, wallet, OTHER_WALLET)),
@@ -1173,6 +1267,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...bodyRefusals(),
     // Settle rules (nonce lane, principal, decision, entries).
     ...settleRefusals(),
+    // Transfer rules (asset, recipient, memo, amount, account, lane).
+    ...transferRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",
