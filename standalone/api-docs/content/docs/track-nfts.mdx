@@ -255,7 +255,8 @@ curl -fsS "https://api.6529.io/api/tdh/consolidated_metrics?content=NextGen&coll
   of all four.
 - `collector` keeps the collectors who hold a collection, with the same names.
   `Meme SZN Set` keeps those with a full set of every Meme Card, or of one
-  `season`'s cards. `Genesis Set` keeps those with cards 1 to 3.
+  `season`'s cards. `Genesis Set` keeps those with cards 1 to 3. Any other
+  `content` or `collector` value returns HTTP 400.
 - Without `collector`, the list includes every collector, even those who hold
   nothing now. The burn address appears as `EthereumBurnAddress`, with the
   burnt tokens.

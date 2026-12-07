@@ -5160,13 +5160,13 @@ paths:
       parameters:
         - name: page_size
           in: query
-          description: Members per page, 50 by default.
+          description: Members per page, 50 by default and 2000 at most.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 2000
         - name: page
           in: query
           description: The page to return, starting at 1.
@@ -17343,17 +17343,24 @@ paths:
       tags:
         - NFT Owners
       summary: Get NFT owners
+      description: >-
+        Returns how many of each NFT every consolidation holds, a page at a
+        time. Rows are ordered by contract address, then token ID, both in
+        `sort_direction`, and not by balance. The order of one token's owners is
+        not defined.
       operationId: getNftOwners
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -17364,7 +17371,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the contracts and token IDs. Default is DESC.
           required: false
           schema:
             type: string
@@ -17373,13 +17380,15 @@ paths:
               - DESC
         - name: contract
           in: query
-          description: Filter by contract address
+          description: Keeps the rows of one contract address.
           required: false
           schema:
             type: string
         - name: token_id
           in: query
-          description: Filter by token ID
+          description: >-
+            Keeps these token IDs: one ID or a comma-separated list, in a single
+            query value.
           required: false
           schema:
             type: string
@@ -17389,8 +17398,9 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftOwnerPage"
+                $ref: "#/components/schemas/ApiNftOwnerPage"
+        "400":
+          description: The contract or token_id parameter is repeated.
   /nft-owners/consolidation/{consolidation_key}:
     get:
       tags:
@@ -17405,13 +17415,15 @@ paths:
             type: string
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -17447,8 +17459,7 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftOwnerPage"
+                $ref: "#/components/schemas/ApiNftOwnerPage"
   /nft_history/{contract}/{nft_id}:
     get:
       tags:
@@ -17519,17 +17530,23 @@ paths:
       tags:
         - NFTs
       summary: Get NFTs
+      description: >-
+        Returns NFTs a page at a time, ordered by contract address from last to
+        first, then by token ID in `sort_direction`.
       operationId: getNfts
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Number of NFTs per page. Missing or non-integer values use 101.
+            Integers are clamped to the range 1 to 101.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
             maximum: 101
+            default: 101
         - name: page
           in: query
           description: Default is 1
@@ -17540,7 +17557,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the token IDs within each contract. Default is DESC.
           required: false
           schema:
             type: string
@@ -17549,13 +17566,17 @@ paths:
               - DESC
         - name: id
           in: query
-          description: Filter by NFT ID
+          description: >-
+            Keeps these token IDs: one ID or a comma-separated list, in a single
+            query value.
           required: false
           schema:
             type: string
         - name: contract
           in: query
-          description: Filter by NFT ID
+          description: >-
+            Keeps the NFTs of these contracts: one address or a comma-separated
+            list, in a single query value.
           required: false
           schema:
             type: string
@@ -17565,9 +17586,9 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiNftsPage"
+                $ref: "#/components/schemas/ApiNftsPage"
+        "400":
+          description: The id or contract parameter is repeated.
   /nfts/gradients:
     get:
       tags:
@@ -18216,17 +18237,23 @@ paths:
       tags:
         - Owners Balances
       summary: Get owner balances
+      description: >-
+        Returns each consolidation's NFT balances a page at a time, ordered by
+        `total_balance`. The rows carry no TDH or ranks; read those from
+        `/owners-balances/consolidation/{consolidation_key}`.
       operationId: getOwnerBalances
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -18237,7 +18264,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the rows by `total_balance`. Default is DESC.
           required: false
           schema:
             type: string
@@ -18250,9 +18277,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiOwnerBalancePage"
+                $ref: "#/components/schemas/ApiOwnerBalancePage"
   /owners-balances/consolidation/{consolidation_key}:
     get:
       tags:
@@ -20740,8 +20765,8 @@ paths:
           in: query
           required: false
           description: >-
-            Entries per page, at most 500. NIC mode defaults to 50 and accepts 1
-            to 500.
+            Entries per page, 500 by default and at most 500; a larger value
+            returns 500. NIC mode defaults to 50 and accepts 1 to 500.
           schema:
             type: integer
       responses:
@@ -22899,7 +22924,7 @@ paths:
           description: >-
             The collection that `balance` and the TDH fields count. Without it,
             `balance` counts the tokens of all four collections. Meme Lab cards
-            earn no TDH.
+            earn no TDH. Any letter case works; an unknown value returns 400.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsContent"
@@ -22909,7 +22934,8 @@ paths:
             Keeps the collectors who hold a collection. `Meme SZN Set` keeps
             those with a full set of every Meme Card, or of one `season`'s
             cards. `Genesis Set` keeps those with cards 1 to 3. `All`, like no
-            value, keeps every collector.
+            value, keeps every collector. Any letter case works; an unknown
+            value returns 400.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsCollector"
@@ -22948,7 +22974,7 @@ paths:
                 type: string
                 format: binary
         "400":
-          description: Unsupported sort field or TDH view
+          description: Unsupported sort field, TDH view, content or collector
   /tdh_global_history:
     get:
       tags:
@@ -23348,46 +23374,61 @@ paths:
       tags:
         - Transactions
       summary: Get transactions
+      description: >-
+        Returns NFT transactions, newest block first. Meme Lab transactions are
+        in `/transactions_memelab`.
       operationId: getTransactions
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Invalid values use the default. Integers outside the range are
+            clamped to 1 through 50.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 50
+            default: 50
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            The page number starts at 1. Invalid or non-positive values use the
+            default, and values above 10000 are capped at 10000.
           required: false
           schema:
-            type: number
+            type: integer
             format: int64
             minimum: 1
-        - name: wallets
+            maximum: 10000
+            default: 1
+        - name: wallet
           in: query
-          description: Filter by wallet address
+          description: >-
+            Filter by comma-separated wallet addresses or ENS names in a single
+            query value. Sales and burns match the sender, purchases match the
+            recipient, and other queries match either address.
           required: false
           schema:
             type: string
         - name: contract
           in: query
-          description: Filter by contract address
+          description: >-
+            Filter by comma-separated contract addresses in a single query
+            value.
           required: false
           schema:
             type: string
-        - name: nfts
+        - name: id
           in: query
-          description: Filter by NFT ID
+          description: Filter by comma-separated token IDs in a single query value.
           required: false
           schema:
             type: string
         - name: filter
           in: query
-          description: Filter by transaction type
+          description: Filter by transaction type. Unrecognized values are ignored.
           required: false
           schema:
             type: string
@@ -23396,16 +23437,19 @@ paths:
               - purchases
               - transfers
               - airdrops
+              - mints
               - burns
       responses:
         "200":
-          description: successful operation
+          description: Page of matching transactions.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiTransactionPage"
+                $ref: "#/components/schemas/ApiTransactionPage"
+        "400":
+          description: >-
+            Each wallet, contract or id parameter must be a single query value.
+            Use commas to pass several.
   /transactions_memelab:
     get:
       tags:
@@ -25286,7 +25330,8 @@ paths:
           description: >-
             Waves per page. `SEARCH`: 20 by default, 50 at most. `OVERVIEW`: 10
             by default, 20 at most. `HOT`: 25 by default and at most.
-            `FAVOURITES`: 50 by default, 100 at most.
+            `FAVOURITES`: 50 by default, 100 at most. A value over the view's
+            maximum returns 400.
           required: false
           schema:
             type: integer
@@ -48318,7 +48363,71 @@ components:
         data:
           type: array
           items:
-            $ref: "#/components/schemas/ApiOwnerBalance"
+            $ref: "#/components/schemas/ApiOwnerBalanceRow"
+    ApiOwnerBalanceRow:
+      type: object
+      description: One consolidation's NFT balances, without TDH or ranks.
+      required:
+        - consolidation_key
+        - created_at
+        - updated_at
+        - total_balance
+        - gradients_balance
+        - nextgen_balance
+        - memelab_balance
+        - unique_memelab
+        - memes_balance
+        - unique_memes
+        - genesis
+        - nakamoto
+        - memes_cards_sets
+        - memes_cards_sets_minus1
+        - memes_cards_sets_minus2
+      properties:
+        consolidation_key:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        total_balance:
+          type: integer
+          format: int64
+        gradients_balance:
+          type: integer
+          format: int64
+        nextgen_balance:
+          type: integer
+          format: int64
+        memelab_balance:
+          type: integer
+          format: int64
+        unique_memelab:
+          type: integer
+          format: int64
+        memes_balance:
+          type: integer
+          format: int64
+        unique_memes:
+          type: integer
+          format: int64
+        genesis:
+          type: integer
+          format: int64
+        nakamoto:
+          type: integer
+          format: int64
+        memes_cards_sets:
+          type: integer
+          format: int64
+        memes_cards_sets_minus1:
+          type: integer
+          format: int64
+        memes_cards_sets_minus2:
+          type: integer
+          format: int64
     ApiPageBase:
       type: object
       required:

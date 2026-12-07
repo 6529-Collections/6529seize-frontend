@@ -103,9 +103,9 @@ curl -fsS "https://api.6529.io/api/community-members/top?sort=rep&param=6529&pag
 - `sort_direction` is `DESC` by default, or `ASC`.
 - `param` keeps the members whose handle or wallet address matches it, and
   `group_id` keeps the members of a group.
-- `page_size` is 50 by default; keep it at 100 or less, the most the contract
-  allows. `page` starts at 1, `next` says whether another page exists, and
-  `count` is the number of members on all pages.
+- `page_size` is 50 by default and 2000 at most. `page` starts at 1, `next`
+  says whether another page exists, and `count` is the number of members on
+  all pages.
 
 For a search box, `GET /community-members` returns up to 10 close matches by
 handle or ENS name, or the one member a full wallet address belongs to. Text
@@ -192,8 +192,8 @@ These parameters narrow the log:
   `WAVE_REP`.
 - `order=asc` puts the oldest first.
 
-`page` starts at 1, and `next` says whether another page exists. Always pass
-`page_size`, at most 500.
+`page` starts at 1, and `next` says whether another page exists. `page_size`
+is 500 by default and at most.
 
 Ratings an identity received:
 
