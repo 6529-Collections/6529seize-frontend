@@ -5,6 +5,7 @@ import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmis
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { competitionPresentationWave } from "@/helpers/competition-presentation.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { isEntryEditEnabled } from "./entryEditFeature";
 import { EntryEditFormOwnerContext } from "./entryEditFormOwnerContext";
 
 type EditTarget = { readonly drop: ExtendedDrop; readonly wave: ApiWave };
@@ -40,7 +41,8 @@ function returnToEntry(drop: ExtendedDrop, opener: HTMLElement | null) {
 /**
  * Keeps an entry's edit form mounted while the leaderboard under it
  * refreshes: a save resets votes, the entry can change rows, and its card
- * remounts, but the form and its success screen stay.
+ * remounts, but the form and its success screen stay. While entry editing is
+ * off it offers no owner and opens no form.
  */
 export function EntryEditFormOwner({
   children,
@@ -71,11 +73,12 @@ export function EntryEditFormOwner({
     if (opened)
       requestAnimationFrame(() => returnToEntry(opened.drop, opened.opener));
   }, []);
+  const enabled = isEntryEditEnabled();
   const competition = target?.drop.competition_context?.data.competition;
   return (
-    <EntryEditFormOwnerContext.Provider value={open}>
+    <EntryEditFormOwnerContext.Provider value={enabled ? open : null}>
       {children}
-      {target && (
+      {enabled && target && (
         <MemesArtSubmissionModal
           key={target.drop.id}
           isOpen

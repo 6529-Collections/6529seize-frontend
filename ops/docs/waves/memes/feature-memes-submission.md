@@ -116,6 +116,8 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
+Editing is off on 6529.io for now; to change a submission, resubmit it.
+
 - For 15 minutes after you submit, your own Main Stage submission shows `Edit`
   with the time left, for example `12 minutes left`. The grid card shows a
   compact `Edit · 12 min left`; the list card, its touch menu, and the

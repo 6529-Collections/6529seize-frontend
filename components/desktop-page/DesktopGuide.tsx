@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 import {
+  getDesktopGuideLead,
   getDesktopGuideSections,
   type DesktopGuideSection,
 } from "@/lib/desktop-releases/content";
@@ -48,7 +49,7 @@ export default function DesktopGuide({
       section="guide"
       eyebrow={t(LOCALE, "desktopPage.guide.eyebrow")}
       title={t(LOCALE, "desktopPage.guide.title")}
-      lead={t(LOCALE, "desktopPage.guide.lead")}
+      lead={getDesktopGuideLead(release)}
       parts={getDesktopGuideSections(release).map((entry) => ({
         markdown: entry.markdown,
         after: FIGURES[entry.id],
