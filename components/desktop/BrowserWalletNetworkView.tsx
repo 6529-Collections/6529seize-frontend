@@ -7,6 +7,7 @@ import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import BrowserWalletJoinWallet from "./BrowserWalletJoinWallet";
 import {
   hasNameableIds,
   isWaveTarget,
@@ -84,6 +85,7 @@ const AFTER_KEYS = {
   "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
   BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
   IdentityRemove: "browserConnector.network.after.IdentityRemove",
+  IdentityJoin: "browserConnector.network.after.IdentityJoin",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */
@@ -514,6 +516,8 @@ export default function BrowserWalletNetworkView({
   onRetryFeeCurrency,
   recipient,
   onRetryRecipient,
+  joinConfirmed,
+  onJoinConfirmedChange,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
@@ -524,6 +528,9 @@ export default function BrowserWalletNetworkView({
   /** For a transfer: whether it goes to this wallet's own identity. */
   readonly recipient: RecipientState;
   readonly onRetryRecipient: () => void;
+  /** For a join: whether the user ticked that they control the wallet. */
+  readonly joinConfirmed: boolean;
+  readonly onJoinConfirmedChange: (confirmed: boolean) => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -598,6 +605,15 @@ export default function BrowserWalletNetworkView({
           </div>
         )}
       </dl>
+      {network.joining !== null && (
+        <BrowserWalletJoinWallet
+          locale={locale}
+          joining={network.joining}
+          confirmed={joinConfirmed}
+          onConfirmedChange={onJoinConfirmedChange}
+          checkboxId="browser-wallet-join-confirm"
+        />
+      )}
       {grant !== null && (
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-sm tw-text-amber-100">
           <p className="tw-m-0">

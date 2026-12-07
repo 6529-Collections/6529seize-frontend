@@ -5,9 +5,11 @@
  * Only operations the website signs with the connected wallet are listed
  * (rc.6 adds SettlementRequest, which counts a decision's due result,
  * BalanceTransfer, the move of $fake6529 from the wallet to its identity,
- * and IdentityRemove, a wallet leaving its identity); everything else
- * (other transfers, joining wallets, delegations, wave and group settings)
- * continues in the browser. 6529 Desktop keeps the same table
+ * IdentityRemove, a wallet leaving its identity, and IdentityJoin, the
+ * identity's wallet signing first to add another wallet); everything else
+ * (other transfers, the joining wallet's own signature, delegations, wave
+ * and group settings) continues in the browser. 6529 Desktop keeps the same
+ * table
  * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
  * are equal.
@@ -42,6 +44,7 @@ export const NETWORK_OPERATIONS = [
   "SettlementRequest",
   "BalanceTransfer",
   "IdentityRemove",
+  "IdentityJoin",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -50,14 +53,16 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
  * The nonce lane each of these operations signs on: the lane the website
  * drafts it on, and no other. A transfer and a wallet leaving take lane 0,
  * so neither takes the nonce of a held join (lane 1), a settle (lanes 1 and
- * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). Part of the
- * canonical table, so the table hash covers it.
+ * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
+ * where the website holds it (`joins.ts`) while the other wallet signs.
+ * Part of the canonical table, so the table hash covers it.
  */
 export const NETWORK_OPERATION_LANES: Readonly<
   Partial<Record<NetworkOperation, number>>
 > = {
   BalanceTransfer: 0,
   IdentityRemove: 0,
+  IdentityJoin: 1,
 };
 
 /** A later profile document's signature (no header), as `profileDoc.ts`. */

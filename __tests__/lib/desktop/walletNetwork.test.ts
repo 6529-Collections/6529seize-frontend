@@ -294,6 +294,27 @@ describe("6529 Network signatures", () => {
     expect(NETWORK_OPERATION_LANES).toMatchObject({ IdentityRemove: 0 });
   });
 
+  it("describes the first signature of a join: the wallet it adds, on lane 1", () => {
+    const described = describeVector(vector("identity-join"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "IdentityJoin",
+      title: "IdentityJoin",
+      summary: { wallet: "0x4444444444444444444444444444444444444444" },
+      principal: `0x${"11".repeat(32)}`,
+      joining: "0x4444444444444444444444444444444444444444",
+      recipient: null,
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ IdentityJoin: 1 });
+    // The joining wallet's own signature is not forwarded.
+    expect(describeVector(vector("identity-join-joiner-signature"))).toEqual({
+      ok: false,
+      refusal: "wrong-wallet",
+    });
+  });
+
   it("pins a transfer to lane 0 and to the wallet's own account", () => {
     expect(NETWORK_OPERATION_LANES).toMatchObject({ BalanceTransfer: 0 });
     for (const name of [

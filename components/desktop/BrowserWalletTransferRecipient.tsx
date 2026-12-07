@@ -89,7 +89,7 @@ function useCode(chainId: number, recipient: string): CodeFact {
 }
 
 /** `0x` and the checksummed address in groups of four characters. */
-function groupAddress(address: string): readonly string[] {
+export function groupAddress(address: string): readonly string[] {
   const body = getAddress(address).slice(2);
   return ["0x", ...(body.match(/.{1,4}/g) ?? [])];
 }

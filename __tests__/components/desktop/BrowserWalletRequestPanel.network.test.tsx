@@ -1056,6 +1056,36 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("shows the wallet a join adds in full and signs only once the user confirms", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    expect(
+      await screen.findByText(
+        "Start adding the wallet 0x4444444444444444444444444444444444444444 to your identity."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("0x4444444444444444444444444444444444444444")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/This is the first of two signatures\./)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    expect(sign).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "I control this wallet, and I want it to sign for my identity.",
+      })
+    );
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityJoin" })
+    );
+  });
+
   it("offers no website link where the refusal gives other advice", async () => {
     const signIn = `0x${Buffer.from("6529 Authentication\nVersion: 2").toString("hex")}`;
     render(

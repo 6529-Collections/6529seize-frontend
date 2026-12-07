@@ -47,6 +47,14 @@ your browser wallet too:
 - Taking the signed-in wallet out of its identity (**Leave this identity**), in
   6529 Desktop 0.1.0-rc.6 and later. Only the wallet that leaves signs this; the
   page refuses a request that names any other wallet.
+- Adding a wallet to your identity, in 6529 Desktop 0.1.0-rc.6 and later: the
+  first of its two signatures, by your identity's signed-in wallet. The page shows
+  the wallet you add in full (in groups of four characters), says that once it
+  has joined it can sign for your identity and for now no other wallet can remove
+  it, and offers Sign only after you tick **I control this wallet, and I want it
+  to sign for my identity.** The wallet you add then signs on 6529.io with its own
+  browser wallet, as before; that second signature is not sent through 6529
+  Desktop.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
@@ -101,7 +109,7 @@ wallet's own account to an identity, on nonce lane 0, with no memo: a transfer
 of another token, to an address, from your identity's account, above 10,000
 $fake6529 or on another lane is refused.
 
-Other transfers, adding a wallet to an identity, delegations on the 6529
+Other transfers, the added wallet's own signature, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show
 **Continue in your browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your

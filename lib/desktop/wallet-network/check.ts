@@ -257,7 +257,8 @@ export type NetworkTitle =
   | "SettlementRequest"
   | "SettlementRequest.one"
   | "BalanceTransfer"
-  | "IdentityRemove";
+  | "IdentityRemove"
+  | "IdentityJoin";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -265,6 +266,7 @@ interface BodyResult {
   readonly summary: Summary;
   readonly grant?: NetworkGrant;
   readonly recipient?: Hex;
+  readonly joining?: Hex;
 }
 
 function identityCreate(body: Json): BodyResult {
@@ -553,6 +555,28 @@ function identityRemove(body: Json, wallet: Address): BodyResult {
   return { title: "IdentityRemove", summary: { wallet: leaving } };
 }
 
+const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
+
+/**
+ * IDENTITY_JOIN (0x010F), the first of its two signatures, as the website
+ * writes it (`draftJoin`): the identity's own wallet asks for another,
+ * non-zero wallet to join. The joining wallet's own signature (the header
+ * then names the identity's wallet, not it) is never forwarded: it signs on
+ * 6529.io. The browser page names the joining wallet in full and asks the
+ * user to confirm that they control it before it offers to sign.
+ */
+function identityJoin(body: Json, wallet: Address): BodyResult {
+  const joining = address(body["wallet"]);
+  if (joining === ZERO_ADDRESS || joining === wallet.toLowerCase()) {
+    return fail();
+  }
+  return {
+    title: "IdentityJoin",
+    summary: { wallet: joining },
+    joining,
+  };
+}
+
 /**
  * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
  * lane only.
@@ -598,6 +622,8 @@ function readBody(
       return balanceTransfer(body);
     case "IdentityRemove":
       return identityRemove(body, wallet);
+    case "IdentityJoin":
+      return identityJoin(body, wallet);
   }
 }
 
@@ -619,6 +645,8 @@ export interface NetworkSignature {
   readonly grant: NetworkGrant | null;
   /** The identity a transfer credits; null for every other change. */
   readonly recipient: Hex | null;
+  /** The wallet a join adds (lower case); null for every other change. */
+  readonly joining: Hex | null;
 }
 
 type NetworkCheck =
@@ -662,6 +690,7 @@ export function checkNetworkMessage(
           expiresAtMs: null,
           grant: null,
           recipient: null,
+          joining: null,
         },
       };
     }
@@ -707,6 +736,7 @@ export function checkNetworkMessage(
         expiresAtMs: header.expiresAt,
         grant: read.grant ?? null,
         recipient: read.recipient ?? null,
+        joining: read.joining ?? null,
       },
     };
   } catch {

@@ -367,6 +367,8 @@ export default function BrowserWalletRequestPanel({
   const { signTypedDataAsync } = useSignTypedData();
   const { sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<Step>({ kind: "idle" });
+  // A join is offered only once the user ticks that they control the wallet.
+  const [joinConfirmed, setJoinConfirmed] = useState(false);
   const feeCurrency = useNetworkFeeCurrency(
     verified.kind === "ready" && verified.description.kind === "network"
   );
@@ -621,7 +623,11 @@ export default function BrowserWalletRequestPanel({
       description.network.maxFee !== null &&
       feeCurrency.state !== "same";
     const recipientBlocked = transferRecipient.state !== "same";
-    const networkBlocked = feeBlocked || recipientBlocked;
+    const joinBlocked =
+      description.kind === "network" &&
+      description.network.joining !== null &&
+      !joinConfirmed;
+    const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
     // Known to be wrong or not checkable: nothing to sign, so no Sign button.
     const feeRefused =
       (feeBlocked && feeCurrency.state !== "checking") ||
@@ -642,6 +648,8 @@ export default function BrowserWalletRequestPanel({
             onRetryFeeCurrency={feeCurrency.retry}
             recipient={transferRecipient.state}
             onRetryRecipient={transferRecipient.retry}
+            joinConfirmed={joinConfirmed}
+            onJoinConfirmedChange={setJoinConfirmed}
           />
         ) : (
           <>

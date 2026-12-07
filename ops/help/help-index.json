@@ -12090,7 +12090,8 @@
         "fee drip in 6529 Desktop",
         "settle a decision result in 6529 Desktop",
         "move fake6529 to my identity in 6529 Desktop",
-        "leave an identity in 6529 Desktop"
+        "leave an identity in 6529 Desktop",
+        "add a wallet to my identity in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12112,7 +12113,8 @@
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
         "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
         "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
-        "Other transfers, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
+        "Other transfers, the added wallet's own signature, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",

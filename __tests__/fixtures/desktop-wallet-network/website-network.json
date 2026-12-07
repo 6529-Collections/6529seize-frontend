@@ -1,5 +1,5 @@
 {
-  "sha256": "8a4143cf8fb31edcfd6de0774ce1749bca85766a6acd09de1ae9bfec4584b9d6",
+  "sha256": "b756befde83b2f6e333dd77c13980b4f85b377199389a79482528e6ce602c479",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -21,6 +21,7 @@
     },
     "opLanes": {
       "BalanceTransfer": 0,
+      "IdentityJoin": 1,
       "IdentityRemove": 0
     },
     "operations": {
@@ -475,6 +476,90 @@
           {
             "name": "profileDocCid",
             "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "IdentityJoin": {
+        "IdentityJoin": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "IdentityJoinBody"
+          }
+        ],
+        "IdentityJoinBody": [
+          {
+            "name": "wallet",
+            "type": "address"
           }
         ],
         "TxHeader": [

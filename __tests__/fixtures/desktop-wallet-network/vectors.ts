@@ -911,6 +911,88 @@ function leaveRefusals(): NetworkVector[] {
   ];
 }
 
+/**
+ * IDENTITY_JOIN, the identity's wallet signing first (`draftJoin`): held on
+ * lane 1 with a 23-hour window while the other wallet signs.
+ */
+const join = (joining: Hex = OTHER_WALLET) =>
+  identityJoin(PRINCIPAL, wallet, joining);
+const JOIN_HEADER: HeaderOptions = {
+  nonceLane: 1,
+  expiresAt: NOT_BEFORE + 23n * 3_600_000n,
+};
+
+/** Joins both sides accept. */
+function joinAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "identity-join",
+      signed(join(), JOIN_HEADER),
+      ok("IdentityJoin")
+    ),
+  ];
+}
+
+/** Joins each rule refuses. */
+function joinRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  return [
+    // The wallet adding itself.
+    typedVector("identity-join-self", signed(join(wallet), JOIN_HEADER), rule),
+    typedVector(
+      "identity-join-zero-wallet",
+      signed(join(), {
+        ...JOIN_HEADER,
+        body: (body) => ({ ...body, wallet: `0x${"00".repeat(20)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-join-no-identity",
+      signed(join(), { ...JOIN_HEADER, principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "identity-join-money-lane-0",
+      signed(join(), { ...JOIN_HEADER, nonceLane: 0 }),
+      rule
+    ),
+    typedVector(
+      "identity-join-safety-lane-8",
+      signed(join(), { ...JOIN_HEADER, nonceLane: 8 }),
+      rule
+    ),
+    // The joining wallet's own signature: the header names the identity's
+    // wallet, not the one asked to sign. It signs on 6529.io instead.
+    typedVector(
+      "identity-join-joiner-signature",
+      signed(identityJoin(PRINCIPAL, OTHER_WALLET, wallet), {
+        ...JOIN_HEADER,
+        keyId: walletWord(OTHER_WALLET),
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-join-session-key",
+      signed(join(), {
+        ...JOIN_HEADER,
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-join-extra-field",
+      signed(join(), {
+        ...JOIN_HEADER,
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -1094,6 +1176,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...settleAccepted(),
     ...transferAccepted(),
     ...leaveAccepted(),
+    ...joinAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1101,11 +1184,6 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       expect: ok("networkDrip"),
     },
     // Refused on both sides.
-    typedVector(
-      "identity-join",
-      signed(identityJoin(PRINCIPAL, wallet, OTHER_WALLET)),
-      refused("unknown-typed-data")
-    ),
     typedVector(
       "delegation-set",
       signed(
@@ -1340,6 +1418,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...transferRefusals(),
     // Leave rules (only the signing wallet, for an identity, lane 0).
     ...leaveRefusals(),
+    // Join rules (another non-zero wallet, the identity's wallet first, lane 1).
+    ...joinRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",
