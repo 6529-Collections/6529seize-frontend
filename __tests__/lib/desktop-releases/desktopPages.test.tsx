@@ -69,6 +69,13 @@ const hash = (digit: string) => digit.repeat(64);
 const SETUP = "6529-Desktop_0.1.0-rc.2_windows-x64-setup.exe";
 const DMG = "6529-Desktop_0.1.0-rc.2_macos-arm64.dmg";
 const RC1_SETUP = "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe";
+/**
+ * Any wording about editing an entry ("edit an entry", "editing entries",
+ * "entry edits"). 6529.io takes no edit of an entry once its wave moves, so
+ * the Desktop pages never send people to the browser for one.
+ */
+const ENTRY_EDIT =
+  /\bedit(?:ing|s)?\s+(?:an?\s+|the\s+|your\s+)?entr(?:y|ies)\b|\bentr(?:y|ies)\s+edit/i;
 const RC6_SETUP = "6529-Desktop_0.1.0-rc.6_windows-x64-setup.exe";
 const RC6_ARM_DMG = "6529-Desktop_0.1.0-rc.6_macos-arm64.dmg";
 const APPIMAGE = "6529-Desktop_0.1.0-rc.6_linux-x86_64.AppImage";
@@ -656,7 +663,7 @@ describe("the /desktop pages", () => {
     const issues = renderToStaticMarkup(
       await DesktopKnownIssuesRoute()
     ).replaceAll("&#x27;", "'");
-    expect(issues).toContain("7. Macs need macOS 13.5 or later");
+    expect(issues).toContain("8. Macs need macOS 13.5 or later");
     expect(issues).toContain(
       "The Mac app runs on Macs with Apple silicon or Intel, with macOS 13.5 or later."
     );
@@ -671,7 +678,7 @@ describe("the /desktop pages", () => {
       storeHasSignedList(list);
       const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
       const entry = issues.slice(
-        issues.lastIndexOf(">7. "),
+        issues.lastIndexOf(">8. "),
         issues.lastIndexOf(">Coming from 6529 Desktop Classic<")
       );
       expect(entry).toContain("macOS 13.5 or later");
@@ -715,18 +722,18 @@ describe("the /desktop pages", () => {
     expect(page).toContain(`aria-label="Download for Mac: ${RC6_ARM_DMG}"`);
     expect(page).not.toContain("Intel)");
     const issues = renderToStaticMarkup(await DesktopKnownIssuesRoute());
-    expect(issues).not.toContain("7. Macs need macOS 13.5 or later");
+    expect(issues).not.toContain("8. Macs need macOS 13.5 or later");
     expect(issues).toContain(
       "Macs with Apple silicon only, macOS 13.5 or later"
     );
   });
 
   it("say in the known issues what the Linux version lacks once a release lists it", async () => {
-    /** Entry 6: its heading, and the links in it up to entry 7. */
-    const entry6 = (page: string) => {
+    /** Entry 7: its heading, and the links in it up to entry 8. */
+    const entry7 = (page: string) => {
       const $ = load(page);
       const heading = $("article h3").filter((_, element) =>
-        $(element).text().startsWith("6. ")
+        $(element).text().startsWith("7. ")
       );
       const body = heading.nextUntil("h3");
       return {
@@ -740,18 +747,18 @@ describe("the /desktop pages", () => {
     };
     storeHasSignedList();
     expect(
-      entry6(renderToStaticMarkup(await DesktopKnownIssuesRoute()))
-    ).toEqual({ count: 1, title: "6. No Linux version yet", links: [] });
+      entry7(renderToStaticMarkup(await DesktopKnownIssuesRoute()))
+    ).toEqual({ count: 1, title: "7. No Linux version yet", links: [] });
 
     resetDesktopReleaseListCacheForTests();
     storeHasSignedList(LINUX_LIST);
     const html = renderToStaticMarkup(await DesktopKnownIssuesRoute());
-    expect(entry6(html)).toEqual({
+    expect(entry7(html)).toEqual({
       count: 1,
-      title: "6. Linux: no calls, and updates by hand",
+      title: "7. Linux: no calls, and updates by hand",
       links: ["https://6529.io/desktop", "https://6529.io/desktop"],
     });
-    expect(html).toContain("6. Linux: no calls, and updates by hand");
+    expect(html).toContain("7. Linux: no calls, and updates by hand");
     expect(html).toContain("The Linux version has no calls.");
     expect(html).toContain(
       "It needs a 64-bit Intel or AMD processor (x86-64) and glibc 2.35 or later, as in Ubuntu 22.04, Debian 12 and Fedora 36 or later."
@@ -765,7 +772,7 @@ describe("the /desktop pages", () => {
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
     );
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it("show the release's version, date and signer beside the downloads", async () => {
@@ -861,6 +868,11 @@ describe("the /desktop pages", () => {
     expect(html).toContain(
       "The app shows its version in its title bar, at the top of the window."
     );
+    // How long a signature request waits depends on the version too.
+    expect(html).toMatch(
+      /choose <strong[^>]*>Cancel<\/strong> in the app\. The request also ends by itself: after two minutes up to 0\.1\.0-rc\.4, and after five minutes from 0\.1\.0-rc\.5\./
+    );
+    expect(html).not.toContain("ends by itself after two minutes");
     // One list item per version, each naming what continues where.
     const items = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
       (match) => match[1]
@@ -883,9 +895,31 @@ describe("the /desktop pages", () => {
       "lists what the app sends to your browser wallet"
     );
     expect(html).not.toContain("Signing costs nothing");
+    // The 6529 Network changes are scoped by version too, as in entry 4 of
+    // Known issues.
     expect(html).toContain(
-      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. On waves that have moved there, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
+      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. What the app sends to your browser wallet there also depends on its version:"
     );
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^<strong[^>]*>Up to 0\.1\.0-rc\.4<\/strong>: changes on the 6529 Network continue in your browser: creating and editing your identity, REP and NIC ratings, giving this browser a key, asking for \$fake6529 to pay fees, and votes, poll answers and entries on waves that have moved there\. Finish them on 6529\.io in your browser\.$/
+        ),
+        expect.stringMatching(
+          /^<strong[^>]*>From 0\.1\.0-rc\.5<\/strong>: the app sends these to your browser wallet: creating your identity, claiming or changing its handle and saving its details, REP and NIC ratings, <strong[^>]*>Give this browser a key<\/strong> and <strong[^>]*>Turn off<\/strong> under Sign on this browser, asking for \$fake6529 to pay fees, and votes, poll answers and adding or withdrawing entries on waves that have moved there\. Other changes on the 6529 Network still continue in your browser, such as moving \$fake6529, adding a wallet to your identity, delegations on the 6529 Network and wave settings\.$/
+        ),
+      ])
+    );
+    // No unscoped "don't work in the app yet", no entry edits, no "profile".
+    expect(html).not.toContain("don't work in the app yet");
+    const networkStart = html.indexOf("The 6529 Network is where");
+    const networkEnd = html.indexOf("<h2", networkStart);
+    const guideNetwork = html.slice(
+      networkStart,
+      networkEnd === -1 ? undefined : networkEnd
+    );
+    expect(guideNetwork).not.toMatch(ENTRY_EDIT);
+    expect(guideNetwork).not.toMatch(/\bprofile\b/i);
     expect(html).not.toContain(
       "Transactions, such as minting, delegation and market trades, are not sent"
     );
@@ -952,7 +986,7 @@ describe("the /desktop pages", () => {
     expect(heading).toHaveLength(1);
     const after = heading.nextAll();
     expect(after.filter("h3").first().text()).toBe(
-      "8. What Classic did that 6529 Desktop does not"
+      "9. What Classic did that 6529 Desktop does not"
     );
     const list = after.filter("ul").first();
     expect(
@@ -1021,33 +1055,75 @@ describe("the /desktop pages", () => {
       "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
       "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
       "Your website: publishing it.",
-      "6529 Provenance, on the Sepolia test network: publishing a release (opening it, adding records and sealing it). If you are one of the signers of its Safe, a shared wallet that several people approve together, you also approve changes to its record lists this way.",
     ]);
+    // Builds of the app have no Sepolia client, so 6529 Provenance on the
+    // Sepolia test network is refused, not listed as something it sends.
     expect(actions).toContain(
-      "Market trades still continue in your browser, and so do the changes in entry 4."
+      "The app refuses 6529 Provenance approvals on the Sepolia test network, such as approving a change as one of the signers of its Safe, a shared wallet that several people approve together. Market trades still continue in your browser, and so do the changes in entry 4."
     );
+    expect(actions).not.toContain("publishing a release");
 
     const network = entry(4);
     expect(network).toContain(
-      ">4. Changes on the 6529 Network continue in your browser<"
+      ">4. Some changes on the 6529 Network continue in your browser<"
     );
     // The applicability line is stated once, in entry 3.
     expect(network).not.toContain(scope);
     expect(network).toContain(
       "Like entry 3, this applies if you signed in with a browser wallet."
     );
+    // Up to rc.4 the app sends no 6529 Network change to the browser wallet.
     expect(network).toContain(
-      "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
+      "Up to 0.1.0-rc.4, these changes on the 6529 Network don't work in the app: creating and editing your identity, REP and NIC ratings, giving this browser a key, asking for $fake6529 to pay fees, and votes, poll answers and entries on waves that have moved there."
     );
     expect(network).toMatch(
-      /From 0\.1\.0-rc\.4, the app shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
+      /0\.1\.0-rc\.4 shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
     );
-    expect(network).toContain("A later version adds this to the app.");
+    expect(network).toContain(
+      "From 0.1.0-rc.5, you start these in the app and approve them in your browser wallet:"
+    );
+    // The rc.5 changes are a list, one plain group per item, naming the
+    // controls as the identity page shows them.
+    const networkItems = [...network.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]?.replaceAll(/<[^>]+>/g, "")
+    );
+    expect(networkItems).toEqual([
+      "Your identity: creating it, claiming or changing its handle, and saving its details.",
+      "Ratings: giving REP and NIC to an identity, and REP to a wave.",
+      "Waves that have moved to the 6529 Network: voting, answering polls, and adding or withdrawing entries.",
+      "Sign on this browser: Give this browser a key, and Turn off.",
+      "Network fees: asking 6529 for a small amount of $fake6529 to pay them.",
+    ]);
+    expect(network).toMatch(
+      /<strong[^>]*>Give this browser a key<\/strong>, and <strong[^>]*>Turn off<\/strong>/
+    );
+    expect(network).toContain(
+      "Other changes on the 6529 Network still continue in your browser, such as moving $fake6529, adding a wallet to your identity, delegations on the 6529 Network and wave settings."
+    );
+    expect(network).not.toContain("A later version adds this to the app.");
+    // Editing an entry on a moved wave is closed on the site too, so the
+    // page does not send people to the browser for it.
+    expect(network).not.toMatch(ENTRY_EDIT);
+
+    // The connect crash: the versions it affects, the plain sentence, and
+    // nothing more (no workaround is offered).
+    const crash = entry(5);
+    expect(crash).toContain(
+      ">5. Connecting a wallet can crash the browser signing page<"
+    );
+    expect(crash).not.toContain(scope);
+    const crashParagraphs = [...crash.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(
+      (match) => match[1]
+    );
+    expect(crashParagraphs).toEqual([
+      "Like entry 3, this applies if you signed in with a browser wallet, and only to 0.1.0-rc.4.",
+      "Connecting a wallet on the browser signing page can crash that page when it asks you to send a transaction. Signing a message isn't affected. It is fixed in 0.1.0-rc.5.",
+    ]);
 
     // Actions in plain words, not the request types behind them.
-    for (const text of [actions, network]) {
+    for (const text of [actions, network, crash]) {
       expect(text).not.toMatch(
-        /signatures|signed drops|set list|typed data|contracts/i
+        /signatures|signed drops|set list|typed[\s-]?data|contracts|\brequests?\b/i
       );
       // Copy speaks to "you", never to a "profile".
       expect(text).not.toMatch(/\bprofile\b/i);
@@ -1059,7 +1135,7 @@ describe("the /desktop pages", () => {
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
     );
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it("list every release under its own anchor, with downloads for the newest only", async () => {

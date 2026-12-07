@@ -164,13 +164,13 @@ file (`hasUniversalMacInstaller`, `hasDesktopInstaller` and
       to sign in;
     - opening it once after moving the file;
   - Linux lines under **Update**, **Find the logs** and **Uninstall**;
-  - known issue 6, "Linux: no calls, and updates by hand".
-- With the universal image listed: known issue 7 becomes "Macs need macOS
+  - known issue 7, "Linux: no calls, and updates by hand".
+- With the universal image listed: known issue 8 becomes "Macs need macOS
   13.5 or later" (without it, "Macs with Apple silicon only, macOS 13.5 or
   later"), and the all-files table says "Apple silicon and Intel" for the
   universal image and "Apple silicon only" for an older
   Apple-silicon-only one.
-- The Mac button summaries, the full system names and entry 7 say macOS
+- The Mac button summaries, the full system names and entry 8 say macOS
   13.5 or later, whatever the newest release is.
 
 The guide and the known issues read the list at request time for this
@@ -209,12 +209,12 @@ text for the app, as the validator's and 6529 AI's do. File names, commands,
 the publisher name and the key's address stay as written in every language.
 
 The known issues are the ones verified for the first signed test builds;
-update them with each release. Entry 8, under **Coming from 6529 Desktop
+update them with each release. Entry 9, under **Coming from 6529 Desktop
 Classic**, says what Classic did that 6529 Desktop does not carry over
 (seed wallets, the IPFS node and local indexers, running in the
 background).
 
-Entry 7 says the Mac app needs macOS 13.5 or later. On an older macOS, an
+Entry 8 says the Mac app needs macOS 13.5 or later. On an older macOS, an
 installed release that works there can install a newer one by itself, and
 macOS then does not open it. The entry tells people to update macOS first
 or turn off **Install updates automatically**. It names no release,
