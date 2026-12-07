@@ -859,13 +859,15 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
   });
 
-  it("refuses a transfer, says nothing was signed and links to the website", async () => {
+  it("refuses a change it does not send, says nothing was signed and links to the website", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
       BASE_ENDPOINT: "https://6529.example",
     });
+    // Another network's change: never on the list (transfers to the
+    // wallet's own identity are, from rc.6).
     render(
-      <BrowserWalletRequestPanel hash={await fragmentFor("balance-transfer")} />
+      <BrowserWalletRequestPanel hash={await fragmentFor("other-network")} />
     );
     expect(
       await screen.findByText(
@@ -886,6 +888,296 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(assign.mock.calls[0]?.[0]).toMatch(
       /^localcore6529:\/\/wallet\?data=/
     );
+  });
+
+  describe("a transfer to the wallet's identity", () => {
+    const OWN = `0x${"11".repeat(32)}`;
+    /** The gateway: fees in $fake6529, the wallet in `identity`, handles. */
+    const gateway = (identity: () => string | null | "fail") =>
+      jest.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), "http://localhost").pathname;
+        if (path === "/v1/ops") {
+          return { ok: true, status: 200, json: async () => FEE_TOKEN_ANSWER };
+        }
+        if (path.startsWith("/v1/identities/by-wallet/")) {
+          const found = identity();
+          if (found === "fail") {
+            return { ok: false, status: 503, json: async () => ({}) };
+          }
+          return found === null
+            ? { ok: false, status: 404, json: async () => ({}) }
+            : {
+                ok: true,
+                status: 200,
+                json: async () => ({ data: { principalId: found } }),
+              };
+        }
+        if (path === `/v1/identities/${OWN}`) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: { handle: "testidentity" } }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ signer: shell.address }),
+        };
+      }) as unknown as typeof fetch;
+
+    it("shows the exact amount, who pays and the identity, then signs it", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 25 $fake6529 from this wallet to the identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("This wallet's own $fake6529, not your identity's.")
+      ).toBeInTheDocument();
+      expect(await screen.findByText("testidentity")).toBeInTheDocument();
+      expect(
+        screen.getByText(/A transfer can't be taken back\./)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/moves the \$fake6529 shown from this wallet/)
+      ).toBeInTheDocument();
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "BalanceTransfer" })
+      );
+    });
+
+    it("shows every decimal of the amount", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer-one-unit")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 0.000000000000000001 $fake6529 from this wallet to the identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+    });
+
+    it("offers nothing to sign when the wallet belongs to another identity", async () => {
+      globalThis.fetch = gateway(() => `0x${"22".repeat(32)}`);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /^Continue on / })
+      ).toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("offers nothing to sign when the wallet is in no identity", async () => {
+      globalThis.fetch = gateway(() => null);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers nothing to sign until the identity can be checked, with retry", async () => {
+      let answer: string | "fail" = "fail";
+      globalThis.fetch = gateway(() => answer);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          /couldn't check that the identity this transfer/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      answer = OWN;
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Sign in wallet" })
+        ).not.toBeDisabled()
+      );
+    });
+  });
+
+  it("shows a wallet leaving its identity, in full, then signs it", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-remove")} />
+    );
+    expect(
+      await screen.findByText(
+        `Take this wallet, ${NETWORK_VECTOR_WALLET.toLowerCase()}, out of your identity.`
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/It can rejoin your identity at any time/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityRemove" })
+    );
+  });
+
+  it("shows the wallet a join adds in full and signs only once the user confirms", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    expect(
+      await screen.findByText(
+        "Start adding the wallet 0x4444444444444444444444444444444444444444 to your identity."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("0x4444444444444444444444444444444444444444", {
+        selector: ".tw-sr-only",
+      })
+    ).toHaveClass("tw-sr-only");
+    expect(
+      screen.getByText(/This is the first of two signatures\./)
+    ).toBeInTheDocument();
+    // What the added wallet can do, yours included.
+    expect(
+      screen.getByText(/add or remove wallets, yours included/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    expect(sign).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "I control this wallet, and I want it to sign for my identity.",
+      })
+    );
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityJoin" })
+    );
+  });
+
+  it("starts a join for another wallet unticked, even after the last one was ticked", async () => {
+    const confirm = {
+      name: "I control this wallet, and I want it to sign for my identity.",
+    };
+    const { rerender } = render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    await screen.findByText(/^Start adding the wallet 0x4444/);
+    await userEvent.click(screen.getByRole("checkbox", confirm));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).not.toBeDisabled()
+    );
+    // The same request, now naming another wallet to add.
+    const join = buildNetworkVectors().find(
+      (item) => item.name === "identity-join"
+    );
+    if (!join) throw new Error("identity-join");
+    const typed = JSON.parse(join.params[1]) as {
+      message: { body: Record<string, unknown> };
+    };
+    typed.message.body["wallet"] = "0x5555555555555555555555555555555555555555";
+    rerender(
+      <BrowserWalletRequestPanel
+        hash={await fragmentForRequest("eth_signTypedData_v4", [
+          NETWORK_VECTOR_WALLET,
+          JSON.stringify(typed),
+        ])}
+      />
+    );
+    expect(
+      await screen.findByText(/^Start adding the wallet 0x5555/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", confirm)).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Sign in wallet" })
+    ).toBeDisabled();
+  });
+
+  it("shows a high-impact delegation for the identity with its delegate, tokens and expiry", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-set-identity")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Let 0x4444444444444444444444444444444444444444 act for your identity, every wallet in it, for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Every token in the collection")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Never")).toBeInTheDocument();
+    // The panel keeps its own (empty) alert box too, so look for the text.
+    expect(screen.getByText(/This is a high-impact use case/)).toHaveAttribute(
+      "role",
+      "alert"
+    );
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "DelegationSet" })
+    );
+  });
+
+  it("shows a revoke of the wallet's own delegation", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-revoke-own-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Revoke the delegation to 0x4444444444444444444444444444444444444444 for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/this wallet's own delegation/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/This is a high-impact use case/)
+    ).not.toBeInTheDocument();
   });
 
   it("offers no website link where the refusal gives other advice", async () => {

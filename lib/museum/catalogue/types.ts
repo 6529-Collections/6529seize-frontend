@@ -69,6 +69,32 @@ export interface CataloguePlayable {
   readonly mediaType: string | null;
 }
 
+/**
+ * A work shown as a still that is the first frame of a flashing animation.
+ * The still comes first. The animation plays only when the work's records
+ * allow it, under the rules they set, from bytes the browser checks.
+ */
+export interface CatalogueAnimation {
+  /** Frames in the animation; the still is the first. */
+  readonly frameCount: number;
+  /** The animation and its rules; null when the records hold it back. */
+  readonly playback: CataloguePlayback | null;
+}
+
+export interface CataloguePlayback {
+  /** The token's file, fetched by CID and checked against its size and SHA-256. */
+  readonly file: OnchainImageDerivative;
+  readonly mediaType: string;
+  /** What the animation shows, from its media record; else the still's alt text. */
+  readonly altText: string;
+  /** Shown beside the play control before it is used. */
+  readonly warningText: string;
+  /** The play control's accessible name and label. */
+  readonly playName: string;
+  /** The largest size, in CSS pixels on each side, it plays at. */
+  readonly maxCssPx: number;
+}
+
 export interface CatalogueLink {
   readonly label: string;
   readonly href: string;
@@ -153,9 +179,30 @@ export interface CatalogueWork {
   readonly series: readonly CatalogueLink[];
   readonly decision: CatalogueLink | null;
   readonly path: AcquisitionPath | null;
-  /** One line on how it came: data for "Gift, accepted by 45 voters". */
+  /** One line on how it came: data for "Gift, voted for by the 6529 Network; 45 voters took part". */
   readonly pathFact: {
     readonly path: AcquisitionPath;
+    /**
+     * How the 6529 Network decided on the work's acquisition. A vote on the
+     * acquisition itself (for a gift, a gift vote), by its outcome:
+     * `voteAdopted`, `voteOpen` (open, or no outcome recorded) or
+     * `voteNotAdopted`. Else `advanceApproval`, an adopted preapproval that
+     * names the acquisition and, when both dates are known, came before the
+     * Museum accepted it. Null when
+     * no Network decision does either.
+     */
+    readonly networkDecision:
+      | "voteAdopted"
+      | "voteOpen"
+      | "voteNotAdopted"
+      | "advanceApproval"
+      | null;
+    /**
+     * How many voters took part in that vote, from its Wave status: everyone
+     * who voted, not only those for it. Null when not recorded, and always
+     * null unless `networkDecision` names a vote. A path line gives it only
+     * for an adopted vote.
+     */
     readonly voters: number | null;
     readonly contributors: number | null;
   } | null;
@@ -164,6 +211,10 @@ export interface CatalogueWork {
   readonly liveView: string | null;
   /** The token's video or HTML source, played on the work page; the image stays the card's. */
   readonly playable: CataloguePlayable | null;
+  /** The flashing animation the still is the first frame of; played only on the work page. */
+  readonly animation: CatalogueAnimation | null;
+  /** How a visitor uses the live work, from its presentation manifest; shown under it. */
+  readonly liveInstructions: string | null;
   /**
    * True when the work's own record states that an acquisition program
    * selected it and that it is not yet minted (its mint is pending, or no

@@ -41,7 +41,7 @@ import BrowserWalletNetworkView, {
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
-import { useNetworkFeeCurrency } from "./useNetworkNames";
+import { useNetworkFeeCurrency, useTransferRecipient } from "./useNetworkNames";
 import {
   useExpired,
   useVerifiedRequest,
@@ -380,9 +380,41 @@ export default function BrowserWalletRequestPanel({
   const { signTypedDataAsync } = useSignTypedData();
   const { sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<Step>({ kind: "idle" });
+  // The join (request id and joining wallet) the user ticked "I control
+  // this wallet" for; a new or changed join starts unticked.
+  const [joinConfirmedFor, setJoinConfirmedFor] = useState<string | null>(null);
   const feeCurrency = useNetworkFeeCurrency(
     verified.kind === "ready" && verified.description.kind === "network"
   );
+  // A transfer is offered only once its recipient is confirmed as the
+  // identity this wallet belongs to.
+  const transferRecipient = useTransferRecipient(
+    verified.kind === "ready" ? verified.fragment.request.address : null,
+    verified.kind === "ready" && verified.description.kind === "network"
+      ? verified.description.network.recipient
+      : null
+  );
+
+  // A 6529 Network change is offered only once the fee token is confirmed,
+  // a transfer only once its recipient is too, and a join only once the user
+  // ticks that they control the wallet. The Sign button is disabled while
+  // any of these holds, and sign() refuses as well.
+  const networkChange =
+    verified.kind === "ready" && verified.description.kind === "network"
+      ? verified.description.network
+      : null;
+  const feeBlocked =
+    (networkChange?.maxFee ?? null) !== null && feeCurrency.state !== "same";
+  const recipientBlocked = transferRecipient.state !== "same";
+  const joinKey =
+    verified.kind === "ready" && networkChange?.joining
+      ? `${verified.fragment.envelope.id}:${networkChange.joining}`
+      : null;
+  const joinConfirmed = joinKey !== null && joinConfirmedFor === joinKey;
+  const setJoinConfirmed = (confirmed: boolean) =>
+    setJoinConfirmedFor(confirmed ? joinKey : null);
+  const joinBlocked = joinKey !== null && !joinConfirmed;
+  const networkBlocked = feeBlocked || recipientBlocked || joinBlocked;
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
@@ -472,6 +504,8 @@ export default function BrowserWalletRequestPanel({
 
   const sign = async () => {
     if (verified.kind !== "ready" || expired || answered.current) return;
+    // A check that holds the change back holds the wallet prompt back too.
+    if (networkBlocked) return;
     const { request, envelope } = verified.fragment;
     // The gate shows the button only for this account; check again here.
     if (
@@ -704,13 +738,10 @@ export default function BrowserWalletRequestPanel({
   ) {
     const { request } = verified.fragment;
     const { description } = verified;
-    // A 6529 Network change is offered only once the fee token is confirmed.
-    const networkBlocked =
-      description.kind === "network" &&
-      description.network.maxFee !== null &&
-      feeCurrency.state !== "same";
     // Known to be wrong or not checkable: nothing to sign, so no Sign button.
-    const feeRefused = networkBlocked && feeCurrency.state !== "checking";
+    const feeRefused =
+      (feeBlocked && feeCurrency.state !== "checking") ||
+      (recipientBlocked && transferRecipient.state !== "checking");
     content = (
       <>
         <p className="tw-m-0 tw-text-sm [overflow-wrap:anywhere]">
@@ -725,6 +756,10 @@ export default function BrowserWalletRequestPanel({
             details={description.details}
             feeCurrency={feeCurrency.state}
             onRetryFeeCurrency={feeCurrency.retry}
+            recipient={transferRecipient.state}
+            onRetryRecipient={transferRecipient.retry}
+            joinConfirmed={joinConfirmed}
+            onJoinConfirmedChange={setJoinConfirmed}
           />
         ) : (
           <>
