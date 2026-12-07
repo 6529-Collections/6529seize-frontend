@@ -494,7 +494,8 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       }
     }
     expect(seen[0]).toBe("This work lives on Ethereum as a token.");
-    expect(seen[1]).toBe("The network chose it.");
+    // The work is drawn at random; a Meme Card purchase names the card.
+    expect(seen[1]).toMatch(/^The network chose (it|its Meme Card)\.$/u);
     expect(seen[6]).toBe(
       "Every museum in history has had an owner. This one has a network."
     );
