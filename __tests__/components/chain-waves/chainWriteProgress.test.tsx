@@ -23,8 +23,8 @@ const inputs = () => shown.mock.calls.map(([input]) => input);
 
 beforeEach(() => {
   // A page with no write's toast shown yet: the last test's is taken away.
-  const last = startChainWriteProgress("en-US", "vote");
-  last.stage("wallet");
+  const last = startChainWriteProgress("en-US", "ballot");
+  last.done();
   last.stop();
   jest.clearAllMocks();
   let id = 0;
@@ -56,17 +56,20 @@ describe("startChainWriteProgress", () => {
   });
 
   it.each([
-    ["entry", "Your entry is in."],
-    ["ballot", "Your poll answer is in."],
-    ["rating", "Your wave REP is in."],
-    ["withdrawal", "Your withdrawal is in."],
+    // An entry shows in the lists only once final: its note says so.
+    [
+      "entry",
+      "Your entry is in.",
+      "Final in a few minutes. It shows up here once it's final.",
+    ],
+    ["ballot", "Your poll answer is in.", NOTE],
+    ["rating", "Your wave REP is in.", NOTE],
+    ["withdrawal", "Your withdrawal is in.", NOTE],
   ] as const)(
     "says the %s is in, with the note until its block is final",
-    (write, title) => {
+    (write, title, description) => {
       startChainWriteProgress("en-US", write).done();
-      expect(inputs()).toEqual([
-        { type: "success", title, description: "Final in a few minutes." },
-      ]);
+      expect(inputs()).toEqual([{ type: "success", title, description }]);
     }
   );
 
@@ -79,21 +82,18 @@ describe("startChainWriteProgress", () => {
     progress.stage("in_block");
     expect(shown).toHaveBeenCalledTimes(1);
     render(inputs()[0].message as ReactElement);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Sending to the 6529 Network."
-    );
+    // A timer, not a live status: its count isn't read out each second.
+    const line = screen.getByRole("timer");
+    expect(line).toHaveAttribute("aria-live", "off");
+    expect(line).toHaveTextContent("Sending to the 6529 Network.");
     act(() => {
       jest.advanceTimersByTime(5_000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Waiting for a block… 5 s"
-    );
+    expect(line).toHaveTextContent("Waiting for a block… 5 s");
     act(() => {
       jest.advanceTimersByTime(7_000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Waiting for a block… 12 s"
-    );
+    expect(line).toHaveTextContent("Waiting for a block… 12 s");
   });
 
   it("says a vote taken back to 0 is removed", () => {
@@ -144,6 +144,29 @@ describe("startChainWriteProgress", () => {
         title: "Your vote is already removed.",
         description: NOTE,
       },
+    ]);
+  });
+
+  it("hides no write's done with another write's steps, and no wallet line with another write's done", () => {
+    // Entry A is in; vote B then asks the wallet: A's "in" stays.
+    startChainWriteProgress("en-US", "entry").done();
+    const b = startChainWriteProgress("en-US", "vote");
+    b.stage("wallet");
+    expect(dismiss).not.toHaveBeenCalled();
+    // Withdrawal C is in while B's wallet prompt is open: B's line stays,
+    // and C's "in" takes A's place.
+    startChainWriteProgress("en-US", "withdrawal").done();
+    expect(dismiss.mock.calls).toEqual([["toast-1"]]);
+    // B's own steps replace only its own line.
+    b.stage("sending");
+    expect(dismiss.mock.calls).toEqual([["toast-1"], ["toast-2"]]);
+    b.done(3);
+    // B's "in" takes the place of its own line and of C's "in".
+    expect(dismiss.mock.calls).toEqual([
+      ["toast-1"],
+      ["toast-2"],
+      ["toast-4"],
+      ["toast-3"],
     ]);
   });
 

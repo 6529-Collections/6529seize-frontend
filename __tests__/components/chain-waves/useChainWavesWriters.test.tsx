@@ -121,7 +121,7 @@ it("follows a vote with its progress toast: its stages, then in or already the v
   expect(mockProgress.stop).not.toHaveBeenCalled();
 });
 
-it("keeps a vote that went in as in when its toast fails", async () => {
+it("keeps a vote that went in as in when its toast fails, and takes the last line away", async () => {
   (writeChainVote as jest.Mock).mockResolvedValue("sent");
   mockProgress.done.mockImplementationOnce(() => {
     throw new Error("toast");
@@ -130,7 +130,30 @@ it("keeps a vote that went in as in when its toast fails", async () => {
   await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
     "sent"
   );
-  expect(mockProgress.stop).not.toHaveBeenCalled();
+  // No "Sending" line stays up without its done.
+  expect(mockProgress.stop).toHaveBeenCalledTimes(1);
+});
+
+it("sends a write whose step fails to show", async () => {
+  (writeChainVote as jest.Mock).mockImplementation(
+    async (
+      _config: unknown,
+      _wallet: unknown,
+      input: { readonly onStage?: (stage: string) => void }
+    ) => {
+      input.onStage?.("wallet");
+      input.onStage?.("sending");
+      return "sent";
+    }
+  );
+  mockProgress.stage.mockImplementation(() => {
+    throw new Error("toast");
+  });
+  const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+  await expect(result.current?.vote({ dropId: "d1", amount: 3 })).resolves.toBe(
+    "sent"
+  );
+  mockProgress.stage.mockReset();
 });
 
 it("follows a ballot and wave REP with the same toast, named for each", async () => {

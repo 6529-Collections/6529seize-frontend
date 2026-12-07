@@ -125,7 +125,9 @@ interface HeldVote {
  * vote that went into another block, isn't taken for the chain's: only a
  * transaction a block holds with its result OK counts, at that block's
  * height. The votes held are tried newest first: when the newest one's
- * block wasn't kept, an older one still held is the vote replaced. A vote
+ * block wasn't kept and no node knows it, or a block refused it, an older
+ * one still held is the vote replaced; when it is back in the pool, it can
+ * still land, and the head read stands. A vote
  * of 0 removed the vote (chain-exec `decisions/vote.rs`), so the next one
  * replaces none (version 0). Null with none still held, or when the
  * follower or a read fails: the head read stands.
@@ -160,7 +162,10 @@ async function heldVote(
         });
       }
     }
-    // Newest first: the first one a block still holds is the vote now.
+    // Newest first: the first one a block still holds is the vote now. A
+    // newer one back in the pool can still land, so which vote is the
+    // chain's isn't known: the head read stands. Only one no node knows,
+    // or one refused, is passed over.
     candidates.sort((a, b) => b.height - a.height);
     for (const candidate of candidates) {
       const tx = await chainGateway.getTx(candidate.txId, signal);
@@ -172,6 +177,9 @@ async function heldVote(
       ) {
         const amount = BigInt(candidate.amount);
         return { amount, version: amount === 0n ? 0 : height };
+      }
+      if (tx?.status === "pending") {
+        return null;
       }
     }
     return null;

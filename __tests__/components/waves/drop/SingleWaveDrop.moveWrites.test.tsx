@@ -1,4 +1,5 @@
 import React from "react";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SingleWaveDrop } from "@/components/waves/drop/SingleWaveDrop";
@@ -256,10 +257,11 @@ describe("the entry page after the switch-on", () => {
       );
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(auth.requestAuth).not.toHaveBeenCalled();
-      // The withdrawal's own progress toast says it is in; no second one.
-      expect(auth.setToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Entry withdrawn." })
-      );
+      // Once the page has acted on the withdrawal (its lists are read again
+      // once the index has the block), it has said nothing of its own: the
+      // withdrawal's progress toast says it is in.
+      await waitFor(() => expect(scheduleIndexRefresh).toHaveBeenCalled());
+      expect(auth.setToast).not.toHaveBeenCalled();
     });
 
     it("sends a vote to the 6529 Network", async () => {
