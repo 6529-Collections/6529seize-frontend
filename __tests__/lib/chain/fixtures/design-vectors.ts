@@ -13,7 +13,10 @@
  * WAVE_CREATE or DECISION_CREATE; for those only the type hash and the
  * encodeType string are published, and the tests add round trips and a
  * cross-check against viem rather than inventing digests. DECISION_CREATE
- * is P61 1.16's: P40 8.7's body with DecisionConfig's 25 fields.
+ * is P61 1.16's: P40 8.7's body with DecisionConfig's 25 fields. The spec
+ * publishes its DecisionConfig type string (6529chain design/chain-spec.md,
+ * DecisionConfig in P61 1.16); its type hash is computed here from that
+ * string under P40's header, not published.
  */
 import type { Hex } from "viem";
 
