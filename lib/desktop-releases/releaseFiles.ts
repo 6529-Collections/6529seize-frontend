@@ -31,30 +31,30 @@ export type DesktopInstaller = DesktopFileEntry & {
 // release that adds Intel Macs, which the release tool also publishes
 // under the Apple silicon name, because earlier versions update only from
 // that name.
-const MAC_UNIVERSAL = /_macos-universal\.dmg$/;
-const MAC_ARM64 = /_macos-arm64\.dmg$/;
+const MAC_UNIVERSAL = "_macos-universal.dmg";
+const MAC_ARM64 = "_macos-arm64.dmg";
 
 // The names 6529 Desktop's release tool gives the installers:
 // 6529-Desktop_<version>_windows-x64-setup.exe,
 // 6529-Desktop_<version>_macos-universal.dmg (or, before Intel Macs,
 // 6529-Desktop_<version>_macos-arm64.dmg) and, from the release that adds
 // Linux, 6529-Desktop_<version>_linux-x86_64.AppImage. In the page's order;
-// for each system the first pattern a file matches wins.
+// for each system the first ending a file name has wins.
 const INSTALLERS: readonly {
   readonly kind: DesktopInstallerKind;
-  readonly patterns: readonly RegExp[];
+  readonly suffixes: readonly string[];
 }[] = [
-  { kind: "windows", patterns: [/_windows-x64-setup\.exe$/] },
-  { kind: "macos", patterns: [MAC_UNIVERSAL, MAC_ARM64] },
-  { kind: "linux", patterns: [/_linux-x86_64\.AppImage$/] },
+  { kind: "windows", suffixes: ["_windows-x64-setup.exe"] },
+  { kind: "macos", suffixes: [MAC_UNIVERSAL, MAC_ARM64] },
+  { kind: "linux", suffixes: ["_linux-x86_64.AppImage"] },
 ];
 
 function findInstallerFile(
   release: DesktopRelease,
-  patterns: readonly RegExp[]
+  suffixes: readonly string[]
 ): ValidatorReleaseFile | undefined {
-  for (const pattern of patterns) {
-    const file = release.files.find((entry) => pattern.test(entry.name));
+  for (const suffix of suffixes) {
+    const file = release.files.find((entry) => entry.name.endsWith(suffix));
     if (file) {
       return file;
     }
@@ -71,8 +71,8 @@ export function getDesktopInstallers(
   release: DesktopRelease
 ): readonly DesktopInstaller[] {
   const installers: DesktopInstaller[] = [];
-  for (const { kind, patterns } of INSTALLERS) {
-    const file = findInstallerFile(release, patterns);
+  for (const { kind, suffixes } of INSTALLERS) {
+    const file = findInstallerFile(release, suffixes);
     if (file) {
       installers.push({ kind, file });
     }
@@ -84,7 +84,7 @@ export function getDesktopInstallers(
 export function isUniversalMacFile(
   file: Pick<ValidatorReleaseFile, "name">
 ): boolean {
-  return MAC_UNIVERSAL.test(file.name);
+  return file.name.endsWith(MAC_UNIVERSAL);
 }
 
 /**
@@ -109,7 +109,7 @@ function otherKind(
   if (file.name === "SHA256SUMS") {
     return "checksums";
   }
-  if (mac && isUniversalMacFile(mac) && MAC_ARM64.test(file.name)) {
+  if (mac && isUniversalMacFile(mac) && file.name.endsWith(MAC_ARM64)) {
     return file.sha256 === mac.sha256 ? "macos-earlier-name" : "macos-arm64";
   }
   return "other";
