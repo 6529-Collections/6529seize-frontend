@@ -1,5 +1,6 @@
 "use client";
 
+import useCapacitor from "@/hooks/useCapacitor";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useAppWallets } from "@/components/app-wallets/AppWalletsContext";
 import GroupedLinkIndex, {
@@ -23,9 +24,11 @@ export default function AboutIndex() {
   const locale = DEFAULT_LOCALE;
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
+  const { isCapacitor: inNativeApp } = useCapacitor();
   const groups = getVisibleAboutNavGroups({
     hideSubscriptions,
     appWalletsSupported,
+    inNativeApp,
   });
   const indexGroups: GroupedLinkIndexGroup[] = groups.map((group) => ({
     id: group.id,

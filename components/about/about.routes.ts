@@ -16,6 +16,7 @@ type AboutContentsAboutNavItem = {
   readonly descriptionKey: MessageKey;
   readonly requiresVisibleSubscriptions?: true | undefined;
   readonly requiresAppWalletsSupported?: never;
+  readonly browserOnly?: never;
 };
 
 type AboutContentsExternalNavItem = {
@@ -26,6 +27,7 @@ type AboutContentsExternalNavItem = {
   readonly activePathPrefixes?: readonly string[] | undefined;
   readonly requiresVisibleSubscriptions?: true | undefined;
   readonly requiresAppWalletsSupported?: true | undefined;
+  readonly browserOnly?: true | undefined;
 };
 
 type AboutContentsNavItem =
@@ -41,6 +43,8 @@ type AboutContentsNavGroup = {
 type AboutNavVisibilityOptions = {
   readonly hideSubscriptions: boolean;
   readonly appWalletsSupported?: boolean | undefined;
+  /** In the 6529 Mobile app, which hides browser-only pages. */
+  readonly inNativeApp?: boolean | undefined;
 };
 
 type AboutSectionItemOptions = {
@@ -51,6 +55,12 @@ type AboutSectionItemOptions = {
 type AboutRouteItemOptions = AboutSectionItemOptions & {
   readonly activePathPrefixes?: readonly string[] | undefined;
   readonly requiresAppWalletsSupported?: true | undefined;
+  /**
+   * A page the 6529 Mobile app cannot show well, such as the API docs: a
+   * separate site without the app's navigation. The app keeps links to its
+   * own site inside its web view, so its menus leave the page out.
+   */
+  readonly browserOnly?: true | undefined;
 };
 
 function aboutGroup(
@@ -99,6 +109,7 @@ function aboutRouteItem(
     activePathPrefixes: options.activePathPrefixes,
     requiresVisibleSubscriptions: options.requiresVisibleSubscriptions,
     requiresAppWalletsSupported: options.requiresAppWalletsSupported,
+    browserOnly: options.browserOnly,
   };
 }
 
@@ -226,7 +237,7 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
     ),
     aboutRouteItem("memes-accounting", "/meme-accounting", "memesAccounting"),
     aboutRouteItem("memes-gas", "/meme-gas", "memesGas"),
-    aboutRouteItem("api", "/tools/api", "api"),
+    aboutRouteItem("api", "/tools/api", "api", { browserOnly: true }),
     aboutRouteItem("provenance", "/provenance", "provenance", {
       activePathPrefixes: ["/provenance/"],
     }),
@@ -303,12 +314,14 @@ function normalizeVisibilityOptions(
     return {
       hideSubscriptions: options,
       appWalletsSupported: false,
+      inNativeApp: false,
     };
   }
 
   return {
     hideSubscriptions: options.hideSubscriptions,
     appWalletsSupported: options.appWalletsSupported ?? false,
+    inNativeApp: options.inNativeApp ?? false,
   };
 }
 
@@ -324,6 +337,10 @@ function isAboutNavItemVisible(
     item.requiresAppWalletsSupported === true &&
     !options.appWalletsSupported
   ) {
+    return false;
+  }
+
+  if (item.browserOnly === true && options.inNativeApp) {
     return false;
   }
 
