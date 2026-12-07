@@ -1,0 +1,759 @@
+---
+title: Chat in waves
+description: Post chat drops from a script, signed with a device key, with images or video, mentions of identities and links to other waves.
+---
+
+A chat drop is a message in a wave. A script posts one for your profile in
+five steps:
+
+1. Sign in with your wallet. On the first run, grant a device key the right to
+   sign drops.
+2. Upload the files to attach.
+3. Turn each `@[handle]` in the text into a mention.
+4. Turn each `#[Wave name]` in the text into a link to that wave.
+5. Sign the drop with the device key and post it.
+
+Each step below says what the API needs, and [the script](#the-script) does
+all five in Node.js.
+
+<Callout title="Interim format">
+  The grant and event formats are interim, as the salt in their signed data
+  says (`6529 Network pre-genesis interim 1`), and can change.
+</Callout>
+
+## Before you start
+
+You need:
+
+- a profile, and its wallet in a keystore as in
+  [Authentication](/authentication): the script signs in with it,
+- Node.js 18 or later,
+- the ID of a wave your profile can post in, in `WAVE_ID`. When you read a wave
+  signed in, `context_profile_context.can_chat` is `true` if your profile can
+  post there. [Find and read waves](/read-a-wave) shows how to find wave
+  IDs.
+
+## 1. Grant a device key
+
+A device key is an Ed25519 key that your wallet grants the right to sign drops
+for your profile. The script signs each drop with it, and the API checks that
+signature before it writes the drop. A wave that moved to the 6529 Network can
+require it: there, an unsigned post returns HTTP 403 with code
+`DEVICE_SIGNATURE_REQUIRED`. [Key concepts](/concepts) says which waves moved.
+
+The script signs in as a native client, as in
+[Authentication](/authentication). On its first run it makes an Ed25519 key
+pair and registers a grant for it:
+
+- It renders the grant's statement: what the device signs, until when, and the
+  key's fingerprint. The API rebuilds the same sentence from the grant's fields
+  to check the wallet's signature.
+- Your wallet signs the grant as EIP-712 typed data. The grant allows posts,
+  edits, deletes and reactions for 180 days, the lifetime of the grants
+  6529.io makes at sign-in. The API accepts up to 181 days.
+- It sends the grant and the wallet's signature to
+  [Register a device grant](/reference/authentication/register-device-grant).
+  The grant's `id` is the EIP-712 hash of what the wallet signed.
+- It saves the private key, the grant's `id` and a counter in
+  `device-grant.json`. Later runs reuse them until the grant expires.
+
+6529.io shows a drop as verified only when the grant's `origin` is one it
+recognizes. The script uses `6529.io`, the origin for `api.6529.io`.
+
+## 2. Upload media
+
+Upload each file in parts, then attach the URL that the API publishes it at:
+
+1. [Start a media upload](/reference/waves-and-drops/create-multipart-drop-media-url)
+   with the file's `content_type` and `file_name`. The name must end in an
+   extension that matches the type, such as `.jpg` for `image/jpeg`. The
+   response has the `upload_id` and `key` of the upload.
+2. Split the file into parts of 5 MiB; only the last part can be smaller. For
+   each part, numbered from 1,
+   [get a part URL](/reference/waves-and-drops/upload-part-of-drop-multipart-upload)
+   and `PUT` the part's bytes to it. Keep the `ETag` header of each response.
+3. [Complete the upload](/reference/waves-and-drops/complete-drop-multipart-upload)
+   with each part's number and `ETag`. The response has `media_url` and
+   `mime_type`.
+4. An image is not published yet: the API first removes its metadata, such as
+   its location and camera. While `media_status` is `processing`,
+   [read the upload's status](/reference/waves-and-drops/get-drop-media-upload-status)
+   until it is `ready`. Video, audio and GLB files are `ready` at once.
+
+Each file then goes into the drop's part. `url` is the `media_url`, and
+`mime_type` the completion's, since an AVIF image is published as WebP. An
+image also has its `media_upload_id`, which links the drop to the upload:
+
+```json title="A part with an image"
+{
+  "content": "gm",
+  "media": [
+    {
+      "url": "https://d3lqz0a4bldqgf.cloudfront.net/drops/…/….png",
+      "mime_type": "image/png",
+      "media_upload_id": "…"
+    }
+  ]
+}
+```
+
+- Drops take PNG, JPEG, GIF, WebP and AVIF images, MP4, AVI and QuickTime
+  video, MP3, WAV, OGG and AAC audio, and GLB models.
+- An image can be up to 256 MiB, and any other file up to 500 MiB. A larger
+  image ends `failed`; a larger file of another type returns HTTP 413 at
+  completion.
+- Each profile has a limit on how many files and bytes it uploads in a day.
+  Past it, a new upload returns HTTP 429 with code
+  `MEDIA_UPLOAD_BUDGET_EXCEEDED`.
+- A part of a drop takes up to 20 files.
+
+## 3. Mention identities
+
+Write `@[handle]` in the text, and list the identity in `mentioned_users`:
+
+```json title="Mentions in the request body"
+{
+  "parts": [{ "content": "gm @[6529Museum]", "media": [] }],
+  "mentioned_users": [
+    {
+      "mentioned_profile_id": "0f82d63e-87b4-11ee-9d82-029a0e4b6159",
+      "handle_in_content": "6529Museum"
+    }
+  ]
+}
+```
+
+- [Look up the identity](/reference/identities/get-identity-by-key) by its
+  handle for its `id` and `handle`.
+- Write the handle as the API spells it, in the text and in
+  `handle_in_content`. 6529.io links `@[handle]` only when the letter case
+  matches, so the script rewrites each mention to the API's spelling.
+- The API drops a mention whose handle matches no identity, without an error.
+  The script looks each handle up first, so a wrong handle stops it.
+- Each mentioned identity that can read the wave gets a notification.
+
+To mention a group in the wave, write `@all`, `@contributors` or `@admins` in
+the text. The API finds these in the text, so the body needs no field for
+them. Only the wave's creator and admins can write `@all` and `@contributors`;
+anyone else gets HTTP 403.
+
+## 4. Link other waves
+
+Write `#[Wave name]` in the text, and list the wave in `mentioned_waves`:
+
+```json title="A wave link in the request body"
+{
+  "parts": [{ "content": "more in #[Memes-Chat]", "media": [] }],
+  "mentioned_waves": [
+    { "wave_id": "…", "wave_name_in_content": "Memes-Chat" }
+  ]
+}
+```
+
+- [List waves](/reference/waves-and-drops/get-waves-v2) with `name` finds a
+  wave by its name. The script takes the wave whose name matches exactly, in
+  any letter case, and stops when none or several do.
+- The wave must be one your profile can read; otherwise the drop returns HTTP
+  404.
+- 6529.io links `#[name]` when the name matches `wave_name_in_content`
+  exactly. A reader who cannot read the linked wave does not see its name or
+  picture.
+
+## 5. Sign and post
+
+The script builds the request body for
+[Create a drop](/reference/waves-and-drops/create-drop) and signs it with the
+device key:
+
+1. It serializes the body as canonical JSON (RFC 8785). The event's `bodyHash`
+   is the keccak256 of those bytes.
+2. It builds the event as EIP-712 typed data: kind 1 (a new drop), the wave,
+   your wallet, the device key, the grant's `id`, the counter as `seq`, the
+   time, and the body's hash and size. The event id is its EIP-712 hash.
+3. The device key signs the 32 bytes of the event id.
+4. It sends the body with `device_signature` added. The API removes
+   `device_signature`, rebuilds the event from the rest of the body exactly as
+   sent, and checks the signature. The signature covers everything in the
+   body: the text, the media, the mentions and the wave links.
+
+A signed drop's ID is the first 16 bytes of its event id, which the script
+checks. The reference for `ApiDeviceSignature` and `ApiAppDeviceGrant` on
+[Create a drop](/reference/waves-and-drops/create-drop) and
+[Register a device grant](/reference/authentication/register-device-grant)
+defines every field.
+
+## The script
+
+Save it as `chat.mjs`:
+
+```js title="chat.mjs"
+import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
+import {
+  keccak256,
+  toUtf8Bytes,
+  TypedDataEncoder,
+  Wallet,
+  ZeroHash,
+} from "ethers";
+
+// The keystore that `cast wallet import my-6529-wallet` created.
+const KEYSTORE = path.join(
+  homedir(),
+  ".foundry",
+  "keystores",
+  "my-6529-wallet"
+);
+// The device key, its grant and the last seq. Keep this file private.
+const DEVICE_FILE = "device-grant.json";
+// The web host of the API environment the grant is for.
+const GRANT_ORIGIN = "6529.io";
+const GRANT_SCOPES = ["post", "edit", "delete", "react"];
+const GRANT_DAYS = 180;
+
+// The media types a drop takes, by file extension.
+const MEDIA_TYPES = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".glb": "model/gltf-binary",
+};
+// Every part but the last must be at least 5 MiB.
+const PART_SIZE = 5 * 1024 * 1024;
+
+const SALT = keccak256(toUtf8Bytes("6529 Network pre-genesis interim 1"));
+const GRANT_DOMAIN = { name: "6529 Device Grant", version: "1", salt: SALT };
+const GRANT_TYPES = {
+  DeviceGrant: [
+    { name: "statement", type: "string" },
+    { name: "wallet", type: "address" },
+    { name: "deviceKey", type: "bytes32" },
+    { name: "scopes", type: "string" },
+    { name: "mlsDeviceKey", type: "bytes32" },
+    { name: "ciphersuite", type: "uint16" },
+    { name: "issuedAt", type: "uint64" },
+    { name: "expiresAt", type: "uint64" },
+    { name: "origin", type: "string" },
+  ],
+};
+const EVENT_DOMAIN = { name: "6529 Network P2P", version: "1", salt: SALT };
+const EVENT_TYPES = {
+  InterimEvent: [
+    { name: "kind", type: "uint16" },
+    { name: "kindVersion", type: "uint16" },
+    { name: "wave", type: "string" },
+    { name: "author", type: "address" },
+    { name: "keyType", type: "uint8" },
+    { name: "deviceKey", type: "bytes32" },
+    { name: "authRef", type: "bytes32" },
+    { name: "seq", type: "uint64" },
+    { name: "anchor", type: "uint64" },
+    { name: "claimedTime", type: "uint64" },
+    { name: "refs", type: "string[]" },
+    { name: "bodyHash", type: "bytes32" },
+    { name: "bodySize", type: "uint32" },
+  ],
+};
+const POST = 1;
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+const SCOPE_NOUNS = {
+  post: "posts",
+  edit: "edits",
+  delete: "deletes",
+  react: "reactions",
+  vote: "votes",
+};
+
+async function readJson(response, label) {
+  if (!response.ok) {
+    throw new Error(
+      `${label} failed with HTTP ${response.status}: ${await response.text()}`
+    );
+  }
+  return response.json();
+}
+
+function apiHeaders(accessToken) {
+  return {
+    authorization: `Bearer ${accessToken}`,
+    "content-type": "application/json",
+  };
+}
+
+// Step 1: sign in, and grant a device key the right to sign drops.
+
+async function signIn(wallet) {
+  const challenge = await readJson(
+    await fetch(
+      `https://api.6529.io/api/auth/session-nonce?signer_address=${wallet.address}&client_type=native&chain_id=1`
+    ),
+    "Session nonce"
+  );
+  return readJson(
+    await fetch("https://api.6529.io/api/auth/session-login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_type: "native",
+        client_address: wallet.address,
+        client_signature: await wallet.signMessage(challenge.signable_message),
+        server_signature: challenge.server_signature,
+      }),
+    }),
+    "Session login"
+  );
+}
+
+// The text the API renders from the grant's fields. The wallet signs it.
+function grantStatement(scopes, expiresAt, deviceKey) {
+  const date = new Date(expiresAt * 1000);
+  const nouns = scopes.map((scope) => SCOPE_NOUNS[scope]);
+  const signs =
+    nouns.length > 1
+      ? `${nouns.slice(0, -1).join(", ")} and ${nouns.at(-1)}`
+      : nouns[0];
+  const key = deviceKey.slice(2);
+  return (
+    `Turn on signed messages on this device until ` +
+    `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}. ` +
+    `This device will sign your ${signs} ` +
+    `so anyone can verify they came from your wallet. ` +
+    `It can't move funds, change your handle, add devices or act as an admin. ` +
+    `No transaction, no gas, no token approvals. ` +
+    `(Device key ${key.slice(0, 8)}...${key.slice(-8)})`
+  );
+}
+
+async function registerDevice(wallet, accessToken) {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  // The last 32 bytes of the DER public key are the raw Ed25519 key.
+  const rawKey = publicKey.export({ format: "der", type: "spki" }).subarray(-32);
+  const deviceKey = `0x${rawKey.toString("hex")}`;
+  const issuedAt = Math.floor(Date.now() / 1000);
+  // A whole minute, at most 180 days after issuedAt.
+  const expiresAt = Math.floor((issuedAt + GRANT_DAYS * 86400) / 60) * 60;
+  const message = {
+    statement: grantStatement(GRANT_SCOPES, expiresAt, deviceKey),
+    wallet: wallet.address,
+    deviceKey,
+    scopes: GRANT_SCOPES.join(","),
+    mlsDeviceKey: ZeroHash,
+    ciphersuite: 0,
+    issuedAt,
+    expiresAt,
+    origin: GRANT_ORIGIN,
+  };
+  const grant = await readJson(
+    await fetch("https://api.6529.io/api/device-grants", {
+      method: "POST",
+      headers: apiHeaders(accessToken),
+      body: JSON.stringify({
+        grant: {
+          wallet: wallet.address,
+          device_key: deviceKey,
+          scopes: GRANT_SCOPES,
+          issued_at: issuedAt,
+          expires_at: expiresAt,
+          origin: GRANT_ORIGIN,
+        },
+        wallet_signature: await wallet.signTypedData(
+          GRANT_DOMAIN,
+          GRANT_TYPES,
+          message
+        ),
+        device_label: "My script",
+      }),
+    }),
+    "Register device grant"
+  );
+  // The grant id is the EIP-712 hash of what the wallet signed.
+  const grantId = TypedDataEncoder.hash(GRANT_DOMAIN, GRANT_TYPES, message);
+  if (grant.id !== grantId.toLowerCase()) {
+    throw new Error(`The API stored grant ${grant.id}, not ${grantId}`);
+  }
+  return {
+    wallet: wallet.address,
+    grantId: grant.id,
+    deviceKey,
+    privateKey: privateKey.export({ format: "pem", type: "pkcs8" }),
+    expiresAt,
+    seq: 0,
+  };
+}
+
+async function loadDevice(wallet) {
+  try {
+    const device = JSON.parse(await readFile(DEVICE_FILE, "utf8"));
+    const expired = device.expiresAt * 1000 <= Date.now();
+    return device.wallet === wallet.address && !expired ? device : null;
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+async function saveDevice(device) {
+  await writeFile(DEVICE_FILE, JSON.stringify(device, null, 2), {
+    mode: 0o600,
+  });
+}
+
+// Step 2: upload a file in parts, and wait until the API publishes it.
+
+async function uploadMedia(accessToken, file) {
+  const contentType = MEDIA_TYPES[path.extname(file).toLowerCase()];
+  if (!contentType) throw new Error(`${file} is not a media type drops take`);
+  const bytes = await readFile(file);
+  const { upload_id, key } = await readJson(
+    await fetch("https://api.6529.io/api/drop-media/multipart-upload", {
+      method: "POST",
+      headers: apiHeaders(accessToken),
+      body: JSON.stringify({
+        content_type: contentType,
+        file_name: path.basename(file),
+      }),
+    }),
+    "Start upload"
+  );
+  const parts = [];
+  for (let offset = 0; offset < bytes.length; offset += PART_SIZE) {
+    const part_no = parts.length + 1;
+    const { upload_url } = await readJson(
+      await fetch("https://api.6529.io/api/drop-media/multipart-upload/part", {
+        method: "POST",
+        headers: apiHeaders(accessToken),
+        body: JSON.stringify({ upload_id, key, part_no }),
+      }),
+      `Part ${part_no} URL`
+    );
+    const put = await fetch(upload_url, {
+      method: "PUT",
+      body: bytes.subarray(offset, offset + PART_SIZE),
+    });
+    if (!put.ok) {
+      throw new Error(`Part ${part_no} upload failed with HTTP ${put.status}`);
+    }
+    parts.push({ part_no, etag: put.headers.get("etag") });
+  }
+  let media = await readJson(
+    await fetch(
+      "https://api.6529.io/api/drop-media/multipart-upload/completion",
+      {
+        method: "POST",
+        headers: apiHeaders(accessToken),
+        body: JSON.stringify({ upload_id, key, parts }),
+      }
+    ),
+    "Complete upload"
+  );
+  // An image is published once the API has removed its metadata.
+  for (let tries = 0; media.media_status === "processing"; tries++) {
+    if (tries === 60) throw new Error(`${file} is still processing`);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    media = await readJson(
+      await fetch(
+        `https://api.6529.io/api/drop-media/uploads/${media.media_upload_id}`,
+        { headers: apiHeaders(accessToken) }
+      ),
+      "Upload status"
+    );
+  }
+  if (media.media_status === "failed") {
+    throw new Error(`${file} failed: ${media.media_error}`);
+  }
+  return {
+    url: media.media_url,
+    mime_type: media.mime_type ?? contentType,
+    ...(media.media_upload_id ? { media_upload_id: media.media_upload_id } : {}),
+  };
+}
+
+// Step 3: each @[handle] in the text mentions an identity.
+
+async function mentionIdentities(text) {
+  const handles = new Set([...text.matchAll(/@\[(\w+)\]/g)].map((m) => m[1]));
+  const mentions = [];
+  for (const handle of handles) {
+    const identity = await readJson(
+      await fetch(`https://api.6529.io/api/identities/${handle}`),
+      `Identity ${handle}`
+    );
+    if (!identity.id) throw new Error(`@[${handle}] is not a profile`);
+    // Write the handle as the API spells it, so 6529.io links it.
+    text = text.replaceAll(`@[${handle}]`, `@[${identity.handle}]`);
+    mentions.push({
+      mentioned_profile_id: identity.id,
+      handle_in_content: identity.handle,
+    });
+  }
+  return { text, mentions };
+}
+
+// Step 4: each #[Wave name] in the text links a wave.
+
+async function linkWaves(accessToken, text) {
+  const names = new Set([...text.matchAll(/#\[([^\]\n]+)\]/g)].map((m) => m[1]));
+  const links = [];
+  for (const name of names) {
+    const page = await readJson(
+      await fetch(
+        `https://api.6529.io/api/v2/waves?name=${encodeURIComponent(name)}&page_size=50`,
+        { headers: apiHeaders(accessToken) }
+      ),
+      `Wave search for ${name}`
+    );
+    const matches = page.data.filter(
+      (wave) => wave.name.toLowerCase() === name.toLowerCase()
+    );
+    if (matches.length !== 1) {
+      throw new Error(`${matches.length} waves are named ${name}`);
+    }
+    const [wave] = matches;
+    text = text.replaceAll(`#[${name}]`, `#[${wave.name}]`);
+    links.push({ wave_id: wave.id, wave_name_in_content: wave.name });
+  }
+  return { text, links };
+}
+
+// Step 5: sign the drop with the device key, and post it.
+
+// RFC 8785 for the JSON values a drop body holds: object keys sorted by
+// UTF-16 code units, strings and numbers as JSON.stringify writes them.
+function canonicalJson(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const members = Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
+    return `{${members.join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function signEvent(device, { kind, wave, refs, body }) {
+  const bytes = toUtf8Bytes(canonicalJson(body));
+  const claimedTime = Date.now();
+  const eventId = TypedDataEncoder.hash(EVENT_DOMAIN, EVENT_TYPES, {
+    kind,
+    kindVersion: 1,
+    wave,
+    author: device.wallet,
+    keyType: 2,
+    deviceKey: device.deviceKey,
+    authRef: device.grantId,
+    seq: device.seq,
+    anchor: 0,
+    claimedTime,
+    refs,
+    bodyHash: keccak256(bytes),
+    bodySize: bytes.length,
+  });
+  const signature = sign(
+    null,
+    Buffer.from(eventId.slice(2), "hex"),
+    createPrivateKey(device.privateKey)
+  );
+  return {
+    eventId,
+    deviceSignature: {
+      grant_id: device.grantId,
+      seq: device.seq,
+      claimed_time: claimedTime,
+      signature: `0x${signature.toString("hex")}`,
+    },
+  };
+}
+
+// A new signed drop's id is the first 16 bytes of its event id.
+function dropIdOf(eventId) {
+  const hex = eventId.slice(2, 34);
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
+async function postSignedDrop(accessToken, device, body) {
+  // Save the new seq before posting, so a later run never signs it again.
+  device.seq += 1;
+  await saveDevice(device);
+  const { eventId, deviceSignature } = signEvent(device, {
+    kind: POST,
+    wave: body.wave_id,
+    refs: [],
+    body,
+  });
+  const drop = await readJson(
+    await fetch("https://api.6529.io/api/drops", {
+      method: "POST",
+      headers: apiHeaders(accessToken),
+      body: JSON.stringify({ ...body, device_signature: deviceSignature }),
+    }),
+    "Create drop"
+  );
+  if (drop.id !== dropIdOf(eventId)) {
+    throw new Error(`Drop ${drop.id} is not the signed event's drop`);
+  }
+  return drop;
+}
+
+const [waveId, text = "", ...files] = process.argv.slice(2);
+const wallet = await Wallet.fromEncryptedJson(
+  await readFile(KEYSTORE, "utf8"),
+  process.env.KEYSTORE_PASSWORD
+);
+const session = await signIn(wallet);
+let device = await loadDevice(wallet);
+if (!device) {
+  device = await registerDevice(wallet, session.access_token);
+  await saveDevice(device);
+  console.log(`Registered device grant ${device.grantId}`);
+}
+const mentioned = await mentionIdentities(text);
+const linked = await linkWaves(session.access_token, mentioned.text);
+const media = [];
+for (const file of files) {
+  media.push(await uploadMedia(session.access_token, file));
+  console.log(`Uploaded ${file}`);
+}
+const drop = await postSignedDrop(session.access_token, device, {
+  wave_id: waveId,
+  drop_type: "CHAT",
+  parts: [{ content: linked.text, media }],
+  mentioned_users: mentioned.mentions,
+  mentioned_waves: linked.links,
+  referenced_nfts: [],
+  metadata: [],
+  signature: null,
+});
+console.log(`Posted signed drop ${drop.id}`);
+```
+
+The script takes the wave's ID, the text and any files to attach. Install
+[ethers](https://docs.ethers.org/v6/), enter the keystore password without
+echoing it, and post. `HANDLE` is the handle of an identity to mention:
+
+```bash title="Terminal"
+npm install ethers
+read -rs KEYSTORE_PASSWORD && export KEYSTORE_PASSWORD
+node chat.mjs "$WAVE_ID" "gm @[$HANDLE], more in #[Memes-Chat]" photo.jpg
+```
+
+The first run registers the grant, then uploads and posts:
+
+```text title="Output"
+Registered device grant 0x1178f1b0b10d5ab3fabdae60fc85ac48fdb4dc6f2a9673a705f0aee963c58b01
+Uploaded photo.jpg
+Posted signed drop 1252ba43-b76b-eba0-7605-def4bf6fa4b7
+```
+
+Later runs skip the grant. Leave out the files to post text only, or the text
+(`""`) to post only files. The drop ID is the first 16 bytes of the signed
+event's id, so the API wrote the drop as that signed event.
+
+`device-grant.json` holds the device's private key. Keep it out of version
+control and shared folders. The script creates it readable by your user only.
+
+## Check the signature
+
+[Get a drop's signed events](/reference/waves-and-drops/get-drop-signed-events)
+returns the drop's events and the grants they name. It needs no
+authentication:
+
+```bash title="Public 6529 API"
+DROP_ID=1252ba43-b76b-eba0-7605-def4bf6fa4b7
+
+curl -fsS "https://api.6529.io/api/drops/$DROP_ID/signed-events" \
+  | jq '{current_event_id,
+         events: [.events[] | {id, kind, seq, signature}],
+         grants: [.grants[] | {id, wallet, domain, expires_at}]}'
+```
+
+```json title="Response (excerpt)"
+{
+  "current_event_id": "0x1252ba43b76beba07605def4bf6fa4b7b25cd26c416ddaa5954e34ad91034178",
+  "events": [
+    {
+      "id": "0x1252ba43b76beba07605def4bf6fa4b7b25cd26c416ddaa5954e34ad91034178",
+      "kind": 1,
+      "seq": 1,
+      "signature": "0x1c43c02eefd85921037763f9ea8740e76667f946300401b53435e5504399515682f56e6357eb56b07ab4aa65d80fdd92ff3d19a49cae25a8fd50e5cb9a383f01"
+    }
+  ],
+  "grants": [
+    {
+      "id": "0x1178f1b0b10d5ab3fabdae60fc85ac48fdb4dc6f2a9673a705f0aee963c58b01",
+      "wallet": "0x17a70ab64ae775e1a0f9117172a83a7db8a0dba5",
+      "domain": "6529.io",
+      "expires_at": 1812205140000
+    }
+  ]
+}
+```
+
+Each event also carries its canonical `body`, and each grant the `message` and
+`wallet_signature` your wallet signed, so you can check both signatures
+yourself.
+
+## Replies, edits, deletes and reactions
+
+The same grant signs replies, edits, deletes and reactions. Each request carries a
+`device_signature` built as in the script, with these values:
+
+| Write           | Request                                                                                        | `kind` | `refs`               | Signed body                                  |
+| --------------- | ---------------------------------------------------------------------------------------------- | ------ | -------------------- | -------------------------------------------- |
+| New drop        | [`POST /drops`](/reference/waves-and-drops/create-drop)                                        | 1      | `[]`                 | The request body without `device_signature`  |
+| Reply           | [`POST /drops`](/reference/waves-and-drops/create-drop)                                        | 1      | `[reply_to.drop_id]` | The request body without `device_signature`  |
+| Edit            | [`POST /drops/{dropId}`](/reference/waves-and-drops/update-drop-by-id)                         | 2      | `[dropId]`           | The request body without `device_signature`  |
+| Delete          | [`DELETE /drops/{dropId}`](/reference/waves-and-drops/delete-drop-by-id)                       | 3      | `[dropId]`           | None: `bodyHash` is zero and `bodySize` 0    |
+| Add reaction    | [`POST /drops/{dropId}/reaction`](/reference/waves-and-drops/react-to-drop)                    | 4      | `[dropId]`           | `{"on": true, "reaction": "<reaction>"}`     |
+| Remove reaction | [`DELETE /drops/{dropId}/reaction`](/reference/waves-and-drops/remove-reaction-from-drop)      | 4      | `[dropId]`           | `{"on": false}`                              |
+
+`wave` is always the ID of the drop's wave. Every event takes a new `seq`.
+
+## When the API refuses a write
+
+| Status | Code                        | What happened |
+| ------ | --------------------------- | ------------- |
+| 400    | `INVALID_DEVICE_SIGNATURE`  | The message names the check that failed, such as `signature does not verify` (the body changed after signing), `event or sequence number was already used`, `claimed_time is more than 10 minutes from server time` or `grant was revoked`. |
+| 400    | none                        | At registration, `Invalid device grant:` and the problem, such as `signer_mismatch` when the wallet's signature does not match the grant. |
+| 403    | `DEVICE_SIGNATURE_REQUIRED` | The write had no `device_signature` in a wave that requires one. |
+| 403    | none                        | A wave rule refused the drop, such as slow mode, who can post, or `@all` from someone who is not the wave's creator or an admin. |
+| 404    | none                        | A wave in `mentioned_waves` does not exist, or your profile cannot read it. |
+
+A refused write is not performed, and its `seq` stays free. The script saves
+the counter before it posts, so a later run never signs a `seq` that an
+earlier run sent.
+
+## Revoke the grant
+
+Revoke the grant when you suspect the key file leaked, or when the script no
+longer needs it. Signed writes under a revoked grant return 400 with
+`grant was revoked`:
+
+```bash title="Public 6529 API"
+GRANT_ID=$(jq -r .grantId device-grant.json)
+
+curl -fsS -X POST "https://api.6529.io/api/device-grants/$GRANT_ID/revoke" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+`ACCESS_TOKEN` is the token you get when you [sign in](/authentication).
+Then delete `device-grant.json`; the next run registers a new key.

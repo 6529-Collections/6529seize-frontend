@@ -97,6 +97,26 @@
           "title": "Read a wave's drops"
         },
         {
+          "operationId": "createMultipartDropMediaUrl",
+          "slug": "create-multipart-drop-media-url",
+          "title": "Start a media upload"
+        },
+        {
+          "operationId": "uploadPartOfDropMultipartUpload",
+          "slug": "upload-part-of-drop-multipart-upload",
+          "title": "Get a part upload URL"
+        },
+        {
+          "operationId": "completeDropMultipartUpload",
+          "slug": "complete-drop-multipart-upload",
+          "title": "Complete a media upload"
+        },
+        {
+          "operationId": "getDropMediaUploadStatus",
+          "slug": "get-drop-media-upload-status",
+          "title": "Read a media upload's status"
+        },
+        {
           "operationId": "createDrop",
           "slug": "create-drop",
           "title": "Create a drop"

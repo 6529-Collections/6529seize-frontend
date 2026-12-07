@@ -10164,7 +10164,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateDropRequest"
       responses:
-        "201":
+        "200":
           description: >-
             The created drop. A retry carrying an already used client_drop_id
             returns the drop created the first time.
@@ -10185,6 +10185,10 @@ paths:
             waves that stay on 6529.io (stays_on_site true) never require a
             signature. A proxy cannot sign for the profile it acts for. The body
             is {"error": "...", "code": "..."}.
+        "404":
+          description: >-
+            A wave in mentioned_waves does not exist, or the author cannot read
+            it.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
@@ -10989,9 +10993,12 @@ paths:
         - Drops
       summary: Create S3 URL for drop media upload
       description: >-
-        Requires authentication; content_type must be one of the defined MIME
-        types. Optional `purpose` (default `chat`) is recorded with the upload;
-        chat uploads get a neutral public file name.
+        Requires authentication. Returns a URL that takes a video, audio or GLB
+        file in one PUT, with a `Content-Type` header equal to the returned
+        `content_type`, for 15 minutes. Image types return 400: upload images
+        with POST /drop-media/multipart-upload. content_type must be one of the
+        defined MIME types. Optional `purpose` (default `chat`) is recorded with
+        the upload; chat uploads get a neutral public file name.
       operationId: createDropMediaUrl
       requestBody:
         required: true
@@ -11000,7 +11007,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -11105,11 +11112,16 @@ paths:
         - Drops
       summary: Get upload ID and key for multipart upload
       description: >-
-        Requires authentication; content_type must be one of the defined MIME
-        types. Optional `purpose` (default `chat`): chat images are published
-        with identifying metadata removed and every chat upload gets a neutral
-        public file name; `decision_entry` uploads keep the original bytes and
-        file name and can only be attached to a decision entry.
+        Requires authentication. Starts an upload in parts, the way to upload
+        any drop media and the only way for images: get a URL for each part from
+        POST /drop-media/multipart-upload/part, then finish with POST
+        /drop-media/multipart-upload/completion. An image's response also has
+        media_upload_id. Each upload counts against the profile's rolling daily
+        upload budget. content_type must be one of the defined MIME types.
+        Optional `purpose` (default `chat`): chat images are published with
+        identifying metadata removed and every chat upload gets a neutral public
+        file name; `decision_entry` uploads keep the original bytes and file
+        name and can only be attached to a decision entry.
       operationId: createMultipartDropMediaUrl
       requestBody:
         required: true
@@ -11118,7 +11130,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -11126,12 +11138,21 @@ paths:
                 $ref: "#/components/schemas/ApiStartMultipartMediaUploadResponse"
         "400":
           description: Invalid request
+        "429":
+          description: >-
+            The profile's upload budget is used up, with code
+            MEDIA_UPLOAD_BUDGET_EXCEEDED.
   /drop-media/multipart-upload/part:
     post:
       tags:
         - Drops
       summary: Upload a part of multipart upload
-      description: Requires the user to be authenticated
+      description: >-
+        Requires authentication, and only the profile that started the upload
+        may use it. Returns a URL that takes one part of the file in a PUT for
+        one hour. Parts are numbered from 1, and every part but the last must be
+        at least 5 MiB. Keep the ETag header of each PUT response for the
+        completion.
       operationId: uploadPartOfDropMultipartUpload
       requestBody:
         required: true
@@ -11140,7 +11161,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiUploadPartOfMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -11153,7 +11174,12 @@ paths:
       tags:
         - Drops
       summary: Complete the multipart upload
-      description: Requires the user to be authenticated
+      description: >-
+        Requires authentication. parts lists each part_no with the ETag its PUT
+        returned. Video, audio and GLB media is at media_url at once, with
+        media_status ready. An image is published at media_url only after the
+        API removes its identifying metadata: media_status is processing until
+        GET /drop-media/uploads/{media_upload_id} reports ready or failed.
       operationId: completeDropMultipartUpload
       requestBody:
         required: true
@@ -11162,7 +11188,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCompleteMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -11170,12 +11196,20 @@ paths:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
         "400":
           description: Invalid request
+        "413":
+          description: >-
+            A video, audio or GLB file is larger than 500 MiB, with code
+            MEDIA_TOO_LARGE. The upload is discarded.
   /drop-media/uploads/{media_upload_id}:
     get:
       tags:
         - Drops
       summary: Get drop or wave media upload status
-      description: Returns the final media URL and async sanitizer status.
+      description: >-
+        Requires authentication, and only the uploader may read it. Returns the
+        media URL and its status. An image is processing until the API has
+        removed its identifying metadata and published it at media_url, then
+        ready; failed comes with media_error.
       operationId: getDropMediaUploadStatus
       parameters:
         - name: media_upload_id
@@ -20765,8 +20799,8 @@ paths:
           in: query
           required: false
           description: >-
-            Entries per page, 500 by default and at most 500; a larger value
-            returns 500. NIC mode defaults to 50 and accepts 1 to 500.
+            Entries per page, 500 by default. A larger value gets pages of 500
+            entries. NIC mode defaults to 50 and accepts 1 to 500.
           schema:
             type: integer
       responses:
@@ -23519,8 +23553,8 @@ paths:
                 $ref: "#/components/schemas/ApiTransactionPage"
         "400":
           description: >-
-            Each wallet or id parameter must be a single query value. Use
-            commas to pass multiple wallets or card IDs.
+            Each wallet or id parameter must be a single query value. Use commas
+            to pass multiple wallets or card IDs.
           content:
             application/json:
               schema:
@@ -36300,13 +36334,20 @@ components:
         url:
           type: string
           maxLength: 2000
+          description: The media_url of a completed upload.
         mime_type:
           type: string
           maxLength: 100
+          description: >-
+            The mime_type the upload completion returned, or the uploaded
+            content_type when it returned none.
         media_upload_id:
           type: string
           maxLength: 100
           nullable: true
+          description: >-
+            The upload's media_upload_id, which images have. It links the drop
+            to the upload's processing status.
     ApiCreateDropPart:
       type: object
       required:
@@ -36368,7 +36409,6 @@ components:
       type: object
       required:
         - wave_id
-        - type
       allOf:
         - $ref: "#/components/schemas/ApiCreateWaveDropRequest"
       properties:
@@ -36511,12 +36551,14 @@ components:
       required:
         - content_type
         - file_name
-        - file_size
       properties:
         content_type:
           $ref: "#/components/schemas/ApiMediaUploadMimeType"
         file_name:
           type: string
+          description: >-
+            Must end in an extension that matches content_type, such as .png for
+            image/png or .jpg for image/jpeg.
           example: image.png
         purpose:
           $ref: "#/components/schemas/ApiMediaUploadPurpose"
@@ -36545,10 +36587,14 @@ components:
           type: string
           maxLength: 250
           minLength: 1
+          description: The wave's name as the content writes it, in `#[name]`.
         wave_id:
           type: string
           maxLength: 100
           minLength: 1
+          description: >-
+            The linked wave. It must exist and be one the author can read, or
+            the drop returns 404.
     ApiCreateNewProfileProxy:
       type: object
       required:
@@ -38812,13 +38858,21 @@ components:
         mentioned_profile_id:
           type: string
           format: uuid
+          description: The mentioned identity's profile ID.
         handle_in_content:
           type: string
           maxLength: 100
+          description: >-
+            The handle as the content writes it, in `@[handle]`. The API finds
+            the identity by this handle in any letter case and stores it as the
+            identity spells it; a handle that matches no identity is dropped.
         current_handle:
           type: string
           maxLength: 100
           nullable: true
+          description: >-
+            The identity's handle now. Reads return it; a create or edit that
+            sends it returns 400.
     ApiDropMetadata:
       type: object
       required:
