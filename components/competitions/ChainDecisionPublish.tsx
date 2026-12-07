@@ -247,7 +247,7 @@ export function useChainDecisionPublisher(
     if (activeProfileProxy) {
       throw new ChainOperationError(
         "signer_mismatch",
-        "A proxy can't act on the 6529 Network. Switch back to your own profile."
+        "A proxy can't act on the 6529 Network. Switch back to your own identity."
       );
     }
     const wallet = getAccount(config).address;
