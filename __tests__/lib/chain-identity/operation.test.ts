@@ -9,7 +9,9 @@ import {
 import { ratingSet } from "@/lib/chain-identity/identityOps";
 import {
   accepts as fixtureAccepts,
+  draftOf,
   gatewayBody,
+  op,
   ZERO_DECISION,
 } from "../chain-waves/wavePolicyDraftFixture";
 
@@ -268,8 +270,24 @@ describe("an absent optional in the request (null)", () => {
   });
 
   it("refuses a struct where a 32-byte value is expected", () => {
-    // The request has null there; a struct of zeros is not a bytes32, so the
-    // pinned types give no digest and the draft is refused.
-    expect(fixtureAccepts(gatewayBody({ newController: {} }))).toBe(false);
+    // The request has null there. A struct of zeros reads as zero to the
+    // body comparison, but it is no bytes32: the draft's txId (from the
+    // valid body) is not the digest of what would be signed, so the draft
+    // check refuses it.
+    const draft = draftOf(gatewayBody());
+    const message = draft.typedData.message as {
+      readonly header: unknown;
+      readonly body: Readonly<Record<string, unknown>>;
+    };
+    const tampered = {
+      ...draft,
+      typedData: {
+        ...draft.typedData,
+        message: { ...message, body: { ...message.body, newController: {} } },
+      },
+    };
+    const { request, primaryType } = op();
+    expect(() => verifyDraft(tampered, request, primaryType)).toThrow();
+    expect(() => verifyDraft(draft, request, primaryType)).not.toThrow();
   });
 });

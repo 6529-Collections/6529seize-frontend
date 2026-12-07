@@ -26,6 +26,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * the chain would refuse it in a block and still take the fee.
  */
 const writesInFlight = new Set<string>();
+/**
+ * How long a write that was sent but not yet in a block keeps its wave:
+ * it may still land, and a second write would sign against the same
+ * version.
+ */
+const PENDING_HOLD_MS = 5 * 60_000;
 
 /** What 6529.io says of the wave, for the writer to check the chain against. */
 export function waveOn6529io(wave: ApiWave): WaveOn6529io {
@@ -121,6 +127,7 @@ export function useWaveChainSettings(
         );
       }
       writesInFlight.add(wave.id);
+      let pending = false;
       try {
         const { writeChainWaveSettings } =
           await import("@/lib/chain-waves/waveSettings");
@@ -129,8 +136,16 @@ export function useWaveChainSettings(
           edit,
           on6529io: waveOn6529io(wave),
         });
+      } catch (error) {
+        pending =
+          error instanceof Error && error.name === "ChainEntryPendingError";
+        throw error;
       } finally {
-        writesInFlight.delete(wave.id);
+        if (pending) {
+          setTimeout(() => writesInFlight.delete(wave.id), PENDING_HOLD_MS);
+        } else {
+          writesInFlight.delete(wave.id);
+        }
         await queryClient.invalidateQueries({
           queryKey: [MANAGER_KEY, wave.id],
         });

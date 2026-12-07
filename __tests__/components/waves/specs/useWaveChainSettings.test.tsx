@@ -48,13 +48,13 @@ const waveWith = (over: Partial<ApiWave> = {}): ApiWave =>
     ...over,
   });
 
-function setup(ask?: boolean) {
+function setup(ask?: boolean, id = UUID) {
   const queryClient = new QueryClient();
   const invalidate = jest.spyOn(queryClient, "invalidateQueries");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  const wave = waveWith();
+  const wave = waveWith({ id });
   const hook = renderHook(
     () => useWaveChainSettings(wave, ask === undefined ? undefined : { ask }),
     { wrapper }
@@ -172,6 +172,42 @@ describe("useWaveChainSettings", () => {
       await first;
     });
     expect(writeChainWaveSettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a settings change sent but not in a block yet", () => {
+  it("keeps the wave for five minutes, then lets the next change go", async () => {
+    // Another wave than the tests above, so their writes don't touch it.
+    const other = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+    jest.mocked(writeChainWaveSettings).mockRejectedValueOnce(
+      Object.assign(new Error("not in a block yet"), {
+        name: "ChainEntryPendingError",
+      })
+    );
+    // Nothing is read (ask false), so only the hold uses a timer.
+    const { result } = setup(false, other);
+    jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask"] });
+    try {
+      await expect(
+        result.current.save({ linksDisabled: true })
+      ).rejects.toThrow(/not in a block yet/);
+      await expect(
+        result.current.save({ linksDisabled: true })
+      ).rejects.toThrow(/on its way/);
+      expect(writeChainWaveSettings).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(5 * 60_000);
+    } finally {
+      jest.useRealTimers();
+    }
+    jest.mocked(writeChainWaveSettings).mockResolvedValueOnce({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    } as never);
+    await expect(result.current.save({ linksDisabled: true })).resolves.toEqual(
+      expect.objectContaining({ changed: true })
+    );
+    expect(writeChainWaveSettings).toHaveBeenCalledTimes(2);
   });
 });
 

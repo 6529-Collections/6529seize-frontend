@@ -224,12 +224,12 @@ const MISMATCH =
 const isGroupSet = (ref: ChainGroupRef): boolean => !ZERO_ID.test(ref.groupId);
 
 /**
- * Refuses a wave or document that doesn't match 6529.io's own wave: a
- * document from another wave, or a group the gateway reports open (or set)
- * where 6529.io has it set (or open). The writer signs the groups and the
- * document's other fields as the gateway reports them, so a wrong answer
- * stops here instead of widening a wave's access or replacing its
- * document.
+ * Refuses a wave or document that doesn't match 6529.io's own wave: a group
+ * the gateway reports open where 6529.io has one set (or the reverse), and,
+ * for a wave imported from 6529.io, another wave's document. The writer
+ * signs the groups and the document's other fields as the gateway reports
+ * them: a different group, or a made-up document with the right
+ * `legacy_id`, still passes.
  */
 function assertMatches(
   wave: ChainWaveHub,

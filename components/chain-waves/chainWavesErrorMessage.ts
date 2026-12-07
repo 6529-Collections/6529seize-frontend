@@ -79,7 +79,7 @@ const BY_WRITE: Readonly<
   settings: {
     NOT_FOUND: "This wave isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT:
-      "The 6529 Network didn't take this change from you: only this wave's managers there can change its settings.",
+      "The 6529 Network didn't take this change from you. You may not be one of this wave's managers there, or its admin group changed since this page read it. Reload and try again.",
     NO_CHANGE: "This doesn't change any of the wave's settings.",
     STALE_VERSION:
       "This wave's settings changed on the 6529 Network since this page read them. Reload and try again.",
