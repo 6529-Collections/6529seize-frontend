@@ -1,0 +1,220 @@
+import { isHex, type Hex } from "viem";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+
+/**
+ * This browser's note of a step 1 it sent, kept under the draft's key apart
+ * from its copy (6529.io doesn't save a draft in a wave that moved). It is
+ * written as soon as the wallet signs step 1, so a page closed before a
+ * block holds it opens again without Publish. A tab that reads where step 1
+ * stands stamps its read in the note, so other tabs take that read rather
+ * than make their own.
+ */
+
+/** Where a step 1 stands, from its transaction (see `sentStepOne`). */
+export type SentStage = "pending" | "in_block" | "final" | "failed" | "gone";
+
+const STAGES: readonly SentStage[] = [
+  "pending",
+  "in_block",
+  "final",
+  "failed",
+  "gone",
+];
+
+/**
+ * A step 1 this browser sent: the decision it makes, its transaction, and
+ * when that transaction's time to go into a block ends (ms; null when its
+ * draft gave none).
+ */
+export interface StepOne {
+  readonly decisionId: Hex;
+  readonly createTxId: Hex;
+  readonly expiresAt: number | null;
+}
+
+function stepOneOf(value: unknown): StepOne | null {
+  const { decisionId, createTxId, expiresAt } = (value ?? {}) as {
+    readonly decisionId?: unknown;
+    readonly createTxId?: unknown;
+    readonly expiresAt?: unknown;
+  };
+  if (!isHex(decisionId) || !isHex(createTxId)) {
+    return null;
+  }
+  return {
+    decisionId,
+    createTxId,
+    expiresAt:
+      typeof expiresAt === "number" &&
+      Number.isSafeInteger(expiresAt) &&
+      expiresAt > 0
+        ? expiresAt
+        : null,
+  };
+}
+
+/**
+ * The step 1 that no block held yet when the wait ended, from the error
+ * that says so: it may still land, so step 2 is offered on its decision,
+ * never a second step 1.
+ */
+export function sentStepOneOf(failure: unknown): StepOne | null {
+  if (
+    !(failure instanceof ChainOperationError) ||
+    failure.reason !== "timeout"
+  ) {
+    return null;
+  }
+  const { step, receipt, expiresAt } = failure as ChainOperationError & {
+    readonly step?: unknown;
+    readonly receipt?: unknown;
+    readonly expiresAt?: unknown;
+  };
+  return step === 1
+    ? stepOneOf({ ...(receipt as object | undefined), expiresAt })
+    : null;
+}
+
+/** A draft that can't be opened any more: its first result time passed. */
+export const tooLateOf = (failure: unknown): boolean =>
+  (failure as { readonly tooLate?: unknown } | null)?.tooLate === true;
+
+/**
+ * How long past its expiresAt a step 1 no node knows is still waited for,
+ * as a pending session key's grant is: a node's finalized time trails the
+ * clock.
+ */
+const PENDING_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * Whether a step 1 can't land any more, by the rule a pending session key
+ * follows: a final block refused it, or the node doesn't know it
+ * PENDING_GRACE_MS past its expiresAt. Before then, a node that doesn't
+ * know it says only that it holds it in neither its chain nor its pool now.
+ * With no expiresAt, only a refusal says so.
+ */
+export const stepOneLost = (
+  stage: SentStage,
+  expiresAt: number | null,
+  nowMs: number = Date.now()
+): boolean =>
+  stage === "failed" ||
+  (stage === "gone" &&
+    expiresAt !== null &&
+    nowMs > expiresAt + PENDING_GRACE_MS);
+
+/** When a read that the node doesn't know step 1 can first bring Publish back. */
+export const lostFrom = (expiresAt: number | null): number | null =>
+  expiresAt === null ? null : expiresAt + PENDING_GRACE_MS;
+
+const noteKey = (draftKey: string): string => `chain-decision:${draftKey}`;
+
+function readStored(
+  draftKey: string
+): Readonly<Record<string, unknown>> | null {
+  try {
+    const value: unknown = JSON.parse(
+      globalThis.localStorage.getItem(noteKey(draftKey)) ?? "null"
+    );
+    return typeof value === "object" && value !== null
+      ? (value as Readonly<Record<string, unknown>>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function store(draftKey: string, value: object | null): void {
+  try {
+    if (value === null) {
+      globalThis.localStorage.removeItem(noteKey(draftKey));
+    } else {
+      globalThis.localStorage.setItem(noteKey(draftKey), JSON.stringify(value));
+    }
+  } catch {
+    // Storage that throws: nothing is noted.
+  }
+}
+
+export function readNote(draftKey: string | undefined): StepOne | null {
+  return draftKey === undefined ? null : stepOneOf(readStored(draftKey));
+}
+
+export function writeNote(
+  draftKey: string | undefined,
+  note: StepOne | null
+): void {
+  if (draftKey === undefined) {
+    return;
+  }
+  store(
+    draftKey,
+    note === null
+      ? null
+      : {
+          decisionId: note.decisionId,
+          createTxId: note.createTxId,
+          expiresAt: note.expiresAt,
+        }
+  );
+}
+
+const TAB_ID = `${Date.now().toString(36)}-${Math.random()
+  .toString(36)
+  .slice(2)}`;
+let readers = 0;
+
+/** A name for one watch's reads, its own among this browser's tabs. */
+export function newReader(): string {
+  readers += 1;
+  return `${TAB_ID}-${readers}`;
+}
+
+/**
+ * Another reader's read of `createTxId`, made or begun less than `withinMs`
+ * ago, which this one takes rather than reading again: N tabs make one
+ * read. Its stage is null while that read runs. Null when no other reader
+ * read this transaction that recently.
+ */
+export function sharedRead(
+  draftKey: string | undefined,
+  createTxId: Hex,
+  reader: string,
+  withinMs: number,
+  nowMs: number = Date.now()
+): { readonly checked: SentStage | null } | null {
+  const stored = draftKey === undefined ? null : readStored(draftKey);
+  if (
+    stored?.["createTxId"] !== createTxId ||
+    stored["reader"] === reader ||
+    typeof stored["checkedAt"] !== "number"
+  ) {
+    return null;
+  }
+  const age = nowMs - stored["checkedAt"];
+  if (age < 0 || age >= withinMs) {
+    return null;
+  }
+  return {
+    checked: STAGES.find((stage) => stage === stored["checked"]) ?? null,
+  };
+}
+
+/**
+ * Stamps a read of `createTxId` in the note, as it begins (stage null) and
+ * once it ends, for the other tabs. Nothing is stamped once the note is
+ * gone or names another step 1.
+ */
+export function stampRead(
+  draftKey: string | undefined,
+  createTxId: Hex,
+  reader: string,
+  checked: SentStage | null,
+  nowMs: number = Date.now()
+): void {
+  const stored = draftKey === undefined ? null : readStored(draftKey);
+  if (draftKey === undefined || stored?.["createTxId"] !== createTxId) {
+    return;
+  }
+  store(draftKey, { ...stored, reader, checkedAt: nowMs, checked });
+}

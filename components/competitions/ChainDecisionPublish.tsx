@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { isHex, type Hex } from "viem";
+import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
@@ -21,7 +21,23 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
+import {
+  lostFrom,
+  newReader,
+  readNote,
+  sentStepOneOf,
+  sharedRead,
+  stampRead,
+  stepOneLost,
+  tooLateOf,
+  writeNote,
+  type SentStage,
+  type StepOne,
+} from "@/lib/chain-waves/decisionNote";
 import type { ChainDecisionStep } from "@/lib/chain-waves/decisionWriters";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import {
@@ -67,86 +83,21 @@ const stepTwoOpen = (steps: Steps): boolean =>
   steps[2] === "error" ||
   (steps[1] === "final" && fell(steps[2]));
 
-/** A step 1 this browser sent: the decision it makes, and its transaction. */
-interface StepOne {
-  readonly decisionId: Hex;
-  readonly createTxId: Hex;
-}
-
-const stepOneOf = (value: unknown): StepOne | null => {
-  const { decisionId, createTxId } = (value ?? {}) as {
-    readonly decisionId?: unknown;
-    readonly createTxId?: unknown;
-  };
-  return isHex(decisionId) && isHex(createTxId)
-    ? { decisionId, createTxId }
-    : null;
-};
+const TOO_LATE =
+  "The decision you started here earlier can't be opened now, because its first result time has passed. Set new times and publish it again.";
 
 /**
- * The step 1 that no block held yet when the wait ended, from the error
- * that says so: it may still land, so step 2 is offered on its decision,
- * never a second step 1.
+ * How often, and how many times, a visible page reads a step 1 sent but not
+ * in a block; then SLOWER times as often, until a read can say whether it
+ * can't land any more (`stepOneLost`). A read another tab made less than
+ * SENT_CHECK_MS ago is taken instead.
  */
-function sentStepOneOf(failure: unknown): StepOne | null {
-  if (
-    !(failure instanceof ChainOperationError) ||
-    failure.reason !== "timeout"
-  ) {
-    return null;
-  }
-  const { step, receipt } = failure as ChainOperationError & {
-    readonly step?: unknown;
-    readonly receipt?: unknown;
-  };
-  return step === 1 ? stepOneOf(receipt) : null;
-}
-
-/**
- * This browser's note of a step 1, kept under the draft's key apart from
- * its copy (6529.io doesn't save a draft in a wave that moved). A page
- * opened again reads it, so "New decision" never offers the published
- * settings for a second step 1.
- */
-const noteKey = (draftKey: string): string => `chain-decision:${draftKey}`;
-
-function readNote(draftKey: string | undefined): StepOne | null {
-  if (draftKey === undefined) {
-    return null;
-  }
-  try {
-    return stepOneOf(
-      JSON.parse(globalThis.localStorage.getItem(noteKey(draftKey)) ?? "null")
-    );
-  } catch {
-    return null;
-  }
-}
-
-function writeNote(draftKey: string | undefined, note: StepOne | null): void {
-  if (draftKey === undefined) {
-    return;
-  }
-  try {
-    if (note === null) {
-      globalThis.localStorage.removeItem(noteKey(draftKey));
-    } else {
-      globalThis.localStorage.setItem(
-        noteKey(draftKey),
-        JSON.stringify({
-          decisionId: note.decisionId,
-          createTxId: note.createTxId,
-        })
-      );
-    }
-  } catch {
-    // Storage that throws: nothing is noted.
-  }
-}
-
-/** How often, and how many times, a step 1 sent but not in a block is read. */
 const SENT_CHECK_MS = 15_000;
 const SENT_CHECKS = 40;
+const SLOWER = 20;
+
+const hidden = (): boolean =>
+  typeof document !== "undefined" && document.visibilityState === "hidden";
 
 function stageWords(locale: SupportedLocale, stage: StepStage): string {
   switch (stage) {
@@ -186,9 +137,9 @@ interface ChainDecisionPublisher {
    */
   readonly done: boolean;
   /**
-   * Step 1 is in a block: publishing again would make a second decision,
-   * so only step 2 is offered. Taken back if that block doesn't stand,
-   * and publishing is offered again.
+   * Step 1 may land, or is in a block: publishing again would make a
+   * second decision, so at most step 2 is offered. Taken back once step 1
+   * can't land, and publishing is offered again.
    */
   readonly created: boolean;
   /** The up-front lines and each step's progress. */
@@ -202,8 +153,8 @@ interface ChainDecisionPublisher {
  * `whenFinal` runs once step 2's block is final, or step 2 finds the
  * decision already open; not while it is only in a block, which may not
  * stand. `remember`: the draft's storage key, under which the page notes a
- * step 1 it sent (see `readNote`); `checkEveryMs` how often a step 1 sent
- * but not in a block is read again.
+ * step 1 it signed (decisionNote.ts); `checkEveryMs` how often a step 1
+ * sent but not in a block is read again.
  */
 export function useChainDecisionPublisher(
   wave: ApiWave,
@@ -249,18 +200,32 @@ export function useChainDecisionPublisher(
   const onFinal = useRef<(() => void) | null>(null);
   /** A publish or open has started: a step 1 found after a reload is left. */
   const started = useRef(false);
-  /** Bumps with each publish or open, and on unmount: older reads stop. */
-  const generation = useRef(0);
+  /**
+   * Each watch's own token: an earlier watch stops when a later one starts,
+   * a publish begins, or the page closes.
+   */
+  const watching = useRef(0);
   const sentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
+  /** Ends a watch's wait for a hidden page to be shown again. */
+  const unpark = useRef<(() => void) | null>(null);
+  /**
+   * A step 1 refused in a block not final: that refusal may not stand, so
+   * Publish stays away, with no Open, until it's final.
+   */
+  const [refused, setRefused] = useState(false);
+  /** The step 1 the wallet signed last, from its signature on. */
+  const signedOne = useRef<StepOne | null>(null);
   const latestWhenFinal = useRef(whenFinal);
   useEffect(() => {
     latestWhenFinal.current = whenFinal;
   }, [whenFinal]);
   const stopReads = useCallback(() => {
-    generation.current += 1;
+    watching.current += 1;
     clearTimeout(sentTimer.current);
+    unpark.current?.();
+    unpark.current = null;
   }, []);
   useEffect(() => stopReads, [stopReads]);
 
@@ -284,56 +249,111 @@ export function useChainDecisionPublisher(
     [remember]
   );
   /**
-   * Reads a step 1 sent but not in a block until a block holds it or the
-   * node no longer has it. Publish comes back only then: refused, or gone
-   * on two reads in a row.
+   * Takes one read of a step 1 sent but not in a block; true once the watch
+   * is over. Publish comes back only when it can't land any more: refused
+   * once final, or unknown to the node an hour past its expiresAt
+   * (`stepOneLost`). A step 1 whose refusal wasn't final keeps its stage
+   * shown until it is.
+   */
+  const sentRead = useCallback(
+    (sent: StepOne, stage: SentStage, wasRefused: boolean): boolean => {
+      if (stepOneLost(stage, sent.expiresAt)) {
+        writeNote(remember, null);
+        setCreatedId(null);
+        setRefused(false);
+        setError(null);
+        setStep(1, stage === "failed" ? "failed" : "error");
+        return true;
+      }
+      // A block holds it: the message that it isn't in one goes.
+      if (stage === "final") {
+        setCreatedId(sent.decisionId);
+        setRefused(false);
+        setError(null);
+        settle(1, "final");
+        return true;
+      }
+      if (stage === "in_block" && !wasRefused) {
+        setError(null);
+        setStep(1, "in_block");
+      }
+      return false;
+    },
+    [remember, setStep, settle]
+  );
+  /**
+   * Reads a step 1 sent but not in a block until a block holds it final or
+   * it can't land any more (`sentRead`). Only a visible page reads: a
+   * hidden one reads once when it's shown again, and those waits don't
+   * count. A read another tab made less than SENT_CHECK_MS ago is taken
+   * rather than made again, so N tabs make one read.
    */
   const watchSent = useCallback(
-    (createTxId: Hex) => {
-      const run = generation.current;
-      let gone = 0;
+    (sent: StepOne, wasRefused = false) => {
+      stopReads();
+      const token = watching.current;
+      const reader = newReader();
+      const lostAt = lostFrom(sent.expiresAt);
       let checks = 0;
-      const check = async (): Promise<void> => {
-        const { sentStepOne } = await import(
-          "@/lib/chain-waves/decisionWriters"
-        );
-        const stage = await sentStepOne(createTxId).catch(
-          () => "pending" as const
-        );
-        if (generation.current !== run) {
-          return;
-        }
-        gone = stage === "gone" ? gone + 1 : 0;
-        if (stage === "failed" || gone >= 2) {
-          writeNote(remember, null);
-          setCreatedId(null);
-          setError(null);
-          setStep(1, stage === "failed" ? "failed" : "error");
-          return;
-        }
-        // A block holds it: the message that it isn't in one goes.
-        if (stage === "final") {
-          setError(null);
-          settle(1, "final");
-          return;
-        }
-        if (stage === "in_block") {
-          setError(null);
-          setStep(1, "in_block");
-        }
+      const live = () => watching.current === token;
+      const after = (ms: number) => {
+        sentTimer.current = setTimeout(() => {
+          void check().catch(() => undefined);
+        }, ms);
+      };
+      const next = () => {
         checks += 1;
         if (checks < SENT_CHECKS) {
-          sentTimer.current = setTimeout(() => {
-            void check().catch(() => undefined);
-          }, checkEveryMs);
+          after(checkEveryMs);
+        } else if (lostAt !== null && Date.now() <= lostAt) {
+          after(checkEveryMs * SLOWER);
         }
       };
-      clearTimeout(sentTimer.current);
-      sentTimer.current = setTimeout(() => {
-        void check().catch(() => undefined);
-      }, checkEveryMs);
+      const check = async (): Promise<void> => {
+        if (!live()) {
+          return;
+        }
+        if (hidden()) {
+          const shown = () => {
+            if (!hidden()) {
+              unpark.current?.();
+              unpark.current = null;
+              void check().catch(() => undefined);
+            }
+          };
+          document.addEventListener("visibilitychange", shown);
+          unpark.current = () =>
+            document.removeEventListener("visibilitychange", shown);
+          return;
+        }
+        const shared = sharedRead(
+          remember,
+          sent.createTxId,
+          reader,
+          SENT_CHECK_MS
+        );
+        let stage = shared?.checked ?? null;
+        if (shared === null) {
+          stampRead(remember, sent.createTxId, reader, null);
+          const { sentStepOne } = await import(
+            "@/lib/chain-waves/decisionWriters"
+          );
+          stage = await sentStepOne(sent.createTxId).catch(() => null);
+          if (!live()) {
+            return;
+          }
+          if (stage !== null) {
+            stampRead(remember, sent.createTxId, reader, stage);
+          }
+        }
+        if (stage !== null && sentRead(sent, stage, wasRefused)) {
+          return;
+        }
+        next();
+      };
+      after(checkEveryMs);
     },
-    [checkEveryMs, remember, setStep, settle]
+    [checkEveryMs, remember, sentRead, stopReads]
   );
   const followFinal = useCallback(
     (
@@ -367,10 +387,24 @@ export function useChainDecisionPublisher(
     latestWhenFinal.current?.();
   }, [remember]);
   /**
+   * The draft step 1 made can't be opened any more: its first result time
+   * has passed. Its note goes, the page says so, and Publish comes back; a
+   * second decision isn't a duplicate then.
+   */
+  const dropTooLate = useCallback(() => {
+    stopReads();
+    txOf.current.clear();
+    writeNote(remember, null);
+    setCreatedId(null);
+    setSteps(IDLE);
+    setError(TOO_LATE);
+  }, [remember, stopReads]);
+  /**
    * Where the step 1 this browser noted stands, when it follows no block of
    * it: a draft is offered for step 2 alone; a decision already published
-   * is done, and the copy and the note go; one the 6529 Network doesn't
-   * hold and whose transaction is gone or refused brings Publish back. A
+   * is done, and the copy and the note go; a draft past its first result
+   * time brings Publish back; so does one the head doesn't hold when its
+   * step 1 can't land any more (`stepOneLost`). Else step 1 is read on. A
    * read that fails leaves the decision as the one to open.
    */
   const lookUpNoted = useCallback(
@@ -388,6 +422,10 @@ export function useChainDecisionPublisher(
         doneAtHead();
         return;
       }
+      if (now === "too_late") {
+        dropTooLate();
+        return;
+      }
       const stage = await sentStepOne(note.createTxId).catch(
         () => "pending" as const
       );
@@ -395,7 +433,7 @@ export function useChainDecisionPublisher(
         return;
       }
       const gone = stage === "gone" || stage === "failed";
-      if (now === null && gone) {
+      if (now === null && stepOneLost(stage, note.expiresAt)) {
         writeNote(remember, null);
         setCreatedId(null);
         return;
@@ -408,9 +446,9 @@ export function useChainDecisionPublisher(
         1,
         now === "draft" || stage === "in_block" ? "in_block" : "pending"
       );
-      watchSent(note.createTxId);
+      watchSent(note);
     },
-    [doneAtHead, remember, setStep, watchSent]
+    [doneAtHead, dropTooLate, remember, setStep, watchSent]
   );
   useEffect(() => {
     // A page opened again while a step of this decision is under way: the
@@ -459,6 +497,9 @@ export function useChainDecisionPublisher(
         if (!left() && now === "published") {
           doneAtHead();
         }
+        if (!left() && now === "too_late") {
+          dropTooLate();
+        }
       }
       const noted = readNote(remember);
       if (heldCreate === null && heldOpen === null && noted !== null) {
@@ -485,6 +526,7 @@ export function useChainDecisionPublisher(
     setStep,
     lookUpNoted,
     doneAtHead,
+    dropTooLate,
   ]);
   if (!active || !config) {
     return null;
@@ -507,18 +549,33 @@ export function useChainDecisionPublisher(
     return wallet;
   };
   const fail = (failure: unknown) => {
+    if (tooLateOf(failure) && !stepTwoOnly) {
+      dropTooLate();
+      return;
+    }
     const pending =
       failure instanceof ChainOperationError && failure.reason === "timeout";
     setStep(current.current, pending ? "pending" : "error");
     const sent = sentStepOneOf(failure);
     if (sent !== null) {
       // Step 1 may still land: its decision is the one to open, noted for a
-      // page opened again, and read until a block holds it or it's gone.
+      // page opened again, and read until a block holds it or it can't land.
       setCreatedId(sent.decisionId);
       writeNote(remember, sent);
-      watchSent(sent.createTxId);
+      watchSent(sent);
       setError((failure as ChainOperationError).message);
       return;
+    }
+    const signed = signedOne.current;
+    if (current.current === 1 && signed !== null) {
+      if (isRefusedNotFinal(failure)) {
+        // The refusal may not stand: no Publish until it's final.
+        setRefused(true);
+        watchSent(signed, true);
+      } else {
+        // Refused for good, or never sent: the note made at the signature goes.
+        writeNote(remember, null);
+      }
     }
     setError(
       chainWavesErrorMessage(locale, failure, "decision") ??
@@ -529,7 +586,6 @@ export function useChainDecisionPublisher(
     if (busy) {
       return false;
     }
-    stopReads();
     started.current = true;
     setBusy(true);
     setError(null);
@@ -547,6 +603,10 @@ export function useChainDecisionPublisher(
 
   const publish = (draft: ApiCompetitionDraftInput) =>
     run(async () => {
+      // A watch of an earlier step 1 ends; Open leaves it reading.
+      stopReads();
+      signedOne.current = null;
+      setRefused(false);
       txOf.current.clear();
       setCreatedId(null);
       // Step 1 is the one under way, so a wallet missing now fails it.
@@ -561,11 +621,15 @@ export function useChainDecisionPublisher(
         scope: wave.id,
         draft,
         onProgress: setStep,
+        onSigned: (sent) => {
+          // Noted from the signature on, so a page closed before a block
+          // holds step 1 opens again without Publish.
+          signedOne.current = sent;
+          writeNote(remember, sent);
+        },
         onCreated: (receipt) => {
-          // A block holds step 1: noted, so a page opened again offers
-          // step 2 on this decision rather than a second step 1.
+          // A block holds step 1: step 2 is offered on its decision.
           setCreatedId(receipt.decisionId);
-          writeNote(remember, receipt);
         },
         onInBlock: followFinal,
       });
@@ -655,7 +719,14 @@ export function useChainDecisionPublisher(
       )}
     </div>
   );
-  return { publish, open, busy, done, created: created !== null, status };
+  return {
+    publish,
+    open,
+    busy,
+    done,
+    created: created !== null || refused,
+    status,
+  };
 }
 
 /**

@@ -1,0 +1,438 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { Hex } from "viem";
+import { WagmiContext } from "wagmi";
+import { useChainDecisionPublisher } from "@/components/competitions/ChainDecisionPublish";
+import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  chainDecisionNow,
+  openChainDecision,
+  sentStepOne,
+  writeChainDecision,
+} from "@/lib/chain-waves/decisionWriters";
+import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
+
+/**
+ * How the decision publisher reads a step 1 sent but not in a block, and
+ * when Publish comes back: only visible pages read, tabs share a read, and
+ * only a step 1 that can't land any more brings Publish back.
+ */
+
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => true,
+}));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({ activeProfileProxy: null }),
+}));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: () => ({
+    address: "0x1111111111111111111111111111111111111111",
+  }),
+}));
+jest.mock("wagmi/actions", () => ({
+  getAccount: () => ({
+    address: "0x1111111111111111111111111111111111111111",
+  }),
+}));
+jest.mock("@/lib/chain-waves/decisionWriters", () => ({
+  writeChainDecision: jest.fn(),
+  openChainDecision: jest.fn(),
+  chainDecisionNow: jest.fn(),
+  sentStepOne: jest.fn(),
+  createdDecisionId: (txId: string) =>
+    `0x${txId.slice(2, 10)}${"d2".repeat(28)}`,
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  inBlockOutcome: jest.fn(),
+  followedInBlock: jest.fn(() => []),
+  resumeInBlock: jest.fn(),
+}));
+
+const WAVE_ID: Hex = `0x${"22".repeat(32)}`;
+const DECISION: Hex = `0x${"d1".repeat(32)}`;
+const CREATE_TX: Hex = `0x${"c1".repeat(32)}`;
+const RECEIPT = {
+  decisionId: DECISION,
+  createTxId: CREATE_TX,
+  waveId: WAVE_ID,
+};
+const OPEN = "Open the decision (step 2 of 2)";
+const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
+const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
+const CREATE_PENDING =
+  "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
+const TOO_LATE =
+  "The decision you started here earlier can't be opened now, because its first result time has passed. Set new times and publish it again.";
+const HOUR = 60 * 60 * 1000;
+/** A step 1 whose time to go into a block hasn't ended yet. */
+const soon = () => Date.now() + 10 * 60 * 1000;
+/** A step 1 whose time ended more than the hour's grace ago. */
+const longAgo = () => Date.now() - 2 * HOUR;
+
+const wave = { id: "wave-uuid", chain_id: WAVE_ID } as ApiWave;
+const draft = { title: "Pick of the week" } as ApiCompetitionDraftInput;
+const write = writeChainDecision as jest.Mock;
+const open = openChainDecision as jest.Mock;
+const decisionNow = chainDecisionNow as jest.Mock;
+const stepOneNow = sentStepOne as jest.Mock;
+
+type WriteInput = Parameters<typeof writeChainDecision>[2];
+type HarnessOptions = Pick<
+  NonNullable<Parameters<typeof useChainDecisionPublisher>[1]>,
+  "remember" | "checkEveryMs"
+>;
+
+function Harness({ options }: { readonly options: HarnessOptions }) {
+  const publisher = useChainDecisionPublisher(wave, options);
+  if (publisher === null) {
+    return null;
+  }
+  return (
+    <>
+      {!publisher.done && !publisher.created && (
+        <button type="button" onClick={() => void publisher.publish(draft)}>
+          Publish
+        </button>
+      )}
+      {publisher.status}
+    </>
+  );
+}
+
+const page = (options: HarnessOptions) => (
+  <WagmiContext.Provider value={{ chains: [] } as never}>
+    <Harness options={options} />
+  </WagmiContext.Provider>
+);
+
+const steps = () =>
+  screen.getAllByRole("listitem").map((item) => item.textContent);
+const noButton = (name: string) =>
+  expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+const note = () => JSON.parse(localStorage.getItem(NOTE_KEY) ?? "null");
+const noteStepOne = (extra: Record<string, unknown>) =>
+  localStorage.setItem(
+    NOTE_KEY,
+    JSON.stringify({ decisionId: DECISION, createTxId: CREATE_TX, ...extra })
+  );
+/** A promise the test settles. */
+function later<T>() {
+  let settle: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, settle: (value: T) => settle(value) };
+}
+/** Step 1 isn't in a block by the end of the wait, as the writer throws it. */
+const stepOneTimesOut = (expiresAt: number) =>
+  write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+    input.onSigned?.({ ...RECEIPT, expiresAt });
+    throw Object.assign(new ChainOperationError("timeout", CREATE_PENDING), {
+      step: 1,
+      receipt: RECEIPT,
+      expiresAt,
+    });
+  });
+const pause = (ms: number) =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+let visibility: DocumentVisibilityState = "visible";
+beforeAll(() => {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: () => visibility,
+  });
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  visibility = "visible";
+  (inBlockOutcome as jest.Mock).mockReturnValue(new Promise(() => undefined));
+  decisionNow.mockReset().mockResolvedValue(null);
+  stepOneNow.mockReset().mockResolvedValue("pending");
+  localStorage.clear();
+});
+
+describe("reading a step 1 sent but not in a block", () => {
+  it("doesn't read while the page is hidden, and reads once when it's shown", async () => {
+    visibility = "hidden";
+    stepOneTimesOut(soon());
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 300 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(CREATE_PENDING);
+
+    await pause(600);
+    expect(stepOneNow).not.toHaveBeenCalled();
+
+    visibility = "visible";
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(1));
+    expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX);
+  });
+
+  it("takes a read another tab made less than 15 s ago instead of reading again", async () => {
+    noteStepOne({
+      expiresAt: soon(),
+      reader: "another-tab",
+      checkedAt: Date.now(),
+      checked: "in_block",
+    });
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+
+    await waitFor(() =>
+      expect(steps()[0]).toBe(
+        "Step 1 of 2: Create the decision: In a block, not final yet"
+      )
+    );
+    await pause(100);
+    // Only the read the page makes when it opens; the watch reads none.
+    expect(stepOneNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads for itself when another tab's read is 15 s old", async () => {
+    noteStepOne({
+      expiresAt: soon(),
+      reader: "another-tab",
+      checkedAt: Date.now() - 15_000,
+      checked: "in_block",
+    });
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(2)
+    );
+    expect(steps()[0]).toBe(
+      "Step 1 of 2: Create the decision: Sent, not in a block yet"
+    );
+    expect(note()).toMatchObject({ checked: "pending" });
+  });
+});
+
+describe("when Publish comes back", () => {
+  it("keeps Publish away while the node doesn't hold step 1 before its time and the hour after", async () => {
+    stepOneTimesOut(soon());
+    stepOneNow.mockResolvedValue("gone");
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(3)
+    );
+    noButton("Publish");
+    expect(screen.getByRole("button", { name: OPEN })).toBeInTheDocument();
+    expect(note()).toMatchObject({
+      decisionId: DECISION,
+      createTxId: CREATE_TX,
+    });
+  });
+
+  it("brings Publish back once the node doesn't hold step 1 an hour past its time", async () => {
+    stepOneTimesOut(longAgo());
+    stepOneNow.mockResolvedValue("gone");
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+    await screen.findByRole("button", { name: "Publish" });
+    expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
+    noButton(OPEN);
+    expect(note()).toBeNull();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps reading past the first 40 reads, more slowly, until the hour past its time", async () => {
+    stepOneTimesOut(Date.now() - HOUR + 1500);
+    stepOneNow.mockResolvedValue("gone");
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+    await waitFor(() =>
+      expect(stepOneNow.mock.calls.length).toBeGreaterThan(40)
+    );
+    noButton("Publish");
+    await screen.findByRole("button", { name: "Publish" }, { timeout: 5000 });
+    expect(note()).toBeNull();
+  });
+
+  it("doesn't bring Publish back on one read of a page opened again before that hour", async () => {
+    noteStepOne({ expiresAt: soon() });
+    stepOneNow.mockResolvedValue("gone");
+    render(page({ remember: DRAFT_KEY }));
+
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    await waitFor(() =>
+      expect(steps()[0]).toBe(
+        "Step 1 of 2: Create the decision: Sent, not in a block yet"
+      )
+    );
+    noButton("Publish");
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
+  });
+
+  it("brings Publish back on a page opened again an hour past step 1's time", async () => {
+    noteStepOne({ expiresAt: longAgo() });
+    stepOneNow.mockResolvedValue("gone");
+    render(page({ remember: DRAFT_KEY }));
+
+    await screen.findByRole("button", { name: "Publish" });
+    noButton(OPEN);
+    expect(note()).toBeNull();
+  });
+
+  it("notes step 1 when the wallet signs it, so a page closed before a block holds it opens again without Publish", async () => {
+    const expiresAt = soon();
+    write.mockImplementation((_config, _wallet, input: WriteInput) => {
+      input.onSigned?.({ ...RECEIPT, expiresAt });
+      return new Promise(() => undefined);
+    });
+    const first = render(page({ remember: DRAFT_KEY }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() =>
+      expect(note()).toEqual({
+        decisionId: DECISION,
+        createTxId: CREATE_TX,
+        expiresAt,
+      })
+    );
+    first.unmount();
+
+    render(page({ remember: DRAFT_KEY }));
+
+    noButton("Publish");
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    expect(
+      await screen.findByRole("button", { name: OPEN })
+    ).toBeInTheDocument();
+    noButton("Publish");
+  });
+
+  it("holds Publish while a refusal of step 1 isn't final, and brings it back once it is", async () => {
+    write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+      input.onSigned?.({ ...RECEIPT, expiresAt: soon() });
+      throw new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change: STALE_VERSION.",
+        "STALE_VERSION",
+        {},
+        { status: { status: "failed", height: 57_100, final: false } as never }
+      );
+    });
+    const refusal = later<string>();
+    stepOneNow.mockReturnValueOnce(refusal.promise);
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    noButton("Publish");
+    noButton(OPEN);
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
+
+    await act(async () => {
+      refusal.settle("failed");
+    });
+
+    await screen.findByRole("button", { name: "Publish" });
+    noButton(OPEN);
+    expect(note()).toBeNull();
+  });
+
+  it("keeps reading step 1 when Open is pressed before a block holds it", async () => {
+    stepOneTimesOut(soon());
+    const firstRead = later<string>();
+    stepOneNow.mockReturnValueOnce(firstRead.promise);
+    open.mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "This decision isn't on the 6529 Network yet. Try again in a minute."
+      )
+    );
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: OPEN }));
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      firstRead.settle("failed");
+    });
+
+    await screen.findByRole("button", { name: "Publish" });
+    expect(steps()[0]).toBe("Step 1 of 2: Create the decision: Didn't go in");
+    expect(note()).toBeNull();
+  });
+
+  it("starts no second watch when the page's reads begin again", async () => {
+    noteStepOne({ expiresAt: soon() });
+    const otherKey = `${DRAFT_KEY}:again`;
+    localStorage.setItem(
+      `chain-decision:${otherKey}`,
+      localStorage.getItem(NOTE_KEY) ?? ""
+    );
+    const inFlight = later<string>();
+    stepOneNow
+      .mockResolvedValueOnce("pending")
+      .mockReturnValueOnce(inFlight.promise)
+      .mockResolvedValueOnce("pending")
+      .mockReturnValue(new Promise(() => undefined));
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 0 }));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(2));
+
+    view.rerender(page({ remember: otherKey, checkEveryMs: 0 }));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(4));
+    await act(async () => {
+      inFlight.settle("pending");
+    });
+    await pause(50);
+
+    // The first watch's read came back after the second began: it stops.
+    expect(stepOneNow).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("a noted draft that can't be opened any more", () => {
+  it("drops its note, says so, and brings Publish back on a page opened again", async () => {
+    noteStepOne({ expiresAt: soon() });
+    decisionNow.mockResolvedValue("too_late");
+    render(page({ remember: DRAFT_KEY }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(TOO_LATE);
+    expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
+    noButton(OPEN);
+    expect(note()).toBeNull();
+  });
+
+  it("drops its note, says so, and brings Publish back when Open finds it too late", async () => {
+    noteStepOne({ expiresAt: soon() });
+    decisionNow.mockResolvedValue("draft");
+    stepOneNow.mockResolvedValue("final");
+    open.mockRejectedValue(
+      Object.assign(
+        new ChainOperationError(
+          "rejected",
+          "This draft's first result time has passed, so it can't be opened. Changing its schedule isn't on this site yet."
+        ),
+        { tooLate: true }
+      )
+    );
+    render(page({ remember: DRAFT_KEY }));
+
+    fireEvent.click(await screen.findByRole("button", { name: OPEN }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(TOO_LATE);
+    expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
+    noButton(OPEN);
+    expect(note()).toBeNull();
+  });
+});

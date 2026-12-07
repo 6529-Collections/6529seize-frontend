@@ -697,24 +697,13 @@ describe("a page opened again while a decision is under way", () => {
     noButton(OPEN);
     noButton("Publish");
   });
-
-  it("brings Publish back when neither the 6529 Network nor this browser knows of the step 1 it noted", async () => {
-    noteStepOne();
-    decisionNow.mockResolvedValue(null);
-    stepOneNow.mockResolvedValue("gone");
-    renderPublisher({ remember: DRAFT_KEY });
-
-    await screen.findByRole("button", { name: "Publish" });
-    noButton(OPEN);
-    expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX);
-    expect(note()).toBeNull();
-  });
 });
 
-it("notes step 1 under the draft's key once a block holds it, and drops the note once step 2 is final", async () => {
+it("notes step 1 under the draft's key once the wallet signs it, and drops the note once step 2 is final", async () => {
   const stepTwo = later<string>();
   outcomes({ [OPEN_TX]: stepTwo.promise });
   write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+    input.onSigned?.({ ...RECEIPT, expiresAt: 2_000 });
     input.onCreated?.(RECEIPT);
     input.onInBlock?.(1, CREATE_TX);
     input.onInBlock?.(2, OPEN_TX);
@@ -724,7 +713,11 @@ it("notes step 1 under the draft's key once a block holds it, and drops the note
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
   expect(await screen.findByText(DONE)).toBeInTheDocument();
-  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
+  expect(note()).toEqual({
+    decisionId: DECISION,
+    createTxId: CREATE_TX,
+    expiresAt: 2_000,
+  });
 
   await act(async () => {
     stepTwo.settle("final");
@@ -734,17 +727,21 @@ it("notes step 1 under the draft's key once a block holds it, and drops the note
   expect(note()).toBeNull();
 });
 
-/** Step 1 isn't in a block by the end of the wait, as the writer throws it. */
+/**
+ * Step 1 isn't in a block by the end of the wait, as the writer throws it;
+ * its time to go into one ended more than an hour ago.
+ */
 const stepOneTimesOut = () =>
   write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
     input.onProgress?.(1, "sending");
     throw Object.assign(new ChainOperationError("timeout", CREATE_PENDING), {
       step: 1,
       receipt: RECEIPT,
+      expiresAt: Date.now() - 2 * 60 * 60 * 1000,
     });
   });
 
-it("says step 1 may still land after the wait, and brings Publish back once the node no longer holds it", async () => {
+it("says step 1 may still land after the wait, and brings Publish back once the node doesn't know it an hour past its time", async () => {
   stepOneTimesOut();
   const firstRead = later<string>();
   stepOneNow.mockReturnValueOnce(firstRead.promise).mockResolvedValue("gone");
@@ -754,7 +751,7 @@ it("says step 1 may still land after the wait, and brings Publish back once the 
   expect(await screen.findByRole("alert")).toHaveTextContent(CREATE_PENDING);
   expect(screen.getByRole("button", { name: OPEN })).toBeInTheDocument();
   noButton("Publish");
-  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
+  expect(note()).toMatchObject({ decisionId: DECISION, createTxId: CREATE_TX });
 
   await act(async () => {
     firstRead.settle("gone");
@@ -780,5 +777,5 @@ it("takes the may-still-land message away once a block holds step 1, and keeps O
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: OPEN })).toBeInTheDocument();
   noButton("Publish");
-  expect(note()).toEqual({ decisionId: DECISION, createTxId: CREATE_TX });
+  expect(note()).toMatchObject({ decisionId: DECISION, createTxId: CREATE_TX });
 });
