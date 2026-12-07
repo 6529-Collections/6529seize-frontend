@@ -388,7 +388,7 @@ function WaveDropPartContentMediaImageContent({
       ? lastPreviewSource
       : null;
   const checksProxyFailures = proxyPreviewSrc !== null;
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: "image",
@@ -580,6 +580,7 @@ function WaveDropPartContentMediaImageContent({
               onOpen={openMedia}
               openLabel={openLabel}
               onDownload={downloadMedia}
+              onShare={shareMedia}
               isDownloading={isDownloading}
               onFullscreen={handleFullScreen}
               fullscreenTargetAvailable={!isCapacitor && imageViewState.loaded}
@@ -605,6 +606,7 @@ function WaveDropPartContentMediaImageContent({
           onOpen={openMedia}
           openLabel={openLabel}
           onDownload={downloadMedia}
+          onShare={shareMedia}
           isDownloading={isDownloading}
           onFullscreen={handleFullScreen}
           fullscreenTargetAvailable={!isCapacitor}

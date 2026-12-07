@@ -1,6 +1,7 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   identifiersOf,
   museumExt,
@@ -52,6 +53,7 @@ import { imageOf, related, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import type {
   AcquisitionPath,
+  CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueStatus,
   CatalogueText,
@@ -168,6 +170,68 @@ function entryYear(context: TextContext, work: Rec): string | null {
     if (year !== undefined) return year;
   }
   return null;
+}
+
+/** An https address, or null: a cited source is linked only over https. */
+function httpsAddress(value: string | null): string | null {
+  if (value === null) return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A profile field's own evidence as a note: the notes its `evidence_refs`
+ * give, and the sources they name. Null when no reference carries a note.
+ */
+function evidenceNote(field: unknown): CatalogueEvidenceNote | null {
+  const refs = asRecord(field)?.["evidence_refs"];
+  const items = (Array.isArray(refs) ? refs : [])
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => item !== null);
+  const notes = uniqueBy(
+    items
+      .map((item) => stringOf(item["notes"])?.trim() ?? "")
+      .filter((text) => text !== ""),
+    (text) => text
+  );
+  if (notes.length === 0) return null;
+  const sources = uniqueBy(
+    items.flatMap((item) => {
+      const label = cleanLabel(stringOf(item["label"]) ?? "");
+      return label === ""
+        ? []
+        : [{ label, href: httpsAddress(stringOf(item["uri"])) }];
+    }),
+    (source) => source.label
+  );
+  return { text: notes.join(" "), sources };
+}
+
+/**
+ * Where a work's shown date comes from: its creation date's evidence notes,
+ * when the profile establishes the date (not when it records none).
+ */
+function dateNoteOf(
+  work: Rec,
+  date: string | null
+): CatalogueEvidenceNote | null {
+  if (date === null) return null;
+  const created = asRecord(museumProfile(work)["creation_date"]);
+  if (stringOf(created?.["status"]) === "not_established") return null;
+  return evidenceNote(created);
+}
+
+/**
+ * Where a work's title comes from. The work schema keeps `title` as plain
+ * text, so the profile states the title's source in `title_basis`, shaped
+ * like `creation_date`; a `title` given as such an object is read too.
+ */
+function titleNoteOf(work: Rec): CatalogueEvidenceNote | null {
+  const profile = museumProfile(work);
+  return evidenceNote(profile["title_basis"]) ?? evidenceNote(profile["title"]);
 }
 
 function workDate(context: TextContext, work: Rec): string | null {
@@ -293,6 +357,33 @@ function creditLineFor(
   return year === null ? publicCredit : `${publicCredit}, ${year}`;
 }
 
+/** A record's effective time in milliseconds; minus infinity when it has none. */
+function effectiveTime(record: Rec): number {
+  const time = Date.parse(record.profile?.effectiveAt ?? "");
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/**
+ * The rights record a work's rights line comes from when several apply:
+ * the one with the latest effective date, the Museum's most recent
+ * statement of the rights, and among those the lowest subject ID. The rule
+ * keeps the choice the same whatever order the registry lists records in.
+ */
+function chosenRights<Rights extends { readonly record: Rec }>(
+  rights: readonly Rights[]
+): Rights | null {
+  return (
+    [...rights].sort((left, right) => {
+      const byTime = effectiveTime(right.record) - effectiveTime(left.record);
+      if (byTime !== 0 && !Number.isNaN(byTime)) return byTime;
+      const leftId = left.record.subjectId.toLowerCase();
+      const rightId = right.record.subjectId.toLowerCase();
+      if (leftId === rightId) return 0;
+      return leftId < rightId ? -1 : 1;
+    })[0] ?? null
+  );
+}
+
 function copyrightOf(recorded: string | null): string | null {
   const copyrightAt = recorded?.indexOf("©") ?? -1;
   return copyrightAt === -1 || recorded === null
@@ -332,18 +423,21 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
   const path =
     group.length === 0 ? null : pathOf(group, programTitlesFor(context, group));
   const { entry, label } = workTexts(context, record);
-  const rights = rightsOf(view, record)[0] ?? null;
+  const rights = chosenRights(rightsOf(view, record));
   const recorded =
     workImage(view, record)?.recordedCredit ?? creditLineOf(view, record);
   const playable = playableOf(view, record);
   const generator = liveGeneratorOf(view, record);
   const token = tokenOf(record);
+  const date = workDate(context, record);
   return {
     id,
     href,
     title: titleOf(view, record),
     artists: workArtists(context, record),
-    date: workDate(context, record),
+    date,
+    dateNote: dateNoteOf(record, date),
+    titleNote: titleNoteOf(record),
     medium: mediumLine(mediumOf(record)),
     edition: editionOf(record),
     objectNumber: identifiersOf(record, "accession_number")[0] ?? null,
@@ -384,7 +478,11 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     rights:
       rights === null
         ? null
-        : { status: rights.status, licence: rights.licence },
+        : {
+            status: rights.status,
+            licence: rights.licence,
+            terms: bodyText(rights.record, "terms"),
+          },
     records: recordLinesFor(view, [record]),
     proof: proofOf(record),
     subject: record,

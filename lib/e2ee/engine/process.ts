@@ -26,7 +26,8 @@ import {
 import { applyPayload, placeholderMessage, undecryptableId } from "./messages";
 import type { StoredOutboxItem } from "../records";
 import { pollAttemptKey, pollRosterHash } from "./poll-roster";
-import { credentialWallets, deriveCommitNotices } from "./notices";
+import { deriveNamedCommitNotices } from "./notice-devices";
+import { credentialWallets } from "./notices";
 import { isStrictRemoval, mayBeIdle, type MemberRef } from "./required-changes";
 import type { GroupRuntime } from "./store";
 import { isTrustedMemberDevice } from "./trust";
@@ -295,7 +296,7 @@ async function handleStagedCommit(
     await markGone(ctx, runtime, "removed");
     return;
   }
-  const notices = deriveCommitNotices({
+  const notices = await deriveNamedCommitNotices(ctx, {
     committerProfileId: committer.profileId,
     membersBefore,
     added,

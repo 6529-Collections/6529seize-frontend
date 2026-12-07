@@ -502,6 +502,30 @@ export const E2EE_MESSAGES = {
   "e2ee.notice.deviceAddedUnverifiedNoWallet":
     "{name} added a device that isn’t verified for {owner} on this device",
   "e2ee.notice.deviceRemoved": "{name} removed a device",
+  "e2ee.notice.deviceAddedNamed.one": "{name} added a new device: {devices}",
+  "e2ee.notice.deviceAddedNamed.other":
+    "{name} added {count} new devices: {devices}",
+  "e2ee.notice.deviceAddedNamedWallet.one":
+    "{name} added a new device: {devices}. Wallet {wallet} signed it",
+  "e2ee.notice.deviceAddedNamedWallet.other":
+    "{name} added {count} new devices: {devices}. Wallet {wallet} signed them",
+  "e2ee.notice.deviceAddedNamedUnverified.one":
+    "{name} added a new device: {devices}. Wallet {wallet} signed it, and that wallet isn’t verified for {owner} on this device",
+  "e2ee.notice.deviceAddedNamedUnverified.other":
+    "{name} added {count} new devices: {devices}. Wallet {wallet} signed them, and that wallet isn’t verified for {owner} on this device",
+  "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.one":
+    "{name} added a new device that isn’t verified for {owner} on this device: {devices}",
+  "e2ee.notice.deviceAddedNamedUnverifiedNoWallet.other":
+    "{name} added {count} new devices that aren’t verified for {owner} on this device: {devices}",
+  "e2ee.notice.deviceRemovedNamed.one": "{name} removed a device: {devices}",
+  "e2ee.notice.deviceRemovedNamed.other":
+    "{name} removed {count} devices: {devices}",
+  "e2ee.notice.unnamedDevice": "unnamed device",
+  "e2ee.notice.deviceName": "“{name}”",
+  "e2ee.notice.moreDevices.one": "{count} more device",
+  "e2ee.notice.moreDevices.other": "{count} more devices",
+  "e2ee.notice.verify": "Verify",
+  "e2ee.notice.verifyLabel": "Verify this chat’s safety code",
   "e2ee.notice.renamed": "{actor} renamed the chat to “{name}”",
   "e2ee.notice.renamedNoName": "{actor} renamed the chat",
   "e2ee.notice.adminsChanged": "{actor} changed the admins",
@@ -666,87 +690,7 @@ export const E2EE_MESSAGES = {
   "e2ee.plaintext.iconAction":
     "Not end-to-end encrypted. Start an encrypted chat with the same people",
   "e2ee.plaintext.failed": "Couldn’t load the people in this chat. Try again.",
-  "e2ee.backup.title": "Encrypted backup",
-  "e2ee.backup.description":
-    "Keep an encrypted copy of your message history so you can restore it on a new device with a recovery code. 6529 stores only encrypted data: it can’t read your messages or recover your code.",
-  "e2ee.backup.status.loading": "Checking your backup…",
-  "e2ee.backup.status.off":
-    "Backup is off. If you lose all your devices or clear this browser’s data, you lose this history.",
-  "e2ee.backup.status.available":
-    "You have an encrypted backup from another device. Enter its recovery code to restore your messages here and back up this device too.",
-  "e2ee.backup.status.on": "Backup is on.",
-  "e2ee.backup.status.uploading": "Backing up your history…",
-  "e2ee.backup.status.lastBackup": "Last backed up {time}.",
-  "e2ee.backup.status.usage": "{used} of {quota} used",
-  "e2ee.backup.status.error": "Couldn’t check your backup.",
-  "e2ee.backup.action.turnOn": "Set up backup",
-  "e2ee.backup.action.restore": "Restore messages",
-  "e2ee.backup.action.lostCode": "Lost your recovery code?",
-  "e2ee.backup.action.backupNow": "Back up now",
-  "e2ee.backup.action.newCode": "Replace recovery code",
-  "e2ee.backup.action.turnOff": "Turn off backup",
-  "e2ee.backup.action.turnOffMenu": "Turn off backup…",
-  "e2ee.backup.action.retry": "Try again",
-  "e2ee.backup.more": "More backup options",
-  "e2ee.backup.upToDate": "Backup is up to date.",
-  "e2ee.backup.startOver.title": "Start a new backup without restoring?",
-  "e2ee.backup.startOver.body":
-    "Without the code, your current backup can’t be opened. Starting over deletes it, including messages that aren’t on this browser. You can’t undo this.",
-  "e2ee.backup.startOver.confirm": "Delete old backup and start over",
-  "e2ee.backup.rotate.title": "Replace your recovery code",
-  "e2ee.backup.rotate.one":
-    "You revoked {label} on {date}, after this backup was set up. If it ever restored the backup, it may still hold its key. A new code makes that key useless.",
-  "e2ee.backup.rotate.many.one":
-    "You revoked {count} device after this backup was set up. If it ever restored the backup, it may still hold its key. A new code makes that key useless.",
-  "e2ee.backup.rotate.many.other":
-    "You revoked {count} devices after this backup was set up. If any of them ever restored the backup, it may still hold its key. A new code makes that key useless.",
-  "e2ee.backup.code.title": "Save your recovery code",
-  "e2ee.backup.code.newTitle": "Save your new recovery code",
-  "e2ee.backup.code.description":
-    "This code is the only way to restore your messages on a new device. Store it somewhere safe, like a password manager. It’s shown only once, and 6529 can’t recover it for you.",
-  "e2ee.backup.code.replaceNote":
-    "When the new backup finishes uploading, your old code stops working. Messages that are in your backup but not on this browser won’t be in the new backup.",
-  "e2ee.backup.code.label": "Recovery code",
-  "e2ee.backup.code.copy": "Copy code",
   "e2ee.backup.code.copied": "Recovery code copied.",
-  "e2ee.backup.code.copyFailed":
-    "Couldn’t copy. Select the code and copy it, or download it.",
-  "e2ee.backup.code.download": "Download as text file",
-  "e2ee.backup.code.fileName": "6529-encrypted-messages-recovery-code.txt",
-  "e2ee.backup.code.fileHeading": "6529 encrypted messages: recovery code",
-  "e2ee.backup.code.fileNote":
-    "Keep this private. With this code, anyone who can sign in to your 6529 profile can read your backed-up messages.",
-  "e2ee.backup.code.saved": "I saved my recovery code somewhere safe",
-  "e2ee.backup.code.confirm": "Turn on backup",
-  "e2ee.backup.code.confirmNew": "Use the new code",
-  "e2ee.backup.restore.title": "Restore messages",
-  "e2ee.backup.restore.description":
-    "Enter the recovery code you saved when you turned on backup. Restored chats are read-only until someone in each chat adds this device.",
-  "e2ee.backup.restore.label": "Recovery code",
-  "e2ee.backup.restore.submit": "Restore",
-  "e2ee.backup.restore.done.one": "Restored {count} message from your backup.",
-  "e2ee.backup.restore.done.other":
-    "Restored {count} messages from your backup.",
-  "e2ee.backup.restore.doneNothing":
-    "Restore finished. This device already had every message in the backup.",
-  "e2ee.backup.turnOff.title": "Turn off backup?",
-  "e2ee.backup.turnOff.body":
-    "This deletes your encrypted backup from 6529 and your recovery code stops working. Messages on your devices stay. If this browser clears its data later, those messages can’t be restored.",
-  "e2ee.backup.error.codeFormat":
-    "That doesn’t look like a recovery code. Check for typos and try again.",
-  "e2ee.backup.error.wrongCode": "That recovery code doesn’t open this backup.",
-  "e2ee.backup.error.none": "There’s no backup to restore.",
-  "e2ee.backup.error.corrupt":
-    "Part of the backup couldn’t be read. Nothing was restored.",
-  "e2ee.backup.error.replaced":
-    "Backup was turned off or replaced on another device. To back up this device too, restore with the current recovery code.",
-  "e2ee.backup.error.quota":
-    "Your backup storage is full. Replace your recovery code to start a compact backup.",
-  "e2ee.backup.error.notReady":
-    "Set up encrypted messages on this device first.",
-  "e2ee.backup.error.rateLimited": "Too many backup requests. Try again later.",
-  "e2ee.backup.error.generic":
-    "Something went wrong with your backup. Try again.",
 
   "e2ee.imported.badge": "Imported, not verified",
   "e2ee.imported.detail":

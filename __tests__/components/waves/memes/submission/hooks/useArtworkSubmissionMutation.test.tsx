@@ -57,6 +57,10 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
     mockChainEntriesActive ? mockChainEntrySubmit : null,
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
+const mockHeldEntryIn = jest.fn((..._args: unknown[]): unknown => null);
+jest.mock("@/lib/chain-waves/heldWrites", () => ({
+  heldEntryIn: (...args: unknown[]) => mockHeldEntryIn(...args),
+}));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(() => "test-jwt"),
   getWalletAddress: jest.fn(() => "0xabc"),
@@ -423,6 +427,7 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     mockChainEntriesActive = true;
     mockChainEntrySubmit.mockReset().mockResolvedValue(receipt);
     mockNativeEntry.mockClear();
+    mockHeldEntryIn.mockReset().mockReturnValue(null);
   });
 
   afterEach(() => {
@@ -463,13 +468,43 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(mockCommonApiPost).not.toHaveBeenCalled();
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
-      message:
-        "Artwork sent to the 6529 Network. It shows here once 6529.io lists it.",
+      title: "Done",
+      description: "Final in a few minutes. It shows up here once it's final.",
       type: "success",
     });
   });
 
-  it("counts an artwork that isn't final yet as sent and offers no retry", async () => {
+  it("holds a new artwork while an entry in the wave isn't final", async () => {
+    mockHeldEntryIn.mockImplementation((_records, waveId) =>
+      waveId === "wave-1" ? { phase: "in_block" } : null
+    );
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    // Only the signing wallet's entries hold it.
+    expect(mockHeldEntryIn).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave-1",
+      "0xabc"
+    );
+    expect(result.current.submissionPhase).toBe("error");
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "error",
+        description:
+          "Your last entry isn't final yet. Wait for it before you send another.",
+      })
+    );
+  });
+
+  it("counts an artwork in no block yet as sent and offers no retry", async () => {
     const { ChainEntryPendingError } = jest.requireActual(
       "@/lib/chain-waves/entryWriters"
     );
@@ -490,7 +525,7 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
       message:
-        "Your artwork was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.",
+        "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.",
       type: "warning",
     });
     expect(setToast).not.toHaveBeenCalledWith(

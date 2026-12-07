@@ -3,6 +3,8 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.fr-FR.json"
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.fr-FR.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.fr-FR.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.fr-FR.json";
+import identityMoveMessages from "@/i18n/messages/identityMove.fr-FR.json";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.fr-FR.json";
 import { FR_FR_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { FR_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { FR_FR_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -56,6 +58,8 @@ export const FR_FR_MESSAGES = {
   ...shareDropsImageMessages,
   ...delegationTapGuideMessages,
   ...networkTdhConsolidationMessages,
+  ...identityMoveMessages,
+  ...safeCollectingNetworkMessages,
   ...FR_SUBMISSION_DISCOVERY_MESSAGES,
   ...FR_FR_DROP_REQUIREMENT_MESSAGES,
   ...FR_FR_DROP_METADATA_MESSAGES,
@@ -296,6 +300,24 @@ export const FR_FR_MESSAGES = {
   "media.download": "Télécharger",
   "media.downloading": "Téléchargement en cours",
   "media.saveOrShareMedia": "Enregistrer ou partager le média",
+  "saveToDevice.share": "Partager",
+  "saveToDevice.shareNamed": "Partager {name}",
+  "saveToDevice.shareMedia": "Partager le média",
+  "saveToDevice.downloadNamed": "Télécharger {name}",
+  "saveToDevice.savedToGallery": "Enregistré dans votre galerie.",
+  "saveToDevice.savedToDownloads":
+    "Enregistré dans le dossier Téléchargements.",
+  "saveToDevice.failed":
+    "Impossible d’enregistrer sur votre téléphone. Réessayez ou utilisez Partager.",
+  "saveToDevice.denied":
+    "Impossible d’enregistrer sans accès au stockage. Autorisez-le dans les réglages de votre téléphone, puis réessayez.",
+  "saveToDevice.sharePage": "Partager la page",
+  "saveToDevice.shareAllPages": "Partager toutes les pages",
+  "saveToDevice.shareResolution": "Partager l’image {resolution}",
+  "saveToDevice.shareTokenImage": "Partager l’image du jeton",
+  "saveToDevice.shareTokenImageOptions":
+    "Options de partage de l’image du jeton",
+  "saveToDevice.shareAllVoters": "Partager tous les votants en CSV",
   "leaderboard.downloadPage": "Télécharger la page",
   "leaderboard.downloadAllPages": "Télécharger toutes les pages",
   "nextgen.token.downloadResolution": "Télécharger l'image {resolution}",

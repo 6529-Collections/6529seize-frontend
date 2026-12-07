@@ -12,11 +12,14 @@ import type { ArtworkShareDetails } from "@/components/artwork-share/artworkShar
 import { useArtworkExport } from "@/components/artwork-share/useArtworkExport";
 import { canUseSystemShare } from "@/components/header/share/header-share/shareUtils";
 import type { NftSocialCardFormat } from "@/components/providers/metadata";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
 import { t } from "@/i18n/messages";
 
 jest.mock("@capacitor/core", () => ({
-  Capacitor: { isNativePlatform: jest.fn() },
+  Capacitor: { isNativePlatform: jest.fn(), isPluginAvailable: jest.fn() },
 }));
 jest.mock("capacitor-secure-storage-plugin", () => ({
   SecureStoragePlugin: { get: jest.fn(), set: jest.fn(), remove: jest.fn() },
@@ -29,6 +32,7 @@ jest.mock("@/components/header/share/header-share/shareUtils", () => ({
 }));
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: jest.fn(),
+  saveFetchedBlobToDeviceInNativeApp: jest.fn(),
 }));
 
 const artwork: ArtworkShareDetails = {
@@ -44,6 +48,7 @@ const file = new File(["artwork"], "6529-nextgen-7-portrait.png", {
 const webShare = jest.fn();
 const retry = jest.fn();
 const nativeShare = jest.mocked(shareFetchedBlobInNativeApp);
+const nativeSave = jest.mocked(saveFetchedBlobToDeviceInNativeApp);
 const originalShare = Object.getOwnPropertyDescriptor(navigator, "share");
 const originalCanShare = Object.getOwnPropertyDescriptor(navigator, "canShare");
 
@@ -56,6 +61,8 @@ function renderExport(format: NftSocialCardFormat = "portrait") {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+  // App versions without the MediaSave plugin keep one share-panel action.
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(false);
   jest.mocked(canUseSystemShare).mockReturnValue(true);
   jest.mocked(useArtworkExport).mockReturnValue({
     state: { status: "ready", file, previewUrl: "blob:artwork-preview" },
@@ -128,6 +135,47 @@ it("uses the prepared PNG with the native save/share helper", async () => {
   expect(
     screen.queryByRole("link", { name: "Download image" })
   ).not.toBeInTheDocument();
+});
+
+it("offers Share image and a device download in apps that save to the phone", async () => {
+  jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(true);
+  nativeSave.mockResolvedValue({
+    uri: "content://media/external/images/media/1",
+    collection: "images",
+  });
+  renderExport();
+
+  expect(
+    screen.queryByRole("button", { name: "Save or share image" })
+  ).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Download image" }));
+
+  expect(nativeSave).toHaveBeenCalledWith(file, "6529-nextgen-7-portrait.png");
+  expect(nativeShare).not.toHaveBeenCalled();
+  expect(await screen.findByText("Saved to your gallery.")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Share image" }));
+  expect(nativeShare).toHaveBeenCalledWith(
+    file,
+    "6529-nextgen-7-portrait.png",
+    { dialogTitle: "Share image" }
+  );
+});
+
+it("says when saving to the phone failed", async () => {
+  jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(true);
+  nativeSave.mockRejectedValue(new Error("IO"));
+  renderExport();
+
+  await userEvent.click(screen.getByRole("button", { name: "Download image" }));
+
+  expect(
+    await screen.findByText(
+      "Couldn’t save to your phone. Try again, or use Share."
+    )
+  ).toBeInTheDocument();
 });
 
 it("keeps a download available when the browser cannot share files", () => {

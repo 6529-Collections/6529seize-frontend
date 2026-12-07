@@ -22,7 +22,7 @@ import {
 import { rawCidFromSha256 } from "@/lib/museum/onchain/cid";
 import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
 import { canonicalizeJsonBytes } from "@/lib/museum/onchain/jcs";
-import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
+import { buildOnchainMuseum, releaseCheck } from "@/lib/museum/onchain/museum";
 import {
   checkProfileVersion,
   readProfileCore,
@@ -83,6 +83,39 @@ describe("profile V1.2 example records", () => {
     );
   });
 
+  it("reads version 1 of a subject carried into a successor registry", () => {
+    const work = example("entity.century-31.v1-2.json");
+    const revised = (revision: Record<string, unknown>) =>
+      readProfileCore({ ...work.payload, revision });
+    // The beta.3 registry starts every subject the beta.1 registry held at version 1, with reason
+    // `migration`.
+    expect(
+      checkProfileVersion(
+        revised({
+          reason: "migration",
+          summary: "Moved unchanged from the predecessor registry.",
+        }),
+        factsOf(work)
+      )
+    ).toBeNull();
+    // Version 1 is `initial` or `migration`; no later version is `initial`.
+    expect(
+      checkProfileVersion(revised({ reason: "update" }), factsOf(work))
+    ).toBe("revision");
+    expect(
+      checkProfileVersion(revised({ reason: "initial" }), {
+        ...factsOf(work),
+        version: 2,
+      })
+    ).toBe("revision");
+    expect(
+      checkProfileVersion(revised({ reason: "migration" }), {
+        ...factsOf(work),
+        version: 2,
+      })
+    ).toBeNull();
+  });
+
   it("reads an event dated by an EDTF season", () => {
     const sale = example("event.example-sale-season.v1-2.json");
     const core = readProfileCore(sale.payload);
@@ -102,7 +135,7 @@ describe("profile V1.2 example records", () => {
   it("refuses a profile version it does not know", () => {
     const work = example("entity.century-31.v1-2.json");
     expect(
-      readProfileCore({ ...work.payload, profile: "PRV_PROFILE_V1.3" })
+      readProfileCore({ ...work.payload, profile: "PRV_PROFILE_V1.4" })
     ).toBeNull();
   });
 });
@@ -134,11 +167,13 @@ describe("a second release under profile V1.2", () => {
       (r) => r.profile?.localId === "6529NM-DOC-0001"
     );
     expect(document?.text?.state).toBe("verified");
-    // The page states the registry's two releases; fifteen of 589 subjects do not match.
+    // Two sealed releases that count all thirty versions: the registry is whole.
     expect(museum.expected).toEqual({
-      records: 589,
+      records: 15,
       releases: 2,
-      matches: false,
+      versions: 30,
+      releasedVersions: 30,
+      matches: true,
     });
   });
 
@@ -195,6 +230,13 @@ describe("release 2 while it is being published and afterwards", () => {
     const [release1, release2] = snapshot.releases;
     expect(recordsInRelease(museum.records, release1!)).toHaveLength(15);
     expect(recordsInRelease(museum.records, release2!)).toHaveLength(5);
+    // Midway through a release the registry is not whole.
+    expect(museum.expected).toMatchObject({
+      releases: 2,
+      versions: 20,
+      releasedVersions: 20,
+      matches: false,
+    });
   });
 
   it("counts a subject first published in release 2 in release 2 only", async () => {
@@ -278,42 +320,111 @@ describe("release 2 while it is being published and afterwards", () => {
 });
 
 describe("the release check", () => {
-  /** A registry of 589 subjects whose payloads no gateway serves, in `count` releases. */
-  function registryOf(count: number): RegistrySnapshot {
+  /**
+   * A registry shaped like the Museum's beta.3 registry: release 1 publishes
+   * 3,467 subjects at version 1; each later release gives `updates` of them
+   * a new version and adds `added` new subjects. Payloads no gateway serves.
+   */
+  function registryOf(
+    later: readonly { readonly updates: number; readonly added: number }[],
+    { sealed = true }: { sealed?: boolean } = {}
+  ): RegistrySnapshot {
     const base = fixtureRegistrySnapshot(profileFixture);
     const template = base.subjects[0]!;
-    const subjects = Array.from({ length: 589 }, (_, index) => ({
+    const subject = (
+      index: number,
+      versionCount: number,
+      sequence: number
+    ) => ({
       ...template,
       subjectId: keccak256(toBytes(`subject ${index}`)),
+      versionCount,
+      liveVersionCount: versionCount,
       firstSequence: index + 1,
       version: {
         ...template.version,
-        sequence: index + 1,
+        version: versionCount,
+        sequence,
         cid: rawCidFromSha256(sha256(toBytes(`absent ${index}`))),
       },
-    }));
-    const releases = Array.from({ length: count }, (_, index) => ({
-      ...base.releases[0]!,
-      releaseId: index + 1,
-    }));
+    });
+    const subjects = Array.from({ length: 3467 }, (_, index) =>
+      subject(index, 1, index + 1)
+    );
+    const releases = [
+      {
+        ...base.releases[0]!,
+        releaseId: 1,
+        firstSequence: 1,
+        recordCount: 3467,
+      },
+    ];
+    let sequence = 3467;
+    later.forEach(({ updates, added }, offset) => {
+      const firstSequence = sequence + 1;
+      for (let index = 0; index < updates; index += 1) {
+        const current = subjects[index]!;
+        sequence += 1;
+        subjects[index] = subject(index, current.versionCount + 1, sequence);
+      }
+      for (let index = 0; index < added; index += 1) {
+        sequence += 1;
+        subjects.push(subject(subjects.length, 1, sequence));
+      }
+      releases.push({
+        ...base.releases[0]!,
+        releaseId: offset + 2,
+        isSealed: sealed || offset < later.length - 1,
+        firstSequence,
+        recordCount: updates + added,
+      });
+    });
     return { ...base, subjects, releases };
   }
 
-  it.each([
-    [0, false],
-    [1, false],
-    [2, true],
-    [3, false],
-  ])(
-    "with 589 subjects in %i release(s) matches: %s",
-    async (count, matches) => {
-      const museum = await museumOf(registryOf(count), new Map());
-      expect(museum.records).toHaveLength(589);
-      expect(museum.expected).toEqual({
-        records: 589,
-        releases: count,
-        matches,
-      });
-    }
-  );
+  it("matches the beta.3 registry after release 2, and after a release 3, with no change", async () => {
+    // Release 2: 204 new versions and 2 new subjects, 3,469 subjects in 3,673 versions.
+    const release2 = await museumOf(
+      registryOf([{ updates: 204, added: 2 }]),
+      new Map()
+    );
+    expect(release2.records).toHaveLength(3469);
+    expect(release2.expected).toEqual({
+      releases: 2,
+      records: 3469,
+      versions: 3673,
+      releasedVersions: 3673,
+      matches: true,
+    });
+    const release3 = registryOf([
+      { updates: 204, added: 2 },
+      { updates: 30, added: 5 },
+    ]);
+    expect(releaseCheck(release3)).toMatchObject({
+      releases: 3,
+      records: 3474,
+      matches: true,
+    });
+  });
+
+  it("does not match with no release, an open release, or versions outside every release", () => {
+    expect(releaseCheck({ releases: [], subjects: [] }).matches).toBe(false);
+    expect(
+      releaseCheck(registryOf([{ updates: 10, added: 1 }], { sealed: false }))
+        .matches
+    ).toBe(false);
+    const whole = registryOf([{ updates: 10, added: 1 }]);
+    const stray = {
+      ...whole,
+      subjects: [
+        ...whole.subjects,
+        { ...whole.subjects.at(-1)!, subjectId: keccak256(toBytes("stray")) },
+      ],
+    };
+    expect(releaseCheck(stray)).toMatchObject({
+      versions: 3479,
+      releasedVersions: 3478,
+      matches: false,
+    });
+  });
 });

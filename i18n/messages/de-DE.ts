@@ -3,6 +3,8 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json"
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.de-DE.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.de-DE.json";
+import identityMoveMessages from "@/i18n/messages/identityMove.de-DE.json";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.de-DE.json";
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -57,6 +59,8 @@ export const DE_DE_MESSAGES = {
   ...shareDropsImageMessages,
   ...delegationTapGuideMessages,
   ...networkTdhConsolidationMessages,
+  ...identityMoveMessages,
+  ...safeCollectingNetworkMessages,
   ...DE_SUBMISSION_DISCOVERY_MESSAGES,
   ...DE_DE_DROP_REQUIREMENT_MESSAGES,
   ...DE_DE_DROP_METADATA_MESSAGES,
@@ -297,6 +301,22 @@ export const DE_DE_MESSAGES = {
   "media.download": "Herunterladen",
   "media.downloading": "Wird heruntergeladen",
   "media.saveOrShareMedia": "Medien speichern oder teilen",
+  "saveToDevice.share": "Teilen",
+  "saveToDevice.shareNamed": "Teilen: {name}",
+  "saveToDevice.shareMedia": "Medien teilen",
+  "saveToDevice.downloadNamed": "Herunterladen: {name}",
+  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
+  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
+  "saveToDevice.failed":
+    "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
+  "saveToDevice.denied":
+    "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut.",
+  "saveToDevice.sharePage": "Seite teilen",
+  "saveToDevice.shareAllPages": "Alle Seiten teilen",
+  "saveToDevice.shareResolution": "Teilen: {resolution}-Bild",
+  "saveToDevice.shareTokenImage": "Teilen: Token-Bild",
+  "saveToDevice.shareTokenImageOptions": "Optionen zum Teilen des Token-Bilds",
+  "saveToDevice.shareAllVoters": "Teilen: alle Wähler als CSV",
   "leaderboard.downloadPage": "Seite herunterladen",
   "leaderboard.downloadAllPages": "Alle Seiten herunterladen",
   "nextgen.token.downloadResolution": "Herunterladen: {resolution}-Bild",

@@ -25,6 +25,11 @@ import { verifyOnchainContent, type OnchainVerificationStatus } from "./verify";
 const CONTENT_CONCURRENCY = 24;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+/** Whether a gateway's answer settles the check, so no other gateway is asked. */
+function settles(status: OnchainVerificationStatus): boolean {
+  return status === "verified" || status === "cid_unchecked";
+}
+
 export type OnchainRecordState =
   | "verified"
   | "nonconforming"
@@ -36,9 +41,13 @@ export type OnchainRecordState =
 /**
  * Why a record is not shown: a failed byte check, a profile check that the
  * verified payload failed, or a check of the text a document names.
+ * `arweave_only`: a live version with an Arweave ID and no CID, which this
+ * reader does not fetch. `declaration`: the registry has no single
+ * declaration that passes its checks, so no record is shown.
  */
 export type OnchainRecordCheck =
   | OnchainVerificationStatus
+  | "arweave_only"
   | "profile"
   | "subject_id"
   | "record_type"
@@ -98,9 +107,14 @@ export interface OnchainMuseumRecord {
   readonly label: string;
 }
 
-/** The registry declaration (PRV_REGISTRY) the registry publishes about itself. */
+/**
+ * The registry declaration (PRV_REGISTRY) the registry publishes about itself.
+ * `missing`: no PRV_REGISTRY subject has a live version. `multiple`: more
+ * than one has. `mismatch`: the one live declaration did not verify, or names
+ * another registry, namespace, profile version or derivation.
+ */
 export interface OnchainDeclaration {
-  readonly state: "verified" | "mismatch" | "missing";
+  readonly state: "verified" | "mismatch" | "missing" | "multiple";
   readonly subjectId: Hex | null;
   readonly name: string | null;
   readonly ns: string | null;
@@ -123,14 +137,49 @@ export interface OnchainMuseumSnapshot {
   readonly media: OnchainMediaState;
   readonly records: readonly OnchainMuseumRecord[];
   readonly counts: Readonly<Record<OnchainRecordState, number>>;
-  /**
-   * The subjects the Museum published and the registry's release count, and
-   * whether they match what the Museum published (`ONCHAIN_MUSEUM_SOURCE`).
-   */
-  readonly expected: {
-    readonly releases: number;
-    readonly records: number;
-    readonly matches: boolean;
+  /** What the registry's releases account for, and whether it is whole. */
+  readonly expected: ReleaseCheck;
+}
+
+/**
+ * The registry's releases against its subjects. It matches when it holds at
+ * least `ONCHAIN_MUSEUM_SOURCE.expected.releases.min` releases, every one
+ * sealed, and the versions the releases count are the versions the subjects
+ * hold: no release is midway and no version sits outside one. It follows the
+ * registry, so a new sealed release needs no change.
+ */
+export interface ReleaseCheck {
+  readonly releases: number;
+  /** Subjects the registry holds: one record each. */
+  readonly records: number;
+  /** Versions the subjects hold, deleted ones included. */
+  readonly versions: number;
+  /** Versions the releases count (`recordCount`, summed). */
+  readonly releasedVersions: number;
+  readonly matches: boolean;
+}
+
+export function releaseCheck(
+  registry: Pick<RegistrySnapshot, "releases" | "subjects">
+): ReleaseCheck {
+  const { releases, subjects } = registry;
+  const versions = subjects.reduce(
+    (sum, subject) => sum + subject.versionCount,
+    0
+  );
+  const releasedVersions = releases.reduce(
+    (sum, release) => sum + release.recordCount,
+    0
+  );
+  return {
+    releases: releases.length,
+    records: subjects.length,
+    versions,
+    releasedVersions,
+    matches:
+      releases.length >= ONCHAIN_MUSEUM_SOURCE.expected.releases.min &&
+      releases.every((release) => release.isSealed) &&
+      releasedVersions === versions,
   };
 }
 
@@ -199,8 +248,11 @@ async function loadPayload(
 ): Promise<Outcome> {
   const base = baseRecord(subject, registry);
   const { version } = subject;
-  if (version.deleted || version.cid === "0x") {
-    return { ...base, state: "deleted" };
+  if (version.deleted) return { ...base, state: "deleted" };
+  // The registry takes a version with an Arweave ID and no CID; its bytes are
+  // on Arweave, which this reader does not read.
+  if (version.cid === "0x") {
+    return { ...base, state: "unsupported", check: "arweave_only" };
   }
   if (base.canonicalizationLiteral !== RFC8785_JCS_LITERAL) {
     return { ...base, state: "unsupported" };
@@ -210,11 +262,10 @@ async function loadPayload(
     canonicalizationLiteral: base.canonicalizationLiteral,
     cid: version.cid,
   };
-  const fetched = await fetchCid(
-    version.cid,
-    (bytes) =>
-      verifyOnchainContent(expectation, { kind: "bytes", bytes }).status ===
-      "verified"
+  // Bytes whose CID cannot be checked are still the published bytes; another
+  // gateway would give the same verdict, so the first such answer is kept.
+  const fetched = await fetchCid(version.cid, (bytes) =>
+    settles(verifyOnchainContent(expectation, { kind: "bytes", bytes }).status)
   );
   if (fetched === null) return { ...base, state: "unavailable" };
   const result = verifyOnchainContent(expectation, {
@@ -228,7 +279,7 @@ async function loadPayload(
     cidMatches: result.cidMatches,
     servedBy: fetched.host,
   };
-  if (result.status === "unsupported") {
+  if (result.status === "unsupported" || result.status === "cid_unchecked") {
     return { ...checked, state: "unsupported" };
   }
   if (result.status !== "verified") return { ...checked, state: "mismatch" };
@@ -253,35 +304,45 @@ async function loadPayload(
   };
 }
 
+const NO_DECLARATION: Omit<OnchainDeclaration, "state"> = {
+  subjectId: null,
+  name: null,
+  ns: null,
+  profileVersion: null,
+  subjectDerivation: null,
+  registry: null,
+  predecessor: null,
+  effectiveAt: null,
+};
+
+/**
+ * The registry's declaration: the one subject the registry files as
+ * PRV_REGISTRY with a live version. The profile gives each registry one,
+ * with local ID `declaration` (families/PRV_REGISTRY.md), so none, or more
+ * than one, leaves the registry without a declaration a reader can use.
+ */
 function readDeclaration(
   records: readonly Outcome[],
   registryId: string
-): { declaration: OnchainDeclaration; failed: Hex | null } {
-  const missing: OnchainDeclaration = {
-    state: "missing",
-    subjectId: null,
-    name: null,
-    ns: null,
-    profileVersion: null,
-    subjectDerivation: null,
-    registry: null,
-    predecessor: null,
-    effectiveAt: null,
-  };
-  const record = records.find(
-    (item) =>
-      item.state === "verified" &&
-      item.profile?.recordType === "PRV_REGISTRY" &&
-      item.profile.kind === "declaration"
+): OnchainDeclaration {
+  const live = records.filter(
+    (item) => item.recordType === "PRV_REGISTRY" && item.state !== "deleted"
   );
-  const profile = record?.profile;
-  if (record === undefined || profile === null || profile === undefined) {
-    return { declaration: missing, failed: null };
+  const [record] = live;
+  if (record === undefined) return { ...NO_DECLARATION, state: "missing" };
+  if (live.length > 1) return { ...NO_DECLARATION, state: "multiple" };
+  const profile = record.state === "verified" ? record.profile : null;
+  if (profile === null) {
+    return {
+      ...NO_DECLARATION,
+      subjectId: record.subjectId,
+      state: "mismatch",
+    };
   }
   const { body } = profile;
   const text = (key: string) =>
     typeof body[key] === "string" ? body[key] : null;
-  const declaration: OnchainDeclaration = {
+  const declaration: Omit<OnchainDeclaration, "state"> = {
     subjectId: record.subjectId,
     name: languageText(body["name"], profile.lang),
     ns: text("ns"),
@@ -290,32 +351,27 @@ function readDeclaration(
     registry: text("registry"),
     predecessor: text("predecessor"),
     effectiveAt: record.version.effectiveAt,
-    state: "verified",
   };
   const conforms =
+    profile.kind === "declaration" &&
+    profile.localId === "declaration" &&
     declaration.registry?.toLowerCase() === registryId &&
     declaration.ns === profile.ns &&
     // A declaration states the profile version its own payload is written in,
     // which `readProfileCore` accepted only if this reader supports it.
     declaration.profileVersion === profile.profileVersion &&
     declaration.subjectDerivation === "v1";
-  return conforms
-    ? { declaration, failed: null }
-    : {
-        declaration: { ...declaration, state: "mismatch" },
-        failed: record.subjectId,
-      };
+  return { ...declaration, state: conforms ? "verified" : "mismatch" };
 }
 
 /**
- * Applies the declaration to every record: a declaration that names another
- * registry is not shown, and a record outside the declared namespace is not
- * the Museum's.
+ * Applies the declaration to every record. Without a declaration that
+ * verified, no record is shown; with one, a record outside the declared
+ * namespace is not the Museum's.
  */
 function applyDeclaration(
   records: readonly Outcome[],
-  declaration: OnchainDeclaration,
-  failed: Hex | null
+  declaration: OnchainDeclaration
 ): Outcome[] {
   const withheld = (record: Outcome, check: OnchainRecordCheck): Outcome => ({
     ...record,
@@ -325,12 +381,11 @@ function applyDeclaration(
     profile: null,
   });
   return records.map((record) => {
-    if (record.subjectId === failed) return withheld(record, "declaration");
-    if (
-      record.state === "verified" &&
-      declaration.state === "verified" &&
-      record.profile?.ns !== declaration.ns
-    ) {
+    if (record.state !== "verified") return record;
+    if (declaration.state !== "verified") {
+      return withheld(record, "declaration");
+    }
+    if (record.profile?.ns !== declaration.ns) {
       return withheld(record, "namespace");
     }
     return record;
@@ -349,8 +404,8 @@ const NO_TEXT_REFERENCE: OnchainDocumentText = {
 
 /**
  * Fetches the text a document's `body.content` names and checks it under
- * the content reference's canonicalization by SHA-256, its size, and the
- * raw CID when the CID is raw.
+ * the content reference's canonicalization by SHA-256, its size, and its CID
+ * as `checkCid` reads it.
  */
 async function loadDocumentText(
   profile: ProfileCore,
@@ -388,8 +443,7 @@ async function loadDocumentText(
   };
   const accept = (bytes: Uint8Array) =>
     (byteSize === null || bytes.length === byteSize) &&
-    verifyOnchainContent(expectation, { kind: "bytes", bytes }).status ===
-      "verified";
+    settles(verifyOnchainContent(expectation, { kind: "bytes", bytes }).status);
   const fetched = await fetchCid(cid, accept);
   if (fetched === null) {
     return { ...reference, state: "unavailable", servedBy: null, text: null };
@@ -399,7 +453,8 @@ async function loadDocumentText(
     bytes: fetched.bytes,
   }).status;
   const text = bytesToText(fetched.bytes);
-  if (status === "unsupported") {
+  // A text whose CID cannot be tied to its bytes is not shown.
+  if (status === "unsupported" || status === "cid_unchecked") {
     return { ...reference, state: "unsupported", servedBy: null, text: null };
   }
   if (!fetched.accepted || text === null) {
@@ -439,9 +494,10 @@ async function withDocumentText(
  * Builds the Museum from a registry snapshot. Every payload is fetched by the
  * CID its version names and kept only when its bytes hash to the version's
  * digest under RFC 8785 and Keccak-256 and its profile core agrees with the
- * version. The registry declaration then fixes the namespace, each document's
- * text is checked by SHA-256, and the file index is read from the release
- * that names one.
+ * version. A registry without one declaration that verifies shows no record;
+ * with one, the declaration fixes the namespace. Each document's text is
+ * checked by SHA-256, and the file index is read from the release that names
+ * one.
  */
 export async function buildOnchainMuseum(
   registry: RegistrySnapshot,
@@ -455,8 +511,8 @@ export async function buildOnchainMuseum(
     (subject) => loadPayload(subject, registry, fetchCid)
   );
   const registryId = registryCaip10(registry.checks.chainId, registry.registry);
-  const { declaration, failed } = readDeclaration(loaded, registryId);
-  const declared = applyDeclaration(loaded, declaration, failed);
+  const declaration = readDeclaration(loaded, registryId);
+  const declared = applyDeclaration(loaded, declaration);
   const [records, media] = await Promise.all([
     mapWithConcurrency(declared, CONTENT_CONCURRENCY, async (record) => {
       const outcome = await withDocumentText(record, fetchCid);
@@ -477,7 +533,6 @@ export async function buildOnchainMuseum(
   };
   for (const record of records) counts[record.state] += 1;
   const { subjects: _subjects, ...registryHead } = registry;
-  const { expected } = ONCHAIN_MUSEUM_SOURCE;
   return {
     loadedAt: new Date().toISOString(),
     loadMs: Date.now() - startedAt,
@@ -487,13 +542,6 @@ export async function buildOnchainMuseum(
     media,
     records,
     counts,
-    expected: {
-      records: expected.records,
-      releases: registry.releases.length,
-      matches:
-        registry.releases.length >= expected.releases.min &&
-        registry.releases.length <= expected.releases.max &&
-        records.length === expected.records,
-    },
+    expected: releaseCheck(registry),
   };
 }

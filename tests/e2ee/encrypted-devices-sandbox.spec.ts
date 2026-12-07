@@ -30,7 +30,11 @@ import {
   startChat,
 } from "../support/e2ee/e2eeUi";
 import { DEVICES_SECURITY_MESSAGES } from "../../i18n/messages/devices-security";
-import { e2eeMessage, NEW_DEVICE_NOTICE } from "../support/e2ee/e2eeCopy";
+import {
+  e2eeExactMessages,
+  e2eeMessage,
+  NEW_DEVICE_NOTICE,
+} from "../support/e2ee/e2eeCopy";
 import { isMobileWebProject } from "../support/surfaceSimulation";
 
 /** First visit compiles routes and loads the MLS WebAssembly module. */
@@ -112,7 +116,12 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await openConversationFromList(bobLaptop.page, "alice");
-    await expect(notice(alice.page, "bob added a device")).toBeVisible({
+    // Every member sees the new device by name, and so does bob on the
+    // device that added it (D258).
+    await expect(notice(alice.page, "bob added a new device:")).toBeVisible({
+      timeout: E2EE_SYNC_TIMEOUT_MS,
+    });
+    await expect(notice(bobPhone.page, "You added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await expect(
@@ -181,7 +190,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(enrollmentHeading(bobPhone.page)).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await expect(notice(alice.page, "bob removed a device")).toBeVisible({
+    await expect(notice(alice.page, "bob removed a device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await sendMessage(alice.page, "Only the laptop now.");
@@ -306,7 +315,32 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     );
     await backup.getByRole("button", { name: /^Turn on/u }).click();
     await enrollButton(alice.page).click();
-    // After the one signature, the card is the backup itself, off.
+    // Setup ends with backup's one more step, which starts the backup steps.
+    const nextStep = confirmDialog(
+      alice.page,
+      e2eeMessage("e2ee.setupDone.titleBoth")
+    );
+    await expect(nextStep).toContainText(
+      e2eeMessage("e2ee.setupDone.backupTitle"),
+      { timeout: E2EE_UI_TIMEOUT_MS }
+    );
+    await nextStep
+      .getByRole("link", { name: e2eeMessage("e2ee.backup.action.turnOn") })
+      .click();
+    const why = confirmDialog(
+      alice.page,
+      e2eeMessage("e2ee.backup.setup.why.title")
+    );
+    // The dialog root is a zero-size wrapper; its title is what renders.
+    await expect(
+      why.getByRole("heading", {
+        name: e2eeMessage("e2ee.backup.setup.why.title"),
+      })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await why
+      .getByRole("button", { name: e2eeMessage("e2ee.backup.setup.notNow") })
+      .click();
+    // Not now: the card is the backup itself, off.
     await expect(
       backup.getByRole("button", {
         name: e2eeMessage("e2ee.backup.action.turnOn"),
@@ -349,15 +383,25 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expectEnrollmentCard(aliceAgain.page);
     await expect(aliceAgain.page.getByText(NO_BACKUP_WARNING)).toBeVisible();
     await enroll(aliceAgain);
+    // The server still lists the chat, so this device waits for it to
+    // join (and, after a bounded check, says a trusted device must add it)
+    // instead of showing a brand-new inbox.
     await expect(
-      aliceAgain.page.getByText("No encrypted chats yet")
+      aliceAgain.page
+        .getByText(
+          e2eeExactMessages(
+            "e2ee.list.waiting",
+            "e2ee.list.awaitingInvitation.title"
+          )
+        )
+        .first()
     ).toBeVisible();
 
     // Bob's device adds alice's new device to the chat (8.4); it joins from
     // now on and never receives the history it lost.
     await openConversation(bob.page, g);
     await openConversationFromListWithin(aliceAgain.page, "bob");
-    await expect(notice(bob.page, "alice added a device")).toBeVisible({
+    await expect(notice(bob.page, "alice added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
     await sendMessage(bob.page, "Welcome back, alice.");

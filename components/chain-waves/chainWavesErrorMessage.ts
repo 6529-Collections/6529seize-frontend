@@ -7,7 +7,10 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
 import { getWavesOnChainRefusedMessage } from "@/utils/6529-network-message";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
@@ -75,12 +78,45 @@ const BY_WRITE: Readonly<
   },
 };
 
+/**
+ * VOTE_SET's STALE_VERSION naming body field 5, priorVoteVersion (check
+ * 11): the vote it replaces changed (another tab or device voted) since
+ * the page read it. Field 2, expectedConfigVersion, is the decision's
+ * settings changing, which the general sentence covers.
+ */
+const STALE_VOTE = "Your vote changed since this page read it. Try again.";
+const PRIOR_VOTE_VERSION_FIELD = 5;
+
+/** The refusal's detail (P40: body field `f` is `f << 16`), or null. */
+function refusalDetail(error: unknown): number | null {
+  if (error instanceof ChainOperationError) {
+    const detail = error.context.status?.result?.detail;
+    if (typeof detail === "number") {
+      return detail;
+    }
+  }
+  const match = /\bdetail (\d+)\b/.exec(
+    error instanceof Error ? error.message : ""
+  );
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 const refusalSentence = (
-  name: string | null,
+  error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
+  }
+  if (name === "STALE_VERSION" && write === "vote") {
+    const detail = refusalDetail(error);
+    if (
+      detail !== null &&
+      Math.floor(detail / 0x10000) === PRIOR_VOTE_VERSION_FIELD
+    ) {
+      return STALE_VOTE;
+    }
   }
   return BY_WRITE[write][name] ?? WAVES_REFUSALS[name];
 };
@@ -96,12 +132,16 @@ export function chainWavesErrorMessage(
   write: ChainWavesWrite = "vote"
 ): string | null {
   const reason =
-    refusalSentence(chainRefusalName(error), write) ??
-    chainErrorMessage(locale, error);
+    refusalSentence(error, write) ?? chainErrorMessage(locale, error);
   if (reason === null) {
     return null;
   }
-  return error instanceof ChainOperationError && error.reason === "failed"
+  // The fee a refusal in a block took is certain once that block is final:
+  // a node that says it isn't yet gets the reason alone; one that doesn't
+  // say keeps today's fee-paid sentence.
+  return error instanceof ChainOperationError &&
+    error.reason === "failed" &&
+    !isRefusedNotFinal(error)
     ? t(locale, "chainIdentity.action.failedCharged", { reason })
     : reason;
 }

@@ -47,6 +47,20 @@ const DOWNLOAD_AND_SHARE_KEYS = [
   "nextgen.token.openResolutionInNewTab",
   "waves.voteInsights.downloadError",
   "waves.voteInsights.downloadErrorDescription",
+  "saveToDevice.share",
+  "saveToDevice.shareNamed",
+  "saveToDevice.shareMedia",
+  "saveToDevice.downloadNamed",
+  "saveToDevice.savedToGallery",
+  "saveToDevice.savedToDownloads",
+  "saveToDevice.failed",
+  "saveToDevice.denied",
+  "saveToDevice.sharePage",
+  "saveToDevice.shareAllPages",
+  "saveToDevice.shareResolution",
+  "saveToDevice.shareTokenImage",
+  "saveToDevice.shareTokenImageOptions",
+  "saveToDevice.shareAllVoters",
 ] as const satisfies readonly MessageKey[];
 
 // Accessible names whose control shows only "Save or share" as text or
@@ -58,11 +72,22 @@ const NAMES_SHOWN_AS_SAVE_OR_SHARE = [
 ] as const;
 
 // Web accessible names whose control shows only "Download" as text or
-// tooltip.
+// tooltip, and app names of the Download control where the app saves to
+// the phone.
 const NAMES_SHOWN_AS_DOWNLOAD = [
   ["media.downloadFile", {}],
+  ["saveToDevice.downloadNamed", { name: "photo.png" }],
   ["nextgen.token.downloadImage", {}],
   ["nextgen.token.downloadResolution", { resolution: "4K" }],
+] as const;
+
+// Share names in apps that save to the phone, whose control shows only
+// "Share" as text or tooltip.
+const NAMES_SHOWN_AS_SHARE = [
+  ["saveToDevice.shareNamed", { name: "photo.png" }],
+  ["saveToDevice.shareResolution", { resolution: "4K" }],
+  ["saveToDevice.shareTokenImage", {}],
+  ["saveToDevice.shareAllVoters", {}],
 ] as const;
 
 describe("download and share copy", () => {
@@ -99,6 +124,16 @@ describe("download and share copy", () => {
     }
   );
 
+  it.each(SUPPORTED_LOCALES)(
+    "starts each app Share name with the visible Share word in %s",
+    (locale) => {
+      const visible = t(locale, "saveToDevice.share");
+      for (const [key, params] of NAMES_SHOWN_AS_SHARE) {
+        expect(t(locale, key, params).startsWith(visible)).toBe(true);
+      }
+    }
+  );
+
   // EMMA copy exists only in en-US, so the app tooltip and the name it must
   // start with come from the same namespace and fall back together.
   it.each(SUPPORTED_LOCALES)(
@@ -109,6 +144,11 @@ describe("download and share copy", () => {
         t(locale, "emma.review.saveOrShareAsset", {
           asset: "Artist Airdrops",
         }).startsWith(tooltip)
+      ).toBe(true);
+      expect(
+        t(locale, "emma.review.shareAsset", {
+          asset: "Artist Airdrops",
+        }).startsWith(t(locale, "emma.review.share"))
       ).toBe(true);
     }
   );

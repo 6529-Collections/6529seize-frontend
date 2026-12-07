@@ -83,6 +83,7 @@
   "delegation.tapGuide.platform.airdrops.body": "Ohne Delegation gehen Airdrops an die Wallet mit dem höchsten TDH. Das ist meist dein Tresor.",
   "delegation.tapGuide.platform.airdrops.link": "Einrichtungsschritte ansehen",
   "delegation.tapGuide.platform.technical": "Für technisch Interessierte: Das sind öffentliche Einträge im NFTDelegation-Vertrag. Konsolidieren ist Anwendungsfall 999, ein Delegationsverwalter ist 998, eine Minting-Delegation ist 2 und eine Airdrop-Delegation ist 3.",
+  "delegation.tapGuide.platform.technicalMoved": "Für technisch Interessierte: Das sind öffentliche Einträge im 6529 Network, bei der Änderungssperre am {moveDate} aus dem NFTDelegation-Vertrag übernommen. Kombinierte Wallets sind die Wallets einer Identität. Delegationen behalten die Anwendungsfälle von NFTDelegation: Ein Delegationsverwalter ist 998, eine Minting-Delegation ist 2 und eine Airdrop-Delegation ist 3.",
   "delegation.tapGuide.caveats.title": "Gut zu wissen",
   "delegation.tapGuide.caveats.description": "Die wichtigen Einzelheiten.",
   "delegation.tapGuide.caveats.manager": "Ein Delegationsverwalter kann deine NFTs nicht verschieben, aber alles im Namen deines Tresors registrieren: ihn mit einer anderen Wallet konsolidieren, Minting und Airdrops umleiten, seine primäre Adresse festlegen und weitere Verwalter benennen. Er kann auch Einträge des Tresors widerrufen. Nutze eine Hardware-Wallet.",

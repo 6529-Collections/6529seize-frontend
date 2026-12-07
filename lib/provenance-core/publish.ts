@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/publish.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/publish.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -23,6 +23,7 @@ import {
   type RecordInput,
   type ReleaseInput,
 } from "./actions";
+import { maxLabelBytesFor } from "./config/builds";
 import { maxTransactionGas } from "./config/chains";
 import { chainMeasure } from "./dryrun";
 import { planRelease, PlanError } from "./pack";
@@ -71,6 +72,12 @@ export interface PublishPlan {
   block: bigint;
   /** The gas limit each transaction was simulated with and must succeed at. */
   gasLimit: bigint;
+  /**
+   * The registry build's label limit in UTF-8 bytes, which every label in the plan is within.
+   * `validatePublishPlan` checks the labels against it, or against `DEFAULT_MAX_LABEL_BYTES` when
+   * it is absent.
+   */
+  maxLabelBytes?: number | undefined;
   capability: SenderCapability;
   txs: PublishTx[];
 }
@@ -155,18 +162,22 @@ export async function planPublish(input: PlanPublishInput): Promise<PublishPlan>
     throw new PlanError(
       `Chain ${p.chainId} refuses a transaction with more than ${cap} gas; the limit is ${p.gasLimit}.`,
     );
+  // Every read and simulation of this plan runs on one base block, the build and authorization
+  // checks included, so a key revoked or a release opened during planning cannot give a plan whose
+  // parts saw two states.
+  const block = await p.client.getBlockNumber({ cacheTime: 0 });
+  const build = await readBuild(p.client, p.registry, block);
+  // One label over the build's limit reverts a whole publish call, so every label is checked
+  // against the limit of the build at the registry before anything is simulated or sent.
+  const limit = { maxLabelBytes: maxLabelBytesFor(build) };
   p.records.forEach((r, i) => {
-    const problem = recordProblem(r);
+    const problem = recordProblem(r, limit);
     if (problem) throw new PlanError(`Record ${i + 1}: ${problem}`);
   });
   if (p.target.kind === "open") {
-    const problem = releaseHeaderProblem(p.target.header);
+    const problem = releaseHeaderProblem(p.target.header, limit);
     if (problem) throw new PlanError(`Release header: ${problem}`);
   }
-  // Every read and simulation of this plan runs on one base block, the authorization check
-  // included, so a key revoked or a release opened during planning cannot give a plan whose parts
-  // saw two states.
-  const block = await p.client.getBlockNumber({ cacheTime: 0 });
   await checkPublisher(p.client, p.registry, p.from, block);
   let releaseId: number;
   let recordsSoFar = 0;
@@ -186,7 +197,7 @@ export async function planPublish(input: PlanPublishInput): Promise<PublishPlan>
     }
   } else {
     releaseId = p.target.releaseId;
-    const withSealedBy = releaseHasSealedBy(await readBuild(p.client, p.registry, block));
+    const withSealedBy = releaseHasSealedBy(build);
     const release = (await p.client.readContract({
       address: p.registry,
       abi: withSealedBy ? abi : legacyGetReleaseAbi,
@@ -237,6 +248,7 @@ export async function planPublish(input: PlanPublishInput): Promise<PublishPlan>
     releaseId,
     block,
     gasLimit: p.gasLimit,
+    maxLabelBytes: limit.maxLabelBytes,
     capability: { ...p.capability },
     txs: packed.map((t, index) => {
       const measured = t.actions[0] as PublishAction;
@@ -265,7 +277,8 @@ const PUBLISH_KINDS = new Set(["openRelease", "publish", "sealRelease"]);
  *   owner Safe;
  * - has calldata that is the encoding of its action;
  * - keeps the order a release needs: openRelease only first, sealRelease only last, and every
- *   publish and seal for the plan's `releaseId`.
+ *   publish and seal for the plan's `releaseId`;
+ * - carries labels within the plan's `maxLabelBytes`, or `DEFAULT_MAX_LABEL_BYTES` without it.
  *
  * The copy's descriptions and record counts are derived again from the actions, so what a screen
  * shows is what is sent. Throws PlanError at the first problem.
@@ -278,6 +291,12 @@ export function validatePublishPlan(plan: PublishPlan): Readonly<PublishPlan> {
     throw new PlanError("The plan's registry or sender is not an address.");
   if (!Number.isSafeInteger(plan.releaseId) || plan.releaseId < 1)
     throw new PlanError(`The plan's release ID ${String(plan.releaseId)} is not a release ID.`);
+  if (
+    plan.maxLabelBytes !== undefined &&
+    (!Number.isSafeInteger(plan.maxLabelBytes) || plan.maxLabelBytes < 0)
+  )
+    throw new PlanError(`The plan's label limit ${String(plan.maxLabelBytes)} is not a number of bytes.`);
+  const limit = { maxLabelBytes: plan.maxLabelBytes };
   const txs: PublishTx[] = plan.txs.map((tx, i) => {
     const at = `Transaction ${i + 1}`;
     if (tx.index !== i) throw new PlanError(`${at} says it is transaction ${tx.index + 1}.`);
@@ -300,6 +319,18 @@ export function validatePublishPlan(plan: PublishPlan): Readonly<PublishPlan> {
       throw new PlanError(
         `${at} is for release ${action.releaseId}; the plan is for release ${plan.releaseId}.`,
       );
+    const label =
+      action.kind === "openRelease"
+        ? releaseHeaderProblem(action.header, limit)
+        : action.kind === "publish"
+          ? action.records
+              .map((r, k) => {
+                const problem = recordProblem(r, limit);
+                return problem && `record ${k + 1}: ${problem}`;
+              })
+              .find((p) => p !== undefined)
+          : undefined;
+    if (label) throw new PlanError(`${at}, ${label}`);
     if (typeof tx.simulatedGasUsed !== "bigint" || tx.simulatedGasUsed < 0n)
       throw new PlanError(`${at} has no simulated gas.`);
     return {
@@ -320,6 +351,7 @@ export function validatePublishPlan(plan: PublishPlan): Readonly<PublishPlan> {
     releaseId: plan.releaseId,
     block: plan.block,
     gasLimit: plan.gasLimit,
+    ...(plan.maxLabelBytes === undefined ? {} : { maxLabelBytes: plan.maxLabelBytes }),
     capability: { ...plan.capability },
     txs,
   });

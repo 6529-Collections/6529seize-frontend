@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +27,8 @@ import {
 interface Props {
   path?: string | undefined;
   title?: string | undefined;
+  /** Shown under a FAQ article's header, after its back link and title. */
+  faqArticleNotice?: ReactNode;
 }
 
 type DelegationArticle = NonNullable<ReturnType<typeof getDelegationArticle>>;
@@ -194,6 +202,7 @@ function DelegationArticleView({
   article,
   articleNavigation,
   articleSlug,
+  faqArticleNotice,
   html,
   isFaqChildArticle,
   loading,
@@ -203,6 +212,7 @@ function DelegationArticleView({
   article: DelegationArticle | undefined;
   articleNavigation: DelegationArticleNavigation;
   articleSlug: string | undefined;
+  faqArticleNotice: ReactNode;
   html: string;
   isFaqChildArticle: boolean;
   loading: boolean;
@@ -226,36 +236,39 @@ function DelegationArticleView({
     <div className="tw-w-full">
       <div className="tw-w-full">
         {isFaqChildArticle ? (
-          <header className="tw-mb-8 tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-pb-6">
-            <div className="tw-flex tw-flex-col tw-items-start tw-gap-3">
-              {article && (
-                <Link
-                  href="/safe-collecting/faq"
-                  className="tw-inline-flex tw-min-h-10 tw-items-center tw-justify-start tw-gap-2 tw-rounded-lg tw-font-medium tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-primary-300 hover:tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-                >
-                  <ArrowLeftIcon
-                    aria-hidden="true"
-                    className="tw-h-5 tw-w-5 tw-flex-shrink-0"
-                  />
-                  All FAQ topics
-                </Link>
+          <>
+            <header className="tw-mb-8 tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-pb-6">
+              <div className="tw-flex tw-flex-col tw-items-start tw-gap-3">
+                {article && (
+                  <Link
+                    href="/safe-collecting/faq"
+                    className="tw-inline-flex tw-min-h-10 tw-items-center tw-justify-start tw-gap-2 tw-rounded-lg tw-font-medium tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-primary-300 hover:tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+                  >
+                    <ArrowLeftIcon
+                      aria-hidden="true"
+                      className="tw-h-5 tw-w-5 tw-flex-shrink-0"
+                    />
+                    All FAQ topics
+                  </Link>
+                )}
+                <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300">
+                  FAQ
+                </p>
+              </div>
+              {pageTitle && (
+                <h1 className="tw-mb-3 tw-mt-4 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-50 sm:tw-text-3xl sm:tw-leading-9">
+                  {titleLighter && `${titleLighter} `}
+                  {titleDarker}
+                </h1>
               )}
-              <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300">
-                FAQ
-              </p>
-            </div>
-            {pageTitle && (
-              <h1 className="tw-mb-3 tw-mt-4 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-50 sm:tw-text-3xl sm:tw-leading-9">
-                {titleLighter && `${titleLighter} `}
-                {titleDarker}
-              </h1>
-            )}
-            {article && (
-              <p className="tw-mb-0 tw-max-w-[780px] tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300">
-                {article.summary}
-              </p>
-            )}
-          </header>
+              {article && (
+                <p className="tw-mb-0 tw-max-w-[780px] tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300">
+                  {article.summary}
+                </p>
+              )}
+            </header>
+            {faqArticleNotice}
+          </>
         ) : (
           pageTitle && (
             <header
@@ -509,6 +522,7 @@ export default function DelegationHTML(props: Readonly<Props>) {
       article={article}
       articleNavigation={articleNavigation}
       articleSlug={props.path}
+      faqArticleNotice={props.faqArticleNotice}
       html={html}
       isFaqChildArticle={isFaqChildArticle}
       loading={loading}

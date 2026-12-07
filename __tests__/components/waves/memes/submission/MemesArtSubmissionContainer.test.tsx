@@ -149,6 +149,19 @@ jest.mock(
     );
   }
 );
+let mockChainEntriesActive = false;
+jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
+  ...jest.requireActual("@/components/chain-waves/useChainEntryWriters"),
+  useChainEntryWriters: () =>
+    mockChainEntriesActive ? { withdrawEntry: jest.fn() } : null,
+}));
+const mockInBlockOutcome = jest.fn(
+  async (_txId: unknown): Promise<unknown> => null
+);
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  ...jest.requireActual("@/lib/chain-waves/inBlockWatch"),
+  inBlockOutcome: (txId: unknown) => mockInBlockOutcome(txId),
+}));
 let deleteConfirmationProps: any;
 jest.mock(
   "@/components/waves/memes/submission/ResubmitDeleteConfirmation",
@@ -1002,6 +1015,107 @@ describe("MemesArtSubmissionContainer", () => {
       jest.mocked(isChainSubmittedArtwork).mockReset();
     }
   });
+  describe("the resubmission screen while a new version on the 6529 Network isn't final", () => {
+    const TX = `0x${"7e".repeat(32)}`;
+    const sourceDrop = {
+      id: "source-1",
+      title: "Original",
+      wave: { id: "w1" },
+      metadata: [],
+      parts: [
+        {
+          content: "",
+          media: [
+            { url: "https://example.com/art.png", mime_type: "image/png" },
+          ],
+        },
+      ],
+    } as any;
+
+    /** Resubmits; the new version comes back in a block, or in none. */
+    const resubmit = async (pending: boolean) => {
+      const user = userEvent.setup();
+      jest
+        .mocked(isChainSubmittedArtwork)
+        .mockImplementation((artwork) => "chainEntry" in artwork);
+      const submitArtwork = jest.fn(async () => ({
+        chainEntry: { entryId: "0xentry", txId: TX },
+        title: "Replacement",
+        metadata: [],
+        pending,
+      }));
+      formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+      formState.existingMedia = {
+        url: "https://example.com/art.png",
+        mimeType: "image/png",
+      };
+      formState.artworkUploaded = true;
+      formState.artworkUrl = formState.existingMedia.url;
+      mockMutation.mockReturnValue({
+        submitArtwork,
+        uploadProgress: 0,
+        submissionPhase: "idle",
+        submissionError: undefined,
+        isSubmitting: false,
+      } as any);
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={sourceDrop}
+          onSourceDropDeleted={jest.fn()}
+        />
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: /i understand, start resubmission/i,
+        })
+      );
+      await user.click(screen.getByTestId("additional-submit"));
+      await screen.findByTestId("delete-original");
+    };
+
+    beforeEach(() => {
+      mockChainEntriesActive = true;
+      mockInBlockOutcome.mockReset().mockResolvedValue(null);
+    });
+
+    afterEach(() => {
+      mockChainEntriesActive = false;
+      jest.mocked(isChainSubmittedArtwork).mockReset();
+    });
+
+    it("says done while its block isn't final, then offers the withdrawal", async () => {
+      let settle!: (phase: string | null) => void;
+      mockInBlockOutcome.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            settle = resolve;
+          })
+      );
+      await resubmit(false);
+      expect(deleteConfirmationProps.action).toBe("in_block");
+      await act(async () => settle("final"));
+      await waitFor(() =>
+        expect(deleteConfirmationProps.action).toBe("withdraw")
+      );
+    });
+
+    it("says it didn't go in once a final block refused it", async () => {
+      mockInBlockOutcome.mockResolvedValueOnce("failed");
+      await resubmit(false);
+      await waitFor(() =>
+        expect(deleteConfirmationProps.action).toBe("failed")
+      );
+    });
+
+    it("says it may still land when no block took it", async () => {
+      await resubmit(true);
+      expect(deleteConfirmationProps.action).toBe("pending");
+      expect(mockInBlockOutcome).not.toHaveBeenCalled();
+    });
+  });
+
   describe("documentation", () => {
     const submitWith = async (artwork: unknown, withNotes = false) => {
       mockAuth.mockReturnValue({

@@ -53,7 +53,8 @@ const CONTROL = `tw-pointer-events-auto tw-inline-flex tw-cursor-pointer tw-item
  * link names the work). The frame exists only while the card is in view (or
  * within 200 px of it), so a grid runs no more generators than it shows.
  * Every card can be paused; under reduced motion it starts paused, with a
- * Play button in place of the running work.
+ * Play button in place of the running work. The controls sit above the
+ * card's link (z-20 over its z-10), so the rest of the frame opens the work.
  */
 export function LiveThumbnail({
   src,
@@ -103,7 +104,7 @@ export function LiveThumbnail({
         />
       ) : null}
       {paused ? (
-        <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-z-10 tw-flex tw-items-center tw-justify-center">
+        <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-z-20 tw-flex tw-items-center tw-justify-center">
           <button
             type="button"
             onClick={() => setChoice("play")}
@@ -123,7 +124,7 @@ export function LiveThumbnail({
           aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.live.pause", {
             caption,
           })}
-          className={`${CONTROL} tw-absolute tw-bottom-1.5 tw-right-1.5 tw-z-10 tw-h-6 tw-w-6 tw-rounded-full tw-p-0 sm:tw-bottom-2 sm:tw-right-2 sm:tw-h-8 sm:tw-w-8`}
+          className={`${CONTROL} tw-absolute tw-bottom-1.5 tw-right-1.5 tw-z-20 tw-h-6 tw-w-6 tw-rounded-full tw-p-0 sm:tw-bottom-2 sm:tw-right-2 sm:tw-h-8 sm:tw-w-8`}
         >
           <PauseIcon />
         </button>

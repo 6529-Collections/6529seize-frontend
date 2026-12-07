@@ -39,10 +39,18 @@ run("governance flow on a fork", () => {
   const client = makeClient(31337, RPC ?? "");
 
   it("recognizes every pinned registry's build and passes the checks before signing", async () => {
-    // The package pins the v1.0.0-beta.1 registry the Museum publishes to.
+    // The package pins the v1.0.0-beta.3 registry the Museum publishes to, and the earlier
+    // v1.0.0-beta.1 registry that keeps the catalog's earlier releases.
+    const builds: Readonly<Record<string, string>> = {
+      "0xd21b24ae64d82685b0752db11fe6af473999a55c": "v1.0.0-beta.3",
+      "0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03": "v1.0.0-beta.1",
+    };
     for (const p of registryPins.map((x) => ({ ...x, chainId: 31337 }))) {
       const reg = await checkRegistry(client, p.registry, { chainId: 31337 });
-      expect([p.name, reg.build?.name]).toEqual([p.name, "v1.0.0-beta.1"]);
+      expect([p.name, reg.build?.name]).toEqual([
+        p.name,
+        builds[p.registry.toLowerCase()],
+      ]);
       const safe = (await readSafe(client, p.safe))!;
       const [g] = buildGovernanceSafeTxs(p, [{ kind: "freeze" }], safe.nonce);
       const check = await checkBeforeSigning(

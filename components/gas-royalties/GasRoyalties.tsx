@@ -14,6 +14,7 @@ import { apiUrl, getApiBase } from "@/services/api/api-endpoints";
 import type { ApiArtistNameItem } from "@/generated/models/ApiArtistNameItem";
 import { getDateFilters } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { fetchUrl } from "@/services/6529api";
@@ -23,6 +24,7 @@ import {
 } from "@/types/enums";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import clsx from "clsx";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -176,6 +178,8 @@ function getUrlParams(
 
 export function GasRoyaltiesHeader(props: Readonly<HeaderProps>) {
   const locale = useBrowserLocale();
+  // Apps that save to the phone show Download and Share side by side.
+  const { canSaveToDevice } = useNativeSaveToDevice();
   const router = useRouter();
   const pathname = usePathname();
   const [artists, setArtists] = useState<ApiArtistNameItem[]>([]);
@@ -364,7 +368,13 @@ export function GasRoyaltiesHeader(props: Readonly<HeaderProps>) {
                 />
               </div>
               {!props.fetching && props.results_count > 0 && (
-                <div className="tw-flex-none [&>button]:tw-rounded-md [&>button]:tw-px-0.5 [&>button]:tw-py-1 [&>button]:tw-text-sm [&>button]:tw-font-semibold [&>button]:!tw-text-iron-300 hover:[&>button]:!tw-text-iron-100 focus-visible:[&>button]:tw-outline focus-visible:[&>button]:tw-outline-2 focus-visible:[&>button]:tw-outline-primary-400 [&_svg]:!tw-w-4 [&_svg]:!tw-text-current">
+                <div
+                  className={clsx(
+                    "tw-flex-none [&>button]:tw-rounded-md [&>button]:tw-px-0.5 [&>button]:tw-py-1 [&>button]:tw-text-sm [&>button]:tw-font-semibold [&>button]:!tw-text-iron-300 hover:[&>button]:!tw-text-iron-100 focus-visible:[&>button]:tw-outline focus-visible:[&>button]:tw-outline-2 focus-visible:[&>button]:tw-outline-primary-400 [&_svg]:!tw-w-4 [&_svg]:!tw-text-current",
+                    canSaveToDevice &&
+                      "tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1"
+                  )}
+                >
                   <DownloadUrlWidget
                     preview={t(locale, "memeData.download")}
                     name={getFileName()}

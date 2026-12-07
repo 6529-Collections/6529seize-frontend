@@ -1,0 +1,842 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "be6daec83aa9005f0cba735892998ded52ae564b",
+  "coverage": [
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (home); evidence/home-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p1.png (home); evidence/home-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p1.png (home); evidence/home-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (collection); evidence/collection-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p1.png (collection); evidence/collection-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p1.png (collection); evidence/collection-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (work-keys); evidence/work-keys-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p1.png (work-keys); evidence/work-keys-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p1.png (work-keys); evidence/work-keys-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (work-molnar); evidence/work-molnar-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p1.png (work-molnar); evidence/work-molnar-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p1.png (work-molnar); evidence/work-molnar-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0100",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (work-wu); evidence/work-wu-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0100",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p1.png (work-wu); evidence/work-wu-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0100",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p1.png (work-wu); evidence/work-wu-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0110",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p2.png (work-woodward); evidence/work-woodward-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0110",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p2.png (work-woodward); evidence/work-woodward-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0110",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p2.png (work-woodward); evidence/work-woodward-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p2.png (work-reas); evidence/work-reas-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p2.png (work-reas); evidence/work-reas-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p2.png (work-reas); evidence/work-reas-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p2.png (work-magnum); evidence/work-magnum-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p2.png (work-magnum); evidence/work-magnum-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p2.png (work-magnum); evidence/work-magnum-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0195",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p2.png (work-bourdin); evidence/work-bourdin-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0195",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p2.png (work-bourdin); evidence/work-bourdin-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0195",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p2.png (work-bourdin); evidence/work-bourdin-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p2.png (artists); evidence/artists-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p2.png (artists); evidence/artists-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p2.png (artists); evidence/artists-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/guy-bourdin",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p3.png (artist-bourdin); evidence/artist-bourdin-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/guy-bourdin",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p3.png (artist-bourdin); evidence/artist-bourdin-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/guy-bourdin",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p3.png (artist-bourdin); evidence/artist-bourdin-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/robin-friend",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p3.png (artist-friend); evidence/artist-friend-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/robin-friend",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p3.png (artist-friend); evidence/artist-friend-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/artists/robin-friend",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p3.png (artist-friend); evidence/artist-friend-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p3.png (org-magnum); evidence/org-magnum-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p3.png (org-magnum); evidence/org-magnum-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p3.png (org-magnum); evidence/org-magnum-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p3.png (acquisitions); evidence/acquisitions-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p3.png (acquisitions); evidence/acquisitions-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p3.png (acquisitions); evidence/acquisitions-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p3.png (acquisition-keys); evidence/acquisition-keys-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p3.png (acquisition-keys); evidence/acquisition-keys-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p3.png (acquisition-keys); evidence/acquisition-keys-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-assembly-collection",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p4.png (acquisition-assembly); evidence/acquisition-assembly-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-assembly-collection",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p4.png (acquisition-assembly); evidence/acquisition-assembly-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-assembly-collection",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p4.png (acquisition-assembly); evidence/acquisition-assembly-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/southern-horror",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p4.png (series-southern-horror); evidence/series-southern-horror-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/southern-horror",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p4.png (series-southern-horror); evidence/series-southern-horror-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/southern-horror",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p4.png (series-southern-horror); evidence/series-southern-horror-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p4.png (series-bourdin); evidence/series-bourdin-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p4.png (series-bourdin); evidence/series-bourdin-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p4.png (series-bourdin); evidence/series-bourdin-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p4.png (decisions); evidence/decisions-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p4.png (decisions); evidence/decisions-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p4.png (decisions); evidence/decisions-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p4.png (decision-field-amendment); evidence/decision-field-amendment-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p4.png (decision-field-amendment); evidence/decision-field-amendment-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p4.png (decision-field-amendment); evidence/decision-field-amendment-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/1623969",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p5.png (decision-assembly); evidence/decision-assembly-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/1623969",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p5.png (decision-assembly); evidence/decision-assembly-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/decisions/1623969",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p5.png (decision-assembly); evidence/decision-assembly-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p5.png (policy); evidence/policy-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p5.png (policy); evidence/policy-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p5.png (policy); evidence/policy-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p5.png (essays); evidence/essays-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p5.png (essays); evidence/essays-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p5.png (essays); evidence/essays-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays/rights-and-licenses",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p5.png (essay-rights); evidence/essay-rights-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays/rights-and-licenses",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p5.png (essay-rights); evidence/essay-rights-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/essays/rights-and-licenses",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p5.png (essay-rights); evidence/essay-rights-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p5.png (about); evidence/about-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p5.png (about); evidence/about-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p5.png (about); evidence/about-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/founding-and-operating-principles",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p6.png (about-principles); evidence/about-principles-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/founding-and-operating-principles",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p6.png (about-principles); evidence/about-principles-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/founding-and-operating-principles",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p6.png (about-principles); evidence/about-principles-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/curatorial-publication-standard",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p6.png (about-standard); evidence/about-standard-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/curatorial-publication-standard",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p6.png (about-standard); evidence/about-standard-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/about/curatorial-publication-standard",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p6.png (about-standard); evidence/about-standard-390x844-overview-01.png"
+    },
+    {
+      "route": "/museum/network/search?q=bourdin",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-1440x1000-p6.png (search); evidence/search-1440x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/search?q=bourdin",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-820x1000-p6.png (search); evidence/search-820x1000-overview-01.png"
+    },
+    {
+      "route": "/museum/network/search?q=bourdin",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/contact-sheet-390x844-p6.png (search); evidence/search-390x844-overview-01.png"
+    }
+  ],
+  "dimensions": {
+    "J01": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/contact-sheet-1440x1000-p1.png",
+        "evidence/contact-sheet-1440x1000-p3.png",
+        "evidence/contact-sheet-390x844.png"
+      ],
+      "findings": ["C-001", "C-003", "C-005", "C-008"],
+      "note": "Salgado now pictured, the correction decision says what changed and Keys and Gates funding reconciles; a visitor can find every work, artist, acquisition, rights line and Record. One CC0 work (MAX PAIN) still has no image."
+    },
+    "J14": {
+      "score": 8,
+      "evidence": [
+        "evidence/contact-sheet-1440x1000-p1.png",
+        "evidence/contact-sheet-1440x1000-p2.png",
+        "evidence/contact-sheet-1440x1000-p3.png",
+        "evidence/contact-sheet-1440x1000-p4.png",
+        "evidence/contact-sheet-820x1000.png",
+        "evidence/contact-sheet-390x844.png",
+        "evidence/interactions/live-cards-1440x1000.png"
+      ],
+      "findings": ["C-004", "C-007", "C-008"],
+      "note": "Art leads with good pacing and long scholarship, rights now name holders; depth is still uneven (gift work pages are labels) and W-0195 does not carry the basis of its date and title."
+    }
+  },
+  "checks": {
+    "M1": "pass",
+    "M2": "pass",
+    "M3": "pass",
+    "M4": "pass"
+  },
+  "findings": [
+    {
+      "status": "resolved",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-001",
+      "targets": ["M1", "J14", "J01"],
+      "severity": "P1",
+      "where": "/museum/network/collection · default · 1440x1000, 820x1000, 390x844 · en-US (also the Salgado work pages, e.g. /museum/network/works/6529NM-W-0030)",
+      "evidence": "evidence/collection-1440x1000-overview-02.png",
+      "observation": "Seven Sebastião Salgado works (6529NM-W-0030 and six more, Gift, In the Collection) show an empty dark-grey square in the Collection grid. Their work pages carry a title, caption and rights line but no image and no sentence saying why. The card markup holds only an empty placeholder div. Production shows the same, so this predates the release. The defect is in how the site displays records that carry no display image (b), and the records give the visitor no reason (a).",
+      "consequence": "A visitor sees seven holdings with a status word and nothing to look at, and no explanation. It reads as a broken image beside 190 pictured works, and one of the Museum's named artists (Salgado is the second name on the home page) cannot be seen.",
+      "change": "Attach the display image to the seven records, or give the card and the work page a plain stated reason in the image's place (who holds the image, or what the record lacks), worded the same on both. Do not leave a blank panel.",
+      "acceptance_check": "Every Salgado work card and work page shows either the photograph or a stated reason in the image's place; no empty grey square remains in the Collection grid at any width.",
+      "resolution": "Round 02: the six Salgado works now show their photographs in the Collection grid and on the work page (looked at a 1440 capture of the grid and of W-0030); the records changed in release 2. The one remaining blank panel is a different work (see C-008), and it carries a stated reason."
+    },
+    {
+      "status": "resolved",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-002",
+      "targets": ["M1", "J14"],
+      "severity": "P1",
+      "where": "/museum/network/collection and /museum/network/decisions/6529nm-2026-001-field-amd-01 · default · 820x1000 and 390x844 (Chromie Squiggle and Ex Nihilo also at 1440x1000); acquisitions index",
+      "evidence": "evidence/decision-field-amendment-390x844-01.png",
+      "observation": "Cards for live generator works (Pre-Process #63, Phototaxis #308, 923 EMPTY ROOMS #713, Ex Nihilo (Cosmos) #248, CENTURY #724 and #401 on the decision page at 390; Chromie Squiggle #6529 and Ex Nihilo at 1440) capture as black or blank squares with only a pause button and no still or label. Most of the same cards show their artwork in other captures (1440), so the live frame may not have painted by capture time. The card is a shared component (c) with no still to fall back on.",
+      "consequence": "If a frame is slow or fails, a principal work is replaced by an unexplained black panel in the index, on the decision page and on the acquisitions index. The visitor cannot tell a dark work from a failed one.",
+      "change": "Give the card a still under the live frame (the preview image the work page already uses where one exists), or a caption such as 'Live generator, loading' while it paints. Hold the capture until frames have painted and record any work that is genuinely dark.",
+      "acceptance_check": "At all three widths every live-work card shows the work or a labelled loading or still state; none is a bare black square after the frame has had time to paint.",
+      "resolution": "Round 01: interactions/live-cards-{1440x1000,820x1000,390x844}.png and states-and-interactions.json live-generator-cards: all 60 live cards (collection 8, acquisitions 5, decision 7 per viewport) painted the work at 0.8 s and 4 s after mount; none met the black-box test (mean<12 and stdev<6); lowest is Ex Nihilo (Cosmos) #248 at mean 20, a genuinely dark work. The round 00 black squares were off-screen cards not yet mounted in full-page capture. Pre-Process #63 and Phototaxis #308 are pale at 0.8 s at 820/390 and fill in by 4 s, which is the work drawing. Round 02: states-and-interactions.json live-generator-cards: all 60 live cards painted at 4 s; none met the black-box test. Full-page captures still show unmounted live cards as black squares on the decision and acquisitions pages; that is the capture, as recorded."
+    },
+    {
+      "status": "resolved",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-003",
+      "targets": ["J14", "J01"],
+      "severity": "P2",
+      "where": "/museum/network/decisions/6529nm-2026-001-field-amd-01 · default · all widths",
+      "evidence": "evidence/decision-field-amendment-1440x1000-overview-01.png",
+      "observation": "The new decision page says only 'GOVERNANCE' and 'The Museum recorded this decision on 3 December 2026', then lists seven Casey Reas works and the acquisition. It does not say what was decided or amended, who decided it, or the outcome. The Decisions index lists it as 'Governance' with no outcome while neighbours show Adopted, Approved or a vote count. Its title, 'The System in Seven States', is also the title of the accession and gift decisions. The gap is in what the record says (a), shown as it stands by the template (b).",
+      "consequence": "A visitor cannot learn what changed for these seven works or whether the decision took effect, and three decisions share one title.",
+      "change": "State the decision in one or two sentences (the field amendment it records, the works and fields it touches, the authority and outcome), give it a title that differs from the accession and gift decisions, and show its outcome in the index row.",
+      "acceptance_check": "The page names what was amended and its outcome, its title is distinct in the index, and the index row carries an outcome word.",
+      "resolution": "Round 02: the decision page is headed Correction, says what was corrected (the sha256 field in ten places now carries the file hash; the body hash is kept as manifest_sha256) and the Decisions index lists it as 'Correction: The System in Seven States, 3 December 2026', distinct from the accession and gift decisions, with a one-line summary. The index row carries a type word (Correction) but no outcome word, as the other Correction rows; the page states the effect."
+    },
+    {
+      "status": "open",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-004",
+      "targets": ["J14", "M2"],
+      "severity": "P2",
+      "where": "/museum/network/works/6529NM-W-0195 · default · all widths",
+      "evidence": "evidence/text/work-bourdin-1440x1000.txt; evidence/contact-sheet-1440x1000-p2.png (work-bourdin)",
+      "observation": "Round 02: the Bourdin rights block now names the holder ('Licensed by Louise Alexander Gallery; (c) The Guy Bourdin Estate 2022'), the Wu page names Reuben Wu, and the Woodward page says the token metadata names no licence. W-0195 still reads 'Guy Bourdin Archives, 1974' with Date 1974 and no note on the page of the basis for the date or the token-name title; the basis (the release list says spring and summer 1974, the Getty print is catalogued 1978) appears only on the artist page. The remaining cause is the site's display: the records hold the account, the work page does not carry it.",
+      "consequence": "Scholarship is uneven: about 160 gift works read as bare labels, 'In Copyright' names no holder, and a visitor to the Bourdin work page cannot see why the date is 1974 or why the title is a token name.",
+      "change": "On W-0195 add a one- or two-line note under the object data stating that the title is the token's name and that 1974 comes from the release list, with the Getty 1978 catalogue date, linking to the artist page's account.",
+      "acceptance_check": "W-0195 states the basis of its date and title on the page (rights-holder part of the original check is met)."
+    },
+    {
+      "status": "resolved",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-005",
+      "targets": ["M2", "J14"],
+      "severity": "P2",
+      "where": "/museum/network/acquisitions/keys-and-gates · default · all widths",
+      "evidence": "evidence/acquisition-keys-1440x1000-overview-02.png",
+      "observation": "Funding reads 'Total raised 8.1286 ETH' and 'Price 7.5 ETH', while the essay says the Museum Safe 'sent 0.5 ETH for each of the sixteen' and that fifteen payments are recorded, not Checkpoint's. Sixteen rows read 'Authorized' and fifteen 'Paid'. The header 'Date 16 September 2026' is not labelled as the payment date while status is COMING. 'Price 7.5 ETH' is the sum of fifteen payments, not a price. This is the template's labelling (b) over records that are consistent with each other (a).",
+      "consequence": "A reader adding up the page meets 8, 7.5 and 8.1286 ETH and cannot tell the programme price, the amount sent and the amount recorded apart.",
+      "change": "Label the figures for what they are (for example 'Recorded as paid, 15 artists: 7.5 ETH', 'Sent: 8 ETH, one payment unmatched', 'Raised: 8.1286 ETH') and label the date 'Payments made'.",
+      "acceptance_check": "Each figure in Funding is labelled so the three amounts reconcile on the page without the essay.",
+      "resolution": "Round 02: Keys and Gates now reads 'Paid 16 September 2026', 'Paid: 16 payments of 0.5 ETH', Funding 'Meme Card proceeds 8.1286 ETH' and 'Paid to the artists 8 ETH, in 16 payments of 0.5 ETH'. The Price figure is gone and each amount is labelled (text/acquisition-keys-1440x1000.txt)."
+    },
+    {
+      "status": "resolved",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-006",
+      "targets": ["M3", "J14"],
+      "severity": "P2",
+      "where": "/museum/network/about/founding-and-operating-principles · default · all widths",
+      "evidence": "evidence/about-principles-1440x1000-overview-03.png",
+      "observation": "The transcription of the founding note lists the first Meme Card programme as 'Status: Open Call', 'Open call period: 60 days', 'Works sought: 1/1 photographic works' and 'Purchase price: 0.5 ETH per acquired work', while the Keys and Gates page records the call closed, sixteen works chosen, payments made and none minted. The page opens with a line that operational facts must be re-verified before action, but does not link to the programme's current record. The text is a dated transcription (a); the page does not tie it to the live record (b).",
+      "consequence": "A visitor reading About first sees as open a programme that the Museum's own acquisition page shows closed.",
+      "change": "Add a dated line under the program facts, such as 'As of the note's date. Current status: see Keys and Gates', linking to the acquisition page.",
+      "acceptance_check": "The program facts block links to the acquisition page and says its status is the note's, not the current one.",
+      "resolution": "Round 02: the program facts table is introduced 'as published in the source note, while the call was open' and followed by 'As of 4 December 2026, the open call is closed ... None is minted yet. The current record is on the Keys and Gates page' with a link (text/about-principles-1440x1000.txt; contact-sheet about-principles)."
+    },
+    {
+      "status": "open",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "id": "C-007",
+      "targets": ["M4"],
+      "severity": "P3",
+      "where": "/museum/network/works/6529NM-W-0029 · default · all widths",
+      "evidence": "evidence/work-molnar-1440x1000-overview-01.png",
+      "observation": "The work page shows the same square cobalt image twice, in the live generator frame and again as 'Still from the generator', one above the other. The still is labelled, so the repetition is explained, but at 390 it doubles the first screens of pictures. This is a template pattern (c). Round 02: unchanged; the 390 and 820 captures still show the live frame and 'Still from the generator' stacked.",
+      "consequence": "Mild: the second image adds little and pushes the caption down.",
+      "change": "Show the still under a 'Still' disclosure, or only when the live frame is not running.",
+      "acceptance_check": "The page shows the work once above the caption, with the still available on request."
+    },
+    {
+      "status": "open",
+      "admission": "missed_p0_p1",
+      "reopen_reason": null,
+      "id": "C-008",
+      "targets": ["M1", "J14"],
+      "severity": "P3",
+      "where": "/museum/network/collection and /museum/network/works/6529NM-W-0036 (XCOPY, MAX PAIN #4188/7394) · default · all widths",
+      "evidence": "evidence/contact-sheet-1440x1000-p1.png (collection); evidence/text/collection-1440x1000.txt",
+      "observation": "A work added in release 2 shows a plain grey panel reading 'No image of this work is available yet.' in the Collection grid and above its title on the work page, though its About text describes the picture in detail and the rights block is CC0. The page requests no image, so the record carries no display image. The reason is stated but gives no cause. The remaining cause is in the records (no display image attached); the display handles it honestly.",
+      "consequence": "A visitor sees a held work, in a CC0 record, that cannot be looked at, with only 'yet' to suggest it is pending.",
+      "change": "Attach the display image to the record, or say in the panel why none is shown and who holds it.",
+      "acceptance_check": "The MAX PAIN card and work page show the work or a reason that names what is missing."
+    }
+  ],
+  "preserve": [
+    "Work pages put the image first at its true aspect ratio (portrait Keys and Gates, square Wu and Molnar, landscape Woodward and Bourdin, circular CENTURY frame) with artist, title, date, medium, object number and a status word under it.",
+    "Rights appear as a stated record on each work page (CC0 1.0 on Take the Key! with its basis, CC BY-NC 4.0 with credit on Themes and Variations, In Copyright with the Seymour credit line) with a dated rights statement in the Record block.",
+    "Keys and Gates shows COMING for unminted works and the payments as recorded, including the unmatched Checkpoint payment, rather than claiming acquisition.",
+    "The Guy Bourdin and Robin Friend artist pages (study, public-collection holdings, works as a grid, Record) and the public-collections line on the home page.",
+    "Home hero, artists line, four paths into the Collection and the 6529 Provenance section with Verify, with the registry stated as a Sepolia test network.",
+    "Acquisition pages that show every work as a captioned grid with the vote and decision trail; the Decisions index with outcomes and vote counts.",
+    "The revised Curatorial publication standard section 12 (attribution, genre, uncertainty) and the rights essay with its dated publication line.",
+    "The Keys and Gates Funding block with labelled amounts (proceeds 8.1286 ETH, paid 8 ETH in 16 payments of 0.5 ETH).",
+    "The Correction decision page that states what was corrected, and the Decisions index summary line.",
+    "The dated 'As of 4 December 2026' note under the founding note's program facts, linking to Keys and Gates.",
+    "The Salgado photographs now shown in the Collection grid and on their work pages."
+  ]
+}

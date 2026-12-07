@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
 import { isEncryptedMessagesPathname } from "@/helpers/navigation.helpers";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import {
   CREATE_WAVE_QUERY_PARAM,
   isCreateWaveSurface,
@@ -63,8 +64,11 @@ const useCanMountQuickDirectMessages = (): boolean => {
   // Encrypted chats have their own composer at the bottom right; the
   // launcher would sit on its Send button, and quick DMs are plaintext.
   const isEncryptedMessages = isEncryptedMessagesPathname(pathname);
+  // Quick DMs list only unencrypted DMs: none are left once those are closed.
+  const legacyDmsClosed = useLegacyDmClosed();
 
   return Boolean(
+    !legacyDmsClosed &&
     !isApp &&
     !isMobileDevice &&
     !isTransferModeActive &&

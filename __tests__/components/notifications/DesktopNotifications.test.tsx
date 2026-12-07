@@ -7,12 +7,26 @@ import {
 } from "@testing-library/react";
 import DesktopNotifications from "@/components/notifications/inbox/DesktopNotifications";
 
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
+
 jest.mock("next/dynamic", () => ({
   __esModule: true,
   default: () =>
-    function MockInbox({ onClose }: { onClose: () => void }) {
+    function MockInbox({
+      onClose,
+      legacyDmsClosed,
+    }: {
+      onClose: () => void;
+      legacyDmsClosed?: boolean;
+    }) {
       return (
         <>
+          <output data-testid="inbox-legacy-dms-closed">
+            {String(legacyDmsClosed)}
+          </output>
           <button onClick={onClose}>Close notifications</button>
           <a href="/notifications">View all notifications</a>
         </>
@@ -176,3 +190,18 @@ test("keyboard opening cancels a previously scheduled mouse close", () => {
   expect(panel()).toBeInTheDocument();
   expect(panel()).toHaveFocus();
 });
+
+test.each([true, false])(
+  "tells the lazily loaded inbox whether unencrypted DMs are closed (%s)",
+  (closed) => {
+    mockLegacyDmsClosed = closed;
+    const { bell } = setup();
+    enter(bell);
+    advance(100);
+
+    expect(screen.getByTestId("inbox-legacy-dms-closed")).toHaveTextContent(
+      String(closed)
+    );
+    mockLegacyDmsClosed = false;
+  }
+);

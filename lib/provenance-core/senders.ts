@@ -1,11 +1,11 @@
-// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
-import { numberToHex, size, type Address, type Hex, type Log } from "viem";
+import { isAddress, isAddressEqual, numberToHex, size, type Address, type Hex, type Log } from "viem";
 import type { Eip1193Provider } from "./governance";
 import type { CallLimits } from "./pack";
-import type { PublishPlan, PublishTx } from "./publish";
+import { validatePublishPlan, type PublishPlan, type PublishTx } from "./publish";
 
 /**
  * Senders: how the transactions `planPublish` plans reach the chain. A sender's capability says
@@ -151,6 +151,22 @@ export class ReceiptError extends Error {
   }
 }
 
+// A transaction hash as eth_sendTransaction returns it: 32 bytes of hex.
+const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
+
+// A value a wallet answered, for a message: text as it is, anything else as JSON, cut short. A
+// value JSON cannot write, such as undefined or a function, is named by its type.
+function shown(v: unknown): string {
+  if (typeof v === "string") return v.slice(0, 80);
+  let text: string | undefined;
+  try {
+    text = JSON.stringify(v);
+  } catch {
+    text = undefined;
+  }
+  return (text ?? typeof v).slice(0, 80);
+}
+
 // Resolves with the request's answer, or rejects when the deadline passes or the signal aborts,
 // whichever comes first. The request itself cannot be cancelled through EIP-1193; it is abandoned.
 function withDeadline<T>(
@@ -187,10 +203,13 @@ function withDeadline<T>(
  * Desktop's forwarding. When the wallet takes gas fields, gas comes from eth_estimateGas just
  * before each send, after the previous transaction is mined, and is never capped at 2^24.
  * Each send waits for its receipt, resolves with the hash and the receipt's logs, and throws on a
- * reverted transaction. Every failure after the wallet returned the hash throws a ReceiptError
- * that carries it: no receipt within the timeout, an aborted signal, or a provider that rejects
- * the receipt request. The transaction may still be mined, dropped or replaced, so read the
- * subjects' version counts before sending again; a repeated publish reverts on `expectedVersion`.
+ * reverted transaction. An answer to eth_sendTransaction that is not 32 bytes of hex throws before
+ * any wait, and a receipt counts only when its `transactionHash` is the hash sent and its `to` the
+ * plan's registry. Every failure after the wallet returned the hash throws a ReceiptError that
+ * carries it: no receipt within the timeout, an aborted signal, a provider that rejects the receipt
+ * request, or a receipt for another transaction. The transaction may still be mined, dropped or
+ * replaced, so read the subjects' version counts before sending again; a repeated publish reverts
+ * on `expectedVersion`.
  */
 export function eip1193Sender(
   provider: Eip1193Provider,
@@ -201,7 +220,7 @@ export function eip1193Sender(
   const pollMs = w.pollMs ?? 2000;
   const timeoutMs = w.timeoutMs ?? 600_000;
 
-  async function waitForReceipt(hash: Hex, txIndex: number): Promise<SentTx> {
+  async function waitForReceipt(hash: Hex, txIndex: number, to: Address): Promise<SentTx> {
     const deadline = Date.now() + timeoutMs;
     const late = () =>
       w.signal?.aborted
@@ -222,8 +241,27 @@ export function eip1193Sender(
         deadline,
         w.signal,
         late,
-      )) as { status: Hex; logs?: Log[] } | null;
+      )) as { status: Hex; logs?: Log[]; transactionHash?: unknown; to?: unknown } | null;
       if (receipt) {
+        // A wallet's receipt is believed only for the transaction it was asked about, so the logs
+        // read from it, such as the opener's ReleaseOpened, are that transaction's.
+        const got = receipt.transactionHash;
+        if (typeof got !== "string" || got.toLowerCase() !== hash.toLowerCase())
+          throw new ReceiptError(
+            `The wallet's receipt is for transaction ${shown(got)}, not ${hash}; transaction ${txIndex + 1} may still be mined.`,
+            hash,
+            txIndex,
+          );
+        if (
+          typeof receipt.to !== "string" ||
+          !isAddress(receipt.to, { strict: false }) ||
+          !isAddressEqual(receipt.to, to)
+        )
+          throw new ReceiptError(
+            `The wallet's receipt for ${hash} is for a transaction to ${shown(receipt.to)}, not to the registry ${to}.`,
+            hash,
+            txIndex,
+          );
         if (receipt.status !== "0x1")
           throw new ReceiptError(`Transaction ${txIndex + 1} (${hash}) reverted.`, hash, txIndex);
         return { hash, logs: receipt.logs ?? [] };
@@ -256,7 +294,7 @@ export function eip1193Sender(
         moved.to = id;
       };
       provider.on?.("chainChanged", onChainChanged);
-      let hash: Hex;
+      let answer: unknown;
       try {
         await checkChain(plan.chainId, moved, "");
         const base = { from: plan.from, to: tx.to, data: tx.data, value: "0x0" };
@@ -269,10 +307,21 @@ export function eip1193Sender(
           ...(gas ? { gas } : {}),
           ...(capability.setsChainId === false ? {} : { chainId: numberToHex(plan.chainId) }),
         };
-        hash = (await provider.request({ method: "eth_sendTransaction", params: [request] })) as Hex;
+        answer = await provider.request({ method: "eth_sendTransaction", params: [request] });
       } finally {
-        provider.removeListener?.("chainChanged", onChainChanged);
+        // In its own try: a wallet whose removeListener throws after the send must not lose the
+        // hash, nor replace the error of a send that failed.
+        try {
+          provider.removeListener?.("chainChanged", onChainChanged);
+        } catch {
+          // The listener stays registered; it only records a chain change, and nothing reads it now.
+        }
       }
+      if (typeof answer !== "string" || !TX_HASH.test(answer))
+        throw new Error(
+          `The wallet answered eth_sendTransaction with ${shown(answer)}, which is not a transaction hash. It can have sent transaction ${tx.index + 1} all the same: check the wallet's activity before sending again.`,
+        );
+      const hash = answer as Hex;
       // The hash exists from here on: an onSubmitted that throws does not lose it. The send waits
       // for the receipt as usual and returns the callback's error with the hash, and sendPlan
       // stops with a PublishError that carries both.
@@ -286,7 +335,7 @@ export function eip1193Sender(
       }
       let sent: SentTx;
       try {
-        sent = await waitForReceipt(hash, tx.index);
+        sent = await waitForReceipt(hash, tx.index, plan.registry);
       } catch (e) {
         if (e instanceof ReceiptError) throw e;
         throw new ReceiptError(
@@ -341,9 +390,12 @@ export interface ScriptExport {
 /**
  * The plan as JSON for a script to send, in order, from `from`: calldata and simulated gas per
  * transaction. A script estimates gas again before each send, since each transaction depends on
- * the state the previous one leaves.
+ * the state the previous one leaves. The plan is checked first with `validatePublishPlan`, as
+ * `sendPlan` checks it, and the export is made from the checked copy; a plan that fails throws
+ * its PlanError.
  */
-export function exportForScript(plan: PublishPlan): ScriptExport {
+export function exportForScript(input: PublishPlan): ScriptExport {
+  const plan = validatePublishPlan(input);
   return {
     chainId: plan.chainId,
     registry: plan.registry,

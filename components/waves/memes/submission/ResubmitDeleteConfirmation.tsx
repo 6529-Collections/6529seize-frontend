@@ -3,13 +3,25 @@
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import { t, type MessageKey } from "@/i18n/messages";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import "@/i18n/namespaces/chain-identity";
 
 /**
  * What happens to the original: 6529.io deletes it ("delete"); on the 6529
  * Network its author withdraws it ("withdraw"), or, while the new version
- * isn't final yet, nothing is offered ("pending").
+ * isn't final yet, nothing is offered: it is in a block, its block not
+ * final yet ("in_block"), or no block took it yet ("pending"); nor once a
+ * final block refused it ("failed").
  */
-export type ResubmitOriginalAction = "delete" | "withdraw" | "pending";
+export type ResubmitOriginalAction =
+  | "delete"
+  | "withdraw"
+  | "in_block"
+  | "pending"
+  | "failed";
 
 interface ResubmitDeleteConfirmationProps {
   readonly originalDrop: ApiDrop;
@@ -47,6 +59,20 @@ const COPY: Record<
     confirm: "Withdraw Original",
     keep: "Keep Both for Now",
   },
+  in_block: {
+    eyebrow: "New version sent",
+    heading: "chainIdentity.waves.inBlock.resubmit.inBlockHeading",
+    description: "chainIdentity.waves.inBlock.resubmit.inBlockText",
+    confirm: null,
+    keep: "Close",
+  },
+  failed: {
+    eyebrow: "New version sent",
+    heading: "chainIdentity.waves.inBlock.resubmit.failedHeading",
+    description: "chainIdentity.waves.inBlock.resubmit.failedText",
+    confirm: null,
+    keep: "Close",
+  },
   pending: {
     eyebrow: "New version sent",
     heading: "Your new version isn't final yet",
@@ -79,7 +105,15 @@ export function ResubmitDeleteConfirmation({
 }: ResubmitDeleteConfirmationProps) {
   const originalTitle = getDropTitle(originalDrop, "Original submission");
   const replacementTitle = getDropTitle(replacementDrop, "New submission");
+  const locale = useBrowserLocale();
   const copy = COPY[action];
+  // The 6529 Network's held and refused versions say it in the agreed,
+  // translatable words.
+  const keyed = action === "in_block" || action === "failed";
+  const heading = keyed ? t(locale, copy.heading as MessageKey) : copy.heading;
+  const description = keyed
+    ? t(locale, copy.description as MessageKey)
+    : copy.description;
 
   return (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-px-4 tw-py-8 md:tw-px-8">
@@ -89,10 +123,18 @@ export function ResubmitDeleteConfirmation({
             {copy.eyebrow}
           </span>
           <h4 className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100">
-            {copy.heading}
+            <ChainStageDetail
+              detail={
+                action === "in_block"
+                  ? inBlockWords(locale).detailInBlock
+                  : null
+              }
+            >
+              {heading}
+            </ChainStageDetail>
           </h4>
           <p className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
-            {copy.description}
+            {description}
           </p>
         </div>
 
