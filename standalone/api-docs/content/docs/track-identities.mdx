@@ -1,0 +1,288 @@
+---
+title: Track identities
+description: Find identities, read their standing, rank the community, and follow what an identity posts, rates and votes.
+---
+
+The API serves identities, their scores and their activity to anyone, so none
+of these requests needs a sign-in. The scores and logs change as people use
+6529.io, so your results can differ from the excerpts below.
+
+## 1. Find an identity
+
+Search by handle with `GET /identities`. `handle` needs at least 3 characters
+and matches every handle that contains it:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/identities?handle=6529&limit=2" \
+  | jq '[.[] | {handle, level, rep, cic}]'
+```
+
+```json title="Output"
+[
+  { "handle": "6529Museum", "level": 100, "rep": 51676, "cic": 334916 },
+  { "handle": "6529Research", "level": 100, "rep": 10074, "cic": 131790 }
+]
+```
+
+- An exact match comes first, then handles that start with the text, then the
+  rest. Within each, the highest level comes first.
+- `limit` is 20 by default and 100 at most.
+- Each item has the same fields as a single identity lookup.
+
+When you have a wallet address, `GET /identities/by-wallet/{wallet}` returns
+the identity it belongs to:
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/by-wallet/0xc6400a5584db71e41b0e5dfbdc769b54b91256cd \
+  | jq -r .handle
+```
+
+```text title="Output"
+6529Museum
+```
+
+It returns the same identity as
+[Look up an identity](/reference/identities/get-identity-by-key) does for that
+wallet, but it refuses anything that is not a wallet address with HTTP 400. A wallet
+that belongs to no identity still returns HTTP 200, with `id` and `handle` set
+to `null` and every score at 0.
+
+Reference: [Search identities](/reference/identities/search-identities),
+[Look up an identity by wallet](/reference/identities/get-identity-by-wallet).
+
+## 2. Read its standing
+
+An identity carries its current scores:
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/6529museum \
+  | jq '{handle, level, tdh, rep, cic}'
+```
+
+```json title="Output"
+{
+  "handle": "6529Museum",
+  "level": 100,
+  "tdh": 372116737,
+  "rep": 51676,
+  "cic": 334916
+}
+```
+
+- `level` is the level shown on the identity's profile.
+- `tdh` is the TDH of all its consolidated wallets together. Each wallet's own
+  share is in `wallets`.
+- `rep` is the REP it has received, and `cic` is its NIC. The field keeps NIC's
+  earlier name, CIC.
+
+Reference: [Look up an identity](/reference/identities/get-identity-by-key).
+
+## 3. Rank the community
+
+`GET /community-members/top` lists community members a page at a time, sorted
+by the score you choose:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/community-members/top?sort=rep&param=6529&page_size=2" \
+  | jq '{count, next, data: [.data[] | {display, level, rep, cic}]}'
+```
+
+```json title="Output"
+{
+  "count": 637,
+  "next": true,
+  "data": [
+    { "display": "punk6529", "level": 100, "rep": 4952317, "cic": 2818500 },
+    { "display": "6529Pizza", "level": 63, "rep": 2028474, "cic": 62069 }
+  ]
+}
+```
+
+- `sort` is `level` by default. `tdh`, `rep`, `cic` and `xtdh` are among the
+  others; the reference lists them all.
+- `sort_direction` is `DESC` by default, or `ASC`.
+- `param` keeps the members whose handle or wallet address matches it, and
+  `group_id` keeps the members of a group.
+- `page_size` is 50 by default and 100 at most, and `page` starts at 1. `next`
+  says whether another page exists, and `count` is the number of members on all
+  pages.
+
+For a search box, `GET /community-members` returns up to 10 close matches by
+handle or ENS name, or the one member a full wallet address belongs to. Text
+shorter than 3 characters returns an empty list.
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/community-members?param=6529mus" \
+  | jq '.[0] | {handle, level, tdh, cic_rating}'
+```
+
+```json title="Output"
+{ "handle": "6529Museum", "level": 100, "tdh": 372116737, "cic_rating": 334916 }
+```
+
+Here the NIC is in `cic_rating`.
+
+Reference: [List community members](/reference/community-members/get-top-community-members),
+[Search community members](/reference/community-members/get-community-members).
+
+## 4. Chart daily drops
+
+`GET /identities/{id}/activity` counts the drops an identity posted in public
+waves on each of the last 365 days:
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/punk6529/activity \
+  | jq '{last_date, last_7_days: .date_samples[-7:]}'
+```
+
+```json title="Output"
+{ "last_date": "07.12.2026", "last_7_days": [22, 0, 3, 31, 22, 58, 4] }
+```
+
+- `date_samples` holds 365 counts, oldest first. The last count is for
+  `last_date`, today in UTC, and it grows until the day ends.
+- `last_date` is written as day, month and year.
+- The path takes a handle, ENS name or wallet address, as a lookup does. A key
+  that matches no profile returns HTTP 404.
+- A response can be up to 15 minutes old.
+
+Reference: [Get an identity's daily drops](/reference/identities/get-identity-activity).
+
+## 5. Read the activity log
+
+`GET /profile-logs` lists what identities did on 6529.io, newest first.
+`profile` keeps the actions of one identity:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/profile-logs?profile=punk6529&page_size=1"
+```
+
+```json title="Response (excerpt)"
+{
+  "page": 1,
+  "next": true,
+  "data": [
+    {
+      "id": "fBMs7gExjLuZ9vuQJqQntn",
+      "type": "DROP_CREATED",
+      "created_at": "2026-12-07T05:43:27.000Z",
+      "profile_handle": "punk6529",
+      "target_profile_handle": null,
+      "target_id": "c42eee42-6615-5b76-eb06-42193a976b86",
+      "contents": { "drop_id": "c42eee42-6615-5b76-eb06-42193a976b86" }
+    }
+  ]
+}
+```
+
+- `type` names the action, and `contents` holds its details. The shape of
+  `contents` depends on the type.
+- `profile_handle` is the identity that acted. `target_profile_handle` is the
+  identity the action was done to, when there is one.
+- `target_id` is what the action was about, such as the new drop of a
+  `DROP_CREATED` entry.
+
+These parameters narrow the log:
+
+- `log_type` keeps the types you list, separated by commas, such as
+  `DROP_CREATED,DROP_REACTED`.
+- `target` keeps the actions done to an identity, such as the ratings it
+  received. `include_incoming=true` adds those to the actions of `profile`.
+- `rating_matter` keeps the ratings of one kind: `REP`, `CIC` for NIC, or
+  `WAVE_REP`.
+- `order=asc` puts the oldest first.
+
+`page` starts at 1, and `next` says whether another page exists. Always pass
+`page_size`, at most 500.
+
+Ratings an identity received:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/profile-logs?target=punk6529&log_type=RATING_EDIT&page_size=1" \
+  | jq '.data[0] | {created_at, profile_handle, contents}'
+```
+
+```json title="Output"
+{
+  "created_at": "2026-11-28T00:11:03.000Z",
+  "profile_handle": "…",
+  "contents": {
+    "new_rating": 1113,
+    "old_rating": 1134,
+    "change_reason": "LOST_TDH",
+    "rating_matter": "REP",
+    "rating_category": "Pebbles Lover"
+  }
+}
+```
+
+`change_reason` is `USER_EDIT` when the rater changed the rating. Another
+reason, such as `LOST_TDH`, means 6529.io changed it.
+
+<Callout title="Profiles, handles, REP and NIC">
+  6529.io stopped changing profiles, handles, REP and NIC when they began moving
+  to the 6529 Network. Since then the log has no new profile edits, such as
+  `HANDLE_EDIT` or `PFP_EDIT`, and no new REP or NIC ratings. Look the identity
+  up for its current scores. Drops, reactions, votes and wave REP ratings are
+  still logged.
+</Callout>
+
+Reference: [Read the activity log](/reference/activity/get-profile-activity-logs).
+
+## 6. Follow votes
+
+An identity's votes are the `DROP_VOTE_EDIT` entries of its activity log:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/profile-logs?profile=punk6529&log_type=DROP_VOTE_EDIT&page_size=1" \
+  | jq '.data[0] | {created_at, target_id, additional_data_2, contents}'
+```
+
+```json title="Output"
+{
+  "created_at": "2026-08-25T22:07:40.000Z",
+  "target_id": "87e1fc3a-deef-4d1d-bf36-b2a44507f17b",
+  "additional_data_2": "5f207393-5418-4a75-8738-e40edb44a94d",
+  "contents": { "newVote": 4200690, "oldVote": 0 }
+}
+```
+
+- `target_id` is the drop that received the vote, and `additional_data_2` is
+  its wave.
+- `contents.oldVote` is the vote before the change and `contents.newVote` the
+  vote after it.
+
+Every vote change on one drop, by anyone, is in
+`GET /v2/drops/{id}/votes/logs`. Take the drop from the log entry above:
+
+```bash title="Public 6529 API"
+DROP_ID=$(curl -fsS "https://api.6529.io/api/profile-logs?profile=punk6529&log_type=DROP_VOTE_EDIT&page_size=1" \
+  | jq -r '.data[0].target_id')
+
+curl -fsS "https://api.6529.io/api/v2/drops/$DROP_ID/votes/logs?limit=1"
+```
+
+```json title="Response (excerpt)"
+[
+  {
+    "id": "jvZ169Vf4jhhhv72PTCDZL",
+    "old_vote": 69042,
+    "new_vote": 4195555,
+    "created_at": 1787845836000,
+    "voter": { "handle": "…", "level": 75 }
+  }
+]
+```
+
+- The newest change comes first. `sort_direction=ASC` puts the oldest first.
+- `limit` is 20 by default and 100 at most, and `offset` skips that many
+  changes.
+- `created_at` is in milliseconds since 1970 (UTC).
+- `voter` is a short identity of the voter.
+
+Reference: [Read a drop's vote log](/reference/activity/get-drop-v2-vote-edit-logs-by-id).
+
+## Next: read the drops
+
+The logs point to drops by their ID. [Read a wave and its drops](/read-a-wave)
+shows how to read a wave's drops.

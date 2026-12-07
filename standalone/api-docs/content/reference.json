@@ -8,6 +8,53 @@
           "operationId": "getIdentityByKey",
           "slug": "get-identity-by-key",
           "title": "Look up an identity"
+        },
+        {
+          "operationId": "searchIdentities",
+          "slug": "search-identities",
+          "title": "Search identities"
+        },
+        {
+          "operationId": "getIdentityByWallet",
+          "slug": "get-identity-by-wallet",
+          "title": "Look up an identity by wallet"
+        },
+        {
+          "operationId": "getIdentityActivity",
+          "slug": "get-identity-activity",
+          "title": "Get an identity's daily drops"
+        }
+      ]
+    },
+    {
+      "slug": "community-members",
+      "title": "Community Members",
+      "operations": [
+        {
+          "operationId": "getTopCommunityMembers",
+          "slug": "get-top-community-members",
+          "title": "List community members"
+        },
+        {
+          "operationId": "getCommunityMembers",
+          "slug": "get-community-members",
+          "title": "Search community members"
+        }
+      ]
+    },
+    {
+      "slug": "activity",
+      "title": "Activity",
+      "operations": [
+        {
+          "operationId": "getProfileActivityLogs",
+          "slug": "get-profile-activity-logs",
+          "title": "Read the activity log"
+        },
+        {
+          "operationId": "getDropV2VoteEditLogsById",
+          "slug": "get-drop-v2-vote-edit-logs-by-id",
+          "title": "Read a drop's vote log"
         }
       ]
     },
