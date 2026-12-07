@@ -34,6 +34,7 @@ const proof = (id: string): RecordProof =>
     recordType: "PRV_ENTITY",
     kind: null,
     versionCount: 1,
+    version: 1,
     sequence: 1,
     releaseId: 2,
     digest: null,
@@ -321,6 +322,7 @@ const catalogue = {
     records: 2,
     verified: 2,
     releases: 1,
+    openReleases: [],
     loadedAt: "2026-11-29T00:00:00Z",
     custodyAccount: null,
   },
@@ -513,6 +515,28 @@ describe("Work page", () => {
     expect(retainedHtml).not.toContain("mypinata.cloud");
     expect(retainedHtml).toContain(
       "The book loads from the Museum&#x27;s own copies of its files."
+    );
+  });
+
+  it("says in the Record block that a video or HTML work plays without the still-image check", async () => {
+    const page = async (workId: string) =>
+      renderToStaticMarkup(
+        await MuseumWorkPage({ params: Promise.resolve({ workId }) })
+      );
+    const check =
+      "The browser checks each still image against its record before showing it.";
+    const videoHtml = await page("6529NM-W-0119");
+    expect(videoHtml).toContain(`${check} The video plays without that check.`);
+    for (const workId of ["6529NM-W-0204", "6529NM-W-0205", "6529NM-W-0029"]) {
+      expect(await page(workId)).toContain(
+        `${check} This work runs without that check.`
+      );
+    }
+    // A still alone is checked, so its page has no such line.
+    expect(await page("6529NM-W-0196")).not.toContain(check);
+    // The line sits in the Record block, after the page's own media.
+    expect(videoHtml.indexOf(check)).toBeGreaterThan(
+      videoHtml.indexOf('id="record"')
     );
   });
 

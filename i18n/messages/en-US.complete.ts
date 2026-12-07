@@ -15,12 +15,14 @@ import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
+import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explorer";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
+import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
@@ -54,12 +56,14 @@ export const EN_US_MESSAGES = {
   ...NETWORK_TDH_MESSAGES,
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
   ...NFT_DELEGATION_MOVE_MESSAGES,
+  ...SAFE_COLLECTING_NETWORK_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROVENANCE_EXPLORER_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
+  ...SAVE_TO_DEVICE_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,

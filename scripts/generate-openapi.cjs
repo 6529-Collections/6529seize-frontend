@@ -15,11 +15,16 @@ const backupDir = path.join(
   repoRoot,
   `.generated-backup-${process.pid}-${Date.now()}`
 );
-const chainRelayContractModels = new Set([
+const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingRequest.ts",
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiDropForgeManualProgress.ts",
+]);
+const dropForgeSerializerImports = new Set([
+  "../models/ApiDropForgeAction",
+  "../models/ApiDropForgeManualProgress",
 ]);
 
 function removePath(targetPath) {
@@ -87,7 +92,8 @@ function removeUnusedGeneratedImports(fileName, source) {
     if (
       serializer &&
       (!ts.isStringLiteral(moduleSpecifier) ||
-        !moduleSpecifier.text.startsWith("../models/ApiChainRelay"))
+        (!moduleSpecifier.text.startsWith("../models/ApiChainRelay") &&
+          !dropForgeSerializerImports.has(moduleSpecifier.text)))
     )
       continue;
 
@@ -129,10 +135,10 @@ function normalizeGeneratedTypes(rootDir) {
 
     const original = fs.readFileSync(entryPath, "utf8");
     let normalized = original.replace(/\r\n?/g, "\n");
-    // Keep the cleanup scoped to the Chain Relay models and their serializer imports.
+    // Keep the cleanup scoped to the affected models and serializer imports.
     if (
       entry.name === "ObjectSerializer.ts" ||
-      chainRelayContractModels.has(entry.name) ||
+      contractModelsWithUnusedImports.has(entry.name) ||
       /^ApiChainRelay(?:PendingOperation|PendingRequestRequired|SubmitSignature)Not\w*\.ts$/u.test(
         entry.name
       )

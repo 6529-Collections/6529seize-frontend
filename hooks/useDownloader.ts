@@ -1,7 +1,11 @@
 "use client";
 
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
 import useCapacitor from "@/hooks/useCapacitor";
+import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import reactUseDownloader from "react-use-downloader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -117,12 +121,26 @@ const mergeDownloadHeaders = (
   return headers;
 };
 
+type DownloadFn = UseDownloader["download"];
+
+type AppDownloader = UseDownloader & {
+  /**
+   * A phone app that saves files to the device: `download` saves the file
+   * there and `share` opens the share panel. Elsewhere in the apps both
+   * open the share panel.
+   */
+  readonly canSaveToDevice: boolean;
+  /** Opens the share panel in the phone apps; on the web, `download`. */
+  readonly share: DownloadFn;
+};
+
 export default function useDownloader(
   options: UseDownloaderOptions = {}
-): UseDownloader {
+): AppDownloader {
   const webDownloader = reactUseDownloader(options);
   // The same signal that labels these controls "Save or share" in the apps.
   const { isCapacitor: isNative } = useCapacitor();
+  const { canSaveToDevice, saveWithFeedback } = useNativeSaveToDevice();
   const [elapsed, setElapsed] = useState(0);
   const [percentage, setPercentage] = useState(0);
   const [size, setSize] = useState(0);
@@ -171,17 +189,15 @@ export default function useDownloader(
     };
   }, [clearNativeRequest]);
 
-  const download = useCallback<UseDownloader["download"]>(
-    async (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
-      if (!isNative) {
-        return webDownloader.download(
-          downloadUrl,
-          filename,
-          timeout,
-          overrideOptions
-        );
-      }
-
+  /** Fetches the file in the app, then hands it to `deliver`. */
+  const runInNativeApp = useCallback(
+    async (
+      deliver: (blob: Blob, filename: string) => Promise<unknown>,
+      downloadUrl: string,
+      filename: string,
+      timeout: number,
+      overrideOptions: NonNullable<UseDownloaderOptions>
+    ): Promise<null | undefined> => {
       if (isInProgress) {
         return null;
       }
@@ -217,8 +233,12 @@ export default function useDownloader(
 
         const blob = await response.blob();
         setSize(blob.size);
-        setPercentage(100);
-        await shareFetchedBlobInNativeApp(blob, filename);
+        // Complete only once the file was handed over. A device save that
+        // failed returns false and has already said so in a toast.
+        const delivered = await deliver(blob, filename);
+        if (delivered !== false) {
+          setPercentage(100);
+        }
       } catch (downloadError) {
         const errorMessage = await getDownloadErrorMessage(downloadError);
         if (isMountedRef.current) {
@@ -230,14 +250,58 @@ export default function useDownloader(
 
       return undefined;
     },
-    [
-      clearNativeRequest,
-      isNative,
-      isInProgress,
-      options,
-      resetNativeState,
-      webDownloader,
-    ]
+    [clearNativeRequest, isInProgress, options, resetNativeState]
+  );
+
+  // Reports where the file went, or that saving failed, in a toast.
+  const saveToDevice = useCallback(
+    (blob: Blob, filename: string) =>
+      saveWithFeedback(() =>
+        saveFetchedBlobToDeviceInNativeApp(blob, filename)
+      ),
+    [saveWithFeedback]
+  );
+
+  const download = useCallback<DownloadFn>(
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+      if (!isNative) {
+        return webDownloader.download(
+          downloadUrl,
+          filename,
+          timeout,
+          overrideOptions
+        );
+      }
+      return runInNativeApp(
+        canSaveToDevice ? saveToDevice : shareFetchedBlobInNativeApp,
+        downloadUrl,
+        filename,
+        timeout,
+        overrideOptions
+      );
+    },
+    [canSaveToDevice, isNative, runInNativeApp, saveToDevice, webDownloader]
+  );
+
+  const share = useCallback<DownloadFn>(
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+      if (!isNative) {
+        return webDownloader.download(
+          downloadUrl,
+          filename,
+          timeout,
+          overrideOptions
+        );
+      }
+      return runInNativeApp(
+        shareFetchedBlobInNativeApp,
+        downloadUrl,
+        filename,
+        timeout,
+        overrideOptions
+      );
+    },
+    [isNative, runInNativeApp, webDownloader]
   );
 
   return useMemo(() => {
@@ -245,6 +309,8 @@ export default function useDownloader(
       return {
         ...webDownloader,
         error: normalizeDownloadError(webDownloader.error),
+        canSaveToDevice: false,
+        share: webDownloader.download,
       };
     }
 
@@ -256,9 +322,12 @@ export default function useDownloader(
       isInProgress,
       download,
       cancel,
+      canSaveToDevice,
+      share,
     };
   }, [
     cancel,
+    canSaveToDevice,
     download,
     elapsed,
     error,
@@ -266,6 +335,7 @@ export default function useDownloader(
     isNative,
     percentage,
     size,
+    share,
     webDownloader,
   ]);
 }

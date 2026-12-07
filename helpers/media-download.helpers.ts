@@ -1,11 +1,20 @@
 import {
+  downloadAndSaveToDeviceInNativeApp,
   downloadAndShareInNativeApp,
+  saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
 import {
   getDownloadFileDecision,
   prepareBlobForDownload,
 } from "@/helpers/download-file-type.helpers";
+import type { MediaSaveResult } from "@/helpers/native-media-save.helpers";
+
+/**
+ * What a phone app does with the file: hand it to the share panel, or save
+ * it to the device (only where canSaveToDeviceInNativeApp() is true).
+ */
+export type NativeFileAction = "share" | "save";
 
 const DOWNLOAD_URL_PROTOCOLS = new Set(["blob:", "http:", "https:"]);
 const MEDIA_DOWNLOAD_FETCH_TIMEOUT_MS = 120_000;
@@ -75,12 +84,18 @@ export function triggerDirectDownload(
   anchor.remove();
 }
 
+/**
+ * Downloads `url` for the user. In the phone apps the file goes to the share
+ * panel, or, with `nativeAction: "save"`, to the device; that case resolves
+ * where it was saved.
+ */
 export async function downloadMediaUrl({
   url,
   fileName,
   isCapacitor,
   dialogTitle = "Save file",
   mimeType,
+  nativeAction = "share",
 }: {
   readonly url: string;
   readonly fileName: string;
@@ -88,16 +103,24 @@ export async function downloadMediaUrl({
   readonly dialogTitle?: string | undefined;
   /** The type the caller expects; the saved type is still decided here. */
   readonly mimeType?: string | undefined;
-}) {
+  readonly nativeAction?: NativeFileAction | undefined;
+}): Promise<MediaSaveResult | undefined> {
   const safeUrl = getSafeDownloadUrl(url);
   if (isCapacitor && !safeUrl.startsWith("blob:")) {
     // Written straight to disk, so the declared type and name decide.
-    const { fileName: nativeFileName } = getDownloadFileDecision({
+    const decision = getDownloadFileDecision({
       fileName,
       declaredTypes: [mimeType],
     });
-    await downloadAndShareInNativeApp(safeUrl, nativeFileName, dialogTitle);
-    return;
+    if (nativeAction === "save") {
+      return downloadAndSaveToDeviceInNativeApp(
+        safeUrl,
+        decision.fileName,
+        decision.type
+      );
+    }
+    await downloadAndShareInNativeApp(safeUrl, decision.fileName, dialogTitle);
+    return undefined;
   }
 
   const controller = new AbortController();
@@ -127,10 +150,16 @@ export async function downloadMediaUrl({
     declaredType: mimeType,
   });
   if (isCapacitor) {
+    if (nativeAction === "save") {
+      return saveFetchedBlobToDeviceInNativeApp(
+        download.blob,
+        download.fileName
+      );
+    }
     await shareFetchedBlobInNativeApp(download.blob, download.fileName, {
       dialogTitle,
     });
-    return;
+    return undefined;
   }
 
   const objectUrl = URL.createObjectURL(download.blob);
@@ -139,4 +168,5 @@ export async function downloadMediaUrl({
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+  return undefined;
 }

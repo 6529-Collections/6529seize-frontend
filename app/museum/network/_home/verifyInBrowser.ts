@@ -1,12 +1,25 @@
+import type { Hex } from "viem";
 import { createCidFetcher, type CidFetcher } from "@/lib/museum/onchain/ipfs";
-import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
+import {
+  buildOnchainMuseum,
+  type OnchainDeclaration,
+  type OnchainMuseumRecord,
+} from "@/lib/museum/onchain/museum";
 import { readBrowserRegistrySnapshot } from "@/lib/museum/onchain/browserClient";
+import {
+  RegistryTrustError,
+  type RegistryTrustFailure,
+} from "@/lib/museum/onchain/registry";
 
 /**
  * Verification of the whole Museum in the visitor's browser, with the same
- * code the server runs: read every subject from the registry on Sepolia,
- * fetch each payload by the CID its version names, check its bytes against
- * the digest the chain records, then check the texts the documents name.
+ * code the server runs: read every subject from the registry on the network
+ * `ONCHAIN_MUSEUM_NETWORK` names, refuse a contract whose code, interfaces or
+ * owner differ from the registry the Museum names, fetch each payload by the
+ * CID its version names, check its bytes against the digest the chain
+ * records, then check the texts the documents name. A registry without one
+ * declaration that verifies leaves no record verified, and the result gives
+ * the declaration's state.
  */
 
 export type VerifyProgress =
@@ -14,11 +27,63 @@ export type VerifyProgress =
   | { readonly phase: "records"; readonly done: number; readonly total: number }
   | { readonly phase: "texts"; readonly total: number };
 
+/** Why a record did not verify, grouped for the visitor. */
+export type VerifyFailureReason =
+  | "unavailable"
+  | "digest"
+  | "cidMismatch"
+  | "cidUnchecked"
+  | "arweave"
+  | "unsupported"
+  | "record"
+  | "declaration"
+  | "textMismatch"
+  | "textUnchecked";
+
+export interface VerifyFailure {
+  readonly subjectId: Hex;
+  /** The record's label, as the server's list of unverified records gives it. */
+  readonly label: string;
+  readonly reason: VerifyFailureReason;
+}
+
 export interface VerifyResult {
+  /**
+   * The registry declaration's state. Any state but `verified` leaves no
+   * record verified.
+   */
+  readonly declaration: OnchainDeclaration["state"];
   readonly verified: number;
+  /** Records with a live version: a subject its owner deleted is not counted. */
   readonly total: number;
+  /** Every live record that did not verify, in registry order. */
+  readonly failed: readonly VerifyFailure[];
   readonly blockNumber: number;
   readonly elapsedMs: number;
+}
+
+/** The reason a record did not verify, from the state and check the build gave it. */
+export function failureReason(
+  record: Pick<OnchainMuseumRecord, "state" | "check">
+): VerifyFailureReason {
+  const { state, check } = record;
+  if (check === "declaration") return "declaration";
+  if (check === "text_mismatch") return "textMismatch";
+  if (check?.startsWith("text_")) return "textUnchecked";
+  if (check === "cid_mismatch") return "cidMismatch";
+  if (check === "cid_unchecked") return "cidUnchecked";
+  if (check === "arweave_only") return "arweave";
+  if (state === "unavailable") return "unavailable";
+  if (state === "unsupported") return "unsupported";
+  if (state === "nonconforming") return "record";
+  return "digest";
+}
+
+/** The failed pin when `error` says the contract is not the registry the Museum names. */
+export function registryTrustFailureOf(
+  error: unknown
+): RegistryTrustFailure | null {
+  return error instanceof RegistryTrustError ? error.failure : null;
 }
 
 interface VerifyOptions {
@@ -95,14 +160,15 @@ export async function verifyInBrowser(
   } = options;
   const startedAt = now();
   onProgress({ phase: "registry" });
-  const registry = await untilAborted(readRegistry(), signal);
+  // The signal stops the registry's RPC requests as well as the wait for them.
+  const registry = await untilAborted(readRegistry(signal), signal);
 
-  const total = registry.subjects.length;
+  // A subject whose owner deleted every version has nothing left to check.
+  const live = registry.subjects.filter((subject) => !subject.version.deleted);
+  const total = live.length;
   const payloads = new Set(
-    registry.subjects
-      .filter(
-        (subject) => !subject.version.deleted && subject.version.cid !== "0x"
-      )
+    live
+      .filter((subject) => subject.version.cid !== "0x")
       .map((subject) => subject.version.cid.toLowerCase())
   );
   // Subjects with no payload to fetch are settled by the registry read.
@@ -135,9 +201,20 @@ export async function verifyInBrowser(
     build(registry, fetchCid, Date.now(), "chain"),
     signal
   );
+  const checked = snapshot.records.filter(
+    (record) => record.state !== "deleted"
+  );
   return {
+    declaration: snapshot.declaration.state,
     verified: snapshot.counts.verified,
-    total: snapshot.records.length,
+    total: checked.length,
+    failed: checked
+      .filter((record) => record.state !== "verified")
+      .map((record) => ({
+        subjectId: record.subjectId,
+        label: record.label,
+        reason: failureReason(record),
+      })),
     blockNumber: registry.blockNumber,
     elapsedMs: now() - startedAt,
   };

@@ -184,36 +184,55 @@ describe("organization holdings", () => {
     href: "/museum/network/acquisitions/conflict-at-its-edges",
   };
 
-  it("finds the works whose copyright names the organization", () => {
-    const works = [
-      work("p-1", {
-        copyright: "© Susan Meiselas / Magnum Photos",
-        artists: [
-          {
-            label: "Susan Meiselas",
-            href: "/museum/network/artists/susan-meiselas",
-          },
-        ],
-        acquisition: conflict,
-      }),
-      work("p-2", {
-        copyright: "© Bruce Davidson / Magnum Photos",
-        artists: [
-          {
-            label: "Bruce Davidson",
-            href: "/museum/network/artists/bruce-davidson",
-          },
-        ],
-        acquisition: conflict,
-      }),
-      work("other", { copyright: "© Casey Reas" }),
-    ];
-    const holdings = organizationHoldings("en-US", { works }, magnum);
+  const photographs = [
+    work("p-1", {
+      copyright: "© Susan Meiselas / Magnum Photos",
+      artists: [
+        {
+          label: "Susan Meiselas",
+          href: "/museum/network/artists/susan-meiselas",
+        },
+      ],
+      acquisition: conflict,
+    }),
+    work("p-2", {
+      copyright: "© Bruce Davidson / Magnum Photos",
+      artists: [
+        {
+          label: "Bruce Davidson",
+          href: "/museum/network/artists/bruce-davidson",
+        },
+      ],
+      acquisition: conflict,
+    }),
+  ];
+
+  it("lists the works the organization's records link, with their artists and acquisitions", () => {
+    const linked = { ...magnum, works: photographs } as CatalogueArtist;
+    const holdings = organizationHoldings(
+      "en-US",
+      { works: [...photographs, work("other", { copyright: "© Casey Reas" })] },
+      linked
+    );
+    expect(holdings.basis).toBe("linked");
     expect(holdings.works.map((item) => item.id)).toEqual(["p-1", "p-2"]);
     expect(holdings.artists.map((link) => link.label)).toEqual([
       "Bruce Davidson",
       "Susan Meiselas",
     ]);
+    expect(holdings.acquisitions).toEqual([conflict]);
+  });
+
+  it("falls back to the works whose credit lines name the organization, and says so", () => {
+    const works = [
+      ...photographs,
+      work("other", { copyright: "© Casey Reas" }),
+      // A longer name that contains the organization's is not a credit to it.
+      work("lookalike", { creditLine: "Gift of Magnum Photosynthesis Ltd" }),
+    ];
+    const holdings = organizationHoldings("en-US", { works }, magnum);
+    expect(holdings.basis).toBe("credited");
+    expect(holdings.works.map((item) => item.id)).toEqual(["p-1", "p-2"]);
     expect(holdings.acquisitions).toEqual([conflict]);
   });
 

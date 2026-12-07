@@ -439,8 +439,11 @@ appear.
   controls. Desktop hover also reveals the regular full-screen, open-in-new-tab
   and download actions. In the app, the popup's download action is labelled
   **Save or share media** and opens the system share panel for the decrypted image.
-  A file's **Save or share** action does the same. Local image links cannot
-  open in an external browser.
+  A file's **Save or share** action does the same. In Android app versions that
+  can save to the phone, **Download** saves the decrypted file to the phone
+  (images to the gallery, other files to Downloads) and a separate **Share**
+  action opens the share panel. Local image links cannot open in an external
+  browser.
   Decrypted previews stay on your device and do not go through a public image proxy.
   Expandable images use the same magnifying cursor and focus outline as ordinary
   chats and Waves. The popup can move between previewable images in the same message
@@ -493,8 +496,17 @@ appear.
   **Leave chat**. In groups, admins can add and
   remove people, make or remove admins, and rename the group.
 - The timeline shows notices such as people joining, leaving or being removed,
-  new devices (with the wallet that signed them) or removed devices, renames,
-  admin changes and safety-code changes.
+  renames, admin changes and safety-code changes.
+- When a member's device is added to or removed from the chat, every member's
+  timeline names the device and shows the time. A new device's line also
+  names the wallet that signed it, as in **alice added a new device: “Chrome
+  on Windows”. Wallet 0x1234…abcd signed it**. Your own devices appear on your
+  other devices too, as **You added a new device: …**. A screen reader
+  announces these lines as they arrive. The device name is the one 6529.io
+  stores with the device; the wallet signature does not cover it. **Verify**
+  on the line opens **Chat info** with the [safety code](#safety-code) to
+  compare in person. Devices that join with a new chat or a new member get no
+  line of their own.
 
 ### Browsing saved history
 
@@ -559,12 +571,15 @@ they told you they set up a new one.
 A revoked device is removed only when the revocation comes from that device
 itself or from a device signed by a wallet trusted for its owner.
 
-When a member's new device is added by someone else and your device has not
-verified it for that person (its wallet is not trusted for them here, or its
-signature could not be checked here), the timeline says so, naming who added
-it and whose device it is: **alice added a device signed by wallet
-0x1234…abcd, which isn’t verified for bob on this device**. **Chat info** marks
-that device **Not verified for bob on this device**.
+Your device has verified a member's device when it trusts the device's wallet
+for that member and has checked its signature. When someone else adds a
+member's new device that your device has not verified, the timeline says so.
+It names who added the device and whose it is:
+
+> alice added a new device: “Chrome on Windows”. Wallet 0x1234…abcd signed
+> it, and that wallet isn’t verified for bob on this device
+
+**Chat info** marks that device **Not verified for bob on this device**.
 
 Trust on first use cannot catch a wrong device that is already there the first
 time your device sees someone. Compare safety codes and check the wallets in

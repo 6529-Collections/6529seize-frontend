@@ -27,6 +27,26 @@ jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+const mockSaveWithFeedback = jest.fn(async (save: () => Promise<unknown>) => {
+  await save();
+  return true;
+});
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: (save: () => Promise<unknown>) =>
+      mockSaveWithFeedback(save),
+  }),
+}));
+const mockShare = jest.fn();
+const mockSave = jest.fn();
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  shareFetchedBlobInNativeApp: (...args: unknown[]) => mockShare(...args),
+  saveFetchedBlobToDeviceInNativeApp: (...args: unknown[]) => mockSave(...args),
+}));
 jest.mock(
   "@/components/drops/view/item/content/attachments/PdfAttachmentPreview",
   () => ({
@@ -49,6 +69,10 @@ const hadRevokeObjectURL = "revokeObjectURL" in URL;
 describe("DropAttachmentDisplay", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
+    mockShare.mockReset();
+    mockSave.mockReset();
+    mockSaveWithFeedback.mockClear();
     jest.mocked(useDeviceInfo).mockReturnValue({
       isAppleMobile: false,
       hasTouchScreen: false,
@@ -550,4 +574,50 @@ describe("DropAttachmentDisplay", () => {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
   );
+
+  it("saves to the phone from Download and shares from Share where the app saves files", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    mockSave.mockResolvedValue({
+      uri: "content://media/external/downloads/1",
+      collection: "downloads",
+    });
+    jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(["a,b"], { type: "text/csv" }),
+    } as Response);
+    const user = userEvent.setup();
+    render(
+      <DropAttachmentDisplay
+        mimeType="text/csv"
+        attachmentUrl="ipfs://bafybeigateway/sample.csv"
+        fileName="sample.csv"
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Attachment options" })
+    );
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() =>
+      expect(mockSave).toHaveBeenCalledWith(expect.any(Blob), "sample.csv")
+    );
+    expect(mockSaveWithFeedback).toHaveBeenCalledTimes(1);
+    expect(mockShare).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole("button", { name: "Attachment options" })
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Share" })).toBeEnabled()
+    );
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() =>
+      expect(mockShare).toHaveBeenCalledWith(expect.any(Blob), "sample.csv")
+    );
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
 });
