@@ -194,14 +194,39 @@ once 6529.io's index lists them:
   nothing is sent. Once the identity page takes changes, the message links to
   it.
 
-The notice then gives the switch-on day as the day the move happened, and
-goes on: Your votes, poll ballots, wave REP and entries go there from this
-site. Wave settings can't be changed here yet. Chat keeps working. Waves and
-decisions made outside 6529.io show here once their documents reach the 6529
-Network.
+Wave settings that live in the wave's document on the 6529 Network, signed by
+the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
 
-Wave and decision settings, deleting someone else's entry, new waves and
-decisions, and new polls stay paused until their own changes reach this site.
+- Chat links, slow mode, replies (who may reply and where replies show) and
+  Admins can delete posts, in the wave's Configuration panel.
+- The editors open for whoever the 6529 Network lets change the wave: its
+  controller or a member of its admin group (not a group of everyone). 6529.io's
+  own admin list doesn't decide it in a moved wave. Someone 6529.io lists as an
+  admin whom the network doesn't let sign sees, under Access: On the 6529
+  Network, only this wave's controller or a member of its admin group can
+  change its settings.
+- Before any prompt the page reads the wave and its document on the network,
+  checks the document against the wave's CID, keeps every other field as it
+  is, stores the new document in the network's document store and reads the
+  wave again. If another change landed in between, it stops and says so;
+  nothing is signed.
+- The wallet signs and pays the fee in $fake6529. Once a block holds the
+  change, a toast says: Saved on the 6529 Network. 6529.io shows the change
+  once it has copied it. The panel shows the new value after 6529.io's mirror
+  copies the wave from the network.
+- The wave's groups (view, chat, admin), chat on or off, name and picture
+  can't be changed here yet. A manager sees, under Access: This wave's
+  groups and chat status can't be changed on 6529.io yet.
+
+The notice then gives the switch-on day as the day the move happened, and
+goes on: Your votes, poll ballots, wave REP, entries, chat settings and admin
+post deletion go there from this site. Other wave settings can't be changed
+here yet. Chat keeps working. Waves and decisions made outside 6529.io show
+here once their documents reach the 6529 Network.
+
+The other wave settings, decision settings, deleting someone else's entry,
+new waves and decisions, and new polls stay paused until their own changes
+reach this site.
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
@@ -253,6 +278,8 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
+The moved wave's settings lines and toasts (`waves.chainSettings.*`, in
+the `wave-chain-settings` namespace) are en-US only as well.
 
 ## Troubleshooting
 
