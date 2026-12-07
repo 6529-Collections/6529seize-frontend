@@ -16,7 +16,13 @@ import { HttpFile } from '../http/http';
 
 export class ApiCompetitionVoter {
     'profile_id': string;
+    /**
+    * The sum of the voter\'s votes.
+    */
     'votes': number;
+    /**
+    * The sum of the size of the voter\'s votes.
+    */
     'credit_spent': number;
     /**
     * Public profile summary of the voter, resolved for the whole page in one batched lookup. Omitted when the profile cannot be resolved; clients can then look up the identity by profile_id.

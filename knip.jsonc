@@ -7,7 +7,9 @@
       "!{node_modules,.next,coverage,public}/**",
       "!{tmp_gen_outp,tmp_gen_final}/**",
       "!.generated-backup-*/**",
-      "!native/**"
+      "!native/**",
+      // Own install root, built by `6529 run api-docs:build`.
+      "!standalone/api-docs/**"
     ],
 
     // 2) Optionally add entries Knip can't infer from scripts/configs

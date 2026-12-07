@@ -5,22 +5,6 @@ winner-selection moments are now called results) updated these strings in
 place. They still render hard-coded English and are not yet routed through the
 frontend message dictionaries.
 
-## API tools glossary
-
-- Route/component: `/tools/api`, `AboutApi` in `app/tools/api/page.tsx`.
-- Untranslated surface: the glossary definitions (Brain, Wave, Drop and its
-  CHAT / PARTICIPATORY / WINNER types, Groups and the other terms), including
-  "PARTICIPATORY → a decision entry" and "participate in decisions".
-- Current fallback: English only. The metadata description and the
-  authentication callouts already resolve `tools.api.*` keys through
-  `DEFAULT_LOCALE`; the glossary body is JSX text.
-- User impact: users in `en-GB`, `fr-FR`, `es-ES`, and `de-DE` contexts read
-  the API glossary in English. The code samples are intentionally English.
-- Owner/follow-up: frontend i18n migration follow-up for the tools pages.
-- Remediation path: extract the glossary definitions into the existing
-  `tools.api.*` keys, render them with `t()`/`tRich()`, and keep the code
-  samples untranslated.
-
 ## Wave rules result rows
 
 - Component: `getDecisionRows` in `helpers/waves/wave-rules.shared.ts`.

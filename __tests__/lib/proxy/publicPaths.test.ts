@@ -17,8 +17,10 @@ import {
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const APP_DIR = path.join(process.cwd(), "app");
 // Generated before dev/build (pdfjs) or by build:mls-wasm and build:pq-wasm
-// (e2ee), and handled by their own segment prefixes.
-const GENERATED_PUBLIC_DIRECTORIES = new Set(["pdfjs", "e2ee"]);
+// (e2ee), and handled by their own segment prefixes, or by api-docs:bundle
+// (tools/api, the API docs), which stays behind the staging gate like the
+// pages around it.
+const GENERATED_PUBLIC_DIRECTORIES = new Set(["pdfjs", "e2ee", "tools"]);
 const IMAGE_FILE_PATTERN = /\.(?:jpe?g|png|gif|svg|webp)$/i;
 
 function listFiles(directory: string): string[] {

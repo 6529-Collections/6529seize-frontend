@@ -326,8 +326,7 @@ const mapVotingCreditsReturnedNotification = (
     !context.drop_id ||
     !context.submission_title ||
     !context.credit_type ||
-    (context.reason !== ApiVotingCreditReleaseReason.Win &&
-      context.reason !== ApiVotingCreditReleaseReason.AuthorDeleted) ||
+    !isCreditReleaseReason(context.reason) ||
     typeof context.amount !== "number" ||
     !Number.isSafeInteger(context.amount) ||
     context.amount <= 0 ||
@@ -714,6 +713,15 @@ const buildNotificationsV2Params = ({
 
   return params;
 };
+
+const CREDIT_RELEASE_REASONS = new Set<string>(
+  Object.values(ApiVotingCreditReleaseReason)
+);
+
+const isCreditReleaseReason = (
+  value: unknown
+): value is `${ApiVotingCreditReleaseReason}` =>
+  typeof value === "string" && CREDIT_RELEASE_REASONS.has(value);
 
 export const fetchNotificationsV2 = async ({
   limit,

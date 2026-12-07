@@ -125,7 +125,18 @@ const renderPanel = (around?: {
     <QueryClientProvider client={new QueryClient()}>
       <WagmiContext.Provider value={{} as never}>
         <AuthContext.Provider
-          value={{ activeProfileProxy: null, setToast: jest.fn() } as never}
+          value={
+            {
+              activeProfileProxy: null,
+              setToast: jest.fn(),
+              // Signed in with the wallet getAccount gives.
+              connectedProfile: {
+                handle: "voter",
+                primary_wallet: "0x00000000000000000000000000000000000000aa",
+              },
+              fetchingProfile: false,
+            } as never
+          }
         >
           {around ? (
             <WavesMoveScope wave={around.wave} waveId={around.id}>

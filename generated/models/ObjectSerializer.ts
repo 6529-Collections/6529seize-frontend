@@ -806,6 +806,7 @@ export * from '../models/ApiOutgoingIdentitySubscriptionsPage';
 export * from '../models/ApiOwnerBalance';
 export * from '../models/ApiOwnerBalanceMemes';
 export * from '../models/ApiOwnerBalancePage';
+export * from '../models/ApiOwnerBalanceRow';
 export * from '../models/ApiPageBase';
 export * from '../models/ApiPageSortDirection';
 export * from '../models/ApiPageWithNextUriBase';
@@ -1981,6 +1982,7 @@ import { ApiOutgoingIdentitySubscriptionsPage } from '../models/ApiOutgoingIdent
 import { ApiOwnerBalance } from '../models/ApiOwnerBalance';
 import { ApiOwnerBalanceMemes } from '../models/ApiOwnerBalanceMemes';
 import { ApiOwnerBalancePage } from '../models/ApiOwnerBalancePage';
+import { ApiOwnerBalanceRow } from '../models/ApiOwnerBalanceRow';
 import { ApiPageBase } from '../models/ApiPageBase';
 import { ApiPageSortDirection } from '../models/ApiPageSortDirection';
 import { ApiPageWithNextUriBase } from '../models/ApiPageWithNextUriBase';
@@ -3478,6 +3480,7 @@ let typeMap: {[index: string]: any} = {
     "ApiOwnerBalance": ApiOwnerBalance,
     "ApiOwnerBalanceMemes": ApiOwnerBalanceMemes,
     "ApiOwnerBalancePage": ApiOwnerBalancePage,
+    "ApiOwnerBalanceRow": ApiOwnerBalanceRow,
     "ApiPageBase": ApiPageBase,
     "ApiPageWithNextUriBase": ApiPageWithNextUriBase,
     "ApiPageWithoutCount": ApiPageWithoutCount,

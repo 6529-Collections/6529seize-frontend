@@ -1,0 +1,29 @@
+{
+  "name": "6529-api-docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted 6529 API documentation (Fumadocs static export). Built and previewed from the frontend root with `6529 run api-docs:build` and `6529 run api-docs:preview`.",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "fumadocs-core": "16.19.7",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-openapi": "12.6.7",
+    "fumadocs-ui": "16.19.7",
+    "next": "16.4.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "shiki": "4.6.0",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/mdx": "2.0.14",
+    "@types/node": "20.19.37",
+    "@types/react": "19.2.3",
+    "@types/react-dom": "19.2.3",
+    "postcss": "8.5.23",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}
