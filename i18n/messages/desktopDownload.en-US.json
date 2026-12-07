@@ -45,7 +45,7 @@
   "desktopPage.download.linux": "There is no Linux version yet. It comes later.",
   "desktopPage.download.linuxListed": "The Linux version has no calls, and it does not install updates itself. The {guide} shows how to start it and what it needs.",
   "desktopPage.download.linuxArm": "The Linux version runs on 64-bit Intel or AMD processors (x86-64) only.",
-  "desktopPage.download.next": "The {guide} covers installing, signing in, signing with a browser wallet, updating and uninstalling.",
+  "desktopPage.download.next": "The {guide} covers installing, signing in, signing with a browser wallet, updating, finding the logs and uninstalling.",
   "desktopPage.download.guideLink": "guide",
   "desktopPage.download.notes.heading": "About {version}",
   "desktopPage.about.heading": "What 6529 Desktop is",
