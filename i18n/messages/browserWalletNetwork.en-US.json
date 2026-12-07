@@ -78,5 +78,7 @@
   "browserConnector.network.safetyTransfer": "This signature moves the $fake6529 shown from this wallet to the identity above, and can cost at most the network fee shown on top. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password.",
   "browserConnector.network.recipientChecking": "Checking that this identity is the one this wallet belongs to…",
   "browserConnector.network.recipientOther": "This wallet doesn't belong to the identity this transfer would go to, so this page offers nothing to sign. Nothing was signed.",
-  "browserConnector.network.recipientUnavailable": "This page couldn't check that the identity this transfer goes to is the one this wallet belongs to, so it offers nothing to sign yet. Nothing was signed."
+  "browserConnector.network.recipientUnavailable": "This page couldn't check that the identity this transfer goes to is the one this wallet belongs to, so it offers nothing to sign yet. Nothing was signed.",
+  "browserConnector.network.title.IdentityRemove": "Take this wallet, {wallet}, out of your identity.",
+  "browserConnector.network.after.IdentityRemove": "Once this wallet leaves, it no longer signs for your identity, and its NFTs stop counting toward your identity's TDH. It can rejoin your identity at any time; joining another identity or creating one may have to wait. An identity's last wallet can't leave it."
 }

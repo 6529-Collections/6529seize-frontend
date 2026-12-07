@@ -33,6 +33,7 @@ import {
   handleClaim,
   identityCreate,
   identityJoin,
+  identityRemove,
   profileReplace,
   ratingSet,
   sessionKeyGrant,
@@ -843,6 +844,73 @@ function transferRefusals(): NetworkVector[] {
   ];
 }
 
+/** IDENTITY_REMOVE as the website writes it: the wallet leaves, on lane 0. */
+const leave = (leaving: Hex = wallet) =>
+  identityRemove(PRINCIPAL, wallet, leaving);
+
+/** A wallet leaving its identity, both sides accept. */
+function leaveAccepted(): NetworkVector[] {
+  return [
+    typedVector("identity-remove", signed(leave()), ok("IdentityRemove")),
+    // The address in the signed field may be checksummed: same digest.
+    typedVector(
+      "identity-remove-checksummed",
+      signed(leave(), {
+        body: (body) => ({ ...body, wallet: NETWORK_VECTOR_WALLET }),
+      }),
+      ok("IdentityRemove")
+    ),
+  ];
+}
+
+/** A wallet leaving, each rule refuses. */
+function leaveRefusals(): NetworkVector[] {
+  const rule = refused("network-rule");
+  return [
+    // Another wallet of the identity: never forwarded.
+    typedVector(
+      "identity-remove-other-wallet",
+      signed(leave(OTHER_WALLET)),
+      rule
+    ),
+    typedVector(
+      "identity-remove-zero-wallet",
+      signed(leave(), {
+        body: (body) => ({ ...body, wallet: `0x${"00".repeat(20)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-no-identity",
+      signed(leave(), { principal: ZERO_WORD }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-join-lane-1",
+      signed(leave(), { nonceLane: 1 }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-safety-lane-8",
+      signed(leave(), { nonceLane: 8 }),
+      rule
+    ),
+    typedVector(
+      "identity-remove-session-key",
+      signed(leave(), { keyType: 2, keyId: SESSION_KEY_ID }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "identity-remove-extra-field",
+      signed(leave(), {
+        body: (body) => ({ ...body, note: "hidden" }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -1025,6 +1093,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ),
     ...settleAccepted(),
     ...transferAccepted(),
+    ...leaveAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -1269,6 +1338,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ...settleRefusals(),
     // Transfer rules (asset, recipient, memo, amount, account, lane).
     ...transferRefusals(),
+    // Leave rules (only the signing wallet, for an identity, lane 0).
+    ...leaveRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

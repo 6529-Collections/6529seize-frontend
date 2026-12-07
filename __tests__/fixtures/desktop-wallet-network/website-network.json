@@ -1,5 +1,5 @@
 {
-  "sha256": "45782fc9a02ce9f69e72eab4412c68182581872d73a82482c19d2635d6df7a0a",
+  "sha256": "8a4143cf8fb31edcfd6de0774ce1749bca85766a6acd09de1ae9bfec4584b9d6",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -20,7 +20,8 @@
       "transferCap": "10000000000000000000000"
     },
     "opLanes": {
-      "BalanceTransfer": 0
+      "BalanceTransfer": 0,
+      "IdentityRemove": 0
     },
     "operations": {
       "BalanceTransfer": {
@@ -474,6 +475,90 @@
           {
             "name": "profileDocCid",
             "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "IdentityRemove": {
+        "IdentityRemove": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "IdentityRemoveBody"
+          }
+        ],
+        "IdentityRemoveBody": [
+          {
+            "name": "wallet",
+            "type": "address"
           }
         ],
         "TxHeader": [

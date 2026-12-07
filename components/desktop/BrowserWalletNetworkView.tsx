@@ -83,6 +83,7 @@ const AFTER_KEYS = {
   SettlementRequest: "browserConnector.network.after.SettlementRequest",
   "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
   BalanceTransfer: "browserConnector.network.after.BalanceTransfer",
+  IdentityRemove: "browserConnector.network.after.IdentityRemove",
 } as const;
 
 /** Numbers in a sentence, written in the reader's locale. */

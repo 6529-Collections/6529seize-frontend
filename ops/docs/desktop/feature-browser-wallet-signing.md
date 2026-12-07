@@ -44,6 +44,9 @@ your browser wallet too:
   $fake6529, not for your identity.
 - Moving $fake6529 from your wallet to your identity, in 6529 Desktop
   0.1.0-rc.6 and later (up to 10,000 $fake6529 at a time).
+- Taking the signed-in wallet out of its identity (**Leave this identity**), in
+  6529 Desktop 0.1.0-rc.6 and later. Only the wallet that leaves signs this; the
+  page refuses a request that names any other wallet.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it

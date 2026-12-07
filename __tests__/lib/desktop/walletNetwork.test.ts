@@ -274,6 +274,26 @@ describe("6529 Network signatures", () => {
     );
   });
 
+  it("describes a wallet leaving: the wallet itself, for its identity", () => {
+    const described = describeVector(vector("identity-remove"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network).toMatchObject({
+      operation: "IdentityRemove",
+      title: "IdentityRemove",
+      summary: { wallet: NETWORK_VECTOR_WALLET.toLowerCase() },
+      principal: `0x${"11".repeat(32)}`,
+      recipient: null,
+    });
+    // Never another wallet of the identity.
+    expect(describeVector(vector("identity-remove-other-wallet"))).toEqual({
+      ok: false,
+      refusal: "network-rule",
+    });
+    expect(NETWORK_OPERATION_LANES).toMatchObject({ IdentityRemove: 0 });
+  });
+
   it("pins a transfer to lane 0 and to the wallet's own account", () => {
     expect(NETWORK_OPERATION_LANES).toMatchObject({ BalanceTransfer: 0 });
     for (const name of [

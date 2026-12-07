@@ -1035,6 +1035,27 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
   });
 
+  it("shows a wallet leaving its identity, in full, then signs it", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-remove")} />
+    );
+    expect(
+      await screen.findByText(
+        `Take this wallet, ${NETWORK_VECTOR_WALLET.toLowerCase()}, out of your identity.`
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/It can rejoin your identity at any time/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityRemove" })
+    );
+  });
+
   it("offers no website link where the refusal gives other advice", async () => {
     const signIn = `0x${Buffer.from("6529 Authentication\nVersion: 2").toString("hex")}`;
     render(

@@ -256,7 +256,8 @@ export type NetworkTitle =
   | "SubmissionWithdraw"
   | "SettlementRequest"
   | "SettlementRequest.one"
-  | "BalanceTransfer";
+  | "BalanceTransfer"
+  | "IdentityRemove";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -541,6 +542,18 @@ function balanceTransfer(body: Json): BodyResult {
 }
 
 /**
+ * IDENTITY_REMOVE (0x0110) as the website writes it ("Leave this
+ * identity"): the signing wallet takes itself out of its identity. Never
+ * another wallet (the 6529 Network refuses that too, REMOVE_NOT_SELF), so a
+ * signature here can't take a wallet away from anyone else.
+ */
+function identityRemove(body: Json, wallet: Address): BodyResult {
+  const leaving = address(body["wallet"]);
+  if (leaving !== wallet.toLowerCase()) return fail();
+  return { title: "IdentityRemove", summary: { wallet: leaving } };
+}
+
+/**
  * An operation with a pinned lane (`NETWORK_OPERATION_LANES`) signs on that
  * lane only.
  */
@@ -555,7 +568,8 @@ type BodyFields = readonly string[];
 function readBody(
   operation: NetworkOperation,
   body: Json,
-  header: NetworkHeader
+  header: NetworkHeader,
+  wallet: Address
 ): BodyResult {
   switch (operation) {
     case "IdentityCreate":
@@ -582,6 +596,8 @@ function readBody(
       return settlementRequest(body, header);
     case "BalanceTransfer":
       return balanceTransfer(body);
+    case "IdentityRemove":
+      return identityRemove(body, wallet);
   }
 }
 
@@ -679,7 +695,7 @@ export function checkNetworkMessage(
     );
     checkLane(primaryType, header);
     const body = struct(outer["body"], bodyFields);
-    const read = readBody(primaryType, body, header);
+    const read = readBody(primaryType, body, header, wallet);
     return {
       ok: true,
       value: {
