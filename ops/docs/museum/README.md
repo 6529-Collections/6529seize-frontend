@@ -135,10 +135,10 @@ observation `<decision>.TALLY-NN` about the decision), the decision page adds
 **How the 6529 Network voted** after **Voting**. It opens on the date the Wave
 decided and the TDH for and against, set larger, then the date the proposal was
 posted and the number of voters. For an approval Wave it states the Wave's rule:
-the TDH a proposal's vote, for less against, must reach and how long it must
-hold it. When the list of votes and the Wave's own total differ, it gives three
-figures: the net (for less against), the Wave's own total and the difference. It
-says that the Wave used its own total. It names the withdrawn votes and the
+the TDH for a proposal, less the TDH against it, must reach and how long it
+must stay at or above that. When the list of votes and the Wave's own total differ, it gives three
+figures: the net of the listed votes, the Wave's own total and the difference. It
+says that the Wave's own total is the final vote it recorded when it decided. It names the withdrawn votes and the
 votes that counted 0 TDH, with how many there are. A table then lists the votes,
 largest first, in fixed columns that fit a phone's width. Each row gives the
 voter's 6529.io profile, the vote (for, against or withdrawn) and the TDH the

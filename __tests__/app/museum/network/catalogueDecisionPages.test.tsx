@@ -370,11 +370,11 @@ describe("the vote, voter by voter", () => {
   }
 
   const RULE =
-    "The Wave adopts a proposal when its vote, for less against, reaches 69,000,000 TDH and holds it for twenty-four hours.";
+    "The Wave adopts a proposal when the TDH for it, less the TDH against it, reaches 69,000,000 and stays at or above that for twenty-four hours.";
   const TIME_LOCK =
     "The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.";
   const STORED =
-    "The Wave used its own total, the final vote it recorded at its decision. It keeps that total apart from the list of votes, so the two can differ.";
+    "The Wave's own total is the final vote it recorded when it decided. It keeps that total apart from the list of votes and gives no breakdown of it.";
 
   it("leads with the close date and the TDH each way, then the rule and every vote", async () => {
     const section = await voteSection("1336667");
@@ -394,7 +394,7 @@ describe("the vote, voter by voter", () => {
     expect(within(section).getByText(RULE)).toBeInTheDocument();
     expect(within(section).getByText(TIME_LOCK)).toBeInTheDocument();
     expect(totals).toEqual({
-      "Net, For less Against": "97,358,432 TDH",
+      "Net of the listed votes": "97,358,432 TDH",
       "The Wave's own total": "97,358,417 TDH",
       Difference: "15 TDH",
     });
@@ -456,7 +456,7 @@ describe("the vote, voter by voter", () => {
   it("gives the net, the Wave's own total and the difference as figures", async () => {
     const section = await voteSection("1052437");
     expect(factLists(section)[2]).toEqual({
-      "Net, For less Against": "89,196,836 TDH",
+      "Net of the listed votes": "89,196,836 TDH",
       "The Wave's own total": "85,650,475 TDH",
       Difference: "3,546,361 TDH",
     });
@@ -478,11 +478,11 @@ describe("the vote, voter by voter", () => {
     expect(within(section).queryByText(/adopts a proposal/u)).toBeNull();
     expect(
       within(section).getByText(
-        "One vote counted 0 TDH because, averaged over the twenty-four hours before the decision, it came to less than one whole TDH. The Wave leaves it out of its count of voters."
+        "One vote counted 0 TDH because, averaged over the twenty-four hours before the decision, it came to less than one whole TDH. The Wave leaves that voter out of its count of voters."
       )
     ).toBeInTheDocument();
     expect(factLists(section)[2]).toEqual({
-      "Net, For less Against": "18,739,373 TDH",
+      "Net of the listed votes": "18,739,373 TDH",
       "The Wave's own total": "18,739,379 TDH",
       Difference: "6 TDH",
     });
@@ -553,7 +553,7 @@ describe("the vote, voter by voter", () => {
     ).toBeInTheDocument();
     expect(
       within(section).getByText(
-        "The Wave adopts a proposal when its vote, for less against, reaches 69,000,000 TDH and holds it for twenty-four hours; when the Museum read the votes, the proposal stood at 2,807,782 TDH."
+        "The Wave adopts a proposal when the TDH for it, less the TDH against it, reaches 69,000,000 and stays at or above that for twenty-four hours. When the Museum read the votes, the proposal stood at 2,807,782 TDH."
       )
     ).toBeInTheDocument();
     expect(section.textContent).not.toMatch(/counted|before the decision/u);
@@ -588,7 +588,7 @@ describe("the vote, voter by voter", () => {
     );
     expect(
       within(section).getByText(
-        "One voter withdrew a vote, setting it back to 0 before the last twenty-four hours of the vote. Its row shows 0 TDH and the time it was set back to 0, and the Wave leaves it out of its count of voters."
+        "One voter withdrew a vote, setting it back to 0 before the last twenty-four hours of the vote. The row shows 0 TDH and when the vote was set back to 0, and the Wave leaves that voter out of its count of voters."
       )
     ).toBeInTheDocument();
     const row = within(section)
