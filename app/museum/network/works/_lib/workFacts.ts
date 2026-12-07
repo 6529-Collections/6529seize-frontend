@@ -2,13 +2,14 @@ import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   Catalogue,
   CatalogueArtist,
   CatalogueImage,
   CatalogueLink,
+  CataloguePlatformProject,
   CatalogueRecordLine,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -171,6 +172,11 @@ export function recordLineLabel(line: CatalogueRecordLine): string {
     : t(locale, RECORD_KIND_KEYS[line.kind]);
 }
 
+/** A contract address as its first six and last four characters: "0xd0b6…4fb5". */
+function shortAddress(address: string): string {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
 /** A token's CAIP-19 ID in words: "ERC-721 token 46, contract 0xd0b6…4fb5". */
 export function tokenText(caip19: string): string | null {
   const match =
@@ -180,8 +186,62 @@ export function tokenText(caip19: string): string | null {
   return t(locale, "museum.catalogue.work.record.tokenValue", {
     standard: standard.toUpperCase().replace("ERC", "ERC-"),
     tokenId,
-    contract: `${contract.slice(0, 6)}…${contract.slice(-4)}`,
+    contract: shortAddress(contract),
   });
+}
+
+/** Where the project, bound to its contract, goes in the line's template. */
+const PROJECT_SLOT = Symbol("project");
+
+/** The line's template: the project, then its details and the mark when it has them. */
+function projectLineKey(
+  hasDetails: boolean,
+  ab500: boolean
+): MessageKey | null {
+  if (hasDetails) {
+    return ab500
+      ? "museum.catalogue.project.lineAb500"
+      : "museum.catalogue.project.line";
+  }
+  return ab500 ? "museum.catalogue.project.lineAb500Only" : null;
+}
+
+/**
+ * A platform project in words, in parts: "Art Blocks project 0 on the
+ * contract “Art Blocks” (0x059e…ac3a) · Curated Series 1 · Art Blocks 500".
+ * The details are the Curated Series when the record gives one, otherwise
+ * the category. The contract's address is the part `address` makes from its
+ * short and full forms, so a page can keep the full address beside the
+ * short one.
+ */
+export function platformProjectParts<Value>(
+  project: CataloguePlatformProject,
+  address: (short: string, full: string) => Value
+): Array<string | Value> {
+  const projectParts = tRich<Value>(
+    locale,
+    project.contractName === null
+      ? "museum.catalogue.project.nameUnnamed"
+      : "museum.catalogue.project.name",
+    {
+      platform: project.platform,
+      projectId: String(project.projectId),
+      contract: project.contractName ?? "",
+      address: address(shortAddress(project.address), project.address),
+    }
+  );
+  const details = project.heritageSeries ?? project.category;
+  const key = projectLineKey(details !== null, project.ab500);
+  if (key === null) return projectParts;
+  return tRich<typeof PROJECT_SLOT>(locale, key, {
+    project: PROJECT_SLOT,
+    details: details ?? "",
+  }).flatMap((part) => (typeof part === "string" ? [part] : projectParts));
+}
+
+/** A platform project in words, its contract's address in short. */
+export function platformProjectText(project: CataloguePlatformProject): string {
+  return platformProjectParts(project, (short) => short).join("");
 }
 
 /** The work's rights record names no holder: In Copyright with no terms and no copyright line. */

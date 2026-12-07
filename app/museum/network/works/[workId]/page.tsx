@@ -50,6 +50,7 @@ import {
 } from "../_components/CatalogueTextBody";
 import {
   CatalogueUnavailable,
+  projectFacts,
   RecordBlock,
   Section,
   type Fact,
@@ -424,6 +425,7 @@ function recordFacts(work: CatalogueWork): Fact[] {
   const rights = rightsFact(work);
   if (rights !== null) facts.push(rights);
   if (work.token !== null) facts.push(tokenFact(work.token));
+  facts.push(...projectFacts(work.platformProject));
   return facts;
 }
 

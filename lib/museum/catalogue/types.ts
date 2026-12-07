@@ -118,6 +118,31 @@ export interface Funding {
   readonly memeCard: CatalogueLink | null;
 }
 
+/**
+ * The platform project a work or series belongs to, as its record's profile
+ * states it (`platform_project`): today an Art Blocks project. The category
+ * and the Curated Series are labels in the visitor's words.
+ */
+export interface CataloguePlatformProject {
+  /** The platform, as the record names it: "Art Blocks". */
+  readonly platform: string;
+  /** The project's contract as a CAIP-10 account ID: `eip155:1:0x…`. */
+  readonly contract: string;
+  /** The contract's address, lower case. */
+  readonly address: Hex;
+  readonly chainId: number;
+  /** The contract's own name, such as "Art Blocks"; null when not recorded. */
+  readonly contractName: string | null;
+  /** The project's number on its contract. */
+  readonly projectId: number;
+  /** The platform's category for the project: "Curated", "Engine"; null when not recorded. */
+  readonly category: string | null;
+  /** True when the record places the project in the Art Blocks 500 (`art_blocks.ab500`). */
+  readonly ab500: boolean;
+  /** "Curated Series 1", when the record places the project in one. */
+  readonly heritageSeries: string | null;
+}
+
 export interface CatalogueWork {
   /** Address segment: `/museum/network/works/{id}`. */
   readonly id: string;
@@ -170,6 +195,8 @@ export interface CatalogueWork {
     readonly caip19: string;
     readonly href: string | null;
   } | null;
+  /** The platform project the work belongs to, from its own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   /** Label (100-200 words), Markdown; its home is this page. */
   readonly label: CatalogueText | null;
   /** Extended entry, Markdown; its home is this page. */
@@ -270,6 +297,8 @@ export interface CatalogueSeries {
   readonly artists: readonly CatalogueLink[];
   readonly essay: CatalogueText | null;
   readonly works: readonly CatalogueWork[];
+  /** The platform project the series is, from the series' own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   readonly proof: RecordProof;
 }
 

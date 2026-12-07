@@ -130,6 +130,14 @@ ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.
 
+When the record of a work or series names its Art Blocks project
+(`platform_project`), one line shows it: on a work page as **Project** in
+**Record**, and on a series page under the artists. The line gives the project
+number and its contract, then the Curated Series or, without one, the Art
+Blocks category, then the Art Blocks 500 mark when `art_blocks.ab500` is true.
+The contract address is shortened on screen and given in full on hover and to
+screen readers.
+
 Work, artist, organization, series, acquisition and decision pages carry
 **In museum standards** directly above **Record**. It lists the authorities and
 classifications the records give: an artist's Getty ULAN and Wikidata IDs, Getty
