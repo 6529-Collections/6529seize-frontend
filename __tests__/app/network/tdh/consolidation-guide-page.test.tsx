@@ -221,12 +221,12 @@ describe("Your wallets, by where identities live", () => {
       })
     ).toBeInTheDocument();
     const before = document.getElementById("before")!;
-    expect(
-      within(before).getByRole("heading", {
-        level: 3,
-        name: "Profiles merge for good",
-      })
-    ).toBeInTheDocument();
+    const profileTitle = within(before).getByRole("heading", {
+      level: 3,
+      name: "Profiles merge for good",
+    });
+    // A titled card's body: no margin of its own, then the gap under its title.
+    expect(profileTitle.nextElementSibling).toHaveClass("tw-m-0", "tw-mt-2");
     expect(
       document.getElementById("faq")!.querySelectorAll("details")
     ).toHaveLength(6);
@@ -257,6 +257,10 @@ describe("Your wallets, by where identities live", () => {
       expect.stringContaining("Your wallets count as one collector")
     );
     expect(within(hero()).queryByText("D136")).toBeNull();
+    // The link rule's own section keeps its mark.
+    expect(
+      within(document.getElementById("four")!).getByText("D136")
+    ).toBeInTheDocument();
     const why = document.getElementById("why")!;
     expect(
       within(why).queryByRole("radio", { name: "I added a wallet" })

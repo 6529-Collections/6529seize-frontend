@@ -653,7 +653,11 @@ export default async function TdhYourWalletsPage({
                   {/* Card bodies, answers and the FAQ all read at body
                       size, one size for the page's text. */}
                   <p
-                    className={`${EX_TEXT.body} tw-m-0${title === null ? "" : "tw-mt-2"}`}
+                    className={
+                      title === null
+                        ? `${EX_TEXT.body} tw-m-0`
+                        : `${EX_TEXT.body} tw-m-0 tw-mt-2`
+                    }
                   >
                     {body}
                   </p>
