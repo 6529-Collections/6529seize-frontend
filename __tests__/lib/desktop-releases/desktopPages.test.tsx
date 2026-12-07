@@ -668,6 +668,30 @@ describe("the /desktop pages", () => {
     expect(html).toContain("download the next version by hand, once.");
   });
 
+  it("say where the app's logs are, Linux only once a release lists it", async () => {
+    storeHasSignedList();
+    const before = renderToStaticMarkup(await DesktopGuideRoute());
+    expect(before).toContain("Find the logs");
+    expect(before).toContain("web-server.log");
+    expect(before).toContain("web-server.previous.log");
+    expect(before).toContain(String.raw`%LOCALAPPDATA%\io.6529.desktop\logs`);
+    expect(before).toContain("~/Library/Logs/io.6529.desktop");
+    expect(before).toContain("Read what it contains before you share it.");
+    expect(before).not.toContain(".local/share/io.6529.desktop");
+
+    resetDesktopReleaseListCacheForTests();
+    storeHasSignedList(LINUX_LIST);
+    const after = renderToStaticMarkup(await DesktopGuideRoute());
+    expect(after).toContain("~/.local/share/io.6529.desktop/logs");
+    // Logs come after Update and before Uninstall.
+    expect(after.indexOf(">Update<")).toBeLessThan(
+      after.indexOf(">Find the logs<")
+    );
+    expect(after.indexOf(">Find the logs<")).toBeLessThan(
+      after.indexOf(">Uninstall<")
+    );
+  });
+
   it("scope what the guide says continues in the browser to the version", async () => {
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopGuideRoute()).replaceAll(

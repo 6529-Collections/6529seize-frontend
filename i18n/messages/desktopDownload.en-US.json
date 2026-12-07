@@ -107,6 +107,8 @@
   "desktopPage.guide.update.linux": "On Linux, 6529 Desktop does not install updates itself. When it tells you that a newer version is published, download the new AppImage from the [download page](https://6529.io/desktop) and replace the old file.",
   "desktopPage.guide.uninstall": "## Uninstall\n\n- **Windows**: in Settings, open Apps, find 6529 Desktop and choose **Uninstall**. The uninstaller keeps your app data unless you choose to delete it.\n- **Mac**: quit 6529 Desktop, then move it from your Applications folder to the Trash.",
   "desktopPage.guide.uninstall.linux": "- **Linux**: quit 6529 Desktop, then delete the AppImage file.",
+  "desktopPage.guide.logs": "## Find the logs\n\nWhen you report a problem, the app's log can help. 6529 Desktop writes it to `web-server.log`; each time it starts, it moves the last one to `web-server.previous.log`. Read what it contains before you share it. The folder:\n\n- **Windows**: `%LOCALAPPDATA%\\io.6529.desktop\\logs`. Paste it into the address bar of File Explorer.\n- **Mac**: `~/Library/Logs/io.6529.desktop`. In Finder, choose **Go**, then **Go to Folder**, and paste it.",
+  "desktopPage.guide.logs.linux": "- **Linux**: `~/.local/share/io.6529.desktop/logs`.",
   "desktopPage.knownIssues.eyebrow": "Known issues",
   "desktopPage.knownIssues.title": "What does not work yet",
   "desktopPage.knownIssues.lead": "Known problems and limits of the 6529 Desktop test release.",

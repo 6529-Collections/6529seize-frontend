@@ -129,6 +129,7 @@ export type DesktopGuideSection =
   | "signIn"
   | "browserSigning"
   | "update"
+  | "logs"
   | "uninstall";
 
 /** The guide's lead: Linux is named once the newest release offers it. */
@@ -145,10 +146,10 @@ export function getDesktopGuideLead(
 
 /**
  * The guide, section by section: what you need, installing on each
- * system, signing in, signing with a browser wallet, updating and
- * uninstalling. File names come from the newest release, or are described
- * in words while there is none. The Linux parts appear only when the newest
- * release lists a Linux installer.
+ * system, signing in, signing with a browser wallet, updating, where the
+ * logs are and uninstalling. File names come from the newest release, or
+ * are described in words while there is none. The Linux parts appear only
+ * when the newest release lists a Linux installer.
  */
 export function getDesktopGuideSections(
   release: DesktopRelease | undefined
@@ -166,8 +167,16 @@ export function getDesktopGuideSections(
             }),
           },
         ];
-  const update = t(LOCALE, "desktopPage.guide.update");
-  const uninstall = t(LOCALE, "desktopPage.guide.uninstall");
+  // A section's text, with its Linux part after it once Linux is listed:
+  // a paragraph ("\n\n") or one more list item ("\n").
+  const withLinux = (
+    key: MessageKey,
+    linuxKey: MessageKey,
+    separator: "\n" | "\n\n"
+  ): string =>
+    linuxName === undefined
+      ? t(LOCALE, key)
+      : `${t(LOCALE, key)}${separator}${t(LOCALE, linuxKey)}`;
   return [
     {
       id: "before",
@@ -196,17 +205,27 @@ export function getDesktopGuideSections(
     },
     {
       id: "update",
-      markdown:
-        linuxName === undefined
-          ? update
-          : `${update}\n\n${t(LOCALE, "desktopPage.guide.update.linux")}`,
+      markdown: withLinux(
+        "desktopPage.guide.update",
+        "desktopPage.guide.update.linux",
+        "\n\n"
+      ),
+    },
+    {
+      id: "logs",
+      markdown: withLinux(
+        "desktopPage.guide.logs",
+        "desktopPage.guide.logs.linux",
+        "\n"
+      ),
     },
     {
       id: "uninstall",
-      markdown:
-        linuxName === undefined
-          ? uninstall
-          : `${uninstall}\n${t(LOCALE, "desktopPage.guide.uninstall.linux")}`,
+      markdown: withLinux(
+        "desktopPage.guide.uninstall",
+        "desktopPage.guide.uninstall.linux",
+        "\n"
+      ),
     },
   ];
 }
