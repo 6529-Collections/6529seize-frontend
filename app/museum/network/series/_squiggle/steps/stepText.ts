@@ -1,0 +1,381 @@
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/museum-squiggle";
+import {
+  BACKGROUND_GREYS,
+  discCount,
+  type SquiggleParams,
+} from "@/lib/museum/squiggle/script";
+import {
+  byteRole,
+  decimal,
+  discKind,
+  editedBytes,
+  hueRun,
+  LAYER_IDS,
+  lastHeightByte,
+  ribCount,
+  whole,
+  type Edits,
+  type Layers,
+  type LineRange,
+  type StepId,
+} from "./stepModel";
+
+/*
+ * The words of the explorer for one hash, with its numbers filled in.
+ */
+
+const locale = DEFAULT_LOCALE;
+
+export function stepName(step: StepId): string {
+  return t(locale, `museum.squiggle.steps.name.${step}`);
+}
+
+/** "a, b and c", as the Museum writes a list. */
+export function andList(parts: readonly string[]): string {
+  if (parts.length < 2) return parts[0] ?? "";
+  return t(locale, "museum.squiggle.steps.and", {
+    first: parts.slice(0, -1).join(", "),
+    last: parts[parts.length - 1]!,
+  });
+}
+
+/** "39–40 and 50–51". */
+export function linesList(ranges: readonly LineRange[]): string {
+  return andList(
+    ranges.map(([from, to]) =>
+      from === to
+        ? String(from)
+        : t(locale, "museum.squiggle.steps.range", { from, to })
+    )
+  );
+}
+
+/** Hue as the room writes it: one decimal at most. */
+function hue(value: number): string {
+  return decimal(value, 1);
+}
+
+function byteValues(params: SquiggleParams): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (const index of [22, 23, 24, 25, 26, 27, 28, 29, 30, 31]) {
+    values[`b${index}`] = params.bytes[index]!;
+  }
+  return values;
+}
+
+function typeParagraphs(params: SquiggleParams): string[] {
+  const values = byteValues(params);
+  switch (params.type) {
+    case "Ribbed":
+      return [
+        t(locale, "museum.squiggle.steps.type.ribbed", values),
+        t(locale, "museum.squiggle.steps.type.ribs", {
+          div: params.div,
+          r0: 0,
+          r1: params.div,
+          r2: params.div * 2,
+          grey: params.ribGrey,
+          ribs: whole(ribCount(params)),
+        }),
+      ];
+    case "Bold": {
+      const lines = [t(locale, "museum.squiggle.steps.type.bold", values)];
+      if (params.segmented) {
+        lines.push(t(locale, "museum.squiggle.steps.type.boldRibs", values));
+      }
+      return lines;
+    }
+    case "Slinky":
+      return [t(locale, "museum.squiggle.steps.type.slinky", values)];
+    case "Pipe":
+      return [t(locale, "museum.squiggle.steps.type.pipe", values)];
+    case "Fuzzy":
+      return [t(locale, "museum.squiggle.steps.type.fuzzy", values)];
+    case "Normal":
+      return [t(locale, "museum.squiggle.steps.type.normal", values)];
+  }
+}
+
+function discParagraph(params: SquiggleParams): string {
+  const values = {
+    spans: params.spans,
+    steps: whole(params.steps),
+    positions: whole(params.steps + 1),
+    count: whole(discCount(params)),
+  };
+  const kind = discKind(params);
+  switch (kind) {
+    case "disc":
+    case "bold":
+      return t(locale, "museum.squiggle.steps.discs.disc", {
+        ...values,
+        size: t(
+          locale,
+          kind === "bold"
+            ? "museum.squiggle.steps.discs.size.fifth"
+            : "museum.squiggle.steps.discs.size.thirteenth"
+        ),
+      });
+    case "ring":
+      return t(locale, "museum.squiggle.steps.discs.ring", values);
+    case "pipe":
+      return t(locale, "museum.squiggle.steps.discs.pipe", values);
+    case "fuzzy":
+      return t(locale, "museum.squiggle.steps.discs.fuzzy", values);
+  }
+}
+
+function colourParagraphs(params: SquiggleParams): string[] {
+  const { first, last } = hueRun(params);
+  const values = {
+    ...byteValues(params),
+    first: hue(first),
+    last: hue(last),
+    spread: decimal(params.spread, 2),
+  };
+  return [
+    t(
+      locale,
+      params.reverse
+        ? "museum.squiggle.steps.colour.reverse"
+        : "museum.squiggle.steps.colour.forward",
+      values
+    ),
+    t(
+      locale,
+      params.spread === 0.5
+        ? "museum.squiggle.steps.colour.hyper"
+        : "museum.squiggle.steps.colour.spread",
+      values
+    ),
+  ];
+}
+
+/** Which bytes set heights, and which a longer line would read. */
+function heightUse(last: number): string {
+  if (last === 20) return t(locale, "museum.squiggle.steps.hash.use");
+  if (last === 19) return t(locale, "museum.squiggle.steps.hash.useOne");
+  return t(locale, "museum.squiggle.steps.hash.useShort", {
+    last,
+    from: last + 1,
+  });
+}
+
+/** The sentences of a step for one hash. */
+export function stepParagraphs(step: StepId, params: SquiggleParams): string[] {
+  const last = lastHeightByte(params);
+  switch (step) {
+    case "hash":
+      return [t(locale, "museum.squiggle.steps.hash.text"), heightUse(last)];
+    case "parameters":
+      return [t(locale, "museum.squiggle.steps.parameters.text")];
+    case "points":
+      return [
+        t(locale, "museum.squiggle.steps.points.text", {
+          b26: params.bytes[26]!,
+          segments: decimal(params.segments, 2),
+          spans: params.spans,
+          joined: params.spans + 1,
+          points: params.spans + 3,
+          last,
+        }),
+        t(locale, "museum.squiggle.steps.points.height", {
+          b27: params.bytes[27]!,
+          ht: decimal(params.ht, 3),
+        }),
+      ];
+    case "curve":
+      return [
+        t(locale, "museum.squiggle.steps.curve.text", {
+          end: params.spans + 1,
+          last,
+        }),
+      ];
+    case "discs":
+      return [discParagraph(params)];
+    case "colour":
+      return colourParagraphs(params);
+    case "type":
+      return typeParagraphs(params);
+    case "finished":
+      return [t(locale, "museum.squiggle.steps.finished.text")];
+  }
+}
+
+/** What byte `index` decides, with its value and what follows from it. */
+export function byteDecision(params: SquiggleParams, index: number): string {
+  const value = params.bytes[index]!;
+  const role = byteRole(params, index);
+  switch (role) {
+    case "heights":
+      return t(locale, "museum.squiggle.steps.decide.heights", {
+        number: index,
+        value,
+        share: decimal((value / 255) * 100, 1),
+      });
+    case "unread":
+      return index === 21
+        ? t(locale, "museum.squiggle.steps.decide.unread", { value })
+        : t(locale, "museum.squiggle.steps.decide.unreadHeight", {
+            number: index,
+            value,
+            spans: params.spans,
+            last: lastHeightByte(params),
+          });
+    case "pipe":
+      return t(
+        locale,
+        params.pipe
+          ? "museum.squiggle.steps.decide.pipeOn"
+          : "museum.squiggle.steps.decide.pipeOff",
+        { value }
+      );
+    case "bold":
+      return t(
+        locale,
+        params.bold
+          ? "museum.squiggle.steps.decide.boldOn"
+          : "museum.squiggle.steps.decide.boldOff",
+        { value }
+      );
+    case "ribs":
+      return t(
+        locale,
+        params.segmented
+          ? "museum.squiggle.steps.decide.ribsOn"
+          : "museum.squiggle.steps.decide.ribsOff",
+        { value, div: params.div }
+      );
+    case "ribGrey":
+      return t(
+        locale,
+        params.type === "Ribbed"
+          ? "museum.squiggle.steps.decide.ribGrey"
+          : "museum.squiggle.steps.decide.ribGreyUnused",
+        { value }
+      );
+    case "segments":
+      return t(locale, "museum.squiggle.steps.decide.segments", {
+        value,
+        segments: decimal(params.segments, 2),
+        spans: params.spans,
+      });
+    case "ht":
+      return t(locale, "museum.squiggle.steps.decide.ht", {
+        value,
+        ht: decimal(params.ht, 3),
+      });
+    case "spread":
+      return params.spread === 0.5
+        ? t(locale, "museum.squiggle.steps.decide.hyper", { value })
+        : t(locale, "museum.squiggle.steps.decide.spread", {
+            value,
+            spread: decimal(params.spread, 2),
+          });
+    case "startHue":
+      return params.reverse
+        ? t(locale, "museum.squiggle.steps.decide.startHueReverse", {
+            value,
+            first: hue(hueRun(params).first),
+          })
+        : t(locale, "museum.squiggle.steps.decide.startHue", { value });
+    case "direction":
+      return t(
+        locale,
+        params.reverse
+          ? "museum.squiggle.steps.decide.reverse"
+          : "museum.squiggle.steps.decide.forward",
+        { value }
+      );
+    case "slinky":
+      return t(
+        locale,
+        params.slinky
+          ? "museum.squiggle.steps.decide.slinkyOn"
+          : "museum.squiggle.steps.decide.slinkyOff",
+        { value }
+      );
+  }
+}
+
+/** A grid cell's accessible name. */
+export function byteCellLabel(
+  params: SquiggleParams,
+  index: number,
+  original: number
+): string {
+  const value = params.bytes[index]!;
+  const role = t(
+    locale,
+    `museum.squiggle.steps.role.${byteRole(params, index)}`
+  );
+  return value === original
+    ? t(locale, "museum.squiggle.steps.bytes.cell", {
+        number: index,
+        value,
+        role,
+      })
+    : t(locale, "museum.squiggle.steps.bytes.cellChanged", {
+        number: index,
+        value,
+        original,
+        role,
+      });
+}
+
+/** "Changed from #6529: byte 24 set to 40." */
+export function changedText(id: number, edits: Edits): string {
+  return t(locale, "museum.squiggle.steps.changed.text", {
+    id,
+    changes: andList(
+      editedBytes(edits).map((number) =>
+        t(locale, "museum.squiggle.steps.changed.byte", {
+          number,
+          value: edits[number]!,
+        })
+      )
+    ),
+  });
+}
+
+/** What the drawing shows, for screen readers. */
+export function drawingLabel(options: {
+  readonly id: number;
+  readonly changed: boolean;
+  readonly layers: Layers;
+  readonly drawn: number;
+  readonly total: number;
+}): string {
+  const shown = LAYER_IDS.filter((layer) => options.layers[layer]).map(
+    (layer) => t(locale, `museum.squiggle.steps.layer.${layer}`).toLowerCase()
+  );
+  const layers =
+    shown.length === 0
+      ? t(locale, "museum.squiggle.steps.drawing.ground")
+      : andList(shown);
+  const base = t(
+    locale,
+    options.changed
+      ? "museum.squiggle.steps.drawing.changed"
+      : "museum.squiggle.steps.drawing.token",
+    { id: options.id, layers }
+  );
+  if (options.drawn >= options.total || !options.layers.discs) return base;
+  const partial = t(locale, "museum.squiggle.steps.drawing.partial", {
+    drawn: whole(options.drawn),
+    total: whole(options.total),
+  });
+  return `${base} ${partial}`;
+}
+
+/** The heights' bytes, "162, 100, 69, …". */
+export function heightBytes(params: SquiggleParams): string {
+  return params.bytes.slice(0, lastHeightByte(params) + 1).join(", ");
+}
+
+/** The ground's grey at a background index, as the script cycles it. */
+export function groundGrey(backgroundIndex: number): number {
+  return BACKGROUND_GREYS[backgroundIndex % BACKGROUND_GREYS.length]!;
+}

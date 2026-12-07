@@ -1,0 +1,8 @@
+{
+  "museum.squiggle.hub.lead": "One script of 5,519 characters, stored on Art Blocks' first contract, draws every Chromie Squiggle from the 32-byte hash recorded when its token was minted. Snowfro released it as project 0 on 27 November 2020, the day Art Blocks launched. All {count} tokens have been minted.",
+  "museum.squiggle.hub.museumToken": "The Museum holds {token}, a Ribbed Squiggle minted on 15 January 2021.",
+  "museum.squiggle.hub.museumTokenLink": "#6529",
+  "museum.squiggle.hub.wallHeading": "Squiggles from across the series",
+  "museum.squiggle.hub.wallMuseum": "#{number}, in the Collection",
+  "museum.squiggle.hub.roomsHeading": "Rooms"
+}

@@ -65,6 +65,11 @@ export interface OnchainMediaState {
    * IPFS copy a source link points to.
    */
   readonly fileCids: Readonly<Record<string, string>>;
+  /**
+   * The same paths to the SHA-256 their index entry states (lower-case hex),
+   * so a page can check a file it reads by CID.
+   */
+  readonly fileSha256: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
@@ -308,17 +313,20 @@ async function loadManifest(
 }
 
 /**
- * Each repository path to its CID across every sealed release's verified
- * file index, a later release's entry replacing an earlier one's, so a
- * file a text cites resolves whichever release pinned it. An index that
- * cannot be read or verified adds nothing.
+ * Each repository path to its CID and SHA-256 across every sealed release's
+ * verified file index, a later release's entry replacing an earlier one's,
+ * so a file a text cites resolves whichever release pinned it. An index
+ * that cannot be read or verified adds nothing.
  */
 async function sourceFileCids(
   releases: readonly RegistryRelease[],
   latest: RegistryRelease | null,
   latestIndex: VerifiedIndex,
   fetchCid: CidFetcher
-): Promise<Record<string, string>> {
+): Promise<{
+  fileCids: Record<string, string>;
+  fileSha256: Record<string, string>;
+}> {
   const earlier = releases.filter(
     (release) => namesIndex(release) && release !== latest
   );
@@ -326,10 +334,14 @@ async function sourceFileCids(
     earlier.map((release) => loadFileIndex(release, fetchCid))
   );
   const fileCids: Record<string, string> = {};
+  const fileSha256: Record<string, string> = {};
   for (const verified of [...indexes, latestIndex]) {
-    for (const file of verified.files.values()) fileCids[file.path] = file.cid;
+    for (const file of verified.files.values()) {
+      fileCids[file.path] = file.cid;
+      fileSha256[file.path] = file.sha256;
+    }
   }
-  return fileCids;
+  return { fileCids, fileSha256 };
 }
 
 /**
@@ -357,6 +369,11 @@ export async function loadOnchainMedia(
     manifests.push({ path: file.path, state: "verified", items: found.length });
     for (const image of found) images[image.key] ??= image;
   }
-  const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
-  return { index: index.state, fileCids, manifests, images };
+  const { fileCids, fileSha256 } = await sourceFileCids(
+    releases,
+    latest,
+    index,
+    fetchCid
+  );
+  return { index: index.state, fileCids, fileSha256, manifests, images };
 }
