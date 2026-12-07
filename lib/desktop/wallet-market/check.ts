@@ -57,6 +57,22 @@ import {
 } from "@/components/collect/market-validation";
 import type { MarketOrder } from "./order";
 import {
+  copyLimit,
+  hexBytes,
+  isForbiddenRecipient,
+  isSignatureLength,
+  lower,
+  MARKET_RULE,
+  type MarketFee,
+  MAX_COPIES,
+  MAX_FEE_BPS,
+  MAX_ORDER_AMOUNT,
+  MAX_SPEND,
+  nftOf,
+  rule,
+  scale,
+} from "./shared";
+import {
   MARKET_CHAIN_ID,
   MARKET_COLLECTIONS,
   MARKET_CURRENCIES,
@@ -68,12 +84,6 @@ import {
 
 /** Why a transaction to Seaport is refused. */
 type MarketProblem = "unknown-transaction" | "market-rule";
-
-export interface MarketFee {
-  readonly recipient: string;
-  /** What this fill pays the recipient, in wei. */
-  readonly amountWei: bigint;
-}
 
 /** A checked buy: every value comes from the calldata. */
 interface MarketBuy {
@@ -175,59 +185,6 @@ const APPROVAL_ABI = parseAbi([
 ]);
 /** The conduit as the first argument word of an approval. */
 const CONDUIT_WORD = `000000000000000000000000${MARKET_CONDUIT.slice(2)}`;
-const BURN = "0x000000000000000000000000000000000000dead";
-export const MAX_SPEND = BigInt(MARKET_LIMITS.maxSpendWei);
-const MAX_COPIES = BigInt(MARKET_LIMITS.maxCopies);
-
-export class Refusal extends Error {}
-
-export const MARKET_RULE = "market-rule";
-
-export function rule(condition: unknown): asserts condition {
-  if (!Boolean(condition)) throw new Refusal(MARKET_RULE);
-}
-
-export const lower = (value: string): string => value.toLowerCase();
-
-/** Addresses a buyer never sends an NFT to. */
-function isForbiddenRecipient(address: string): boolean {
-  const value = lower(address);
-  return (
-    value === MARKET_ZERO ||
-    value === BURN ||
-    value === MARKET_SEAPORT ||
-    value === MARKET_CONDUIT ||
-    value === MARKET_ZONE ||
-    value === MARKET_WETH ||
-    MARKET_COLLECTIONS.some((collection) => collection.address === value)
-  );
-}
-
-/** Seaport's signature sizes: 64/65 bytes, or a bulk listing's 64/65 + 3 + 32 * depth. */
-function isSignatureLength(bytes: number): boolean {
-  if (bytes === 64 || bytes === 65) return true;
-  for (const base of [67, 68]) {
-    const proof = bytes - base;
-    if (
-      proof > 0 &&
-      proof % 32 === 0 &&
-      proof / 32 <= MARKET_LIMITS.maxBulkProofDepth
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-const hexBytes = (value: Hex): number => (value.length - 2) / 2;
-
-/** `amount * numerator / denominator`, which must be exact. */
-function scale(amount: bigint, numerator: bigint, denominator: bigint): bigint {
-  const product = amount * numerator;
-  rule(product % denominator === 0n);
-  return product / denominator;
-}
-
 function checkBuy(tx: MarketTransaction): MarketBuy {
   const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
   rule(decoded.functionName === "fulfillAdvancedOrder");
@@ -326,37 +283,6 @@ function checkBuy(tx: MarketTransaction): MarketBuy {
   };
 }
 
-export interface OrderItem {
-  readonly itemType: number;
-  readonly token: string;
-  readonly identifierOrCriteria: bigint;
-  readonly startAmount: bigint;
-  readonly endAmount: bigint;
-}
-
-/** The most copies an order may carry of a collection's token. */
-export const copyLimit = (collection: MarketCollection): bigint =>
-  collection.standard === "erc721" ? 1n : MAX_COPIES;
-
-/** A table NFT item: its collection, with a fixed amount. */
-export function nftOf(
-  item: OrderItem | undefined
-): MarketCollection | undefined {
-  const collection = MARKET_COLLECTIONS.find(
-    (entry) => entry.address === lower(item?.token ?? "")
-  );
-  return item &&
-    collection?.itemType === item.itemType &&
-    item.startAmount === item.endAmount &&
-    item.startAmount > 0n &&
-    item.startAmount <= copyLimit(collection)
-    ? collection
-    : undefined;
-}
-
-/** Payment amounts in an order stay below 2^100 (so scaled fills and 16 of them add up exactly on both sides). */
-export const MAX_ORDER_AMOUNT = 2n ** 100n;
-
 function checkCancel(tx: MarketTransaction): MarketCancel {
   const decoded = decodeFunctionData({ abi: MARKET_ABI, data: tx.data });
   rule(decoded.functionName === "cancel");
@@ -421,7 +347,6 @@ function checkCancel(tx: MarketTransaction): MarketCancel {
   };
 }
 
-export const MAX_FEE_BPS = BigInt(MARKET_LIMITS.maxFeeBps);
 /** The root a criteria proof leads to from a token (sorted pairs, as Seaport). */
 function criteriaRoot(tokenId: bigint, proof: readonly Hex[]): bigint {
   let hash = keccak256(toHex(tokenId, { size: 32 }));

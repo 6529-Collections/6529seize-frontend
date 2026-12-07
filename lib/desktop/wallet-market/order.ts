@@ -22,7 +22,7 @@ import {
   type OrderItem,
   Refusal,
   rule,
-} from "./check";
+} from "./shared";
 import {
   MARKET_CURRENCIES,
   MARKET_LIMITS,
