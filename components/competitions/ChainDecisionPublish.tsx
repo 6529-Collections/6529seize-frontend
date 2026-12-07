@@ -51,14 +51,15 @@ function stageWords(locale: SupportedLocale, stage: StepStage): string {
     case "wallet":
       return t(locale, "chainIdentity.waves.decision.stage.wallet");
     case "sending":
+      return t(locale, "chainIdentity.waves.decision.stage.sending");
     case "waiting":
-      return t(locale, "chainIdentity.waves.inBlock.stageWaiting");
+      return t(locale, "chainIdentity.waves.decision.stage.waiting");
     case "in_block":
-      return t(locale, "chainIdentity.waves.inBlock.detailInBlock");
+      return t(locale, "chainIdentity.waves.decision.stage.inBlock");
     case "final":
-      return t(locale, "chainIdentity.waves.inBlock.detailFinal");
+      return t(locale, "chainIdentity.waves.decision.stage.final");
     case "lapsed":
-      return t(locale, "chainIdentity.waves.inBlock.notKept");
+      return t(locale, "chainIdentity.waves.decision.stage.notKept");
     case "pending":
       return t(locale, "chainIdentity.waves.decision.stage.pending");
     case "failed":
