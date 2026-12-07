@@ -777,46 +777,6 @@ describe("P40 schema rules", () => {
     expect(rating({ categoryName: "Other Category" })?.code).toBe(ChainResultCode.FIELD_RULE);
     expect(rating({ matter: 2 })?.code).toBe(ChainResultCode.FIELD_RULE);
 
-    const decision = (patch: Partial<DecisionCreateBody["decision"]>) =>
-      checkBodyRules(
-        DECISION_CREATE,
-        { ...decisionBody, decision: { ...decisionBody.decision, ...patch } },
-        ctx
-      );
-    const item = (field: number, configField: number) => ((field << 16) | configField) >>> 0;
-    expect(decision({ kind: 3 })?.detail).toBe(item(6, 1));
-    expect(decision({ kind: 3 })?.code).toBe(ChainResultCode.BAD_ENUM);
-    expect(decision({ gaps: [] })?.code).toBe(ChainResultCode.FIELD_RULE);
-    expect(decision({ winnersPerResult: 17 })?.code).toBe(ChainResultCode.FIELD_BOUND);
-    expect(decision({ maxEntriesPerAuthor: 255 })).toBeNull();
-    expect(decision({ gaps: [], rolling: false, firstResult: 0n })).toBeNull();
-    expect(decision({ firstResult: 0n })?.detail).toBe(item(6, 14));
-    expect(decision({ ballots: 2 })?.detail).toBe(item(6, 22));
-    expect(decision({ threshold: 1n })?.detail).toBe(item(6, 23));
-    expect(decision({ holdMs: 1n })?.detail).toBe(item(6, 24));
-    expect(decision({ maxWinners: 1 })?.detail).toBe(item(6, 25));
-    expect(decision({ creditSource: 4, creditParam: `0x${"ff".repeat(32)}` })?.detail).toBe(
-      item(6, 3)
-    );
-
-    const approve = {
-      kind: 2,
-      threshold: 5n,
-      firstResult: 0n,
-      rolling: false,
-      timeLock: 0n,
-      winnersPerResult: 1,
-      maxWinners: 3,
-    };
-    expect(decision({ ...approve, gaps: [] })).toBeNull();
-    expect(decision({ ...approve, gaps: [], threshold: 0n })?.detail).toBe(item(6, 23));
-    expect(decision({ ...approve, gaps: [], timeLock: 1n })?.detail).toBe(item(6, 18));
-    expect(decision({ ...approve, gaps: [], winnersPerResult: 2 })?.detail).toBe(item(6, 19));
-    expect(decision({ ...approve, gaps: [], firstResult: DAY_MS })?.detail).toBe(item(6, 14));
-    expect(
-      checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx)?.detail
-    ).toBe(item(1, 0));
-
     expect(checkBodyRules(SUBMISSION_CREATE, { ...submissionBody, contentCid: "0x" }, ctx)?.code).toBe(
       ChainResultCode.BAD_CID
     );
@@ -827,6 +787,47 @@ describe("P40 schema rules", () => {
     expect(checkBodyRules(IDENTITY_CREATE, { ...e1Body, handle: "Bad Handle" }, ctx)?.code).toBe(
       ChainResultCode.BAD_TEXT
     );
+  });
+
+  /** P61 1.16's DecisionConfig rules: each row a body patch and the refusal, or null. */
+  const item = (field: number, configField: number) => ((field << 16) | configField) >>> 0;
+  const approve = {
+    kind: 2,
+    threshold: 5n,
+    firstResult: 0n,
+    gaps: [] as bigint[],
+    rolling: false,
+    timeLock: 0n,
+    winnersPerResult: 1,
+    maxWinners: 3,
+  };
+  it.each([
+    ["kind 3 is not a kind", { kind: 3 }, item(6, 1)],
+    ["a rolling series with no gap", { gaps: [] }, item(6, 15)],
+    ["17 winners a result", { winnersPerResult: 17 }, item(6, 19)],
+    ["a gap below an hour", { gaps: [DAY_MS, 59n * 60_000n] }, item(6, 15)],
+    ["no result time with gaps", { firstResult: 0n }, item(6, 14)],
+    ["secret ballots", { ballots: 2 }, item(6, 22)],
+    ["a threshold on RANK", { threshold: 1n }, item(6, 23)],
+    ["a hold", { holdMs: 1n }, item(6, 24)],
+    ["maxWinners on RANK", { maxWinners: 1 }, item(6, 25)],
+    ["REP for every category", { creditSource: 4, creditParam: `0x${"ff".repeat(32)}` }, item(6, 3)],
+    ["APPROVE with no threshold", { ...approve, threshold: 0n }, item(6, 23)],
+    ["APPROVE with a time lock", { ...approve, timeLock: 1n }, item(6, 18)],
+    ["APPROVE with two winners a result", { ...approve, winnersPerResult: 2 }, item(6, 19)],
+    ["APPROVE with a result time", { ...approve, firstResult: DAY_MS }, item(6, 14)],
+    ["255 entries per author", { maxEntriesPerAuthor: 255 }, null],
+    ["RANK with no result time", { gaps: [], rolling: false, firstResult: 0n }, null],
+    ["APPROVE", approve, null],
+  ] as const)("DECISION_CREATE: %s", (_name, patch, detail) => {
+    const body = { ...decisionBody, decision: { ...decisionBody.decision, ...patch } };
+    expect(checkBodyRules(DECISION_CREATE, body, ctx)?.detail ?? null).toBe(detail);
+  });
+
+  it("DECISION_CREATE: a zero waveId", () => {
+    expect(
+      checkBodyRules(DECISION_CREATE, { ...decisionBody, waveId: ZERO32 }, ctx)?.detail
+    ).toBe(item(1, 0));
   });
 
   it("classifies result codes by P40 §4.1 range", () => {
