@@ -90,11 +90,12 @@ can't read.
 
 - `Not enough $fake6529 to pay the fee.`: get $fake6529 for fees, and move
   some to your identity for its own changes.
-- `This delegation needs an end date within the next year.`: pick a day the
-  form offers. Only Primary Address can be set to `Never`.
+- `This delegation needs an end date after tomorrow and within the next year.`:
+  pick a day the form offers. Only Primary Address can be set to `Never`.
 - `The 6529 Network refused this change. Its reason code is …`: the page has
-  no sentence for that refusal yet. The same change is refused again, so
-  change it before you sign again.
+  no sentence for that refusal yet. It can't tell whether the same change
+  would pass next time, so it doesn't say to try again. A refusal in a block
+  takes its fee each time.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `The 6529 Network is still importing identities.`: the import runs after

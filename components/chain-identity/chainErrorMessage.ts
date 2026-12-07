@@ -13,9 +13,9 @@ import { formatFake6529 } from "./chainAmount";
  * The 6529 Network's refusals in plain words. The chain names each refusal
  * (its result names, e.g. `0x2702 OVER_RATING_BUDGET`); a name without a
  * sentence here is shown with the general one, which gives the name and no
- * advice to try again: the same change is refused again, and from a block
- * it is charged again. Only the sentences of refusals that pass (a nonce, a
- * full queue, a wait) say to try again.
+ * advice to try again: this site can't tell whether that change would pass
+ * the next time, and a refusal in a block takes its fee each time. Each
+ * sentence here says on its own whether to try again.
  */
 const KNOWN_NAMES = new Set([
   "ADDRESS_BOUND",

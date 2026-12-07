@@ -19,7 +19,7 @@ const draftUntil = (expiresAtMs: number) => ({
   typedData: { message: { header: { expiresAt: String(expiresAtMs) } } },
 });
 const TERM_REFUSED =
-  'Nothing changed. This delegation needs an end date within the next year. Only Primary Address can be set to "Never".';
+  'Nothing changed. This delegation needs an end date after tomorrow and within the next year. Only Primary Address can be set to "Never".';
 
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
@@ -236,6 +236,21 @@ describe("the end date the 6529 Network takes", () => {
     });
   });
 
+  it("keeps a typed date when the use case changes to Primary Address", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    chooseDate(END_DATE);
+    chooseUseCase(997);
+    // Typing the date chose "On a date": the switch doesn't pick "Never".
+    expect(screen.getByRole("radio", { name: "On a date" })).toBeChecked();
+    expect(screen.getByLabelText("Expiry date")).toHaveValue(END_DATE);
+    fireEvent.click(registerButton());
+    await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+    expect((draftOperation as jest.Mock).mock.calls[0][0]).toMatchObject({
+      body: { useCase: 997, expiry: secondsAt(END_DATE) },
+    });
+  });
+
   it("bounds the date picker by the rule, with its margins", async () => {
     render(<ChainDelegations />);
     await fillDelegate();
@@ -266,6 +281,23 @@ describe("the end date the 6529 Network takes", () => {
       chooseDate(date);
       expect(registerButton()).toBeEnabled();
     }
+  });
+
+  it("marks a filled date outside the bounds invalid, its range hint saying what to pick", async () => {
+    render(<ChainDelegations />);
+    await fillDelegate();
+    const input = screen.getByLabelText("Expiry date");
+    // Empty is not an error yet.
+    expect(input).not.toHaveAttribute("aria-invalid");
+    for (const date of ["2027-03-11", "2028-03-10"]) {
+      chooseDate(date);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAccessibleDescription(
+        "Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day."
+      );
+    }
+    chooseDate("2027-03-12");
+    expect(input).not.toHaveAttribute("aria-invalid");
   });
 
   it("refuses a date that stopped fitting while the page was open, before any draft", async () => {

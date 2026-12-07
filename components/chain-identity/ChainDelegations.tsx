@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { isAddress, type Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import {
@@ -72,8 +72,6 @@ const collectionName = (address: string): string | null =>
     (item) => item.contract.toLowerCase() === address.toLowerCase()
   )?.title ?? null;
 
-const DATE_RANGE_ID = "chain-delegation-date-range";
-
 /** This site's refusal of an end date the 6529 Network would refuse. */
 const termRefusal = () =>
   new ChainOperationError(
@@ -96,6 +94,7 @@ export default function ChainDelegations() {
   const { address } = useAccount();
   const wallet = address;
   const nowMs = useChainClock();
+  const dateRangeId = useId();
   const ruleVersion = useChainRuleVersionQuery(!!wallet);
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -139,10 +138,14 @@ export default function ChainDelegations() {
   const neverChosen = never && !termNeeded;
   const expiry = neverChosen ? 0n : expiryFromDate(date);
   const dateBounds = delegationDateBounds(nowMs);
+  const expiryOk =
+    expiry !== null && delegationExpiryOk(useCase, expiry, nowMs);
+  // A date typed outside the bounds: the field says so, and its range hint
+  // says what to pick.
+  const dateInvalid = !neverChosen && date !== "" && !expiryOk;
   const formOk =
     isAddress(delegate.trim()) &&
-    expiry !== null &&
-    delegationExpiryOk(useCase, expiry, nowMs) &&
+    expiryOk &&
     (allTokens || DIGITS.test(tokenId.trim()));
 
   if (!wallet) {
@@ -438,7 +441,8 @@ export default function ChainDelegations() {
               <input
                 type="date"
                 aria-label={t(locale, "chainIdentity.chainDelegations.date")}
-                aria-describedby={DATE_RANGE_ID}
+                aria-describedby={dateRangeId}
+                aria-invalid={dateInvalid || undefined}
                 className={
                   termNeeded
                     ? CHAIN_INPUT_CLASS
@@ -447,9 +451,21 @@ export default function ChainDelegations() {
                 min={dateBounds.min}
                 max={dateBounds.max}
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={(event) => {
+                  // Typing a date chooses "On a date", so a switch to Primary
+                  // Address keeps the date the person typed.
+                  setNever(false);
+                  setDate(event.target.value);
+                }}
               />
-              <p id={DATE_RANGE_ID} className={CHAIN_HINT_CLASS}>
+              <p
+                id={dateRangeId}
+                className={
+                  dateInvalid
+                    ? "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-error"
+                    : CHAIN_HINT_CLASS
+                }
+              >
                 {t(locale, "chainIdentity.chainDelegations.dateRange", {
                   from: formatDate(locale, dateBounds.min),
                   to: formatDate(locale, dateBounds.max),

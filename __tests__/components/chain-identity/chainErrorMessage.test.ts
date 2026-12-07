@@ -65,9 +65,17 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
-  it("asks for an end date within the next year after DELEGATION_TERM", () => {
+  it("names both ends of the term after DELEGATION_TERM, from the chain or this site", () => {
     const sentence =
-      'This delegation needs an end date within the next year. Only Primary Address can be set to "Never".';
+      'This delegation needs an end date after tomorrow and within the next year. Only Primary Address can be set to "Never".';
+    // This site refuses only a date that is too soon by the time it checks:
+    // the sentence has to say what to change for that date too.
+    expect(
+      chainFailureText(
+        L,
+        new ChainOperationError("rejected", "x", "DELEGATION_TERM")
+      )
+    ).toBe(`Nothing changed. ${sentence}`);
     // DELEGATION_SET's expiry is body field 6.
     expect(
       chainErrorMessage(
