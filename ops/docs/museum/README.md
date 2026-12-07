@@ -180,7 +180,32 @@ stopped, so its timer does not change the work until a browser check presses
 
 The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's
-browser.
+browser. When some records fail, Verify says how many and lists up to ten with
+the reason for each.
+
+The site reads records from the registry only while the contract at its
+address runs the registry code the Museum names, declares the registry
+interface and has the Museum's owner. When a read fails one of these checks,
+the server reads once more. When the second read fails one too, the server
+drops its last snapshot and the pages show the Museum as unavailable. Verify
+reads the registry once, from the visitor's browser, and when the contract
+fails one of these checks, Verify names the check and checks no record. No
+record counts as verified unless the registry holds exactly one live
+`PRV_REGISTRY` record, the registry declaration. That record must verify, have
+kind and local ID `declaration`, and name this registry, its own namespace,
+the profile version it is written in and subject derivation `v1`. Verify says
+whether the declaration is missing, appears more than once or fails that
+check. `lib/museum/onchain/constants.ts` alone sets the network, the registry
+and its explorer. The footer gives the hash of the block the pages were drawn
+from and links that block on the explorer. A reader can compare that hash with
+the one the explorer or any other node gives for the block. When the registry
+is frozen, the footer says so and links the successor when the registry names
+one. Still images are checked against the file index of the latest sealed
+release before they are shown. A work's
+**Record** says when its video or HTML work plays without that check, and marks
+a release that is still open. An organization page lists the works its records
+link, or else, under a heading that says so, the works whose copyright or
+credit line names it.
 
 **Essays** has three sections, linked from under the page title. **Essays on
 the Collection** lists essays on works in the Collection or coming to it, and

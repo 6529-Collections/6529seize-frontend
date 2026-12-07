@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/payloadShape.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
+// Copied from 6529-Collections/6529-provenance-app src/payloadShape.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -7,8 +7,9 @@
 // A payload whose bytes match the chain can still break the profile's schemas: the registry checks
 // a digest, never a schema. The exports then skip it and say why, so no value of an unexpected type
 // reaches a document. The package never imports the profile, so these checks restate the types its
-// V1.0 to V1.2 schemas give. Of the patterns and limits the profile checker adds, only two are
-// checked: language tags as language map keys, and the characters of a file's CID.
+// V1.0 to V1.3 schemas give. Of the patterns and limits the profile checker adds, only two are
+// checked: language tags as language map keys, and the characters of a file's CID. A field only
+// V1.3 defines, such as `date_as_recorded`, is checked wherever it appears.
 
 type Json = Record<string, unknown>;
 
@@ -120,6 +121,10 @@ const BODY: Readonly<Record<string, (v: unknown, path: string) => void>> = {
   text: langMap,
   terms: langMap,
   name: langMap,
+  // V1.3: a date as its source wrote it, beside the EDTF date it goes with.
+  date_as_recorded: langMap,
+  when_as_recorded: langMap,
+  valid_as_recorded: langMap,
   date: str,
   when: str,
   content_lang: str,
@@ -165,6 +170,20 @@ const BODY: Readonly<Record<string, (v: unknown, path: string) => void>> = {
   vote: (v, path) => {
     const o = obj(v, path);
     for (const k of ["for", "against", "abstain"]) optional(o, k, path, (x, p) => int(x, p, 0));
+  },
+  // V1.3: the price paid in a sale or transfer.
+  price: (v, path) => {
+    const o = obj(v, path);
+    str(o["amount"], `${path}.amount`);
+    str(o["currency"], `${path}.currency`);
+    optional(o, "amount_as_recorded", path, langMap);
+  },
+  // V1.3: the cultural protocol a `cultural_protocol` rights record cites.
+  protocol: (v, path) => {
+    const o = obj(v, path);
+    str(o["name"], `${path}.name`);
+    str(o["uri"], `${path}.uri`);
+    optional(o, "labels", path, strings);
   },
 };
 

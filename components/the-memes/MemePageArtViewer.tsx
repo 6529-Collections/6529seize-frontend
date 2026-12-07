@@ -154,7 +154,7 @@ export function MemePageArtViewer({
     fullscreen: t(locale, "theMemes.detail.art.media.fullscreen"),
   };
   const showBalanceControl = showBalance && Boolean(connectedProfile);
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: activeMediaUrl,
       fallbackFileName: activeMedia.fallbackFileName,
@@ -290,6 +290,7 @@ export function MemePageArtViewer({
         }
         variant={activeMedia.variant}
         onDownload={canUseBrowserMediaActions ? downloadMedia : undefined}
+        onShare={canUseBrowserMediaActions ? shareMedia : undefined}
         onOpen={canUseBrowserMediaActions ? openMedia : undefined}
         openLabel={canUseBrowserMediaActions ? openLabel : undefined}
         isDownloading={isDownloading}
