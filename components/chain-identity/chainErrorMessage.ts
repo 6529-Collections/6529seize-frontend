@@ -291,8 +291,9 @@ function siteRefusalMessage(
 
 /**
  * What the page says after a change didn't go through: the reason, and
- * whether the fee was still paid (a change the chain ran and failed), said
- * only where that is known.
+ * whether the fee was still paid (a change the chain ran and failed). A
+ * refusal in a block the node says isn't final gets the reason alone: it
+ * may not stand, and its fee isn't certain until that block is final.
  */
 export function chainFailureText(
   locale: SupportedLocale,
@@ -309,16 +310,14 @@ export function chainFailureText(
   ) {
     return reason;
   }
+  if (isRefusedNotFinal(error)) {
+    return reason;
+  }
   // 6529.io didn't answer: it may already hold the signature or have sent it.
   if (
     error instanceof ChainRelayError &&
     (error.status === 0 || error.status >= 500)
   ) {
-    return reason;
-  }
-  // A block refused it, and the node says that block isn't final yet: the
-  // fee isn't certain, so the reason alone, as the wave writes say it.
-  if (isRefusedNotFinal(error)) {
     return reason;
   }
   return error instanceof ChainOperationError && error.reason === "failed"

@@ -124,11 +124,13 @@ export default function ChainDelegations() {
   const [date, setDate] = useState("");
   const [allTokens, setAllTokens] = useState(true);
   const [tokenId, setTokenId] = useState("");
+  // Each move of a followed change re-reads the delegations.
+  const followed = { onMove: () => void refresh(), wallet };
   const setAction = useChainAction(() => {
     setDelegate("");
     void refresh();
-  });
-  const revokeAction = useChainAction(() => void refresh());
+  }, followed);
+  const revokeAction = useChainAction(() => void refresh(), followed);
 
   const principalId = identity.data?.principalId ?? null;
   const useIdentity = scope === "identity" && principalId !== null;

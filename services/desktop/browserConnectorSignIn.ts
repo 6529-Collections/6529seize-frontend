@@ -24,6 +24,8 @@ type BrowserConnectorStatus =
 
 interface PendingRequest {
   readonly requestId: string;
+  /** The page the system browser was sent to, for "Copy link". */
+  readonly url: string;
   readonly expiresAt: number;
   readonly timer: ReturnType<typeof setTimeout>;
   readonly setup: DesktopWalletSetup | undefined;
@@ -104,8 +106,15 @@ export async function startBrowserConnectorSignIn(
   clearPending();
   const requestId = createBrowserConnectorRequestId();
   const expiresAt = Date.now() + BROWSER_CONNECTOR_TIMEOUT_MS;
+  const url = buildBrowserConnectorUrl({
+    origin: window.location.origin,
+    scheme,
+    requestId,
+    expiresAt,
+  });
   pending = {
     requestId,
+    url,
     expiresAt,
     setup,
     isCurrent,
@@ -120,14 +129,7 @@ export async function startBrowserConnectorSignIn(
   setup?.onStatus("browser");
   if (!isCurrent()) return;
   try {
-    api.openExternal(
-      buildBrowserConnectorUrl({
-        origin: window.location.origin,
-        scheme,
-        requestId,
-        expiresAt,
-      })
-    );
+    api.openExternal(url);
   } catch (error) {
     // No browser opened: do not leave a request waiting for nothing.
     clearPending();
@@ -135,6 +137,9 @@ export async function startBrowserConnectorSignIn(
     throw error;
   }
 }
+
+/** The waiting request's link: the page the system browser was sent to. */
+export const getBrowserConnectorLink = (): string | undefined => pending?.url;
 
 /**
  * Consume the open request if `requestId` is it and it has not expired.

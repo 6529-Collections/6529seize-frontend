@@ -15,12 +15,14 @@ import {
   type ChainIdentity,
   type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
+import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   startedJoins,
   type StartedJoin,
 } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { chainErrorMessage } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
 import { useChainClock } from "./useChainClock";
@@ -95,10 +97,17 @@ function rowState(
     };
   }
   if (sent && tx?.status === "failed") {
+    // A block the node says isn't final: the refusal may not stand, and
+    // its fee isn't certain until it is.
     return {
-      text: t(locale, "chainIdentity.wallets.startedRefused", {
-        reason: refusedReason(locale, tx),
-      }),
+      text:
+        tx.final === false
+          ? t(locale, "chainIdentity.requests.refusedBecause", {
+              reason: refusedReason(locale, tx),
+            })
+          : t(locale, "chainIdentity.wallets.startedRefused", {
+              reason: refusedReason(locale, tx),
+            }),
       actions: "dismiss",
     };
   }
@@ -137,8 +146,11 @@ function rowState(
 /**
  * One join this browser started, as 6529.io's relay holds it: waiting for
  * the new wallet, sent, refused, or ended. Once both wallets have signed it
- * follows the transaction on the 6529 Network until it is final, then
- * refreshes the identity once. It can always be taken off this list.
+ * follows the transaction on the 6529 Network until it is final, and
+ * refreshes the identity each time it moves. Done once a block holds it:
+ * the identity read at the head has the wallet, and the row says it is
+ * final in a few minutes. It goes once the block is final. It can always
+ * be taken off this list.
  */
 export default function ChainStartedJoin({
   join,
@@ -153,7 +165,7 @@ export default function ChainStartedJoin({
   const { requestAuth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const refreshed = useRef(false);
+  const lastTxStatus = useRef<string | undefined>(undefined);
   const joined = identity.wallets.some(
     (item) => item.toLowerCase() === join.joiningWallet.toLowerCase()
   );
@@ -176,34 +188,74 @@ export default function ChainStartedJoin({
   const tx = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "tx", join.txId],
     queryFn: ({ signal }) => chainGateway.getTx(join.txId, signal),
-    enabled: status === "SUBMITTED" && !joined,
+    // Followed until final, also once the identity has the wallet (after a
+    // reload too, when the relay isn't read): a block that isn't kept
+    // takes it out again.
+    enabled: status === "SUBMITTED" || joined,
     refetchInterval: (query) => {
       const data = query.state.data;
-      // Final, refused, or gone from the network after the join expired.
+      // Final, refused in a final block, or gone from the network after the
+      // join expired. A refusal in a block not final may not stand.
       const settled =
         data?.status === "final" ||
-        data?.status === "failed" ||
+        (data?.status === "failed" && data.final !== false) ||
         (data === null && join.expiresAtMs <= Date.now());
       return settled ? false : TX_POLL_MS;
     },
   });
   const txStatus = tx.data?.status;
+  // Where the chain leaves it for good: final, refused in a final block,
+  // or no node knows it after it expired. Only then does the join go: a
+  // block not kept (back in the pool, not found, or refused in a block not
+  // final) leaves it followed, and the identity read again drops the wallet.
+  const settled =
+    tx.data !== undefined &&
+    (tx.data === null
+      ? join.expiresAtMs <= nowMs
+      : isFinalStatus(tx.data) ||
+        (tx.data.status === "failed" && tx.data.final !== false));
+  // In a block, its result OK, not final yet: the wallet shows already.
+  // Until the chain has answered, a join the identity shows counts as that.
+  const inBlock =
+    (tx.data?.status === "in_block" && tx.data.final !== true) ||
+    (joined && tx.data === undefined);
 
+  // Each move of the join re-reads the identity, at the head: into a
+  // block, final, refused, or out of a block that wasn't kept.
+  const txKey = tx.data === null ? "none" : txStatus;
   useEffect(() => {
-    if (txStatus === "final" && !refreshed.current) {
-      refreshed.current = true;
+    if (txKey === undefined || txKey === lastTxStatus.current) {
+      return;
+    }
+    const first = lastTxStatus.current === undefined;
+    lastTxStatus.current = txKey;
+    // At first, only a block that took it changes the identity.
+    if (!first || txKey === "in_block" || txKey === "final") {
       onChanged();
     }
-  }, [txStatus, onChanged]);
+  }, [txKey, onChanged]);
 
   useEffect(() => {
-    if (joined) {
+    if (joined && settled) {
       startedJoins.remove(join.txId);
     }
-  }, [joined, join.txId]);
+  }, [joined, settled, join.txId]);
 
   if (joined) {
-    return null;
+    if (settled) {
+      return null;
+    }
+    // Still shown by the identity: done until final, or waiting for a
+    // block while the identity hasn't been read again yet.
+    return (
+      <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
+        <p aria-live="polite" className="tw-m-0 tw-text-sm tw-text-iron-200">
+          {inBlock
+            ? inBlockWords(locale).stageDone
+            : inBlockWords(locale).stageWaiting}
+        </p>
+      </li>
+    );
   }
 
   const wallet = shortHex(join.joiningWallet);
