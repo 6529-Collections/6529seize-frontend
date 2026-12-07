@@ -123,6 +123,18 @@ describe("the ledger of how the works came", () => {
         paid("b", "2026-09-17T10:00:00Z"),
       ])
     ).toHaveLength(2);
+    // A step of another kind between two payments of one day leaves the
+    // payments one row, at the first payment's place.
+    expect(
+      groupedSteps([
+        paid("a", "2026-09-16T10:00:00Z"),
+        step("received", "2026-09-16T12:00:00Z"),
+        paid("b", "2026-09-16T23:59:23Z"),
+      ]).map((group) => [group.step, group.steps.length])
+    ).toEqual([
+      ["paid", 2],
+      ["received", 1],
+    ]);
   });
 
   it("counts the payments, their total and the amount of each", () => {
@@ -244,19 +256,86 @@ describe("sortNewestFirst", () => {
 });
 
 describe("orderedSteps", () => {
-  it("orders steps as a work travels them and keeps only those recorded", () => {
+  const kinds = (steps: readonly PathStep[]) => steps.map((item) => item.step);
+
+  it("orders steps by date", () => {
     const steps = orderedSteps([
       step("accessioned", "2026-04-01"),
       step("proposed", "2026-01-01"),
       step("authorized", "2026-02-01"),
       step("received", "2026-03-01"),
     ]);
-    expect(steps.map((item) => item.step)).toEqual([
+    expect(kinds(steps)).toEqual([
       "proposed",
       "authorized",
       "received",
       "accessioned",
     ]);
+  });
+
+  it("orders the steps of lot 6529NM.2026.006, Chromie Squiggle #6529, by their dates", () => {
+    // The registry's dates for the lot, in the order the page used to list
+    // them: by kind. The token was minted five years before the vote, and
+    // reached the Museum 70 minutes before the payment.
+    const groups = groupedSteps([
+      step("voted", "2026-09-16T16:00:00.000Z"),
+      step("accepted", "2026-11-29T15:00:00Z"),
+      step("paid", "2026-10-19T15:03:59Z", {
+        amountWei: "3010000000000000000",
+      }),
+      step("minted", "2021-01-15T09:50:07Z"),
+      step("received", "2026-10-19T13:54:11Z"),
+      step("accessioned", "2026-11-29T15:00:00Z"),
+    ]);
+    expect(groups.map((group) => [group.step, group.date])).toEqual([
+      ["minted", "2021-01-15T09:50:07Z"],
+      ["voted", "2026-09-16T16:00:00.000Z"],
+      ["received", "2026-10-19T13:54:11Z"],
+      ["paid", "2026-10-19T15:03:59Z"],
+      ["accepted", "2026-11-29T15:00:00Z"],
+      ["accessioned", "2026-11-29T15:00:00Z"],
+    ]);
+  });
+
+  it("lets the kind decide only between equal dates: one instant, or one day when only the day is known", () => {
+    expect(
+      kinds(
+        orderedSteps([
+          step("accessioned", "2026-11-29T15:00:00Z"),
+          step("accepted", "2026-11-29T15:00:00Z"),
+        ])
+      )
+    ).toEqual(["accepted", "accessioned"]);
+    expect(
+      kinds(
+        orderedSteps([
+          step("received", "2026-10-19"),
+          step("paid", "2026-10-19T15:03:59Z"),
+        ])
+      )
+    ).toEqual(["paid", "received"]);
+    // A day alone still comes after an earlier day.
+    expect(
+      kinds(
+        orderedSteps([
+          step("voted", "2026-10-20"),
+          step("received", "2026-10-19T13:54:11Z"),
+        ])
+      )
+    ).toEqual(["received", "voted"]);
+  });
+
+  it("puts the steps the records give no date after the dated ones, in kind order", () => {
+    expect(
+      kinds(
+        orderedSteps([
+          step("voted", null),
+          step("accessioned", "2026-11-29T15:00:00Z"),
+          step("minted", null),
+          step("paid", "2026-10-19T15:03:59Z"),
+        ])
+      )
+    ).toEqual(["paid", "accessioned", "voted", "minted"]);
   });
 });
 

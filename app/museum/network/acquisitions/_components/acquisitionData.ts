@@ -65,6 +65,10 @@ const STEP_COUNT_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
   accessioned: "museum.catalogue.acquisitions.stepCount.accessioned",
 };
 
+/**
+ * Which of two steps with the same date comes first: the order a work
+ * travels them on an open call (approve, pay, mint, receive).
+ */
 const STEP_ORDER: readonly PathStep["step"][] = [
   "proposed",
   "voted",
@@ -125,14 +129,50 @@ export function sortNewestFirst(
   });
 }
 
-/** The steps the records establish, in the order a work travels them. */
+function dayOf(date: string | null): string | null {
+  return date === null
+    ? null
+    : (/^(\d{4}-\d{2}-\d{2})/u.exec(date)?.[1] ?? date);
+}
+
+/** A date that gives only the day, such as `2026-11-29`. */
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
+
+/**
+ * Two step dates in time order, equal when they name the same instant, or
+ * the same day when either gives only the day. A step with no date comes
+ * after every dated one: the records give it no place in time, and setting
+ * it between two dated steps would claim one.
+ */
+function compareStepDates(left: string | null, right: string | null): number {
+  if (left === null || right === null) {
+    if (left === right) return 0;
+    return left === null ? 1 : -1;
+  }
+  if (DAY_ONLY.test(left) || DAY_ONLY.test(right)) {
+    return (dayOf(left) ?? left).localeCompare(dayOf(right) ?? right);
+  }
+  return (timeOf(left) ?? 0) - (timeOf(right) ?? 0);
+}
+
+function compareSteps(
+  left: Pick<PathStep, "step" | "date">,
+  right: Pick<PathStep, "step" | "date">
+): number {
+  return (
+    compareStepDates(left.date, right.date) ||
+    STEP_ORDER.indexOf(left.step) - STEP_ORDER.indexOf(right.step)
+  );
+}
+
+/**
+ * The steps the records establish, in date order. Their kind decides only
+ * between steps with equal dates, as `STEP_ORDER` lists them.
+ */
 export function orderedSteps(steps: readonly PathStep[]): PathStep[] {
   return [...steps]
     .filter((step) => STEP_ORDER.includes(step.step))
-    .sort(
-      (left, right) =>
-        STEP_ORDER.indexOf(left.step) - STEP_ORDER.indexOf(right.step)
-    );
+    .sort(compareSteps);
 }
 
 /** Steps of one kind on one calendar day, shown as one row of the ledger. */
@@ -143,31 +183,25 @@ export interface StepGroup {
   readonly steps: readonly PathStep[];
 }
 
-function dayOf(date: string | null): string | null {
-  return date === null
-    ? null
-    : (/^(\d{4}-\d{2}-\d{2})/u.exec(date)?.[1] ?? date);
-}
-
 /**
- * The steps in the order a work travels them, those of one kind on one day
- * (sixteen selections, fifteen payments) as one group.
+ * The steps in date order, those of one kind on one day (sixteen
+ * selections, fifteen payments) as one group, placed at its first step.
  */
 export function groupedSteps(steps: readonly PathStep[]): StepGroup[] {
-  const groups: {
-    step: PathStep["step"];
-    date: string | null;
-    steps: PathStep[];
-  }[] = [];
+  const groups = new Map<
+    string,
+    { step: PathStep["step"]; date: string | null; steps: PathStep[] }
+  >();
   for (const step of orderedSteps(steps)) {
-    const last = groups.at(-1);
-    if (last?.step === step.step && dayOf(last.date) === dayOf(step.date)) {
-      last.steps.push(step);
+    const key = `${step.step} ${dayOf(step.date) ?? ""}`;
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, { step: step.step, date: step.date, steps: [step] });
     } else {
-      groups.push({ step: step.step, date: step.date, steps: [step] });
+      group.steps.push(step);
     }
   }
-  return groups;
+  return [...groups.values()];
 }
 
 /** The payments recorded among the steps: their count, total and, when all match, each amount, in wei. */
