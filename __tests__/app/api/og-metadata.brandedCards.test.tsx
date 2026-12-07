@@ -94,6 +94,24 @@ const getStyleNumber = (
 };
 
 describe("branded OG card renderers", () => {
+  it("fetches card art on a gateway from the media resolver", () => {
+    const txId = "OI6-rpJ2C3Ab4HiZRWt5A1SumhjnYigmSPBPX0ICBj8";
+    const element = renderBrandedNftOgImage({
+      collection: "The Memes",
+      contract: "0x33FD426905F149f8376e227d0C9D3340AaD17aF1",
+      id: "6529",
+      imageUrl: `https://arweave.net/${txId}?ext=png`,
+      origin: "http://localhost:3001",
+      title: "Gateway art",
+    });
+
+    expect(collectImageSrcs(element)).toContain(
+      `http://localhost:3001/api/og-metadata/image?url=${encodeURIComponent(
+        `https://media.6529.io/arweave/${txId}`
+      )}&w=538`
+    );
+  });
+
   it("renders NFT card art through the OG image proxy", () => {
     const element = renderBrandedNftOgImage({
       artist: "6529er",

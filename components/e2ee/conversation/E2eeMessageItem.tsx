@@ -291,7 +291,7 @@ function NoticeItem({
         }`}
       >
         <Icon aria-hidden="true" className="tw-size-3.5 tw-flex-shrink-0" />
-        <span className="tw-min-w-0 tw-overflow-hidden tw-break-words">
+        <span className="tw-min-w-0 tw-overflow-hidden tw-break-words tw-leading-5">
           {text}
         </span>
         <span aria-hidden="true">·</span>

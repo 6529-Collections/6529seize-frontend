@@ -42,13 +42,12 @@ const KEPT_JOINERS: ReadonlySet<number> = new Set([0x200c, 0x200d]);
 
 /**
  * Other characters that render as nothing: the combining grapheme joiner,
- * Hangul fillers, Mongolian variation selectors, the Braille blank and the
- * ideographic variation selectors.
+ * Hangul fillers, the Braille blank and the ideographic variation
+ * selectors. Mongolian variation selectors stay: they shape letters.
  */
 const INVISIBLE_RANGES: readonly (readonly [number, number])[] = [
   [0x034f, 0x034f],
   [0x115f, 0x1160],
-  [0x180b, 0x180f],
   [0x2800, 0x2800],
   [0x3164, 0x3164],
   [0xffa0, 0xffa0],
@@ -110,19 +109,42 @@ type GraphemeSegmenter = {
 let graphemeSegmenter: GraphemeSegmenter | null | undefined;
 
 /**
- * Visible characters (grapheme clusters). Made on first use, and by code
- * point where the browser has no Intl.Segmenter (Firefox before 125).
+ * Visible characters (grapheme clusters), one at a time, so a caller can
+ * stop early. The segmenter is made on first use; by code point where the
+ * browser has no Intl.Segmenter (Firefox before 125).
  */
-function visibleCharacters(value: string): string[] {
+function* visibleCharacters(value: string): Generator<string> {
   if (graphemeSegmenter === undefined) {
     const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
     graphemeSegmenter = Segmenter
       ? new Segmenter(undefined, { granularity: "grapheme" })
       : null;
   }
-  return graphemeSegmenter
-    ? Array.from(graphemeSegmenter.segment(value), (part) => part.segment)
-    : Array.from(value);
+  if (graphemeSegmenter) {
+    for (const part of graphemeSegmenter.segment(value)) {
+      yield part.segment;
+    }
+    return;
+  }
+  yield* value;
+}
+
+/**
+ * The most of a server's name any step looks at. A real name is 48
+ * characters; the cap keeps a hostile one of megabytes from costing time
+ * and memory while a commit is applied.
+ */
+const MAX_RAW_LABEL_UNITS = 2_048;
+
+/** The start of a name, at most MAX_RAW_LABEL_UNITS, never half a pair. */
+export function capRawLabel(value: string): string {
+  if (value.length <= MAX_RAW_LABEL_UNITS) {
+    return value;
+  }
+  const head = value.slice(0, MAX_RAW_LABEL_UNITS);
+  const last = head.charCodeAt(head.length - 1);
+  // A high surrogate at the end has lost its pair.
+  return last >= 0xd800 && last <= 0xdbff ? head.slice(0, -1) : head;
 }
 
 /**
@@ -145,7 +167,7 @@ export function cutVisible(value: string, max: number): string {
   return out;
 }
 
-/** A device name as the engine stores it: marks limited, then cut. */
+/** A device name as the engine stores it: capped, marks limited, cut. */
 export function boundDeviceLabel(value: string): string {
-  return cutVisible(limitMarks(value), MAX_DEVICE_LABEL_LENGTH);
+  return cutVisible(limitMarks(capRawLabel(value)), MAX_DEVICE_LABEL_LENGTH);
 }

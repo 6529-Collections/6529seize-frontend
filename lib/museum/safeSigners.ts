@@ -8,6 +8,7 @@ import {
 } from "viem";
 import { mainnet } from "viem/chains";
 import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
+import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
 import { isListed } from "@/lib/museum/catalogue/recordFields";
 import { asRecord, bodyOf, familyOf } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
@@ -50,7 +51,11 @@ export interface SignerIdentity {
   readonly handle: string;
   /** The profile's display name, when it gives one. */
   readonly displayName: string | null;
-  /** An https or ipfs picture the profile names, when it names one. */
+  /**
+   * A picture the profile names, as stored, when it names one a page can
+   * show: an https URL, or an IPFS, IPNS or Arweave address (ipfs://,
+   * ipns://, ar://, a bare CID or a gateway URL).
+   */
   readonly picture: string | null;
 }
 
@@ -119,8 +124,7 @@ const PICTURE_KEYS = ["pfp", "picture", "avatar", "image"] as const;
 function pictureOf(fields: Record<string, string>): string | null {
   for (const key of PICTURE_KEYS) {
     const value = fields[key]?.trim();
-    if (value !== undefined && /^(?:https|ipfs):\/\//u.test(value))
-      return value;
+    if (value !== undefined && toLoadableImageUrl(value) !== null) return value;
   }
   return null;
 }
