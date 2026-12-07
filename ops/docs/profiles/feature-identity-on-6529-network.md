@@ -90,7 +90,7 @@ can't read.
 
 - `Not enough $fake6529 to pay the fee.`: get $fake6529 for fees, and move
   some to your identity for its own changes.
-- `This delegation needs an end date after tomorrow and within the next year.`:
+- `This delegation needs an end date after tomorrow (UTC) and within the next year.`:
   pick a day the form offers. Only Primary Address can be set to `Never`.
 - `The 6529 Network refused this change. Its reason code is …`: the page has
   no sentence for that refusal yet. It can't tell whether the same change

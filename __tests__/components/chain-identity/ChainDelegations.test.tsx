@@ -18,8 +18,12 @@ const draftUntil = (expiresAtMs: number) => ({
   fee: { maxFee: "1" },
   typedData: { message: { header: { expiresAt: String(expiresAtMs) } } },
 });
+const RANGE_HINT =
+  "Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day.";
+const OUT_OF_RANGE_HINT =
+  "That day is out of range. Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day.";
 const TERM_REFUSED =
-  'Nothing changed. This delegation needs an end date after tomorrow and within the next year. Only Primary Address can be set to "Never".';
+  'Nothing changed. This delegation needs an end date after tomorrow (UTC) and within the next year. Only Primary Address can be set to "Never".';
 
 jest.mock("wagmi", () => ({
   ...jest.requireActual("wagmi"),
@@ -258,9 +262,7 @@ describe("the end date the 6529 Network takes", () => {
     // Later than a day from now, and a day inside the 366 days.
     expect(input).toHaveAttribute("min", "2027-03-12");
     expect(input).toHaveAttribute("max", "2028-03-09");
-    expect(input).toHaveAccessibleDescription(
-      "Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day."
-    );
+    expect(input).toHaveAccessibleDescription(RANGE_HINT);
   });
 
   it("won't sign a typed date outside the bounds", async () => {
@@ -292,12 +294,28 @@ describe("the end date the 6529 Network takes", () => {
     for (const date of ["2027-03-11", "2028-03-10"]) {
       chooseDate(date);
       expect(input).toHaveAttribute("aria-invalid", "true");
-      expect(input).toHaveAccessibleDescription(
-        "Pick a day from Mar 12, 2027 to Mar 9, 2028. The delegation ends at 00:00 UTC that day."
-      );
+      expect(input).toHaveAccessibleDescription(OUT_OF_RANGE_HINT);
     }
     chooseDate("2027-03-12");
     expect(input).not.toHaveAttribute("aria-invalid");
+    expect(input).toHaveAccessibleDescription(RANGE_HINT);
+  });
+
+  it("says in words that a date is out of range before any delegate is entered", async () => {
+    render(<ChainDelegations />);
+    await screen.findByText("For your identity (every wallet in it)");
+    chooseDate("2028-03-10");
+    // Not the colour alone: the hint's words change, and they describe the field.
+    expect(screen.getByText(OUT_OF_RANGE_HINT)).toBeInTheDocument();
+    expect(screen.getByLabelText("Expiry date")).toHaveAccessibleDescription(
+      OUT_OF_RANGE_HINT
+    );
+    // The form's general hint waits for a delegate.
+    expect(
+      screen.queryByText(
+        "Enter a delegate wallet, and a token ID and date where needed."
+      )
+    ).not.toBeInTheDocument();
   });
 
   it("refuses a date that stopped fitting while the page was open, before any draft", async () => {

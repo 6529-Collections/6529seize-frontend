@@ -67,7 +67,7 @@ describe("the 6529 Network's refusals in plain words", () => {
 
   it("names both ends of the term after DELEGATION_TERM, from the chain or this site", () => {
     const sentence =
-      'This delegation needs an end date after tomorrow and within the next year. Only Primary Address can be set to "Never".';
+      'This delegation needs an end date after tomorrow (UTC) and within the next year. Only Primary Address can be set to "Never".';
     // This site refuses only a date that is too soon by the time it checks:
     // the sentence has to say what to change for that date too.
     expect(

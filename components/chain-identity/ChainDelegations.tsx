@@ -46,6 +46,7 @@ import {
 } from "./delegationTerm";
 import {
   CHAIN_HINT_CLASS,
+  CHAIN_HINT_ERROR_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
   ChainSection,
@@ -141,7 +142,7 @@ export default function ChainDelegations() {
   const expiryOk =
     expiry !== null && delegationExpiryOk(useCase, expiry, nowMs);
   // A date typed outside the bounds: the field says so, and its range hint
-  // says what to pick.
+  // says so in words too, with the days to pick.
   const dateInvalid = !neverChosen && date !== "" && !expiryOk;
   const formOk =
     isAddress(delegate.trim()) &&
@@ -461,15 +462,19 @@ export default function ChainDelegations() {
               <p
                 id={dateRangeId}
                 className={
-                  dateInvalid
-                    ? "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-error"
-                    : CHAIN_HINT_CLASS
+                  dateInvalid ? CHAIN_HINT_ERROR_CLASS : CHAIN_HINT_CLASS
                 }
               >
-                {t(locale, "chainIdentity.chainDelegations.dateRange", {
-                  from: formatDate(locale, dateBounds.min),
-                  to: formatDate(locale, dateBounds.max),
-                })}
+                {t(
+                  locale,
+                  dateInvalid
+                    ? "chainIdentity.chainDelegations.dateOutOfRange"
+                    : "chainIdentity.chainDelegations.dateRange",
+                  {
+                    from: formatDate(locale, dateBounds.min),
+                    to: formatDate(locale, dateBounds.max),
+                  }
+                )}
               </p>
             </>
           )}
