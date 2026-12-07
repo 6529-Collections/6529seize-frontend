@@ -23,10 +23,13 @@ import "@/i18n/namespaces/desktop-download";
 import {
   DESKTOP_FEEDBACK_WAVE_ID,
   DESKTOP_WINDOWS_PUBLISHER,
+  getDesktopRunsOnText,
+  getDesktopSystemsText,
 } from "@/lib/desktop-releases/content";
 import {
   getDesktopDownloadPath,
   getDesktopInstallers,
+  hasDesktopInstaller,
   type DesktopInstaller,
   type DesktopInstallerKind,
 } from "@/lib/desktop-releases/releaseFiles";
@@ -63,6 +66,10 @@ const KIND_TEXT: Readonly<
     button: "desktopPage.download.button.macos",
     summary: "desktopPage.download.summary.macos",
   },
+  linux: {
+    button: "desktopPage.download.button.linux",
+    summary: "desktopPage.download.summary.linux",
+  },
 };
 
 const FEEDBACK_HREF = getWaveRoute({
@@ -72,14 +79,13 @@ const FEEDBACK_HREF = getWaveRoute({
 });
 
 // What 6529 Desktop is, as facts in the style of the download card's.
+// The first, the systems it runs on, follows the newest release; a fact
+// with `withLinux` says it that way once the newest release lists Linux.
 const ABOUT_FACTS: readonly {
   readonly label: MessageKey;
   readonly value: MessageKey;
+  readonly withLinux?: MessageKey;
 }[] = [
-  {
-    label: "desktopPage.about.facts.runsOn.label",
-    value: "desktopPage.about.facts.runsOn.value",
-  },
   {
     label: "desktopPage.about.facts.shows.label",
     value: "desktopPage.about.facts.shows.value",
@@ -91,6 +97,7 @@ const ABOUT_FACTS: readonly {
   {
     label: "desktopPage.about.facts.updates.label",
     value: "desktopPage.about.facts.updates.value",
+    withLinux: "desktopPage.about.facts.updates.valueWithLinux",
   },
   {
     label: "desktopPage.about.facts.replaces.label",
@@ -98,14 +105,25 @@ const ABOUT_FACTS: readonly {
   },
 ];
 
-/** The installers for this computer: one, or both when the system is unknown. */
-function kindsFor(platform: VisitorPlatform): DesktopInstallerKind[] {
+/**
+ * The installers for this computer: one, or Windows and Mac when the system
+ * is unknown or no installer fits it. A Linux computer gets the Linux
+ * installer first only when the release lists one and the computer is not
+ * an ARM one (the AppImage is for x86-64).
+ */
+function kindsFor(
+  platform: VisitorPlatform,
+  hasLinux: boolean
+): DesktopInstallerKind[] {
   switch (platform.system) {
     case "mac":
       return ["macos"];
     case "windows":
       return ["windows"];
     case "linux":
+      return hasLinux && platform.cpu !== "arm64"
+        ? ["linux"]
+        : ["windows", "macos"];
     case "other":
       return ["windows", "macos"];
   }
@@ -157,7 +175,8 @@ function DownloadPanel({
   readonly platform: VisitorPlatform;
 }) {
   const installers = getDesktopInstallers(release);
-  const kinds = kindsFor(platform);
+  const hasLinux = installers.some((entry) => entry.kind === "linux");
+  const kinds = kindsFor(platform, hasLinux);
   const primary = installers.filter((entry) => kinds.includes(entry.kind));
   const others = installers.filter((entry) => !kinds.includes(entry.kind));
   return (
@@ -216,23 +235,70 @@ function DownloadPanel({
           {formatDate(LOCALE, release.publishedAt.slice(0, 10), PUBLISHED_DATE)}
         </Fact>
         <Fact label={t(LOCALE, "desktopPage.download.facts.signed")}>
-          {t(LOCALE, "desktopPage.download.facts.signedValue", {
-            publisher: DESKTOP_WINDOWS_PUBLISHER,
-          })}
+          {t(
+            LOCALE,
+            hasLinux
+              ? "desktopPage.download.facts.signedValueWithLinux"
+              : "desktopPage.download.facts.signedValue",
+            { publisher: DESKTOP_WINDOWS_PUBLISHER }
+          )}
         </Fact>
       </dl>
     </div>
   );
 }
 
-function PlatformNote({ platform }: { readonly platform: VisitorPlatform }) {
-  const key: MessageKey =
-    platform.system === "other"
-      ? "desktopPage.download.otherSystem"
-      : "desktopPage.download.linux";
+const NOTE_CLASS = "tw-mb-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400";
+
+/**
+ * A line under the downloads. Before a release lists Linux: which computers
+ * it is for (another system) or that Linux comes later. Once it does: what
+ * the Linux version cannot do, for a Linux visitor, or which processors it
+ * needs, for an ARM Linux one.
+ */
+function PlatformNote({
+  platform,
+  release,
+}: {
+  readonly platform: VisitorPlatform;
+  readonly release: DesktopRelease | undefined;
+}) {
+  const hasLinux = hasDesktopInstaller(release, "linux");
+  if (platform.system === "other") {
+    return (
+      <p className={NOTE_CLASS}>
+        {t(
+          LOCALE,
+          hasLinux
+            ? "desktopPage.download.otherSystemWithLinux"
+            : "desktopPage.download.otherSystem",
+          { systems: getDesktopSystemsText(release, "full") }
+        )}
+      </p>
+    );
+  }
+  if (!hasLinux) {
+    return (
+      <p className={NOTE_CLASS}>{t(LOCALE, "desktopPage.download.linux")}</p>
+    );
+  }
+  if (platform.system !== "linux") {
+    return null;
+  }
+  if (platform.cpu === "arm64") {
+    return (
+      <p className={NOTE_CLASS}>{t(LOCALE, "desktopPage.download.linuxArm")}</p>
+    );
+  }
   return (
-    <p className="tw-mb-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
-      {t(LOCALE, key)}
+    <p className={NOTE_CLASS}>
+      {tRich(LOCALE, "desktopPage.download.linuxListed", {
+        guide: (
+          <Link key="guide" href="/desktop/guide" className={LINK}>
+            {t(LOCALE, "desktopPage.download.guideLink")}
+          </Link>
+        ),
+      })}
     </p>
   );
 }
@@ -256,21 +322,36 @@ function Section({
   );
 }
 
-function AboutFacts() {
+function AboutFacts({
+  release,
+}: {
+  readonly release: DesktopRelease | undefined;
+}) {
+  const hasLinux = hasDesktopInstaller(release, "linux");
+  const facts = [
+    {
+      label: t(LOCALE, "desktopPage.about.facts.runsOn.label"),
+      value: getDesktopRunsOnText(release),
+    },
+    ...ABOUT_FACTS.map((fact) => ({
+      label: t(LOCALE, fact.label),
+      value: t(LOCALE, (hasLinux ? fact.withLinux : undefined) ?? fact.value),
+    })),
+  ];
   return (
     <dl
       className={`${ABOUT_CARD_CLASS_NAME} tw-m-0 tw-divide-y tw-divide-white/[0.06] tw-px-5`}
     >
-      {ABOUT_FACTS.map((fact) => (
+      {facts.map((fact) => (
         <div
           key={fact.label}
           className="tw-grid tw-gap-1 tw-py-4 sm:tw-grid-cols-[11rem_minmax(0,1fr)] sm:tw-gap-6"
         >
           <dt className="tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-100">
-            {t(LOCALE, fact.label)}
+            {fact.label}
           </dt>
           <dd className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(LOCALE, fact.value)}
+            {fact.value}
           </dd>
         </div>
       ))}
@@ -298,7 +379,9 @@ export default function DesktopDownloadPage({
           : t(LOCALE, "desktopPage.download.eyebrow.none")
       }
       title={t(LOCALE, "desktopPage.download.title")}
-      lead={t(LOCALE, "desktopPage.download.lead")}
+      lead={t(LOCALE, "desktopPage.download.lead", {
+        systems: getDesktopSystemsText(release, "short"),
+      })}
     >
       <section
         id="download"
@@ -326,7 +409,7 @@ export default function DesktopDownloadPage({
             }
           />
         )}
-        <PlatformNote platform={platform} />
+        <PlatformNote platform={platform} release={release} />
       </section>
 
       {release && (
@@ -364,7 +447,7 @@ export default function DesktopDownloadPage({
         id="desktop-about"
         heading={t(LOCALE, "desktopPage.about.heading")}
       >
-        <AboutFacts />
+        <AboutFacts release={release} />
       </Section>
 
       <Section

@@ -68,6 +68,9 @@ const hash = (digit: string) => digit.repeat(64);
 const SETUP = "6529-Desktop_0.1.0-rc.2_windows-x64-setup.exe";
 const DMG = "6529-Desktop_0.1.0-rc.2_macos-arm64.dmg";
 const RC1_SETUP = "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe";
+const RC6_SETUP = "6529-Desktop_0.1.0-rc.6_windows-x64-setup.exe";
+const RC6_ARM_DMG = "6529-Desktop_0.1.0-rc.6_macos-arm64.dmg";
+const APPIMAGE = "6529-Desktop_0.1.0-rc.6_linux-x86_64.AppImage";
 
 /** A list in the shape 6529 Desktop's release tool writes; values made up. */
 const TEST_LIST = {
@@ -108,12 +111,45 @@ const TEST_LIST = {
   ],
 };
 
+/** TEST_LIST with a newer release, 0.1.0-rc.6, holding these files. */
+function listWithNewest(
+  files: { name: string; size: number; sha256: string }[]
+) {
+  return {
+    ...TEST_LIST,
+    releases: [
+      ...TEST_LIST.releases,
+      {
+        version: "0.1.0-rc.6",
+        channel: "test",
+        date: "2026-12-14",
+        commit: "d".repeat(40),
+        notes: "Sixth signed build.",
+        notes_url: "https://6529.io/desktop/releases#0.1.0-rc.6",
+        files,
+      },
+    ],
+  };
+}
+
+const LINUX_LIST = listWithNewest([
+  { name: RC6_ARM_DMG, size: 215_000_000, sha256: hash("5") },
+  { name: RC6_SETUP, size: 87_000_000, sha256: hash("6") },
+  { name: APPIMAGE, size: 180_000_000, sha256: hash("8") },
+  { name: "SHA256SUMS", size: 400, sha256: hash("9") },
+]);
+
 const WINDOWS_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const MAC_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const LINUX_UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const LINUX_ARM_UA =
+  "Mozilla/5.0 (X11; Linux aarch64; rv:133.0) Gecko/20100101 Firefox/133.0";
+const PHONE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const NO_LINUX = "There is no Linux version yet. It comes later.";
 const NOTICE = "6529 Desktop is a test release";
 const NOT_OUT_YET =
   "No release is published yet. When one is, its downloads appear here.";
@@ -155,7 +191,7 @@ async function renderAll(): Promise<string[]> {
   return [
     renderToStaticMarkup(await DesktopRoute()),
     renderToStaticMarkup(await DesktopGuideRoute()),
-    renderToStaticMarkup(DesktopKnownIssuesRoute()),
+    renderToStaticMarkup(await DesktopKnownIssuesRoute()),
     renderToStaticMarkup(await DesktopReleasesRoute()),
   ];
 }
@@ -241,7 +277,8 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "There is no file to download at this address. Find the current release on the 6529 Desktop download page: https://6529.io/desktop" + String.fromCharCode(10)
+      "There is no file to download at this address. Find the current release on the 6529 Desktop download page: https://6529.io/desktop" +
+        String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -349,15 +386,161 @@ describe("the /desktop pages", () => {
   });
 
   it("tell a phone visitor which computers it runs on", async () => {
-    mockUserAgent =
-      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+    mockUserAgent = PHONE_UA;
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopRoute());
     expect(html).toContain(
-      "On a phone or tablet, use 6529.io in your browser."
+      "6529 Desktop is for Windows (64-bit, Intel or AMD) and Macs with Apple silicon. On a phone or tablet, use 6529.io in your browser. There is no Linux version yet; it comes later."
     );
     expect(html).toContain("Download for Windows");
     expect(html).toContain("Download for Mac");
+  });
+
+  it("name the systems in the lead and the facts, Linux only once a release lists it", async () => {
+    storeHasSignedList();
+    const before = renderToStaticMarkup(await DesktopRoute());
+    expect(before).toContain(
+      "The 6529.io experience as an app for Windows (64-bit) and macOS (Apple silicon)."
+    );
+    expect(before).toContain(
+      "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later."
+    );
+    expect(before).not.toContain("Download for Linux");
+    expect(before).not.toContain("sha256sum");
+    expect(before).toContain(
+      "The app tells you when a newer version is published and can install it itself. You can also download any release from this page."
+    );
+
+    resetDesktopReleaseListCacheForTests();
+    storeHasSignedList(LINUX_LIST);
+    const after = renderToStaticMarkup(await DesktopRoute());
+    expect(after).toContain(
+      "The 6529.io experience as an app for Windows (64-bit), macOS (Apple silicon), and Linux (64-bit)."
+    );
+    expect(after).toContain(
+      "Windows (64-bit, Intel or AMD), Macs with Apple silicon, and 64-bit Linux (Intel or AMD), without calls."
+    );
+    expect(after).not.toContain(NO_LINUX);
+    expect(after).not.toContain("Linux comes later");
+    expect(after).toContain(
+      "On Windows and Mac, the app tells you when a newer version is published and can install it itself. On Linux it only tells you, and you download the new version from this page."
+    );
+  });
+
+  it("offer the Linux AppImage first to a Linux visitor once a release lists it", async () => {
+    mockUserAgent = LINUX_UA;
+    storeHasSignedList(LINUX_LIST);
+    const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html).toContain("Test release 0.1.0-rc.6");
+    expect(html).toContain(`aria-label="Download for Linux: ${APPIMAGE}"`);
+    expect(html).toContain(
+      "Linux, 64-bit Intel or AMD, without calls · 180.0 MB"
+    );
+    expect(html.indexOf("Download for Linux")).toBeLessThan(
+      html.indexOf("Also available:")
+    );
+    expect(html.indexOf("Also available:")).toBeLessThan(
+      html.indexOf("Download for Windows")
+    );
+    expect(html).toMatch(
+      /The Linux version has no calls, and it does not install updates itself\. The <a href="\/desktop\/guide"[^>]*>guide<\/a> shows how to start it and what it needs\./
+    );
+    expect(html).not.toContain(NO_LINUX);
+  });
+
+  it("keep Windows and Mac first for an ARM Linux visitor, and say what the AppImage needs", async () => {
+    mockUserAgent = LINUX_ARM_UA;
+    storeHasSignedList(LINUX_LIST);
+    const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html.indexOf("Download for Windows")).toBeLessThan(
+      html.indexOf("Also available:")
+    );
+    expect(html.indexOf("Also available:")).toBeLessThan(
+      html.indexOf("Download for Linux")
+    );
+    expect(html).toContain(
+      "The Linux version runs on 64-bit Intel or AMD processors (x86-64) only."
+    );
+  });
+
+  it("offer Linux under the other downloads to Windows and phone visitors", async () => {
+    storeHasSignedList(LINUX_LIST);
+    const windows = renderToStaticMarkup(await DesktopRoute());
+    expect(windows.indexOf("Also available:")).toBeLessThan(
+      windows.indexOf("Download for Linux")
+    );
+    expect(windows).not.toContain("The Linux version has no calls");
+    mockUserAgent = PHONE_UA;
+    const phone = renderToStaticMarkup(await DesktopRoute());
+    expect(phone).toContain(
+      "6529 Desktop is for Windows (64-bit, Intel or AMD), Macs with Apple silicon, and 64-bit Linux (Intel or AMD), without calls. On a phone or tablet, use 6529.io in your browser."
+    );
+    expect(phone).not.toContain("it comes later");
+  });
+
+  it("show how to check the AppImage, and that it is not code-signed", async () => {
+    storeHasSignedList(LINUX_LIST);
+    const html = renderToStaticMarkup(await DesktopRoute());
+    expect(html).toContain("Linux, in a terminal");
+    expect(html).toContain(`sha256sum ${APPIMAGE}`);
+    expect(html).toContain(
+      "Linux: the AppImage is not code-signed. Check its SHA-256 before you open it."
+    );
+    expect(html).toContain(
+      "6529 Collection LLC on Windows; Apple Developer ID, notarized, on Mac; none on Linux"
+    );
+    expect(html).toContain("App (.AppImage)");
+    expect(html).toContain(`title="${hash("8")}"`);
+    expect(html).toContain(
+      `href="/desktop/download/0.1.0-rc.6/${encodeURIComponent(APPIMAGE)}"`
+    );
+  });
+
+  it("add the Linux install, update and uninstall steps to the guide once a release lists Linux", async () => {
+    storeHasSignedList();
+    const before = renderToStaticMarkup(await DesktopGuideRoute());
+    expect(before).not.toContain("Install on Linux");
+    expect(before).toContain("on Windows or a Mac, with what to check");
+    expect(before).toContain(
+      "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later."
+    );
+
+    resetDesktopReleaseListCacheForTests();
+    storeHasSignedList(LINUX_LIST);
+    const html = renderToStaticMarkup(await DesktopGuideRoute());
+    expect(html).toContain("on Windows, a Mac or Linux, with what to check");
+    expect(html).toContain("Install on Linux");
+    expect(html).toContain(`chmod +x ${APPIMAGE}`);
+    expect(html).toContain(
+      "To sign in, 6529 Desktop needs a running credential store that offers Secret Service, such as GNOME Keyring or KWallet. Without one, you cannot sign in."
+    );
+    expect(html).toContain(
+      "On Linux, 6529 Desktop does not install updates itself."
+    );
+    expect(html).toContain("quit 6529 Desktop, then delete the AppImage file.");
+    // The Linux section comes after the Mac one and before signing in.
+    expect(html.indexOf("Install on a Mac")).toBeLessThan(
+      html.indexOf("Install on Linux")
+    );
+    expect(html.indexOf("Install on Linux")).toBeLessThan(
+      html.indexOf(">Sign in<")
+    );
+    expect(html).not.toContain("Linux comes later");
+  });
+
+  it("say in the known issues what the Linux version lacks once a release lists it", async () => {
+    storeHasSignedList(LINUX_LIST);
+    const html = renderToStaticMarkup(await DesktopKnownIssuesRoute());
+    expect(html).toContain("6. Linux: no calls, and updates by hand");
+    expect(html).toContain("The Linux version has no calls.");
+    expect(html).toContain(
+      "It is built on Ubuntu 22.04 for 64-bit Intel or AMD processors (x86-64); older distributions may not run it."
+    );
+    expect(html).not.toContain(NO_LINUX);
+    const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
+      (match) => Number(match[1])
+    );
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("show the release's version, date and signer beside the downloads", async () => {
@@ -439,7 +622,9 @@ describe("the /desktop pages", () => {
     expect(html).toMatch(
       /<a href="\/desktop\/known-issues"[^>]*>Known issues<\/a> has the full list\./
     );
-    expect(html).not.toContain("lists what the app sends to your browser wallet");
+    expect(html).not.toContain(
+      "lists what the app sends to your browser wallet"
+    );
     expect(html).not.toContain("Signing costs nothing");
     expect(html).toContain(
       "The 6529 Network is where votes, entries and wave settings moved from 6529.io. On waves that have moved there, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
@@ -480,15 +665,14 @@ describe("the /desktop pages", () => {
       expect(page.includes("shasum -a 256")).toBe(hasMac);
       if (!hasWindows) {
         expect(guide).toContain("the Windows installer you downloaded");
-        expect(page).toContain(
-          "This release has no installer for Windows or macOS."
-        );
+        expect(page).toContain("This release has no installer.");
       }
     }
   );
 
-  it("list the known issues of the test release", () => {
-    const html = renderToStaticMarkup(DesktopKnownIssuesRoute());
+  it("list the known issues of the test release", async () => {
+    storeHasSignedList();
+    const html = renderToStaticMarkup(await DesktopKnownIssuesRoute());
     // The notice does not link to the page it is on.
     expect(html).not.toContain("Known issues</a> lists");
     for (const text of [
@@ -502,11 +686,11 @@ describe("the /desktop pages", () => {
     }
   });
 
-  it("scope the browser wallet entries to the version they describe", () => {
-    const html = renderToStaticMarkup(DesktopKnownIssuesRoute()).replaceAll(
-      "&#x27;",
-      "'"
-    );
+  it("scope the browser wallet entries to the version they describe", async () => {
+    storeHasSignedList();
+    const html = renderToStaticMarkup(
+      await DesktopKnownIssuesRoute()
+    ).replaceAll("&#x27;", "'");
     // Each entry, from its heading to the next one.
     const entry = (number: number) => {
       const start = html.indexOf(`>${number}. `);

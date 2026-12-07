@@ -1,9 +1,11 @@
+import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 
 import {
   getDesktopInstallers,
+  hasDesktopInstaller,
   type DesktopInstallerKind,
 } from "./releaseFiles";
 import type { DesktopRelease } from "./releases";
@@ -44,7 +46,7 @@ function getDesktopInstallerName(
  */
 function guideFileRef(
   release: DesktopRelease | undefined,
-  kind: DesktopInstallerKind
+  kind: "windows" | "macos"
 ): string {
   const name = getDesktopInstallerName(release, kind);
   if (name !== undefined) {
@@ -57,27 +59,103 @@ function guideFileRef(
   return t(LOCALE, description);
 }
 
+/**
+ * The systems 6529 Desktop runs on, as a list in words. Windows and Mac are
+ * always named; Linux only when the newest release lists its installer, so
+ * nothing claims Linux before a release offers it.
+ */
+export function getDesktopSystemsText(
+  release: DesktopRelease | undefined,
+  style: "full" | "short"
+): string {
+  const keys: MessageKey[] =
+    style === "full"
+      ? ["desktopPage.systems.windows", "desktopPage.systems.macos"]
+      : [
+          "desktopPage.systems.short.windows",
+          "desktopPage.systems.short.macos",
+        ];
+  if (hasDesktopInstaller(release, "linux")) {
+    keys.push(
+      style === "full"
+        ? "desktopPage.systems.linux"
+        : "desktopPage.systems.short.linux"
+    );
+  }
+  return formatList(
+    LOCALE,
+    keys.map((key) => t(LOCALE, key))
+  );
+}
+
+/** "Windows (64-bit, Intel or AMD) and Macs with Apple silicon. Linux comes later." */
+export function getDesktopRunsOnText(
+  release: DesktopRelease | undefined
+): string {
+  return t(
+    LOCALE,
+    hasDesktopInstaller(release, "linux")
+      ? "desktopPage.about.facts.runsOn.valueWithLinux"
+      : "desktopPage.about.facts.runsOn.value",
+    { systems: getDesktopSystemsText(release, "full") }
+  );
+}
+
 /** A section of the guide, so the page can put a screenshot after it. */
 export type DesktopGuideSection =
   | "before"
   | "windows"
   | "mac"
+  | "linux"
   | "signIn"
   | "browserSigning"
   | "update"
   | "uninstall";
 
+/** The guide's lead: Linux is named once the newest release offers it. */
+export function getDesktopGuideLead(
+  release: DesktopRelease | undefined
+): string {
+  return t(
+    LOCALE,
+    hasDesktopInstaller(release, "linux")
+      ? "desktopPage.guide.leadWithLinux"
+      : "desktopPage.guide.lead"
+  );
+}
+
 /**
  * The guide, section by section: what you need, installing on each
  * system, signing in, signing with a browser wallet, updating and
- * uninstalling. File names come from the newest release, or read
- * `<version>` while there is none.
+ * uninstalling. File names come from the newest release, or are described
+ * in words while there is none. The Linux parts appear only when the newest
+ * release lists a Linux installer.
  */
 export function getDesktopGuideSections(
   release: DesktopRelease | undefined
 ): readonly { readonly id: DesktopGuideSection; readonly markdown: string }[] {
+  const linuxName = getDesktopInstallerName(release, "linux");
+  const linuxSection =
+    linuxName === undefined
+      ? []
+      : [
+          {
+            id: "linux" as const,
+            markdown: t(LOCALE, "desktopPage.guide.linux", {
+              appImage: `\`${linuxName}\``,
+              fileName: linuxName,
+            }),
+          },
+        ];
+  const update = t(LOCALE, "desktopPage.guide.update");
+  const uninstall = t(LOCALE, "desktopPage.guide.uninstall");
   return [
-    { id: "before", markdown: t(LOCALE, "desktopPage.guide.before") },
+    {
+      id: "before",
+      markdown: t(LOCALE, "desktopPage.guide.before", {
+        runsOn: getDesktopRunsOnText(release),
+      }),
+    },
     {
       id: "windows",
       markdown: t(LOCALE, "desktopPage.guide.windows", {
@@ -91,19 +169,48 @@ export function getDesktopGuideSections(
         dmg: guideFileRef(release, "macos"),
       }),
     },
+    ...linuxSection,
     { id: "signIn", markdown: t(LOCALE, "desktopPage.guide.signIn") },
     {
       id: "browserSigning",
       markdown: t(LOCALE, "desktopPage.guide.browserSigning"),
     },
-    { id: "update", markdown: t(LOCALE, "desktopPage.guide.update") },
-    { id: "uninstall", markdown: t(LOCALE, "desktopPage.guide.uninstall") },
+    {
+      id: "update",
+      markdown:
+        linuxName === undefined
+          ? update
+          : `${update}\n\n${t(LOCALE, "desktopPage.guide.update.linux")}`,
+    },
+    {
+      id: "uninstall",
+      markdown:
+        linuxName === undefined
+          ? uninstall
+          : `${uninstall}\n${t(LOCALE, "desktopPage.guide.uninstall.linux")}`,
+    },
   ];
 }
 
-/** The known issues of the test release, as the release notes verify them. */
-export function getDesktopKnownIssuesMarkdown(): string {
-  return t(LOCALE, "desktopPage.knownIssues.body", {
-    publisher: DESKTOP_WINDOWS_PUBLISHER,
-  });
+/**
+ * The known issues of the test release, as the release notes verify them.
+ * The entries about systems follow the newest release: what it offers for
+ * Linux and the Mac.
+ */
+export function getDesktopKnownIssuesMarkdown(
+  release: DesktopRelease | undefined
+): string {
+  return [
+    t(LOCALE, "desktopPage.knownIssues.body", {
+      publisher: DESKTOP_WINDOWS_PUBLISHER,
+    }),
+    t(LOCALE, "desktopPage.knownIssues.systems.heading"),
+    t(
+      LOCALE,
+      hasDesktopInstaller(release, "linux")
+        ? "desktopPage.knownIssues.linux.listed"
+        : "desktopPage.knownIssues.linux.none"
+    ),
+    t(LOCALE, "desktopPage.knownIssues.mac.appleSilicon"),
+  ].join("\n\n");
 }

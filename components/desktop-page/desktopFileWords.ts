@@ -25,6 +25,10 @@ const KIND_WORDS: Readonly<
     title: "desktopPage.files.kind.macos.title",
     what: "desktopPage.files.kind.macos.what",
   },
+  linux: {
+    title: "desktopPage.files.kind.linux.title",
+    what: "desktopPage.files.kind.linux.what",
+  },
   checksums: {
     title: "desktopPage.files.kind.checksums.title",
     what: "desktopPage.files.kind.checksums.what",

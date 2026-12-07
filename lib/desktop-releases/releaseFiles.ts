@@ -3,7 +3,7 @@ import type { ValidatorReleaseFile } from "@/lib/validator-page/releaseFeed";
 import type { DesktopRelease } from "./releases";
 
 /** The installers the page offers as a button, one per system. */
-export type DesktopInstallerKind = "windows" | "macos";
+export type DesktopInstallerKind = "windows" | "macos" | "linux";
 
 /** What a file of a release is, for the words the page shows beside it. */
 export type DesktopFileKind = DesktopInstallerKind | "checksums" | "other";
@@ -18,14 +18,16 @@ export type DesktopInstaller = DesktopFileEntry & {
 };
 
 // The names 6529 Desktop's release tool gives the installers:
-// 6529-Desktop_<version>_windows-x64-setup.exe and
-// 6529-Desktop_<version>_macos-arm64.dmg. In the page's order.
+// 6529-Desktop_<version>_windows-x64-setup.exe,
+// 6529-Desktop_<version>_macos-arm64.dmg and, from the release that adds
+// Linux, 6529-Desktop_<version>_linux-x86_64.AppImage. In the page's order.
 const INSTALLERS: readonly {
   readonly kind: DesktopInstallerKind;
   readonly pattern: RegExp;
 }[] = [
   { kind: "windows", pattern: /_windows-x64-setup\.exe$/ },
   { kind: "macos", pattern: /_macos-arm64\.dmg$/ },
+  { kind: "linux", pattern: /_linux-x86_64\.AppImage$/ },
 ];
 
 /** The release's installers: at most one per system, Windows first. */
@@ -40,6 +42,20 @@ export function getDesktopInstallers(
     }
   }
   return installers;
+}
+
+/**
+ * Whether the release lists an installer for that system. Copy about a
+ * system the app supports only from some release on (Linux) is chosen by
+ * this, so the pages never claim it before a release offers it.
+ */
+export function hasDesktopInstaller(
+  release: DesktopRelease | undefined,
+  kind: DesktopInstallerKind
+): boolean {
+  return release
+    ? getDesktopInstallers(release).some((entry) => entry.kind === kind)
+    : false;
 }
 
 /** Every file of a release for the table: the installers, then SHA256SUMS. */
