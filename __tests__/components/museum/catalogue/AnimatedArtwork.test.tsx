@@ -143,6 +143,9 @@ describe("AnimatedArtwork", () => {
     );
     const stop = screen.getByRole("button", { name: "Stop the animation" });
     expect(document.activeElement).toBe(stop);
+    // Full screen goes at Play, so the zoom view cannot be open when the
+    // animation replaces the still.
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(screen.getByRole("img", { name: still.altText })).toBeTruthy();
 
     mockGifState = { kind: "verified", url: "blob:gif", width: 4000 };
@@ -244,6 +247,7 @@ describe("AnimatedArtwork", () => {
         screen.getByRole("button", { name: "Play flashing animation" })
       );
       expect(screen.getByRole("status").textContent).toBe(message);
+      expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
       expect(container.querySelector("[data-animation-stage]")).toBeNull();
       expect(
         screen.getByRole("button", { name: "Play flashing animation" })

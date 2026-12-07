@@ -243,6 +243,13 @@ const maxPainConfirmed = {
   href: "/museum/network/works/6529NM-W-9036",
   animation: maxPainCatalogueAnimation("confirmed_by_flash_review"),
 } as unknown as CatalogueWork;
+/** A live work whose still is also an animation's first frame. */
+const liveAndAnimated = {
+  ...maxPainConfirmed,
+  id: "6529NM-W-9037",
+  href: "/museum/network/works/6529NM-W-9037",
+  liveView: "https://generator.artblocks.io/1/0xa7d8/100000037",
+} as unknown as CatalogueWork;
 
 /** A live generator whose manifest says how to use it, with its still. */
 const squiggle = {
@@ -361,9 +368,14 @@ const catalogue = {
   series: [century],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
-    [...allWorks, bourdin, maxPain, maxPainConfirmed, squiggle].find(
-      (item) => item.id === id
-    ) ?? null,
+    [
+      ...allWorks,
+      bourdin,
+      maxPain,
+      maxPainConfirmed,
+      liveAndAnimated,
+      squiggle,
+    ].find((item) => item.id === id) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -424,6 +436,17 @@ describe("Work page", () => {
     );
   });
 
+  it("keeps a live work's live view first when its still is also an animation's frame", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-9037" }),
+      })
+    );
+    expect(html).toContain("<iframe");
+    expect(html).toContain("Still from the generator");
+    expect(html).not.toContain("Play flashing animation");
+  });
+
   it("tells the visitor how to use a live work when its record says, between the work and its still", async () => {
     const html = renderToStaticMarkup(
       await MuseumWorkPage({
@@ -442,9 +465,7 @@ describe("Work page", () => {
         params: Promise.resolve({ workId: "6529NM-W-0001" }),
       })
     );
-    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain(
-      "aria-describedby"
-    );
+    expect(/<iframe[^>]*>/u.exec(plain)?.[0]).not.toContain("aria-describedby");
   });
 
   it("leaves out what the records do not give", async () => {

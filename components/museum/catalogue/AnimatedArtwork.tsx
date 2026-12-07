@@ -128,8 +128,7 @@ function WarningText({ text }: Readonly<{ text: string }>) {
 }
 
 /** The animation's largest side as shown, in CSS pixels. */
-function shownSize(playback: CataloguePlayback | null): number {
-  if (playback === null) return 0;
+function shownSize(playback: CataloguePlayback): number {
   const { file, maxCssPx } = playback;
   return Math.min(maxCssPx, Math.max(file.width, file.height));
 }
@@ -282,6 +281,9 @@ export function AnimatedArtwork({
       size="hero"
       priority
       stage={stage}
+      // Gone from Play on, so the zoom view is never open when the stage
+      // replaces the still.
+      fullScreen={phase !== "loading" && phase !== "playing"}
     >
       <StillLabels
         frameCount={animation.frameCount}

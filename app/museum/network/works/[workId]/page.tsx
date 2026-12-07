@@ -542,7 +542,11 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
       </>
     );
   }
-  if (work.animation && work.image !== null) {
+  const liveView = safeHttpsUrl(work.liveView);
+  const liveFrame = liveFrameUrl(liveView);
+  // A work that runs live keeps its live view first and its still below,
+  // as every live work does; the animated still is for works without one.
+  if (work.animation && work.image !== null && liveFrame === null) {
     return (
       <AnimatedArtwork
         image={work.image}
@@ -552,8 +556,6 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
       />
     );
   }
-  const liveView = safeHttpsUrl(work.liveView);
-  const liveFrame = liveFrameUrl(liveView);
   if (liveFrame !== null) {
     return (
       <>

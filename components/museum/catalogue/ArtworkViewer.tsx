@@ -26,6 +26,8 @@ interface ArtworkViewerProps {
    * animation. Full screen is hidden while it shows; it opens the image.
    */
   readonly stage?: ReactElement | null;
+  /** Hero only: false withdraws Full screen, as a stage does. */
+  readonly fullScreen?: boolean;
   /** Hero only: set under the frame's controls, in the image's column. */
   readonly children?: ReactNode;
 }
@@ -145,6 +147,7 @@ function HeroViewer({
   copyright,
   priority,
   stage,
+  fullScreen,
   children,
 }: Readonly<{
   image: CatalogueImage;
@@ -152,6 +155,7 @@ function HeroViewer({
   copyright: string | null;
   priority: boolean;
   stage: ReactElement | null;
+  fullScreen: boolean;
   children: ReactNode;
 }>) {
   const frame = useRef<HTMLDivElement>(null);
@@ -187,7 +191,7 @@ function HeroViewer({
         )}
       </div>
       <div className="tw-mt-3 tw-flex tw-min-h-11 tw-items-center tw-justify-start">
-        {state.kind === "verified" && stage === null ? (
+        {state.kind === "verified" && stage === null && fullScreen ? (
           <button
             ref={trigger}
             type="button"
@@ -234,6 +238,7 @@ export function ArtworkViewer({
   size,
   priority = false,
   stage = null,
+  fullScreen = true,
   children = null,
 }: ArtworkViewerProps) {
   if (size === "card") {
@@ -246,6 +251,7 @@ export function ArtworkViewer({
       copyright={copyright}
       priority={priority}
       stage={stage}
+      fullScreen={fullScreen}
     >
       {children}
     </HeroViewer>
