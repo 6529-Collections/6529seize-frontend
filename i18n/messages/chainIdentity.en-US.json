@@ -327,7 +327,7 @@
   "chainIdentity.waves.vote.already": "That's already your vote.",
   "chainIdentity.waves.vote.again": "Voting again changes your vote. It doesn't add to it.",
   "chainIdentity.waves.decision.twoSignatures": "Publishing on the 6529 Network takes two wallet signatures: one creates the decision, one opens it. Each has a fee.",
-  "chainIdentity.waves.decision.notYet": "The 6529 Network doesn't take these settings yet: xTDH, TDH + xTDH and card set TDH votes, anonymous entries, an approval threshold that has to hold for a time, time-weighted voting on approvals, and new groups made on this page.",
+  "chainIdentity.waves.decision.notYet": "The 6529 Network doesn't take these settings yet: TDH + XTDH and Memes TDH votes, anonymous entries, an approval threshold that has to hold for a time, time-weighted voting on approvals, and new groups made on this page.",
   "chainIdentity.waves.decision.step1": "Step 1 of 2: Create the decision",
   "chainIdentity.waves.decision.step2": "Step 2 of 2: Open it",
   "chainIdentity.waves.decision.stage.idle": "After step 1",
