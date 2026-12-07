@@ -131,7 +131,12 @@ export function headlineOf(station: number, story: LoopStory): string {
     case 1:
       return t(locale, "museum.catalogue.home.loop.s1.headline");
     case 2:
-      return t(locale, "museum.catalogue.home.loop.s2.headline");
+      return t(
+        locale,
+        story.chosen.kind === "memeCard"
+          ? "museum.catalogue.home.loop.s2.headlineMemeCard"
+          : "museum.catalogue.home.loop.s2.headline"
+      );
     case 3:
       return paidHeadline(story);
     case 4:

@@ -18,7 +18,6 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode,
   type TouchEvent,
 } from "react";
 import { formatInteger } from "@/i18n/format";
@@ -29,6 +28,7 @@ import styles from "@/styles/MuseumHomeTour.module.css";
 import type { LoopStory } from "./loopModel";
 import { ProofBody } from "./loop/LoopProof";
 import {
+  Caption,
   FADE_IN,
   FOCUS,
   ICON_BUTTON,
@@ -39,6 +39,7 @@ import {
 } from "./loop/loopParts";
 import {
   ChosenVisual,
+  DoorsSwitch,
   DoorsVisual,
   FundsVisual,
   HeldVisual,
@@ -159,6 +160,87 @@ function useInView(
 function tourGridClass(proofOpen: boolean): string {
   const height = proofOpen ? "lg:tw-min-h-[46rem]" : "lg:tw-h-[46rem]";
   return `tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] ${height}`;
+}
+
+/** "7 stations" at the opening, "Station 3 of 7" after it. */
+function counterText(station: number): string {
+  const total = formatInteger(locale, STATIONS);
+  return station === 0
+    ? t(locale, "museum.catalogue.home.loop.counterStart", { total })
+    : t(locale, "museum.catalogue.home.loop.counter", {
+        station: formatInteger(locale, station),
+        total,
+      });
+}
+
+function playLabelText(playing: boolean): string {
+  return t(
+    locale,
+    playing
+      ? "museum.catalogue.home.loop.pause"
+      : "museum.catalogue.home.loop.play"
+  );
+}
+
+/** True for focus a visitor moved with the keyboard, not by a click or tap. */
+function keyboardFocused(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
+
+/** The visual of the station the tour is on. */
+function StationVisual({
+  station,
+  story,
+  signers,
+  onRetrySigners,
+  switchedOff,
+  aboutHref,
+  waveHref,
+  nextWay,
+  onFollow,
+}: Readonly<{
+  station: number;
+  story: LoopStory;
+  signers: SignersState;
+  onRetrySigners: () => void;
+  switchedOff: boolean;
+  aboutHref: string;
+  waveHref: string;
+  nextWay: AcquisitionPath | null;
+  onFollow: (way: AcquisitionPath) => void;
+}>) {
+  switch (station) {
+    case 0:
+      return <OpeningVisual story={story} />;
+    case 1:
+      return <TokenVisual story={story} />;
+    case 2:
+      return <ChosenVisual story={story} />;
+    case 3:
+      return <FundsVisual story={story} />;
+    case 4:
+      return (
+        <HeldVisual story={story} signers={signers} onRetry={onRetrySigners} />
+      );
+    case 5:
+      return <KeptVisual story={story} />;
+    case 6:
+      return <DoorsVisual story={story} off={switchedOff} />;
+    default:
+      return (
+        <JoinVisual
+          story={story}
+          aboutHref={aboutHref}
+          waveHref={waveHref}
+          nextWay={nextWay}
+          onFollow={onFollow}
+        />
+      );
+  }
 }
 
 interface HomeLoopProps {
@@ -372,13 +454,7 @@ export function HomeLoop({
 
   /** Keyboard focus entering the tour stops it, as a touch does. */
   const onFocus = (event: FocusEvent<HTMLElement>) => {
-    const target = event.target;
-    if (onPlayControl(target)) return;
-    try {
-      if (target.matches(":focus-visible")) stop();
-    } catch {
-      stop();
-    }
+    if (!onPlayControl(event.target) && keyboardFocused(event.target)) stop();
   };
 
   const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -405,61 +481,24 @@ export function HomeLoop({
   };
 
   const playing = moving;
+  const playLabel = playLabelText(playing);
   const headline = headlineOf(station, story);
   const line = lineOf(station, story);
-  const counter =
-    station === 0
-      ? t(locale, "museum.catalogue.home.loop.counterStart", {
-          total: formatInteger(locale, STATIONS),
-        })
-      : t(locale, "museum.catalogue.home.loop.counter", {
-          station: formatInteger(locale, station),
-          total: formatInteger(locale, STATIONS),
-        });
+  const counter = counterText(station);
 
-  let visual: ReactNode;
-  switch (station) {
-    case 0:
-      visual = <OpeningVisual story={story} />;
-      break;
-    case 1:
-      visual = <TokenVisual story={story} />;
-      break;
-    case 2:
-      visual = <ChosenVisual story={story} />;
-      break;
-    case 3:
-      visual = <FundsVisual story={story} />;
-      break;
-    case 4:
-      visual = (
-        <HeldVisual story={story} signers={signers} onRetry={loadSigners} />
-      );
-      break;
-    case 5:
-      visual = <KeptVisual story={story} />;
-      break;
-    case 6:
-      visual = (
-        <DoorsVisual
-          story={story}
-          off={switchedOff}
-          onToggle={() => setSwitchedOff((value) => !value)}
-          registry={registry}
-        />
-      );
-      break;
-    default:
-      visual = (
-        <JoinVisual
-          story={story}
-          aboutHref={aboutHref}
-          waveHref={waveHref}
-          nextWay={nextWay}
-          onFollow={(way) => chooseWay(way)}
-        />
-      );
-  }
+  const visual = (
+    <StationVisual
+      station={station}
+      story={story}
+      signers={signers}
+      onRetrySigners={loadSigners}
+      switchedOff={switchedOff}
+      aboutHref={aboutHref}
+      waveHref={waveHref}
+      nextWay={nextWay}
+      onFollow={(way) => chooseWay(way)}
+    />
+  );
 
   const wayButton = (
     way: AcquisitionPath | "surprise",
@@ -482,6 +521,35 @@ export function HomeLoop({
     </button>
   );
 
+  // Previous and Next: beside the counter on phones, where they never move,
+  // and beside Proof on wide screens.
+  const navButtons = (
+    <>
+      <button
+        type="button"
+        onClick={() => goTo(station - 1)}
+        disabled={station === 0}
+        aria-label={t(locale, "museum.catalogue.home.loop.previous")}
+        className={`${ICON_BUTTON} tw-border-iron-700 tw-bg-transparent tw-text-iron-100 hover:tw-border-iron-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-40`}
+      >
+        <ChevronLeftIcon aria-hidden="true" className="tw-size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => goTo(station >= STATIONS ? 0 : station + 1)}
+        aria-label={t(
+          locale,
+          station >= STATIONS
+            ? "museum.catalogue.home.loop.restart"
+            : "museum.catalogue.home.loop.next"
+        )}
+        className={`${ICON_BUTTON} tw-border-iron-50 tw-bg-iron-50 tw-text-black hover:tw-bg-white`}
+      >
+        <ChevronRightIcon aria-hidden="true" className="tw-size-4" />
+      </button>
+    </>
+  );
+
   return (
     <section
       ref={root}
@@ -493,21 +561,26 @@ export function HomeLoop({
     >
       <div className={tourGridClass(proofOpen)}>
         {/* Header: where the loop is, and Pause. */}
-        <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
-          <p className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-400">
-            {counter}
+        <div className="tw-order-1 tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
+          <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300">
+            <span>{counter}</span>
+            {station === 0 ? null : (
+              <span className="tw-text-iron-200 lg:tw-hidden">
+                {" · "}
+                {stationName(station)}
+              </span>
+            )}
           </p>
           <div className="tw-flex tw-items-center tw-gap-2">
+            <span className="tw-flex tw-items-center tw-gap-2 lg:tw-hidden">
+              {navButtons}
+            </span>
             <button
               type="button"
               data-loop-play=""
               onClick={togglePlay}
-              aria-label={t(
-                locale,
-                playing
-                  ? "museum.catalogue.home.loop.pause"
-                  : "museum.catalogue.home.loop.play"
-              )}
+              aria-label={playLabel}
+              title={playLabel}
               className={`${ICON_BUTTON} tw-border-transparent tw-bg-transparent tw-text-iron-200 hover:tw-text-white`}
             >
               {playing ? (
@@ -520,7 +593,7 @@ export function HomeLoop({
         </div>
 
         {/* The chooser. */}
-        <div className="tw-mt-3 lg:tw-col-start-2 lg:tw-row-start-2 lg:tw-mt-4 lg:tw-pl-10">
+        <div className="tw-order-4 tw-mt-6 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-2 lg:tw-mt-4 lg:tw-pl-10">
           <p
             id={`${id}-ways`}
             className="tw-m-0 tw-mb-2 tw-text-sm tw-text-iron-400"
@@ -552,14 +625,15 @@ export function HomeLoop({
         <div
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="tw-relative tw-mt-5 tw-h-[22rem] tw-min-w-0 sm:tw-h-[28rem] lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-full lg:tw-pr-10"
+          className="tw-relative tw-order-2 tw-mt-4 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 lg:tw-order-none lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-full lg:tw-pb-4 lg:tw-pr-10"
         >
           <div
             key={`${station}-${story.id}`}
-            className={`tw-h-full ${FADE_IN}`}
+            className={`tw-min-h-0 lg:tw-flex-1 ${FADE_IN}`}
           >
             {visual}
           </div>
+          <Caption story={story} />
           {playing ? (
             <span
               aria-hidden="true"
@@ -595,7 +669,7 @@ export function HomeLoop({
                     className={`tw-flex tw-min-h-6 tw-cursor-pointer tw-items-baseline tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-sm tw-leading-6 ${FOCUS} ${
                       current
                         ? "tw-text-primary-200 tw-font-medium"
-                        : "tw-text-iron-400 hover:tw-text-iron-100"
+                        : "tw-text-iron-300 hover:tw-text-iron-100"
                     }`}
                   >
                     <span className="tw-w-3 tw-tabular-nums">{number}</span>
@@ -608,7 +682,7 @@ export function HomeLoop({
         </nav>
 
         {/* The station's headline and line. */}
-        <div className="tw-mt-6 tw-min-h-[16rem] tw-min-w-0 sm:tw-min-h-[13rem] lg:tw-col-start-2 lg:tw-row-start-4 lg:tw-mt-0 lg:tw-flex lg:tw-min-h-0 lg:tw-flex-col lg:tw-justify-end lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10">
+        <div className="tw-order-3 tw-mt-6 tw-min-w-0 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-4 lg:tw-mt-0 lg:tw-flex lg:tw-min-h-0 lg:tw-flex-col lg:tw-justify-end lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10">
           <h2
             id={headlineId}
             className="tw-m-0 tw-text-[1.75rem] tw-font-semibold tw-leading-[1.12] tw-tracking-[-0.01em] tw-text-iron-50 sm:tw-text-4xl lg:tw-text-[2.25rem]"
@@ -618,10 +692,18 @@ export function HomeLoop({
           <p className="tw-m-0 tw-mt-3 tw-max-w-xl tw-text-base tw-leading-7 tw-text-iron-300 sm:tw-text-lg sm:tw-leading-8">
             {line}
           </p>
+          {station === 6 ? (
+            <div className="tw-mt-4">
+              <DoorsSwitch
+                off={switchedOff}
+                onToggle={() => setSwitchedOff((value) => !value)}
+              />
+            </div>
+          ) : null}
         </div>
 
         {/* Proof, and the way round. */}
-        <div className="tw-mt-5 lg:tw-col-start-2 lg:tw-row-start-5 lg:tw-mt-0 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10 lg:tw-pt-7">
+        <div className="tw-order-5 tw-mt-5 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-5 lg:tw-mt-0 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10 lg:tw-pt-7">
           <div className="tw-flex tw-items-center tw-gap-2">
             <button
               type="button"
@@ -640,28 +722,9 @@ export function HomeLoop({
             <span className="lg:tw-hidden">
               <LoopMap station={station} size={40} />
             </span>
-            <button
-              type="button"
-              onClick={() => goTo(station - 1)}
-              disabled={station === 0}
-              aria-label={t(locale, "museum.catalogue.home.loop.previous")}
-              className={`${ICON_BUTTON} tw-border-iron-700 tw-bg-transparent tw-text-iron-100 hover:tw-border-iron-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-40`}
-            >
-              <ChevronLeftIcon aria-hidden="true" className="tw-size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => goTo(station >= STATIONS ? 0 : station + 1)}
-              aria-label={t(
-                locale,
-                station >= STATIONS
-                  ? "museum.catalogue.home.loop.restart"
-                  : "museum.catalogue.home.loop.next"
-              )}
-              className={`${ICON_BUTTON} tw-border-iron-50 tw-bg-iron-50 tw-text-black hover:tw-bg-white`}
-            >
-              <ChevronRightIcon aria-hidden="true" className="tw-size-4" />
-            </button>
+            <span className="tw-hidden tw-items-center tw-gap-2 lg:tw-flex">
+              {navButtons}
+            </span>
           </div>
           <div
             id={proofId}

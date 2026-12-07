@@ -466,11 +466,19 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       );
     const height = (locator: typeof tour) =>
       locator.evaluate((element) => element.getBoundingClientRect().height);
-    const before = { tour: await height(tour), below: await pageTop(below) };
     const next = tour.getByRole("button", {
       name: "Next station",
       exact: true,
     });
+    // On wide screens the tour keeps one height, so nothing below it moves;
+    // on phones it follows its content, and Previous and Next, beside the
+    // counter, stay where the visitor's thumb is.
+    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+    const before = {
+      tour: await height(tour),
+      below: await pageTop(below),
+      next: await pageTop(next),
+    };
     const seen: string[] = [];
     for (let station = 1; station <= 7; station += 1) {
       await next.click();
@@ -478,8 +486,12 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         tour.getByText(`Station ${station} of 7`, { exact: true })
       ).toBeVisible();
       seen.push((await headline.textContent()) ?? "");
-      expect(await height(tour)).toBe(before.tour);
-      expect(await pageTop(below)).toBe(before.below);
+      if (wide) {
+        expect(await height(tour)).toBe(before.tour);
+        expect(await pageTop(below)).toBe(before.below);
+      } else if (station < 7) {
+        expect(await pageTop(next)).toBe(before.next);
+      }
     }
     expect(seen[0]).toBe("This work lives on Ethereum as a token.");
     expect(seen[1]).toBe("The network chose it.");
