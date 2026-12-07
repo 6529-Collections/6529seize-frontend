@@ -566,10 +566,11 @@ export const chainGateway = {
 
 /**
  * A GET on the node's API, unwrapped from its envelope, for the site's other
- * chain clients (lib/chain-waves). The same base URL, timeout and refusals as
- * `chainGateway`.
+ * chain clients (lib/chain-waves); with `bare`, the whole envelope, for a
+ * read that needs its `read` stamp. The same base URL, timeout and refusals
+ * as `chainGateway`.
  */
 export const chainGatewayGet = <T>(
   path: string,
-  options: Pick<RequestOptions, "query" | "signal" | "nullOn404"> = {}
+  options: Pick<RequestOptions, "query" | "signal" | "nullOn404" | "bare"> = {}
 ): Promise<T> => request<T>("GET", path, options);
