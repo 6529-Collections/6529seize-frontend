@@ -37,7 +37,7 @@ import { formatFake6529 } from "./chainAmount";
 import ChainActionStatus from "./ChainActionStatus";
 import { ChainSection } from "./chainIdentityUi";
 import { useChainRuleVersion } from "./chainRuleVersion";
-import { useChainAction } from "./useChainAction";
+import { mayStillGoIn, useChainAction } from "./useChainAction";
 
 /** Who pays the key's fees, by the chain's fee rules. */
 const BUDGET_COPY = {
@@ -234,7 +234,7 @@ export default function ChainIdentitySession({
           })}
         </p>
       )}
-      {!pendingKey && (
+      {!pendingKey && !mayStillGoIn(action.state) && (
         <Button
           variant="primary"
           size="md"

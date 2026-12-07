@@ -92,7 +92,7 @@
   "chainIdentity.session.budgetUnknown": "This browser's key can spend at most {amount} $fake6529 on fees while it lasts. A change whose fee is far above the usual goes to your wallet instead.",
   "chainIdentity.session.enable": "Give this browser a key",
   "chainIdentity.session.onBody": "On until {date}. This browser signs your REP, NIC and profile changes without asking your wallet, unless a fee is far above the usual.",
-  "chainIdentity.session.pending": "This browser's new key works once its grant is final, in a few minutes.",
+  "chainIdentity.session.pending": "This browser's new key works once the change is final, in a few minutes.",
   "chainIdentity.session.disable": "Turn off",
   "chainIdentity.session.unsupported": "This browser can't keep a key safely, so your wallet signs each change.",
   "chainIdentity.wallets.heading": "Wallets",

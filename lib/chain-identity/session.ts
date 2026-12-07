@@ -232,11 +232,37 @@ export async function settlePendingSessionKey(
   }
   const refused = tx?.status === "failed" && tx.final !== false;
   const lost = tx === null && nowMs > pending.pendingUntilMs + PENDING_GRACE_MS;
+  if (lost) {
+    // No node knows the transaction any more: the chain's grant says
+    // whether the key is good. Unread, the key stays pending.
+    const grant = await grantStateOf(pending, nowMs, signal);
+    if (grant === "active") {
+      await promote(pending);
+      return null;
+    }
+    if (grant === "unread") {
+      return pending;
+    }
+  }
   if (refused || lost) {
     await sessionKeyStore.removePending(principalId);
     return null;
   }
   return pending;
+}
+
+/** Whether the chain holds the pending key's grant, active. */
+async function grantStateOf(
+  pending: PendingSessionKey,
+  nowMs: number,
+  signal: AbortSignal | undefined
+): Promise<"active" | "none" | "unread"> {
+  try {
+    const grant = await readGrant(pending.grantId, nowMs, signal);
+    return grant?.active === true ? "active" : "none";
+  } catch {
+    return "unread";
+  }
 }
 
 /** This browser's usable session key for the identity, or null. */

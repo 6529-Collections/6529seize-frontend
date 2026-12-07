@@ -355,6 +355,42 @@ describe("useChainAction: done once a block holds the change", () => {
     expect(busy()).toBe("true");
   });
 
+  it("asks for a reload, and is no longer busy, when a refusal not final is followed no more", async () => {
+    (submitAndAwait as jest.Mock).mockRejectedValue(
+      new ChainOperationError(
+        "failed",
+        "refused",
+        "NONCE",
+        {},
+        { status: { status: "failed", final: false, height: 7 }, draft }
+      )
+    );
+    await send();
+    expect(busy()).toBe("true");
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+    await act(async () => {
+      settle(null);
+    });
+    expect(
+      screen.getByText(
+        "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+      )
+    ).toBeInTheDocument();
+    expect(busy()).toBe("false");
+  });
+
+  it("keeps a done change done when it is followed no more", async () => {
+    (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
+    await send();
+    await waitFor(() => expect(writeOutcome).toHaveBeenCalled());
+    await act(async () => {
+      settle(null);
+    });
+    expect(
+      screen.getByText("Done. Final in a few minutes.")
+    ).toBeInTheDocument();
+  });
+
   it("runs afterFinal once even after the page is gone", async () => {
     (submitAndAwait as jest.Mock).mockResolvedValue(IN_BLOCK);
     const afterFinal = jest.fn();

@@ -187,9 +187,10 @@ export default function ChainStartedJoin({
   const tx = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "tx", join.txId],
     queryFn: ({ signal }) => chainGateway.getTx(join.txId, signal),
-    // Followed until final, also once the identity has the wallet: a block
-    // that isn't kept takes it out again.
-    enabled: status === "SUBMITTED",
+    // Followed until final, also once the identity has the wallet (after a
+    // reload too, when the relay isn't read): a block that isn't kept
+    // takes it out again.
+    enabled: status === "SUBMITTED" || joined,
     refetchInterval: (query) => {
       const data = query.state.data;
       // Final, refused in a final block, or gone from the network after the
@@ -203,7 +204,10 @@ export default function ChainStartedJoin({
   });
   const txStatus = tx.data?.status;
   // In a block, its result OK, not final yet: the wallet shows already.
-  const inBlock = tx.data?.status === "in_block" && tx.data.final !== true;
+  // Until the chain has answered, a join the identity shows counts as that.
+  const inBlock =
+    (tx.data?.status === "in_block" && tx.data.final !== true) ||
+    (joined && tx.data === undefined);
 
   // Each move of the join re-reads the identity, at the head: into a
   // block, final, refused, or out of a block that wasn't kept.

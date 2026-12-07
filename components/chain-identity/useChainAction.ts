@@ -108,6 +108,16 @@ const refusalOf = (record: InBlockRecord, final: boolean) =>
     final ? {} : { status: { status: "failed", final: false } }
   );
 
+/**
+ * Whether a change in this state may still go in: in a block not final,
+ * waiting for another block, or refused in a block not final. Sending it
+ * again then could make a second one.
+ */
+export const mayStillGoIn = (state: ChainActionState): boolean =>
+  (state.kind === "done" && !state.final) ||
+  (state.kind === "unkept" && !state.lapsed) ||
+  (state.kind === "failed" && refusedNotFinalStatus(state.error) !== null);
+
 /** What the action shows for where a followed change stands now. */
 export function stateOf(record: InBlockRecord): ChainActionState {
   switch (record.phase) {
@@ -158,6 +168,12 @@ async function followAction(
 ): Promise<void> {
   const txId = action.draft.txId.toLowerCase();
   let said = done;
+  // The last move heard, and whether the change came as a refusal in a
+  // block not final with no move since.
+  const seen: { last: ChainActionState | null; refusedOnWay: boolean } = {
+    last: null,
+    refusedOnWay: !done,
+  };
   const sayDone = async (final: boolean) => {
     if (said) {
       return;
@@ -181,6 +197,8 @@ async function followAction(
             return;
           }
           const next = stateOf(record);
+          seen.last = next;
+          seen.refusedOnWay = false;
           context.update(next);
           if (next.kind === "done") {
             sayDone(next.final).catch(() => undefined);
@@ -201,6 +219,19 @@ async function followAction(
       // Final when it returned: no move said so.
       if (outcome === "final") {
         context.update({ kind: "done", final: true });
+      }
+      // Followed no more without an end while it may still go in (its
+      // block not kept, or a refusal not final): the page can't tell where
+      // it stands, so it asks for a reload, and offers the change again.
+      const { last } = seen;
+      const unsettled =
+        seen.refusedOnWay ||
+        (last !== null &&
+          ((last.kind === "unkept" && !last.lapsed) ||
+            (last.kind === "failed" &&
+              refusedNotFinalStatus(last.error) !== null)));
+      if (outcome === null && unsettled) {
+        context.update({ kind: "unkept", lapsed: true });
       }
     }
     if (outcome === "final") {

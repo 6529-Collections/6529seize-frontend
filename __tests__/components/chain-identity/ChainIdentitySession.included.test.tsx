@@ -154,6 +154,10 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
     expect(
       await screen.findByText("Done. Final in a few minutes.")
     ).toBeInTheDocument();
+    // No second key is offered while the grant may still go in.
+    expect(
+      screen.queryByRole("button", { name: "Give this browser a key" })
+    ).not.toBeInTheDocument();
     expect(submitAndAwait).toHaveBeenCalledWith(
       draft,
       [{ role: 0, keyType: 1, sig: "0x5151" }],
@@ -218,7 +222,7 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
     );
     expect(
       await screen.findByText(
-        "This browser's new key works once its grant is final, in a few minutes."
+        "This browser's new key works once the change is final, in a few minutes."
       )
     ).toBeInTheDocument();
     expect(

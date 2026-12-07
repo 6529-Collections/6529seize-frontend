@@ -20,20 +20,25 @@ export default function ChainFollowedStatus({
   txId,
   final = false,
   onMove,
+  onState,
 }: {
   readonly txId: Hex;
   /** Its block was final already when the page heard of it. */
   readonly final?: boolean | undefined;
   readonly onMove: () => void;
+  /** Hears where the change stands, on each move. */
+  readonly onState?: ((state: ChainActionState) => void) | undefined;
 }) {
   const [state, setState] = useState<ChainActionState>({
     kind: "done",
     final,
   });
   const onMoveRef = useRef(onMove);
+  const onStateRef = useRef(onState);
   useEffect(() => {
     onMoveRef.current = onMove;
-  }, [onMove]);
+    onStateRef.current = onState;
+  }, [onMove, onState]);
 
   useEffect(() => {
     const live = { open: true };
@@ -41,6 +46,11 @@ export default function ChainFollowedStatus({
     const isOpen = () => live.open;
     let stop: (() => void) | undefined;
     const key = txId.toLowerCase();
+    // The line and the page hear each move together.
+    const show = (next: ChainActionState) => {
+      setState(next);
+      onStateRef.current?.(next);
+    };
     const follow = async () => {
       const [{ writeOutcome }, { subscribeInBlock }] = await Promise.all([
         import("@/lib/chain-waves/followWrite"),
@@ -51,14 +61,14 @@ export default function ChainFollowedStatus({
       }
       stop = subscribeInBlock((record) => {
         if (record.txId.toLowerCase() === key && isOpen()) {
-          setState(stateOf(record));
+          show(stateOf(record));
           onMoveRef.current();
         }
       });
       // Final when it returned, or once final with no move said here.
       const outcome = await writeOutcome(txId);
       if (outcome === "final" && isOpen()) {
-        setState({ kind: "done", final: true });
+        show({ kind: "done", final: true });
       }
     };
     follow().catch(() => undefined);

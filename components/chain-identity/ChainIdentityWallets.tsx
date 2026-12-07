@@ -127,6 +127,7 @@ export default function ChainIdentityWallets({
   identity,
   rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
@@ -137,13 +138,24 @@ export default function ChainIdentityWallets({
    */
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /**
+   * Hears a leave once a block holds it: this section goes as soon as the
+   * identity reads without this wallet, so the page shows where it stands.
+   */
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
-  const leave = useChainAction(onChanged, { onMove: onChanged, wallet });
+  const leave = useChainAction(
+    (draft, final) => {
+      onIncluded?.(draft.txId, final);
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   // The join's first signature is held for the new wallet: nothing is sent.
   const join = useChainAction(() => setJoining(""));
   const started = useSyncExternalStore(

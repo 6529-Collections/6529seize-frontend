@@ -144,6 +144,28 @@ it("keeps following a join the identity shows until its block is final, and only
   // One poll of the chain passes in real time.
 }, 15_000);
 
+it("keeps a join the identity already shows on a fresh page until the chain says it is final", async () => {
+  // A reload: the identity already has the wallet, and the relay isn't read.
+  gateway["getTx"]!.mockResolvedValue({
+    status: "in_block",
+    final: false,
+    height: 9,
+  });
+  renderRow(jest.fn(), [IDENTITY_WALLET, JOINING_WALLET]);
+  expect(
+    await screen.findByText("Done. Final in a few minutes.")
+  ).toBeInTheDocument();
+  await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalled());
+  expect(relay["get"]).not.toHaveBeenCalled();
+  expect(snapshotStartedJoins()).toHaveLength(1);
+});
+
+it("lets a join the identity shows go once the chain says it is final", async () => {
+  gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
+  renderRow(jest.fn(), [IDENTITY_WALLET, JOINING_WALLET]);
+  await waitFor(() => expect(snapshotStartedJoins()).toEqual([]));
+});
+
 it("gives a refusal in a block not final yet its reason alone, with no fee sentence", async () => {
   relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
   gateway["getTx"]!.mockResolvedValue({

@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import { chainGateway, type ChainDraft } from "@/lib/chain-identity/gateway";
+import { readGrant } from "@/lib/chain-identity/state";
 import {
   dropPendingSessionKey,
   forgetSessionKey,
@@ -41,8 +42,13 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: { getTx: jest.fn() },
 }));
+jest.mock("@/lib/chain-identity/state", () => ({
+  ...jest.requireActual("@/lib/chain-identity/state"),
+  readGrant: jest.fn(),
+}));
 
 const getTx = chainGateway.getTx as jest.Mock;
+const readGrantMock = readGrant as jest.Mock;
 const P: Hex = `0x${"0a".repeat(32)}`;
 const NOW = Date.UTC(2026, 11, 7, 2, 0);
 const GRANT_EXPIRES = NOW + 10 * 60 * 1000;
@@ -86,6 +92,8 @@ beforeEach(() => {
   mockKeys.clear();
   mockPending.clear();
   getTx.mockReset();
+  readGrantMock.mockReset();
+  readGrantMock.mockResolvedValue(null);
 });
 
 describe("a session key kept while its grant isn't final", () => {
@@ -176,6 +184,27 @@ describe("checking a pending key when the page loads", () => {
       null
     );
     expect(mockPending.size).toBe(0);
+  });
+
+  it("makes it the key when no node knows the grant's transaction but the chain holds the grant", async () => {
+    getTx.mockResolvedValue(null);
+    readGrantMock.mockResolvedValue({
+      active: true,
+      version: 1,
+      expiresAtMs: NOW + 30 * 24 * HOUR,
+    });
+    expect(
+      await settlePendingSessionKey(P, GRANT_EXPIRES + 2 * HOUR)
+    ).toBeNull();
+    expect((await usableSessionKey(P, NOW))?.keyId).toBe(NEW);
+  });
+
+  it("keeps it pending when the grant can't be read", async () => {
+    getTx.mockResolvedValue(null);
+    readGrantMock.mockRejectedValue(new Error("busy"));
+    expect(
+      await settlePendingSessionKey(P, GRANT_EXPIRES + 2 * HOUR)
+    ).toMatchObject({ keyId: NEW });
   });
 
   it("keeps it pending when the read fails", async () => {
