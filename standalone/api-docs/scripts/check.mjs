@@ -481,6 +481,14 @@ function fetchMethod(text, from, to) {
   i += 1;
   while ((i = skipSpace(text, i, close)) < close) {
     if (text.startsWith("...", i) || text[i] === "[") return undefined;
+    // An accessor or a method named `method` defines it too.
+    if (
+      /^(?:(?:get|set|async)\s+|\*\s*)(["']?)method\1\s*\(/.test(
+        text.slice(i, close)
+      )
+    ) {
+      return undefined;
+    }
     const key = text
       .slice(i, close)
       .match(/^(?:(["'])method\1|method\b)(\s*:\s*)?/);
