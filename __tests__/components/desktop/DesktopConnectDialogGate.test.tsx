@@ -6,13 +6,20 @@ import {
 } from "@/services/desktop/desktopConnectDialog";
 
 const mockDialogModuleLoaded = jest.fn();
+// A remount would drop the dialog's state, such as the reason a failed
+// WalletConnect reopens it with.
+const mockDialogMounted = jest.fn();
 
 jest.mock("@/components/desktop/DesktopConnectDialog", () => {
   mockDialogModuleLoaded();
-  return {
-    __esModule: true,
-    default: () => <div data-testid="desktop-connect-dialog" />,
-  };
+  const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  function MockDesktopConnectDialog() {
+    useEffect(() => {
+      mockDialogMounted();
+    }, []);
+    return <div data-testid="desktop-connect-dialog" />;
+  }
+  return { __esModule: true, default: MockDesktopConnectDialog };
 });
 
 jest.mock("@/services/desktop/browserConnectorSignIn", () => ({
@@ -39,9 +46,10 @@ describe("DesktopConnectDialogGate", () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(mockDialogModuleLoaded).not.toHaveBeenCalled();
+    expect(mockDialogMounted).not.toHaveBeenCalled();
   });
 
-  it("loads the dialog when it opens and keeps it mounted after it closes", async () => {
+  it("loads the dialog when it opens and mounts it once across close and reopen", async () => {
     render(<DesktopConnectDialogGate />);
 
     openDialog();
@@ -49,6 +57,7 @@ describe("DesktopConnectDialogGate", () => {
       await screen.findByTestId("desktop-connect-dialog")
     ).toBeInTheDocument();
     expect(mockDialogModuleLoaded).toHaveBeenCalledTimes(1);
+    expect(mockDialogMounted).toHaveBeenCalledTimes(1);
 
     act(() => {
       closeDesktopConnectDialog();
@@ -57,5 +66,6 @@ describe("DesktopConnectDialogGate", () => {
 
     openDialog();
     expect(screen.getAllByTestId("desktop-connect-dialog")).toHaveLength(1);
+    expect(mockDialogMounted).toHaveBeenCalledTimes(1);
   });
 });
