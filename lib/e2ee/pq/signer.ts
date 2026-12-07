@@ -4,10 +4,17 @@
  *
  * A signature takes about two seconds of computation (1.9 to 2.0 s per
  * signature in Node 24 on an x86-64 server, December 2026), so in a browser the
- * signer runs the module in a dedicated module Web Worker (`pq.worker.ts`).
+ * signer runs the module in a dedicated module Web Worker: `pq.worker.ts`,
+ * bundled by `scripts/build-pq-wasm.cjs` into a content-hashed file under
+ * `public/e2ee` and started from that same-origin path (the manifest). Next's
+ * own worker chunk would come from the asset CDN in production builds, and
+ * a worker script must share the page's origin.
+ *
  * Where `Worker` is missing (Node, Jest, server rendering), or the worker
- * fails to start or load, it runs the module in the calling thread, which then
- * blocks for the length of each call.
+ * fails to start or load, a call runs the module in the calling thread,
+ * which then blocks for the length of each call. A `background` signature
+ * never does: it fails with `E2EE_PQ:NO_WORKER` instead, and the caller
+ * waits for a user action (contract v1.3 section 11.8).
  *
  * Requests run one at a time, in call order. Byte arguments are copied before
  * they go to the worker, so the caller's arrays stay usable and the caller
@@ -17,6 +24,7 @@
 import {
   isPqWorkerResponse,
   PQ_INTERNAL_ERROR,
+  PQ_NO_WORKER,
   pqErrorMessage,
   runPqRequest,
   transferableRequest,
@@ -24,12 +32,27 @@ import {
   type PqResult,
   type PqWorkerRequest,
 } from "./protocol";
+import { PQ_WORKER_MANIFEST } from "./wasm/manifest";
 
 /** Length of the hedged signing randomness (FIPS 205 `opt_rand`). */
 const ADDRND_BYTES = 16;
 const NO_RANDOMNESS =
   "E2EE_PQ:NO_RANDOMNESS: crypto.getRandomValues is not available";
 const TERMINATED = "E2EE_PQ:TERMINATED: the signer was terminated";
+const NO_WORKER = `${PQ_NO_WORKER}: the signing worker is not running`;
+
+/** How a call may run. */
+export interface PqCallOptions {
+  /**
+   * No one waits for this call (a renewal, a resumed approval): it runs in
+   * the worker or fails with `E2EE_PQ:NO_WORKER`, never in the page.
+   */
+  readonly background?: boolean;
+}
+
+/** Starts the bundled signing worker from its same-origin path. */
+const startPqWorker = (): Worker =>
+  new Worker(PQ_WORKER_MANIFEST.file, { type: "module" });
 
 export interface PqSignerOptions {
   /** Module URL instead of the manifest path, in the worker and in-thread. */
@@ -98,12 +121,24 @@ export class PqSigner {
   async sign(
     seed: Uint8Array,
     message: Uint8Array,
-    context: Uint8Array
+    context: Uint8Array,
+    options: PqCallOptions = {}
   ): Promise<Uint8Array> {
     const addrnd = freshAddrnd();
     return expectBytes(
-      await this.enqueue({ op: "sign", seed, message, context, addrnd })
+      await this.enqueue(
+        { op: "sign", seed, message, context, addrnd },
+        options.background === true
+      )
     );
+  }
+
+  /**
+   * Whether a `background` signature can run now: the worker started (it
+   * is started here if it has not been).
+   */
+  canSignInBackground(): Promise<boolean> {
+    return Promise.resolve(this.startWorker() !== null);
   }
 
   /**
@@ -152,14 +187,17 @@ export class PqSigner {
     pending?.reject(new Error(TERMINATED));
   }
 
-  private enqueue(request: PqRequest): Promise<PqResult> {
-    const run = this.queue.then(() => this.dispatch(request));
+  private enqueue(request: PqRequest, background = false): Promise<PqResult> {
+    const run = this.queue.then(() => this.dispatch(request, background));
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async dispatch(request: PqRequest): Promise<PqResult> {
-    const worker = await this.startWorker();
+  private async dispatch(
+    request: PqRequest,
+    background: boolean
+  ): Promise<PqResult> {
+    const worker = this.startWorker();
     if (worker !== null) {
       try {
         return await this.postToWorker(worker, request);
@@ -169,10 +207,13 @@ export class PqSigner {
         }
       }
     }
+    if (background) {
+      throw new Error(NO_WORKER);
+    }
     return this.runInThread(request);
   }
 
-  private async startWorker(): Promise<Worker | null> {
+  private startWorker(): Worker | null {
     if (this.worker !== null) {
       return this.worker;
     }
@@ -184,7 +225,6 @@ export class PqSigner {
       return null;
     }
     try {
-      const { startPqWorker } = await import("./start-worker");
       const worker = startPqWorker();
       worker.addEventListener("message", (event: MessageEvent<unknown>) => {
         this.onWorkerMessage(event.data);

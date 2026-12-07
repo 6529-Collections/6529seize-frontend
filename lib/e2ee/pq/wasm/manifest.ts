@@ -5,3 +5,9 @@ export const PQ_WASM_MANIFEST = {
   sha256: "747f57f0cdc51354953a6040c43002b451bd54fb77755084704ac44d9adb2091",
   bytes: 43114,
 } as const;
+// The signing worker (pq.worker.ts bundled), started from this path.
+export const PQ_WORKER_MANIFEST = {
+  file: "/e2ee/pq-worker-5183e0afee36891c.js",
+  sha256: "5183e0afee36891c42dcccebd98cae604366c146fda67b2a67bdb6c93bb53740",
+  bytes: 11065,
+} as const;

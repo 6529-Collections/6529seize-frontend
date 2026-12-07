@@ -34,7 +34,7 @@ import {
 } from "../bytes";
 import { sortDeviceKeys, TAG } from "../digests";
 import { E2EE_SALT, isCanonicalSuiteSet } from "../grant";
-import type { PqSigner } from "./signer";
+import type { PqCallOptions, PqSigner } from "./signer";
 
 type Hex = `0x${string}`;
 
@@ -506,12 +506,14 @@ export function checkKeyGrantFields(
 /**
  * Signs a grant with the key of `seed` (an approval key or the root key):
  * hedged pure SLH-DSA over the 32-byte grant id, empty context. Takes about
- * two seconds. `fields.signer_key_hash` must be this key's hash.
+ * two seconds. `fields.signer_key_hash` must be this key's hash. A
+ * `background` signature runs only in the signing worker (signer.ts).
  */
 export async function signKeyGrant(
   signer: Pick<PqSigner, "publicKeyFromSeed" | "sign">,
   seed: Uint8Array,
-  fields: ApiE2eePqGrantFields
+  fields: ApiE2eePqGrantFields,
+  options: PqCallOptions = {}
 ): Promise<ApiE2eePqGrantRequest> {
   const { publicKey, keyHash: signerKeyHash } = await pqPublicKeyOf(
     signer,
@@ -524,7 +526,8 @@ export async function signKeyGrant(
   const signature = await signer.sign(
     seed,
     hexToBytes(id),
-    PQ_SIGNATURE_CONTEXT
+    PQ_SIGNATURE_CONTEXT,
+    options
   );
   return {
     grant: fields,

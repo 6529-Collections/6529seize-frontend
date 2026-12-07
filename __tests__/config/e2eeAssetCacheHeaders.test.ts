@@ -5,13 +5,21 @@ import path from "node:path";
 import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { publicEnvSchema } from "@/config/env.schema";
 import { sharedConfig } from "@/config/nextConfig";
-import { PQ_WASM_MANIFEST } from "@/lib/e2ee/pq/wasm/manifest";
+import {
+  PQ_WASM_MANIFEST,
+  PQ_WORKER_MANIFEST,
+} from "@/lib/e2ee/pq/wasm/manifest";
 import { MLS_WASM_MANIFEST } from "@/lib/e2ee/wasm/manifest";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const PUBLIC_E2EE_DIR = path.join(process.cwd(), "public", "e2ee");
-const HASHED_NAME = /^(?:mls|pq)-wasm-([0-9a-f]{16})\.wasm$/u;
-const MODULE_FILES = [MLS_WASM_MANIFEST.file, PQ_WASM_MANIFEST.file];
+const HASHED_NAME =
+  /^(?:(?:mls|pq)-wasm-([0-9a-f]{16})\.wasm|pq-worker-([0-9a-f]{16})\.js)$/u;
+const MODULE_FILES = [
+  MLS_WASM_MANIFEST.file,
+  PQ_WASM_MANIFEST.file,
+  PQ_WORKER_MANIFEST.file,
+];
 
 const baseEnv = {
   NODE_ENV: "production",
@@ -46,7 +54,7 @@ describe("encrypted-messages module cache policy", () => {
         .update(readFileSync(path.join(PUBLIC_E2EE_DIR, file)))
         .digest("hex");
       // The name is the content: new bytes always get a new URL.
-      expect(digest.startsWith(match![1]!)).toBe(true);
+      expect(digest.startsWith(match![1] ?? match![2]!)).toBe(true);
     }
   });
 
@@ -83,6 +91,9 @@ describe("encrypted-messages module cache policy", () => {
     "/e2ee/xpq-wasm-c5dc4d96a05d6406.wasm",
     "/e2ee/mlspq-wasm-c5dc4d96a05d6406.wasm",
     "/e2ee/other-c5dc4d96a05d6406.wasm",
+    "/e2ee/pq-worker.js",
+    "/e2ee/pq-worker-c5dc4d96a05d6406.wasm",
+    "/e2ee/xpq-worker-c5dc4d96a05d6406.js",
     "/e2ee/nested/mls-wasm-c5dc4d96a05d6406.wasm",
     "/messages/encrypted",
   ])("does not pin the unhashed or unrelated path %s", async (pathname) => {

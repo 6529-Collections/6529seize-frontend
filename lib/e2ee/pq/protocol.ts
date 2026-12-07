@@ -41,6 +41,8 @@ export type PqWorkerResponse =
 
 const ERROR_PREFIX = "E2EE_PQ:";
 export const PQ_INTERNAL_ERROR = "E2EE_PQ:INTERNAL: the signing module failed";
+/** Prefix of a background call's error when no signing worker runs. */
+export const PQ_NO_WORKER = "E2EE_PQ:NO_WORKER";
 
 /** Byte fields of each operation, in wasm argument order. */
 const BYTE_FIELDS: Readonly<Record<PqRequest["op"], readonly string[]>> = {
