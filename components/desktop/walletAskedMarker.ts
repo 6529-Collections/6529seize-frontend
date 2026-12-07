@@ -93,7 +93,8 @@ export const readWalletAskedMarker = (requestId: string): WalletAskedMarker =>
   read(requestId);
 
 function read(requestId: string): WalletAskedMarker {
-  const raw = readTabDurable(storageKey(requestId));
+  // Any copy of a marker only errs towards "may have sent": adopt it.
+  const raw = readTabDurable(storageKey(requestId), { adopt: true });
   const own = memory.get(requestId);
   const cached = snapshots.get(requestId);
   if (cached?.raw === raw && cached.own === own) return cached.value;

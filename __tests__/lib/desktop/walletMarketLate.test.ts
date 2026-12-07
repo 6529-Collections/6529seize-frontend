@@ -34,6 +34,16 @@ describe("keepLateTransaction", () => {
     expect(list[15]?.hash).toBe(hash(19));
   });
 
+  it("keeps one entry per hash", () => {
+    keepLateTransaction({ hash: hash(1), chainId: 1 }, 1_000);
+    keepLateTransaction({ hash: hash(2), chainId: 1 }, 1_001);
+    keepLateTransaction({ hash: hash(1), chainId: 1 }, 1_002);
+    expect(kept()).toEqual([
+      { hash: hash(2), chainId: 1, at: 1_001 },
+      { hash: hash(1), chainId: 1, at: 1_002 },
+    ]);
+  });
+
   it("drops reports older than a day and unreadable entries", () => {
     const day = 24 * 60 * 60 * 1000;
     localStorage.setItem(

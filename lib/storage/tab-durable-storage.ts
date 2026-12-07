@@ -1,14 +1,20 @@
 /**
- * localStorage mirrored in this tab's sessionStorage, for records that must
- * outlive a wipe of localStorage: the website's "Clear Storage & Reload"
- * (it reloads the same tab), or another tab clearing it. A read prefers
- * localStorage, which every tab shares, and keeps a copy in this tab; when
- * localStorage no longer has the key, this tab's copy is used and written
- * back, so the other tabs see it again. Nothing here throws.
+ * localStorage mirrored in this tab's sessionStorage, for small records
+ * that must outlive a wipe of localStorage: the website's "Clear Storage &
+ * Reload" (it reloads the same tab), or another tab clearing it.
  *
- * For a few small records only (forwarded market sends and the browser
- * page's wallet prompts); a deliberate removal must use
- * `removeTabDurable`.
+ * - Every write goes to both. When the session write fails, this tab's
+ *   older copy is removed, so it can never come back in place of a newer
+ *   value.
+ * - A read prefers localStorage, which every tab shares. When localStorage
+ *   lost the key, this tab's copy is used and written back, so the other
+ *   tabs see it again.
+ * - Only with `adopt` does a read also copy what it finds into this tab:
+ *   for records that only ever grow towards "may have sent" (the browser
+ *   page's wallet prompts), where any copy errs on the safe side. Without
+ *   it, a tab restores only what it wrote itself.
+ *
+ * Nothing here throws. A deliberate removal must use `removeTabDurable`.
  */
 
 function attempt<T>(run: () => T, fallback: T): T {
@@ -19,14 +25,19 @@ function attempt<T>(run: () => T, fallback: T): T {
   }
 }
 
-export function readTabDurable(key: string): string | null {
+export function readTabDurable(
+  key: string,
+  { adopt = false }: { readonly adopt?: boolean } = {}
+): string | null {
   const shared = attempt(() => localStorage.getItem(key), null);
   if (shared !== null) {
-    attempt(() => {
-      if (sessionStorage.getItem(key) !== shared) {
-        sessionStorage.setItem(key, shared);
-      }
-    }, undefined);
+    if (adopt) {
+      attempt(() => {
+        if (sessionStorage.getItem(key) !== shared) {
+          sessionStorage.setItem(key, shared);
+        }
+      }, undefined);
+    }
     return shared;
   }
   const own = attempt(() => sessionStorage.getItem(key), null);
@@ -44,6 +55,7 @@ export function writeTabDurable(key: string, value: string): boolean {
     sessionStorage.setItem(key, value);
     return true;
   }, false);
+  if (!own) attempt(() => sessionStorage.removeItem(key), undefined);
   return shared || own;
 }
 

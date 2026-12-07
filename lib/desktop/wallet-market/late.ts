@@ -47,11 +47,10 @@ export function keepLateTransaction(
 ): void {
   const recent = readKept()
     .filter((item) => {
-      const at =
-        typeof item === "object" && item !== null
-          ? (item as Record<string, unknown>)["at"]
-          : undefined;
-      return typeof at === "number" && now - at < KEEP_FOR_MS;
+      if (typeof item !== "object" || item === null) return false;
+      const { at, hash } = item as Record<string, unknown>;
+      // One entry per hash: the host may report the same one twice.
+      return typeof at === "number" && now - at < KEEP_FOR_MS && hash !== sent.hash;
     })
     .slice(-(KEEP_AT_MOST - 1));
   // Without storage the window event still reaches an open trade.

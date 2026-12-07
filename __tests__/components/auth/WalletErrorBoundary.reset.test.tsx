@@ -81,7 +81,7 @@ describe("WalletErrorBoundary reset", () => {
     jest.restoreAllMocks();
   });
 
-  it("clears storage, yet the reloaded tab keeps its wallet prompts and trades in flight", async () => {
+  it("clears storage, yet the reloaded tab keeps its wallet prompts and forwarded-send records", async () => {
     markWalletAsked("request-1", "prompt");
     keepLateTransaction({ hash: HASH, chainId: 1 });
     recordReleasedForwardedSend({
@@ -115,8 +115,8 @@ describe("WalletErrorBoundary reset", () => {
     ).toEqual([HASH]);
     expect(readReleasedForwardedSends()).toHaveLength(1);
     expect(readForwardedSend("attempt-1")).toEqual({ nonce: 7, startedAt: 1 });
-    expect(readPersistedMarketIntent("profile", "operation-1")?.request).toEqual(
-      request
-    );
+    // Market intents are main's: not mirrored, so an older copy can never
+    // come back (an attempt without one stays an unknown outcome).
+    expect(readPersistedMarketIntent("profile", "operation-1")).toBeNull();
   });
 });

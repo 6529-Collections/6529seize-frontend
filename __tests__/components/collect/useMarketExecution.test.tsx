@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { UnauthorizedProviderError } from "viem";
 import { useMarketExecution } from "@/components/collect/useMarketExecution";
 import {
   ApiMarketOperationStateEnum,
@@ -1777,6 +1778,20 @@ describe("6529 Desktop browser forwarding", () => {
     const { result } = renderHook(() => useMarketExecution(jest.fn()));
     await act(() => result.current.confirm(buyOperation, buyExpected));
     expect(mockReject).not.toHaveBeenCalled();
+    expect(result.current.message).toBeTruthy();
+  });
+
+  it("keeps a plain 'no bound address' refusal open as an unknown outcome", async () => {
+    // The connector's own refusal before the shell carries no forwarding
+    // details (EIP-1193 4100): the market cannot tell, so it waits.
+    const { buyExpected, buyOperation } = buyReview();
+    mockWallet.sendTransaction.mockRejectedValueOnce(
+      new UnauthorizedProviderError(new Error("No bound address."))
+    );
+    const { result } = renderHook(() => useMarketExecution(jest.fn()));
+    await act(() => result.current.confirm(buyOperation, buyExpected));
+    expect(mockReject).not.toHaveBeenCalled();
+    expect(readReleasedForwardedSends()).toEqual([]);
     expect(result.current.message).toBeTruthy();
   });
 
