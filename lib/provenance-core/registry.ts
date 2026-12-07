@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit a26e9965d4b9d143a54e0cfe5bf5b14a6efd5981.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -481,7 +481,19 @@ export async function readOwnerLog(
 
 export interface IndexedVersion extends Version {
   subjectId: Hex;
-  recordType: Hex;
+  /**
+   * The record type the version was published under, where state shows it, and otherwise
+   * undefined. State holds only the subject's current type, `subjectRecordType`. From
+   * v1.0.0-beta.2 on, the owner can publish a version of another type while no version of the
+   * subject is live, and the type changes for the subject; the earlier versions, all deleted by
+   * then, keep theirs only in their `RecordPublished` events (topic 2). A deleted version is never
+   * live again, so every version from the subject's oldest live version on was published under the
+   * current type. For an earlier version, and for every version of a subject with none live, state
+   * cannot tell, so `recordType` is undefined here.
+   */
+  recordType: Hex | undefined;
+  /** The subject's record type at the block read. */
+  subjectRecordType: Hex;
 }
 
 /** Versions per `getVersions` call. */
@@ -505,8 +517,10 @@ export interface IterateAllVersionsOptions {
  * `maxVersionsPerYield` versions. Memory holds one page of subject IDs and one chunk, however many
  * versions a subject has. Every call reads the same block, `blockNumber` or the finalized block when
  * the first page is read, so a publish during the read cannot mix two states. A chunk's versions
- * are in subject order, not sequence order. `subjectCount` must be at least 0 and the sizes at
- * least 1, or it throws a RangeError before any read.
+ * are in subject order, not sequence order. Each version carries the subject's current record type,
+ * `subjectRecordType`, and the type it was published under, `recordType`, where state shows it.
+ * `subjectCount` must be at least 0 and the sizes at least 1, or it throws a RangeError before any
+ * read.
  */
 export async function* iterateAllVersions(
   client: PublicClient,
@@ -524,11 +538,28 @@ export async function* iterateAllVersions(
   let calls: Call[] = [];
   let owners: { id: Hex; recordType: Hex }[] = [];
   let pending = 0;
+  // A subject's versions arrive in order, across flushes. `liveSeen` says whether one of them so far
+  // is live: from then on each version's type is the subject's (see IndexedVersion.recordType).
+  let lastSubject: Hex | undefined;
+  let liveSeen = false;
   const flush = async () => {
     if (!calls.length) return;
     const pages = await multi<readonly Version[]>(client, calls, block);
     pages.forEach((page, k) => {
-      for (const v of page) out.push({ ...v, subjectId: owners[k]!.id, recordType: owners[k]!.recordType });
+      const { id, recordType } = owners[k]!;
+      if (id !== lastSubject) {
+        lastSubject = id;
+        liveSeen = false;
+      }
+      for (const v of page) {
+        if (!v.deleted) liveSeen = true;
+        out.push({
+          ...v,
+          subjectId: id,
+          recordType: liveSeen ? recordType : undefined,
+          subjectRecordType: recordType,
+        });
+      }
     });
     calls = [];
     owners = [];

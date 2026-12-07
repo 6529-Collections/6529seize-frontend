@@ -12,20 +12,44 @@ interface PathLineProps {
 const locale = DEFAULT_LOCALE;
 
 /**
- * The one line on how a work came to the Museum: "Gift, accepted by 45 voters".
+ * A gift's line, by how the 6529 Network decided: voted for, with the number
+ * of voters who took part when recorded; put to a vote still open, or with
+ * no outcome recorded; not adopted; from a collection it approved in
+ * advance; or only "Gift" when the records show none of these. Only an
+ * adopted vote gives a count.
+ */
+function giftLineText(fact: PathLineProps["fact"]): string {
+  switch (fact.networkDecision) {
+    case "advanceApproval":
+      return t(locale, "museum.catalogue.shell.path.giftAdvanceApproval");
+    case "voteOpen":
+      return t(locale, "museum.catalogue.shell.path.giftVoteOpen");
+    case "voteNotAdopted":
+      return t(locale, "museum.catalogue.shell.path.giftVoteNotAdopted");
+    case "voteAdopted":
+      if (fact.voters === null) {
+        return t(locale, "museum.catalogue.shell.path.giftVote");
+      }
+      if (fact.voters === 1) {
+        return t(locale, "museum.catalogue.shell.path.giftVoteVotersOne");
+      }
+      return t(locale, "museum.catalogue.shell.path.giftVoteVoters", {
+        count: formatInteger(locale, fact.voters),
+      });
+    case null:
+      return t(locale, "museum.catalogue.shell.path.gift");
+  }
+}
+
+/**
+ * The one line on how a work came to the Museum: "Gift, voted for by the
+ * 6529 Network; 45 voters took part".
  * @api Exported for its copy test.
  */
 export function pathLineText(fact: PathLineProps["fact"]): string {
   switch (fact.path) {
     case "gift":
-      if (fact.voters === null)
-        return t(locale, "museum.catalogue.shell.path.gift");
-      if (fact.voters === 1) {
-        return t(locale, "museum.catalogue.shell.path.giftVotersOne");
-      }
-      return t(locale, "museum.catalogue.shell.path.giftVoters", {
-        count: formatInteger(locale, fact.voters),
-      });
+      return giftLineText(fact);
     case "communityPurchase":
       if (fact.contributors === null) {
         return t(locale, "museum.catalogue.shell.path.communityPurchase");
@@ -50,7 +74,7 @@ export function pathLineText(fact: PathLineProps["fact"]): string {
   }
 }
 
-/** "Gift, accepted by 45 voters", as one quiet line. */
+/** "Gift, voted for by the 6529 Network; 45 voters took part", as one quiet line. */
 export function PathLine({ fact, className = "" }: PathLineProps) {
   return (
     <span

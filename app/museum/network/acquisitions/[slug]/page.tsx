@@ -426,7 +426,12 @@ function RecordLine({
     );
   }
   return (
-    <details className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950">
+    // The Essays page links an essay kept here as `#record-N`; the Museum's
+    // layout opens the entry when the address names it.
+    <details
+      id={`record-${index}`}
+      className="tw-scroll-mt-24 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950"
+    >
       <summary className="hover:tw-text-primary-200 tw-flex tw-min-h-11 tw-cursor-pointer tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-px-4 tw-py-3 tw-text-base tw-font-semibold tw-text-iron-100 focus-visible:tw-rounded-xl focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
         <span className="tw-min-w-0 tw-break-words">{line.label}</span>
         {date}

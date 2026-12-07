@@ -8,6 +8,7 @@ import {
   readEntryName,
   readFeeCurrency,
   readIdentityName,
+  readWalletIdentity,
   readWaveName,
   type NetworkEntryName,
 } from "@/lib/desktop/wallet-network/names";
@@ -19,6 +20,8 @@ export interface NetworkNames {
   readonly target: string | null;
   readonly decisionWave: string | null;
   readonly entry: NetworkEntryName | null;
+  /** The identity a transfer credits. */
+  readonly recipient: string | null;
 }
 
 const NONE: NetworkNames = {
@@ -26,6 +29,7 @@ const NONE: NetworkNames = {
   target: null,
   decisionWave: null,
   entry: null,
+  recipient: null,
 };
 
 /** Whether the rating's target is a wave (wave REP) rather than an identity. */
@@ -36,6 +40,7 @@ export const isWaveTarget = (network: NetworkSignature): boolean =>
 /** Whether the signature names any id the page can look a name up for. */
 export const hasNameableIds = (network: NetworkSignature): boolean =>
   network.principal !== null ||
+  network.recipient !== null ||
   ["target", "decision", "entry"].some((key) => key in network.summary);
 
 async function readNames(
@@ -52,17 +57,29 @@ async function readNames(
       ? readWaveName(target, signal)
       : readIdentityName(target as `0x${string}`, signal);
   };
-  const [identity, targetName, decisionWave, entryName] = await Promise.all([
-    network.principal === null
-      ? Promise.resolve(null)
-      : readIdentityName(network.principal, signal),
-    readTarget(),
-    decision === undefined
-      ? Promise.resolve(null)
-      : readDecisionWaveName(decision, signal),
-    entry === undefined ? Promise.resolve(null) : readEntryName(entry, signal),
-  ]);
-  return { identity, target: targetName, decisionWave, entry: entryName };
+  const [identity, targetName, decisionWave, entryName, recipient] =
+    await Promise.all([
+      network.principal === null
+        ? Promise.resolve(null)
+        : readIdentityName(network.principal, signal),
+      readTarget(),
+      decision === undefined
+        ? Promise.resolve(null)
+        : readDecisionWaveName(decision, signal),
+      entry === undefined
+        ? Promise.resolve(null)
+        : readEntryName(entry, signal),
+      network.recipient === null
+        ? Promise.resolve(null)
+        : readIdentityName(network.recipient, signal),
+    ]);
+  return {
+    identity,
+    target: targetName,
+    decisionWave,
+    entry: entryName,
+    recipient,
+  };
 }
 
 /**
@@ -93,6 +110,51 @@ export function useNetworkNames(network: NetworkSignature): {
   return found !== null && found.network === network
     ? { names: found.names, settled: true }
     : { names: NONE, settled: false };
+}
+
+/**
+ * Whether a transfer's recipient is the identity the signing wallet belongs
+ * to, from 6529 Network data: "checking" while the lookup runs, "same",
+ * "other" (another identity, or none) or "unavailable" (no answer). The
+ * page offers to sign a transfer only on "same"; `retry` asks again. With
+ * no transfer (`recipient` null) it is "same" and reads nothing.
+ */
+export type RecipientState = "checking" | "same" | "other" | "unavailable";
+
+export function useTransferRecipient(
+  wallet: string | null,
+  recipient: string | null
+): { readonly state: RecipientState; readonly retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    readonly key: string;
+    readonly identity: string | null;
+  } | null>(null);
+  const key =
+    wallet === null || recipient === null
+      ? null
+      : `${attempt}:${wallet.toLowerCase()}:${recipient.toLowerCase()}`;
+  useEffect(() => {
+    if (key === null || wallet === null) return undefined;
+    const controller = new AbortController();
+    readWalletIdentity(wallet, controller.signal)
+      .then((identity) => {
+        if (!controller.signal.aborted) setResult({ key, identity });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ key, identity: null });
+      });
+    return () => controller.abort();
+  }, [key, wallet]);
+  const retry = () => setAttempt((value) => value + 1);
+  if (key === null || recipient === null) return { state: "same", retry };
+  // An answer for another wallet, recipient or attempt is never used.
+  if (result?.key !== key) return { state: "checking", retry };
+  if (result.identity === null) return { state: "unavailable", retry };
+  return {
+    state: result.identity === recipient.toLowerCase() ? "same" : "other",
+    retry,
+  };
 }
 
 /**

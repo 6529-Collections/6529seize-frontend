@@ -42,9 +42,11 @@ import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
   ChevronDownIcon,
+  ShareIcon,
 } from "@heroicons/react/24/outline";
 import {
   ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME,
@@ -404,6 +406,8 @@ export default function SubscriptionsReportComponent() {
 
   const {
     download,
+    share,
+    canSaveToDevice,
     error: csvDownloadError,
     isInProgress: isDownloadingCsv,
   } = useDownloader({ headers: buildDownloadHeaders() });
@@ -437,13 +441,15 @@ export default function SubscriptionsReportComponent() {
     });
   }, [csvDownloadError, setToast]);
 
-  const onDownloadCsv = async () => {
+  const runCsvAction = async (action: typeof download) => {
     if (isDownloadingCsv) {
       return;
     }
 
-    await download(csvDownloadUrl, getRedeemedCsvFilename(selectedSeason));
+    await action(csvDownloadUrl, getRedeemedCsvFilename(selectedSeason));
   };
+  const onDownloadCsv = () => runCsvAction(download);
+  const onShareCsv = () => runCsvAction(share);
 
   const shouldShowDownloadSection =
     !upcomingLoading && !redeemedLoading && seasonOptionsLoaded;
@@ -707,14 +713,30 @@ export default function SubscriptionsReportComponent() {
                           className="tw-size-4"
                           aria-hidden="true"
                         />
-                        {/* The phone apps hand the file to the share panel. */}
+                        {/* The phone apps hand the file to the share panel,
+                            unless they save it and offer Share as well. */}
                         {t(
                           locale,
-                          isCapacitor ? "media.saveOrShare" : "media.download"
+                          isCapacitor && !canSaveToDevice
+                            ? "media.saveOrShare"
+                            : "media.download"
                         )}
                       </>
                     )}
                   </Button>
+                  {canSaveToDevice && (
+                    <Button
+                      type="button"
+                      onClick={onShareCsv}
+                      disabled={isDownloadingCsv}
+                      variant="secondary"
+                      size="lg"
+                      className="tw-self-start"
+                    >
+                      <ShareIcon className="tw-size-4" aria-hidden="true" />
+                      {t(locale, "saveToDevice.share")}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
