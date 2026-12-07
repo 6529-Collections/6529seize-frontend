@@ -60,8 +60,9 @@ your browser wallet too:
   Delegation Center), in 6529 Desktop 0.1.0-rc.6 and later: registering one for your identity
   or for this wallet only, and revoking one. The page shows the delegate in full,
   the collection, the use case, every token or the token id, and when the
-  delegation ends; for a high-impact use case (all, minting, airdrops, mint to
-  address, primary address, delegation management) it adds a warning. It signs a
+  delegation ends; for a high-impact use case (all, minting, airdrops, voting and
+  governance, manage access, mint to address, primary address, delegation
+  management) it adds a warning. It signs a
   new delegation only for the Delegation Center's collections (any collection,
   The Memes, Meme Lab, 6529 Gradient) and use cases, to a delegate other than this
   wallet, never expiring or ending at a time that has not passed. A revoke may name
