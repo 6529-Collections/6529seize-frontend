@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import {
   drawSquiggle,
   squiggleParams,
+  type SquiggleParams,
   type SquiggleStages,
 } from "@/lib/museum/squiggle/script";
 
@@ -11,6 +12,90 @@ import {
 function pixelDensity(): number {
   if (typeof window === "undefined") return 1;
   return Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+}
+
+/*
+ * The script draws at the size of its window, and what shows depends on that
+ * size: the coloured discs drawn after each grey rib of a Ribbed line cover
+ * all of it but a thin rim, and in a small window those rims are narrower
+ * than a pixel and blend into the colour, so the line looks coloured where a
+ * wide window shows grey ribs. So every picture is drawn first on one
+ * reference canvas, 1,200 device pixels wide at 3:2, and then scaled down
+ * into its own canvas. A Squiggle then looks the same in a grid, on a room
+ * card and on its token's page. A picture wider than the reference is drawn
+ * at its own size.
+ */
+const REFERENCE_WIDTH = 1200;
+const REFERENCE_HEIGHT = 800;
+
+/**
+ * The reference canvas, then canvases of half its size, a quarter, and so on
+ * down to 75 by 50. Scaling down by halves averages every pixel on the way,
+ * where one large step would skip pixels and break up the fine lines.
+ */
+const ladder: HTMLCanvasElement[] = [];
+const LAST_RUNG = 4;
+
+function rung(level: number): CanvasRenderingContext2D | null {
+  let canvas = ladder[level];
+  if (canvas === undefined) {
+    canvas = document.createElement("canvas");
+    canvas.width = REFERENCE_WIDTH / 2 ** level;
+    canvas.height = REFERENCE_HEIGHT / 2 ** level;
+    ladder[level] = canvas;
+  }
+  const context = canvas.getContext("2d");
+  if (context === null) return null;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  return context;
+}
+
+type PictureOptions = Readonly<{
+  backgroundIndex: number;
+  index: number;
+  stages: SquiggleStages | undefined;
+}>;
+
+/**
+ * Draws `params` into `target`, `pixelWidth` device pixels across, by way of
+ * the reference canvas; false when a canvas has no 2D context.
+ */
+function drawScaled(
+  target: CanvasRenderingContext2D,
+  params: SquiggleParams,
+  pixelWidth: number,
+  pixelHeight: number,
+  { backgroundIndex, index, stages }: PictureOptions
+): boolean {
+  const reference = rung(0);
+  if (reference === null) return false;
+  drawSquiggle(reference, params, {
+    width: REFERENCE_WIDTH,
+    pixelDensity: 1,
+    backgroundIndex,
+    index,
+    ...(stages === undefined ? {} : { stages }),
+  });
+  let level = 0;
+  while (
+    level < LAST_RUNG &&
+    REFERENCE_WIDTH / 2 ** (level + 1) >= pixelWidth
+  ) {
+    const half = rung(level + 1);
+    const from = ladder[level];
+    if (half === null || from === undefined) break;
+    half.drawImage(from, 0, 0, half.canvas.width, half.canvas.height);
+    level += 1;
+  }
+  const source = ladder[level];
+  if (source === undefined) return false;
+  target.setTransform(1, 0, 0, 1, 0, 0);
+  target.imageSmoothingEnabled = true;
+  target.imageSmoothingQuality = "high";
+  target.drawImage(source, 0, 0, pixelWidth, pixelHeight);
+  return true;
 }
 
 type Job = () => void;
@@ -62,7 +147,8 @@ interface SquiggleImageProps {
 /**
  * One Chromie Squiggle drawn in the browser from its hash, at 3:2 and the
  * width of its container, by the Museum's transcription of the on-chain
- * script. It never moves on its own.
+ * script, drawn at the reference size and scaled down. It never moves on its
+ * own.
  */
 export function SquiggleImage({
   hash,
@@ -93,13 +179,23 @@ export function SquiggleImage({
       if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
       const context = canvas.getContext("2d");
       if (context === null) return;
-      drawSquiggle(context, params, {
-        width,
-        pixelDensity: density,
-        backgroundIndex,
-        index: colourOffset,
-        ...(stages === undefined ? {} : { stages }),
-      });
+      if (pixelWidth > REFERENCE_WIDTH) {
+        drawSquiggle(context, params, {
+          width,
+          pixelDensity: density,
+          backgroundIndex,
+          index: colourOffset,
+          ...(stages === undefined ? {} : { stages }),
+        });
+      } else if (
+        !drawScaled(context, params, pixelWidth, pixelHeight, {
+          backgroundIndex,
+          index: colourOffset,
+          stages,
+        })
+      ) {
+        return;
+      }
       drawnWidth = width;
     };
 
@@ -113,6 +209,7 @@ export function SquiggleImage({
     const resize = new ResizeObserver(() => request());
     resize.observe(canvas);
     let intersect: IntersectionObserver | null = null;
+    let release: IntersectionObserver | null = null;
     if (lazy) {
       intersect = new IntersectionObserver(
         (entries) => {
@@ -126,12 +223,27 @@ export function SquiggleImage({
         { rootMargin: "400px 0px" }
       );
       intersect.observe(canvas);
+      // Far from the screen, a picture gives back its canvas's memory, so a
+      // long grid holds only the pictures near the screen; it draws again on
+      // the way back.
+      release = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) return;
+          if (drawnWidth === 0) return;
+          canvas.width = 0;
+          canvas.height = 0;
+          drawnWidth = 0;
+        },
+        { rootMargin: "2000px 0px" }
+      );
+      release.observe(canvas);
     }
     drawnWidth = 0;
     request();
     return () => {
       resize.disconnect();
       intersect?.disconnect();
+      release?.disconnect();
       cancelQueued?.();
     };
   }, [hash, backgroundIndex, colourOffset, stages, lazy]);

@@ -71,13 +71,24 @@ const HEAD_CELL =
 /** The Explorer, filtered to Hyper Pipes in mint order. */
 const HYPER_PIPES_HREF = `${squiggleRoutes.room("squiggles")}?type=Pipe&spectrum=HyperRainbow&sort=minted`;
 
-function TokenLinks({ tokens }: Readonly<{ tokens: readonly number[] }>) {
+/** Squiggle links: inline in the table, 44 px tall in the phone list. */
+function TokenLinks({
+  tokens,
+  touch = false,
+}: Readonly<{ tokens: readonly number[]; touch?: boolean }>) {
   return (
     <>
       {tokens.map((id, index) => (
         <Fragment key={id}>
           {index === 0 ? "" : ", "}
-          <Link href={squiggleRoutes.token(id)} className={LIST_LINK}>
+          <Link
+            href={squiggleRoutes.token(id)}
+            className={
+              touch
+                ? `${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`
+                : LIST_LINK
+            }
+          >
             {`#${id}`}
           </Link>
         </Fragment>
@@ -105,6 +116,93 @@ export interface MuseumWorkRow {
   readonly token: number;
 }
 
+/** One accession, as both the table and the phone list show it. */
+interface AccessionRow {
+  readonly key: string;
+  readonly accession: string;
+  readonly tokens: readonly number[];
+  readonly credit: string;
+  readonly record: string;
+  readonly recordLabel: string;
+  readonly href: string;
+  /** The Museum's own work page, linked inside the site. */
+  readonly internal: boolean;
+}
+
+interface MuseumEntry {
+  readonly key: string;
+  readonly name: string;
+  readonly rows: readonly AccessionRow[];
+}
+
+/** The museums in table order, the Museum's own #6529 last. */
+function museumEntries(museumWork: MuseumWorkRow | null): MuseumEntry[] {
+  const entries: MuseumEntry[] = HOLDINGS.map((holding) => {
+    const keys = HOLDING_KEYS[holding.museum];
+    const name = t(locale, keys.name);
+    const record = t(locale, keys.record);
+    return {
+      key: holding.museum,
+      name,
+      rows: holding.rows.map((row) => ({
+        key: row.accession ?? row.tokens.join("-"),
+        accession:
+          row.accession ??
+          t(locale, "museum.squiggle.lore.museums.yearOnly", {
+            year: row.year,
+          }),
+        tokens: row.tokens,
+        credit: t(locale, row.credit),
+        record,
+        recordLabel: recordLabel(record, name, row.tokens),
+        href: row.href,
+        internal: false,
+      })),
+    };
+  });
+  if (museumWork !== null) {
+    const name = t(locale, "museum.squiggle.lore.museums.nm.name");
+    const record = t(locale, "museum.squiggle.lore.museums.nm.record");
+    entries.push({
+      key: "nm",
+      name,
+      rows: [
+        {
+          key: museumWork.objectNumber,
+          accession: museumWork.objectNumber,
+          tokens: [museumWork.token],
+          credit: museumWork.creditLine,
+          record,
+          recordLabel: recordLabel(record, name, [museumWork.token]),
+          href: museumRoutes.work(MUSEUM_WORK_ID),
+          internal: true,
+        },
+      ],
+    });
+  }
+  return entries;
+}
+
+function RecordLink({
+  row,
+  className,
+}: Readonly<{ row: AccessionRow; className: string }>) {
+  return row.internal ? (
+    <Link href={row.href} className={className} aria-label={row.recordLabel}>
+      {row.record}
+    </Link>
+  ) : (
+    <a
+      href={row.href}
+      className={className}
+      rel="noopener noreferrer"
+      aria-label={row.recordLabel}
+    >
+      {row.record}
+    </a>
+  );
+}
+
 function MuseumRowHeader({
   name,
   rows,
@@ -120,12 +218,73 @@ function MuseumRowHeader({
   );
 }
 
+const LIST_LABEL = "tw-text-xs tw-leading-6 tw-text-iron-500";
+/** A label beside a 44 px link, set on the link's first line. */
+const LIST_LABEL_TALL = `${LIST_LABEL} tw-pt-2.5`;
+
+/**
+ * Below the small breakpoint: each museum, then each accession's number,
+ * Squiggles, credit line and record, so nothing hides behind a sideways
+ * scroll.
+ */
+function MuseumList({
+  entries,
+  captionId,
+}: Readonly<{ entries: readonly MuseumEntry[]; captionId: string }>) {
+  return (
+    <ul
+      aria-labelledby={captionId}
+      className="tw-m-0 tw-list-none tw-p-0 sm:tw-hidden"
+    >
+      {entries.map((entry) => (
+        <li
+          key={entry.key}
+          className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-700 tw-py-4"
+        >
+          <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-100">
+            {entry.name}
+          </h3>
+          {entry.rows.map((row) => (
+            <dl
+              key={row.key}
+              className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-[7rem_minmax(0,1fr)] tw-gap-x-3 tw-text-sm tw-leading-6 tw-text-iron-200"
+            >
+              <dt className={LIST_LABEL}>
+                {t(locale, "museum.squiggle.lore.museums.col.accession")}
+              </dt>
+              <dd className="tw-m-0 tw-tabular-nums">{row.accession}</dd>
+              <dt className={LIST_LABEL_TALL}>
+                {t(locale, "museum.squiggle.lore.museums.col.tokens")}
+              </dt>
+              <dd className="tw-m-0">
+                <TokenLinks tokens={row.tokens} touch />
+              </dd>
+              <dt className={LIST_LABEL}>
+                {t(locale, "museum.squiggle.lore.museums.col.credit")}
+              </dt>
+              <dd className="tw-m-0">{row.credit}</dd>
+              <dt className={LIST_LABEL_TALL}>
+                {t(locale, "museum.squiggle.lore.museums.col.record")}
+              </dt>
+              <dd className="tw-m-0">
+                <RecordLink
+                  row={row}
+                  className={`${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`}
+                />
+              </dd>
+            </dl>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MuseumTable({
   museumWork,
 }: Readonly<{ museumWork: MuseumWorkRow | null }>) {
   const captionId = "lore-museums-caption";
-  const nmName = t(locale, "museum.squiggle.lore.museums.nm.name");
-  const nmRecord = t(locale, "museum.squiggle.lore.museums.nm.record");
+  const entries = museumEntries(museumWork);
   return (
     <section
       aria-labelledby="lore-museums"
@@ -138,16 +297,19 @@ function MuseumTable({
         id={captionId}
         className="tw-m-0 tw-mb-4 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300"
       >
-        <Kind kind="museumRecord" />
+        <Kind kind="museum" />
         {t(locale, "museum.squiggle.lore.museums.caption")}
       </p>
-      {/* On a phone the table scrolls sideways inside its box; the box takes
-          focus so a keyboard can scroll it. */}
+      <MuseumList entries={entries} captionId={captionId} />
+      {/* From the small breakpoint up, a table. Where it is wider than the
+          page it scrolls sideways inside its box, which takes focus so a
+          keyboard can scroll it; relative, so the box clips what it holds
+          instead of widening the page. */}
       <div
         role="region"
         aria-labelledby={captionId}
         tabIndex={0}
-        className={`tw-min-w-0 tw-overflow-x-auto tw-pb-2 ${SCROLL_AREA} ${FOCUS_RING}`}
+        className={`tw-relative tw-hidden tw-min-w-0 tw-overflow-x-auto tw-pb-2 sm:tw-block ${SCROLL_AREA} ${FOCUS_RING}`}
       >
         <table
           aria-labelledby={captionId}
@@ -172,69 +334,32 @@ function MuseumTable({
               </th>
             </tr>
           </thead>
-          {HOLDINGS.map((holding) => {
-            const keys = HOLDING_KEYS[holding.museum];
-            const name = t(locale, keys.name);
-            const record = t(locale, keys.record);
-            return (
-              <tbody key={holding.museum}>
-                {holding.rows.map((row, index) => (
-                  <tr key={row.accession ?? row.tokens.join("-")}>
-                    {index === 0 ? (
-                      <MuseumRowHeader name={name} rows={holding.rows.length} />
-                    ) : null}
-                    <td
-                      className={`${CELL} tw-whitespace-nowrap tw-tabular-nums`}
-                    >
-                      {row.accession ??
-                        t(locale, "museum.squiggle.lore.museums.yearOnly", {
-                          year: row.year,
-                        })}
-                    </td>
-                    <td className={CELL}>
-                      <TokenLinks tokens={row.tokens} />
-                    </td>
-                    <td className={CELL}>{t(locale, row.credit)}</td>
-                    <td className={`${CELL} tw-pr-0`}>
-                      <a
-                        href={row.href}
-                        className={LIST_LINK}
-                        rel="noopener noreferrer"
-                        aria-label={recordLabel(record, name, row.tokens)}
-                      >
-                        {record}
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            );
-          })}
-          {museumWork === null ? null : (
-            <tbody>
-              <tr>
-                <MuseumRowHeader name={nmName} rows={1} />
-                <td className={`${CELL} tw-whitespace-nowrap tw-tabular-nums`}>
-                  {museumWork.objectNumber}
-                </td>
-                <td className={CELL}>
-                  <TokenLinks tokens={[museumWork.token]} />
-                </td>
-                <td className={CELL}>{museumWork.creditLine}</td>
-                <td className={`${CELL} tw-pr-0`}>
-                  <Link
-                    href={museumRoutes.work(MUSEUM_WORK_ID)}
-                    className={LIST_LINK}
-                    aria-label={recordLabel(nmRecord, nmName, [
-                      museumWork.token,
-                    ])}
+          {entries.map((entry) => (
+            <tbody key={entry.key}>
+              {entry.rows.map((row, index) => (
+                <tr key={row.key}>
+                  {index === 0 ? (
+                    <MuseumRowHeader
+                      name={entry.name}
+                      rows={entry.rows.length}
+                    />
+                  ) : null}
+                  <td
+                    className={`${CELL} tw-whitespace-nowrap tw-tabular-nums`}
                   >
-                    {nmRecord}
-                  </Link>
-                </td>
-              </tr>
+                    {row.accession}
+                  </td>
+                  <td className={CELL}>
+                    <TokenLinks tokens={row.tokens} />
+                  </td>
+                  <td className={CELL}>{row.credit}</td>
+                  <td className={`${CELL} tw-pr-0`}>
+                    <RecordLink row={row} className={LIST_LINK} />
+                  </td>
+                </tr>
+              ))}
             </tbody>
-          )}
+          ))}
         </table>
       </div>
       <p className="tw-m-0 tw-mt-4 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-400">
@@ -315,7 +440,9 @@ export function LoreRoom({
           textSource(LORE_SOURCES.daoTimes),
           textSource(LORE_SOURCES.daoPodcast),
         ]}
-        {...(dao === undefined ? {} : { figures: <TokenFigure token={dao} /> })}
+        {...(dao === undefined
+          ? {}
+          : { figures: [<TokenFigure key={dao.id} token={dao} />] })}
       >
         <p>{t(locale, "museum.squiggle.lore.dao.p1")}</p>
         <p>
@@ -357,12 +484,16 @@ export function LoreRoom({
         <p>
           {rich("museum.squiggle.lore.curated.p1", {
             spectrums: (
-              <Link href={squiggleRoutes.room("types")} className={TEXT_LINK}>
+              <Link
+                href={`${squiggleRoutes.room("types")}#spectrums`}
+                className={TEXT_LINK}
+              >
                 {t(locale, "museum.squiggle.lore.curated.spectrums")}
               </Link>
             ),
           })}
         </p>
+        <p>{t(locale, "museum.squiggle.lore.curated.p2")}</p>
       </Story>
 
       <Story

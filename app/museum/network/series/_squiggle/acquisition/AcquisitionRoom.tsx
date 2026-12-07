@@ -22,6 +22,7 @@ import { SquiggleImage } from "../SquiggleImage";
 import {
   MUSEUM_SQUIGGLE_HASH,
   RECORD_DAYS,
+  transferWhen,
   type AcquisitionRoomModel,
 } from "./acquisitionModel";
 
@@ -138,24 +139,37 @@ function paragraph(children: ReactNode, key: string): ReactNode {
   );
 }
 
-/** MadaCollects's transfer: its time when it fell on the entry's day, else its date. */
+/**
+ * MadaCollects's transfer: on the entry's day, its time, or "the same day"
+ * when the record gives no time; on another day, its date.
+ */
 function contributionSentence(
   model: AcquisitionRoomModel,
-  day: string
+  entry: string
 ): ReactNode {
   const { contribution } = model;
   if (contribution === null) return null;
   const { ether } = contribution;
   if (ether === null) return null;
   const amount = eth(ether);
-  const time = utcTime(contribution.date);
-  if (isoDay(contribution.date) === day && time !== null) {
-    return t(locale, `${KEY}.step.price.contributionTime`, { time, amount });
+  const when = transferWhen(contribution.date, entry);
+  switch (when?.kind) {
+    case "time":
+      return t(locale, `${KEY}.step.price.contributionTime`, {
+        time: t(locale, `${KEY}.time`, { time: when.time }),
+        amount,
+      });
+    case "sameDay":
+      return t(locale, `${KEY}.step.price.contributionSameDay`, { amount });
+    case "date": {
+      const date = museumDate(when.day);
+      return date === null
+        ? null
+        : t(locale, `${KEY}.step.price.contributionDate`, { date, amount });
+    }
+    default:
+      return null;
   }
-  const date = museumDate(contribution.date);
-  return date === null
-    ? null
-    : t(locale, `${KEY}.step.price.contributionDate`, { date, amount });
 }
 
 function deliveryBody(model: AcquisitionRoomModel): ReactNode {

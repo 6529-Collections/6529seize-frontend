@@ -11,15 +11,17 @@ import type { SquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet";
  */
 
 /**
- * Whose account a source carries here: Calderon's own words (Artist), Art
- * Blocks' texts, the contract, a museum's catalogue, press reporting, or
- * SquiggleDAO and collectors (Community).
+ * What kind of source a page is, by who publishes it: the artist himself
+ * (Artist), Art Blocks, the contract (Chain), a museum's own record or
+ * publication (Museum), a publisher (Press), or SquiggleDAO and collectors
+ * (Community). One source has one kind in every room; whose words a quote
+ * gives is said in the line under the quote.
  */
 export type SourceKind =
   | "artist"
   | "artBlocks"
   | "chain"
-  | "museumRecord"
+  | "museum"
   | "press"
   | "community";
 
@@ -48,7 +50,7 @@ export const LORE_SOURCES = {
   /** The podcast's machine transcript, cited as a transcript. */
   podcast: {
     key: "podcast",
-    kind: "artist",
+    kind: "community",
     href: "https://www.buzzsprout.com/2244679/episodes/15791550",
     line: "museum.squiggle.lore.source.podcast.line",
     title: "museum.squiggle.lore.source.podcast.title",

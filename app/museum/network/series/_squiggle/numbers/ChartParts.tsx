@@ -96,7 +96,7 @@ export function ChartTable({
           {t(locale, "museum.squiggle.numbers.table.summaryFor", { name })}
         </span>
       </summary>
-      <div className="tw-mt-2 tw-max-w-xl tw-overflow-x-auto">
+      <div className="tw-relative tw-mt-2 tw-max-w-xl tw-overflow-x-auto">
         <table className="tw-w-full tw-border-collapse tw-text-sm">
           <caption className="tw-sr-only">{name}</caption>
           <thead>
@@ -156,8 +156,6 @@ export interface BarItem {
   readonly value: string;
   /** The bar's length, 0 to 1 of the track. */
   readonly ratio: number;
-  /** The bar runs past the scale and is drawn cut. */
-  readonly cut?: boolean;
   /** A picture before the label. */
   readonly lead?: ReactNode;
 }
@@ -197,15 +195,11 @@ export function BarList({
             <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
               <span
                 aria-hidden="true"
-                className={`tw-relative tw-block tw-shrink-0 tw-rounded-r tw-bg-iron-200 ${
+                className={`tw-block tw-shrink-0 tw-rounded-r tw-bg-iron-200 ${
                   layout === "stacked" ? "tw-h-3" : "tw-h-2.5"
                 }`}
                 style={style}
-              >
-                {item.cut ? (
-                  <span className="tw-absolute -tw-bottom-1 -tw-top-1 tw-left-[78%] tw-w-1.5 -tw-skew-x-[24deg] tw-bg-black" />
-                ) : null}
-              </span>
+              />
               <span className="tw-whitespace-nowrap tw-text-sm tw-tabular-nums tw-text-iron-300">
                 {item.value}
               </span>

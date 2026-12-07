@@ -92,7 +92,7 @@ export function spectrumIs(spectrum: SquiggleSpectrum) {
   return (fact: SquiggleFacts) => fact.traits.spectrum === spectrum;
 }
 
-export function hasCommunity(trait: CommunityTrait) {
+function hasCommunity(trait: CommunityTrait) {
   return (fact: SquiggleFacts) => fact.community.includes(trait);
 }
 
@@ -171,6 +171,31 @@ export const COMMUNITY_GROUPS: ReadonlyArray<{
     ],
   },
 ];
+
+/** One of SquiggleDAO's names: how many tokens have it, and the lowest. */
+interface NameRow {
+  readonly trait: CommunityTrait;
+  readonly count: number;
+  readonly first: number | null;
+}
+
+export interface NameGroup {
+  readonly group: CommunityGroup;
+  readonly rows: readonly NameRow[];
+}
+
+/** The names, grouped, each counted once for the table and the phone list. */
+export function nameGroups(facts: readonly SquiggleFacts[]): NameGroup[] {
+  return COMMUNITY_GROUPS.map(({ group, traits }) => ({
+    group,
+    rows: traits.map((trait) => ({
+      trait,
+      count: countWhere(facts, hasCommunity(trait)),
+      first:
+        firstTokens(facts, hasCommunity(trait), 1)[0]?.token.tokenId ?? null,
+    })),
+  }));
+}
 
 /** SquiggleDAO's names assigned by eye, which no rule from the hash gives. */
 export const BY_EYE = [

@@ -3,6 +3,7 @@ import {
   dnaKey,
   type CommunityTrait,
 } from "@/lib/museum/squiggle/communityTraits";
+import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { DAY_ZERO_END, DAY_ZERO_START } from "@/lib/museum/squiggle/facts";
 import {
   discHue,
@@ -264,6 +265,13 @@ export function filtersToQuery(filters: Filters): string {
   if (filters.to !== null) query.set("to", filters.to);
   if (filters.sort !== "token") query.set("sort", filters.sort);
   return query.toString();
+}
+
+/** The explorer's address with `filters` set, the rest left open. */
+export function explorerHref(filters: Partial<Filters>): string {
+  const query = filtersToQuery({ ...NO_FILTERS, ...filters });
+  const room = squiggleRoutes.room("squiggles");
+  return query === "" ? room : `${room}?${query}`;
 }
 
 /** How many filters are set (the sort order is not a filter). */

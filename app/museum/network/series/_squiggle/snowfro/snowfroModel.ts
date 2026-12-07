@@ -32,21 +32,21 @@ export const SNOWFRO_SOURCES = {
   /** Art Blocks' Q&A, read through the Internet Archive's capture of 1 March 2024. */
   threeYear: {
     key: "threeYear",
-    kind: "artist",
+    kind: "artBlocks",
     href: "https://web.archive.org/web/20240301194124/https://www.artblocks.io/info/spectrum/art-blocks-3-year-anniversary-q-a-with-snowfro",
     line: "museum.squiggle.snowfro.source.threeYear.line",
     title: "museum.squiggle.snowfro.source.threeYear.title",
   },
   lacmaUnframed: {
     key: "lacmaUnframed",
-    kind: "artist",
+    kind: "museum",
     href: "https://unframed.lacma.org/2024/08/21/erick-calderon%E2%80%99s-chromie-squiggle-9999",
     line: "museum.squiggle.snowfro.source.lacmaUnframed.line",
     title: "museum.squiggle.snowfro.source.lacmaUnframed.title",
   },
   lacmaRecord: {
     key: "lacmaRecord",
-    kind: "museumRecord",
+    kind: "museum",
     href: "https://collections.lacma.org/object/278760",
     line: "museum.squiggle.snowfro.source.lacmaRecord.line",
     title: "museum.squiggle.snowfro.source.lacmaRecord.title",
@@ -54,14 +54,14 @@ export const SNOWFRO_SOURCES = {
   /** The moma.org page MoMA's published collection data names for #8107. */
   momaRecord: {
     key: "momaRecord",
-    kind: "museumRecord",
+    kind: "museum",
     href: "https://www.moma.org/collection/works/505095",
     line: "museum.squiggle.snowfro.source.momaRecord.line",
     title: "museum.squiggle.snowfro.source.momaRecord.title",
   },
   nftEvening: {
     key: "nftEvening",
-    kind: "artist",
+    kind: "press",
     href: "https://nftevening.com/snowfro-speaks-the-art-blocks-founder-on-his-journey-as-a-web3-artist/",
     line: "museum.squiggle.snowfro.source.nftEvening.line",
     title: "museum.squiggle.snowfro.source.nftEvening.title",
@@ -69,7 +69,7 @@ export const SNOWFRO_SOURCES = {
   /** The publisher's machine transcript of the episode. */
   podcast: {
     key: "podcast",
-    kind: "artist",
+    kind: "community",
     href: "https://www.buzzsprout.com/2244679/episodes/15791550",
     line: "museum.squiggle.snowfro.source.podcast.line",
     title: "museum.squiggle.snowfro.source.podcast.title",
@@ -77,21 +77,21 @@ export const SNOWFRO_SOURCES = {
   /** CoinDesk's article as Yahoo Finance syndicated it; coindesk.com refused the read. */
   coindesk: {
     key: "coindesk",
-    kind: "artist",
+    kind: "press",
     href: "https://ca.finance.yahoo.com/news/81-recipients-snowfro-latest-squiggle-205712502.html",
     line: "museum.squiggle.snowfro.source.coindesk.line",
     title: "museum.squiggle.snowfro.source.coindesk.title",
   },
   metaversalist: {
     key: "metaversalist",
-    kind: "artist",
+    kind: "press",
     href: "https://themetaversalist.beehiiv.com/p/erick-calderon-snowfro-mints-last-chromie-squiggles",
     line: "museum.squiggle.snowfro.source.metaversalist.line",
     title: "museum.squiggle.snowfro.source.metaversalist.title",
   },
   brightMoments: {
     key: "brightMoments",
-    kind: "artist",
+    kind: "press",
     href: "https://www.brightmoments.io/quarterly/snowfro",
     line: "museum.squiggle.snowfro.source.brightMoments.line",
     title: "museum.squiggle.snowfro.source.brightMoments.title",

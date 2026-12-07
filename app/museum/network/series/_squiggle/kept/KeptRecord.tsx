@@ -13,10 +13,17 @@ import { KEPT_P5, KEPT_PAGE, KEPT_READ_ON, KEPT_SCRIPT } from "./record";
 
 const locale = DEFAULT_LOCALE;
 
+/**
+ * Label beside value from `sm`; on a phone the label sits above its value,
+ * so a half digest (32 characters) fits on one line.
+ */
 const FACT_GRID =
-  "tw-m-0 tw-grid tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)] tw-gap-x-5 tw-gap-y-2.5 tw-text-sm tw-leading-6";
+  "tw-m-0 tw-grid tw-grid-cols-1 tw-gap-y-0.5 tw-text-sm tw-leading-6 sm:tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)] sm:tw-gap-x-5 sm:tw-gap-y-2.5";
 
-const MONO = "tw-break-all tw-font-mono tw-text-xs tw-leading-5";
+const MONO_TEXT = "tw-font-mono tw-text-xs tw-leading-5";
+
+/** Addresses and CIDs break anywhere. */
+const MONO = `tw-break-all ${MONO_TEXT}`;
 
 function Row({
   label,
@@ -25,7 +32,7 @@ function Row({
   return (
     <div className="tw-contents">
       <dt className="tw-text-iron-400">{label}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
+      <dd className="tw-m-0 tw-mb-3 tw-min-w-0 tw-break-words tw-text-iron-100 sm:tw-mb-0">
         {children}
       </dd>
     </div>
@@ -87,8 +94,19 @@ function Code({ children }: Readonly<{ children: string }>) {
   return <code className={`${MONO} tw-text-iron-200`}>{children}</code>;
 }
 
+/**
+ * A SHA-256 digest that can break only at its middle, so it wraps as two
+ * even lines of 32 characters, never with one left over.
+ */
 function Digest({ value }: Readonly<{ value: string }>) {
-  return <span className={`${MONO} tw-text-iron-200`}>{value}</span>;
+  const middle = Math.ceil(value.length / 2);
+  return (
+    <span className={`${MONO_TEXT} tw-text-iron-200`}>
+      {value.slice(0, middle)}
+      <wbr />
+      {value.slice(middle)}
+    </span>
+  );
 }
 
 /**

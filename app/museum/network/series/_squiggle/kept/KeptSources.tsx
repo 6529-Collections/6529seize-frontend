@@ -17,7 +17,7 @@ import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
-import { SizedFrame } from "../SizedFrame";
+import { SizedFrame, type FrameWait } from "../SizedFrame";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import {
   artBlocksGeneratorUrl,
@@ -289,14 +289,69 @@ function Check<R>({
   );
 }
 
-/** A 3:2 white frame running a page with scripts only, no access to this one. */
+/** What a frame's cover says, and the link it offers once the wait runs long. */
+interface FrameWaitText {
+  readonly loading: string;
+  readonly slow: string;
+  readonly open: string;
+}
+
+/**
+ * The quiet line over a frame that has not loaded yet, then, after the
+ * twenty seconds the checks also wait, a line saying so and the frame's
+ * page in a new tab.
+ */
+function FrameCover({
+  wait,
+  href,
+  text,
+}: Readonly<{ wait: FrameWait; href: string; text: FrameWaitText }>) {
+  return (
+    <div
+      aria-live="polite"
+      className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-1 tw-bg-white tw-p-4 tw-text-center tw-text-sm tw-leading-6 tw-text-iron-600"
+    >
+      {wait === "loading" ? (
+        <p className="tw-m-0">{text.loading}</p>
+      ) : (
+        <>
+          <p className="tw-m-0 tw-text-iron-700">{text.slow}</p>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`tw-inline-flex tw-min-h-11 tw-items-center tw-font-medium tw-text-primary-600 tw-underline tw-decoration-primary-600/40 tw-underline-offset-4 hover:tw-text-primary-500 ${FOCUS_RING}`}
+          >
+            {text.open}
+            <span className="tw-sr-only">
+              {` ${t(locale, "museum.squiggle.live.newTab")}`}
+            </span>
+          </a>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A 3:2 white frame running a page with scripts only, no access to this one.
+ * It loads with the room, not when scrolled to: the three frames are what
+ * the room shows. Until a frame fires load, a line says where #6529 is
+ * coming from.
+ */
 function RunningFrame({
   src,
   title,
-}: Readonly<{ src: string; title: string }>) {
+  text,
+}: Readonly<{ src: string; title: string; text: FrameWaitText }>) {
   return (
     <div className="tw-relative tw-aspect-[3/2] tw-w-full tw-overflow-hidden tw-bg-white">
-      <SizedFrame src={src} title={title} lazy />
+      <SizedFrame
+        src={src}
+        title={title}
+        timeoutMs={CHECK_TIMEOUT_MS}
+        cover={(wait) => <FrameCover wait={wait} href={src} text={text} />}
+      />
     </div>
   );
 }
@@ -378,7 +433,10 @@ function SourceColumn({
   );
 }
 
-/** The switch above the frames; pressed, Art Blocks' frame leaves the page. */
+/**
+ * The switch above the frames; pressed, Art Blocks' frame leaves the page.
+ * Its label says what pressing does, then, pressed, the state it set.
+ */
 function ArtBlocksSwitch({
   off,
   onToggle,
@@ -406,7 +464,9 @@ function ArtBlocksSwitch({
           }`}
         />
       </span>
-      {t(locale, "museum.squiggle.kept.switch")}
+      {off
+        ? t(locale, "museum.squiggle.kept.switchPressed")
+        : t(locale, "museum.squiggle.kept.switch")}
     </button>
   );
 }
@@ -461,6 +521,14 @@ export function KeptSources({
               <RunningFrame
                 src={artBlocks}
                 title={t(locale, "museum.squiggle.kept.server.frameTitle")}
+                text={{
+                  loading: t(
+                    locale,
+                    "museum.squiggle.kept.frame.loadingArtBlocks"
+                  ),
+                  slow: t(locale, "museum.squiggle.kept.frame.slowArtBlocks"),
+                  open: t(locale, "museum.squiggle.kept.server.open"),
+                }}
               />
               <OpenLink
                 href={artBlocks}
@@ -478,6 +546,11 @@ export function KeptSources({
           <RunningFrame
             src={copy}
             title={t(locale, "museum.squiggle.kept.ethereum.frameTitle")}
+            text={{
+              loading: t(locale, "museum.squiggle.kept.frame.loadingIpfs"),
+              slow: t(locale, "museum.squiggle.kept.frame.slowIpfs"),
+              open: t(locale, "museum.squiggle.kept.ethereum.open"),
+            }}
           />
           <OpenLink
             href={copy}
@@ -498,6 +571,11 @@ export function KeptSources({
           <RunningFrame
             src={viewer}
             title={t(locale, "museum.squiggle.kept.ipfs.frameTitle")}
+            text={{
+              loading: t(locale, "museum.squiggle.kept.frame.loadingIpfs"),
+              slow: t(locale, "museum.squiggle.kept.frame.slowIpfs"),
+              open: t(locale, "museum.squiggle.kept.ipfs.open"),
+            }}
           />
           <OpenLink
             href={viewer}
@@ -509,9 +587,16 @@ export function KeptSources({
             rowsOf={viewerRows}
           />
         </SourceColumn>
-        <p className="tw-m-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300 lg:tw-col-span-3 lg:tw-col-start-1 lg:tw-row-start-4">
-          {t(locale, "museum.squiggle.kept.instructions")}
-        </p>
+        <div className="tw-flex tw-max-w-3xl tw-flex-col tw-gap-2 tw-text-sm tw-leading-6 tw-text-iron-300 lg:tw-col-span-3 lg:tw-col-start-1 lg:tw-row-start-4">
+          <p className="tw-m-0">
+            {t(locale, "museum.squiggle.kept.instructions")}
+            {/* Keys help only where there is a keyboard to hand: a fine pointer (mouse or trackpad). */}
+            <span className="tw-hidden [@media(pointer:fine)]:tw-inline">
+              {` ${t(locale, "museum.squiggle.kept.keys")}`}
+            </span>
+          </p>
+          <p className="tw-m-0">{t(locale, "museum.squiggle.kept.sizeNote")}</p>
+        </div>
       </div>
     </div>
   );

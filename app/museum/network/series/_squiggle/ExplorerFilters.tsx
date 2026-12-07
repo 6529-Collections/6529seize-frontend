@@ -52,7 +52,7 @@ function chipClass(checked: boolean, disabled: boolean): string {
 function bandClass(checked: boolean, count: number): string {
   if (checked) return "tw-border-white";
   if (count === 0) return "tw-border-transparent tw-opacity-30";
-  return "tw-border-transparent hover:tw-border-iron-400";
+  return "tw-border-transparent group-hover:tw-border-iron-400";
 }
 
 /** A toggle chip: a real checkbox, styled. */
@@ -268,6 +268,9 @@ export function FilterPanel({
         </div>
       </Fieldset>
       <Fieldset legend={t(locale, "museum.squiggle.explorer.colour")}>
+        <p className="tw-m-0 tw-mb-3 tw-text-xs tw-leading-5 tw-text-iron-500">
+          {t(locale, "museum.squiggle.explorer.colourHint")}
+        </p>
         <div className="tw-grid tw-grid-cols-6 tw-gap-2">
           {Array.from({ length: HUE_BANDS }, (_, band) => {
             const checked = filters.bands.has(band);
@@ -281,12 +284,7 @@ export function FilterPanel({
             return (
               <label
                 key={band}
-                title={formatInteger(locale, count)}
-                className={`tw-relative tw-flex tw-aspect-square tw-min-h-11 tw-cursor-pointer tw-items-end tw-justify-end tw-rounded-md tw-border-2 tw-border-solid tw-p-1 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 ${bandClass(
-                  checked,
-                  count
-                )}`}
-                style={{ background: hueStyle(bandMiddleHue(band)) }}
+                className="tw-group tw-relative tw-flex tw-min-w-0 tw-cursor-pointer tw-flex-col tw-items-center tw-gap-1 tw-rounded-md has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400"
               >
                 <input
                   type="checkbox"
@@ -307,12 +305,27 @@ export function FilterPanel({
                     count: formatInteger(locale, count),
                   })}
                 </span>
-                {checked ? (
-                  <span
-                    aria-hidden="true"
-                    className="tw-size-2.5 tw-rounded-full tw-bg-black tw-ring-2 tw-ring-white"
-                  />
-                ) : null}
+                <span
+                  aria-hidden="true"
+                  className={`tw-flex tw-aspect-square tw-min-h-11 tw-w-full tw-items-end tw-justify-end tw-rounded-md tw-border-2 tw-border-solid tw-p-1 ${bandClass(
+                    checked,
+                    count
+                  )}`}
+                  style={{ background: hueStyle(bandMiddleHue(band)) }}
+                >
+                  {checked ? (
+                    <span className="tw-size-2.5 tw-rounded-full tw-bg-black tw-ring-2 tw-ring-white" />
+                  ) : null}
+                </span>
+                {/* The count, as the other filters show theirs; screen readers hear it in the band's label. */}
+                <span
+                  aria-hidden="true"
+                  className={`tw-text-xs tw-tabular-nums ${
+                    count === 0 ? "tw-text-iron-600" : "tw-text-iron-400"
+                  }`}
+                >
+                  {formatInteger(locale, count)}
+                </span>
               </label>
             );
           })}

@@ -28,7 +28,7 @@ import {
 } from "./explorerModel";
 
 import { FilterPanel, SortSelect } from "./ExplorerFilters";
-import { SquiggleGrid } from "./ExplorerGrid";
+import { GRID_PAGE, SquiggleGrid, SquiggleGridSkeleton } from "./ExplorerGrid";
 
 const locale = DEFAULT_LOCALE;
 
@@ -84,26 +84,37 @@ function countText(
   });
 }
 
+/** How many of the results are on the page, once there is more than a page. */
+function showingText(
+  loading: boolean,
+  limit: number,
+  results: number
+): string | null {
+  if (loading || results <= GRID_PAGE) return null;
+  if (limit >= results) {
+    return t(locale, "museum.squiggle.explorer.showingAll", {
+      count: formatInteger(locale, results),
+    });
+  }
+  return t(locale, "museum.squiggle.explorer.showing", {
+    shown: formatInteger(locale, limit),
+    total: formatInteger(locale, results),
+  });
+}
+
 /** Placeholder cards while loading, a note when nothing matches, the grid. */
 function Results({
   loading,
   shown,
-}: Readonly<{ loading: boolean; shown: readonly SquiggleRow[] }>) {
-  if (loading) {
-    return (
-      <div
-        aria-busy="true"
-        className="tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-grid-cols-3 xl:tw-grid-cols-5"
-      >
-        {Array.from({ length: 15 }, (_, key) => (
-          <div
-            key={key}
-            className="tw-aspect-[3/2] tw-rounded-md tw-bg-iron-900"
-          />
-        ))}
-      </div>
-    );
-  }
+  limit,
+  onMore,
+}: Readonly<{
+  loading: boolean;
+  shown: readonly SquiggleRow[];
+  limit: number;
+  onMore: () => void;
+}>) {
+  if (loading) return <SquiggleGridSkeleton />;
   if (shown.length === 0) {
     return (
       <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-6 tw-text-iron-300">
@@ -111,7 +122,7 @@ function Results({
       </p>
     );
   }
-  return <SquiggleGrid rows={shown} />;
+  return <SquiggleGrid rows={shown} limit={limit} onMore={onMore} />;
 }
 
 /**
@@ -127,6 +138,8 @@ export function SquiggleExplorer() {
   const [filters, setFiltersState] = useState<Filters>(() =>
     parseFilters(new URLSearchParams(searchParams.toString()))
   );
+  /** How many results the grid shows; a new filter or order starts again. */
+  const [limit, setLimit] = useState(GRID_PAGE);
   const dialog = useRef<HTMLDialogElement>(null);
   const rows = useMemo(
     () => (loaded.state === "ready" ? buildRows(loaded.index) : []),
@@ -137,6 +150,7 @@ export function SquiggleExplorer() {
   const setFilters = useCallback(
     (next: Filters) => {
       setFiltersState(next);
+      setLimit(GRID_PAGE);
       const query = filtersToQuery(next);
       router.replace(query === "" ? pathname : `${pathname}?${query}`, {
         scroll: false,
@@ -171,6 +185,7 @@ export function SquiggleExplorer() {
   const minDay = minted.length > 0 ? dayOf(Math.min(...minted)) : "2020-11-27";
   const maxDay = minted.length > 0 ? dayOf(Math.max(...minted)) : "2026-12-31";
   const active = activeFilterCount(filters);
+  const showing = showingText(index === null, limit, shown.length);
   const filtersLabel = t(locale, "museum.squiggle.explorer.filters");
   const panel = (prefix: string) => (
     <FilterPanel
@@ -244,9 +259,14 @@ export function SquiggleExplorer() {
         <div className="tw-mb-5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
           <p
             role="status"
-            className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-300"
+            className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-text-sm tw-tabular-nums tw-text-iron-300"
           >
-            {countText(index === null, active, shown.length, rows.length)}
+            <span>
+              {countText(index === null, active, shown.length, rows.length)}
+            </span>
+            {showing === null ? null : (
+              <span className="tw-text-iron-400">{showing}</span>
+            )}
           </p>
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
             <button
@@ -270,7 +290,12 @@ export function SquiggleExplorer() {
             />
           </div>
         </div>
-        <Results loading={index === null} shown={shown} />
+        <Results
+          loading={index === null}
+          shown={shown}
+          limit={limit}
+          onMore={() => setLimit((value) => value + GRID_PAGE)}
+        />
       </div>
     </div>
   );

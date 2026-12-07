@@ -5,6 +5,7 @@ import {
   acquisitionRoomModel,
   chronologyHref,
   MUSEUM_SQUIGGLE_WORK_ID,
+  transferWhen,
   voteTdh,
 } from "@/app/museum/network/series/_squiggle/acquisition/acquisitionModel";
 import type {
@@ -236,5 +237,31 @@ describe("acquisition room model", () => {
     expect(model?.statementsHref).toBe(`${ACQ_HREF}#statements`);
     // The Meme Card link points at the vote itself, so it is not repeated.
     expect(model?.memeCard).toBeNull();
+  });
+});
+
+describe("a transfer beside its chronology entry", () => {
+  const entry = "2026-10-16T14:00:00Z";
+
+  it("gives the time when the transfer fell on the entry's day", () => {
+    expect(transferWhen("2026-10-16T19:25:47Z", entry)).toEqual({
+      kind: "time",
+      time: "19:25",
+    });
+  });
+
+  it("says only the same day when the record gives no time", () => {
+    expect(transferWhen("2026-10-16", entry)).toEqual({ kind: "sameDay" });
+  });
+
+  it("gives the transfer's own day when it fell on another", () => {
+    expect(transferWhen("2026-10-15T09:00:00Z", entry)).toEqual({
+      kind: "date",
+      day: "2026-10-15",
+    });
+  });
+
+  it("is null when the transfer has no ISO date", () => {
+    expect(transferWhen("", entry)).toBeNull();
   });
 });

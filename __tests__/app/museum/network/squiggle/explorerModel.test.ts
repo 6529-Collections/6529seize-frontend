@@ -2,6 +2,7 @@ import {
   activeFilterCount,
   applyFilters,
   buildRows,
+  explorerHref,
   facetCounts,
   filtersToQuery,
   NO_FILTERS,
@@ -82,5 +83,21 @@ describe("the Squiggle explorer's filters", () => {
     expect(
       applyFilters(rows, { ...NO_FILTERS, number: "1" }).map((row) => row.id)
     ).toEqual([1]);
+  });
+
+  it("links to the explorer with one filter set", () => {
+    const room = "/museum/network/series/chromie-squiggle/squiggles";
+    expect(explorerHref({})).toBe(room);
+    expect(explorerHref({ types: new Set(["Ribbed"]) })).toBe(
+      `${room}?type=Ribbed`
+    );
+    const names = explorerHref({ names: new Set(["Single Digit"]) });
+    expect(names).toBe(`${room}?names=Single+Digit`);
+    expect(
+      parseFilters(new URL(names, "https://6529.io").searchParams).names
+    ).toEqual(new Set(["Single Digit"]));
+    expect(explorerHref({ spectrums: new Set(["Perfect Spectrum"]) })).toBe(
+      `${room}?spectrum=Perfect+Spectrum`
+    );
   });
 });

@@ -1,11 +1,9 @@
 import {
-  barScale,
   busiest,
   columnPath,
   countOf,
   HUE_BANDS,
   hueBandOf,
-  niceCeiling,
   niceTicks,
   spelledNumber,
   squiggleNumbers,
@@ -291,15 +289,6 @@ describe("helpers", () => {
     expect(niceTicks(1800, 3)).toEqual({ top: 2000, ticks: [0, 1000, 2000] });
     expect(niceTicks(340, 3)).toEqual({ top: 400, ticks: [0, 200, 400] });
     expect(niceTicks(0, 3)).toEqual({ top: 1, ticks: [0, 1] });
-    expect(niceCeiling(140.8)).toBe(150);
-    expect(niceCeiling(1000)).toBe(1000);
-    expect(niceCeiling(0)).toBe(1);
-  });
-
-  it("cuts a bar that dwarfs the rest", () => {
-    expect(barScale([9806, 128, 43, 23])).toEqual({ max: 150, cut: 0 });
-    expect(barScale([5, 4, 3])).toEqual({ max: 5, cut: null });
-    expect(barScale([])).toEqual({ max: 1, cut: null });
   });
 
   it("spells numbers up to one hundred", () => {

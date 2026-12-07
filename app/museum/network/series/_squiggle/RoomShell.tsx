@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import { FOCUS_RING, SCROLL_AREA } from "@/components/museum/catalogue/styles";
+import { FOCUS_RING } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
@@ -12,6 +12,7 @@ import {
   squiggleRoutes,
   type SquiggleRoom,
 } from "@/lib/museum/squiggle/exhibition";
+import { RoomBarList } from "./RoomBarList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -28,8 +29,9 @@ function roomNumber(room: SquiggleRoom): number {
 }
 
 /**
- * The exhibition's rooms in a row: the hub, then rooms 1 to 8, the current
- * one marked. On a phone the row scrolls sideways.
+ * The exhibition's rooms in a row: the hub, then rooms 1 to 9, the current
+ * one marked. From lg up the row wraps; below it the row scrolls sideways
+ * (`RoomBarList`).
  */
 export function RoomBar({
   current,
@@ -76,8 +78,10 @@ export function RoomBar({
       aria-label={t(locale, "museum.squiggle.rooms.navLabel")}
       className="tw-mb-10 tw-w-full tw-min-w-0 tw-max-w-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-4 [contain:inline-size]"
     >
-      <ol
-        className={`tw-m-0 tw-flex tw-list-none tw-gap-2 tw-overflow-x-auto tw-p-0 tw-pb-1 ${SCROLL_AREA}`}
+      <RoomBarList
+        current={
+          current === null ? squiggleRoutes.hub : squiggleRoutes.room(current)
+        }
       >
         {item(
           squiggleRoutes.hub,
@@ -93,7 +97,7 @@ export function RoomBar({
             index + 1
           )
         )}
-      </ol>
+      </RoomBarList>
     </nav>
   );
 }
@@ -111,6 +115,14 @@ function RoomPager({ room }: Readonly<{ room: SquiggleRoom }>) {
       target === null
         ? t(locale, "museum.squiggle.rooms.backToHub")
         : roomName(target);
+    // The hub is the entrance, not a room before the first or after the last.
+    let eyebrow = t(locale, "museum.squiggle.rooms.backToEntrance");
+    if (target !== null) {
+      eyebrow =
+        direction === "previous"
+          ? t(locale, "museum.squiggle.rooms.previous")
+          : t(locale, "museum.squiggle.rooms.next");
+    }
     return (
       <Link
         href={href}
@@ -120,9 +132,7 @@ function RoomPager({ room }: Readonly<{ room: SquiggleRoom }>) {
         } ${FOCUS_RING}`}
       >
         <span className="tw-text-xs tw-uppercase tw-tracking-wider tw-text-iron-500">
-          {direction === "previous"
-            ? t(locale, "museum.squiggle.rooms.previous")
-            : t(locale, "museum.squiggle.rooms.next")}
+          {eyebrow}
         </span>
         <span className="tw-break-words tw-text-base tw-font-medium tw-text-iron-100 group-hover:tw-text-white">
           {label}

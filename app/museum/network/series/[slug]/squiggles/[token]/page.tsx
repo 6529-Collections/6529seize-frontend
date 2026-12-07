@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Fragment, type ReactNode } from "react";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import {
   ethereumAddressUrl,
@@ -14,7 +15,7 @@ import {
 } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import {
@@ -29,11 +30,18 @@ import {
   unixTime,
 } from "@/lib/museum/squiggle/format";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
+import {
+  tokenHoldings,
+  tokenMentions,
+  type TokenHolding,
+  type TokenMention,
+} from "@/lib/museum/squiggle/tokenMentions";
 import { getSquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet.server";
 import { officialTraitRows } from "@/lib/museum/squiggle/traits";
 import { squiggleViewerUrl } from "@/lib/museum/squiggle/viewer";
+import { explorerHref } from "../../../_squiggle/explorerModel";
 import { LiveSquiggle } from "../../../_squiggle/LiveSquiggle";
-import { RoomShell } from "../../../_squiggle/RoomShell";
+import { roomName, RoomShell } from "../../../_squiggle/RoomShell";
 import {
   requireSquiggleSeries,
   TokenSetUnavailable,
@@ -99,6 +107,132 @@ function Row({
 const FACT_GRID =
   "tw-m-0 tw-grid tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)] tw-gap-x-5 tw-gap-y-2.5 tw-text-sm tw-leading-6";
 
+/** A link with a 44 px target that keeps the line's own height. */
+const TALL_LINK = `${LIST_LINK} -tw-my-2.5 tw-inline-flex tw-min-h-11 tw-items-center`;
+
+const EYEBROW =
+  "tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500";
+
+/** A message with React parts in its placeholders. */
+function Rich({
+  messageKey,
+  params,
+}: Readonly<{
+  messageKey: MessageKey;
+  params: Readonly<Record<string, ReactNode>>;
+}>) {
+  const parts = tRich<ReactNode>(locale, messageKey, params);
+  return (
+    <>
+      {parts.map((part, index) => (
+        // The parts are the message's fixed order; they have no other identity.
+        <Fragment key={index}>{part}</Fragment>
+      ))}
+    </>
+  );
+}
+
+/** One accession: the museum, its number (or year) and its credit line. */
+function holdingText(holding: TokenHolding): string {
+  const museum = t(
+    locale,
+    `museum.squiggle.lore.museums.${holding.museum}.name`
+  );
+  const credit = t(locale, holding.credit);
+  return holding.accession === null
+    ? t(locale, "museum.squiggle.token.holdingYear", {
+        museum,
+        year: holding.year,
+        credit,
+      })
+    : t(locale, "museum.squiggle.token.holding", {
+        museum,
+        accession: holding.accession,
+        credit,
+      });
+}
+
+/**
+ * Under the title: the museums whose records list the token, from the Lore
+ * room's table, and the rooms of the exhibition that name or show it.
+ */
+function TokenPlaces({
+  holdings,
+  mentions,
+}: Readonly<{
+  holdings: readonly TokenHolding[];
+  mentions: readonly TokenMention[];
+}>) {
+  if (holdings.length === 0 && mentions.length === 0) return null;
+  return (
+    <div className="tw-mb-8 tw-flex tw-max-w-3xl tw-flex-col tw-gap-5">
+      {holdings.length === 0 ? null : (
+        <section aria-labelledby="squiggle-holdings">
+          <h2 id="squiggle-holdings" className={EYEBROW}>
+            {t(locale, "museum.squiggle.token.holdingsHeading")}
+          </h2>
+          <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-base tw-leading-7 tw-text-iron-100">
+            {holdings.map((holding) => (
+              <li
+                key={`${holding.museum}-${holding.accession ?? holding.year}`}
+              >
+                {holdingText(holding)}{" "}
+                <a
+                  href={holding.href}
+                  className={TEXT_LINK}
+                  rel="noopener noreferrer"
+                >
+                  {t(
+                    locale,
+                    `museum.squiggle.lore.museums.${holding.museum}.record`
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {mentions.length === 0 ? null : (
+        <section aria-labelledby="squiggle-mentions">
+          <h2 id="squiggle-mentions" className={EYEBROW}>
+            {t(locale, "museum.squiggle.token.mentionsHeading")}
+          </h2>
+          <ul className="tw-m-0 tw-mt-1 tw-flex tw-list-none tw-flex-wrap tw-gap-x-6 tw-p-0 tw-text-base tw-text-iron-300">
+            {mentions.map(({ room, note }) => {
+              const link = (
+                <Link
+                  href={squiggleRoutes.room(room)}
+                  className={`${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`}
+                >
+                  {roomName(room)}
+                </Link>
+              );
+              return (
+                <li key={room}>
+                  {note === null ? (
+                    link
+                  ) : (
+                    <Rich
+                      messageKey="museum.squiggle.token.mentionNote"
+                      params={{
+                        room: link,
+                        note: t(
+                          locale,
+                          `museum.squiggle.token.mention.${note}`
+                        ),
+                      }}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function SubHeading({
   id,
   children,
@@ -125,12 +259,18 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
       </RoomShell>
     );
   }
-  const facts = squiggleFacts(state.set)[id]!;
+  const allFacts = squiggleFacts(state.set);
+  const facts = allFacts[id]!;
   const { token, traits, community, sameTraits } = facts;
   const { mint } = token;
   const held = id === MUSEUM_TOKEN;
   const previous = id > 0 ? id - 1 : null;
   const next = id < state.set.tokens.length - 1 ? id + 1 : null;
+  /** The explorer filtered to this token's value, for Type and Spectrum. */
+  const traitHrefs: Readonly<Record<string, string>> = {
+    Type: explorerHref({ types: new Set([traits.type]) }),
+    Spectrum: explorerHref({ spectrums: new Set([traits.spectrum]) }),
+  };
 
   return (
     <RoomShell room="squiggles" trailEnd={trailEnd}>
@@ -183,6 +323,11 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
           </Link>
         </p>
       ) : null}
+
+      <TokenPlaces
+        holdings={tokenHoldings(id)}
+        mentions={tokenMentions(state.set, allFacts, id)}
+      />
 
       <div className="tw-grid tw-min-w-0 tw-gap-10 lg:tw-grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <LiveSquiggle
@@ -253,11 +398,28 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
               {t(locale, "museum.squiggle.token.official")}
             </SubHeading>
             <dl className={FACT_GRID}>
-              {officialTraitRows(traits).map(([name, value]) => (
-                <Row key={name} label={name}>
-                  {value}
-                </Row>
-              ))}
+              {officialTraitRows(traits).map(([name, value]) => {
+                const href = traitHrefs[name];
+                return (
+                  <Row key={name} label={name}>
+                    {href === undefined ? (
+                      value
+                    ) : (
+                      <Link
+                        href={href}
+                        className={TALL_LINK}
+                        aria-label={t(
+                          locale,
+                          "museum.squiggle.token.traitLink",
+                          { value, trait: name }
+                        )}
+                      >
+                        {value}
+                      </Link>
+                    )}
+                  </Row>
+                );
+              })}
             </dl>
           </section>
 
@@ -267,16 +429,23 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
             </SubHeading>
             {community.length === 0 ? (
               <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-                {t(locale, "museum.squiggle.token.communityNone")}
+                {t(locale, "museum.squiggle.token.communityNone", {
+                  number: id,
+                })}
               </p>
             ) : (
-              <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
+              <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-p-0 tw-text-sm">
                 {community.map((name) => (
-                  <li
-                    key={name}
-                    className="tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-px-3 tw-py-1 tw-text-sm tw-text-iron-100"
-                  >
-                    {name}
+                  <li key={name}>
+                    <Link
+                      href={explorerHref({ names: new Set([name]) })}
+                      className={`${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`}
+                      aria-label={t(locale, "museum.squiggle.token.nameLink", {
+                        name,
+                      })}
+                    >
+                      {name}
+                    </Link>
                   </li>
                 ))}
               </ul>
