@@ -487,7 +487,11 @@ function run(argv, { cwd = process.cwd(), stdout = process.stdout, env = process
   const fileList = options.listFiles
     ? renderFileList(budget, measurement, options.listFiles)
     : "";
-  const markdown = `${renderMarkdown(result)}${fileList}
+  const rootModules = require("./root-modules-measure.cjs").renderRootModules(
+    nextDir,
+    measurement.targetFiles.root.map((item) => item.file)
+  );
+  const markdown = `${renderMarkdown(result)}${fileList}${rootModules}
 Compressed ${measurement.files} files in ${elapsedSeconds}s.
 `;
   stdout.write(markdown);
