@@ -11,6 +11,7 @@ import type { ApiMarketSendAttemptRequest } from "@/generated/models/ApiMarketSe
 import { createMarketSendAttempt } from "@/components/collect/market-send-attempt";
 import { DESKTOP_LATE_TRANSACTIONS_KEY } from "@/lib/desktop/wallet-market/late";
 import {
+  type ForwardedSendCheck,
   readForwardedSend,
   readReleasedForwardedSends,
   recordForwardedSend,
@@ -1875,22 +1876,32 @@ describe("6529 Desktop browser forwarding", () => {
       return open;
     }
 
+    /**
+     * Runs the check inside act and waits for its answer. (act's thenable
+     * does not return a promise from `then`, so `expect(act(...)).resolves`
+     * does not wait: the assertions after it would run before the check.)
+     */
+    async function release(
+      open: ApiMarketOperation
+    ): Promise<ForwardedSendCheck | undefined> {
+      const { result } = renderHook(() => useMarketExecution(jest.fn()));
+      let outcome: ForwardedSendCheck | undefined;
+      await act(async () => {
+        outcome = await result.current.releaseForwardedSend(open);
+      });
+      return outcome;
+    }
+
     it("says none without a record", async () => {
       const open = openSend();
-      const { result } = renderHook(() => useMarketExecution(jest.fn()));
-      await expect(
-        act(() => result.current.releaseForwardedSend(open))
-      ).resolves.toBe("none");
+      expect(await release(open)).toBe("none");
       expect(mockReject).not.toHaveBeenCalled();
     });
 
     it("waits until the browser can no longer answer", async () => {
       const open = openSend();
       recordForwardedSend(attemptId, { nonce: 7, startedAt: Date.now() });
-      const { result } = renderHook(() => useMarketExecution(jest.fn()));
-      await expect(
-        act(() => result.current.releaseForwardedSend(open))
-      ).resolves.toBe("tooEarly");
+      expect(await release(open)).toBe("tooEarly");
       expect(mockReject).not.toHaveBeenCalled();
     });
 
@@ -1901,10 +1912,7 @@ describe("6529 Desktop browser forwarding", () => {
         startedAt: Date.now() - 21 * 60 * 1000,
       });
       mockClient.getTransactionCount.mockResolvedValue(8);
-      const { result } = renderHook(() => useMarketExecution(jest.fn()));
-      await expect(
-        act(() => result.current.releaseForwardedSend(open))
-      ).resolves.toBe("sent");
+      expect(await release(open)).toBe("sent");
       expect(mockReject).not.toHaveBeenCalled();
     });
 
@@ -1914,10 +1922,7 @@ describe("6529 Desktop browser forwarding", () => {
         nonce: 7,
         startedAt: Date.now() - 21 * 60 * 1000,
       });
-      const { result } = renderHook(() => useMarketExecution(jest.fn()));
-      await expect(
-        act(() => result.current.releaseForwardedSend(open))
-      ).resolves.toBe("released");
+      expect(await release(open)).toBe("released");
       expect(mockReject).toHaveBeenCalledWith(
         open.id,
         expect.objectContaining({
@@ -1942,10 +1947,7 @@ describe("6529 Desktop browser forwarding", () => {
       mockClient.getTransaction.mockRejectedValue(
         new Error("TransactionNotFoundError")
       );
-      const { result } = renderHook(() => useMarketExecution(jest.fn()));
-      await expect(
-        act(() => result.current.releaseForwardedSend(open))
-      ).resolves.toBe("lateUnmatched");
+      expect(await release(open)).toBe("lateUnmatched");
       expect(mockReject).not.toHaveBeenCalled();
       expect(readForwardedSend(attemptId)).not.toBeNull();
     });
