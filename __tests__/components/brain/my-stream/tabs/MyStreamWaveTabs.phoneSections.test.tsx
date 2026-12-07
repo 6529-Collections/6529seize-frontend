@@ -26,7 +26,9 @@ jest.mock("@/components/header/header-search/LazyHeaderSearchModal", () => ({
   __esModule: true,
   default: () => null,
 }));
+// The sheet uses the layout's viewport lock: only the tabs' ref is faked.
 jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
+  ...jest.requireActual("@/components/brain/my-stream/layout/LayoutContext"),
   useLayout: () => ({ registerRef: jest.fn() }),
 }));
 jest.mock("@/hooks/useWave", () => ({
