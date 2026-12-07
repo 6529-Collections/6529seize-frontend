@@ -27,6 +27,9 @@ API's OpenAPI contract.
 - Open the builders link on `/about/tech/wallet-authentication`, which goes to
   `/tools/api/authentication`.
 - Open `/tools/api` or any docs page URL directly.
+- The 6529 Mobile app does not list `API` in its sidebar, About pages or
+  `/tools`. The app keeps 6529.io links inside the app, and the docs have no
+  app navigation, so they are for a web browser.
 
 ## Page Structure and Behavior
 

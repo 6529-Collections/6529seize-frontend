@@ -1,7 +1,18 @@
 import { renderHook } from "@testing-library/react";
 import { useSidebarSections } from "@/hooks/useSidebarSections";
 
+let mockIsCapacitor = false;
+
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+
 describe("useSidebarSections", () => {
+  beforeEach(() => {
+    mockIsCapacitor = false;
+  });
+
   it("returns the menu IA groups with the Museum reading room link", () => {
     const { result } = renderHook(() => useSidebarSections(false, false));
 
@@ -207,6 +218,23 @@ describe("useSidebarSections", () => {
         }),
       ])
     );
+  });
+
+  it("lists the API docs in a browser and leaves them out in the 6529 Mobile app", () => {
+    const apiDocsHrefs = () =>
+      renderHook(() => useSidebarSections(false, false))
+        .result.current.flatMap((section) => [
+          ...section.items,
+          ...(section.subsections ?? []).flatMap(
+            (subsection) => subsection.items
+          ),
+        ])
+        .filter((item) => item.href === "/tools/api");
+
+    expect(apiDocsHrefs()).toHaveLength(1);
+
+    mockIsCapacitor = true;
+    expect(apiDocsHrefs()).toHaveLength(0);
   });
 
   it("hides Collect and subscription-gated links for restricted iOS users", () => {

@@ -14,6 +14,7 @@ import {
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 import { useMemo, type ComponentType } from "react";
+import useCapacitor from "./useCapacitor";
 
 type SidebarSubsection = NonNullable<SidebarSection["subsections"]>[number];
 type SidebarNavItem = SidebarSubsection["items"][number];
@@ -116,11 +117,13 @@ function getNftsSection(hideNftPurchasing: boolean): SidebarSection {
 
 function getAboutSection(
   appWalletsSupported: boolean,
-  hideSubscriptions: boolean
+  hideSubscriptions: boolean,
+  inNativeApp: boolean
 ): SidebarSection {
   const aboutGroups = getVisibleAboutNavGroups({
     hideSubscriptions,
     appWalletsSupported,
+    inNativeApp,
   });
 
   return {
@@ -140,13 +143,14 @@ function getAboutSection(
 
 function buildSidebarSections(
   appWalletsSupported: boolean,
-  hideSubscriptions: boolean
+  hideSubscriptions: boolean,
+  inNativeApp: boolean
 ): SidebarSection[] {
   return [
     getNftsSection(hideSubscriptions),
     getMuseumSection(),
     getWavesSection(),
-    getAboutSection(appWalletsSupported, hideSubscriptions),
+    getAboutSection(appWalletsSupported, hideSubscriptions, inNativeApp),
   ];
 }
 
@@ -154,9 +158,12 @@ export function useSidebarSections(
   appWalletsSupported: boolean,
   hideSubscriptions: boolean
 ): SidebarSection[] {
+  // The 6529 Mobile app leaves out browser-only pages, such as the API docs.
+  const { isCapacitor: inNativeApp } = useCapacitor();
   return useMemo(
-    () => buildSidebarSections(appWalletsSupported, hideSubscriptions),
-    [appWalletsSupported, hideSubscriptions]
+    () =>
+      buildSidebarSections(appWalletsSupported, hideSubscriptions, inNativeApp),
+    [appWalletsSupported, hideSubscriptions, inNativeApp]
   );
 }
 
