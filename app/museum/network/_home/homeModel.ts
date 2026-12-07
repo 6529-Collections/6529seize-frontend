@@ -349,10 +349,10 @@ interface VotedCounts {
 }
 
 /**
- * How many of the acquisitions rest on a decision of the 6529 Network (a
- * Wave vote): one the Network voted on, or one it approved in advance (a
- * decision that names it only as its authority). The others were decided
- * by the Museum alone.
+ * How many of the acquisitions rest on an adopted vote of the 6529 Network:
+ * one the Network voted on, or one it approved in advance (a decision that
+ * names it only as its authority). An open or rejected vote does not count;
+ * the others were decided by the Museum alone.
  */
 export function votedAcquisitionCounts(
   acquisitions: readonly CatalogueAcquisition[],
@@ -361,9 +361,12 @@ export function votedAcquisitionCounts(
   let voted = 0;
   let advance = 0;
   for (const acquisition of acquisitions) {
-    const network = acquisition.decisions.filter(
-      (link) => decisions.get(link.href)?.decidedBy === "network"
-    );
+    const network = acquisition.decisions.filter((link) => {
+      const decision = decisions.get(link.href);
+      return (
+        decision?.decidedBy === "network" && decision.outcome === "adopted"
+      );
+    });
     if (network.length === 0) continue;
     const onItself = network.some(
       (link) => !acquisition.authorityDecisions.includes(link.href)

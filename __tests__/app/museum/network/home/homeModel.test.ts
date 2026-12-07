@@ -388,6 +388,31 @@ describe("votedAcquisitionCounts", () => {
       )
     ).toEqual({ voted: 2, advance: 1 });
   });
+
+  it("counts no vote that is open or was not adopted", () => {
+    const open: CatalogueDecision = {
+      ...decision("1300001"),
+      decidedBy: "network",
+      outcome: "open",
+    };
+    const rejected: CatalogueDecision = {
+      ...decision("1300002"),
+      decidedBy: "network",
+      outcome: "notAdopted",
+    };
+    const decisions = new Map(
+      [open, rejected].map((entry) => [entry.href, entry])
+    );
+    expect(
+      votedAcquisitionCounts(
+        [
+          acquisition("open", "gift", [], { decisions: [open] }),
+          acquisition("rejected", "gift", [], { decisions: [rejected] }),
+        ],
+        decisions
+      )
+    ).toEqual({ voted: 0, advance: 0 });
+  });
 });
 
 describe("pathThumbnails", () => {

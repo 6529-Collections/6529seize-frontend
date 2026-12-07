@@ -241,6 +241,25 @@ export interface StoredNotice {
    * signature could not be checked here).
    */
   unverified?: boolean;
+  /**
+   * device_added and device_removed (D258): each device the commit added
+   * or removed for the notice's owner, in commit order.
+   */
+  devices?: StoredNoticeDevice[];
+}
+
+/**
+ * A device named by a device notice, as the server's device directory
+ * described it when the commit was applied. The server stores the name
+ * and platform unsigned beside the device's grant, so they describe the
+ * device without proving anything about it. Empty strings: the directory
+ * had no record of the device.
+ */
+export interface StoredNoticeDevice {
+  /** The device's coarse name, such as "Chrome on Windows". */
+  label: string;
+  /** "web", "desktop" or "phone". */
+  platform: string;
 }
 
 /** One signed payload exactly as received, enough for a verifiable report. */

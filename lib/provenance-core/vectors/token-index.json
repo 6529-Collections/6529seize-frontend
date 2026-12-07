@@ -1,0 +1,1065 @@
+{
+  "description": "The token index of profile/docs/token-index.md. keys gives each value's key (tokenKey, null when it names no token). payloads gives the tokens each payload names (profileTokens). tokens is the tokens member for the release's versions (buildTokenIndex). manifests gives whether each manifest's tokens member is right for the release's versions (tokenIndexProblems, valid when it finds no problem). lookups gives the subjects that member lists under each query (findSubjectsByToken) and whether each listed subject has a version in the release that names the token (tokenLookupProblems, none for every query here).",
+  "input": {
+    "keys": [
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+      "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639936",
+      "eip155:1/erc20:0x2222222222222222222222222222222222222222/1",
+      "eip155:1/erc721:0x2222222222222222222222222222222222222222/01",
+      "eip155:1/erc721:0x2222222222222222222222222222222222222222",
+      "hedera:mainnet/nft:0.0.55492/12",
+      "counterparty:RAREPEPE",
+      "counterparty:RAREPEPE.card_1",
+      "counterparty:APEPE"
+    ],
+    "payloads": [
+      {
+        "name": "bip137 attestation",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ATTESTATION",
+          "kind": "authentication",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-ATT-0103"
+          },
+          "effective_at": "2026-12-03T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "reported",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "counterparty:RAREPEPE"
+            }
+          ],
+          "body": {
+            "statement": {
+              "format": "PRV_STATEMENT_V2",
+              "claim": "authentication",
+              "text": {
+                "en": "A test statement that shows the bip137 attestation format. It makes no claim about any real work."
+              },
+              "about": [
+                "counterparty:RAREPEPE"
+              ],
+              "issued_at": "2026-12-03T00:00:00Z"
+            },
+            "statement_digest": "keccak256:0x5e7ea87b5b8019d5f35968b4f01b36c5afd66cd634fb17680a3c7c97c3a6954a",
+            "signature": {
+              "scheme": "bip137",
+              "signer": "bip122:000000000019d6689c085ae165831e93:1G5Bg6w4srw965M1JSYTFNtDg4fXpeYh3r",
+              "value": "IBWwjDgxw70oufJWMpeBN/9i7FcKOcdz+U+ckWq0ow+Ga/BxJWRL2LgarlMXlKtdd1+lhJoB4VTCeXsbGogTVSA="
+            },
+            "verification": {
+              "result": "valid",
+              "method": "bip137"
+            }
+          }
+        }
+      },
+      {
+        "name": "CENTURY #31",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "6529networkmuseum",
+            "local_id": "6529NM-W-0001"
+          },
+          "effective_at": "2026-08-02T06:30:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+              "supports": "token_identity",
+              "label": "Art Blocks token 100000031"
+            },
+            {
+              "class": "B",
+              "ref": {
+                "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+                "subject": "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858",
+                "version": 1,
+                "digest": "keccak256:0xbb7ae9a906654a44b95590468a6f9c120f05ff4e21d6a132bbfe8466d563fb86"
+              },
+              "supports": "description",
+              "label": "WORK_DESCRIPTION 6529NM.2026.001.01"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "CENTURY #31"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "6529NM.2026.001.01"
+              }
+            ],
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025",
+              "http://vocab.getty.edu/aat/300266042"
+            ],
+            "materials": [
+              "http://vocab.getty.edu/aat/300028566"
+            ],
+            "techniques": [
+              "http://vocab.getty.edu/aat/300054641"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-ART-0001"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300025103"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "RAREPEPE",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0099"
+          },
+          "effective_at": "2026-12-03T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "counterparty:RAREPEPE"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "counterparty:RAREPEPE",
+              "supports": "token_identity",
+              "label": "Counterparty asset RAREPEPE"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "RAREPEPE"
+            },
+            "identifiers": [
+              {
+                "scheme": "counterparty",
+                "value": "RAREPEPE"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "EX.2026.0099"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "ERC-1155 token ID 2^256 - 1",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0006"
+          },
+          "effective_at": "2026-12-05T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "supports": "token_identity",
+              "label": "ERC-1155 token 2^256 - 1"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "Example work EX-W-0006"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "EX.2026.0006"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "V1.2 record with a mixed-case ERC address",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0007"
+          },
+          "effective_at": "2026-08-02T06:30:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+              "supports": "token_identity",
+              "label": "Art Blocks token 100000031"
+            },
+            {
+              "class": "B",
+              "ref": {
+                "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+                "subject": "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858",
+                "version": 1,
+                "digest": "keccak256:0xbb7ae9a906654a44b95590468a6f9c120f05ff4e21d6a132bbfe8466d563fb86"
+              },
+              "supports": "description",
+              "label": "WORK_DESCRIPTION 6529NM.2026.001.01"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "CENTURY #31"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "6529NM.2026.001.01"
+              }
+            ],
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025",
+              "http://vocab.getty.edu/aat/300266042"
+            ],
+            "materials": [
+              "http://vocab.getty.edu/aat/300028566"
+            ],
+            "techniques": [
+              "http://vocab.getty.edu/aat/300054641"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-ART-0001"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300025103"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "V1.2 caip19 identifier whose value is a counterparty: reference",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0098"
+          },
+          "effective_at": "2026-12-03T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [],
+          "evidence": [],
+          "body": {
+            "label": {
+              "en": "A caip19 value that is a counterparty: reference"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "counterparty:RAREPEPE"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "release": [
+      {
+        "subjectId": "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ATTESTATION",
+          "kind": "authentication",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-ATT-0103"
+          },
+          "effective_at": "2026-12-03T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "reported",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "counterparty:RAREPEPE"
+            }
+          ],
+          "body": {
+            "statement": {
+              "format": "PRV_STATEMENT_V2",
+              "claim": "authentication",
+              "text": {
+                "en": "A test statement that shows the bip137 attestation format. It makes no claim about any real work."
+              },
+              "about": [
+                "counterparty:RAREPEPE"
+              ],
+              "issued_at": "2026-12-03T00:00:00Z"
+            },
+            "statement_digest": "keccak256:0x5e7ea87b5b8019d5f35968b4f01b36c5afd66cd634fb17680a3c7c97c3a6954a",
+            "signature": {
+              "scheme": "bip137",
+              "signer": "bip122:000000000019d6689c085ae165831e93:1G5Bg6w4srw965M1JSYTFNtDg4fXpeYh3r",
+              "value": "IBWwjDgxw70oufJWMpeBN/9i7FcKOcdz+U+ckWq0ow+Ga/BxJWRL2LgarlMXlKtdd1+lhJoB4VTCeXsbGogTVSA="
+            },
+            "verification": {
+              "result": "valid",
+              "method": "bip137"
+            }
+          }
+        }
+      },
+      {
+        "subjectId": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "6529networkmuseum",
+            "local_id": "6529NM-W-0001"
+          },
+          "effective_at": "2026-08-02T06:30:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+              "supports": "token_identity",
+              "label": "Art Blocks token 100000031"
+            },
+            {
+              "class": "B",
+              "ref": {
+                "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+                "subject": "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858",
+                "version": 1,
+                "digest": "keccak256:0xbb7ae9a906654a44b95590468a6f9c120f05ff4e21d6a132bbfe8466d563fb86"
+              },
+              "supports": "description",
+              "label": "WORK_DESCRIPTION 6529NM.2026.001.01"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "CENTURY #31"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "6529NM.2026.001.01"
+              }
+            ],
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025",
+              "http://vocab.getty.edu/aat/300266042"
+            ],
+            "materials": [
+              "http://vocab.getty.edu/aat/300028566"
+            ],
+            "techniques": [
+              "http://vocab.getty.edu/aat/300054641"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-ART-0001"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300025103"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "subjectId": "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0099"
+          },
+          "effective_at": "2026-12-03T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "counterparty:RAREPEPE"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "counterparty:RAREPEPE",
+              "supports": "token_identity",
+              "label": "Counterparty asset RAREPEPE"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "RAREPEPE"
+            },
+            "identifiers": [
+              {
+                "scheme": "counterparty",
+                "value": "RAREPEPE"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "EX.2026.0099"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "subjectId": "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.3",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0006"
+          },
+          "effective_at": "2026-12-05T00:00:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "ns": "example.org",
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "EX-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "supports": "token_identity",
+              "label": "ERC-1155 token 2^256 - 1"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "Example work EX-W-0006"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "EX.2026.0006"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "subjectId": "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+        "payload": {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example.org",
+            "local_id": "EX-W-0007"
+          },
+          "effective_at": "2026-08-02T06:30:00Z",
+          "revision": {
+            "reason": "initial"
+          },
+          "status": "active",
+          "assertion": {
+            "mode": "asserted",
+            "asserted_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-I-0001"
+                },
+                "role": "registrar"
+              }
+            ]
+          },
+          "lang": "en",
+          "visibility": "public",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031"
+            }
+          ],
+          "evidence": [
+            {
+              "class": "A",
+              "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+              "supports": "token_identity",
+              "label": "Art Blocks token 100000031"
+            },
+            {
+              "class": "B",
+              "ref": {
+                "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+                "subject": "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858",
+                "version": 1,
+                "digest": "keccak256:0xbb7ae9a906654a44b95590468a6f9c120f05ff4e21d6a132bbfe8466d563fb86"
+              },
+              "supports": "description",
+              "label": "WORK_DESCRIPTION 6529NM.2026.001.01"
+            }
+          ],
+          "body": {
+            "label": {
+              "en": "CENTURY #31"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+              },
+              {
+                "scheme": "accession_number",
+                "value": "6529NM.2026.001.01"
+              }
+            ],
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025",
+              "http://vocab.getty.edu/aat/300266042"
+            ],
+            "materials": [
+              "http://vocab.getty.edu/aat/300028566"
+            ],
+            "techniques": [
+              "http://vocab.getty.edu/aat/300054641"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "6529NM-ART-0001"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300025103"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "manifests": [
+      {
+        "name": "the map the records give",
+        "manifest": {
+          "kind": "6529-provenance release manifest v1",
+          "records": [
+            {
+              "subject_id": "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+            },
+            {
+              "subject_id": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            },
+            {
+              "subject_id": "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4"
+            },
+            {
+              "subject_id": "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+            },
+            {
+              "subject_id": "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469"
+            }
+          ],
+          "tokens": {
+            "counterparty:RAREPEPE": [
+              "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+              "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+            ],
+            "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935": [
+              "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+            ],
+            "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031": [
+              "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+              "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            ]
+          }
+        }
+      },
+      {
+        "name": "rows in upper-case hex",
+        "manifest": {
+          "kind": "6529-provenance release manifest v1",
+          "records": [
+            {
+              "subject_id": "0x90E892D13F5747EB14AE26DDC8D7142C8C250F507B2451DF6FDD5292F084E6E4"
+            },
+            {
+              "subject_id": "0xCA2D2A9343CA8AE989C46AABBBF4CD3783944214CB65CF7307BF388A0B37D2DA"
+            },
+            {
+              "subject_id": "0x65F6E356201026107F8B2DFE7F70C13BCAB8C66FFD2DD9521951202F1099D8C4"
+            },
+            {
+              "subject_id": "0xD905CF9DE158D606A6FFC6679A916F46F6B865B890CD655CE6D0456450CA3923"
+            },
+            {
+              "subject_id": "0x7384728E9EC88E525FC0822343D07928D24990C800F086C45C334E91C1C71469"
+            }
+          ],
+          "tokens": {
+            "counterparty:RAREPEPE": [
+              "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+              "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+            ],
+            "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935": [
+              "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+            ],
+            "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031": [
+              "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+              "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            ]
+          }
+        }
+      },
+      {
+        "name": "a token keyed as the V1.2 record writes it",
+        "manifest": {
+          "kind": "6529-provenance release manifest v1",
+          "records": [
+            {
+              "subject_id": "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+            },
+            {
+              "subject_id": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            },
+            {
+              "subject_id": "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4"
+            },
+            {
+              "subject_id": "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+            },
+            {
+              "subject_id": "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469"
+            }
+          ],
+          "tokens": {
+            "counterparty:RAREPEPE": [
+              "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+              "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+            ],
+            "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935": [
+              "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+            ],
+            "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031": [
+              "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+              "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            ],
+            "eip155:1/erc721:0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031": [
+              "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+              "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+            ]
+          }
+        }
+      }
+    ],
+    "lookups": [
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+      "counterparty:RAREPEPE",
+      "counterparty:PEPECASH"
+    ]
+  },
+  "keys": [
+    {
+      "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "key": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+    },
+    {
+      "value": "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+      "key": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+    },
+    {
+      "value": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "key": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+    },
+    {
+      "value": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639936",
+      "key": null
+    },
+    {
+      "value": "eip155:1/erc20:0x2222222222222222222222222222222222222222/1",
+      "key": null
+    },
+    {
+      "value": "eip155:1/erc721:0x2222222222222222222222222222222222222222/01",
+      "key": null
+    },
+    {
+      "value": "eip155:1/erc721:0x2222222222222222222222222222222222222222",
+      "key": null
+    },
+    {
+      "value": "hedera:mainnet/nft:0.0.55492/12",
+      "key": "hedera:mainnet/nft:0.0.55492/12"
+    },
+    {
+      "value": "counterparty:RAREPEPE",
+      "key": "counterparty:RAREPEPE"
+    },
+    {
+      "value": "counterparty:RAREPEPE.card_1",
+      "key": "counterparty:RAREPEPE.card_1"
+    },
+    {
+      "value": "counterparty:APEPE",
+      "key": null
+    }
+  ],
+  "payloads": [
+    {
+      "name": "bip137 attestation",
+      "tokens": [
+        "counterparty:RAREPEPE"
+      ]
+    },
+    {
+      "name": "CENTURY #31",
+      "tokens": [
+        "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+      ]
+    },
+    {
+      "name": "RAREPEPE",
+      "tokens": [
+        "counterparty:RAREPEPE"
+      ]
+    },
+    {
+      "name": "ERC-1155 token ID 2^256 - 1",
+      "tokens": [
+        "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935"
+      ]
+    },
+    {
+      "name": "V1.2 record with a mixed-case ERC address",
+      "tokens": [
+        "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+      ]
+    },
+    {
+      "name": "V1.2 caip19 identifier whose value is a counterparty: reference",
+      "tokens": []
+    }
+  ],
+  "tokens": {
+    "counterparty:RAREPEPE": [
+      "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+      "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+    ],
+    "eip155:1/erc1155:0x2222222222222222222222222222222222222222/115792089237316195423570985008687907853269984665640564039457584007913129639935": [
+      "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923"
+    ],
+    "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031": [
+      "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+      "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+    ]
+  },
+  "manifests": [
+    {
+      "name": "the map the records give",
+      "valid": true
+    },
+    {
+      "name": "rows in upper-case hex",
+      "valid": true
+    },
+    {
+      "name": "a token keyed as the V1.2 record writes it",
+      "valid": false
+    }
+  ],
+  "lookups": [
+    {
+      "token": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "subjects": [
+        "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+        "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+      ],
+      "problems": 0
+    },
+    {
+      "token": "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+      "subjects": [
+        "0x7384728e9ec88e525fc0822343d07928d24990c800f086c45c334e91c1c71469",
+        "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da"
+      ],
+      "problems": 0
+    },
+    {
+      "token": "counterparty:RAREPEPE",
+      "subjects": [
+        "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+        "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4"
+      ],
+      "problems": 0
+    },
+    {
+      "token": "counterparty:PEPECASH",
+      "subjects": [],
+      "problems": 0
+    }
+  ]
+}

@@ -130,6 +130,19 @@ ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.
 
+When the registry records a Network vote voter by voter (an `api_status`
+observation `<decision>.TALLY-NN` about the decision), the decision page adds
+**How the 6529 Network voted** after **Voting**. It gives when the proposal was
+posted and when the Wave decided, the number of voters and the TDH for and
+against. A table then lists the votes, largest first. Each row gives the voter's
+6529.io profile, the vote (for, against or withdrawn), the TDH the Wave counted,
+the TDH cast where it differs, and the time of the last vote in UTC. The table
+shows 25 votes, and the rest open under **Show N more votes**. When the Wave had
+not decided at the read, the section says so, gives the date of the read, and
+says that each figure is the vote at the read. The
+decision's outcome, voter count and date still come from its Wave status
+observation (`<decision>.API-01`).
+
 Work, artist, organization, series, acquisition and decision pages carry
 **In museum standards** directly above **Record**. It lists the authorities and
 classifications the records give: an artist's Getty ULAN and Wikidata IDs, Getty
@@ -167,7 +180,54 @@ stopped, so its timer does not change the work until a browser check presses
 
 The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's
-browser.
+browser. When some records fail, Verify says how many and lists up to ten with
+the reason for each.
+
+The site reads records from the registry only while the contract at its
+address runs the registry code the Museum names, declares the registry
+interface and has the Museum's owner. When a read fails one of these checks,
+the server reads once more. When the second read fails one too, the server
+drops its last snapshot and the pages show the Museum as unavailable. Verify
+reads the registry once, from the visitor's browser, and when the contract
+fails one of these checks, Verify names the check and checks no record. No
+record counts as verified unless the registry holds exactly one live
+`PRV_REGISTRY` record, the registry declaration. That record must verify, have
+kind and local ID `declaration`, and name this registry, its own namespace,
+the profile version it is written in and subject derivation `v1`. Verify says
+whether the declaration is missing, appears more than once or fails that
+check. `lib/museum/onchain/constants.ts` alone sets the network, the registry
+and its explorer. The footer gives the hash of the block the pages were drawn
+from and links that block on the explorer. A reader can compare that hash with
+the one the explorer or any other node gives for the block. When the registry
+is frozen, the footer says so and links the successor when the registry names
+one. Still images are checked against the file index of the latest sealed
+release before they are shown. A work's
+**Record** says when its video or HTML work plays without that check, and marks
+a release that is still open. An organization page lists the works its records
+link, or else, under a heading that says so, the works whose copyright or
+credit line names it.
+
+**Essays** has three sections, linked from under the page title. **Essays on
+the Collection** lists essays on works in the Collection or coming to it, and
+stories of how works were given to the Museum or bought for it. A text kept on
+an acquisition or series page links to its place there. Each entry says its
+kind: "Acquisition story" for a `gift-and-acquisition.md`,
+`community-funded-acquisition.md` or `acquisition-narrative.md` text, listed
+without a leading "Acquisition narrative:" in its title, and "Essay" for any
+other. It also names the page it is part of when its title does not already
+name that page, apart from "a", "an", "the" and "of". **Guides** holds the rights guides and
+_The Collection in Museum Standards_. **Research** comes last: _A field of
+practice_ and the other research texts, today _Adjacent practice_, then a
+closed disclosure, "Show the 27 studies", that holds only the studies of other
+institutions, titled "Study: <institution>". A text's section is the one its
+record names (`essay_section`). Without one, the path decides. The
+Collection's essay paths go to **Essays on the Collection**, the rights guides
+to **Guides**, and other texts under `institutional-practice/` to
+**Research**; every other text goes to **Guides**. A text kept on an
+acquisition or series page is listed only when it belongs to **Essays on the
+Collection**. Each entry shows the record's one-line summary, or else the first
+sentence of the text's first prose paragraph, cut at 200 characters. No entry
+shows a date.
 
 The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
 at request time; the site-wide sitemap leaves the Museum out and `robots.txt`

@@ -92,6 +92,49 @@ section's heading.
 - Loading shows `Checking your wallets…`; a failed read shows an error with
   `Try Again`.
 
+## On the 6529 Network
+
+When identities live on the 6529 Network (the chain flows are on and the
+identity move's switch-on has passed, `useChainIdentityActive()`), the page
+switches to the network setup. Copy comes from the
+`safe-collecting-network` namespace (`safeCollectingNetwork.*`):
+
+- The lead, the vault's role and the figure say the vault connects once, to
+  join your identity. The transaction wallet is "part of your identity", not
+  the vault's manager. `Check a wallet` reads `Check a wallet's NFTDelegation
+  records`.
+- `Set it up`, Starting fresh: create three wallets (a hardware-wallet vault:
+  a SAFE can't sign on the 6529 Network yet), create your identity from your
+  social wallet, add your transaction wallet and vault at
+  `/network/identity`, optionally register a minting delegation for your
+  identity, and check where airdrops land. Already collecting: check your
+  identity, move your best NFTs to a vault, add any missing wallet, and review
+  your delegations. Delegation steps link to
+  `/safe-collecting#chain-delegations` (the Delegations on the 6529 Network
+  panel).
+- `Common tasks`: add a wallet, let a wallet mint for you, choose where
+  airdrops go, revoke a delegation, remove a wallet (it leaves by signing for
+  itself; removing another wallet comes later), and check NFTDelegation
+  records.
+- `Worth knowing`: every identity wallet signs for it; never add a wallet whose
+  key may be compromised (advice only: 6529 can't tell); a lost or hacked
+  wallet can't yet be removed by your other wallets; an identity delegation covers
+  every wallet, the vault included; expired delegations count for nothing.
+- `Your setup` lists the profile's wallets and one item pointing to the
+  identity page (`Open your identity`), with no done state: the page is the
+  source of truth for the identity's wallets. The per-wallet manager,
+  minting and airdrop lines and the manager and minting checks come from
+  NFTDelegation and are left out; a line points to Delegations on the 6529
+  Network.
+- `All tools`, and every NFTDelegation tool page in the Delegation Center
+  (register forms, Delegation Manager, consolidation, guided builder, primary
+  address, the collection pages and the Wallet Checker), show an
+  `NFTDelegation contract tools` box: records made there no longer count for
+  6529, NextGen mints still read its delegations, and anyone can keep using
+  the contract. The tools keep working.
+
+Without the chain flows the page is unchanged.
+
 ## Capacitor iOS
 
 Subscription wording is omitted when NFT purchasing is hidden

@@ -29,8 +29,13 @@ export interface RecordProof {
   /** The registry's record type literal, such as `PRV_ENTITY`. */
   readonly recordType: string | null;
   readonly kind: string | null;
-  /** Number of versions the subject has; the current one is the last. */
+  /** Number of versions the subject has, deleted ones included. */
   readonly versionCount: number;
+  /**
+   * The number of the version the page shows: the newest one not deleted,
+   * so it is below `versionCount` when a later version was deleted.
+   */
+  readonly version: number | null;
   /** Registry sequence of the current version. */
   readonly sequence: number;
   readonly releaseId: number | null;
@@ -305,7 +310,8 @@ export interface CatalogueDecision {
     | "grantAward"
     | "governance"
     | "approval"
-    | "correction";
+    | "correction"
+    | "amendment";
   /**
    * Who decided: the Network in a Wave vote (`GOV-<serial>`, TDH-weighted
    * voting, or a Wave observation), or the Museum itself (formal acceptance,
@@ -328,12 +334,65 @@ export interface CatalogueDecision {
   readonly wave: CatalogueLink | null;
   /** What was decided, in the decision record's own words (`body.text`). */
   readonly statement: string | null;
+  /** The one-line summary its Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+  readonly summary: string | null;
   /** The works a selection names, each to its page; empty for other decisions. */
   readonly works: readonly CatalogueLink[];
   /** Proposal text as decided; its home is this page. */
   readonly text: CatalogueText | null;
   readonly acquisitions: readonly CatalogueLink[];
   readonly policies: readonly CatalogueLink[];
+  /** The Wave vote, voter by voter, as read back from the Wave; null when no record gives it. */
+  readonly tally: CatalogueTally | null;
+  readonly proof: RecordProof;
+}
+
+/** One voter's vote in a Wave vote, as the Wave counted it at its decision. */
+export interface CatalogueVote {
+  /** The voter's 6529.io profile, as read; null when the record gives none. */
+  readonly profileId: string | null;
+  /** The profile's handle when the Wave was read; null when it has none. */
+  readonly handle: string | null;
+  /** The profile's primary wallet when the Wave was read. */
+  readonly wallet: string | null;
+  /** `withdrawn`: the vote was set back to 0 before the time lock began, so it counts 0. */
+  readonly direction: "for" | "against" | "withdrawn";
+  /** Whole TDH the Wave counted for the vote at its decision. */
+  readonly counted: number;
+  /** TDH of the vote as last set before the decision; 0 for a withdrawn vote. */
+  readonly cast: number;
+  /** ISO time the voter last set the vote. */
+  readonly lastVotedAt: string | null;
+}
+
+/**
+ * A Wave vote voter by voter, from the read-back the Museum records beside
+ * the decision. `tdhFor` and `tdhAgainst` are the sums of `votes`; the Wave
+ * stores its own total apart from that list.
+ */
+export interface CatalogueTally {
+  /** ISO time the proposal was posted in the Wave. */
+  readonly proposedAt: string | null;
+  /** ISO time the Wave decided; null when it had not decided when read. */
+  readonly decidedAt: string | null;
+  readonly votingOpen: boolean;
+  /** ISO time the Museum read the Wave. */
+  readonly readAt: string;
+  /** The Wave's count of voters whose vote counted more than 0 TDH. */
+  readonly voters: number;
+  readonly tdhFor: number;
+  readonly tdhAgainst: number;
+  /** The total the Wave stores for the vote, apart from its list of votes. */
+  readonly storedTotal: number;
+  /** `tdhFor - tdhAgainst - storedTotal`: 0 when the list and the stored total agree. */
+  readonly listMinusStored: number;
+  /**
+   * The span before the decision over which the Wave averages each vote, in
+   * milliseconds, so a vote set late counts in part; null when none is recorded.
+   */
+  readonly timeLockMs: number | null;
+  /** Largest counted vote first. */
+  readonly votes: readonly CatalogueVote[];
   readonly proof: RecordProof;
 }
 
@@ -382,6 +441,13 @@ export interface CatalogueAboutText {
   readonly proof: RecordProof;
 }
 
+/**
+ * The section of the Essays page a text belongs to, as its record names it
+ * (`ext.6529networkmuseum.essay_section`): why works are in the Collection,
+ * a guide, or research on other institutions.
+ */
+export type EssaySection = "collection" | "guide" | "research";
+
 export interface CatalogueText {
   readonly title: string;
   /** Verified Markdown, exactly as published on chain. */
@@ -391,6 +457,10 @@ export interface CatalogueText {
   readonly published: string | null;
   /** The text's path in the Museum's repository, for resolving its relative links. */
   readonly path: string | null;
+  /** The Essays page section its record names; null when it names none. */
+  readonly essaySection: EssaySection | null;
+  /** The one-line summary its record gives (`ext.6529networkmuseum.summary`), for lists. */
+  readonly summary: string | null;
   readonly proof: RecordProof;
 }
 
@@ -506,10 +576,14 @@ export interface CatalogueSource {
   readonly chainId: number;
   readonly registryAddress: Hex | null;
   readonly blockNumber: number | null;
+  /** The hash of that block; null for a saved fixture. */
+  readonly blockHash: Hex | null;
   readonly blockTimestamp: number | null;
   readonly records: number;
   readonly verified: number;
   readonly releases: number;
+  /** Releases the registry has opened and not yet sealed, by ID. */
+  readonly openReleases: readonly number[];
   /** ISO time the snapshot was read. */
   readonly loadedAt: string;
   /**

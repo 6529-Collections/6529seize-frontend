@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
@@ -80,81 +79,23 @@ function activeNavItem(
   return { href: item.href, exact: pathname === item.href };
 }
 
-/** Which ends of the row have items scrolled out of view. */
-interface Hidden {
-  readonly start: boolean;
-  readonly end: boolean;
-}
-
-const FADE = "2.5rem";
-
-/** A fade over each end of the row that has items beyond it: the cue that the row scrolls. */
-function fadeStyle({ start, end }: Hidden): CSSProperties | undefined {
-  if (!start && !end) return undefined;
-  const from = start ? `transparent, #000 ${FADE}` : "#000";
-  const to = end ? `#000 calc(100% - ${FADE}), transparent` : "#000";
-  const mask = `linear-gradient(to right, ${from}, ${to})`;
-  return { maskImage: mask, WebkitMaskImage: mask };
-}
-
 /**
  * Collection · Artists · Acquisitions · Decisions · Essays · About, and
- * Search below lg. On narrow screens one row that scrolls sideways, faded at
- * an end that has more items beyond it, with the current section scrolled
- * into view; it wraps from lg up.
+ * Search below lg. The items wrap onto a second row where one row cannot hold
+ * them (a phone), so every label shows whole and none is out of view.
  */
 export function MuseumNav({
   className = "",
 }: Readonly<{ className?: string }> = {}) {
   const pathname = usePathname();
   const active = activeNavItem(pathname);
-  const listRef = useRef<HTMLUListElement>(null);
-  const activeRef = useRef<HTMLLIElement>(null);
-  const [hidden, setHidden] = useState<Hidden>({ start: false, end: false });
-
-  useEffect(() => {
-    const list = listRef.current;
-    if (list === null) return;
-    const measure = () => {
-      const overflow = list.scrollWidth - list.clientWidth;
-      setHidden({
-        start: overflow > 1 && list.scrollLeft > 1,
-        end: overflow > 1 && list.scrollLeft < overflow - 1,
-      });
-    };
-    // The current section in view, near the row's middle, without moving the page.
-    const item = activeRef.current;
-    if (item !== null && list.scrollWidth > list.clientWidth) {
-      list.scrollLeft = Math.max(
-        0,
-        item.offsetLeft -
-          list.offsetLeft -
-          (list.clientWidth - item.offsetWidth) / 2
-      );
-    }
-    measure();
-    list.addEventListener("scroll", measure, { passive: true });
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(measure);
-    observer?.observe(list);
-    return () => {
-      list.removeEventListener("scroll", measure);
-      observer?.disconnect();
-    };
-  }, [pathname]);
 
   return (
     <nav
       aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.nav.label")}
       className={`tw-min-w-0 ${className}`}
     >
-      <ul
-        ref={listRef}
-        style={fadeStyle(hidden)}
-        className="tw-m-0 -tw-mx-1 tw-flex tw-list-none tw-flex-nowrap tw-gap-x-5 tw-gap-y-0 tw-overflow-x-auto tw-overscroll-x-contain tw-p-0 tw-px-1 tw-py-0.5 [scrollbar-width:none] lg:tw-mx-0 lg:tw-flex-wrap lg:tw-overflow-visible lg:tw-p-0 [&::-webkit-scrollbar]:tw-hidden"
-      >
+      <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-gap-y-0 tw-p-0">
         {MUSEUM_NAV_ITEMS.map((item) => {
           const isActive = active?.href === item.href;
           let current: "page" | "true" | undefined;
@@ -164,7 +105,6 @@ export function MuseumNav({
           return (
             <li
               key={item.href}
-              ref={isActive ? activeRef : undefined}
               className={`tw-shrink-0 ${item.narrowOnly === true ? "lg:tw-hidden" : ""}`}
             >
               <Link
