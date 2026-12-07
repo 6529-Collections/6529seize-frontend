@@ -927,7 +927,9 @@
         "museum essays",
         "Casey Reas",
         "Magnum Photos",
-        "Keys and Gates"
+        "Keys and Gates",
+        "MAX PAIN",
+        "XCOPY"
       ],
       "keywords": [
         "museum",
@@ -953,7 +955,10 @@
         "Getty AAT",
         "ULAN",
         "Wikidata",
-        "EDTF"
+        "EDTF",
+        "animation",
+        "flashing",
+        "GIF"
       ],
       "facts": [
         "The 6529 Network Museum is at /museum/network. It collects art chosen by the 6529 Network, and every page is computed from the verified records of the 6529 Provenance registry, an on-chain record of the Museum's works, artists, acquisitions, decisions and texts. Today the registry is a test deployment on the Sepolia test network.",
@@ -965,6 +970,8 @@
         "Decisions at /museum/network/decisions lists the Network's decisions and the Museum's own, newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id] that gives what was decided in the record's own words. When the registry records a Network vote voter by voter, the page adds How the 6529 Network voted: when the proposal was posted and decided, the number of voters, the TDH for and against, and a table of the votes, largest first, with each voter's 6529.io profile; the first 25 votes show and the rest open under Show N more votes. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
         "Essays at /museum/network/essays has three sections, listed at the top of the page. Essays on the Collection holds essays on works in the Collection or coming to it and stories of how works were given to the Museum or bought for it. It includes texts kept on acquisition and series pages, and marks each entry Essay or Acquisition story. Guides holds the guides to rights for artists, for collectors and in digital art, and The Collection in Museum Standards. Research holds A field of practice and Adjacent practice, then the studies of other institutions behind a disclosure.",
         "The home page explains how the registry becomes the Museum. Verify reads the registry and checks each record's contents against the digest stored on chain, in the visitor's own browser.",
+        "Some works are flashing animations, such as XCOPY's MAX PAIN #4188/7394. The work page first shows a still, labelled as frame 1 of the animation. Once the Museum's records confirm the animation's flash review, a warning sits beside Play flashing animation; the animation then plays in the page no larger than the size its record allows, never full screen or zoomed, and Stop the animation or Escape returns to the still. When the device asks for reduced motion, only the still is shown. Full screen and zoom always show the still.",
+        "A work that runs live, such as Chromie Squiggle #6529, plays at the top of its page with Full screen and a link to its generator, and its still below. When the work's record says how to use it, a line under the live work says so: for the Squiggle, click to set its colours moving or stop them, the space bar for the background and the arrow keys for speed.",
         "The home page opens with a slideshow of works in the Collection. Each visit starts on a work drawn at random, and the next one fades in after about eight seconds. Previous, Pause and Next sit under the image, with Full screen; the show pauses while the pointer is over it, and it does not play by itself when the device asks for reduced motion.",
         "Every Museum page ends with a Record section showing the registry record behind it (subject ID, version, digest, content ID and transaction), and the footer states how many records the page was computed from and at which block.",
         "About at /museum/network/about opens with the idea of the Museum in seven sections. The practical layer follows: live counts, how works come in, taking part, using the images, checking the records, how the Museum works, and corrections. In the section on custody, the page shows the signers of the Safe that the Museum's records name, how many must agree, and the Ethereum block they were read at. Each signer shows its ENS name and 6529 profile where there is one. Each server process reads the signers at most once every ten minutes, when a visitor asks, and serves each reading for up to ten minutes. When a new read fails, it serves the last good reading. How the Museum works links the founding note and the statements, each on its own page at /museum/network/about/[slug], the adopted policies, and the Standards page at /museum/network/about/standards, which lists the standards.",
@@ -3947,7 +3954,7 @@
         "Add emoji beside the encrypted message box opens a searchable board with standard emojis, skin tones and the 6529 custom collection. A selection goes at the cursor or replaces selected text, including while editing. Encrypted and ordinary messages share a rich-text editor. Custom emojis render as images while composing, editing and after sending. In a message menu choose More reactions for the same full board; select an existing reaction to toggle yours. Encrypted emoji choices are not added to ordinary chats' frequently-used history. Custom assets load as one collection independent of message contents; if they fail, standard emojis remain available, Try again reloads the collection, and custom emojis remain readable as shortcodes.",
         "Keys are agreed with a hybrid post-quantum method (X-Wing: ML-KEM-768 combined with X25519), so messages stay confidential even if one of the two is broken, for example by a future quantum computer. Chats have used MLS ciphersuite 0x004F (AES-128-GCM). Once a device confirms the upgrade to 0x004E (AES-256-GCM), the chats it starts use 0x004E, and earlier chats stay readable but read-only.",
         "Encrypted messages trust each person's wallets the first time your device sees them (trust on first use). A member's later device is added automatically only when one of those wallets signed it. A device signed by a new wallet, or by a contract wallet whose signature could not be checked, is not added: the chat shows a notice naming the wallet with Add device and Ignore. Add it only if you know whose wallet it is. Chat info shows the wallet that signed each member's device. Your own profile is never trusted on first sighting: your other devices are added automatically only when signed by this device's wallet or by a wallet you added here with Add device; in Devices such a device shows Not added on this device with Add device. When someone else adds a member's device that your device has not verified for that person, the timeline notice says it isn't verified for them on this device, and Chat info marks it Not verified for that person on this device.",
-        "When a member's device is added to or removed from an encrypted chat, every member's timeline shows a line with the device's name and the time, for example alice added a new device: “Chrome on Windows”. Your own devices appear on your other devices too, and a screen reader announces the line as it arrives. The device name is the one 6529.io stores with the device; the wallet signature does not cover it. Verify on the line opens Chat info with the chat's safety code to compare in person.",
+        "When a member's device is added to or removed from an encrypted chat, every member's timeline shows a line with the device's name and the time, for example alice added a new device: “Chrome on Windows”. Your own devices appear on your other devices too. While the newest messages are shown, a screen reader announces new lines as they arrive, up to three at a time. The device name is the one 6529.io stores with the device; the wallet signature does not cover it. Verify on the line opens Chat info with the chat's safety code to compare in person.",
         "Open a message's menu to mute the chat on this device, block its sender (they cannot start new chats with you or add you to encrypted chats), or choose who can message you in Preferences.",
         "Select the pin icon on a chat row in the encrypted inbox or sidebar. On rows that show the time, the pin is immediately to its left. Hover the row or tab to the icon on desktop, or tap the icon on a touchscreen. Pinned chats appear above unpinned chats. Select the filled pin to unpin the chat. Chat info also offers Pin to top and Unpin chat. Pins sync privately to your own trusted devices when encrypted sync is available and are included in the optional encrypted backup. When a direct message continues in a new encryption session, its inbox pin follows it.",
         "Drag a pinned encrypted chat row to reorder it. On touch, hold briefly, then drag vertically. With a keyboard, focus the row, press Space, move it with the arrow keys, and press Space again to save. Escape cancels. New pins and re-pins go to the bottom. The order syncs privately to your trusted devices and is included in the optional encrypted backup.",
@@ -12028,7 +12035,11 @@
         "vote on the 6529 Network in 6529 Desktop",
         "continue in your browser 6529 Network",
         "fee drip in 6529 Desktop",
-        "settle a decision result in 6529 Desktop"
+        "settle a decision result in 6529 Desktop",
+        "move fake6529 to my identity in 6529 Desktop",
+        "leave an identity in 6529 Desktop",
+        "add a wallet to my identity in 6529 Desktop",
+        "delegate on the 6529 Network in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12048,7 +12059,11 @@
         "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip. From 6529 Desktop 0.1.0-rc.6, a settle (a request to count a decision's due result) goes there too whenever the website asks your wallet to sign one: your wallet sends it for itself and pays the fee from its own $fake6529.",
         "For a settle the browser page names the decision, which of its results it counts and the most entries this request counts. Settling only counts the votes already on the 6529 Network; you choose no score, winner or position. If someone settles the same result first, the network refuses your request and still charges its fee. A settle on any nonce lane but its decision's own, or one signed by a session key or any key other than the wallet's, is refused and nothing is signed.",
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
-        "Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
+        "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
+        "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
+        "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
+        "Other transfers, the added wallet's own signature, and wave, group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",
