@@ -406,6 +406,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/AnimatedArtwork.tsx",
+      "surface_ids": ["museum.work"]
+    },
+    {
       "file": "components/museum/catalogue/ArtworkViewer.tsx",
       "surface_ids": ["museum.work"]
     },
