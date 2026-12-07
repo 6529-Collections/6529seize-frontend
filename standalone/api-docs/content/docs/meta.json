@@ -1,0 +1,18 @@
+{
+  "title": "6529 API",
+  "pages": [
+    "---Get started---",
+    "index",
+    "first-request",
+    "concepts",
+    "---Guides---",
+    "authentication",
+    "track-identities",
+    "track-nfts",
+    "read-a-wave",
+    "explore-decisions",
+    "chat-in-waves",
+    "---Reference---",
+    "...reference"
+  ]
+}

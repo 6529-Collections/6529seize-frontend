@@ -16,6 +16,9 @@ import { HttpFile } from '../http/http';
 
 export class ApiRegisterDeviceGrantRequest {
     'grant': ApiAppDeviceGrant;
+    /**
+    * The wallet\'s EIP-712 signature of the grant\'s typed data, 0x and hex.
+    */
     'wallet_signature': string;
     /**
     * Sanitized to at most 48 characters of [A-Za-z0-9 ._()-].

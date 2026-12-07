@@ -6,7 +6,10 @@ type ToolsContentsGroupId =
   | "builder-tools"
   | "open-data";
 
-type ToolsNavItemVisibility = "app-wallets" | "subscriptions";
+// "browser": a page the 6529 Mobile app cannot show well, such as the API
+// docs, a separate site without the app's navigation. The app keeps links to
+// its own site inside its web view, so its menus leave the page out.
+type ToolsNavItemVisibility = "app-wallets" | "subscriptions" | "browser";
 
 type ToolsContentsNavItem = {
   readonly id: string;
@@ -25,6 +28,8 @@ type ToolsContentsNavGroup = {
 type ToolsVisibilityOptions = {
   readonly appWalletsSupported: boolean;
   readonly hideSubscriptions: boolean;
+  /** In the 6529 Mobile app, which hides browser-only pages. */
+  readonly inNativeApp?: boolean | undefined;
 };
 
 const TOOLS_CONTENTS_NAV_GROUPS = [
@@ -97,6 +102,7 @@ const TOOLS_CONTENTS_NAV_GROUPS = [
         id: "api",
         href: "/tools/api",
         labelKey: "tools.contents.pages.api",
+        visibility: "browser",
       },
       {
         id: "emma",
@@ -169,6 +175,10 @@ function isToolsNavItemVisible(
 
   if (item.visibility === "subscriptions") {
     return !options.hideSubscriptions;
+  }
+
+  if (item.visibility === "browser") {
+    return options.inNativeApp !== true;
   }
 
   return true;

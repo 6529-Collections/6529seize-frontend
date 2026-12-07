@@ -15,7 +15,8 @@ import { sessionFeeAboveCap, withinSessionFeeCap } from "./sessionFeeCap";
 import { signWithSessionKey, type StoredSessionKey } from "./sessionKey";
 import { addressWord } from "./state";
 
-const short = (address: Hex): string =>
+/** A wallet address as messages show it: 0x1234…abcd. */
+export const shortWallet = (address: string): string =>
   `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 /** Throws unless the connected wallet is `address`. */
@@ -24,9 +25,9 @@ function assertConnectedWallet(config: Config, address: Hex): Hex {
   if (connected?.toLowerCase() !== address.toLowerCase()) {
     throw new ChainOperationError(
       "signer_mismatch",
-      `Switch your wallet to ${short(address)} and try again.`,
+      `Switch your wallet to ${shortWallet(address)} and try again.`,
       "WRONG_WALLET",
-      { wallet: short(address) }
+      { wallet: shortWallet(address) }
     );
   }
   return address;

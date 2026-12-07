@@ -1,17 +1,15 @@
 "use client";
 
 import { useContext, useMemo } from "react";
-import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
-import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { SupportedLocale } from "@/i18n/locales";
 import {
   writeChainPollBallot,
@@ -75,13 +73,16 @@ async function voteProgress(
  * when its grant covers the operation and the fee is within the key's cap,
  * else with the connected wallet; above the cap a toast says the fee before
  * the wallet asks. While the page hasn't confirmed the wave's part in the
- * move, each refuses before anything is signed or sent to 6529.io.
+ * move, each refuses before anything is signed or sent to 6529.io. So does
+ * a wallet that isn't one of the signed-in identity's wallets, and a proxy
+ * (`useChainSigner`).
  */
 export function useChainWavesWriters(): ChainWavesWriters | null {
   const active = useChainWavesActive();
   const writeCheck = useWavesMoveWriteCheck();
   const config = useContext(WagmiContext);
-  const { activeProfileProxy, setToast } = useAuth();
+  const { setToast } = useAuth();
+  const signer = useChainSigner();
   const locale = useBrowserLocale();
   return useMemo<ChainWavesWriters | null>(() => {
     if (writeCheck !== "known") {
@@ -99,22 +100,7 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
         }),
         type: "warning",
       });
-    const connectedWallet = (): Hex => {
-      if (activeProfileProxy) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "A proxy can't act on the 6529 Network. Switch back to your own profile."
-        );
-      }
-      const wallet = getAccount(config).address;
-      if (!wallet) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "Connect your wallet to act on the 6529 Network."
-        );
-      }
-      return wallet;
-    };
+    const connectedWallet = () => signer(config);
     return {
       vote: async ({ dropId, amount }) => {
         const wallet = connectedWallet();
@@ -139,13 +125,14 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
         }
         return result;
       },
-      pollBallot: ({ pollId, optionNumbers }) =>
+      // Async, so a refused wallet or a proxy is a rejection, not a throw.
+      pollBallot: async ({ pollId, optionNumbers }) =>
         writeChainPollBallot(config, connectedWallet(), {
           pollId,
           optionNumbers,
           onWalletFee,
         }),
-      waveRating: ({ waveId, category, amount }) =>
+      waveRating: async ({ waveId, category, amount }) =>
         writeChainWaveRating(config, connectedWallet(), {
           waveId,
           category,
@@ -153,5 +140,5 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
           onWalletFee,
         }),
     };
-  }, [active, activeProfileProxy, config, locale, setToast, writeCheck]);
+  }, [active, config, locale, setToast, signer, writeCheck]);
 }

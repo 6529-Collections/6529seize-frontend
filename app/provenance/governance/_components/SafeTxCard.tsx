@@ -10,6 +10,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import { provenanceRegistryAbi } from "@/lib/provenance-core/abi/provenanceRegistry";
 import type { Action } from "@/lib/provenance-core/actions";
 import { defaultTxServices } from "@/lib/provenance-core/config/chains";
+import { presetFor } from "@/lib/provenance-site/networks";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
 import {
   checkBeforeSigning,
@@ -124,7 +125,9 @@ function ProposePanel({
 }) {
   const id = useId();
   const [serviceUrl, setServiceUrl] = useState(
-    defaultTxServices[11155111] ?? ""
+    defaultTxServices[pin.chainId as keyof typeof defaultTxServices] ??
+      presetFor(pin.chainId)?.safeTxService ??
+      ""
   );
   const [apiKey, setApiKey] = useState("");
   const [confirmed, setConfirmed] = useState(false);

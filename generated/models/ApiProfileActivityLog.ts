@@ -15,17 +15,53 @@ import { HttpFile } from '../http/http';
 
 export class ApiProfileActivityLog {
     'id': string;
+    /**
+    * The identity that acted.
+    */
     'profile_id': string;
+    /**
+    * What the action was about, such as a drop or an identity. Null when there is none.
+    */
     'target_id': string | null;
+    /**
+    * The identity that acted as a proxy for `profile_id`, if one did.
+    */
     'proxy_id': string | null;
+    /**
+    * The action, such as `DROP_CREATED` or `RATING_EDIT`.
+    */
     'type': string;
+    /**
+    * Data whose meaning depends on `type`. For `RATING_EDIT`, the kind of rating.
+    */
     'additional_data_1': string | null;
+    /**
+    * Data whose meaning depends on `type`. For `RATING_EDIT`, the rating\'s category; for drop actions, the drop\'s wave.
+    */
     'additional_data_2': string | null;
+    /**
+    * When the action happened.
+    */
     'created_at': Date;
+    /**
+    * The action\'s details. Their shape depends on `type`.
+    */
     'contents': { [key: string]: any; };
+    /**
+    * The handle of `profile_id`.
+    */
     'profile_handle'?: string;
+    /**
+    * The handle of the target, when the target is an identity.
+    */
     'target_profile_handle'?: string | null;
+    /**
+    * The handle of `proxy_id`.
+    */
     'proxy_handle'?: string | null;
+    /**
+    * `true` for `DROP_CREATED`, `DROP_CLAPPED` and `DROP_COMMENT` entries.
+    */
     'is_target_of_type_drop': boolean;
 
     static readonly discriminator: string | undefined = undefined;

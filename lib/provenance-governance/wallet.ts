@@ -1,6 +1,7 @@
 import "client-only";
 import type { Address, PublicClient } from "viem";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
+import { presetFor } from "@/lib/provenance-site/networks";
 import {
   signCheckedSafeTx,
   type Eip1193Provider,
@@ -11,7 +12,8 @@ import {
  * The page signs through the connected wallet's own EIP-1193 provider. The site's wallet
  * configuration lists Sepolia only when its testnet flag is set, so the page asks the wallet to
  * switch chains directly instead of going through the site's chain list. Wallets refuse to sign
- * typed data whose domain chain differs from their active chain.
+ * typed data whose domain chain differs from their active chain. A wallet that does not know the
+ * chain is asked to add it when the chain is one of the provenance pages' named networks.
  */
 
 const SEPOLIA_PARAMS = {
@@ -41,6 +43,23 @@ export function isUserRejection(e: unknown): boolean {
   );
 }
 
+function addChainParams(chainId: number): object | undefined {
+  if (chainId === 11155111) return SEPOLIA_PARAMS;
+  const preset = presetFor(chainId);
+  if (preset === undefined) return undefined;
+  return {
+    chainId: `0x${chainId.toString(16)}`,
+    chainName: preset.name,
+    nativeCurrency: {
+      name: preset.currency,
+      symbol: preset.currency,
+      decimals: 18,
+    },
+    rpcUrls: [preset.rpcUrl],
+    blockExplorerUrls: [preset.explorerUrl],
+  };
+}
+
 export async function ensureChain(
   provider: Eip1193Provider,
   chainId: number
@@ -54,10 +73,12 @@ export async function ensureChain(
       params: [{ chainId: hex }],
     });
   } catch (e) {
-    if (errorCode(e) !== CHAIN_NOT_ADDED || chainId !== 11155111) throw e;
+    if (errorCode(e) !== CHAIN_NOT_ADDED) throw e;
+    const params = addChainParams(chainId);
+    if (params === undefined) throw e;
     await provider.request({
       method: "wallet_addEthereumChain",
-      params: [SEPOLIA_PARAMS],
+      params: [params],
     });
   }
   const after = Number(await provider.request({ method: "eth_chainId" }));
