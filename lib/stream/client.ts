@@ -10,6 +10,7 @@ import {
   readContract,
   simulateContract,
 } from "viem/actions";
+import type { waitForTransactionReceipt as WaitForReceipt } from "viem/actions";
 import { sepolia } from "viem/chains";
 
 import { registerStreamClients } from "./clientSource";
@@ -26,7 +27,7 @@ const RPC_TIMEOUT_MS = 20_000;
 const STREAM_RPC_PATH = "/api/stream/rpc";
 const transport = () => http(STREAM_RPC_PATH, { retryCount: 3, retryDelay: 1_000, timeout: RPC_TIMEOUT_MS });
 
-type WaitArgs = Parameters<typeof import("viem/actions").waitForTransactionReceipt>[1];
+type WaitArgs = Parameters<typeof WaitForReceipt>[1];
 
 /**
  * Only the public actions the Stream pages call. viem's full publicActions
