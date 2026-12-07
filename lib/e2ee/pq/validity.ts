@@ -190,7 +190,7 @@ interface Walk {
 const lower = (value: string): string => value.toLowerCase();
 
 /**
- * @api Whether a key of K may sign at `atMs`. The root and an unbound
+ * Whether a key of K may sign at `atMs`. The root and an unbound
  * control key always may. A device's key may until that device's
  * revocation: revoked at or before `atMs`, it signs nothing from then on. A
  * key bound to a device that `devices` (lower-case keys) does not list never
