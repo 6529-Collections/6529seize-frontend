@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import PhoneWaveTabs, {
   type PhoneWaveTab,
+  WaveSectionsOpenProvider,
 } from "@/components/brain/my-stream/tabs/PhoneWaveTabs";
 
 const PRIMARY_KEYS = ["chat", "leaderboard", "winners", "votes", "polls"];
@@ -246,6 +247,33 @@ describe("PhoneWaveTabs", () => {
     rerender(<PhoneWaveTabs {...props} tabs={EXAMPLE_TABS.slice(0, 5)} />);
     expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
     rerender(<PhoneWaveTabs {...props} tabs={EXAMPLE_TABS} />);
+    expect(screen.getByRole("button", { name: "More" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
+  });
+
+  it("keeps a sheet held above the row closed after it disappears and returns", async () => {
+    const props = { primaryKeys: PRIMARY_KEYS, activeKey: "chat" };
+    const { rerender } = render(
+      <WaveSectionsOpenProvider>
+        <PhoneWaveTabs {...props} tabs={EXAMPLE_TABS} />
+      </WaveSectionsOpenProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("dialog", { name: "Wave sections" });
+    rerender(
+      <WaveSectionsOpenProvider>
+        <PhoneWaveTabs {...props} tabs={EXAMPLE_TABS.slice(0, 5)} />
+      </WaveSectionsOpenProvider>
+    );
+    expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
+    rerender(
+      <WaveSectionsOpenProvider>
+        <PhoneWaveTabs {...props} tabs={EXAMPLE_TABS} />
+      </WaveSectionsOpenProvider>
+    );
     expect(screen.getByRole("button", { name: "More" })).toHaveAttribute(
       "aria-expanded",
       "false"
