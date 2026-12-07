@@ -70,6 +70,13 @@ export function withLocalManualSubmission(
       [State.Confirmed, State.Skipped].includes(action.state)
     )
       return action;
+    const serverProof = action.manual_transaction;
+    const previousSetup =
+      submission.configPhase !== undefined &&
+      action.state === State.Confirmed &&
+      serverProof?.state === ManualState.Confirmed &&
+      serverProof.hash === action.hash;
+    if (serverProof && !previousSetup) return action;
     const phaseName = normalize(launch.phases[action.phase]?.name);
     const phaseKey = phaseName === "public" ? "publicphase" : phaseName;
     const matches = submission.configPhase
@@ -132,7 +139,10 @@ function getRowStatus(
       [State.Confirmed, State.Skipped].includes(action.state)
     )
   )
-    return undefined;
+    return actions
+      .filter((action) => action.state === State.Confirmed)
+      .map((action) => manualStatus(action, chainId))
+      .find((status) => status?.key === "transactionVerified");
   const manual = actions
     .filter(
       (action) => ![State.Confirmed, State.Skipped].includes(action.state)

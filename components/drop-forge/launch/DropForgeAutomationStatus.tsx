@@ -22,7 +22,7 @@ import {
 } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatDate, formatInteger, formatTime } from "@/i18n/format";
+import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import "@/i18n/namespaces/drop-forge";
@@ -85,6 +85,13 @@ const blockedTone =
   "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40";
 const completeTone =
   "tw-w-fit tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
+const actionTimeFormat: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+};
 
 function automationHeading(
   launch: ApiDropForgeLaunch,
@@ -116,15 +123,12 @@ function automationHeading(
       }),
       tone: neutralTone,
     };
-  const time = formatTime(locale, phase.start * 1000, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
   return {
     label:
       now < phase.start * 1000
-        ? t(locale, "dropForge.opening.mintOpens", { time })
+        ? t(locale, "dropForge.opening.mintOpens", {
+            time: formatDate(locale, phase.start * 1000, actionTimeFormat),
+          })
         : t(locale, "dropForge.opening.complete"),
     tone: completeTone,
   };
@@ -136,13 +140,13 @@ function nextScheduledAction(launch: ApiDropForgeLaunch, now: number) {
       (action) =>
         action.state === ActionState.Pending &&
         !action.disabled_reason &&
-        !isDropForgeActionBlocked(action) &&
-        action.deadline * 1000 > now
+        !isDropForgeActionBlocked(action)
     )
     .map((action) => ({
       action,
       at: Math.max(action.due, getDropForgeActionRetryAt(action) ?? 0),
     }))
+    .filter(({ at, action }) => at * 1000 > now && at < action.deadline)
     .sort((left, right) => left.at - right.at)[0];
 }
 
@@ -288,16 +292,10 @@ export default function DropForgeAutomationStatus({
           className="tw-block tw-text-sm tw-text-iron-300"
           aria-atomic="true"
         >
-          {retryAt === undefined && next && next.at * 1000 > now && (
+          {retryAt === undefined && next && (
             <>
               {t(locale, "dropForge.nextAutomationAction", {
-                time: formatDate(locale, next.at * 1000, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                  timeZoneName: "short",
-                }),
+                time: formatDate(locale, next.at * 1000, actionTimeFormat),
               })}
               <span className="tw-block">
                 {next.action.label ?? launch.phases[next.action.phase]?.name}

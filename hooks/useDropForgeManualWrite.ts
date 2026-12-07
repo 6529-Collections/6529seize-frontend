@@ -84,13 +84,16 @@ export function useDropForgeManualWrite(
     context.current = { fingerprint, hash };
   }, [fingerprint, hash]);
   const key = `drop-forge-manual:${contract.toLowerCase()}:${claim}${storageSuffix ? ":" + storageSuffix : ""}`;
+  const clearSubmission = useCallback((id: string) => {
+    setSubmittedAttempt((submitted) =>
+      submitted?.id === id ? null : submitted
+    );
+  }, []);
   const cancel = useCallback(
     async (current: ManualAttempt) => {
       await finishForgeManual(contract, claim, current.lease);
       if (attempt.current?.id === current.id) attempt.current = null;
-      setSubmittedAttempt((submitted) =>
-        submitted?.id === current.id ? null : submitted
-      );
+      clearSubmission(current.id);
       try {
         if (pendingManual(current.key)?.attempt_id === current.id)
           localStorage.removeItem(current.key);
@@ -99,7 +102,7 @@ export function useDropForgeManualWrite(
         // this attempt and must not turn cancellation into another submission.
       }
     },
-    [contract, claim]
+    [contract, claim, clearSubmission]
   );
   const execute = useCallback(
     async (write: () => void, label?: string, configPhase?: string) => {
@@ -174,7 +177,14 @@ export function useDropForgeManualWrite(
     }
     attempt.current = null;
   }, [hash, key]);
-  useManualProofRecovery(contract, claim, key, hash, volatileProof);
+  useManualProofRecovery(
+    contract,
+    claim,
+    key,
+    hash,
+    volatileProof,
+    clearSubmission
+  );
   const rejectWallet = useEffectEvent((isActive: () => boolean) => {
     const code =
       typeof error === "object" && error !== null && "code" in error
@@ -218,7 +228,8 @@ function useManualProofRecovery(
   claim: number,
   key: string,
   hash: string | undefined,
-  volatileProof: RefObject<VolatileProof | null>
+  volatileProof: RefObject<VolatileProof | null>,
+  clearSubmission: (id: string) => void
 ) {
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
@@ -268,6 +279,7 @@ function useManualProofRecovery(
         await client.invalidateQueries({
           queryKey: forgeLaunchKey(contract, claim),
         });
+        if (saved.attempt_id !== undefined) clearSubmission(saved.attempt_id);
       } catch {
         /* Retain the exact proof for retry; never acquire a new lease. */
         reportStorageFailure(held);
@@ -283,5 +295,15 @@ function useManualProofRecovery(
       stopped = true;
       clearInterval(timer);
     };
-  }, [contract, claim, key, hash, client, locale, setToast, volatileProof]);
+  }, [
+    contract,
+    claim,
+    key,
+    hash,
+    client,
+    locale,
+    setToast,
+    volatileProof,
+    clearSubmission,
+  ]);
 }

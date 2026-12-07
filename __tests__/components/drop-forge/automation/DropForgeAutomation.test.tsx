@@ -248,6 +248,7 @@ it("shows a local configuration submission only on the matching phase", () => {
     kind: ActionKind.Update,
     state: ActionState.Confirmed,
     hash: "previous",
+    manual_transaction: { hash: "previous", state: ManualState.Confirmed },
   });
   const submission = {
     claim: current.claim_id,
@@ -269,6 +270,49 @@ it("shows a local configuration submission only on the matching phase", () => {
   expect(getLaunchInlineStatuses(opening, "phase0")?.setup?.key).toBe(
     "submitted"
   );
+});
+
+it("keeps a different server-recorded hash visible after a local submission", () => {
+  const current = launch(true);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  current.actions.push({
+    ...current.actions[0]!,
+    id: "team",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+    state: ActionState.Pending,
+    manual_transaction: { hash: "recorded", state: ManualState.Mined },
+  });
+  const local = withLocalManualSubmission(current, {
+    claim: current.claim_id,
+    hash: "local",
+    action: "TEAM_AIRDROP",
+    configPhase: undefined,
+  });
+  expect(getLaunchInlineStatuses(local, "phase0")?.team).toMatchObject({
+    key: "mined",
+    hash: "recorded",
+  });
+});
+
+it("shows a fully verified manual receipt without the observed flag", () => {
+  const current = launch(true);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  current.actions.push({
+    ...current.actions[0]!,
+    id: "team",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+    manual_transaction: { hash: "verified", state: ManualState.Confirmed },
+  });
+  expect(getLaunchInlineStatuses(current, "phase0")?.team).toMatchObject({
+    key: "transactionVerified",
+    hash: "verified",
+  });
 });
 
 it("keeps a blocker visible when another part of the airdrop has a verified receipt", () => {
@@ -303,7 +347,7 @@ it("keeps a blocker visible when another part of the airdrop has a verified rece
 
 it("shows completed opening work and the mint time in the collapsed header", async () => {
   const current = launch(false);
-  const start = Math.floor(Date.now() / 1000) + 3600;
+  const start = Math.floor(Date.now() / 1000) + 48 * 3600;
   current.phases = [
     { name: "Phase 0", start, end: start + 1800, root: "0x0", price_wei: "0" },
   ];
@@ -319,9 +363,13 @@ it("shows completed opening work and the mint time in the collapsed header", asy
     name: "Automatic launch progress",
   });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const mintDate = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  }).format(start * 1000);
   expect(
     screen.getByText(/Phase 0 setup complete · Mint opens at/)
-  ).toBeVisible();
+  ).toHaveTextContent(mintDate);
   act(() => {
     client.setQueryData(forgeLaunchKey("0xcreator", 123), {
       ...current,
@@ -332,6 +380,37 @@ it("shows completed opening work and the mint time in the collapsed header", asy
     expect(screen.getByText("Manual transaction pending")).toBeVisible()
   );
   expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+it("shows the next future action while an earlier action is overdue", async () => {
+  const current = launch(false);
+  const now = Math.floor(Date.now() / 1000);
+  const opening = current.actions[0]!;
+  opening.due = now - 60;
+  opening.deadline = now + 60;
+  current.actions.push({
+    ...opening,
+    id: "airdrop-team",
+    kind: ActionKind.Airdrop,
+    label: "Airdrop - Team",
+    due: now + 1800,
+    deadline: now + 3600,
+  });
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  renderUI(
+    <DropForgeAutomationStatus
+      claimId={123}
+      onConfirmedWork={() => undefined}
+    />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Automatic launch progress",
+    })
+  );
+  expect(screen.getByText(/Next automatic action/)).toHaveTextContent(
+    "Airdrop - Team"
+  );
 });
 
 it("only offers Retry now when the server allows it and submits the current revision", async () => {

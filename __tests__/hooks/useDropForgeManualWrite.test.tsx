@@ -90,6 +90,7 @@ it("registers the new hash with the category and lease of its write, ignoring pr
     )
   );
   await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+  await waitFor(() => expect(hook.result.current.submitted).toBeNull());
 });
 it("releases a changed fingerprint and never persists a late hash for its cancelled attempt", async () => {
   let resolve!: (value: { lease_id: string }) => void;
