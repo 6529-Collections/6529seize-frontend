@@ -9,7 +9,6 @@ import {
   getTransaction,
   readContract,
   simulateContract,
-  waitForTransactionReceipt,
 } from "viem/actions";
 import { sepolia } from "viem/chains";
 
@@ -27,6 +26,8 @@ const RPC_TIMEOUT_MS = 20_000;
 const STREAM_RPC_PATH = "/api/stream/rpc";
 const transport = () => http(STREAM_RPC_PATH, { retryCount: 3, retryDelay: 1_000, timeout: RPC_TIMEOUT_MS });
 
+type WaitArgs = Parameters<typeof import("viem/actions").waitForTransactionReceipt>[1];
+
 /**
  * Only the public actions the Stream pages call. viem's full publicActions
  * (createPublicClient) would keep every public action (ENS, filters, proofs,
@@ -43,8 +44,9 @@ function streamActions(client: Client) {
     getTransaction: (args: Parameters<typeof getTransaction>[1]) => getTransaction(client, args),
     readContract: (args: Parameters<typeof readContract>[1]) => readContract(client, args),
     simulateContract: (args: Parameters<typeof simulateContract>[1]) => simulateContract(client, args),
-    waitForTransactionReceipt: (args: Parameters<typeof waitForTransactionReceipt>[1]) =>
-      waitForTransactionReceipt(client, args),
+    // Only after a transaction is sent, so it loads then (it brings block watching with it).
+    waitForTransactionReceipt: async (args: WaitArgs) =>
+      (await import("viem/actions")).waitForTransactionReceipt(client, args),
   };
 }
 
