@@ -29,13 +29,21 @@ export default function WaveHeaderName({
   // In a moved wave the name is in the wave's document on the 6529 Network,
   // which its controller or an admin-group member changes there; the
   // network is asked only for someone 6529.io lists as the wave's admin.
-  const listedAdmin = canEditWave({ connectedProfile, activeProfileProxy, wave });
+  const listedAdmin = canEditWave({
+    connectedProfile,
+    activeProfileProxy,
+    wave,
+  });
   const { onChain, canSign } = useWaveChainSettings(wave, {
     ask: listedAdmin,
   });
   const wavesWritesPaused = useWavesWritesPaused("settings");
+  // Never while acting as a proxy, in a moved wave as elsewhere.
   const showEdit =
-    !wavesWritesPaused && !isDirectMessage && (onChain ? canSign : listedAdmin);
+    !wavesWritesPaused &&
+    !isDirectMessage &&
+    !activeProfileProxy &&
+    (onChain ? canSign : listedAdmin);
   const showReadOnlyLink =
     informationSheet && !informationSheet.plainReadOnlyName;
   const readOnlyName = showReadOnlyLink ? (

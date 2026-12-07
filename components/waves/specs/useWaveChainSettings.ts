@@ -34,7 +34,7 @@ const writesInFlight = new Set<string>();
 const PENDING_HOLD_MS = 5 * 60_000;
 
 /** What 6529.io says of the wave, for the writer to check the chain against. */
-export function waveOn6529io(wave: ApiWave): WaveOn6529io {
+function waveOn6529io(wave: ApiWave): WaveOn6529io {
   return {
     legacyId: UUID.test(wave.id) ? wave.id : null,
     readGroup: wave.visibility.scope.group !== null,
@@ -112,17 +112,17 @@ export function useWaveChainSettings(
 
   const save = useCallback(
     async (edit: WaveDocumentEdit): Promise<ChainWaveSettingsReceipt> => {
-      const { ChainOperationError } =
-        await import("@/lib/chain-identity/operation");
+      const { WaveSettingsRefusal } =
+        await import("@/lib/chain-waves/settingsRefusal");
       if (!config || viewer === null) {
-        throw new ChainOperationError(
-          "signer_mismatch",
+        throw new WaveSettingsRefusal(
+          "connectWallet",
           "Connect your wallet to change this wave's settings on the 6529 Network."
         );
       }
       if (writesInFlight.has(wave.id)) {
-        throw new ChainOperationError(
-          "rejected",
+        throw new WaveSettingsRefusal(
+          "inFlight",
           "Another change to this wave's settings is on its way. Wait for it to finish, then try again."
         );
       }

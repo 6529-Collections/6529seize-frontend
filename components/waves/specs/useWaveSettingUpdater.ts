@@ -23,17 +23,15 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
   const { onWaveCreated } = useContext(ReactQueryWrapperContext);
   const locale = useBrowserLocale();
   const [mutating, setMutating] = useState(false);
-  const {
-    onChain,
-    canSign,
-    save: saveOnChain,
-  } = useWaveChainSettings(wave);
+  const { onChain, canSign, save: saveOnChain } = useWaveChainSettings(wave);
   // In a moved wave the editors follow the 6529 Network's rule (the wave's
   // controller or a member of its admin group), which the chain checks
-  // when it takes the change; elsewhere 6529.io's.
+  // when it takes the change; elsewhere 6529.io's. Never while acting as a
+  // proxy: the wallet would sign for its own identity, not the proxied one.
   const wavesWritesPaused = useWavesWritesPaused("settings");
   const canEdit =
     !wavesWritesPaused &&
+    !activeProfileProxy &&
     (onChain
       ? canSign
       : canEditWave({ connectedProfile, activeProfileProxy, wave }));
@@ -90,14 +88,7 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
         setMutating(false);
       }
     },
-    [
-      onChain,
-      onWaveCreated,
-      requestAuth,
-      setToast,
-      updateWaveOnChain,
-      wave.id,
-    ]
+    [onChain, onWaveCreated, requestAuth, setToast, updateWaveOnChain, wave.id]
   );
 
   const saveChatUpdate = useCallback(

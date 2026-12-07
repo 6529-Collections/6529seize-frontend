@@ -186,14 +186,31 @@ describe("in a wave that moved to the 6529 Network", () => {
     });
   });
 
+  it("keeps the editors closed while acting as a proxy, even for a wallet that manages the wave", () => {
+    const proxyAuth = createMockAuthContext({
+      activeProfileProxy: { id: "proxy-1" } as never,
+    });
+    const ProxyWrapper = ({ children }: { children: ReactNode }) => (
+      <AuthContext.Provider value={proxyAuth}>{children}</AuthContext.Provider>
+    );
+    const wave = createMockApiWave({ author });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: ProxyWrapper,
+    });
+    expect(result.current.canEdit).toBe(false);
+    expect(result.current.canEditChatStatus).toBe(false);
+  });
+
   it("opens the editors only for whoever the chain lets sign", () => {
     const wave = createMockApiWave({
-      author: { id: "someone-else", handle: "someone-else" } as ApiWave["author"],
+      author: {
+        id: "someone-else",
+        handle: "someone-else",
+      } as ApiWave["author"],
     });
-    const { result, rerender } = renderHook(
-      () => useWaveSettingUpdater(wave),
-      { wrapper: Wrapper }
-    );
+    const { result, rerender } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
     expect(result.current.canEdit).toBe(true);
     // Chat on or off changes the post group, not sent there yet.
     expect(result.current.canEditChatStatus).toBe(false);
@@ -275,6 +292,55 @@ describe("in a wave that moved to the 6529 Network", () => {
     );
     expect(chainSettings.save).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it("words this site's refusal through the settings messages", async () => {
+    chainSettings.save.mockRejectedValueOnce(
+      Object.assign(new Error("English for logs"), {
+        name: "WaveSettingsRefusal",
+        code: "mismatch",
+        values: {},
+      })
+    );
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    act(() => result.current.saveAdminDropDeletion(jest.fn(), true));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "error",
+          description: expect.stringMatching(/doesn't match 6529.io's/),
+        })
+      )
+    );
+    expect(auth.setToast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ description: "English for logs" })
+    );
+  });
+
+  it("says a change that isn't in a block yet may still land", async () => {
+    chainSettings.save.mockRejectedValueOnce(
+      Object.assign(new Error("raw"), { name: "ChainEntryPendingError" })
+    );
+    const wave = createMockApiWave({
+      author,
+      wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+    });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    act(() => result.current.saveAdminDropDeletion(jest.fn(), true));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "info",
+        message: expect.stringMatching(/isn't in a block yet/),
+      })
+    );
   });
 
   it("says nothing when the wallet prompt is declined", async () => {

@@ -221,7 +221,8 @@ the connected wallet (never by the browser key) with `WAVE_POLICY_REPLACE`:
   catch a group reported open where 6529.io has one set (or the reverse),
   and, for a wave imported from 6529.io, another wave's document; a
   different group, or a made-up document with the right `legacy_id`, is
-  still signed as reported.
+  still signed as reported. Checking a group by its id needs a mapping from
+  6529.io's group ids to the 6529 Network's, which doesn't exist yet.
 - One settings change per wave at a time: while one is on its way, another
   row's save says to wait. A change that was sent but isn't in a block when
   the wait ends holds the wave for five more minutes.
@@ -293,8 +294,10 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
-The moved wave's settings lines and toasts (`waves.chainSettings.*`, in
-the `wave-chain-settings` namespace) are en-US only as well.
+The moved wave's settings lines, refusals and toasts (`waves.chainSettings.*`,
+in the `wave-chain-settings` namespace) are en-US only as well; that debt,
+and the shared 6529 Network messages these toasts can still show in English,
+is recorded in `ops/workstreams/i18n-fallbacks/moved-wave-settings.md`.
 
 ## Troubleshooting
 

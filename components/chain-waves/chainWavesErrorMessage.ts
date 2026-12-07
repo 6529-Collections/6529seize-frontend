@@ -46,6 +46,12 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   POLL_NOT_ELIGIBLE: "You can't answer this poll.",
 };
 
+/**
+ * A caller's own words for a chain refusal by its name (already
+ * translated), or undefined to use the sentences below.
+ */
+type RefusalWords = (name: string) => string | undefined;
+
 /** Which write a refusal answers, for the sentences that differ by write. */
 type ChainWavesWrite =
   | "vote"
@@ -76,14 +82,9 @@ const BY_WRITE: Readonly<
       "You already have as many entries in this decision as it allows.",
     ACTIVE_ENTRY_LIMIT: "This decision has as many entries as it can take.",
   },
-  settings: {
-    NOT_FOUND: "This wave isn't on the 6529 Network.",
-    NOT_AUTHORIZED_FOR_OBJECT:
-      "The 6529 Network didn't take this change from you. You may not be one of this wave's managers there, or its admin group changed since this page read it. Reload and try again.",
-    NO_CHANGE: "This doesn't change any of the wave's settings.",
-    STALE_VERSION:
-      "This wave's settings changed on the 6529 Network since this page read them. Reload and try again.",
-  },
+  // Wave settings word their own refusals (saveWaveSettingsOnChain.ts);
+  // none of the votes' sentences applies to them.
+  settings: {},
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
@@ -143,10 +144,14 @@ const refusalSentence = (
 export function chainWavesErrorMessage(
   locale: SupportedLocale,
   error: unknown,
-  write: ChainWavesWrite = "vote"
+  write: ChainWavesWrite = "vote",
+  refusalFor?: RefusalWords
 ): string | null {
+  const name = chainRefusalName(error);
   const reason =
-    refusalSentence(error, write) ?? chainErrorMessage(locale, error);
+    (name === null ? undefined : refusalFor?.(name)) ??
+    refusalSentence(error, write) ??
+    chainErrorMessage(locale, error);
   if (reason === null) {
     return null;
   }
@@ -184,10 +189,11 @@ export function chainWriteFailure(
   locale: SupportedLocale,
   error: unknown,
   fallback: string,
-  write: ChainWavesWrite = "vote"
+  write: ChainWavesWrite = "vote",
+  refusalFor?: RefusalWords
 ): string {
   if (isChainError(error)) {
-    return chainWavesErrorMessage(locale, error, write) ?? fallback;
+    return chainWavesErrorMessage(locale, error, write, refusalFor) ?? fallback;
   }
   return isWavesOnChainRefusalError(error)
     ? t(locale, "wavesMove.onChainRefused")

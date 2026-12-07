@@ -1,10 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import {
-  useWaveChainSettings,
-  waveOn6529io,
-} from "@/components/waves/specs/useWaveChainSettings";
+import { useWaveChainSettings } from "@/components/waves/specs/useWaveChainSettings";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   chainWaveManager,
@@ -48,13 +45,13 @@ const waveWith = (over: Partial<ApiWave> = {}): ApiWave =>
     ...over,
   });
 
-function setup(ask?: boolean, id = UUID) {
+function setup(ask?: boolean, id = UUID, over: Partial<ApiWave> = {}) {
   const queryClient = new QueryClient();
   const invalidate = jest.spyOn(queryClient, "invalidateQueries");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  const wave = waveWith({ id });
+  const wave = waveWith({ id, ...over });
   const hook = renderHook(
     () => useWaveChainSettings(wave, ask === undefined ? undefined : { ask }),
     { wrapper }
@@ -211,36 +208,49 @@ describe("a settings change sent but not in a block yet", () => {
   });
 });
 
-describe("waveOn6529io", () => {
-  it("names an imported wave's id and which groups are set", () => {
-    expect(
-      waveOn6529io(
-        waveWith({
-          visibility: {
-            scope: { group: { id: "viewers" } },
-          } as unknown as ApiWave["visibility"],
-        })
-      )
-    ).toEqual({
-      legacyId: UUID,
+describe("what the writer checks the 6529 Network against", () => {
+  /** The `on6529io` a save of this wave hands the writer. */
+  async function on6529ioFor(id: string, over: Partial<ApiWave>) {
+    jest.mocked(writeChainWaveSettings).mockResolvedValue({
+      changed: true,
+      txId: "0x01",
+      metadataCid: "0x02",
+    } as never);
+    const { result } = setup(false, id, over);
+    await act(async () => {
+      await result.current.save({ adminDropDeletionEnabled: true });
+    });
+    return (
+      jest.mocked(writeChainWaveSettings).mock.calls.at(-1)?.[2] as {
+        readonly on6529io: unknown;
+      }
+    ).on6529io;
+  }
+
+  it("names an imported wave's id and which groups are set", async () => {
+    await expect(
+      on6529ioFor("2b3c4d5e-6f70-4b81-9c92-a3b4c5d6e7f8", {
+        visibility: {
+          scope: { group: { id: "viewers" } },
+        } as unknown as ApiWave["visibility"],
+      })
+    ).resolves.toEqual({
+      legacyId: "2b3c4d5e-6f70-4b81-9c92-a3b4c5d6e7f8",
       readGroup: true,
       postGroup: false,
       adminGroup: true,
     });
   });
 
-  it("doesn't check the chat group while chat is off, nor an id that isn't a UUID", () => {
-    expect(
-      waveOn6529io(
-        waveWith({
-          id: `0x${"05".repeat(32)}`,
-          chat: {
-            enabled: false,
-            scope: { group: null },
-          } as unknown as ApiWave["chat"],
-        })
-      )
-    ).toEqual({
+  it("doesn't check the chat group while chat is off, nor an id that isn't a UUID", async () => {
+    await expect(
+      on6529ioFor(`0x${"05".repeat(32)}`, {
+        chat: {
+          enabled: false,
+          scope: { group: null },
+        } as unknown as ApiWave["chat"],
+      })
+    ).resolves.toEqual({
       legacyId: null,
       readGroup: false,
       postGroup: null,

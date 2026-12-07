@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 import { SLOW_MODE_MIN_MS } from "@/helpers/waves/slow-mode.helpers";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { WaveSettingsRefusal } from "./settingsRefusal";
 import { docBytes, docCid } from "./docs";
 
 /**
@@ -52,7 +53,7 @@ export function readWaveDocument(bytes: Uint8Array, cid: Hex): WaveDocument {
   try {
     doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
-    throw new ChainOperationError("rejected", NOT_A_WAVE_DOCUMENT);
+    throw new WaveSettingsRefusal("notWaveDocument", NOT_A_WAVE_DOCUMENT);
   }
   if (
     !isRecord(doc) ||
@@ -61,7 +62,7 @@ export function readWaveDocument(bytes: Uint8Array, cid: Hex): WaveDocument {
     typeof doc["name"] !== "string" ||
     !sameBytes(docBytes(doc), bytes)
   ) {
-    throw new ChainOperationError("rejected", NOT_A_WAVE_DOCUMENT);
+    throw new WaveSettingsRefusal("notWaveDocument", NOT_A_WAVE_DOCUMENT);
   }
   return doc;
 }
@@ -72,21 +73,23 @@ function checkedSlowMode(value: number | null): number | null {
     value !== null &&
     (!Number.isSafeInteger(value) || value < SLOW_MODE_MIN_MS)
   ) {
-    throw new ChainOperationError(
-      "rejected",
+    throw new WaveSettingsRefusal(
+      "slowMode",
       "That slow mode isn't one this site can set."
     );
   }
   return value;
 }
 
+const NAME_MIN = 1;
 const NAME_MAX = 250;
 
 function checkedName(value: string): string {
   if (value.trim() === "" || value.length > NAME_MAX) {
-    throw new ChainOperationError(
-      "rejected",
-      "A wave's name has 1 to 250 characters."
+    throw new WaveSettingsRefusal(
+      "nameLength",
+      `A wave's name has ${NAME_MIN} to ${NAME_MAX} characters.`,
+      { min: String(NAME_MIN), max: String(NAME_MAX) }
     );
   }
   return value;

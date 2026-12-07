@@ -4,6 +4,8 @@ jest.mock("@/hooks/waves/useWaveConfiguration", () => ({
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import WaveHeaderName from "@/components/waves/header/name/WaveHeaderName";
+import { AuthContext } from "@/components/auth/Auth";
+import { createMockAuthContext } from "@/__tests__/utils/testContexts";
 import { createMockApiWave } from "@/__tests__/utils/mockFactories";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
@@ -85,6 +87,22 @@ describe("WaveHeaderName", () => {
       ).toBe(canSign);
     }
   );
+
+  it("offers no rename in a moved wave while acting as a proxy", () => {
+    chainSettings.onChain = true;
+    chainSettings.canSign = true;
+    (canEditWave as jest.Mock).mockReturnValue(true);
+    render(
+      <AuthContext.Provider
+        value={createMockAuthContext({
+          activeProfileProxy: { id: "proxy-1" } as never,
+        })}
+      >
+        <WaveHeaderName wave={wave} />
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "Edit wave name" })).toBeNull();
+  });
 
   it("uses the desktop name as a rename trigger when user can edit", () => {
     (canEditWave as jest.Mock).mockReturnValue(true);

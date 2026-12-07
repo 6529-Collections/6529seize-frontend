@@ -11,6 +11,7 @@ import {
 } from "./entryWriters";
 import type { ChainWave } from "./gateway";
 import { isChainId, resolveWave } from "./ids";
+import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
 import { identityOfWallet, walletSigning } from "./signing";
 import {
@@ -246,7 +247,7 @@ function assertMatches(
       isGroupSet(wave.postGroup) === on6529io.postGroup) &&
     isGroupSet(wave.adminGroup) === on6529io.adminGroup;
   if (!ok) {
-    throw new ChainOperationError("rejected", MISMATCH);
+    throw new WaveSettingsRefusal("mismatch", MISMATCH);
   }
 }
 
@@ -281,24 +282,24 @@ export async function writeChainWaveSettings(
   const identity = await identityOfWallet(wallet, signal);
   const wave = hubOf(await resolveWave(input.waveId, signal));
   if (wave.status !== "open") {
-    throw new ChainOperationError("rejected", "This wave is closed.");
+    throw new WaveSettingsRefusal("closed", "This wave is closed.");
   }
   const { manager } = await managerOf(wave, identity.principalId, signal);
   if (manager === null) {
-    throw new ChainOperationError(
-      "rejected",
+    throw new WaveSettingsRefusal(
+      "unconfirmed",
       "The 6529 Network couldn't confirm that you can change this wave's settings. Try again in a minute."
     );
   }
   if (!manager) {
-    throw new ChainOperationError(
-      "rejected",
+    throw new WaveSettingsRefusal(
+      "notManager",
       "This site lets this wave's controller and the members of its admin group on the 6529 Network change its settings."
     );
   }
   if (wave.metadataCid === null) {
-    throw new ChainOperationError(
-      "rejected",
+    throw new WaveSettingsRefusal(
+      "noDocument",
       "This wave has no document on the 6529 Network for this site to change."
     );
   }
@@ -322,10 +323,9 @@ export async function writeChainWaveSettings(
     !sameRef(current.postGroup, wave.postGroup) ||
     !sameRef(current.adminGroup, wave.adminGroup)
   ) {
-    throw new ChainOperationError(
-      "rejected",
-      "This wave's settings changed on the 6529 Network just now. Check them and try again.",
-      "STALE_VERSION"
+    throw new WaveSettingsRefusal(
+      "stale",
+      "This wave's settings changed on the 6529 Network just now. Check them and try again."
     );
   }
   const draft = await sendWalletWrite(
