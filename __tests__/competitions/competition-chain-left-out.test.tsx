@@ -88,6 +88,7 @@ describe("the review step's note on settings left out", () => {
           hold: HOUR,
           timeLock: HOUR,
         })}
+        credit={ApiWaveCreditType.Tdh}
       />
     );
     expect(
@@ -97,9 +98,31 @@ describe("the review step's note on settings left out", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves the draft's credit out of the note once the manager picks REP", () => {
+    render(
+      <ChainLeftOutNote
+        locale="en-US"
+        draft={savedDraft({
+          credit: ApiWaveCreditType.TdhPlusXtdh,
+          anonymous: true,
+        })}
+        credit={ApiWaveCreditType.Rep}
+      />
+    );
+    expect(
+      screen.getByText(
+        "The 6529 Network doesn't take some of this draft's settings yet, so they're left out: anonymous entries."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("says nothing when nothing is left out", () => {
     const { container } = render(
-      <ChainLeftOutNote locale="en-US" draft={savedDraft({})} />
+      <ChainLeftOutNote
+        locale="en-US"
+        draft={savedDraft({})}
+        credit={ApiWaveCreditType.Tdh}
+      />
     );
     expect(container).toBeEmptyDOMElement();
   });

@@ -250,18 +250,22 @@ const creditName = (credit: ApiWaveCreditType): string =>
 /**
  * On the review step of a decision on the 6529 Network: which of `draft`'s
  * settings, saved before its wave moved, are left out because the network
- * doesn't take them yet. Nothing when none are.
+ * doesn't take them yet. Nothing when none are. `credit` is the form's
+ * credit now: the draft's own credit is named only while TDH stands in
+ * for it.
  */
 export function ChainLeftOutNote({
   locale,
   draft,
+  credit,
 }: {
   readonly locale: SupportedLocale;
   readonly draft: ApiCompetitionDraftInput | undefined;
+  readonly credit: ApiWaveCreditType | null;
 }) {
   const left = chainLeftOut(draft);
   const settings = [
-    left.credit === null
+    left.credit === null || credit !== ApiWaveCreditType.Tdh
       ? null
       : t(locale, "chainIdentity.waves.decision.leftOutCredit", {
           credit: creditName(left.credit),

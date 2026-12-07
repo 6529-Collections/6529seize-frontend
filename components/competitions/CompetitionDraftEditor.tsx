@@ -575,7 +575,11 @@ function DraftForm({
       </div>
       {chain !== null && index === steps.length - 1 && (
         <>
-          <ChainLeftOutNote locale={locale} draft={seed} />
+          <ChainLeftOutNote
+            locale={locale}
+            draft={seed}
+            credit={config.voting.type}
+          />
           {chain.status}
         </>
       )}
