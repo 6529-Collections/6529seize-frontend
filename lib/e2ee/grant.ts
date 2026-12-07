@@ -27,7 +27,8 @@ import { isHex } from "./bytes";
 
 /** Contract section 2: wallet-signed EIP-712 device grants. */
 
-export { E2EE_SALT, isCanonicalSuiteSet };
+export { E2EE_SALT };
+
 /**
  * MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519 (0x004E): the suite of new
  * devices and groups (D172). The same X-Wing key exchange and Ed25519 device
