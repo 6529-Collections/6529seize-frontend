@@ -15,7 +15,6 @@ import {
   type ChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { isRefusedInBlock } from "@/lib/chain-waves/inBlock";
 import {
   inBlockOutcome,
@@ -172,16 +171,11 @@ export function useResubmissionDelete({
         await deleteDrop({ dropId: sourceDrop.id, waveId: sourceDrop.wave.id });
       }
 
-      // On the 6529 Network a block holds it; its block is final later.
-      setToast(
-        chainEntries && message === ORIGINAL_WITHDRAWN
-          ? {
-              title: message,
-              description: inBlockWords(DEFAULT_LOCALE).note,
-              type: "warning",
-            }
-          : { message, type: "warning" }
-      );
+      // On the 6529 Network the withdrawal's own toast already says it is
+      // in, with the note until its block is final; a pending one says so.
+      if (!chainEntries || message !== ORIGINAL_WITHDRAWN) {
+        setToast({ message, type: "warning" });
+      }
       invalidateDrops();
       if (chainEntries) {
         void invalidateChainEntryQueries(queryClient, sourceDrop.wave.id).catch(

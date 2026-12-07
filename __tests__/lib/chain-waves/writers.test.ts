@@ -273,6 +273,59 @@ describe("writeChainVote", () => {
     }
   );
 
+  it("tries an older held vote when the newest one's block wasn't kept, newest first", async () => {
+    const NEWEST = `0x${"9a".repeat(32)}`;
+    const OLDER = `0x${"7e".repeat(32)}`;
+    const OLDEST = `0x${"5c".repeat(32)}`;
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ txId: OLDEST, amount: 3, height: 90 }),
+      heldRecord({ txId: NEWEST, amount: 9, height: 99 }),
+      heldRecord({ txId: OLDER, amount: 7, height: 95 }),
+    ]);
+    // The newest one's block wasn't kept and no node knows it; the older
+    // one is still held.
+    getTx
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ status: "in_block", height: 95 });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(getTx.mock.calls.map(([txId]) => txId)).toEqual([NEWEST, OLDER]);
+    // The vote replaced is the older held one, not the head read's.
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "95" },
+    });
+  });
+
+  it("stops at a newer held vote back in the pool: it can still land, so the head read stands", async () => {
+    const NEWEST = `0x${"9a".repeat(32)}`;
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ txId: NEWEST, amount: 9, height: 99 }),
+      heldRecord({ amount: 7, height: 95 }),
+    ]);
+    getTx.mockResolvedValueOnce({ status: "pending" });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    // The older held vote isn't read, nor taken for the chain's.
+    expect(getTx.mock.calls.map(([txId]) => txId)).toEqual([NEWEST]);
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "88" },
+    });
+  });
+
+  it("leaves the head read standing when no held vote is still held", async () => {
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ txId: `0x${"9a".repeat(32)}`, height: 99 }),
+      heldRecord({ height: 95 }),
+    ]);
+    getTx.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      status: "failed",
+      height: 95,
+    });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(getTx).toHaveBeenCalledTimes(2);
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "88" },
+    });
+  });
+
   it("doesn't read a held vote at or below the head, waiting, or final", async () => {
     (followedInBlock as jest.Mock).mockReturnValueOnce([
       heldRecord({ height: 88 }),
@@ -645,6 +698,30 @@ describe("writeChainPollBallot", () => {
     } as never);
   });
 
+  it("says the wallet is asked and then the ballot sent", async () => {
+    gateway.getTdhDayWallet.mockResolvedValue(undefined);
+    gateway.getTdhWallet.mockResolvedValue({
+      leaf: { wallet: WALLET, cid: CID, identityTdh: "9", walletCount: 1 },
+    } as never);
+    const stages: string[] = [];
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _primaryType: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(mockDraft("PollBallotSet"));
+        return {};
+      }
+    );
+    await writeChainPollBallot(config, WALLET, {
+      pollId: DROP_UUID,
+      optionNumbers: [2],
+      onStage: (stage) => stages.push(stage),
+    });
+    expect(stages).toEqual(["wallet", "sending"]);
+  });
+
   it("goes through the first wallet the snapshot day's list holds", async () => {
     gateway.getTdhDayWallet.mockImplementation(async (_day, wallet) =>
       wallet === OTHER_WALLET
@@ -846,6 +923,27 @@ describe("writeChainWaveRating", () => {
         updatedHeight: 41,
       },
     ] as never);
+  });
+
+  it("says the wallet is asked and then the wave REP sent", async () => {
+    const stages: string[] = [];
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _primaryType: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(mockDraft("RatingSet"));
+        return {};
+      }
+    );
+    await writeChainWaveRating(config, WALLET, {
+      waveId: DROP_UUID,
+      category: "quality",
+      value: 12n,
+      onStage: (stage) => stages.push(stage),
+    });
+    expect(stages).toEqual(["wallet", "sending"]);
   });
 
   it("replaces the rater's rating of the wave in that category", async () => {

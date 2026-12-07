@@ -31,6 +31,19 @@ jest.mock("wagmi/actions", () => ({ getAccount: jest.fn() }));
 jest.mock("@/hooks/competitions/useCompetitionSignature", () => ({
   useCompetitionSignatureFor: () => mockSign,
 }));
+const mockProgress = {
+  stage: jest.fn(),
+  done: jest.fn(),
+  unchanged: jest.fn(),
+  stop: jest.fn(),
+};
+const mockStartProgress = jest.fn(
+  (_locale: string, _write: string) => mockProgress
+);
+jest.mock("@/components/chain-waves/chainWriteProgress", () => ({
+  startChainWriteProgress: (locale: string, write: string) =>
+    mockStartProgress(locale, write),
+}));
 jest.mock("@/lib/chain-waves/entryWriters", () => ({
   writeChainEntry: jest.fn(),
   writeChainWithdrawal: jest.fn(),
@@ -92,7 +105,56 @@ describe("useChainEntryWriters", () => {
     await result.current?.withdrawEntry({ dropId: "drop-1" });
     expect(writeChainWithdrawal).toHaveBeenCalledWith(config, WALLET, {
       dropId: "drop-1",
+      onStage: expect.any(Function),
     });
+  });
+
+  it("follows an entry and a withdrawal with the progress toast, named for each", async () => {
+    jest.mocked(writeChainEntry).mockImplementation(async (_c, _w, input) => {
+      input.onStage?.("wallet");
+      input.onStage?.("sending");
+      return { entryId: "0x01" } as never;
+    });
+    jest
+      .mocked(writeChainWithdrawal)
+      .mockImplementation(async (_c, _w, input) => {
+        input.onStage?.("sending");
+      });
+    const composerStage = jest.fn();
+    const { result } = renderHook(() => useChainEntryWriters(), { wrapper });
+    await result.current?.submitEntry({
+      request,
+      competitionId: null,
+      consent: async () => null,
+      onStage: composerStage,
+    });
+    await result.current?.withdrawEntry({ dropId: "drop-1" });
+    expect(mockStartProgress.mock.calls).toEqual([
+      ["en-US", "entry"],
+      ["en-US", "withdrawal"],
+    ]);
+    // The composer still hears each stage for its own line.
+    expect(composerStage.mock.calls).toEqual([["wallet"], ["sending"]]);
+    expect(mockProgress.stage.mock.calls).toEqual([
+      ["wallet"],
+      ["sending"],
+      ["sending"],
+    ]);
+    expect(mockProgress.done).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the progress toast away when an entry stops", async () => {
+    jest.mocked(writeChainEntry).mockRejectedValue(new Error("refused"));
+    const { result } = renderHook(() => useChainEntryWriters(), { wrapper });
+    await expect(
+      result.current?.submitEntry({
+        request,
+        competitionId: null,
+        consent: async () => null,
+      })
+    ).rejects.toThrow("refused");
+    expect(mockProgress.stop).toHaveBeenCalledTimes(1);
+    expect(mockProgress.done).not.toHaveBeenCalled();
   });
 
   it("refuses a proxy", async () => {

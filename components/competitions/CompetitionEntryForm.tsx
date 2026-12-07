@@ -138,8 +138,7 @@ export default function CompetitionEntryForm({
   readonly onClose: () => void;
 }) {
   const { wave, competition } = useCompetition();
-  const { connectedProfile, activeProfileProxy, requestAuth, setToast } =
-    useAuth();
+  const { connectedProfile, activeProfileProxy, requestAuth } = useAuth();
   const viewer = useCompetitionViewer();
   const locale = useBrowserLocale();
   // Entries move to the 6529 Network: the form stays, sending waits until
@@ -304,13 +303,9 @@ export default function CompetitionEntryForm({
           onStage: setChainStage,
         });
         // A block holds it; 6529.io lists it once its block is final. The
-        // form says so, sends nothing more, and opens the competition once
-        // its list likely has the entry; it can be closed meanwhile.
-        setToast({
-          title: inBlockWords(locale).done,
-          description: inBlockWords(locale).entryNote,
-          type: "success",
-        });
+        // entry's progress toast already says it is in; the form says where
+        // it stands, sends nothing more, and opens the competition once its
+        // list likely has the entry; it can be closed meanwhile.
         setChainStage("in_block");
         const followEntry = async (): Promise<void> => {
           const outcome = await whenIndexHasRead(

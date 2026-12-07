@@ -1633,14 +1633,10 @@ describe("CreateDrop", () => {
 
       fireEvent.click(screen.getByText("submit optimistic drop"));
 
-      await waitFor(() =>
-        expect(setToast).toHaveBeenCalledWith({
-          type: "success",
-          title: "Done",
-          description:
-            "Final in a few minutes. It shows up here once it's final.",
-        })
-      );
+      // The entry's own progress toast says it is in; the composer adds
+      // no second one.
+      await waitFor(() => expect(onAllDropsAdded).toHaveBeenCalled());
+      expect(setToast).not.toHaveBeenCalled();
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({
         request: expect.objectContaining({
           wave_id: "1",
@@ -1662,6 +1658,11 @@ describe("CreateDrop", () => {
         expect.anything(),
         "1"
       );
+      // The list is read again before the row goes, so the entry never
+      // leaves the wave between the two.
+      expect(
+        mockInvalidateChainEntryQueries.mock.invocationCallOrder[0]
+      ).toBeLessThan(mockProcessDropRemoved.mock.invocationCallOrder[0]!);
     });
 
     it("says why the 6529 Network didn't take an entry", async () => {

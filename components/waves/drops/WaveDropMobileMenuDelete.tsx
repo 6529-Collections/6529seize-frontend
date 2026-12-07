@@ -24,7 +24,6 @@ import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import Button from "@/components/utils/button/Button";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -70,16 +69,11 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
           ? "waves.drop.actions.delete.entryWithdrawn"
           : "waves.drop.actions.delete.dropDeleted"
       );
-      // On the 6529 Network a block holds it; its block is final later.
-      setToast(
-        chainWithdrawal
-          ? {
-              title: done,
-              description: inBlockWords(locale).note,
-              type: "warning",
-            }
-          : { message: done, type: "warning" }
-      );
+      // On the 6529 Network the withdrawal's own toast already says it is
+      // in, with the note until its block is final.
+      if (!chainWithdrawal) {
+        setToast({ message: done, type: "warning" });
+      }
       invalidateDrops();
       if (chainWithdrawal) {
         void invalidateChainEntryQueries(queryClient, drop.wave.id).catch(

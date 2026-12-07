@@ -59,8 +59,16 @@ type OnWalletFee = {
   readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
 };
 
-/** Where a vote on its way is: at the wallet, or sent to the 6529 Network. */
-export type ChainVoteStage = "wallet" | "sending";
+/**
+ * Where a vote, ballot or wave REP on its way is: at the wallet, or sent
+ * to the 6529 Network.
+ */
+type ChainWriteStage = "wallet" | "sending";
+
+type OnStage = {
+  /** Hears the wallet asked and the write sent. */
+  readonly onStage?: ((stage: ChainWriteStage) => void) | undefined;
+};
 
 /**
  * What a vote did: "sent" once a block holds it, or "unchanged" when the
@@ -76,7 +84,7 @@ export type ChainVoteResult = "sent" | "unchanged";
  */
 function stagedSigning(
   signing: ChainSigning,
-  onStage: ((stage: ChainVoteStage) => void) | undefined
+  onStage: ((stage: ChainWriteStage) => void) | undefined
 ): ChainSigning {
   if (onStage === undefined) {
     return signing;
@@ -116,9 +124,13 @@ interface HeldVote {
  * transaction is read again first, so a block that wasn't kept, or a
  * vote that went into another block, isn't taken for the chain's: only a
  * transaction a block holds with its result OK counts, at that block's
- * height. A vote of 0 removed the vote (chain-exec `decisions/vote.rs`),
- * so the next one replaces none (version 0). Null with none, or when the
- * follower or the read fails: the head read stands.
+ * height. The votes held are tried newest first: when the newest one's
+ * block wasn't kept and no node knows it, or a block refused it, an older
+ * one still held is the vote replaced; when it is back in the pool, it can
+ * still land, and the head read stands. A vote
+ * of 0 removed the vote (chain-exec `decisions/vote.rs`), so the next one
+ * replaces none (version 0). Null with none still held, or when the
+ * follower or a read fails: the head read stands.
  */
 async function heldVote(
   dropId: string,
@@ -128,11 +140,11 @@ async function heldVote(
 ): Promise<HeldVote | null> {
   try {
     const { followedInBlock } = await import("./inBlockWatch");
-    let newest: {
+    const candidates: {
       readonly txId: Hex;
       readonly amount: number;
       readonly height: number;
-    } | null = null;
+    }[] = [];
     for (const record of followedInBlock()) {
       if (
         record.primaryType === "VoteSet" &&
@@ -141,30 +153,36 @@ async function heldVote(
         record.phase === "in_block" &&
         record.resultName === null &&
         record.amount !== null &&
-        record.height > headVersion &&
-        (newest === null || record.height > newest.height)
+        record.height > headVersion
       ) {
-        newest = {
+        candidates.push({
           txId: record.txId,
           amount: record.amount,
           height: record.height,
-        };
+        });
       }
     }
-    if (newest === null) {
-      return null;
+    // Newest first: the first one a block still holds is the vote now. A
+    // newer one back in the pool can still land, so which vote is the
+    // chain's isn't known: the head read stands. Only one no node knows,
+    // or one refused, is passed over.
+    candidates.sort((a, b) => b.height - a.height);
+    for (const candidate of candidates) {
+      const tx = await chainGateway.getTx(candidate.txId, signal);
+      const height = tx?.height;
+      if (
+        (tx?.status === "in_block" || tx?.status === "final") &&
+        height !== undefined &&
+        height > headVersion
+      ) {
+        const amount = BigInt(candidate.amount);
+        return { amount, version: amount === 0n ? 0 : height };
+      }
+      if (tx?.status === "pending") {
+        return null;
+      }
     }
-    const tx = await chainGateway.getTx(newest.txId, signal);
-    const height = tx?.height;
-    if (
-      (tx?.status !== "in_block" && tx?.status !== "final") ||
-      height === undefined ||
-      height <= headVersion
-    ) {
-      return null;
-    }
-    const amount = BigInt(newest.amount);
-    return { amount, version: amount === 0n ? 0 : height };
+    return null;
   } catch {
     return null;
   }
@@ -261,8 +279,8 @@ export async function writeChainVote(
   input: {
     readonly dropId: string;
     readonly amount: bigint;
-    readonly onStage?: ((stage: ChainVoteStage) => void) | undefined;
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
@@ -454,7 +472,8 @@ export async function writeChainPollBallot(
   input: {
     readonly pollId: string;
     readonly optionNumbers: readonly number[];
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<void> {
   const voter = await identityOfWallet(wallet, signal);
@@ -497,7 +516,7 @@ export async function writeChainPollBallot(
         priorVersion: prior?.version ?? 0,
         wallet: through.wallet,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee
   );
@@ -511,7 +530,8 @@ export async function writeChainWaveRating(
     readonly waveId: string;
     readonly category: string;
     readonly value: bigint;
-  } & OnWalletFee,
+  } & OnWalletFee &
+    OnStage,
   signal?: AbortSignal
 ): Promise<void> {
   const rater = await identityOfWallet(wallet, signal);
@@ -545,7 +565,7 @@ export async function writeChainWaveRating(
         value: input.value,
         priorVersion: prior?.updatedHeight ?? 0,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee
   );

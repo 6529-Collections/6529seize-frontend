@@ -1,4 +1,5 @@
 import React from "react";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SingleWaveDrop } from "@/components/waves/drop/SingleWaveDrop";
@@ -251,18 +252,16 @@ describe("the entry page after the switch-on", () => {
         expect(writeChainWithdrawal).toHaveBeenCalledWith(
           expect.anything(),
           WALLET,
-          { dropId: "0xe1" }
+          expect.objectContaining({ dropId: "0xe1" })
         )
       );
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(auth.requestAuth).not.toHaveBeenCalled();
-      await waitFor(() =>
-        expect(auth.setToast).toHaveBeenCalledWith({
-          title: "Entry withdrawn.",
-          description: "Final in a few minutes.",
-          type: "warning",
-        })
-      );
+      // Once the page has acted on the withdrawal (its lists are read again
+      // once the index has the block), it has said nothing of its own: the
+      // withdrawal's progress toast says it is in.
+      await waitFor(() => expect(scheduleIndexRefresh).toHaveBeenCalled());
+      expect(auth.setToast).not.toHaveBeenCalled();
     });
 
     it("sends a vote to the 6529 Network", async () => {
@@ -322,7 +321,7 @@ describe("the entry page after the switch-on", () => {
             expect(writeChainWithdrawal).toHaveBeenCalledWith(
               expect.anything(),
               WALLET,
-              { dropId: "0xe1" }
+              expect.objectContaining({ dropId: "0xe1" })
             )
           );
         } else {
@@ -517,7 +516,7 @@ describe("the entry page after the switch-on", () => {
         expect(writeChainWithdrawal).toHaveBeenCalledWith(
           expect.anything(),
           WALLET,
-          { dropId: "0xe1" }
+          expect.objectContaining({ dropId: "0xe1" })
         )
       );
       expect(deleteDrop).not.toHaveBeenCalled();

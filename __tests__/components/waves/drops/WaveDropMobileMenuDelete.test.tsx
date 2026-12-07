@@ -223,11 +223,8 @@ describe("WaveDropMobileMenuDelete", () => {
       expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "1" });
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(requestAuth).not.toHaveBeenCalled();
-      expect(setToast).toHaveBeenCalledWith({
-        title: "Entry withdrawn.",
-        description: "Final in a few minutes.",
-        type: "warning",
-      });
+      // The withdrawal's own progress toast says it is in; no second one.
+      expect(setToast).not.toHaveBeenCalled();
       expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(
         mockQueryClient,
         "w"

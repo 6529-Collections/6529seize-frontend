@@ -284,11 +284,8 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "original-drop" });
     expect(deleteDrop).not.toHaveBeenCalled();
     expect(requestAuth).not.toHaveBeenCalled();
-    expect(setToast).toHaveBeenCalledWith({
-      title: "Original submission withdrawn.",
-      description: "Final in a few minutes.",
-      type: "warning",
-    });
+    // The withdrawal's own progress toast says it is in; no second one.
+    expect(setToast).not.toHaveBeenCalled();
     expect(mockProcessDropRemoved).toHaveBeenCalledWith(
       "wave-1",
       "original-drop"
