@@ -102,6 +102,11 @@ describe("MemesDropDetailsSection", () => {
   });
 
   it("keeps Resubmit the main action, with no Edit, while entry editing is off", async () => {
+    // The Edit UI has loaded, as on a page that showed it before.
+    const { unmount } = renderSection();
+    await screen.findByRole("button", { name: /Edit submission/ });
+    unmount();
+
     mockEntryEditEnabled = false;
     renderSection();
     await act(async () => {

@@ -195,6 +195,11 @@ jest.mock("@/components/competitions/CompetitionLoadMore", () => ({
 jest.mock("@/components/competitions/CompetitionState", () => ({
   CompetitionState: () => null,
 }));
+// Entry editing on for every test in this file, as it will be once its API
+// route is live.
+jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
+  isEntryEditEnabled: () => true,
+}));
 beforeEach(() => {
   mockType = "RANK";
   mockCapabilities = [];
@@ -378,11 +383,6 @@ it("preserves a recorded winner rank in projected view", () => {
   fireEvent.click(screen.getByRole("button", { name: "Projected Vote" }));
   expect(screen.getByText("Displayed rank 30")).toBeVisible();
 });
-
-// Entry editing on, as it will be once its API route is live.
-jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
-  isEntryEditEnabled: () => true,
-}));
 
 let mockEditFormMounts = 0;
 jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => {

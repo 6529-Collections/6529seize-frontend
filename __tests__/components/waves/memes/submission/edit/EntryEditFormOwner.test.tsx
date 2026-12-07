@@ -123,6 +123,11 @@ describe("EntryEditFormOwner", () => {
   });
 
   it("offers no owner and opens no form while entry editing is off", async () => {
+    // The Edit UI has loaded, as on a page that showed it before.
+    const { unmount } = render(<Leaderboard order={["drop-a"]} />);
+    await screen.findByRole("button", { name: /Edit submission/ });
+    unmount();
+
     mockEntryEditEnabled = false;
     // A card asking for the owner, as the touch menu's Edit does.
     let owner: unknown = "not read";
