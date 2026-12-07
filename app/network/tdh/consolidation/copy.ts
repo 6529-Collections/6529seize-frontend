@@ -15,7 +15,7 @@ export function wt(
 
 /**
  * A consolidation guide string for when identities live on the 6529 Network
- * (`safeCollectingNetwork.guide.*`), the same copy main's guide switches to.
+ * (`safeCollectingNetwork.guide.*`): the 6529 Network guide copy.
  */
 export type NetworkGuideKey = Extract<
   MessageKey,

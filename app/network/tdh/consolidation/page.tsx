@@ -84,10 +84,10 @@ const WALLET_FAQ = [
 ] as const;
 
 /*
- * On the 6529 Network a wallet joins or leaves an identity: main's
- * consolidation guide's steps, ways to change it later, cautions and five
- * questions, with its copy (safeCollectingNetwork.guide; the titles it shares
- * with the guide's own copy are explained.tdh.wallets.net).
+ * On the 6529 Network a wallet joins or leaves an identity: the steps, ways
+ * to change it later, cautions and five questions of the 6529 Network guide
+ * copy (safeCollectingNetwork.guide; the titles it keeps with the guide's
+ * own copy are explained.tdh.wallets.net).
  */
 const NETWORK_STEPS = [
   [
@@ -156,7 +156,7 @@ export default async function TdhYourWalletsPage({
   const locale = await resolveExplainedLocale(await searchParams);
   // Once identities live on the 6529 Network, a wallet joins an identity
   // there: the buttons, the steps, the cautions and the questions switch to
-  // that copy, as main's consolidation guide does.
+  // the 6529 Network guide copy (safeCollectingNetwork.guide).
   const network = isChainIdentityActive();
   const setup = network ? (
     <Link className={EX_BUTTON.cta} href={NETWORK_IDENTITY_HREF}>
@@ -264,7 +264,7 @@ export default async function TdhYourWalletsPage({
     },
   ];
 
-  // Before you start: titled cards, or main's three cautions for the 6529
+  // Before you start: titled cards, or the guide copy's three cautions for the 6529
   // Network, where no profiles merge and no links are signed.
   const before: ReadonlyArray<{
     key: string;
@@ -282,7 +282,7 @@ export default async function TdhYourWalletsPage({
         body: wt(locale, body),
       }));
 
-  // Questions: this page's six, or main's five for the 6529 Network.
+  // Questions: this page's six, or the guide copy's five for the 6529 Network.
   const faq: ReadonlyArray<{
     key: string;
     question: ReactNode;

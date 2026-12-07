@@ -212,7 +212,7 @@ describe("Your wallets, by where identities live", () => {
     ).toHaveLength(6);
   });
 
-  it("on the 6529 Network: wallets join the identity, with main's steps, cautions and questions", async () => {
+  it("on the 6529 Network: wallets join the identity, with the 6529 Network guide copy's steps, cautions and questions", async () => {
     mockChainIdentityActive = true;
     await renderPage();
     // In the hero, and again under the steps.
