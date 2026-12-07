@@ -1,0 +1,218 @@
+"use client";
+
+import type { ComponentProps } from "react";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { ApiWaveType } from "@/generated/models/ApiWaveType";
+import type { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfig";
+import CreateWaveGroup from "@/components/waves/create-wave/groups/CreateWaveGroup";
+import WaveAccessPreview from "@/components/waves/WaveAccessPreview";
+import CreateWaveDisplaySettings from "@/components/waves/create-wave/overview/CreateWaveDisplaySettings";
+import RankScheduleModeSelector from "@/components/waves/create-wave/overview/type/RankScheduleModeSelector";
+import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
+import CreateWaveDropdown from "@/components/waves/create-wave/utils/CreateWaveDropdown";
+import { CreateWaveGroupConfigType } from "@/types/waves.types";
+import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
+import { DecisionNameField } from "./CompetitionDraftEditorLayout";
+
+const EDITOR_INPUT =
+  "tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 hover:tw-border-iron-600 focus:tw-border-primary-400 focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 sm:tw-text-sm";
+
+type WaveConfigController = ReturnType<typeof useWaveConfig>;
+
+/** The anonymous-entries switch; null where entries can't be anonymous. */
+interface AnonymitySetting {
+  readonly enabled: boolean;
+  readonly locked: boolean;
+  readonly onChange: (enabled: boolean) => void;
+}
+
+/** The decision editor's first step: name, type, description and display. */
+export function DraftOverviewStep({
+  locale,
+  controller,
+  errors,
+  currentErrors,
+  feedbackId,
+  typeLocked,
+  description,
+  onDescriptionChange,
+  anonymity,
+  lockedRules,
+  displaySettingsOpen,
+  onDisplaySettingsOpenChange,
+}: {
+  readonly locale: SupportedLocale;
+  readonly controller: WaveConfigController;
+  readonly errors: readonly CREATE_WAVE_VALIDATION_ERROR[];
+  readonly currentErrors: readonly CREATE_WAVE_VALIDATION_ERROR[];
+  readonly feedbackId: string;
+  readonly typeLocked: boolean;
+  readonly description: string;
+  readonly onDescriptionChange: (description: string) => void;
+  readonly anonymity: AnonymitySetting | null;
+  readonly lockedRules: boolean;
+  readonly displaySettingsOpen: boolean;
+  readonly onDisplaySettingsOpenChange: (open: boolean) => void;
+}) {
+  const { config } = controller;
+  return (
+    <div className="tw-space-y-6">
+      <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_190px]">
+        <DecisionNameField
+          locale={locale}
+          inputClassName={EDITOR_INPUT}
+          errors={errors}
+          currentErrors={currentErrors}
+          feedbackId={feedbackId}
+          value={config.overview.name}
+          onChange={(event) =>
+            controller.setOverview({
+              ...config.overview,
+              name: event.target.value,
+            })
+          }
+        />
+        <div className="tw-min-w-0 tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
+          <span>{t(locale, "competitions.type")}</span>
+          <CreateWaveDropdown
+            mobileSheet
+            ariaLabel={t(locale, "competitions.type")}
+            disabled={typeLocked}
+            value={config.overview.type}
+            options={[
+              {
+                value: ApiWaveType.Rank,
+                label: t(locale, "competitions.rank"),
+              },
+              {
+                value: ApiWaveType.Approve,
+                label: t(locale, "competitions.approve"),
+              },
+            ]}
+            onChange={(type) =>
+              controller.setOverview({
+                ...config.overview,
+                type,
+              })
+            }
+          />
+        </div>
+      </div>
+      <label className="tw-block tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
+        <span>{t(locale, "competitions.description")}</span>
+        <textarea
+          rows={4}
+          className={`${EDITOR_INPUT} tw-resize-y`}
+          value={description}
+          onChange={(event) => onDescriptionChange(event.target.value)}
+        />
+      </label>
+      {anonymity && (
+        <div className="tw-space-y-2">
+          <CreateWaveToggle
+            variant="decision"
+            displayLabel
+            label={t(locale, "competitions.anonymousSubmissions")}
+            enabled={anonymity.enabled}
+            onChange={anonymity.onChange}
+            disabled={anonymity.locked}
+            describedBy="competition-anonymity-description"
+          />
+          <p
+            id="competition-anonymity-description"
+            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
+          >
+            {t(locale, "competitions.anonymityDescription")}
+          </p>
+        </div>
+      )}
+      {!lockedRules && config.overview.type === ApiWaveType.Rank && (
+        <RankScheduleModeSelector
+          isCompetition
+          ongoingRanking={config.dates.ongoingRanking ?? false}
+          onChange={(ongoingRanking) =>
+            controller.setDates({ ...config.dates, ongoingRanking })
+          }
+        />
+      )}
+      <CreateWaveDisplaySettings
+        isCompetition
+        advancedOpen={displaySettingsOpen}
+        onAdvancedOpenChange={onDisplaySettingsOpenChange}
+        waveType={config.overview.type}
+        display={config.display}
+        errors={controller.errors}
+        onChange={controller.setDisplay}
+      />
+    </div>
+  );
+}
+
+/** The decision editor's groups step: who can enter and who can vote. */
+export function DraftGroupsStep({
+  locale,
+  wave,
+  controller,
+  onChain,
+  onInlineGroupCreate,
+}: {
+  readonly locale: SupportedLocale;
+  readonly wave: ApiWave;
+  readonly controller: WaveConfigController;
+  readonly onChain: boolean;
+  readonly onInlineGroupCreate: ComponentProps<
+    typeof CreateWaveGroup
+  >["onInlineGroupCreate"];
+}) {
+  const { config } = controller;
+  return (
+    <div className="tw-space-y-6">
+      <p className="tw-text-sm tw-text-iron-400">
+        {t(locale, "competitions.configHint")}
+      </p>
+      {onChain && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {t(locale, "chainIdentity.waves.decision.groupCreateOff")}
+        </p>
+      )}
+      {[
+        CreateWaveGroupConfigType.CAN_DROP,
+        CreateWaveGroupConfigType.CAN_VOTE,
+      ].map((groupType) => (
+        <CreateWaveGroup
+          key={groupType}
+          waveName={config.overview.name}
+          waveType={config.overview.type}
+          groupType={groupType}
+          groups={config.groups}
+          groupsCache={controller.groupsCache}
+          chatEnabled={true}
+          adminCanDeleteDrops={false}
+          setChatEnabled={() => undefined}
+          setDropsAdminCanDelete={() => undefined}
+          onGroupSelect={(group) =>
+            controller.onGroupSelect({ group, groupType })
+          }
+          onCriteriaReplacementChange={() => undefined}
+          onGroupResolutionChange={() => undefined}
+          onInlineGroupCreate={onInlineGroupCreate}
+          showMatchWaveAccess
+          onMatchWaveAccess={() => controller.onGroupMatchView(groupType)}
+          errorMessage={null}
+        />
+      ))}
+      <WaveAccessPreview
+        waveType={config.overview.type}
+        groups={{
+          canChat: wave.chat.scope.group?.id ?? null,
+          canDrop: config.groups.canDrop,
+        }}
+        chatEnabled={wave.chat.enabled}
+        chatRestricted={wave.chat.scope.group !== null}
+      />
+    </div>
+  );
+}

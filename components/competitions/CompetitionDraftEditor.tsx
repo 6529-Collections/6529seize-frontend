@@ -16,24 +16,13 @@ import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetition
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
-import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
-import { ApiCompetitionRulesInputTypeEnum } from "@/generated/models/ApiCompetitionRulesInput";
 import { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfig";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useCompetitionDraftSave } from "@/hooks/competitions/useCompetitionDraftSave";
 import { readCompetitionEditorDraft } from "@/helpers/competition-editor-draft.helpers";
 import CreateWaveStepContent from "@/components/waves/create-wave/CreateWaveStepContent";
-import CreateWaveGroup from "@/components/waves/create-wave/groups/CreateWaveGroup";
-import WaveAccessPreview from "@/components/waves/WaveAccessPreview";
-import CreateWaveDisplaySettings from "@/components/waves/create-wave/overview/CreateWaveDisplaySettings";
-import RankScheduleModeSelector from "@/components/waves/create-wave/overview/type/RankScheduleModeSelector";
 import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
-import CreateWaveDropdown from "@/components/waves/create-wave/utils/CreateWaveDropdown";
-import {
-  CreateWaveStep,
-  CreateWaveGroupConfigType,
-  type CreateWaveConfig,
-} from "@/types/waves.types";
+import { CreateWaveStep } from "@/types/waves.types";
 import { getCreateWaveValidationErrors } from "@/helpers/waves/create-wave.validation";
 import {
   competitionDraftToForm,
@@ -68,7 +57,6 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import CompetitionDraftEditorFooter from "./CompetitionDraftEditorFooter";
 import CompetitionDraftEditorLayout, {
-  DecisionNameField,
   getDecisionValidationFeedback,
   RulesLockedNote,
   rulesLockedNoteId,
@@ -76,9 +64,9 @@ import CompetitionDraftEditorLayout, {
 } from "./CompetitionDraftEditorLayout";
 import { CompetitionState, COMPETITION_BUTTON } from "./CompetitionState";
 import { useChainDecisionPublisher } from "./ChainDecisionPublish";
+import { chainDecisionDraft, chainDecisionForm } from "./chainDecisionDraft";
+import { DraftGroupsStep, DraftOverviewStep } from "./CompetitionDraftEditorSteps";
 
-const EDITOR_INPUT =
-  "tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 hover:tw-border-iron-600 focus:tw-border-primary-400 focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 sm:tw-text-sm";
 const subscribeHydration = () => () => undefined;
 
 const STEPS = [
@@ -105,39 +93,6 @@ function getSaveStatus(
       ? "competitions.savedLocally"
       : "competitions.unsaved"
   );
-}
-
-/** A form for the 6529 Network starts on a credit it takes: TDH unless REP. */
-function chainDecisionForm(form: CreateWaveConfig): CreateWaveConfig {
-  return form.voting.type === ApiWaveCreditType.Tdh ||
-    form.voting.type === ApiWaveCreditType.Rep
-    ? form
-    : { ...form, voting: { ...form.voting, type: ApiWaveCreditType.Tdh } };
-}
-
-/**
- * A draft for the 6529 Network leaves out what it can't take, which its
- * editor doesn't show: entries are never anonymous, and an approval has no
- * time weighting and no threshold hold.
- */
-function chainDecisionDraft(
-  draft: ApiCompetitionDraftInput
-): ApiCompetitionDraftInput {
-  const participation = {
-    ...draft.participation,
-    anonymous_submissions: false,
-  };
-  return draft.rules.type === ApiCompetitionRulesInputTypeEnum.Approve
-    ? {
-        ...draft,
-        participation,
-        rules: {
-          ...draft.rules,
-          time_lock_ms: null,
-          winning_threshold_min_duration_ms: null,
-        },
-      }
-    : { ...draft, participation };
 }
 
 /** Edit competition rules while retaining the parent Wave's shared chat settings. */
@@ -473,143 +428,38 @@ function DraftForm({
   let content;
   if (step === CreateWaveStep.OVERVIEW)
     content = (
-      <div className="tw-space-y-6">
-        <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_190px]">
-          <DecisionNameField
-            locale={locale}
-            inputClassName={EDITOR_INPUT}
-            errors={visibleErrors}
-            currentErrors={currentStepErrors}
-            feedbackId={validationFeedbackId}
-            value={config.overview.name}
-            onChange={(event) =>
-              controller.setOverview({
-                ...config.overview,
-                name: event.target.value,
-              })
-            }
-          />
-          <div className="tw-min-w-0 tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-            <span>{t(locale, "competitions.type")}</span>
-            <CreateWaveDropdown
-              mobileSheet
-              ariaLabel={t(locale, "competitions.type")}
-              disabled={published || busy || displayedError === "conflict"}
-              value={config.overview.type}
-              options={[
-                {
-                  value: ApiWaveType.Rank,
-                  label: t(locale, "competitions.rank"),
-                },
-                {
-                  value: ApiWaveType.Approve,
-                  label: t(locale, "competitions.approve"),
-                },
-              ]}
-              onChange={(type) =>
-                controller.setOverview({
-                  ...config.overview,
-                  type,
-                })
+      <DraftOverviewStep
+        locale={locale}
+        controller={controller}
+        errors={visibleErrors}
+        currentErrors={currentStepErrors}
+        feedbackId={validationFeedbackId}
+        typeLocked={published || busy || displayedError === "conflict"}
+        description={description}
+        onDescriptionChange={setDescription}
+        anonymity={
+          onChain
+            ? null
+            : {
+                enabled: anonymousSubmissions,
+                locked: anonymityLocked,
+                onChange: setAnonymousSubmissions,
               }
-            />
-          </div>
-        </div>
-        <label className="tw-block tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-          <span>{t(locale, "competitions.description")}</span>
-          <textarea
-            rows={4}
-            className={`${EDITOR_INPUT} tw-resize-y`}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-        {!onChain && (
-          <div className="tw-space-y-2">
-            <CreateWaveToggle
-              variant="decision"
-              displayLabel
-              label={t(locale, "competitions.anonymousSubmissions")}
-              enabled={anonymousSubmissions}
-              onChange={setAnonymousSubmissions}
-              disabled={anonymityLocked}
-              describedBy="competition-anonymity-description"
-            />
-            <p
-              id="competition-anonymity-description"
-              className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
-            >
-              {t(locale, "competitions.anonymityDescription")}
-            </p>
-          </div>
-        )}
-        {!lockedRules && config.overview.type === ApiWaveType.Rank && (
-          <RankScheduleModeSelector
-            isCompetition
-            ongoingRanking={config.dates.ongoingRanking ?? false}
-            onChange={(ongoingRanking) =>
-              controller.setDates({ ...config.dates, ongoingRanking })
-            }
-          />
-        )}
-        <CreateWaveDisplaySettings
-          isCompetition
-          advancedOpen={displaySettingsOpen}
-          onAdvancedOpenChange={setDisplaySettingsOpen}
-          waveType={config.overview.type}
-          display={config.display}
-          errors={controller.errors}
-          onChange={controller.setDisplay}
-        />
-      </div>
+        }
+        lockedRules={lockedRules}
+        displaySettingsOpen={displaySettingsOpen}
+        onDisplaySettingsOpenChange={setDisplaySettingsOpen}
+      />
     );
   else if (step === CreateWaveStep.GROUPS)
     content = (
-      <div className="tw-space-y-6">
-        <p className="tw-text-sm tw-text-iron-400">
-          {t(locale, "competitions.configHint")}
-        </p>
-        {onChain && (
-          <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-            {t(locale, "chainIdentity.waves.decision.groupCreateOff")}
-          </p>
-        )}
-        {[
-          CreateWaveGroupConfigType.CAN_DROP,
-          CreateWaveGroupConfigType.CAN_VOTE,
-        ].map((groupType) => (
-          <CreateWaveGroup
-            key={groupType}
-            waveName={config.overview.name}
-            waveType={config.overview.type}
-            groupType={groupType}
-            groups={config.groups}
-            groupsCache={controller.groupsCache}
-            chatEnabled={true}
-            adminCanDeleteDrops={false}
-            setChatEnabled={() => undefined}
-            setDropsAdminCanDelete={() => undefined}
-            onGroupSelect={(group) =>
-              controller.onGroupSelect({ group, groupType })
-            }
-            onCriteriaReplacementChange={() => undefined}
-            onGroupResolutionChange={() => undefined}
-            onInlineGroupCreate={onInlineGroupCreate}
-            showMatchWaveAccess
-            onMatchWaveAccess={() => controller.onGroupMatchView(groupType)}
-            errorMessage={null}
-          />
-        ))}
-        <WaveAccessPreview
-          waveType={config.overview.type}
-          groups={{
-            canChat: wave.chat.scope.group?.id ?? null,
-            canDrop: config.groups.canDrop,
-          }}
-          chatEnabled={wave.chat.enabled}
-          chatRestricted={wave.chat.scope.group !== null}
-        />
-      </div>
+      <DraftGroupsStep
+        locale={locale}
+        wave={wave}
+        controller={controller}
+        onChain={onChain}
+        onInlineGroupCreate={onInlineGroupCreate}
+      />
     );
   else
     content = (
