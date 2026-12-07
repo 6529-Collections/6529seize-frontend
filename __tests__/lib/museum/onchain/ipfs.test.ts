@@ -63,7 +63,7 @@ const small = Uint8Array.from([1, 2, 3]);
 /** A fetcher whose first gateway answers `first` and second serves `small`. */
 function fetcherWith(first: Response) {
   const fetchImpl = jest.fn(async (url: string) =>
-    url.startsWith("https://first.test")
+    new URL(url).hostname === "first.test"
       ? first
       : responseOf(streamOf([small]).body)
   );
