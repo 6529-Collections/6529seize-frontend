@@ -207,6 +207,40 @@ it("keeps following a join whose block isn't kept, though the identity still sho
     expect(onChanged).toHaveBeenCalledTimes(2);
   }));
 
+it("gives a refusal not final its reason on a row the identity still shows", () =>
+  onFakeTimers(async () => {
+    relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+    gateway["getTx"]!.mockResolvedValue({
+      status: "in_block",
+      final: false,
+      height: 9,
+    });
+    const onChanged = jest.fn();
+    renderRow(onChanged, [IDENTITY_WALLET, JOINING_WALLET]);
+    expect(
+      await screen.findByText("Done. Final in a few minutes.")
+    ).toBeInTheDocument();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    // That block isn't kept, and a block not final refuses the join. The
+    // identity hasn't been read again yet and still shows the wallet.
+    gateway["getTx"]!.mockResolvedValue({
+      status: "failed",
+      final: false,
+      height: 10,
+      result: { code: 0x2101, name: "ADDRESS_BOUND", detail: 1 },
+    });
+    await nextPoll();
+    expect(
+      await screen.findByText(
+        "The 6529 Network refused the join. That wallet already belongs to an identity."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for a block.")).not.toBeInTheDocument();
+    // The refusal may not stand: the join is still followed.
+    expect(snapshotStartedJoins()).toHaveLength(1);
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  }));
+
 it("lets a join the identity shows go once the chain says it is final", async () => {
   gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
   renderRow(jest.fn(), [IDENTITY_WALLET, JOINING_WALLET]);
