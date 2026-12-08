@@ -1,0 +1,105 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import type { Hex } from "viem";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import {
+  appliesFromMs,
+  findChange,
+  joinChangeId,
+} from "@/lib/chain-identity/controlChanges";
+import type {
+  ChainControlChange,
+  ChainIdentityControl,
+  ChainLapsedControlChange,
+  ChainWalletMembership,
+} from "@/lib/chain-identity/gateway";
+
+/** How often a card reads again once its waiting join's day has come. */
+const DUE_POLL_MS = 15_000;
+/** How many of those reads at most: 10 minutes. */
+const DUE_POLLS = 40;
+
+/**
+ * The joining wallet's card once its join waits. A waiting join applies or
+ * lapses in the first block from 00:00 UTC on its day. A card left open
+ * past then reads the asking identity's control read and this wallet's
+ * membership again, every 15 seconds for 10 minutes at most, until a read
+ * no longer lists it as waiting. If a read then has this wallet in the
+ * identity, the join goes to the page, which shows where it stands. A read
+ * that lists it lapsed gives `lapsedJoin`.
+ */
+export function useJoinDayReads({
+  txId,
+  principal,
+  wallet,
+  control,
+  waitingChange,
+  walletState,
+  nowMs,
+  onIncluded,
+  onChanged,
+}: {
+  readonly txId: Hex;
+  readonly principal: Hex | null;
+  readonly wallet: Hex;
+  readonly control: ChainIdentityControl | null | undefined;
+  readonly waitingChange: ChainControlChange | null;
+  readonly walletState: ChainWalletMembership | null | undefined;
+  readonly nowMs: number;
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
+  readonly onChanged: () => void;
+}): { readonly lapsedJoin: ChainLapsedControlChange | null } {
+  const queryClient = useQueryClient();
+  const cameDue =
+    waitingChange !== null && appliesFromMs(waitingChange.dueMs) <= nowMs;
+  const readPastDue = useRef(false);
+  useEffect(() => {
+    if (!cameDue) {
+      return undefined;
+    }
+    readPastDue.current = true;
+    const readAgain = () => {
+      void queryClient.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "control", principal],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "membership", wallet.toLowerCase()],
+      });
+    };
+    readAgain();
+    let polls = 1;
+    const timer = setInterval(() => {
+      if (polls >= DUE_POLLS) {
+        clearInterval(timer);
+        return;
+      }
+      polls += 1;
+      readAgain();
+    }, DUE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [cameDue, queryClient, principal, wallet]);
+  // It applied: a read past its day has this wallet in the identity.
+  const lowerPrincipal = principal?.toLowerCase() ?? null;
+  const applied =
+    control?.wallets.some(
+      (item) => item.wallet.toLowerCase() === wallet.toLowerCase()
+    ) === true ||
+    (lowerPrincipal !== null &&
+      walletState?.principalId?.toLowerCase() === lowerPrincipal);
+  useEffect(() => {
+    if (!applied || !readPastDue.current || !onIncluded) {
+      return;
+    }
+    readPastDue.current = false;
+    onIncluded(txId, true);
+    onChanged();
+  }, [applied, onIncluded, onChanged, txId]);
+  // It lapsed. The chain's reasons are worded for the identity's own
+  // wallets ("your identity"), so the joining wallet's card names none.
+  const lapsedJoin = control
+    ? findChange(control.lapsed, joinChangeId(txId))
+    : null;
+  return { lapsedJoin };
+}
