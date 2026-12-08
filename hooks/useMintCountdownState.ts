@@ -30,7 +30,6 @@ export type MintCountdownState =
 
 interface UseMintCountdownStateOptions {
   hideMintBtn?: boolean | undefined;
-  canMintInBrowser?: boolean;
   contract: string;
   chainId: number;
   abi?: Abi | undefined;
@@ -46,7 +45,6 @@ export function useMintCountdownState(
     chainId,
     abi = MEMES_MANIFOLD_PROXY_ABI,
     hideMintBtn,
-    canMintInBrowser = false,
   } = opts;
 
   // Reset error state when nftId changes (during render, not in effect)
@@ -76,7 +74,7 @@ export function useMintCountdownState(
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [now, setNow] = useState(() => Time.now());
 
-  const showMintBtn = !hideMintBtn && (canMintInBrowser || !hideNftPurchasing);
+  const showMintBtn = !hideMintBtn && !hideNftPurchasing;
 
   useVisibleInterval(() => setNow(Time.now()), 1000);
 

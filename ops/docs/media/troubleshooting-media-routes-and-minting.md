@@ -38,9 +38,8 @@ interactive previews, or marketplace shortcuts fail.
 2. Recheck route parameters and query values (`id`, `contract`, `collection`,
    `focus`, `sort`, `sort_dir`, `meme_id`).
 3. Recheck wallet and profile state for minting or owner-only actions.
-4. In the iOS app, look for **Mint on 6529.io** in the home countdown. The
-   link is available on the US App Store storefront and opens your browser.
-   You can also visit `/the-memes/mint` directly in your browser.
+4. Check whether you are using the iOS app. It hides mint controls and
+   marketplace links in every country.
 5. Retry the action from the parent list route with minimal query state.
 
 ## Common Scenarios

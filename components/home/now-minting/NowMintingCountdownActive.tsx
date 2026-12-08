@@ -1,36 +1,27 @@
 import type { CountdownData } from "@/hooks/useMintCountdownState";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
-import { openMemeMintInBrowser } from "@/hooks/useUsAppStorefront";
 import { usePageVisible } from "@/hooks/usePageVisibility";
 import { formatCountdownVerbose } from "@/utils/timeFormatters";
 import {
   ArrowRightIcon,
-  ArrowTopRightOnSquareIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
-import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
-import { requestAppToast } from "@/components/utils/toast/appToastRequest";
 import { HOME_ACTION_ARROW_CLASSES } from "../homeInteractionStyles";
 
 interface NowMintingCountdownActiveProps {
   readonly countdown: CountdownData;
   readonly variant?: "default" | "home";
-  readonly mintInBrowser?: boolean;
 }
 
 export default function NowMintingCountdownActive({
   countdown,
   variant = "default",
-  mintInBrowser = false,
 }: NowMintingCountdownActiveProps) {
-  const locale = useBrowserLocale();
   if (variant === "home") {
     return (
-      <HomeCountdown countdown={countdown} mintInBrowser={mintInBrowser}>
+      <HomeCountdown countdown={countdown}>
         <LiveCountdown
           targetTimestampSeconds={countdown.targetDate}
           segmented
@@ -101,7 +92,7 @@ export default function NowMintingCountdownActive({
             fullWidth
             className="tw-group/action tw-mt-3 motion-reduce:tw-transition-none"
           >
-            {t(locale, "home.nowMinting.mint")}
+            Mint
             <ArrowRightIcon
               className={HOME_ACTION_ARROW_CLASSES}
               strokeWidth={2}
@@ -136,11 +127,9 @@ function AllowlistInfoTooltip() {
 
 function HomeCountdown({
   countdown,
-  mintInBrowser,
   children,
 }: {
   readonly countdown: CountdownData;
-  readonly mintInBrowser: boolean;
   readonly children: ReactNode;
 }) {
   return (
@@ -200,56 +189,22 @@ function HomeCountdown({
           {children}
         </div>
       </div>
-      {countdown.showMintBtn && <HomeMintLink mintInBrowser={mintInBrowser} />}
+      {countdown.showMintBtn && (
+        <ButtonLink
+          data-home-action="Mint"
+          href="/the-memes/mint"
+          size="lg"
+          fullWidth
+          className="tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none"
+        >
+          Mint
+          <ArrowRightIcon
+            className={HOME_ACTION_ARROW_CLASSES}
+            strokeWidth={2}
+          />
+        </ButtonLink>
+      )}
     </div>
-  );
-}
-
-function HomeMintLink({ mintInBrowser }: { readonly mintInBrowser: boolean }) {
-  const locale = useBrowserLocale();
-  const className =
-    "tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none";
-  if (mintInBrowser) {
-    return (
-      <Button
-        data-home-action="Mint"
-        onClick={() => {
-          void openMemeMintInBrowser().catch(() => {
-            requestAppToast({
-              type: "error",
-              title: t(locale, "home.nowMinting.openBrowserFailed"),
-            });
-          });
-        }}
-        size="lg"
-        fullWidth
-        className={className}
-      >
-        {t(locale, "theMemes.mint.openWebMint")}
-        <span className="tw-sr-only">{` ${t(locale, "home.nowMinting.opensInBrowser")}`}</span>
-        <ArrowTopRightOnSquareIcon
-          aria-hidden="true"
-          className={HOME_ACTION_ARROW_CLASSES}
-          strokeWidth={2}
-        />
-      </Button>
-    );
-  }
-  return (
-    <ButtonLink
-      data-home-action="Mint"
-      href="/the-memes/mint"
-      size="lg"
-      fullWidth
-      className={className}
-    >
-      {t(locale, "home.nowMinting.mint")}
-      <ArrowRightIcon
-        aria-hidden="true"
-        className={HOME_ACTION_ARROW_CLASSES}
-        strokeWidth={2}
-      />
-    </ButtonLink>
   );
 }
 

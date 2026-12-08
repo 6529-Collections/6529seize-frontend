@@ -4,7 +4,6 @@ import {
   getDimensionsFromMetadata,
   getFileTypeFromMetadata,
 } from "@/helpers/nft.helpers";
-import { useUsAppStorefront } from "@/hooks/useUsAppStorefront";
 import type { LatestMeme } from "@/services/api/memes-latest";
 import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
@@ -18,7 +17,6 @@ interface NowMintingDetailsProps {
 }
 
 export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
-  const mintInBrowser = useUsAppStorefront();
   const formatEth = (value: number) => {
     if (value <= 0) return "N/A";
     return `${Number.parseFloat(value.toFixed(5))} ETH`;
@@ -51,7 +49,6 @@ export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
         <LatestDropNextMintSubscribe tokenId={nft.id} statusSource="none" />
         <NowMintingCountdown
           variant="home"
-          mintInBrowser={mintInBrowser}
           nftId={nft.id}
           contract={MEMES_CONTRACT}
           chainId={mainnet.id}

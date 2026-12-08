@@ -4942,9 +4942,6 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.description.collections": "Collections",
   "theMemes.mint.metadata.description":
     "View the latest mint from The Memes collection.",
-  "home.nowMinting.mint": "Mint",
-  "home.nowMinting.opensInBrowser": "(opens in your browser)",
-  "home.nowMinting.openBrowserFailed": "Could not open the mint page. Tap again to retry.",
   "theMemes.mint.openWebMint": "Mint on 6529.io",
   "theMemes.mint.connect.connectedProfile": "Connected Profile",
   "theMemes.mint.connect.profileStats": "TDH: {tdh} - Level: {level}",

@@ -6,7 +6,6 @@ import {
 } from "../testHelpers";
 import { devices, type Page, type Route } from "@playwright/test";
 import { buildSync } from "esbuild";
-import { APP_TOAST_EVENT } from "../../components/utils/toast/appToastRequest";
 import {
   getAppEnvironment,
   isLocalAppEnvironment,
@@ -1677,7 +1676,6 @@ test.describe("Home Page @smoke @medium @large", () => {
           };
           root.render(createElement(Countdown, { countdown }));
           globalThis.addEventListener('show-home-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home' })));
-          globalThis.addEventListener('show-browser-mint-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home', mintInBrowser: true })));
         `,
       },
       bundle: true,
@@ -1686,29 +1684,6 @@ test.describe("Home Page @smoke @medium @large", () => {
       define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
       write: false,
     });
-    await page.evaluate((toastEvent) => {
-      globalThis.addEventListener(toastEvent, (event) => {
-        if (event instanceof CustomEvent) {
-          document.body.dataset["mintToast"] = event.detail.title;
-        }
-      });
-      Object.assign(globalThis, {
-        Capacitor: {
-          PluginHeaders: [
-            {
-              name: "AppStorefront",
-              methods: [{ name: "openMemeMintInBrowser", rtype: "promise" }],
-            },
-          ],
-          nativePromise: (plugin: string, method: string) => {
-            document.body.dataset["nativeMintCall"] = `${plugin}.${method}`;
-            return document.body.dataset["rejectNativeMint"] === "true"
-              ? Promise.reject(new Error("Native browser open failed"))
-              : Promise.resolve();
-          },
-        },
-      });
-    }, APP_TOAST_EVENT);
     await page.addScriptTag({ content: script.outputFiles[0]!.text });
     const timer = page.getByRole("timer");
     await expect(timer).toHaveText(/^12d : 23h : 59m : \d{2}s$/);
@@ -1889,32 +1864,6 @@ test.describe("Home Page @smoke @medium @large", () => {
         });
       }
     }
-
-    await page.evaluate(() =>
-      globalThis.dispatchEvent(new Event("show-browser-mint-countdown"))
-    );
-    const browserMint = page.getByRole("button", {
-      name: "Mint on 6529.io (opens in your browser)",
-    });
-    await expect(browserMint).toBeVisible();
-    await expect(mint).toHaveCount(0);
-    await expectNoHorizontalOverflow(page);
-
-    await browserMint.click();
-    await expect(page.locator("body")).toHaveAttribute(
-      "data-native-mint-call",
-      "AppStorefront.openMemeMintInBrowser"
-    );
-    await expect(page).toHaveURL(fixtureUrl);
-
-    await page.evaluate(() => {
-      document.body.dataset["rejectNativeMint"] = "true";
-    });
-    await browserMint.click();
-    await expect(page.locator("body")).toHaveAttribute(
-      "data-mint-toast",
-      "Could not open the mint page. Tap again to retry."
-    );
   });
 
   test("should expose the network health route", async ({ page }) => {
