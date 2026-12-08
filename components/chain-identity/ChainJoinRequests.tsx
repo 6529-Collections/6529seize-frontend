@@ -422,7 +422,7 @@ function JoinRequestCard({
   const controlKnown = control.data !== undefined;
   const controlFailed = control.isError && !controlKnown;
   // This wallet's signature went through, or a read lists the join: no
-  // second signing, and the request's expiry no longer says anything.
+  // second signing, and no reason against signing is shown.
   const signed =
     action.state.kind === "done" ||
     action.state.kind === "unkept" ||
@@ -430,20 +430,22 @@ function JoinRequestCard({
     waitingChange !== null ||
     lapsedJoin !== null ||
     gone;
-  const blocked =
-    blockedReason(locale, {
-      checked: checkedDraft !== null,
-      expired: !signed && expiresAtMs <= nowMs,
-      stranger: identity.isSuccess && !requesterInIdentity,
-      readiness,
-      names,
-    }) ??
-    (controlFailed
-      ? t(locale, "chainIdentity.requests.controlUnread", {
-          identity: names.mid,
-        })
-      : null) ??
-    startBlockedText(locale, start, names);
+  const controlUnread = controlFailed
+    ? t(locale, "chainIdentity.requests.controlUnread", {
+        identity: names.mid,
+      })
+    : null;
+  const blocked = signed
+    ? null
+    : (blockedReason(locale, {
+        checked: checkedDraft !== null,
+        expired: expiresAtMs <= nowMs,
+        stranger: identity.isSuccess && !requesterInIdentity,
+        readiness,
+        names,
+      }) ??
+      controlUnread ??
+      startBlockedText(locale, start, names));
 
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
@@ -516,7 +518,10 @@ function JoinRequestCard({
           )}
       </div>
       <ChainActionStatus
-        state={shownBeforeHandOff(action.state, handedOff)}
+        state={shownBeforeHandOff(
+          action.state,
+          handedOff || lapsedJoin !== null || gone
+        )}
         note={
           waitMs === null
             ? t(locale, "chainIdentity.requests.joinNote", {

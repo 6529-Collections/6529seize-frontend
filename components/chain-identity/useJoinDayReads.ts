@@ -29,8 +29,9 @@ const DUE_POLLS = 40;
  * no longer lists it as waiting. If a read then has this wallet in the
  * identity, the join goes to the page, which shows where it stands. A read
  * that lists it lapsed gives `lapsedJoin`, kept once shown. `gone`: a read
- * listed it waiting, and a later one lists it neither waiting nor lapsed,
- * without this wallet in the identity.
+ * listed it waiting, and a later one, from at or past that read's height,
+ * lists it neither waiting nor lapsed, without this wallet in the identity.
+ * A read from before that height is read again every 15 seconds.
  */
 export function useJoinDayReads({
   txId,
@@ -116,13 +117,44 @@ export function useJoinDayReads({
   if (waitingChange !== null && !waited) {
     setWaited(true);
   }
-  const gone =
-    waited &&
+  // The highest read that listed it waiting.
+  const readHeight = control?.readHeight ?? null;
+  const [waitHeight, setWaitHeight] = useState<number | null>(null);
+  if (
+    waitingChange !== null &&
+    readHeight !== null &&
+    (waitHeight === null || readHeight > waitHeight)
+  ) {
+    setWaitHeight(readHeight);
+  }
+  const unlisted =
     !applied &&
     lapsedJoin === null &&
     lapsedNow === null &&
     control !== null &&
     control !== undefined &&
     findChange(control.pending, changeId) === null;
+  // A read from before that one can't say where the join went, so it is
+  // read again, as the identity's card does with a read from before a
+  // join's block.
+  const readLags =
+    unlisted &&
+    waitHeight !== null &&
+    readHeight !== null &&
+    readHeight < waitHeight;
+  useEffect(() => {
+    if (!readLags) {
+      return;
+    }
+    const timer = setInterval(
+      () =>
+        void queryClient.invalidateQueries({
+          queryKey: [QueryKey.CHAIN_IDENTITY, "control", principal],
+        }),
+      DUE_POLL_MS
+    );
+    return () => clearInterval(timer);
+  }, [readLags, queryClient, principal]);
+  const gone = waited && unlisted && !readLags;
   return { lapsedJoin: lapsedJoin ?? lapsedNow, gone };
 }
