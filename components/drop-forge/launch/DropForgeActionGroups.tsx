@@ -25,6 +25,13 @@ import {
   isDropForgeActionBlocked,
 } from "./drop-forge-action-status";
 
+const blockedLabel = "dropForge.actionBlocked";
+const finalizedSupplyLabel = "dropForge.inline.waitingFinalizedSupply";
+const actionLabels: Partial<Record<Kind, string>> = {
+  [Kind.Initialize]: "dropForge.initialization",
+  [Kind.Update]: "dropForge.phaseConfiguration",
+};
+
 const settled = (action: ApiDropForgeAction) =>
   action.state === State.Confirmed || action.state === State.Skipped;
 
@@ -43,14 +50,22 @@ function groupStatus(
 ) {
   if (actions.every(settled)) return "dropForge.completed";
   if (actions.some((action) => isDropForgeActionBlocked(action, now)))
-    return "dropForge.actionBlocked";
+    return blockedLabel;
   if (actions.some((action) => action.waiting_for_finalized_supply))
-    return "dropForge.inline.waitingFinalizedSupply";
+    return finalizedSupplyLabel;
   if (actions.every((action) => isActionOff(action, payArtistEnabled)))
     return "dropForge.actionOff";
   return actions.every((action) => settled(action) || action.due * 1000 > now)
     ? "dropForge.actionScheduled"
     : "dropForge.actionPending";
+}
+
+function completedActionStatus(action: ApiDropForgeAction) {
+  if ((action.unfilled_tokens ?? 0) > 0)
+    return "dropForge.actionPartiallyFulfilled";
+  if (action.kind === Kind.Initialize) return "dropForge.inline.initialized";
+  if (action.manual_transaction) return "dropForge.inline.completedManually";
+  return action.observed ? "dropForge.actionSkipped" : "dropForge.actionDone";
 }
 
 function actionStatus(
@@ -60,25 +75,13 @@ function actionStatus(
   payArtistEnabled: boolean | undefined
 ) {
   if (action.state === State.Skipped) return "dropForge.actionSoldOut" as const;
-  if (action.state === State.Confirmed && (action.unfilled_tokens ?? 0) > 0)
-    return "dropForge.actionPartiallyFulfilled" as const;
-  if (action.state === State.Confirmed && action.kind === Kind.Initialize)
-    return "dropForge.inline.initialized" as const;
-  if (action.state === State.Confirmed) {
-    if (action.manual_transaction)
-      return "dropForge.inline.completedManually" as const;
-    return action.observed
-      ? ("dropForge.actionSkipped" as const)
-      : ("dropForge.actionDone" as const);
-  }
-  if (action.waiting_for_finalized_supply)
-    return "dropForge.inline.waitingFinalizedSupply" as const;
+  if (action.state === State.Confirmed) return completedActionStatus(action);
+  if (action.waiting_for_finalized_supply) return finalizedSupplyLabel as const;
   if (isActionOff(action, payArtistEnabled))
     return "dropForge.actionOff" as const;
   if (action.state === State.Pending && waitingForInitialization)
     return "dropForge.actionInitializing" as const;
-  if (isDropForgeActionBlocked(action, now))
-    return "dropForge.actionBlocked" as const;
+  if (isDropForgeActionBlocked(action, now)) return blockedLabel as const;
   if (action.state === State.Pending && action.due * 1000 > now)
     return "dropForge.actionScheduled" as const;
   if (action.state === State.Cancelled)
@@ -128,13 +131,11 @@ function ActionRow({
       11155111: "https://sepolia.etherscan.io",
     } as Partial<Record<number, string>>
   )[launch.chain_id];
+  const labelKey = actionLabels[action.kind];
   const label =
-    action.kind === Kind.Initialize
-      ? t(locale, "dropForge.initialization")
-      : (action.label ??
-        (action.kind === Kind.Update
-          ? t(locale, "dropForge.phaseConfiguration")
-          : launch.phases[action.phase]?.name));
+    labelKey === undefined
+      ? (action.label ?? launch.phases[action.phase]?.name)
+      : t(locale, labelKey);
   const manual = getManualInlineStatus(action, launch.chain_id);
   const stateLabel = actionStatus(
     action,
@@ -151,7 +152,7 @@ function ActionRow({
       : undefined;
   const hash = action.hash ?? manual?.hash;
   const showError =
-    action.attempt_error &&
+    Boolean(action.attempt_error) &&
     !settled(action) &&
     !action.waiting_for_finalized_supply;
   return (
@@ -160,7 +161,7 @@ function ActionRow({
         <span>{label}</span>
         <span
           className={
-            stateLabel === "dropForge.actionBlocked"
+            stateLabel === blockedLabel
               ? "tw-text-amber-300"
               : "tw-text-iron-400"
           }
@@ -343,7 +344,7 @@ export default function DropForgeActionGroups({
                   </span>
                   <span
                     className={
-                      status === "dropForge.actionBlocked"
+                      status === blockedLabel
                         ? "tw-text-amber-300"
                         : "tw-text-iron-400"
                     }

@@ -363,17 +363,18 @@ export function DropForgeInlineStatus({
     tone = "tw-bg-amber-950 tw-text-amber-200 tw-ring-amber-500/40";
   const adminPermissionError =
     status.detail === "Operational signer lacks creator-admin permission";
+  const permissionLabel = isInitialization
+    ? "dropForge.inline.adminCanInitialize"
+    : "dropForge.inline.adminPermission";
   const detail = adminPermissionError
-    ? t(
-        locale,
-        isInitialization
-          ? "dropForge.inline.adminCanInitialize"
-          : "dropForge.inline.adminPermission"
-      )
+    ? t(locale, permissionLabel)
     : status.detail;
+  const hasHeading = heading !== undefined && heading !== null;
   return (
     <div
-      className={heading ? "tw-space-y-1.5" : "tw-inline-block tw-max-w-full"}
+      className={
+        hasHeading ? "tw-space-y-1.5" : "tw-inline-block tw-max-w-full"
+      }
     >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         {heading}
@@ -398,7 +399,7 @@ export function DropForgeInlineStatus({
         )}
       </div>
       {detail &&
-        (adminPermissionError || (heading && detail.length <= 120) ? (
+        (adminPermissionError || (hasHeading && detail.length <= 120) ? (
           <p className="tw-mb-0 tw-text-sm tw-text-iron-300 [overflow-wrap:anywhere]">
             {detail}
           </p>
