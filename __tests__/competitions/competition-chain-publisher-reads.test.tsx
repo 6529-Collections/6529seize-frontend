@@ -658,3 +658,20 @@ describe("a page opened past the hour after step 1's time", () => {
     noButton("Publish");
   });
 });
+
+describe("a read under way when its watch ends", () => {
+  it("is taken back when the page closes", async () => {
+    noteStepOne({ expiresAt: soon() });
+    stepOneNow
+      .mockResolvedValueOnce("pending")
+      .mockReturnValue(new Promise(() => undefined));
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    // The page's own read, then the watch's first, which doesn't end.
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(2));
+    expect(stamp()).toMatchObject({ checked: null });
+
+    view.unmount();
+
+    expect(stamp()).toBeNull();
+  });
+});

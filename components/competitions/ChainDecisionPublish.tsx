@@ -34,6 +34,7 @@ import {
   stampRead,
   stepOneLost,
   tooLateOf,
+  withdrawRead,
   type SentStage,
   type StepOne,
 } from "@/lib/chain-waves/decisionNote";
@@ -171,6 +172,8 @@ export function useChainDecisionPublisher(
   );
   /** Ends a watch's wait for a hidden page to be shown again. */
   const unpark = useRef<(() => void) | null>(null);
+  /** Takes back the watch's read stamp while its read is still under way. */
+  const withdraw = useRef<(() => void) | null>(null);
   /**
    * A step 1 refused in a block not final: that refusal may not stand, so
    * Publish stays away, with no Open, until it's final.
@@ -187,6 +190,8 @@ export function useChainDecisionPublisher(
     clearTimeout(sentTimer.current);
     unpark.current?.();
     unpark.current = null;
+    withdraw.current?.();
+    withdraw.current = null;
   }, []);
   useEffect(() => stopReads, [stopReads]);
 
@@ -254,6 +259,7 @@ export function useChainDecisionPublisher(
       stopReads();
       const token = watching.current;
       const reader = newReader();
+      withdraw.current = () => withdrawRead(sent.createTxId, reader);
       const lostAt = lostFrom(sent.expiresAt);
       let checks = 0;
       const live = () => watching.current === token;

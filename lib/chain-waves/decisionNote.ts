@@ -286,3 +286,15 @@ export function stampRead(
   }
   store(readKey(createTxId), { reader, checkedAt: nowMs, checked });
 }
+
+/**
+ * Takes back `reader`'s stamp of a read of `createTxId` still under way (no
+ * stage), when its watch stops before the read ends: the other tabs then read
+ * for themselves rather than wait on a read no one will finish.
+ */
+export function withdrawRead(createTxId: Hex, reader: string): void {
+  const stored = readStored(readKey(createTxId));
+  if (stored?.["reader"] === reader && stored["checked"] === null) {
+    store(readKey(createTxId), null);
+  }
+}

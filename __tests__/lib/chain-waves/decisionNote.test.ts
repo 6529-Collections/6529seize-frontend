@@ -5,6 +5,7 @@ import {
   sharedRead,
   stampRead,
   stepOneLost,
+  withdrawRead,
   writeNote,
 } from "@/lib/chain-waves/decisionNote";
 
@@ -87,6 +88,26 @@ describe("the note and its shared read", () => {
     stampRead(DRAFT_KEY, CREATE_TX, "tab-a", null, NOW);
     expect(sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 1)).toEqual({
       checked: null,
+    });
+  });
+
+  it("takes back only its own read, and only while it's under way", () => {
+    writeNote(DRAFT_KEY, note);
+    stampRead(DRAFT_KEY, CREATE_TX, "tab-a", null, NOW);
+    withdrawRead(CREATE_TX, "tab-b");
+    expect(sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 1)).toEqual({
+      checked: null,
+    });
+    withdrawRead(CREATE_TX, "tab-a");
+    expect(
+      sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 1)
+    ).toBeNull();
+
+    // A read that ended stays for the other tabs.
+    stampRead(DRAFT_KEY, CREATE_TX, "tab-a", "in_block", NOW);
+    withdrawRead(CREATE_TX, "tab-a");
+    expect(sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 15_000, NOW + 1)).toEqual({
+      checked: "in_block",
     });
   });
 
