@@ -3486,15 +3486,18 @@ paths:
         - Authentication
       summary: Register an app device grant
       description: >-
-        Registers an EIP-712 device grant (domain "6529 Device Grant", primary
-        type DeviceGrant) that 6529 Mobile or 6529 Desktop had the signed-in
-        wallet sign outside a web sign-in. It grants the device's Ed25519
-        signing key and, when mls_device_key is set, its encrypted-messages key
-        (register that key next with POST /e2ee/devices/login-grant). The server
-        rebuilds the statement from the fields and verifies the wallet signature
-        (EOA, or EIP-1271 on Ethereum mainnet). The grant wallet must be the
-        authenticated wallet. Verification, expiry and revocation work as for
-        sign-in grants. Idempotent on grant id. Not available to proxies.
+        Registers a device grant that the signed-in wallet signed as EIP-712
+        typed data (see ApiAppDeviceGrant). Clients that sign in without a web
+        session use it: 6529 Mobile, 6529 Desktop and scripts. The grant lets
+        the device's Ed25519 key sign drop writes for the wallet's profile (see
+        ApiDeviceSignature). When mls_device_key is set, it also grants the
+        device's encrypted-messages key; register that key next with POST
+        /e2ee/devices/login-grant. The server renders the statement from the
+        fields and verifies the wallet signature (EOA, or EIP-1271 on Ethereum
+        mainnet). The grant wallet must be the authenticated wallet. issued_at
+        must be within the last 24 hours and at most 10 minutes ahead of server
+        time. Verification, expiry and revocation work as for sign-in grants.
+        Idempotent on grant id. Not available to proxies.
       operationId: registerDeviceGrant
       security:
         - bearerAuth: []
@@ -3520,7 +3523,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDeviceGrant"
         "400":
-          description: Invalid grant or signature
+          description: >-
+            Invalid grant or signature. The message starts with "Invalid device
+            grant:" and names the problem, such as signer_mismatch (the
+            signature does not match the grant), lifetime, expiry_alignment,
+            issued_too_long_ago or unrecognized origin.
         "401":
           description: Authentication required
         "403":
@@ -5092,18 +5099,26 @@ paths:
     get:
       tags:
         - CommunityMembers
-      summary: Get community members.
+      summary: Search community members
+      description: >-
+        Finds up to 10 community members, for a search box. A full wallet
+        address returns the member it belongs to. Other text returns the closest
+        matches by handle and ENS name. Text shorter than 3 or longer than 100
+        characters returns an empty list.
       operationId: getCommunityMembers
+      security: []
       parameters:
         - name: only_profile_owners
           in: query
-          description: Return only profile owners?
+          description: "`true` leaves out wallets that have no profile."
           required: false
           schema:
             type: boolean
         - name: param
           in: query
-          description: Search param
+          description: >-
+            The text to search for: a full wallet address, or part of a handle
+            or ENS name.
           required: false
           schema:
             type: string
@@ -5128,26 +5143,33 @@ paths:
                 items:
                   $ref: "#/components/schemas/ApiCommunityMemberMinimal"
         "400":
-          description: Unsupported community-member sort
+          description: A `sort` other than `level`.
   /community-members/top:
     get:
       tags:
         - CommunityMembers
-      summary: Get top community members with pagination and sorting.
+      summary: List community members
+      description: >-
+        Lists community members a page at a time, sorted by one of their scores.
+        `count` is the number of members on all pages, and `next` says whether
+        another page exists.
       operationId: getTopCommunityMembers
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: Members per page, 50 by default and 2000 at most.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 2000
         - name: page
           in: query
-          description: Default is 1
+          description: The page to return, starting at 1.
           required: false
           schema:
             type: number
@@ -5155,7 +5177,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: "`DESC`, the default, puts the highest first."
           required: false
           schema:
             type: string
@@ -5164,26 +5186,28 @@ paths:
               - DESC
         - name: sort
           in: query
-          description: Default is level
+          description: The score to sort by, `level` by default.
           required: false
           schema:
             $ref: "#/components/schemas/ApiCommunityMembersSortOption"
         - name: group_id
           in: query
-          description: Filter by group ID
+          description: Only members of this group.
           required: false
           schema:
             type: string
         - name: param
           in: query
-          description: Search by identity handle or wallet address
+          description: >-
+            Only members whose handle or primary wallet address contains this
+            text, in any letter case.
           required: false
           schema:
             type: string
             maxLength: 200
       responses:
         "200":
-          description: successful operation
+          description: A page of community members.
           content:
             application/json:
               schema:
@@ -5998,6 +6022,9 @@ paths:
           required: true
           schema:
             type: string
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -6088,7 +6115,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List zero, one, or many competitions owned by a visible wave
+      summary: List a wave's competitions
+      description: >-
+        Lists the competitions of a wave you can read, which 6529.io calls
+        decisions. A wave can have none, one or several. Drafts appear only to
+        those who can administer the wave. Each competition gives its `type`,
+        its participation, voting and decision rules, and its `computed_phase`.
+        Unknown query parameters return 400.
       operationId: listWaveCompetitionsV3
       security:
         - bearerAuth: []
@@ -6110,6 +6143,9 @@ paths:
             maxLength: 100
         - name: lifecycle
           in: query
+          description: >-
+            Keeps the competitions in these lifecycle states. Repeat the
+            parameter to give several.
           required: false
           explode: true
           schema:
@@ -6120,6 +6156,9 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionLifecycle"
         - name: phase
           in: query
+          description: >-
+            Keeps the competitions in these phases. Repeat the parameter to give
+            several.
           required: false
           explode: true
           schema:
@@ -6130,6 +6169,7 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionComputedPhase"
         - name: sort
           in: query
+          description: Default is created_at.
           required: false
           schema:
             type: string
@@ -6140,6 +6180,7 @@ paths:
             default: created_at
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6147,6 +6188,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6154,6 +6196,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6258,7 +6301,10 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Read one competition after checking both parent identifiers
+      summary: Get a competition
+      description: >-
+        Returns one competition of a wave you can read. Returns 404 when the
+        wave is hidden from you or the competition belongs to another wave.
       operationId: getWaveCompetitionV3
       security:
         - bearerAuth: []
@@ -6442,7 +6488,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List competition entries with stable competition context
+      summary: List a competition's entries
+      description: >-
+        Lists a competition's active and winning entries, oldest first by
+        default. An active entry's `rank` is its place on the leaderboard, and a
+        winner's is its place in the decision that picked it.
       operationId: listCompetitionEntriesV3
       security:
         - bearerAuth: []
@@ -6470,6 +6520,9 @@ paths:
             format: uuid
         - name: status
           in: query
+          description: >-
+            Keeps the entries with these statuses. Repeat the parameter to give
+            several. The list holds `ACTIVE` and `WINNER` entries only.
           required: false
           explode: true
           schema:
@@ -6480,6 +6533,7 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionEntryStatus"
         - name: submitter
           in: query
+          description: Keeps the entries of one identity, by its ID (`submitter.id`).
           required: false
           schema:
             type: string
@@ -6487,6 +6541,9 @@ paths:
             maxLength: 100
         - name: sort
           in: query
+          description: >-
+            Default is submitted_at. `rating` sorts by the entry's current
+            `rating`, and `rank` by `rank`.
           required: false
           schema:
             type: string
@@ -6497,6 +6554,7 @@ paths:
             default: submitted_at
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6504,6 +6562,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6511,6 +6570,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6691,7 +6751,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Resolve the native competition and entry for a visible drop
+      summary: Find a drop's entry
+      description: >-
+        Finds the competition entry behind a drop of the wave. `competition` and
+        `entry` are null when the drop is not an entry. `vote_summary` gives the
+        entry's ratings and its top voters.
       operationId: getDropCompetitionContextV3
       security:
         - bearerAuth: []
@@ -6812,7 +6876,10 @@ paths:
     get:
       tags:
         - Competitions
-      summary: Read one entry after checking every parent identifier
+      summary: Get an entry
+      description: >-
+        Returns one entry of a competition. Returns 404 when the entry, its
+        competition or its wave is hidden from you.
       operationId: getCompetitionEntryV3
       security:
         - bearerAuth: []
@@ -6867,7 +6934,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List the normalized vote history for one competition entry
+      summary: List an entry's votes
+      description: >-
+        Lists each voter's current vote on one entry, oldest change first by
+        default. A winner's votes are those it had when it won.
+        `voter_profile_id` is the voter's identity ID.
       operationId: listCompetitionEntryVotesV3
       security:
         - bearerAuth: []
@@ -6901,6 +6972,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -6908,6 +6980,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -6915,6 +6988,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -6945,7 +7019,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List the authoritative competition leaderboard
+      summary: Rank a competition's entries
+      description: >-
+        Ranks the entries still in the running; an entry leaves the leaderboard
+        when it wins. `real_time_rating` is the sum of an entry's votes now.
+        `rating` averages it over the competition's `decisions.time_lock_ms`,
+        and winners are picked by `rating`. `include=cards` adds `cards`: each
+        entry with its drop and a vote summary.
       operationId: listCompetitionLeaderboardV3
       security:
         - bearerAuth: []
@@ -6984,8 +7064,10 @@ paths:
           in: query
           required: false
           description: >-
-            Sort by current weighted rating, raw vote total, or next-decision
-            weighted projection (decision_rating).
+            Default is rating. `real_time_rating` sorts by the votes now,
+            `decision_rating` by the `rating` expected at the next decision, and
+            `trend` by `real_time_rating` minus `rating`. `price` sorts by the
+            highest price of the NFTs the entry links to.
           schema:
             type: string
             enum:
@@ -6998,6 +7080,7 @@ paths:
             default: rating
         - name: price_currency
           in: query
+          description: Counts only the prices in this currency.
           required: false
           schema:
             type: string
@@ -7005,18 +7088,21 @@ paths:
             maxLength: 100
         - name: min_price
           in: query
+          description: Keeps the entries priced at this or more.
           required: false
           schema:
             type: number
             minimum: 0
         - name: max_price
           in: query
+          description: Keeps the entries priced at this or less.
           required: false
           schema:
             type: number
             minimum: 0
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7024,6 +7110,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7031,6 +7118,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7041,7 +7129,10 @@ paths:
         - name: include
           in: query
           required: false
-          description: Include renderable cards without legacy voting enrichment.
+          description: >-
+            `cards` adds `cards`: the entry, its drop and a vote summary for
+            each entry you can see. It can leave entries out and has its own
+            order; join it to data by entry.id.
           schema:
             type: string
             enum:
@@ -7069,7 +7160,12 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List voter totals and credit spend for a competition or entry
+      summary: List a competition's voters
+      description: >-
+        Lists each voter with the sum of its votes, largest first.
+        `credit_spent` sums the size of the votes, so negative votes make it
+        larger than `votes`. With `entry_id`, a winner's votes are those it had
+        when it won.
       operationId: listCompetitionVotersV3
       security:
         - bearerAuth: []
@@ -7097,12 +7193,14 @@ paths:
             format: uuid
         - name: entry_id
           in: query
+          description: Keeps the votes on one entry.
           required: false
           schema:
             type: string
             format: uuid
         - name: sort
           in: query
+          description: Default is votes.
           required: false
           schema:
             type: string
@@ -7111,6 +7209,7 @@ paths:
             default: votes
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7118,6 +7217,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7125,6 +7225,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7155,7 +7256,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List competition decisions and ordered winners
+      summary: List a competition's decisions
+      description: >-
+        Lists each time the competition picked winners, oldest first by default.
+        Each decision gives the entries it picked by place, and the `rating`
+        each had then as `final_rating`.
       operationId: listCompetitionDecisionsV3
       security:
         - bearerAuth: []
@@ -7183,6 +7288,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is ASC.
           required: false
           schema:
             allOf:
@@ -7190,6 +7296,7 @@ paths:
             default: ASC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7197,6 +7304,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7227,7 +7335,11 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List winner entries by win time, newest first by default
+      summary: List a competition's winners
+      description: >-
+        Lists the winning entries, newest first by default. `won_at` is the time
+        of the decision that picked each, and `rank` its place in it.
+        `include=cards` adds each entry's drop and its awards.
       operationId: listCompetitionWinnersV3
       security:
         - bearerAuth: []
@@ -7255,6 +7367,7 @@ paths:
             format: uuid
         - name: direction
           in: query
+          description: Default is DESC.
           required: false
           schema:
             allOf:
@@ -7262,6 +7375,7 @@ paths:
             default: DESC
         - name: cursor
           in: query
+          description: The `next_cursor` of the previous page.
           required: false
           schema:
             type: string
@@ -7269,6 +7383,7 @@ paths:
             maxLength: 1000
         - name: limit
           in: query
+          description: Default is 50.
           required: false
           schema:
             type: integer
@@ -7279,7 +7394,10 @@ paths:
         - name: include
           in: query
           required: false
-          description: Include renderable cards without legacy voting enrichment.
+          description: >-
+            `cards` adds `cards`: the entry, its drop, its awards and a vote
+            summary for each entry you can see. It can leave entries out and has
+            its own order; join it to data by entry.id.
           schema:
             type: string
             enum:
@@ -7457,7 +7575,13 @@ paths:
     get:
       tags:
         - Competitions
-      summary: List vote activity for the selected competition
+      summary: Read a competition's vote activity
+      description: >-
+        Lists the vote changes in a competition, newest first, as a plain list.
+        Each item is a `DROP_VOTE_EDIT` log: `invoker` changed its vote on the
+        entry whose drop is `drop_id`, from `contents.oldVote` to
+        `contents.newVote`. In a competition with anonymous submissions,
+        `drop_author` stays hidden until the entry wins.
       operationId: listCompetitionVoteActivityV3
       security:
         - bearerAuth: []
@@ -7485,6 +7609,7 @@ paths:
             format: uuid
         - name: offset
           in: query
+          description: The number of changes to skip. Default is 0.
           schema:
             type: integer
             format: int32
@@ -7493,6 +7618,7 @@ paths:
             default: 0
         - name: limit
           in: query
+          description: Default is 50.
           schema:
             type: integer
             format: int32
@@ -9775,6 +9901,9 @@ paths:
       operationId: getMemeCollaborationState
       tags:
         - Drops
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -10032,7 +10161,9 @@ paths:
       tags:
         - Drops
       summary: Create a drop
-      description: Requires the user to be authenticated
+      description: >-
+        Requires the user to be authenticated. To sign the drop with a device
+        key, add device_signature (see ApiDeviceSignature).
       operationId: createDrop
       requestBody:
         required: true
@@ -10041,7 +10172,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateDropRequest"
       responses:
-        "201":
+        "200":
           description: >-
             The created drop. A retry carrying an already used client_drop_id
             returns the drop created the first time.
@@ -10050,11 +10181,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a drop in a wave that moved to
+            the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
+        "404":
+          description: >-
+            A wave in mentioned_waves does not exist, or the author cannot read
+            it.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
             or content.
+        "423":
+          description: >-
+            The wave moved to the 6529 Network and the drop is an entry in a
+            decision (drop_type PARTICIPATORY) or carries a poll. The code is
+            WAVES_FROZEN while the wave is frozen before the move and
+            WAVES_ON_CHAIN after it. Chat drops without a poll are not refused.
   /drop-ids:
     get:
       tags:
@@ -10293,9 +10445,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, an edit in a wave that moved to
+            the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
         "404":
           description: Drop not found
+        "423":
+          description: >-
+            The drop is an entry in a decision of a wave that moved to the 6529
+            Network. The code is WAVES_FROZEN while the wave is frozen before
+            the move and WAVES_ON_CHAIN after it.
     delete:
       tags:
         - Drops
@@ -10318,10 +10486,24 @@ paths:
           description: successful operation
         "400":
           description: >-
-            Invalid request. A rejected device_signature returns a message
-            starting with "Invalid device signature:".
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a delete in a wave that moved
+            to the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
         "404":
           description: Drop not found
+        "423":
+          description: >-
+            The drop is an entry in a decision, or carries a poll, in a wave
+            that moved to the 6529 Network. The code is WAVES_FROZEN while the
+            wave is frozen before the move and WAVES_ON_CHAIN after it.
   /drops/{dropId}/ratings:
     post:
       tags:
@@ -10436,6 +10618,19 @@ paths:
       responses:
         "201":
           description: successful operation
+        "400":
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, a reaction in a wave that moved
+            to the 6529 Network is refused once the API requires signed writes
+            there, with code DEVICE_SIGNATURE_REQUIRED. Direct messages and
+            waves that stay on 6529.io (stays_on_site true) never require a
+            signature. A proxy cannot sign for the profile it acts for. The body
+            is {"error": "...", "code": "..."}.
     delete:
       tags:
         - Drops
@@ -10456,6 +10651,19 @@ paths:
       responses:
         "201":
           description: successful operation
+        "400":
+          description: >-
+            Invalid request. A rejected device_signature returns code
+            INVALID_DEVICE_SIGNATURE and a message starting with "Invalid device
+            signature:".
+        "403":
+          description: >-
+            Forbidden. Without device_signature, removing a reaction in a wave
+            that moved to the 6529 Network is refused once the API requires
+            signed writes there, with code DEVICE_SIGNATURE_REQUIRED. Direct
+            messages and waves that stay on 6529.io (stays_on_site true) never
+            require a signature. A proxy cannot sign for the profile it acts
+            for. The body is {"error": "...", "code": "..."}.
   /drops/signed-events:
     get:
       tags:
@@ -10793,9 +11001,12 @@ paths:
         - Drops
       summary: Create S3 URL for drop media upload
       description: >-
-        Requires authentication; content_type must be one of the defined MIME
-        types. Optional `purpose` (default `chat`) is recorded with the upload;
-        chat uploads get a neutral public file name.
+        Requires authentication. Returns a URL that takes a video, audio or GLB
+        file in one PUT, with a `Content-Type` header equal to the returned
+        `content_type`, for 15 minutes. Image types return 400: upload images
+        with POST /drop-media/multipart-upload. content_type must be one of the
+        defined MIME types. Optional `purpose` (default `chat`) is recorded with
+        the upload; chat uploads get a neutral public file name.
       operationId: createDropMediaUrl
       requestBody:
         required: true
@@ -10804,7 +11015,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -10909,11 +11120,16 @@ paths:
         - Drops
       summary: Get upload ID and key for multipart upload
       description: >-
-        Requires authentication; content_type must be one of the defined MIME
-        types. Optional `purpose` (default `chat`): chat images are published
-        with identifying metadata removed and every chat upload gets a neutral
-        public file name; `decision_entry` uploads keep the original bytes and
-        file name and can only be attached to a decision entry.
+        Requires authentication. Starts an upload in parts, the way to upload
+        any drop media and the only way for images: get a URL for each part from
+        POST /drop-media/multipart-upload/part, then finish with POST
+        /drop-media/multipart-upload/completion. An image's response also has
+        media_upload_id. Each upload counts against the profile's rolling daily
+        upload budget. content_type must be one of the defined MIME types.
+        Optional `purpose` (default `chat`): chat images are published with
+        identifying metadata removed and every chat upload gets a neutral public
+        file name; `decision_entry` uploads keep the original bytes and file
+        name and can only be attached to a decision entry.
       operationId: createMultipartDropMediaUrl
       requestBody:
         required: true
@@ -10922,7 +11138,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCreateMediaUploadUrlRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -10930,12 +11146,21 @@ paths:
                 $ref: "#/components/schemas/ApiStartMultipartMediaUploadResponse"
         "400":
           description: Invalid request
+        "429":
+          description: >-
+            The profile's upload budget is used up, with code
+            MEDIA_UPLOAD_BUDGET_EXCEEDED.
   /drop-media/multipart-upload/part:
     post:
       tags:
         - Drops
       summary: Upload a part of multipart upload
-      description: Requires the user to be authenticated
+      description: >-
+        Requires authentication, and only the profile that started the upload
+        may use it. Returns a URL that takes one part of the file in a PUT for
+        one hour. Parts are numbered from 1, and every part but the last must be
+        at least 5 MiB. Keep the ETag header of each PUT response for the
+        completion.
       operationId: uploadPartOfDropMultipartUpload
       requestBody:
         required: true
@@ -10944,7 +11169,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiUploadPartOfMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -10957,7 +11182,13 @@ paths:
       tags:
         - Drops
       summary: Complete the multipart upload
-      description: Requires the user to be authenticated
+      description: >-
+        Requires authentication. parts lists each part_no with the ETag its PUT
+        returned. Video, audio and GLB media is at media_url at once, with
+        media_status ready. An image is published at media_url only after the
+        API processes it, removing a `chat` image's identifying metadata and
+        keeping a `decision_entry` image's bytes: media_status is processing
+        until GET /drop-media/uploads/{media_upload_id} reports ready or failed.
       operationId: completeDropMultipartUpload
       requestBody:
         required: true
@@ -10966,7 +11197,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiCompleteMultipartUploadRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -10974,12 +11205,20 @@ paths:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
         "400":
           description: Invalid request
+        "413":
+          description: >-
+            A video, audio or GLB file is larger than 500 MiB, with code
+            MEDIA_TOO_LARGE. The upload is discarded.
   /drop-media/uploads/{media_upload_id}:
     get:
       tags:
         - Drops
       summary: Get drop or wave media upload status
-      description: Returns the final media URL and async sanitizer status.
+      description: >-
+        Requires authentication, and only the uploader may read it. Returns the
+        media URL and its status. An image is processing until the API has
+        published it at media_url, with a `chat` image's identifying metadata
+        removed, then ready; failed comes with media_error.
       operationId: getDropMediaUploadStatus
       parameters:
         - name: media_upload_id
@@ -11072,6 +11311,9 @@ paths:
         - DropsV2
       summary: Get V2 boosted drops.
       operationId: getBoostedDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11163,6 +11405,9 @@ paths:
         profile curation it is used; otherwise the oldest curation in the
         profile wave is used. Reply drops are included when curated.
       operationId: getCuratedProfileWaveDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11200,6 +11445,9 @@ paths:
         - DropsV2
       summary: Get V2 drops.
       operationId: getDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11255,6 +11503,9 @@ paths:
         - DropsV2
       summary: Get V2 drop by ID.
       operationId: getDropV2ById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11288,6 +11539,9 @@ paths:
         there are no nonzero allocations. This read-only summary does not
         represent vote changes or a time-weighted leaderboard score.
       operationId: getDropV2VoteSummaryById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11316,6 +11570,9 @@ paths:
       summary: Get V2 replies to a drop.
       description: Returns the reply thread for a drop using V2 drop and wave shapes.
       operationId: getDropRepliesV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11376,6 +11633,9 @@ paths:
         - DropsV2
       summary: Get V2 drop metadata by drop ID.
       operationId: getDropV2MetadataById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11405,6 +11665,9 @@ paths:
         - DropsV2
       summary: Get a single V2 drop part by drop ID and part number.
       operationId: getDropV2PartById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11441,6 +11704,9 @@ paths:
         - DropsV2
       summary: Get V2 drop boosts by drop ID.
       operationId: getDropV2BoostsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11470,6 +11736,9 @@ paths:
         - DropsV2
       summary: Get V2 drop reactions by drop ID.
       operationId: getDropV2ReactionsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11499,6 +11768,9 @@ paths:
         - DropsV2
       summary: Get V2 drop voters by drop ID.
       operationId: getDropV2VotersById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11551,6 +11823,9 @@ paths:
         - DropsV2
       summary: Download V2 drop voters by drop ID as CSV.
       operationId: downloadDropV2VotersById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11579,6 +11854,9 @@ paths:
         - DropsV2
       summary: Get V2 drop vote edit logs by drop ID.
       operationId: getDropV2VoteEditLogsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11633,6 +11911,9 @@ paths:
         - DropsV2
       summary: Get V2 drop poll option voters by drop ID and option number.
       operationId: getDropPollOptionVotersV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11725,6 +12006,9 @@ paths:
         - DropsV2
       summary: Search messages across all waves visible to the caller
       operationId: searchDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -14309,29 +14593,34 @@ paths:
     get:
       tags:
         - Identities
-      summary: Search or list identities
+      summary: Search identities
       description: >-
-        When handle is supplied, exact and prefix matches are ranked before
-        other substring matches, with higher raw profile level first within each
-        match bucket. Without handle, identities are ordered by raw profile
-        level descending.
+        Returns the identities whose handle contains `handle`. An exact match
+        comes first, then handles that start with it, then the rest. Within each
+        group, the highest level comes first. Without `handle`, it lists
+        identities from the highest level down.
       operationId: searchIdentities
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: handle
-          description: At least 3 characters of a handle when supplied
+          description: Text the handle contains, at least 3 characters, in any letter case.
           in: query
           required: false
           schema:
             type: string
             minLength: 3
         - name: wave_id
-          description: Search only users who can view given wave
+          description: >-
+            Only identities that can read this wave. A wave you can't read
+            returns HTTP 404.
           in: query
           required: false
           schema:
             type: string
         - name: limit
-          description: Number of results (20 by default)
+          description: How many identities to return, 20 by default.
           in: query
           required: false
           schema:
@@ -14340,25 +14629,27 @@ paths:
             minimum: 1
             maximum: 100
         - name: group_id
-          description: Search only users who can view given group
+          description: >-
+            Only members of this group. You must be signed in and belong to the
+            group yourself, or the request returns HTTP 403.
           in: query
           required: false
           schema:
             type: string
         - name: ignore_authenticated_user
-          description: Ignore authenticated user
+          description: "`true` leaves the signed-in identity out of the results."
           in: query
           required: false
           schema:
             type: boolean
         - name: classification
-          description: Filter by profile classification
+          description: Only identities with this classification, such as `ORGANIZATION`.
           in: query
           required: false
           schema:
             $ref: "#/components/schemas/ApiProfileClassification"
         - name: subclassification
-          description: Filter by exact profile subclassification
+          description: Only identities with exactly this subclassification.
           in: query
           required: false
           schema:
@@ -14375,28 +14666,43 @@ paths:
                 items:
                   $ref: "#/components/schemas/ApiIdentity"
         "400":
-          description: Invalid handle, limit, classification, or subclassification
+          description: >-
+            A handle shorter than 3 characters, a limit outside 1 to 100, or an
+            invalid classification or subclassification.
+        "403":
+          description: You don't belong to the group that `group_id` names.
+        "404":
+          description: The wave that `wave_id` names doesn't exist or you can't read it.
   /identities/{identity_key}:
     get:
       tags:
         - Identities
-      summary: >-
-        Get identity by it"s key. Key can be id, wallet, handle, ENS name,
-        etc...
+      summary: Look up an identity
+      description: >-
+        Returns one identity with its consolidated wallets and scores. Every
+        wallet consolidated into the identity finds it. A wallet that belongs to
+        no identity returns HTTP 200, with `id` and `handle` set to null and
+        every score at 0.
       operationId: getIdentityByKey
+      security: []
       parameters:
         - name: identity_key
           in: path
           required: true
+          description: >-
+            A handle, ENS name, wallet address or identity `id`, in any letter
+            case.
           schema:
             type: string
       responses:
         "200":
-          description: successful operation
+          description: The identity.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentity"
+        "404":
+          description: No identity has this handle, ENS name or `id`.
   /identities/by-wallet/{wallet}:
     get:
       tags:
@@ -14679,23 +14985,30 @@ paths:
     get:
       tags:
         - Identities
-      summary: Get daily public-wave drop activity for an identity.
+      summary: Get an identity's daily drop counts
+      description: >-
+        Counts the drops the identity posted on each of the last 365 days, in
+        UTC. Only drops in waves that anyone can read count: direct messages,
+        and anonymous decision entries that have not won, are left out. A
+        response can be up to 15 minutes old.
       operationId: getIdentityActivity
+      security: []
       parameters:
         - name: id
           in: path
           required: true
+          description: A handle, ENS name, wallet address or identity `id`.
           schema:
             type: string
       responses:
         "200":
-          description: successful operation
+          description: The daily counts.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiIdentityActivity"
         "404":
-          description: Identity not found
+          description: No profile matches the key.
   /market/orders:
     get:
       tags:
@@ -15229,6 +15542,9 @@ paths:
         - Marketplace
       summary: Get atomic batch purchase capabilities
       operationId: getMarketBatchCapabilities
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -15372,17 +15688,19 @@ paths:
     get:
       tags:
         - Memes
-      summary: Get paginated Memes extended data
+      summary: List Meme Cards with stats
       description: >-
-        Returns Meme Card metadata joined with the card's NFT market and TDH
-        fields. `collection_size` is the total Meme Cards collection size.
-        `ranked_collection_size`, when present, is the denominator for rank
-        fields on rows included in TDH ranking. Rows not yet included in TDH
-        calculations can return `recorded_in_tdh: false`, `-1` rank values, and
-        `ranked_collection_size: null`. During migration or transient TDH lookup
-        fallback, `recorded_in_tdh` and `ranked_collection_size` can be `null`
-        or absent, and clients should treat that as legacy/transitional state.
+        Lists the Meme Cards a page at a time, each with its NFT metadata and
+        its edition, holder, market and TDH stats. `collection_size` is the
+        total Meme Cards collection size. `ranked_collection_size`, when
+        present, is the denominator for rank fields on rows included in TDH
+        ranking. Rows not yet included in TDH calculations can return
+        `recorded_in_tdh: false`, `-1` rank values, and `ranked_collection_size:
+        null`. During migration or transient TDH lookup fallback,
+        `recorded_in_tdh` and `ranked_collection_size` can be `null` or absent,
+        and clients should treat that as legacy/transitional state.
       operationId: getMemesExtendedData
+      security: []
       parameters:
         - name: page_size
           in: query
@@ -15415,7 +15733,9 @@ paths:
             type: string
         - name: sort
           in: query
-          description: Default is age
+          description: >-
+            Default is age, which orders the cards by ID. With `age`, `DESC`
+            puts the oldest card first.
           required: false
           schema:
             type: string
@@ -17114,17 +17434,24 @@ paths:
       tags:
         - NFT Owners
       summary: Get NFT owners
+      description: >-
+        Returns how many of each NFT every consolidation holds, a page at a
+        time. Rows are ordered by contract address, then token ID, both in
+        `sort_direction`, and not by balance. The order of one token's owners is
+        not defined.
       operationId: getNftOwners
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -17135,7 +17462,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the contracts and token IDs. Default is DESC.
           required: false
           schema:
             type: string
@@ -17144,13 +17471,15 @@ paths:
               - DESC
         - name: contract
           in: query
-          description: Filter by contract address
+          description: Keeps the rows of one contract address.
           required: false
           schema:
             type: string
         - name: token_id
           in: query
-          description: Filter by token ID
+          description: >-
+            Keeps these token IDs: one ID or a comma-separated list, in a single
+            query value.
           required: false
           schema:
             type: string
@@ -17160,8 +17489,9 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftOwnerPage"
+                $ref: "#/components/schemas/ApiNftOwnerPage"
+        "400":
+          description: The contract or token_id parameter is repeated.
   /nft-owners/consolidation/{consolidation_key}:
     get:
       tags:
@@ -17176,13 +17506,15 @@ paths:
             type: string
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -17218,8 +17550,7 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ApiNftOwnerPage"
+                $ref: "#/components/schemas/ApiNftOwnerPage"
   /nft_history/{contract}/{nft_id}:
     get:
       tags:
@@ -17290,17 +17621,23 @@ paths:
       tags:
         - NFTs
       summary: Get NFTs
+      description: >-
+        Returns NFTs a page at a time, ordered by contract address from last to
+        first, then by token ID in `sort_direction`.
       operationId: getNfts
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Number of NFTs per page. Missing or non-integer values use 101.
+            Integers are clamped to the range 1 to 101.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
             maximum: 101
+            default: 101
         - name: page
           in: query
           description: Default is 1
@@ -17311,7 +17648,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the token IDs within each contract. Default is DESC.
           required: false
           schema:
             type: string
@@ -17320,13 +17657,17 @@ paths:
               - DESC
         - name: id
           in: query
-          description: Filter by NFT ID
+          description: >-
+            Keeps these token IDs: one ID or a comma-separated list, in a single
+            query value.
           required: false
           schema:
             type: string
         - name: contract
           in: query
-          description: Filter by NFT ID
+          description: >-
+            Keeps the NFTs of these contracts: one address or a comma-separated
+            list, in a single query value.
           required: false
           schema:
             type: string
@@ -17336,9 +17677,9 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiNftsPage"
+                $ref: "#/components/schemas/ApiNftsPage"
+        "400":
+          description: The id or contract parameter is repeated.
   /nfts/gradients:
     get:
       tags:
@@ -17987,17 +18328,23 @@ paths:
       tags:
         - Owners Balances
       summary: Get owner balances
+      description: >-
+        Returns each consolidation's NFT balances a page at a time, ordered by
+        `total_balance`. The rows carry no TDH or ranks; read those from
+        `/owners-balances/consolidation/{consolidation_key}`.
       operationId: getOwnerBalances
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Rows per page. Missing or non-integer values use 50. There is no
+            upper limit.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            default: 50
         - name: page
           in: query
           description: Default is 1
@@ -18008,7 +18355,7 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: Orders the rows by `total_balance`. Default is DESC.
           required: false
           schema:
             type: string
@@ -18021,9 +18368,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiOwnerBalancePage"
+                $ref: "#/components/schemas/ApiOwnerBalancePage"
   /owners-balances/consolidation/{consolidation_key}:
     get:
       tags:
@@ -18234,6 +18579,7 @@ paths:
         source packet, validation result, and agent patch shapes. Source packet
         text fields are data, not instructions.
       operationId: getProfileCmsAgentSchemaBundle
+      security: []
       x-6529-router:
         enabled: true
         auth: none
@@ -18257,6 +18603,7 @@ paths:
         /{handle}/index.html. Returns 404 when the profile has no primary
         published production CMS package.
       operationId: getPrimaryProfileCmsPackage
+      security: []
       x-6529-router:
         enabled: true
         auth: none
@@ -18378,6 +18725,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by database id
       operationId: getProfileCmsPackageById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18410,6 +18760,9 @@ paths:
         Response fields distinguish facts, author copy, derived metadata, and
         validation diagnostics.
       operationId: getProfileCmsAgentSourcePacket
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18660,6 +19013,9 @@ paths:
         future standalone renderers and mirrors. Published production packages
         are public; private rows require profile CMS permissions.
       operationId: exportProfileCmsPackage
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18687,6 +19043,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by package hash
       operationId: getProfileCmsPackageByHash
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18714,6 +19073,9 @@ paths:
         - Profile CMS
       summary: List CMS packages for a profile
       operationId: listProfileCmsPackages
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18743,6 +19105,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by profile, package id, and version
       operationId: getProfileCmsPackageByVersion
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20020,6 +20385,9 @@ paths:
         - ProfileREP
       summary: Get global REP category overview
       operationId: getGlobalRepCategoryOverview
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20049,6 +20417,9 @@ paths:
         - ProfileREP
       summary: Get global REP category giver-recipient pairings
       operationId: getGlobalRepCategoryRatings
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20115,6 +20486,9 @@ paths:
         - ProfileREP
       summary: Get global REP category recipients
       operationId: getGlobalRepCategoryRecipients
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20180,6 +20554,9 @@ paths:
         - ProfileREP
       summary: Get global REP category givers
       operationId: getGlobalRepCategoryGivers
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20245,6 +20622,9 @@ paths:
         - ProfileREP
       summary: Get Wave REP category overview across visible waves
       operationId: getGlobalRepCategoryWaveOverview
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20272,8 +20652,17 @@ paths:
     get:
       tags:
         - ProfileREP
-      summary: Get visible waves using a REP category
+      summary: Rank waves in a REP category
+      description: >-
+        Lists the waves that received REP in one category, with their total REP,
+        the number of identities that gave it and the 3 that gave the most.
+        Category names are case sensitive. The list includes subwaves. Waves you
+        can't read are left out; sign in to include the private waves you can
+        read.
       operationId: getGlobalRepCategoryWaves
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -20292,12 +20681,14 @@ paths:
           description: URL-encoded REP category name.
         - name: page
           in: query
+          description: Default is 1
           required: false
           schema:
             type: integer
             minimum: 1
         - name: page_size
           in: query
+          description: Default is 50
           required: false
           schema:
             type: integer
@@ -20305,6 +20696,7 @@ paths:
             maximum: 200
         - name: order
           in: query
+          description: Default is DESC
           required: false
           schema:
             type: string
@@ -20313,6 +20705,10 @@ paths:
               - DESC
         - name: order_by
           in: query
+          description: >-
+            `rep`, the default, ranks waves by the size of their total REP, so a
+            large negative total ranks high too. `last_modified` ranks by the
+            latest rating, and `wave` by name.
           required: false
           schema:
             type: string
@@ -20333,6 +20729,9 @@ paths:
         - ProfileREP
       summary: Get visible Wave REP contributors for a category
       operationId: getGlobalRepCategoryWaveContributors
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20390,14 +20789,17 @@ paths:
     get:
       tags:
         - Profiles
-      summary: Get profile activity logs
+      summary: Read the profile activity log
       description: >-
-        Existing activity history, optionally restricted to the profile NIC
-        view. NIC mode preserves identity changes and read-access restrictions,
-        removes only REP and wave REP rating edits, and uses cursor paging in
-        descending created_at and id order. Other callers retain the legacy
-        response shape. Historical deletion or visibility changes are not a
-        frozen snapshot.
+        Lists what identities did on 6529.io, newest first. `type` names each
+        action, such as `DROP_CREATED` or `RATING_EDIT`, and `contents` holds
+        its details. Votes are not in the log: `log_type=DROP_VOTE_EDIT` returns
+        an empty page. Entries about waves you can't read are left out; sign in
+        to see the private waves you can read. 6529.io no longer changes
+        profiles, handles, REP or NIC, so the log gets no new entries for them.
+        `activity_scope=NIC` gives one identity's NIC history: it leaves out REP
+        and wave REP ratings and pages with `cursor`. Past entries follow later
+        deletions and visibility changes.
       operationId: getProfileActivityLogs
       security:
         - {}
@@ -20407,8 +20809,8 @@ paths:
           in: query
           required: false
           description: >-
-            Optional NIC-only profile history; excludes REP and wave REP rating
-            edits while preserving all other matching entries.
+            `NIC` gives the NIC history of one identity: every matching entry
+            except REP and wave REP ratings.
           schema:
             type: string
             enum:
@@ -20417,64 +20819,69 @@ paths:
           in: query
           required: false
           description: >-
-            Opaque NIC continuation cursor returned as next_cursor; required
-            after page 1 and bound to the same filters and viewer.
+            The `next_cursor` of the previous NIC page. Every NIC page after the
+            first needs it, with the same filters and the same sign-in.
           schema:
             type: string
         - name: profile
           in: query
           required: false
           description: >-
-            Profile handle, wallet or identity key. NIC requires exactly one
-            profile or target.
+            Only actions this identity took, for itself or as a proxy: a handle,
+            ENS name, wallet address or identity `id`. NIC mode needs exactly
+            one of `profile` and `target`.
           schema:
             type: string
         - name: target
           in: query
           required: false
-          description: Incoming profile handle, wallet or identity key.
+          description: >-
+            Only actions done to this identity, such as ratings it received: a
+            handle, ENS name, wallet address or identity `id`.
           schema:
             type: string
         - name: include_incoming
           in: query
           required: false
-          description: >-
-            Include target matches alongside actor and proxy matches for profile
-            queries.
+          description: "`true` adds the actions done to `profile` to its own actions."
           schema:
             type: string
         - name: log_type
           in: query
           required: false
-          description: Comma-separated activity types; empty means all types.
+          description: >-
+            Only these types, separated by commas, such as
+            `DROP_CREATED,RATING_EDIT`. Empty means every type.
           schema:
             type: string
         - name: rating_matter
           in: query
           required: false
           description: >-
-            Legacy rating matter filter; cannot be combined with
-            activity_scope=NIC.
+            Only ratings of this kind: `REP`, `CIC` for NIC, or `WAVE_REP`. Not
+            with `activity_scope=NIC`.
           schema:
             type: string
         - name: category
           in: query
           required: false
           description: >-
-            Legacy rating category filter; cannot be combined with
-            activity_scope=NIC.
+            Only ratings in this category, such as a REP tag. Not with
+            `activity_scope=NIC`.
           schema:
             type: string
         - name: group_id
           in: query
           required: false
-          description: Legacy group filter; cannot be combined with activity_scope=NIC.
+          description: >-
+            Only actions of members of this group. Not with
+            `activity_scope=NIC`.
           schema:
             type: string
         - name: order
           in: query
           required: false
-          description: Sort direction; NIC supports descending order only.
+          description: "`asc` puts the oldest first. NIC mode is newest first only."
           schema:
             type: string
         - name: page
@@ -20487,13 +20894,13 @@ paths:
           in: query
           required: false
           description: >-
-            Page size. NIC defaults to 50 and accepts 1 through 500; legacy
-            defaults are unchanged.
+            Entries per page, 500 by default. A larger value gets pages of 500
+            entries. NIC mode defaults to 50 and accepts 1 to 500.
           schema:
             type: integer
       responses:
         "200":
-          description: Matching activity page; next_cursor is present only in NIC mode.
+          description: A page of entries. `next_cursor` is present only in NIC mode.
           content:
             application/json:
               schema:
@@ -22580,12 +22987,21 @@ paths:
     get:
       tags:
         - TDH
-      summary: Get consolidated TDH metrics with pagination and sorting.
+      summary: Rank collectors
+      description: >-
+        Ranks the collectors of the 6529 Network, a page at a time. Each row is
+        a collector: an identity's consolidated wallets together. `content`
+        picks the collection that `balance` and the TDH fields count, and
+        `collector` keeps the collectors who hold a collection. Without
+        `collector`, the list includes every collector, even those who hold
+        nothing now. Rows that tie on `sort` are ordered by their total balance.
+        `download_page` and `download_all` return CSV instead of JSON.
       operationId: getConsolidatedTdhMetrics
+      security: []
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: Default is 50. Larger values are cut to 2000.
           required: false
           schema:
             type: number
@@ -22612,6 +23028,7 @@ paths:
           description: >-
             Default is level. Use tdh to sort by the selected tdh_view. Use
             boosted_tdh to sort by boosted TDH regardless of tdh_view.
+            `day_change` sorts by the TDH change of the latest day.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsSort"
@@ -22625,32 +23042,52 @@ paths:
             $ref: "#/components/schemas/ApiConsolidatedTdhView"
         - name: search
           in: query
+          description: >-
+            Keeps the collectors whose handle, wallet or ENS name contains the
+            text. Separate up to 50 terms with commas.
           required: false
           schema:
             type: string
         - name: content
           in: query
+          description: >-
+            The collection that `balance` and the TDH fields count. Without it,
+            `balance` counts the tokens of all four collections. Meme Lab cards
+            earn no TDH. Any letter case works; an unknown value returns 400.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsContent"
         - name: collector
           in: query
+          description: >-
+            Keeps the collectors who hold a collection. `Meme SZN Set` keeps
+            those with a full set of every Meme Card, or of one `season`'s
+            cards. `Genesis Set` keeps those with cards 1 to 3. `All`, like no
+            value, keeps every collector. Any letter case works; an unknown
+            value returns 400.
           required: false
           schema:
             $ref: "#/components/schemas/ApiConsolidatedTdhMetricsCollector"
         - name: season
           in: query
+          description: >-
+            A Meme Card season. With `content=Memes`, `balance`, `unique_memes`,
+            `memes_cards_sets` and the TDH fields count that season's cards.
+            With `collector=Memes` or `collector=Meme SZN Set`, the filter
+            applies to that season.
           required: false
           schema:
             type: number
             format: int64
         - name: download_page
           in: query
+          description: Returns the requested page as CSV.
           required: false
           schema:
             type: boolean
         - name: download_all
           in: query
+          description: Returns every row as CSV, ignoring `page` and `page_size`.
           required: false
           schema:
             type: boolean
@@ -22666,7 +23103,7 @@ paths:
                 type: string
                 format: binary
         "400":
-          description: Unsupported sort field or TDH view
+          description: Unsupported sort field, TDH view, content or collector
   /tdh_global_history:
     get:
       tags:
@@ -23066,46 +23503,61 @@ paths:
       tags:
         - Transactions
       summary: Get transactions
+      description: >-
+        Returns NFT transactions, newest block first. Meme Lab transactions are
+        in `/transactions_memelab`.
       operationId: getTransactions
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Invalid values use the default. Integers outside the range are
+            clamped to 1 through 50.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 50
+            default: 50
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            The page number starts at 1. Invalid or non-positive values use the
+            default, and values above 10000 are capped at 10000.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-        - name: wallets
+            maximum: 10000
+            default: 1
+        - name: wallet
           in: query
-          description: Filter by wallet address
+          description: >-
+            Filter by comma-separated wallet addresses or ENS names in a single
+            query value. Sales and burns match the sender, purchases match the
+            recipient, and other queries match either address.
           required: false
           schema:
             type: string
         - name: contract
           in: query
-          description: Filter by contract address
+          description: >-
+            Filter by comma-separated contract addresses in a single query
+            value.
           required: false
           schema:
             type: string
-        - name: nfts
+        - name: id
           in: query
-          description: Filter by NFT ID
+          description: Filter by comma-separated token IDs in a single query value.
           required: false
           schema:
             type: string
         - name: filter
           in: query
-          description: Filter by transaction type
+          description: Filter by transaction type. Unrecognized values are ignored.
           required: false
           schema:
             type: string
@@ -23114,16 +23566,19 @@ paths:
               - purchases
               - transfers
               - airdrops
+              - mints
               - burns
       responses:
         "200":
-          description: successful operation
+          description: Page of matching transactions.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiTransactionPage"
+                $ref: "#/components/schemas/ApiTransactionPage"
+        "400":
+          description: >-
+            Each wallet, contract or id parameter must be a single query value.
+            Use commas to pass several.
   /transactions_memelab:
     get:
       tags:
@@ -23193,8 +23648,8 @@ paths:
                 $ref: "#/components/schemas/ApiTransactionPage"
         "400":
           description: >-
-            Each wallet or id parameter must be a single query value. Use
-            commas to pass multiple wallets or card IDs.
+            Each wallet or id parameter must be a single query value. Use commas
+            to pass multiple wallets or card IDs.
           content:
             application/json:
               schema:
@@ -23352,22 +23807,34 @@ paths:
     get:
       tags:
         - WaveREP
-      summary: Get wave REP categories
+      summary: List a wave's REP categories
+      description: >-
+        Lists the categories a wave received REP in, largest total first. Each
+        category gives its `total_rep`, the number of identities that gave REP
+        in it, and the identities that gave the most.
+        `authenticated_user_contribution` is your own REP in the category when
+        you sign in, and `null` otherwise. A wave you can't read returns 404.
       operationId: getWaveRepCategories
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
+          description: The wave's ID.
           required: true
           schema:
             type: string
         - name: page
           in: query
+          description: Default is 1
           required: false
           schema:
             type: integer
             minimum: 1
         - name: page_size
           in: query
+          description: Default is 10
           required: false
           schema:
             type: integer
@@ -23375,6 +23842,7 @@ paths:
             maximum: 100
         - name: top_contributors_limit
           in: query
+          description: Contributors listed for each category. Default is 5
           required: false
           schema:
             type: integer
@@ -23959,6 +24427,9 @@ paths:
         are available only to their creator or eligible members; other private
         group ids are treated as unavailable.
       operationId: validateWaveGroups
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -24094,6 +24565,9 @@ paths:
       summary: Get wave subwaves.
       description: Returns direct subwaves of a wave.
       operationId: listWaveSubwaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -24927,6 +25401,9 @@ paths:
         - WavesV2
       summary: Get official waves
       operationId: getOfficialWaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -24946,13 +25423,24 @@ paths:
     get:
       tags:
         - WavesV2
-      summary: Get V2 waves
+      summary: List waves
       description: >-
-        Returns a paginated list of wave overviews. Use view=SEARCH for the
-        regular waves search, view=OVERVIEW for overview rankings, view=HOT for
-        hot waves, and view=FAVOURITES for waves where an identity has written
-        the most messages.
+        Lists waves a page at a time; `view` picks the list. `SEARCH`, the
+        default, searches waves by `name`, `author` or `group_id`, newest first
+        when `name` is absent. `OVERVIEW` ranks top-level waves by
+        `overview_type`. With `SCORED_RECENTLY_DROPPED_TO`, `TRUSTED_VISIBLE`
+        waves come first, then the lower visibility tiers, and `score_sort`
+        orders the waves within each tier. `HOT` lists top-level waves that
+        anyone can read and chat in where at least 3 identities posted in the
+        last 24 hours, most drops first. `FAVOURITES` lists the non-DM waves
+        where `identity` has written the most chat messages. Every list holds
+        only waves you can read. Signed in, all lists but `HOT` also include the
+        private waves you can read. Each wave carries its `wave_score` and
+        `wave_rep`.
       operationId: getWavesV2
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -24962,7 +25450,7 @@ paths:
       parameters:
         - name: view
           in: query
-          description: Defaults to SEARCH
+          description: The list to return. `SEARCH` by default.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWavesV2ListType"
@@ -24978,8 +25466,10 @@ paths:
         - name: page_size
           in: query
           description: >-
-            Number of waves to return. Per-view defaults and maximums match the
-            legacy endpoints.
+            Waves per page. `SEARCH`: 20 by default, 50 at most. `OVERVIEW`: 10
+            by default, 20 at most. `HOT`: 25 by default and at most.
+            `FAVOURITES`: 50 by default, 100 at most. A value over the view's
+            maximum returns 400.
           required: false
           schema:
             type: integer
@@ -24988,7 +25478,9 @@ paths:
             maximum: 100
         - name: name
           in: query
-          description: SEARCH view only. Search by name or part of name.
+          description: >-
+            SEARCH view only. Keeps the waves whose name contains this text,
+            closest matches first.
           required: false
           schema:
             type: string
@@ -25022,7 +25514,10 @@ paths:
             type: boolean
         - name: overview_type
           in: query
-          description: OVERVIEW view only. Type of overview.
+          description: >-
+            OVERVIEW view only, and required there. `MOST_SUBSCRIBED` ranks
+            waves by `subscribers_count`, `RECENTLY_DROPPED_TO` by their latest
+            drop, and `SCORED_RECENTLY_DROPPED_TO` by `wave_score`.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWavesOverviewType"
@@ -25044,14 +25539,18 @@ paths:
         - name: score_sort
           in: query
           description: >-
-            Score-aware broad discovery sort. Applies when overview_type is
-            SCORED_RECENTLY_DROPPED_TO.
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Orders the
+            waves within each visibility tier, highest first: `BALANCED` (the
+            default) by `visibility_score`, `QUALITY` by `quality_score`,
+            `HOTNESS` by `hotness_score` and `REP` by `rep_sort_score`.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWaveScoreSort"
         - name: min_visibility_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `visibility_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25060,7 +25559,9 @@ paths:
             maximum: 100
         - name: min_quality_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `quality_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25069,7 +25570,9 @@ paths:
             maximum: 100
         - name: min_hotness_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `hotness_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25078,7 +25581,9 @@ paths:
             maximum: 100
         - name: min_rep_sort_score
           in: query
-          description: Score-aware overview filter, inclusive 0..100.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves whose `rep_sort_score` is at least this, from 0 to 100.
           required: false
           schema:
             type: number
@@ -25087,7 +25592,9 @@ paths:
             maximum: 100
         - name: visibility_tier
           in: query
-          description: Score-aware overview visibility tier filter.
+          description: >-
+            Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
+            waves of one visibility tier.
           required: false
           schema:
             $ref: "#/components/schemas/ApiWaveVisibilityTier"
@@ -25239,6 +25746,9 @@ paths:
         waves appear on refresh. Cursors are bound to the read-context profile
         (or guest) and page size. Existing page-number pagination is unchanged.
       operationId: getAllWaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25277,7 +25787,7 @@ paths:
     get:
       tags:
         - WavesV2
-      summary: Find waves with active TDH voting
+      summary: List waves with open votes
       description: >-
         Lists readable, non-DM voting waves using TDH, TDH_PLUS_XTDH or
         CARD_SET_TDH, regardless of follow or pin status. Excludes upcoming,
@@ -25289,6 +25799,9 @@ paths:
         apply before counting and pagination. Personal voting eligibility
         depends on each wave's voting rules.
       operationId: getActiveWaveVotes
+      security:
+        - {}
+        - bearerAuth: []
       x-6529-router:
         enabled: true
         auth: optional
@@ -25298,6 +25811,7 @@ paths:
       parameters:
         - name: page
           in: query
+          description: Default is 1.
           schema:
             type: integer
             minimum: 1
@@ -25305,6 +25819,7 @@ paths:
             default: 1
         - name: page_size
           in: query
+          description: Default is 20.
           schema:
             type: integer
             minimum: 1
@@ -25332,6 +25847,9 @@ paths:
         types. It excludes reactions, votes, subscriptions, reads, and drops
         authored by other identities.
       operationId: getProfileWaveActivity
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25383,6 +25901,9 @@ paths:
         - WavesV2
       summary: Get V2 wave metadata
       operationId: getWaveMetadata
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25487,6 +26008,9 @@ paths:
         Lazily returns full participatory or winner drops for one author after a
         wave-scoped competition badge is opened.
       operationId: getWaveCompetitionDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25553,6 +26077,9 @@ paths:
         reply threads and GET /v2/waves/{id}/curations/{curation_id}/drops for
         curation drops.
       operationId: getWaveDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25618,6 +26145,9 @@ paths:
         - WavesV2
       summary: Get V2 polls in a wave.
       operationId: getWavePollsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25687,6 +26217,9 @@ paths:
         - WavesV2
       summary: List V2 drops in a curation for wave
       operationId: listWaveCurationDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25736,6 +26269,9 @@ paths:
         - WavesV2
       summary: Get already decided V2 wave decision outcomes
       operationId: getWaveDecisionsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25805,6 +26341,9 @@ paths:
         - WavesV2
       summary: Get V2 waves leaderboard
       operationId: getWaveLeaderboardV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26015,6 +26554,9 @@ paths:
         are eligible to read the requested wave. Results are ranked by profile
         level and exclude the authenticated acting profile.
       operationId: searchWaveMentions
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26063,6 +26605,9 @@ paths:
         - WavesV2
       summary: Search for V2 drops in a wave
       operationId: searchDropsInWaveV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26142,6 +26687,9 @@ paths:
         - WavesV2
       summary: Search profiles that authored a drop in a wave
       operationId: searchWaveAuthorsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26774,10 +27322,19 @@ components:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When voting ends, in milliseconds since 1970, or null when it has no
+            end.
         next_decision_at:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When the wave next picks winners, in milliseconds since 1970, or
+            null when there is no set time. An approval wave picks a winner once
+            an entry has stayed at or above its threshold for the wave's minimum
+            duration (at once when that is 0), so its time is a placeholder far
+            in the future.
         active_submission_count:
           type: integer
           format: int64
@@ -27303,10 +27860,31 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The fields of an EIP-712 DeviceGrant (domain "6529 Device Grant",
-        version 1, or version 2 with `uint16[] ciphersuites` in place of `uint16
-        ciphersuite`; the 6529 pre-genesis salt). The statement is not sent: the
-        server renders it from these fields.
+        The fields of the EIP-712 typed data that the wallet signs. The domain
+        is {"name": "6529 Device Grant", "version": "1", "salt": keccak256("6529
+        Network pre-genesis interim 1")} and the primary type is
+        `DeviceGrant(string statement, address wallet, bytes32 deviceKey, string
+        scopes, bytes32 mlsDeviceKey, uint16 ciphersuite, uint64 issuedAt,
+        uint64 expiresAt, string origin)`. The message holds these fields with
+        scopes joined by commas. A grant without an encrypted-messages key signs
+        32 zero bytes as mlsDeviceKey and 0 as ciphersuite. Version 2 uses
+        domain version "2" and `uint16[] ciphersuites` in place of `uint16
+        ciphersuite`.
+
+
+        The statement is not sent: the server renders it from these fields, and
+        the wallet must sign exactly that text. Without an encrypted-messages
+        key it reads "Turn on signed messages on this device until {date}. This
+        device will sign your {scopes} so anyone can verify they came from your
+        wallet. It can't move funds, change your handle, add devices or act as
+        an admin. No transaction, no gas, no token approvals. (Device key
+        {key})". {date} is the UTC date of expires_at, such as "29 Apr 2027".
+        {scopes} names each scope as posts, edits, deletes, reactions or votes,
+        joined as "posts, edits and reactions". {key} is the first and last 8
+        hex characters of device_key joined by "...".
+
+
+        The grant id is the EIP-712 hash of the typed data, in lowercase hex.
       required:
         - wallet
         - device_key
@@ -27318,13 +27896,18 @@ components:
         wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
+          description: The signing wallet, which must be the signed-in wallet.
         device_key:
           type: string
           pattern: ^0x[0-9a-fA-F]{64}$
-          description: The Ed25519 signing key.
+          description: >-
+            The device's Ed25519 public key: 0x and the 32-byte key in lowercase
+            hex.
         scopes:
           type: array
-          description: Canonical order post, edit, delete, react, vote; must include post.
+          description: >-
+            What the device may sign, from post, edit, delete, react and vote.
+            The list keeps that order and must include post.
           items:
             type: string
         mls_device_key:
@@ -27345,7 +27928,7 @@ components:
           type: integer
           description: >-
             1 (or absent): domain version "1" with `uint16 ciphersuite`. 2:
-            domain version "2" with `uint16[] ciphersuites` (D172).
+            domain version "2" with `uint16[] ciphersuites`.
         ciphersuites:
           type: array
           items:
@@ -27357,15 +27940,23 @@ components:
         issued_at:
           type: integer
           format: int64
-          description: Unix seconds.
+          description: >-
+            Unix seconds. Registration accepts a grant issued within the last 24
+            hours.
         expires_at:
           type: integer
           format: int64
-          description: Unix seconds, minute aligned, at most 181 days after issued_at.
+          description: Unix seconds, a multiple of 60, at most 181 days after issued_at.
         origin:
           type: string
           maxLength: 64
-          description: Printable ASCII, e.g. 6529.io or "6529 Desktop".
+          description: >-
+            Where the wallet signed the grant, in printable ASCII: the web host
+            of the API environment (6529.io for api.6529.io, staging.6529.io for
+            api.staging.6529.io) or a 6529 app's name, such as "6529 Desktop".
+            The API logs an origin it does not recognize for its host and can be
+            set to refuse it. 6529.io does not show drops signed under a grant
+            with an unrecognized origin as verified.
     ApiArchiveProfileCmsPackageRequest:
       type: object
       properties:
@@ -33826,10 +34417,12 @@ components:
         scheduled_at:
           type: integer
           format: int64
+          description: When the decision was due, in milliseconds since 1970.
         decided_at:
           type: integer
           format: int64
           nullable: true
+          description: When the decision ran, or null before it does.
         status:
           $ref: "#/components/schemas/ApiCompetitionDecisionStatus"
         winners:
@@ -33856,6 +34449,12 @@ components:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            When a `RANK` competition next picks winners, in milliseconds since
+            1970, or null when there is none. An `APPROVE` competition picks a
+            winner once an entry has stayed at or above its threshold for
+            winning_threshold_min_duration_ms (at once when that is 0), so its
+            time is a placeholder far in the future.
         winning_min_threshold:
           type: integer
           format: int64
@@ -33913,9 +34512,11 @@ components:
           type: integer
           format: int64
           minimum: 1
+          description: The entry's place in the decision.
         final_rating:
           type: integer
           format: int64
+          description: The entry's `rating` when the decision ran.
     ApiCompetitionDistributionItem:
       type: object
       additionalProperties: false
@@ -34083,18 +34684,26 @@ components:
         submitted_at:
           type: integer
           format: int64
+          description: When the entry was submitted, in milliseconds since 1970.
         rank:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            An active entry's place on the leaderboard, or null when it has
+            none. A winner's place in the decision that picked it.
         won_at:
           type: integer
           format: int64
           nullable: true
+          description: >-
+            The time of the decision that picked the entry, in milliseconds
+            since 1970, or null.
         decision_id:
           type: string
           format: uuid
           nullable: true
+          description: The decision that picked the entry, or null.
     ApiCompetitionEntryContext:
       type: object
       additionalProperties: false
@@ -34202,15 +34811,18 @@ components:
         value:
           type: integer
           format: int64
+          description: The voter's vote on the entry. Negative votes count against it.
         credit_spent:
           type: integer
           format: int64
+          description: The size of the vote.
         created_at:
           type: integer
           format: int64
         updated_at:
           type: integer
           format: int64
+          description: When the vote last changed, in milliseconds since 1970.
     ApiCompetitionEntryVotePage:
       type: object
       additionalProperties: false
@@ -34259,13 +34871,18 @@ components:
         rating:
           type: integer
           format: int64
+          description: >-
+            The entry's `real_time_rating` averaged over the competition's
+            `decisions.time_lock_ms`. Winners are picked by it.
         real_time_rating:
           type: integer
           format: int64
+          description: The sum of the entry's votes now.
         rank:
           type: integer
           format: int64
           nullable: true
+          description: The entry's place on the leaderboard.
         submitted_at:
           type: integer
           format: int64
@@ -34663,9 +35280,11 @@ components:
         votes:
           type: integer
           format: int64
+          description: The sum of the voter's votes.
         credit_spent:
           type: integer
           format: int64
+          description: The sum of the size of the voter's votes.
         voter:
           description: >-
             Public profile summary of the voter, resolved for the whole page in
@@ -34954,6 +35573,7 @@ components:
       properties:
         consolidation_key:
           type: string
+          description: The collector's wallets, joined with hyphens.
         handle:
           type: string
           nullable: true
@@ -34974,24 +35594,35 @@ components:
         consolidation_display:
           type: string
           nullable: true
+          description: The collector's wallets or their ENS names, joined with " - ".
         balance:
           type: integer
           format: int64
+          description: >-
+            The tokens held in the `content` collection, or in all four
+            collections without `content`.
         unique_memes:
           type: integer
           format: int64
+          description: The number of different Meme Cards held.
         unique_memes_total:
           type: integer
           format: int64
+          description: >-
+            The number of Meme Cards, or of the season's cards with
+            `content=Memes` and `season`.
         memes_cards_sets:
           type: integer
           format: int64
+          description: The number of full sets of every Meme Card held.
         level:
           type: integer
           format: int64
+          description: The collector's level.
         total_tdh:
           type: integer
           format: int64
+          description: The collector's boosted TDH across all collections.
         tdh:
           type: integer
           format: int64
@@ -35001,9 +35632,13 @@ components:
         boosted_tdh:
           type: integer
           format: int64
+          description: The boosted TDH of the `content` collection, or of all collections.
         unboosted_tdh:
           type: integer
           format: int64
+          description: >-
+            The TDH before boosts of the `content` collection, or of all
+            collections.
         day_change:
           type: integer
           format: int64
@@ -35841,13 +36476,20 @@ components:
         url:
           type: string
           maxLength: 2000
+          description: The media_url of a completed upload.
         mime_type:
           type: string
           maxLength: 100
+          description: >-
+            The mime_type the upload completion returned, or the uploaded
+            content_type when it returned none.
         media_upload_id:
           type: string
           maxLength: 100
           nullable: true
+          description: >-
+            The upload's media_upload_id, which images have. It links the drop
+            to the upload's processing status.
     ApiCreateDropPart:
       type: object
       required:
@@ -35909,7 +36551,6 @@ components:
       type: object
       required:
         - wave_id
-        - type
       allOf:
         - $ref: "#/components/schemas/ApiCreateWaveDropRequest"
       properties:
@@ -36052,12 +36693,14 @@ components:
       required:
         - content_type
         - file_name
-        - file_size
       properties:
         content_type:
           $ref: "#/components/schemas/ApiMediaUploadMimeType"
         file_name:
           type: string
+          description: >-
+            Must end in an extension that matches content_type, such as .png for
+            image/png or .jpg for image/jpeg.
           example: image.png
         purpose:
           $ref: "#/components/schemas/ApiMediaUploadPurpose"
@@ -36086,10 +36729,14 @@ components:
           type: string
           maxLength: 250
           minLength: 1
+          description: The wave's name as the content writes it, in `#[name]`.
         wave_id:
           type: string
           maxLength: 100
           minLength: 1
+          description: >-
+            The linked wave. It must exist and be one the author can read, or
+            the drop returns 404.
     ApiCreateNewProfileProxy:
       type: object
       required:
@@ -37071,9 +37718,40 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Ed25519 signature by a granted device key over the EIP-712 event id of
-        the write. A rejected signature returns 400 with a message starting with
-        "Invalid device signature:"; the write is then not performed.
+        An Ed25519 signature of a drop write by a device key that the author's
+        wallet granted, with POST /device-grants or at a web sign-in. It is
+        optional in direct messages and in waves that stay on 6529.io. A wave
+        that moved to the 6529 Network can require it: an unsigned write there
+        then returns 403 with code DEVICE_SIGNATURE_REQUIRED.
+
+
+        The device signs the 32-byte event id: the EIP-712 hash of the event,
+        with domain {"name": "6529 Network P2P", "version": "1", "salt":
+        keccak256("6529 Network pre-genesis interim 1")} and primary type
+        `InterimEvent(uint16 kind, uint16 kindVersion, string wave, address
+        author, uint8 keyType, bytes32 deviceKey, bytes32 authRef, uint64 seq,
+        uint64 anchor, uint64 claimedTime, string[] refs, bytes32 bodyHash,
+        uint32 bodySize)`. kind is 1 for a new drop, 2 for an edit, 3 for a
+        delete and 4 for a reaction. kindVersion is 1, keyType is 2 (Ed25519)
+        and anchor is 0. wave is the drop's wave id. author, deviceKey and
+        authRef are the grant's wallet, device key and id. seq and claimedTime
+        are the fields below. refs is [reply_to.drop_id] for a reply, [] for any
+        other new drop, and [dropId] for an edit, a delete or a reaction.
+
+
+        bodyHash is the keccak256 of the signed body as RFC 8785 canonical JSON,
+        and bodySize is its length in UTF-8 bytes. A new drop or an edit signs
+        the request body without device_signature. Adding a reaction signs
+        {"on": true, "reaction": "<reaction>"}, and removing it signs {"on":
+        false}. A delete signs no body: bodyHash is 32 zero bytes and bodySize
+        is 0. A new signed drop takes the first 16 bytes of its event id as its
+        id, written as a UUID.
+
+
+        A rejected signature returns 400 with code INVALID_DEVICE_SIGNATURE and
+        a message starting with "Invalid device signature:", and the write is
+        not performed. The event format is interim, as its domain salt says, and
+        can change.
       required:
         - grant_id
         - seq
@@ -37083,23 +37761,31 @@ components:
         grant_id:
           type: string
           pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The id of the grant that authorizes the device key, as POST
+            /device-grants returns it.
         seq:
           type: integer
           format: int64
           minimum: 1
           maximum: 9007199254740991
-          description: Unique per device key; a reused value is rejected.
+          description: >-
+            A number the device chooses, unique per device key. An event with a
+            seq this key already used is rejected.
         claimed_time:
           type: integer
           format: int64
           minimum: 0
           maximum: 9007199254740991
           description: >-
-            Author clock in epoch milliseconds, within 10 minutes of server
-            time.
+            The device's clock when it signed, in Unix milliseconds. It must be
+            within 10 minutes of server time.
         signature:
           type: string
           pattern: ^0x[0-9a-f]{128}$
+          description: >-
+            The Ed25519 signature of the 32-byte event id: 0x and 64 bytes in
+            lowercase hex.
     ApiDeviceSignedEvent:
       type: object
       required:
@@ -37620,24 +38306,6 @@ components:
           type: integer
           format: int64
           minimum: 1
-    ApiDropForgeManualProgress:
-      type: object
-      required:
-        - hash
-        - state
-      properties:
-        hash:
-          type: string
-        state:
-          type: string
-          enum:
-            - SUBMITTED
-            - MINED
-            - CONFIRMED
-            - REVERTED
-            - NEEDS_REVIEW
-        error:
-          type: string
     ApiDropForgeAction:
       type: object
       required:
@@ -37925,6 +38593,24 @@ components:
         next_offset:
           type: integer
           nullable: true
+    ApiDropForgeManualProgress:
+      type: object
+      required:
+        - hash
+        - state
+      properties:
+        hash:
+          type: string
+        state:
+          type: string
+          enum:
+            - SUBMITTED
+            - MINED
+            - CONFIRMED
+            - REVERTED
+            - NEEDS_REVIEW
+        error:
+          type: string
     ApiDropForgeManualRequest:
       type: object
       additionalProperties: false
@@ -38334,13 +39020,21 @@ components:
         mentioned_profile_id:
           type: string
           format: uuid
+          description: The mentioned identity's profile ID.
         handle_in_content:
           type: string
           maxLength: 100
+          description: >-
+            The handle as the content writes it, in `@[handle]`. The API finds
+            the identity by this handle in any letter case and stores it as the
+            identity spells it; a handle that matches no identity is dropped.
         current_handle:
           type: string
           maxLength: 100
           nullable: true
+          description: >-
+            The identity's handle now. Reads return it; a create or edit that
+            sends it returns 400.
     ApiDropMetadata:
       type: object
       required:
@@ -40735,12 +41429,18 @@ components:
         total_rep:
           type: number
           format: int64
+          description: The wave's total REP in the category.
         contributor_count:
           type: number
           format: int64
+          description: The number of identities that gave the wave REP in the category.
         last_modified:
           type: string
+          description: When the wave's latest rating in the category changed.
         top_contributors:
+          description: >-
+            The 3 identities that gave the wave the most REP in the category, by
+            size.
           type: array
           items:
             $ref: "#/components/schemas/ApiGlobalRepCategoryWaveContributor"
@@ -41438,27 +42138,34 @@ components:
         id:
           type: string
           nullable: true
+          description: The identity's ID. Null for a wallet that belongs to no identity.
         handle:
           type: string
           nullable: true
+          description: The handle, in its own letter case.
         normalised_handle:
           type: string
           nullable: true
+          description: The handle in lowercase.
         pfp:
           type: string
           nullable: true
         cic:
           type: integer
-          format: int65
+          format: int64
+          description: The identity's NIC. The field keeps NIC's earlier name, CIC.
         rep:
           type: integer
-          format: int65
+          format: int64
+          description: The REP the identity has received, in total.
         level:
           type: integer
-          format: int65
+          format: int64
+          description: The level shown on the identity's profile.
         tdh:
           type: number
           format: double
+          description: The TDH of all the identity's consolidated wallets together.
         tdh_rate:
           type: number
           format: int64
@@ -41472,8 +42179,12 @@ components:
           type: string
         display:
           type: string
+          description: >-
+            The display names of the consolidated wallets, such as ENS names,
+            joined with ` - `.
         primary_wallet:
           type: string
+          description: The identity's main wallet.
         banner1:
           type: string
           nullable: true
@@ -41490,6 +42201,7 @@ components:
           nullable: true
         wallets:
           type: array
+          description: Every wallet consolidated into the identity, each with its own TDH.
           items:
             $ref: "#/components/schemas/ApiWallet"
         active_main_stage_submission_ids:
@@ -41518,9 +42230,15 @@ components:
       properties:
         last_date:
           type: string
+          description: >-
+            Today in UTC, written as day.month.year. The last count in
+            `date_samples` is for this day.
           example: 12.03.2026
         date_samples:
           type: array
+          description: >-
+            Drops posted on each of the last 365 days, oldest first. The count
+            for today grows until the day ends.
           minItems: 365
           maxItems: 365
           items:
@@ -43997,6 +44715,7 @@ components:
         edition_size:
           type: integer
           format: int64
+          description: Every copy of the card, including the burnt ones.
         edition_size_rank:
           type: integer
           format: int64
@@ -44066,6 +44785,7 @@ components:
         hodlers:
           type: integer
           format: int64
+          description: The number of wallets that hold the card, burn addresses included.
         hodlers_rank:
           type: integer
           format: int64
@@ -44073,6 +44793,7 @@ components:
         percent_unique:
           type: number
           format: double
+          description: "`hodlers` divided by `edition_size`, from 0 to 1."
         percent_unique_rank:
           type: integer
           format: int64
@@ -44087,6 +44808,7 @@ components:
         burnt:
           type: integer
           format: int64
+          description: Copies sent to a burn address.
         edition_size_not_burnt:
           type: integer
           format: int64
@@ -44104,6 +44826,7 @@ components:
         season:
           type: integer
           format: int64
+          description: The season the card belongs to.
         meme:
           type: integer
           format: int64
@@ -46594,9 +47317,11 @@ components:
         market_cap:
           type: number
           format: float
+          description: "`floor_price` times `supply`, in ETH."
         floor_price:
           type: number
           format: float
+          description: The lowest listing price, in ETH, or 0 without a listing.
         floor_price_from:
           type: string
           nullable: true
@@ -46619,6 +47344,7 @@ components:
         total_volume:
           type: number
           format: float
+          description: The ETH value of all the token's recorded transactions.
         created_at:
           type: string
           format: date-time
@@ -47212,7 +47938,9 @@ components:
           $ref: "#/components/schemas/ApiVotingCreditReleaseReason"
         submission_title:
           type: string
-          description: Submission title saved before winning or deletion.
+          description: >-
+            Submission title when the credit was released: before a win or
+            deletion, or the edited title after an edit.
         credit_type:
           type: string
           description: Credit type at the time of release.
@@ -47853,7 +48581,71 @@ components:
         data:
           type: array
           items:
-            $ref: "#/components/schemas/ApiOwnerBalance"
+            $ref: "#/components/schemas/ApiOwnerBalanceRow"
+    ApiOwnerBalanceRow:
+      type: object
+      description: One consolidation's NFT balances, without TDH or ranks.
+      required:
+        - consolidation_key
+        - created_at
+        - updated_at
+        - total_balance
+        - gradients_balance
+        - nextgen_balance
+        - memelab_balance
+        - unique_memelab
+        - memes_balance
+        - unique_memes
+        - genesis
+        - nakamoto
+        - memes_cards_sets
+        - memes_cards_sets_minus1
+        - memes_cards_sets_minus2
+      properties:
+        consolidation_key:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        total_balance:
+          type: integer
+          format: int64
+        gradients_balance:
+          type: integer
+          format: int64
+        nextgen_balance:
+          type: integer
+          format: int64
+        memelab_balance:
+          type: integer
+          format: int64
+        unique_memelab:
+          type: integer
+          format: int64
+        memes_balance:
+          type: integer
+          format: int64
+        unique_memes:
+          type: integer
+          format: int64
+        genesis:
+          type: integer
+          format: int64
+        nakamoto:
+          type: integer
+          format: int64
+        memes_cards_sets:
+          type: integer
+          format: int64
+        memes_cards_sets_minus1:
+          type: integer
+          format: int64
+        memes_cards_sets_minus2:
+          type: integer
+          format: int64
     ApiPageBase:
       type: object
       required:
@@ -47941,36 +48733,56 @@ components:
           type: string
         profile_id:
           type: string
+          description: The identity that acted.
         target_id:
           type: string
           nullable: true
+          description: >-
+            What the action was about, such as a drop or an identity. Null when
+            there is none.
         proxy_id:
           type: string
           nullable: true
+          description: The identity that acted as a proxy for `profile_id`, if one did.
         type:
           type: string
+          description: The action, such as `DROP_CREATED` or `RATING_EDIT`.
         additional_data_1:
           type: string
           nullable: true
+          description: >-
+            Data whose meaning depends on `type`. For `RATING_EDIT`, the kind of
+            rating.
         additional_data_2:
           type: string
           nullable: true
+          description: >-
+            Data whose meaning depends on `type`. For `RATING_EDIT`, the
+            rating's category; for drop actions, the drop's wave.
         created_at:
           type: string
           format: date-time
+          description: When the action happened.
         contents:
           type: object
           additionalProperties: true
+          description: The action's details. Their shape depends on `type`.
         profile_handle:
           type: string
+          description: The handle of `profile_id`.
         target_profile_handle:
           type: string
           nullable: true
+          description: The handle of the target, when the target is an identity.
         proxy_handle:
           type: string
           nullable: true
+          description: The handle of `proxy_id`.
         is_target_of_type_drop:
           type: boolean
+          description: >-
+            `true` for `DROP_CREATED`, `DROP_CLAPPED` and `DROP_COMMENT`
+            entries.
     ApiProfileActivityLogPage:
       type: object
       required:
@@ -49980,6 +50792,9 @@ components:
           $ref: "#/components/schemas/ApiAppDeviceGrant"
         wallet_signature:
           type: string
+          description: >-
+            The wallet's EIP-712 signature of the grant's typed data, 0x and
+            hex.
         device_label:
           type: string
           description: Sanitized to at most 48 characters of [A-Za-z0-9 ._()-].
@@ -52361,6 +53176,7 @@ components:
       enum:
         - WIN
         - AUTHOR_DELETED
+        - AUTHOR_EDITED
     ApiWallet:
       type: object
       required:
@@ -53277,7 +54093,7 @@ components:
       properties:
         decision_time:
           type: integer
-          format: int62
+          format: int64
         winners:
           type: array
           items:
@@ -53382,7 +54198,7 @@ components:
       properties:
         decision_time:
           type: integer
-          format: int62
+          format: int64
         winners:
           type: array
           items:
@@ -53863,6 +54679,9 @@ components:
         subscribers_count:
           type: integer
           format: int64
+          description: >-
+            The wave's number of subscribers. `overview_type=MOST_SUBSCRIBED`
+            ranks waves by it.
         has_competition:
           type: boolean
         is_dm_wave:
@@ -54256,15 +55075,19 @@ components:
         total_rep:
           type: number
           format: int64
+          description: The sum of the REP the wave received.
         positive_rep:
           type: number
           format: int64
+          description: The sum of the positive REP the wave received.
         negative_rep:
           type: number
           format: int64
+          description: The sum of the negative REP the wave received.
         contributor_count:
           type: number
           format: int64
+          description: The number of identities that gave the wave REP.
         positive_contributor_count:
           type: number
           format: int64
@@ -54318,20 +55141,38 @@ components:
       properties:
         score_version:
           type: string
+          description: The version of the score formula.
         visibility_tier:
           $ref: "#/components/schemas/ApiWaveVisibilityTier"
         quality_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Grows with the level of the wave's creator, with the
+            posts and followers it has from higher-level identities, and with
+            the REP it received.
         hotness_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Measures the posts of the last 7 days, weighted by
+            their authors' level, and falls as the wave goes quiet. Part of it
+            comes from `quality_score`.
         rep_sort_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. The wave's total REP on a logarithmic scale where 50
+            means none: positive REP raises it, and negative REP lowers it.
         visibility_score:
           type: number
           format: double
+          description: >-
+            From 0 to 100. Combines `quality_score` and `hotness_score`. Hotness
+            counts in full only once `quality_score` reaches 25.
+            `visibility_tier` follows from it: `TRUSTED_VISIBLE` from 55,
+            `EXPLORATION_NEUTRAL` from 25, `DEMOTED` from 10, and `SUPPRESSED`
+            below that.
         components:
           $ref: "#/components/schemas/ApiWaveScoreComponents"
         penalties:
@@ -54343,6 +55184,7 @@ components:
         calculated_at:
           type: integer
           format: int64
+          description: When the scores were calculated, in milliseconds since 1970.
     ApiWaveScoreComponents:
       type: object
       required:

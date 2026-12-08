@@ -275,6 +275,11 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
   ],
   IdentityJoin: [["wallet", "address"]],
   IdentityRemove: [["wallet", "address"]],
+  // Signed only as kind 4, a waiting change's cancel (rule version 11).
+  PolicyCancel: [
+    ["kind", "uint8"],
+    ["proposalId", "bytes32"],
+  ],
   DelegationSet: [...DELEGATION_KEY, ["expiry", "uint64"]],
   DelegationRevoke: [
     ["scope", "uint8"],

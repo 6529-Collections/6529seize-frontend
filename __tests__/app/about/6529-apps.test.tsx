@@ -48,10 +48,15 @@ describe("6529 Apps page", () => {
         name: "Download 6529 Mobile for Android from Google Play",
       })
     ).toHaveAttribute("href", MOBILE_APP_ANDROID);
-    const classic = screen.getByRole("button", { name: "6529 Desktop Classic" });
+    const classic = screen.getByRole("button", {
+      name: "6529 Desktop Classic",
+    });
     const downloads = screen.getByText("Windows macOS Linux");
     const controlled = downloads.closest("#desktop-classic-downloads");
-    expect(classic).toHaveAttribute("aria-controls", "desktop-classic-downloads");
+    expect(classic).toHaveAttribute(
+      "aria-controls",
+      "desktop-classic-downloads"
+    );
     expect(classic).toHaveAttribute("aria-expanded", "false");
     expect(controlled).toHaveAttribute("inert");
 
@@ -138,7 +143,18 @@ describe("6529 Apps page", () => {
         "6529 Desktop Classic",
         "6529 Validator",
         "6529 AI",
+        "6529 Provenance",
       ].map((name) => screen.getByRole("heading", { level: 2, name }))
+    );
+  });
+
+  it("links the entire 6529 Provenance card to its overview", () => {
+    render(<AppsRoute />);
+
+    const link = screen.getByRole("link", { name: "6529 Provenance" });
+    expect(link).toHaveAttribute("href", "/provenance");
+    expect(link).toHaveAccessibleDescription(
+      /Read a registry, or deploy one for a museum/u
     );
   });
 

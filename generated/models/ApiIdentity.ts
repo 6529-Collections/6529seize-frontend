@@ -20,25 +20,55 @@ export class ApiIdentity {
     * True for an anonymous competition author. Identity details and profile links are unavailable.
     */
     'is_anonymous'?: boolean;
+    /**
+    * The identity\'s ID. Null for a wallet that belongs to no identity.
+    */
     'id': string | null;
+    /**
+    * The handle, in its own letter case.
+    */
     'handle': string | null;
+    /**
+    * The handle in lowercase.
+    */
     'normalised_handle': string | null;
     'pfp': string | null;
+    /**
+    * The identity\'s NIC. The field keeps NIC\'s earlier name, CIC.
+    */
     'cic': number;
+    /**
+    * The REP the identity has received, in total.
+    */
     'rep': number;
+    /**
+    * The level shown on the identity\'s profile.
+    */
     'level': number;
+    /**
+    * The TDH of all the identity\'s consolidated wallets together.
+    */
     'tdh': number;
     'tdh_rate': number;
     'xtdh': number;
     'xtdh_rate': number;
     'consolidation_key': string;
+    /**
+    * The display names of the consolidated wallets, such as ENS names, joined with ` - `.
+    */
     'display': string;
+    /**
+    * The identity\'s main wallet.
+    */
     'primary_wallet': string;
     'banner1': string | null;
     'banner2': string | null;
     'classification': ApiProfileClassification;
     'sub_classification': string | null;
     'query'?: string | null;
+    /**
+    * Every wallet consolidated into the identity, each with its own TDH.
+    */
     'wallets'?: Array<ApiWallet>;
     'active_main_stage_submission_ids': Array<string>;
     'winner_main_stage_drop_ids': Array<string>;
@@ -85,19 +115,19 @@ export class ApiIdentity {
             "name": "cic",
             "baseName": "cic",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "rep",
             "baseName": "rep",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "level",
             "baseName": "level",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "tdh",

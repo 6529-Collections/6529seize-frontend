@@ -168,6 +168,11 @@ live under `generated/` and are produced by:
 Avoid editing generated files directly unless you are intentionally
 regenerating them from the OpenAPI source.
 
+The API docs site in [standalone/api-docs](standalone/api-docs/README.md) is
+built from the same file. After changing `openapi.yaml`, run
+`6529 run api-docs:check` and follow
+[the API docs skill](ops/skills/api-docs/SKILL.md) for anything it reports.
+
 ## Testing And Quality
 
 Prefer focused checks for the files or behavior you changed:

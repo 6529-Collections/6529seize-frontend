@@ -4,8 +4,7 @@ import { useContext, useMemo } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
-import { getAccount } from "wagmi/actions";
-import { useAuth } from "@/components/auth/Auth";
+import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
@@ -13,7 +12,6 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import { useCompetitionSignatureFor } from "@/hooks/competitions/useCompetitionSignature";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import {
   competitionConsent,
@@ -59,14 +57,15 @@ export interface ChainEntryWriters {
  * and this build has the chain flows on; null before that, so 6529.io's
  * own requests run. The connected wallet signs each. While the page hasn't
  * confirmed the wave's part in the move, each refuses before any prompt:
- * a write is never sent to 6529.io on a guess.
+ * a write is never sent to 6529.io on a guess. So does a wallet that isn't
+ * one of the signed-in identity's wallets, and a proxy (`useChainSigner`).
  */
 export function useChainEntryWriters(): ChainEntryWriters | null {
   const active = useChainWavesActive();
   const writeCheck = useWavesMoveWriteCheck();
   const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
-  const { activeProfileProxy } = useAuth();
+  const signer = useChainSigner();
   return useMemo<ChainEntryWriters | null>(() => {
     if (writeCheck !== "known") {
       const refuse = (): Promise<never> =>
@@ -76,30 +75,15 @@ export function useChainEntryWriters(): ChainEntryWriters | null {
     if (!active || !config) {
       return null;
     }
-    const connectedWallet = (): Hex => {
-      if (activeProfileProxy) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "A proxy can't act on the 6529 Network. Switch back to your own profile."
-        );
-      }
-      const wallet = getAccount(config).address;
-      if (!wallet) {
-        throw new ChainOperationError(
-          "signer_mismatch",
-          "Connect your wallet to act on the 6529 Network."
-        );
-      }
-      return wallet;
-    };
+    const connectedWallet = () => signer(config);
     return {
-      // Async, so a missing wallet or a proxy is a rejection, not a throw.
+      // Async, so a refused wallet or a proxy is a rejection, not a throw.
       submitEntry: async (input) =>
         writeChainEntry(config, connectedWallet(), input),
       withdrawEntry: async ({ dropId }) =>
         writeChainWithdrawal(config, connectedWallet(), { dropId }),
     };
-  }, [active, activeProfileProxy, config, locale, writeCheck]);
+  }, [active, config, locale, signer, writeCheck]);
 }
 
 export type ChainEntrySubmit = (input: {

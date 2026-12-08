@@ -392,10 +392,10 @@ describe("decision names", () => {
         decision({
           id: "14",
           type: "amendment",
-          title: "A Gift of Themes and Variations #210",
+          title: "Themes and Variations #210",
         })
       )
-    ).toBe("Amendment: A Gift of Themes and Variations #210");
+    ).toBe("Amendment: Themes and Variations #210");
     expect(decisionTypeWord("amendment")).toBe("Amendment");
   });
 

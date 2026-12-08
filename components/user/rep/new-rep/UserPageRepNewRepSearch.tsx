@@ -384,15 +384,16 @@ function GrantRepForm({
   const addRepMutation = useMutation({
     mutationFn: grantRep.write,
     onSuccess: async () => {
-      setToast({
-        message: t(locale, "rep.categories.grant.toast.updated"),
-        type: "success",
-      });
-      await onProfileRepModify({
-        targetProfiles: [profile],
-        connectedProfile,
-        profileProxy: activeProfileProxy ?? null,
-      });
+      setToast(
+        grantRep.savedToast(t(locale, "rep.categories.grant.toast.updated"))
+      );
+      await grantRep.refresh(() =>
+        onProfileRepModify({
+          targetProfiles: [profile],
+          connectedProfile,
+          profileProxy: activeProfileProxy ?? null,
+        })
+      );
       if (!isCurrentForm.current) return;
       setSelectedCategory(null);
       setRepSearch("");

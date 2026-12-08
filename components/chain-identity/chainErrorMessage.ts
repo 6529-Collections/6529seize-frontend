@@ -2,7 +2,10 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { formatFake6529 } from "./chainAmount";
 
@@ -16,6 +19,7 @@ const KNOWN_NAMES = new Set([
   "BAD_SIGNATURE",
   "BAD_WALLET_SIGNATURE",
   "CATEGORY_NOT_FOUND",
+  "CHANGE_LIMIT",
   "CLUSTER_BOUND",
   "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
@@ -36,6 +40,7 @@ const KNOWN_NAMES = new Set([
   "IDENTITY_FEE_SHORT",
   "IDENTITY_FULL",
   "IDENTITY_HELD",
+  "IDENTITY_LOADING",
   "IMPORT_RUNNING",
   "INSUFFICIENT_BALANCE",
   "KEY_NOT_BOUND",
@@ -55,9 +60,13 @@ const KNOWN_NAMES = new Set([
   "NONCE_WINDOW",
   "NOT_DELEGATOR",
   "NOT_IN_IDENTITY",
+  "NOT_SENIOR",
+  "NOT_SIGNED_IN",
+  "OTHER_IDENTITY_WALLET",
   "OVER_GRANT_BUDGET",
   "OVER_RATING_BUDGET",
   "PRINCIPAL_INACTIVE",
+  "PROXY_ACTIVE",
   "RATING_LIMIT",
   "REDUCTION_UNDER_WAY",
   "REJOIN_WAIT",
@@ -284,7 +293,9 @@ function siteRefusalMessage(
 
 /**
  * What the page says after a change didn't go through: the reason, and
- * whether the fee was still paid (a change the chain ran and failed).
+ * whether the fee was still paid (a change the chain ran and failed). A
+ * refusal in a block the node says isn't final gets the reason alone: it
+ * may not stand, and its fee isn't certain until that block is final.
  */
 export function chainFailureText(
   locale: SupportedLocale,
@@ -299,6 +310,9 @@ export function chainFailureText(
     error instanceof ChainOperationError &&
     (error.reason === "timeout" || error.reason === "stated")
   ) {
+    return reason;
+  }
+  if (isRefusedNotFinal(error)) {
     return reason;
   }
   // 6529.io didn't answer: it may already hold the signature or have sent it.

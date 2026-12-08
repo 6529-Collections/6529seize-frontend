@@ -10,7 +10,11 @@ import {
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
 import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  ratingSavedToast,
+  refreshRatings,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -103,19 +107,24 @@ function UserPageIdentityHeaderCICRateForm({
       });
     },
     onSuccess: () => {
-      setToast({
-        message: t(locale, "user.rate.updated", { matter: "NIC" }),
-        type: "success",
-      });
-      void onProfileCICModify({
-        targetProfiles: [profile],
-        connectedProfile: connectedProfile ?? null,
-        rater:
-          activeProfileProxy?.created_by.handle ??
-          address?.toLowerCase() ??
-          null,
-        profileProxy: activeProfileProxy ?? null,
-      });
+      setToast(
+        ratingSavedToast(
+          locale,
+          t(locale, "user.rate.updated", { matter: "NIC" }),
+          chainWrite !== null
+        )
+      );
+      void refreshRatings(chainWrite !== null, () =>
+        onProfileCICModify({
+          targetProfiles: [profile],
+          connectedProfile: connectedProfile ?? null,
+          rater:
+            activeProfileProxy?.created_by.handle ??
+            address?.toLowerCase() ??
+            null,
+          profileProxy: activeProfileProxy ?? null,
+        })
+      );
       onSuccess?.();
     },
     onSettled: () => {

@@ -16,7 +16,7 @@ import {
   ReadingPage,
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
-import { essaySections, type EssayEntry, type EssayKind } from "./essayList";
+import { essaySections, type EssayEntry } from "./essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -26,11 +26,6 @@ export const metadata: Metadata = museumMetadata({
   path: museumRoutes.essays,
 });
 
-const KIND_KEYS: Readonly<Record<EssayKind, MessageKey>> = {
-  essay: "museum.catalogue.essays.kind.essay",
-  acquisition: "museum.catalogue.essays.kind.acquisition",
-};
-
 /**
  * The studies' disclosure, in the Museum's quiet button style (QUIET_BUTTON)
  * at full width: a bordered row with its label inset and the chevron at the
@@ -39,11 +34,10 @@ const KIND_KEYS: Readonly<Record<EssayKind, MessageKey>> = {
 const STUDIES_TOGGLE = `tw-flex tw-min-h-12 tw-w-full tw-cursor-pointer tw-list-none tw-items-center tw-justify-between tw-gap-3 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-black/60 tw-px-4 tw-py-2 tw-text-base tw-font-semibold tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`;
 
 /**
- * One essay: its title, then what kind of text it is and the page it is part
- * of (each only where there is one), then its summary. No entry shows a date.
+ * One essay: its title, then the page it is part of (where there is one),
+ * then its summary. No entry shows a date.
  */
 function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
-  const kind = entry.kind === null ? null : t(locale, KIND_KEYS[entry.kind]);
   const within =
     entry.within === null
       ? null
@@ -55,12 +49,9 @@ function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
           {entry.title}
         </Link>
       </h3>
-      {kind === null && within === null ? null : (
-        <p className="tw-m-0 tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-sm tw-leading-6 tw-text-iron-400">
-          {kind === null ? null : (
-            <span className="tw-font-medium tw-text-iron-300">{kind}</span>
-          )}
-          {within === null ? null : <span>{within}</span>}
+      {within === null ? null : (
+        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
+          {within}
         </p>
       )}
       {entry.summary === null ? null : (

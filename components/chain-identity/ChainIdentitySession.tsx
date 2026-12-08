@@ -16,8 +16,10 @@ import "@/i18n/namespaces/chain-identity";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { moneyRulesOf } from "@/lib/chain-identity/feePayer";
 import {
+  dropPendingSessionKey,
   forgetSessionKey,
-  keepSessionKey,
+  keepPendingSessionKey,
+  promotePendingSessionKey,
   planSession,
   SESSION_LIFETIME_DAYS,
   sessionGrantOperation,
@@ -27,6 +29,7 @@ import {
 } from "@/lib/chain-identity/session";
 import {
   canHoldSessionKey,
+  type PendingSessionKey,
   type StoredSessionKey,
 } from "@/lib/chain-identity/sessionKey";
 import { walletSigner } from "@/lib/chain-identity/signers";
@@ -34,7 +37,7 @@ import { formatFake6529 } from "./chainAmount";
 import ChainActionStatus from "./ChainActionStatus";
 import { ChainSection } from "./chainIdentityUi";
 import { useChainRuleVersion } from "./chainRuleVersion";
-import { useChainAction } from "./useChainAction";
+import { mayStillGoIn, useChainAction } from "./useChainAction";
 
 /** Who pays the key's fees, by the chain's fee rules. */
 const BUDGET_COPY = {
@@ -53,12 +56,15 @@ export default function ChainIdentitySession({
   config,
   principalId,
   sessionKey,
+  pendingKey,
   onChanged,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
   readonly principalId: Hex;
   readonly sessionKey: StoredSessionKey | null;
+  /** A new key whose grant a block holds, not final yet: it signs nothing. */
+  readonly pendingKey?: PendingSessionKey | null | undefined;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -83,10 +89,19 @@ export default function ChainIdentitySession({
     enabled: chainWavesActive && keyLacksVotes,
     staleTime: 60_000,
   });
-  const action = useChainAction(() => {
-    setPlan(null);
-    onChanged();
-  });
+  const action = useChainAction(
+    () => {
+      setPlan(null);
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
+  // A new key waiting for its grant: nothing more to give until then.
+  const pendingNote = pendingKey ? (
+    <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
+      {t(locale, "chainIdentity.session.pending")}
+    </p>
+  ) : null;
 
   const enable = () => {
     void action.prepare(async () => {
@@ -97,7 +112,20 @@ export default function ChainIdentitySession({
         draft: await draftOperation(operation.request, operation.primaryType),
         signer: walletSigner(config, wallet),
         payer: "identity",
-        afterFinal: (draft) => keepSessionKey(principalId, next, draft.txId),
+        // The key is kept as soon as a block holds its grant, as pending:
+        // until then it lives only in this page, and a page closed before
+        // the block is final would lose it with its grant paid for. It
+        // signs nothing, and a current key stays this browser's key, until
+        // the grant is final; the page checks a pending key when it loads.
+        afterIncluded: (draft) =>
+          keepPendingSessionKey(principalId, next, draft),
+        // Once final it is this browser's key; a final refusal drops it.
+        afterFinal: async (_draft, outcome) => {
+          await (outcome === "final"
+            ? promotePendingSessionKey(principalId, next.pair.keyId)
+            : dropPendingSessionKey(principalId, next.pair.keyId));
+          onChanged();
+        },
       };
     });
   };
@@ -119,7 +147,11 @@ export default function ChainIdentitySession({
         draft: await draftOperation(operation.request, operation.primaryType),
         signer: walletSigner(config, wallet),
         payer: "identity",
-        afterFinal: () => forgetSessionKey(principalId),
+        // Forgotten as soon as a block holds the revoke, so the page shows
+        // the key off with the change done. Nothing waits for final: a
+        // revoke a final block refused leaves a grant no browser holds a
+        // key for, which ends at its expiry.
+        afterIncluded: () => forgetSessionKey(principalId),
       };
     });
   };
@@ -138,7 +170,10 @@ export default function ChainIdentitySession({
     // A key enrolled before votes reached the 6529 Network can't sign them;
     // a new grant for a new key adds them.
     const needsVotes =
-      chainWavesActive && keyLacksVotes && chainRunsVotes.data === true;
+      chainWavesActive &&
+      keyLacksVotes &&
+      chainRunsVotes.data === true &&
+      !pendingKey;
     return (
       <ChainSection
         id="chain-identity-session"
@@ -149,6 +184,7 @@ export default function ChainIdentitySession({
           }),
         })}
       >
+        {pendingNote}
         {needsVotes && (
           <>
             <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
@@ -190,6 +226,7 @@ export default function ChainIdentitySession({
         days: SESSION_LIFETIME_DAYS,
       })}
     >
+      {pendingNote}
       {plan && (
         <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
           {t(locale, budgetKey, {
@@ -197,18 +234,20 @@ export default function ChainIdentitySession({
           })}
         </p>
       )}
-      <Button
-        variant="primary"
-        size="md"
-        disabled={
-          action.busy ||
-          action.state.kind === "confirm" ||
-          supported.data !== true
-        }
-        onClick={enable}
-      >
-        {t(locale, "chainIdentity.session.enable")}
-      </Button>
+      {!pendingKey && !mayStillGoIn(action.state) && (
+        <Button
+          variant="primary"
+          size="md"
+          disabled={
+            action.busy ||
+            action.state.kind === "confirm" ||
+            supported.data !== true
+          }
+          onClick={enable}
+        >
+          {t(locale, "chainIdentity.session.enable")}
+        </Button>
+      )}
       <ChainActionStatus
         state={action.state}
         onConfirm={() => void action.confirm()}

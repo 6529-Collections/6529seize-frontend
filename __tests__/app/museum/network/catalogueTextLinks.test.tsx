@@ -289,3 +289,26 @@ describe("record words", () => {
     expect(recordTypeText("PRV_UNKNOWN", "thing")).toBeNull();
   });
 });
+
+describe("links into the Chromie Squiggle exhibition", () => {
+  const withSeries = {
+    ...catalogue,
+    seriesBySlug: (slug: string) => (slug === "chromie-squiggle" ? {} : null),
+  } as unknown as Catalogue;
+  const S = "/museum/network/series/chromie-squiggle";
+
+  it("keeps a room address, with its fragment, and a token page", () => {
+    const resolve = textLinkResolver(withSeries);
+    expect(resolve(`${S}/types#type-ribbed`)).toBe(`${S}/types#type-ribbed`);
+    expect(resolve(`${S}/day-0`)).toBe(`${S}/day-0`);
+    expect(resolve(`${S}/squiggles/6529`)).toBe(`${S}/squiggles/6529`);
+  });
+
+  it("refuses rooms and tokens that do not exist", () => {
+    const resolve = textLinkResolver(withSeries);
+    expect(resolve(`${S}/gift-shop`)).toBeNull();
+    expect(resolve(`${S}/squiggles/10000`)).toBeNull();
+    expect(resolve(`${S}/types/6529`)).toBeNull();
+    expect(textLinkResolver(catalogue)(`${S}/types`)).toBeNull();
+  });
+});

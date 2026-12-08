@@ -14,8 +14,17 @@
 import { HttpFile } from '../http/http';
 
 export class ApiDropMentionedUser {
+    /**
+    * The mentioned identity\'s profile ID.
+    */
     'mentioned_profile_id': string;
+    /**
+    * The handle as the content writes it, in `@[handle]`. The API finds the identity by this handle in any letter case and stores it as the identity spells it; a handle that matches no identity is dropped.
+    */
     'handle_in_content': string;
+    /**
+    * The identity\'s handle now. Reads return it; a create or edit that sends it returns 400.
+    */
     'current_handle'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;
