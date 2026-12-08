@@ -106,6 +106,10 @@ const HOUR = 3_600_000;
 const MAX_VALIDITY_MS = 86_400_000;
 /** A draft's window starts by default a minute before now. */
 const EARLY_MS = 60_000;
+/** 00:00 UTC on 15 December, when the fixture's change is due. */
+const DUE_AT = CANCEL_ENDS + 60_000;
+const TOO_LATE_DUE = "Too late to cancel here: it's due at 00:00 UTC.";
+const TOO_LATE_WAS_DUE = "Too late to cancel here: it was due at 00:00 UTC.";
 
 /** What the page asked the gateway to draft first. */
 const draftRequest = () =>
@@ -295,7 +299,7 @@ it("says it is too late to cancel once its end passes while the change still wai
   expect(
     await screen.findByRole("button", { name: "Sign with wallet" })
   ).toBeInTheDocument();
-  // 23:59:30 UTC: the change is still listed, and applies at 00:00.
+  // 23:59:30 UTC: the change is still listed, and due at 00:00.
   mockNow = CANCEL_ENDS + 30_000;
   again();
   await waitFor(() =>
@@ -303,24 +307,26 @@ it("says it is too late to cancel once its end passes while the change still wai
       screen.queryByRole("button", { name: "Sign with wallet" })
     ).not.toBeInTheDocument()
   );
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Too late to cancel here: it applies at 00:00 UTC."
-  );
+  expect(screen.getByRole("alert").textContent).toBe(TOO_LATE_DUE);
   expect(mockSign).not.toHaveBeenCalled();
 });
 
-it("says it is too late when its end passes between the page's clock and the click, and drafts nothing", async () => {
-  mockNow = CANCEL_ENDS - 5_000;
-  renderList(controlRead({ pending: [waitingChange()] }));
-  // The click comes a second after the end; the page's clock hasn't moved.
-  jest.mocked(Date.now).mockImplementation(() => CANCEL_ENDS + 1_000);
-  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
-  expect((await screen.findByRole("alert")).textContent).toBe(
-    "Too late to cancel here: it applies at 00:00 UTC."
-  );
-  expect(draftOperation).not.toHaveBeenCalled();
-  expect(mockSign).not.toHaveBeenCalled();
-});
+it.each([
+  ["23:59:59.5 UTC", DUE_AT - 500, TOO_LATE_DUE],
+  ["00:00:01 UTC", DUE_AT + 1_000, TOO_LATE_WAS_DUE],
+])(
+  "says it is too late for a click at %s on a page clock before its end, and drafts nothing",
+  async (_name, clickMs, line) => {
+    mockNow = CANCEL_ENDS - 5_000;
+    renderList(controlRead({ pending: [waitingChange()] }));
+    // The page's clock hasn't moved since before the end.
+    jest.mocked(Date.now).mockImplementation(() => clickMs);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(line);
+    expect(draftOperation).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  }
+);
 
 it("forgets a cancel the wallet backed out of", async () => {
   const { again } = renderList(controlRead({ pending: [waitingChange()] }));
@@ -377,9 +383,7 @@ it("drops a cancel at its sign step once 00:00 UTC passes, and signs nothing", a
       screen.queryByRole("button", { name: "Sign with wallet" })
     ).not.toBeInTheDocument()
   );
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Too late to cancel here: it applies at 00:00 UTC."
-  );
+  expect(screen.getByRole("alert").textContent).toBe(TOO_LATE_WAS_DUE);
   expect(mockSign).not.toHaveBeenCalled();
   expect(submitAndAwait).not.toHaveBeenCalled();
 });

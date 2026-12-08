@@ -91,9 +91,18 @@ class ChangeGoneError extends Error {
   }
 }
 
+/**
+ * Too late to cancel `change` at `nowMs`: it's due at 00:00 UTC, or from
+ * then it was due. Either holds whether it applies or lapses.
+ */
+const tooLateKey = (change: ChainControlChange, nowMs: number) =>
+  appliesFromMs(change.dueMs) <= nowMs
+    ? "chainIdentity.waiting.tooLateAfter"
+    : "chainIdentity.waiting.tooLate";
+
 /** The change still waits, but its cancel's end has passed. */
 class CancelTooLateError extends Error {
-  constructor() {
+  constructor(readonly key: ReturnType<typeof tooLateKey>) {
     super("the cancel's end has passed");
     this.name = "CancelTooLateError";
   }
@@ -116,12 +125,12 @@ function cancelEnd(
   }
   return cancelOpen(still, nowMs)
     ? cancelEndsMs(still.dueMs)
-    : new CancelTooLateError();
+    : new CancelTooLateError(tooLateKey(still, nowMs));
 }
 
 /**
  * A cancel at its sign step against the page's read and clock: dropped
- * now once its change leaves the list or its end passes (`late`, the
+ * now once its change leaves the list or its end passes (`lateKey`, the
  * change still listed), and dropped still once that was so (`held`).
  */
 function cancelDrop(
@@ -133,17 +142,20 @@ function cancelDrop(
 ): {
   readonly now: boolean;
   readonly dropped: boolean;
-  readonly late: boolean;
+  readonly lateKey: ReturnType<typeof tooLateKey> | null;
 } {
   if (target === null || !atSignStep) {
-    return { now: false, dropped: false, late: false };
+    return { now: false, dropped: false, lateKey: null };
   }
   const listed = control.decides
     ? findChange(control.pending, target.changeId)
     : null;
-  const late = listed !== null && !cancelOpen(listed, nowMs);
-  const now = listed === null || late;
-  return { now, dropped: now || held, late };
+  const lateKey =
+    listed !== null && !cancelOpen(listed, nowMs)
+      ? tooLateKey(listed, nowMs)
+      : null;
+  const now = listed === null || lateKey !== null;
+  return { now, dropped: now || held, lateKey };
 }
 
 /**
@@ -155,7 +167,7 @@ function cancelDrop(
  */
 function goneText(locale: SupportedLocale, error: unknown): string | null {
   if (error instanceof CancelTooLateError) {
-    return t(locale, "chainIdentity.waiting.tooLate");
+    return t(locale, error.key);
   }
   const reason = t(locale, "chainIdentity.waiting.gone");
   if (error instanceof ChangeGoneError) {
@@ -264,10 +276,9 @@ export default function ChainWaitingChanges({
   }
   const senior = isSenior(control, wallet);
   const canCancel = senior && !forwarding;
-  // Still listed, but past its cancel's end: it applies at 00:00 UTC.
-  const droppedKey = drop.late
-    ? "chainIdentity.waiting.tooLate"
-    : "chainIdentity.waiting.gone";
+  // Still listed, but past its cancel's end: too late, and due at 00:00
+  // UTC or, from then, was due.
+  const droppedKey = drop.lateKey ?? "chainIdentity.waiting.gone";
   let gone: string | null = null;
   if (cancel.state.kind === "failed") {
     gone = goneText(locale, cancel.state.error);
