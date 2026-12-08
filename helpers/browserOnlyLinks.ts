@@ -15,13 +15,10 @@ const BROWSER_ONLY_ROUTES = ["/tools/api"] as const;
  */
 const PRODUCTION_BROWSER_ORIGIN = "https://www.6529.io";
 
-/** Whether `pathname` is a page the app opens in the browser, including the docs' `.txt` copies. */
+/** Whether `pathname` is a page the app opens in the browser. */
 export function isBrowserOnlyPath(pathname: string): boolean {
   return BROWSER_ONLY_ROUTES.some(
-    (route) =>
-      pathname === route ||
-      pathname.startsWith(`${route}/`) ||
-      pathname.startsWith(`${route}.`)
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
 }
 
