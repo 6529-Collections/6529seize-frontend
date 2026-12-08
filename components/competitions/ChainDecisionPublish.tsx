@@ -492,7 +492,10 @@ export function useChainDecisionPublisher(
         scope: wave.id,
         draft,
         onProgress: setStep,
-        // Another tab may have sent its step 1 while this wallet asked.
+        // Another tab may have sent its step 1 while this wallet asked. What
+        // is left: two tabs whose wallets sign before either tab can see the
+        // other's note both send. A saved note reaches other tabs after a
+        // short delay, so that window is a few milliseconds.
         mayStillSend: () => readNote(remember) === null,
         onSigned: (sent) => {
           // Noted from the signature on, so a page closed before a block
