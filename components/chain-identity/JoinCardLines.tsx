@@ -11,7 +11,8 @@ import type { IdentityNames } from "./joinRelayOutcome";
 
 /**
  * The joining wallet's card: where its signed join stands. Waiting for its
- * day, lapsed on it, gone without a record, and what Send again gave.
+ * day, lapsed on it, gone without a record, and what Send again gave, until
+ * the lapsed or gone line takes its place.
  */
 export default function JoinCardLines({
   locale,
@@ -62,7 +63,7 @@ export default function JoinCardLines({
           })}
         </p>
       )}
-      {resendText && (
+      {resendText && !lapsedJoin && !gone && (
         <p
           role="status"
           className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300"

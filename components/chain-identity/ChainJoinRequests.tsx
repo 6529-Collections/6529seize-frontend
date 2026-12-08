@@ -261,6 +261,8 @@ function JoinRequestCard({
   const [unsent, setUnsent] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendText, setResendText] = useState<string | null>(null);
+  // Send again put the join in: it is signed, whatever the reads say yet.
+  const [resent, setResent] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
@@ -297,7 +299,7 @@ function JoinRequestCard({
       ? findChange(control.data.pending, joinChangeId(op.tx_id))
       : null;
   const nowMs = useChainClock();
-  const { lapsedJoin, gone } = useJoinDayReads({
+  const { lapsedJoin, gone, waited } = useJoinDayReads({
     txId: op.tx_id,
     principal: op.principal,
     wallet,
@@ -390,6 +392,7 @@ function JoinRequestCard({
         () => setUnsent(true)
       );
       setUnsent(false);
+      setResent(true);
       // The first try's error no longer stands.
       action.cancel();
       setResendText(
@@ -433,12 +436,15 @@ function JoinRequestCard({
   // control read is in, and none when it can't be read.
   const controlKnown = control.data !== undefined;
   const controlFailed = control.isError && !controlKnown;
-  // This wallet's signature went through, or a read lists the join: no
-  // second signing, and no reason against signing is shown.
+  // This wallet's signature went through, Send again put it in, or a read
+  // listed the join: no second signing, and no reason against signing is
+  // shown.
   const signed =
     action.state.kind === "done" ||
     action.state.kind === "unkept" ||
     action.state.kind === "unfollowed" ||
+    resent ||
+    waited ||
     waitingChange !== null ||
     lapsedJoin !== null ||
     gone;

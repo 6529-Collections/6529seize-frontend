@@ -449,11 +449,20 @@ describe("a card left open past the day its waiting join applies", () => {
   /**
    * Signs the join; a block takes it, and the asking identity's control
    * read at height 12 lists it as waiting, to apply from 15 December,
-   * 00:00 UTC.
+   * 00:00 UTC. `sendAgain`: 6529.io can't reach the network at first, and
+   * Send again puts the join in.
    */
-  async function signWaitingJoin() {
+  async function signWaitingJoin({ sendAgain = false } = {}) {
     relay["waiting"]!.mockResolvedValue([op]);
-    relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+    relay["sign"]!.mockResolvedValue(
+      sendAgain
+        ? {
+            ...op,
+            last_error: "The 6529 Network could not be reached: timeout",
+          }
+        : { ...op, status: "SUBMITTED" }
+    );
+    relay["retry"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
     gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
     const onIncluded = jest.fn();
     const onChanged = jest.fn();
@@ -492,6 +501,11 @@ describe("a card left open past the day its waiting join applies", () => {
       height: 12,
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+    if (sendAgain) {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Send again" })
+      );
+    }
     expect(await screen.findByText(WAITING_LINE)).toBeInTheDocument();
     expectNoSecondSigning();
     return { onIncluded, onChanged, client };
@@ -563,6 +577,21 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("says the join didn't go through without what Send again gave beside it", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin({ sendAgain: true });
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
       expectNoSecondSigning();
     }));
 
@@ -1232,6 +1261,29 @@ it("keeps the card after signing, though the relay stops listing it, and sends a
     "included"
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("offers no second signing once a join sent again is in, before a read lists it", async () => {
+  relay["sign"]!.mockImplementation(async () => {
+    relay["waiting"]!.mockResolvedValue([]);
+    return {
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    };
+  });
+  relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+  expect(await screen.findByText("Done.")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
 });
 
 it("says a join sent again is done, final in a few minutes, while its block isn't final", async () => {

@@ -31,7 +31,8 @@ const DUE_POLLS = 40;
  * that lists it lapsed gives `lapsedJoin`, kept once shown. `gone`: a read
  * listed it waiting, and a later one, from at or past that read's height,
  * lists it neither waiting nor lapsed, without this wallet in the identity.
- * A read from before that height is read again every 15 seconds.
+ * A read from before that height is read again every 15 seconds. `waited`:
+ * a read listed it waiting.
  */
 export function useJoinDayReads({
   txId,
@@ -56,6 +57,7 @@ export function useJoinDayReads({
 }): {
   readonly lapsedJoin: ChainLapsedControlChange | null;
   readonly gone: boolean;
+  readonly waited: boolean;
 } {
   const queryClient = useQueryClient();
   const cameDue =
@@ -156,5 +158,5 @@ export function useJoinDayReads({
     return () => clearInterval(timer);
   }, [readLags, queryClient, principal]);
   const gone = waited && unlisted && !readLags;
-  return { lapsedJoin: lapsedJoin ?? lapsedNow, gone };
+  return { lapsedJoin: lapsedJoin ?? lapsedNow, gone, waited };
 }
