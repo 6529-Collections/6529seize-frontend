@@ -128,7 +128,7 @@ beforeEach(() => {
   });
 });
 
-it("offers leaving only on this wallet's own row, and says removing the others comes later", () => {
+it("offers leaving only on this wallet's own row, and says 6529.io doesn't remove the others", () => {
   renderWallets([IDENTITY_WALLET, SECOND]);
   const [own, other] = screen.getAllByRole("listitem");
   expect(own).toHaveTextContent(IDENTITY_WALLET);
@@ -140,7 +140,7 @@ it("offers leaving only on this wallet's own row, and says removing the others c
   expect(
     within(own!).getByRole("button", { name: "Leave this identity" })
   ).toHaveAccessibleDescription(
-    "For now a wallet can leave only by signing for itself. Removing your identity's other wallets comes later."
+    "A wallet leaves by signing for itself. 6529.io doesn't remove an identity's other wallets."
   );
   expect(screen.getByText(/^Both wallets sign\./)).toHaveTextContent(
     /Add only a wallet you control: it can sign for your identity as its other wallets can, including adding or removing wallets as the 6529 Network's rules allow\.$/
@@ -164,7 +164,9 @@ it("offers no leaving to an identity's last wallet", () => {
   expect(
     screen.queryByRole("button", { name: "Leave this identity" })
   ).not.toBeInTheDocument();
-  expect(screen.queryByText(/comes later/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/doesn't remove an identity's other wallets/)
+  ).not.toBeInTheDocument();
 });
 
 it("removes only this wallet, and says before signing when it can join again, from the chain's wait", async () => {

@@ -63,8 +63,11 @@ const KNOWN_NAMES = new Set([
   "NOT_SENIOR",
   "NOT_SIGNED_IN",
   "OTHER_IDENTITY_WALLET",
+  "OVER_DAILY_LIMIT",
+  "OVER_DAILY_LIMIT_FEE",
   "OVER_GRANT_BUDGET",
   "OVER_RATING_BUDGET",
+  "OVER_WINDOW",
   "PRINCIPAL_INACTIVE",
   "PROXY_ACTIVE",
   "RATING_LIMIT",
@@ -104,6 +107,14 @@ const DETAIL = /\b0x[0-9a-fA-F]{4} [A-Z][A-Z0-9_]+, detail (\d+)\b/;
  */
 const FEE_LIMIT_DETAIL = (0x100 + 13) * 0x10000;
 const FEE_KEY_DETAIL = (0x100 + 5) * 0x10000;
+
+/**
+ * OVER_DAILY_LIMIT's two causes, by its detail. Header field 13 (maxFee):
+ * the fee would leave the wallet less than its rules keep back. Body field
+ * 2, 4 or 6, the amount: the payment is over what's left of the daily
+ * limit, or it would leave less than the rules keep back.
+ */
+const DAILY_LIMIT_FEE_DETAIL = (0x100 + 13) * 0x10000;
 
 const USER_REJECTION = /user (rejected|denied)/i;
 
@@ -161,8 +172,13 @@ export function feeRefusalCause(
   return detail === FEE_KEY_DETAIL ? "key" : "balance";
 }
 
-/** FEE_UNCOVERED split by its cause; other names as they are. */
+/** FEE_UNCOVERED and OVER_DAILY_LIMIT split by cause; others as they are. */
 const refusalKey = (error: unknown, name: string): string => {
+  if (name === "OVER_DAILY_LIMIT") {
+    // Any other detail, or none the site can read, gets the amount's words.
+    const fee = refusalDetail(error) === DAILY_LIMIT_FEE_DETAIL;
+    return fee ? "OVER_DAILY_LIMIT_FEE" : name;
+  }
   if (name !== "FEE_UNCOVERED") {
     return name;
   }

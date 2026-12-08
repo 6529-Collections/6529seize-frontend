@@ -114,8 +114,8 @@ switches to the network setup. Copy comes from the
   panel).
 - `Common tasks`: add a wallet, let a wallet mint for you, choose where
   airdrops go, revoke a delegation, remove a wallet (it leaves by signing for
-  itself; removing another wallet comes later), and check NFTDelegation
-  records.
+  itself; 6529.io doesn't remove an identity's other wallets), and check
+  NFTDelegation records.
 - `Worth knowing`: every identity wallet signs for it; never add a wallet whose
   key may be compromised (advice only: 6529 can't tell); a lost or hacked
   wallet can't yet be removed by your other wallets; an identity delegation covers

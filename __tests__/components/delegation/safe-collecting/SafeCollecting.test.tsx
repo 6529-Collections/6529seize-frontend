@@ -297,7 +297,7 @@ describe("SafeCollecting on the 6529 Network", () => {
       within(tasks).queryByRole("link", { name: /Appoint a manager/ })
     ).toBeNull();
     expect(
-      within(tasks).getByText(/can't yet remove a lost or hacked wallet/)
+      within(tasks).getByText(/other wallets, so keep every key safe/)
     ).toBeInTheDocument();
 
     const tools = screen
