@@ -5243,6 +5243,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCommunityMetrics"
+        "400":
+          description: "`interval` is missing, or is not `DAY` or `WEEK`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /community-metrics/series:
     get:
       tags:
@@ -5279,6 +5285,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCommunityMetricsSeries"
+        "400":
+          description: >-
+            `since` or `to` is missing or not an integer, `to` is less than one
+            day after `since`, the two are more than 365 days apart, or `to` is
+            in the future.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /community-metrics/mints:
     get:
       tags:
@@ -5301,12 +5316,15 @@ paths:
           schema:
             type: number
             format: int64
+            minimum: 1
+            maximum: 2000
         - name: page
           in: query
           required: false
           schema:
             type: number
             format: int64
+            minimum: 1
         - name: sort_direction
           in: query
           required: false
@@ -5326,6 +5344,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMintMetricsPage"
+        "400":
+          description: "`page`, `page_size`, `sort_direction` or `sort` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}/content:
     get:
       tags:
@@ -8643,13 +8667,17 @@ paths:
               format: int32
         - name: show_expired
           in: query
-          description: Include expired delegations when true.
+          description: >-
+            `true` includes expired delegations. Any other value, `false`
+            included, leaves them out.
           schema:
             type: boolean
             default: false
         - name: page
           in: query
-          description: Page number. The server clamps it to the supported range.
+          description: >-
+            Page number. Invalid values use 1, and the server clamps others to
+            the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8657,7 +8685,9 @@ paths:
             default: 1
         - name: page_size
           in: query
-          description: Rows per page. The server clamps it to the supported range.
+          description: >-
+            Rows per page. Invalid values use 50, and the server clamps others
+            to the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8696,7 +8726,9 @@ paths:
             type: string
         - name: page
           in: query
-          description: Page number. The server clamps it to the supported range.
+          description: >-
+            Page number. Invalid values use 1, and the server clamps others to
+            the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8704,7 +8736,9 @@ paths:
             default: 1
         - name: page_size
           in: query
-          description: Rows per page. The server clamps it to the supported range.
+          description: >-
+            Rows per page. Invalid values use 50, and the server clamps others
+            to the supported range.
           schema:
             type: integer
             minimum: 1
@@ -15966,7 +16000,7 @@ paths:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 2000
         - name: page
           in: query
           description: Default is 1
@@ -15991,6 +16025,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMemesMintStatsPage"
+        "400":
+          description: "`page`, `page_size` or `sort_direction` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /memes-mint-stats/total:
     get:
       tags:
@@ -16056,6 +16096,7 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
       responses:
         "200":
           description: successful operation
@@ -16063,6 +16104,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMemesMintStat"
+        "400":
+          description: "`id` is not a positive integer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Memes mint stats for id not found
   /minting-claims/{contract}/{card_id}/{merkle_root}/proofs/{address}:
@@ -23409,6 +23456,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^0x[a-fA-F0-9]{40}$
         - name: contract
           in: query
           required: false
@@ -23420,12 +23468,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23469,7 +23519,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
         "400":
-          description: Invalid wallet
+          description: Invalid wallet or query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /tdh-editions/consolidation/{consolidation_key}:
     get:
       tags:
@@ -23501,12 +23555,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23549,6 +23605,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Consolidation key not found
   /tdh-editions/identity/{identity}:
@@ -23583,12 +23645,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23631,6 +23695,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
   /transactions:
@@ -52572,8 +52642,8 @@ components:
           type: integer
           format: int64
         hodl_rate:
-          type: integer
-          format: int64
+          type: number
+          format: double
         days_held:
           type: integer
           format: int64
