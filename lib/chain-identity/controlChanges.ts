@@ -40,7 +40,7 @@ export const appliesFromMs = (dueMs: number): number =>
   (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS;
 
 /** How long before a change applies its cancel stops being offered. */
-export const CANCEL_LEAD_MS = 60_000;
+const CANCEL_LEAD_MS = 60_000;
 
 /**
  * Where the cancel of a change due at `dueMs` ends: one minute before it
@@ -59,7 +59,7 @@ export const cancelEndsMs = (dueMs: number): number =>
  * maxValidityMs, a day), counted from its default notBefore a minute
  * before now; an hour is well inside it.
  */
-export const CANCEL_VALID_MS = 60 * 60_000;
+const CANCEL_VALID_MS = 60 * 60_000;
 
 /**
  * The expiresAt a cancel that ends at `endMs` is drafted with at `nowMs`:
