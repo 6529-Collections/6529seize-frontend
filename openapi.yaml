@@ -15893,10 +15893,19 @@ paths:
         and clients should treat that as legacy/transitional state.
       operationId: getMemesExtendedData
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-extended-data.handlers"
+          name: handleGetMemesExtendedData
       parameters:
         - name: page_size
           in: query
-          description: Default is 101
+          description: >-
+            Number of cards per page. Missing or non-integer values use 101.
+            Integers are clamped to the range 1 to 101.
           required: false
           schema:
             type: number
@@ -15905,7 +15914,9 @@ paths:
             maximum: 101
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            Page number, starting at 1. An invalid or non-positive value gets
+            page 1.
           required: false
           schema:
             type: number
@@ -15927,7 +15938,7 @@ paths:
           in: query
           description: >-
             Default is age, which orders the cards by ID. With `age`, `DESC`
-            puts the oldest card first.
+            puts the oldest card first. An unlisted value gets `age`.
           required: false
           schema:
             type: string
