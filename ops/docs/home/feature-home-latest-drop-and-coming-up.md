@@ -169,10 +169,10 @@ provides another future result. It describes the voting result, not minting.
   below the title and creator, above `Your allowance` and subscriptions.
 - On phone browsers and the mobile app, still artwork fills the panel width
   at its natural aspect ratio and keeps its details below the image.
-- On the US App Store storefront, the iOS home countdown offers **Mint on
-  6529.io** when the current drop can be minted. It opens the mint page in
-  your browser. The staging app opens the staging site. Older iOS builds
-  and other storefronts hide the action.
+- On the US App Store storefront, the iOS home countdown can show **Mint on
+  6529.io** before a mint starts and while it is open. The button opens the
+  mint page in your browser. The staging app opens the staging site. Older
+  iOS builds and other storefronts hide the action.
 - The Memes subscription row appears on web and Android after the page loads.
   A blank space holds its place during loading and collapses in the iOS app.
 - Latest Drop and mapped Next Drop cards omit `Your allowance` while no wallet

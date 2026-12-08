@@ -10,10 +10,10 @@ import {
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { toast } from "react-toastify";
 import { Tooltip } from "react-tooltip";
 import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
+import { requestAppToast } from "@/components/utils/toast/appToastRequest";
 import { HOME_ACTION_ARROW_CLASSES } from "../homeInteractionStyles";
 
 interface NowMintingCountdownActiveProps {
@@ -215,7 +215,10 @@ function HomeMintLink({ mintInBrowser }: { readonly mintInBrowser: boolean }) {
         data-home-action="Mint"
         onClick={() => {
           void openMemeMintInBrowser().catch(() => {
-            toast.error(t(locale, "home.nowMinting.openBrowserFailed"));
+            requestAppToast({
+              type: "error",
+              title: t(locale, "home.nowMinting.openBrowserFailed"),
+            });
           });
         }}
         size="lg"
