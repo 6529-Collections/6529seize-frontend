@@ -25,9 +25,10 @@ export default function CompetitionDraftRoute({
   const { waveViewStyle } = useLayout();
   const locale = useBrowserLocale();
   const hub = useCompetitionHub(waveId);
-  // New decisions move to the 6529 Network. The wave above already shows
-  // the notice, so the page says only that this is paused.
-  const wavesWritesPaused = useWavesWritesPaused();
+  // New decisions move to the 6529 Network and open there at the
+  // switch-on. The wave above already shows the notice, so while they're
+  // closed the page says only that this is paused.
+  const wavesWritesPaused = useWavesWritesPaused("decisions");
   const wave = useWaveData({
     waveId,
     onWaveNotFound: () => undefined,
