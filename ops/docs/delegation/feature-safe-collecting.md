@@ -117,9 +117,10 @@ switches to the network setup. Copy comes from the
   itself; 6529.io doesn't remove an identity's other wallets), and check
   NFTDelegation records.
 - `Worth knowing`: every identity wallet signs for it; never add a wallet whose
-  key may be compromised (advice only: 6529 can't tell); a lost or hacked
-  wallet can't yet be removed by your other wallets; an identity delegation covers
-  every wallet, the vault included; expired delegations count for nothing.
+  key may be compromised (advice only: 6529 can't tell); a wallet leaves by
+  signing for itself, and 6529.io doesn't remove an identity's other wallets, so
+  keep every key safe; an identity delegation covers every wallet, the vault
+  included; expired delegations count for nothing.
 - `Your setup` lists the profile's wallets and one item pointing to the
   identity page (`Open your identity`), with no done state: the page is the
   source of truth for the identity's wallets. The per-wallet manager,

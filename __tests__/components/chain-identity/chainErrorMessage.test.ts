@@ -263,7 +263,9 @@ describe("a payment more than its wallet's rules let it send", () => {
   // The relay words a refusal its own way, with the chain's code inside.
   const relayed = (refusal: string) =>
     new Error(`The 6529 Network refused the operation: ${refusal}`);
-  // A refusal in a block the node says isn't final yet: no detail.
+  // A refusal in a block the node says isn't final yet: no detail. The
+  // chain refuses both codes before any block, so no block gives these
+  // today; the cases pin the general not-final rule for any refusal.
   const notFinal = (name: string) =>
     new ChainOperationError(
       "failed",
