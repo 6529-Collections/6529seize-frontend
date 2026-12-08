@@ -220,10 +220,8 @@ function JoinRequestCard({
   const { activeProfileProxy } = useAuth();
   // The card goes once the join is handed to the page, which shows where
   // it stands from then.
-  const { handedOff, setHandedOff, readControl, handOff } = useJoinHandOff(
-    op,
-    onIncluded
-  );
+  const { handedOff, setHandedOff, readControl, handOff, keepHeight } =
+    useJoinHandOff(op, onIncluded);
   const action = useChainAction(
     (_draft, final) => {
       handOff(final);
@@ -342,13 +340,15 @@ function JoinRequestCard({
             key_type: 1,
             sig: signature,
           });
-          return settleRelayed(
+          const status = await settleRelayed(
             locale,
             relayed,
             names,
             () => setEnded(true),
             () => setUnsent(true)
           );
+          keepHeight(relayed, status);
+          return status;
         },
       };
     });
@@ -367,6 +367,7 @@ function JoinRequestCard({
         () => setEnded(true),
         () => setUnsent(true)
       );
+      keepHeight(relayed, status);
       setUnsent(false);
       setResent(true);
       // The first try's error no longer stands.
