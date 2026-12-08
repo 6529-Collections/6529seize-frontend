@@ -75,13 +75,16 @@ function ByteStrip({
                 position,
                 value: byte,
               })}
-              className={`tw-flex tw-flex-col tw-items-center tw-rounded tw-py-1 tw-font-mono tw-text-[0.7rem] tw-leading-4 ${
+              className={`tw-flex tw-flex-col tw-items-center tw-rounded tw-py-1 tw-font-mono tw-text-xs tw-leading-4 ${
                 on
                   ? "tw-bg-iron-100 tw-text-black"
-                  : "tw-bg-iron-900 tw-text-iron-500"
+                  : "tw-bg-iron-900 tw-text-iron-200"
               }`}
             >
-              <span aria-hidden="true" className={on ? "tw-text-iron-600" : ""}>
+              <span
+                aria-hidden="true"
+                className={on ? "tw-text-iron-600" : "tw-text-iron-400"}
+              >
                 {position}
               </span>
               <span aria-hidden="true" className="tw-font-semibold">

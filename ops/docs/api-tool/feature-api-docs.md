@@ -28,15 +28,22 @@ API's OpenAPI contract.
   `/tools/api/authentication`.
 - Open `/tools/api` or any docs page URL directly.
 - The 6529 Mobile app does not list `API` in its sidebar, About pages or
-  `/tools`. The app keeps 6529.io links inside the app, and the docs have no
-  app navigation, so they are for a web browser.
+  `/tools`. The docs have no app navigation, so in the production app a link
+  to `/tools/api` opens in the phone's web browser. The app sends it to
+  `www.6529.io`, which redirects to `6529.io`; the app opens every host but
+  its own in the browser.
+- The site's `apple-app-site-association` file keeps `/tools/api` out of the
+  app's universal links, so iOS does not open shared docs links in the app.
 
 ## Page Structure and Behavior
 
 - The docs have their own layout: a sidebar of chapters, a search dialog and a
   dark theme. They do not show the app's header, sidebar or footer.
-- The `API docs` title returns to `/tools/api`. The docs have no link back to
-  the rest of 6529.io; use the browser's back button.
+- The `API docs` title returns to `/tools/api`. In a web browser the docs have
+  no link back to the rest of 6529.io; use the browser's back button.
+- When 6529 Mobile shows the docs inside the app, a bar at the bottom has
+  `Back to 6529`, which returns to the app page that linked there or else to
+  the home page. In the production app the bar also has `Open in browser`.
 - The header links to `Full reference (Swagger)`, `openapi.yaml` and
   `openapi.json` on `api.6529.io`.
 - The sidebar has three chapters:

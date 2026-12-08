@@ -23,6 +23,7 @@ export default function CreateWaveStepContent({
   lockSubmissionStrategy = false,
   lockOutcomeDefinitions = false,
   lockVotingCredits = false,
+  chainDecision = false,
   overviewLeading,
   isSubwave = false,
   parentWaveName,
@@ -39,6 +40,11 @@ export default function CreateWaveStepContent({
   readonly lockSubmissionStrategy?: boolean;
   readonly lockOutcomeDefinitions?: boolean;
   readonly lockVotingCredits?: boolean;
+  /**
+   * A decision published on the 6529 Network: only the voting settings it
+   * takes are offered.
+   */
+  readonly chainDecision?: boolean;
   /** Rendered above the Overview step's fields (e.g. saved drafts). */
   readonly overviewLeading?: ReactNode;
   readonly isSubwave?: boolean;
@@ -162,6 +168,7 @@ export default function CreateWaveStepContent({
         <CreateWaveVoting
           lockVotingCredits={lockVotingCredits}
           isCompetition={isCompetition}
+          chainDecision={chainDecision}
           waveType={config.overview.type}
           selectedType={config.voting.type}
           category={config.voting.category}

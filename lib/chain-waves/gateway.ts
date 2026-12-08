@@ -61,6 +61,22 @@ export interface ChainPoll {
   readonly minTdh?: string;
 }
 
+/** What a principal may do in a wave, as the chain reads it (`isManager`). */
+interface ChainWaveRights {
+  readonly waveId: Hex;
+  readonly principalId: Hex;
+  readonly active: boolean;
+  readonly waveOpen: boolean;
+  readonly isManager: boolean;
+}
+
+/** A group on the 6529 Network: its id and current version. */
+export interface ChainGroup {
+  readonly groupId: Hex;
+  readonly legacyId: string | null;
+  readonly version: number;
+}
+
 interface ChainPollBallot {
   readonly cid: Hex;
   readonly selection: number;
@@ -109,6 +125,19 @@ export const wavesGateway = {
       `/v1/waves/by-legacy/${encodeURIComponent(lower(uuid))}`,
       { signal, query: HEAD, nullOn404: true }
     ),
+
+  getWaveRights: (waveId: Hex, principalId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainWaveRights | null>(
+      `/v1/waves/${lower(waveId)}/rights/${lower(principalId)}`,
+      { signal, query: HEAD, nullOn404: true }
+    ),
+
+  getGroup: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
 
   getDecision: (decisionId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainDecision | null>(

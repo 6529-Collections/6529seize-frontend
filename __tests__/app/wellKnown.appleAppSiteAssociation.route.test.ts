@@ -76,6 +76,8 @@ const BROWSER_PAGES = [
   "/accept-connection-sharing",
   "/app-wallets",
   "/tools/app-wallets/import-wallet",
+  "/tools/api",
+  "/tools/api/chat-in-waves",
   "/auth/callback",
 ];
 

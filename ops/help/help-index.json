@@ -9567,7 +9567,7 @@
         "The Reference chapter has read-only endpoint pages grouped as Authentication, Identities, Waves and Drops, Decisions and NFTs, at /tools/api/reference/{chapter}/{endpoint}. They have no request playground.",
         "For endpoints the docs do not cover, Full reference (Swagger) opens https://api.6529.io/docs/. The contract also downloads as https://api.6529.io/openapi.yaml and https://api.6529.io/openapi.json.",
         "The docs have their own layout and search, in English only, without the app's header, sidebar or footer.",
-        "The 6529 Mobile app does not list API in its menus, because it keeps 6529.io pages inside the app. Open https://6529.io/tools/api in a web browser."
+        "The 6529 Mobile app does not list API in its menus. In the app, a link to /tools/api opens in the phone's web browser. If the docs do show inside the app, the bar at the bottom has Back to 6529 and Open in browser."
       ],
       "canonical_path": "/tools/api",
       "related_paths": ["/tools/api/authentication", "/tools"],
