@@ -239,9 +239,9 @@ release before they are shown. Images come only from that index and the
 presentation manifests it lists. When a read cannot verify the index or one of
 those manifests, and the server's last snapshot has a verified index, the read
 counts as failed. The server then keeps serving that snapshot for up to an
-hour after it was loaded, and reads again after thirty seconds. Past the hour,
-or with no such snapshot, the server serves the new read, and a work whose
-image did not verify shows none. A work's
+hour after the last read whose images all verified, and reads again after
+thirty seconds. Past the hour, or with no such read or snapshot, the server
+serves the new read, and a work whose image did not verify shows none. A work's
 **Record** says when its video or HTML work plays without that check, and marks
 a release that is still open. An organization page lists the works its records
 link, or else, under a heading that says so, the works whose copyright or

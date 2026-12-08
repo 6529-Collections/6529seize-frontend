@@ -7,7 +7,8 @@
 // loader drop that snapshot, so the pages show the Museum as unavailable. A refresh that runs past
 // its time limit counts as failed, and nothing it answers later is served. So does a load whose
 // file index or a listed manifest did not verify, while the last snapshot's index did, for up to an
-// hour after that snapshot was loaded; past the hour, or with no such snapshot, that load is served.
+// hour after the last load whose images all verified; past the hour, or with no such load or
+// snapshot, that load is served.
 // Each failed load is logged once. Each test loads the loader
 // afresh, since it keeps its cache in module state.
 import { zeroAddress, type Address } from "viem";
@@ -574,7 +575,51 @@ describe("getOnchainMuseum when the last verified snapshot is an hour old", () =
     });
     expect(errors).toHaveBeenCalledTimes(2);
     expect(errors).toHaveBeenLastCalledWith(
-      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID}); the last verified snapshot was over an hour old`
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID}); no load in the last hour had all its images verified`
+    );
+  });
+
+  it("serves a load whose manifest did not verify past the hour, and the next load with the same failure too", async () => {
+    // Only the first load has all its images verified. Past the hour, a load
+    // whose manifest did not verify is served, and the hour still counts
+    // from the first load.
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const part = snapshotOf(
+      true,
+      SUCCESSOR,
+      mediaOf("verified", "unavailable")
+    );
+    build.mockResolvedValue(part);
+    now += HOUR + 1;
+    await getOnchainMuseum();
+    await settle();
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: part,
+    });
+
+    // The next load, eleven minutes on, has the same manifest failure. It is
+    // served too, not refused for another hour: keeping the last load would
+    // save none of the images it lacks.
+    const partToo = snapshotOf(
+      false,
+      SUCCESSOR,
+      mediaOf("verified", "unavailable")
+    );
+    build.mockResolvedValue(partToo);
+    now += 11 * MINUTE;
+    await getOnchainMuseum();
+    await settle();
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: partToo,
+    });
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: manifest unavailable (${MANIFEST_CID}); no load in the last hour had all its images verified`
     );
   });
 });
