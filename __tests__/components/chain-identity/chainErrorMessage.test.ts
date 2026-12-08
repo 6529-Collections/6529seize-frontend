@@ -65,7 +65,7 @@ describe("the 6529 Network's refusals in plain words", () => {
         new ChainGatewayError(422, "inadmissible", "0x2112 REMOVE_NOT_SELF")
       )
     ).toBe(
-      'For now only the wallet that is leaving can sign this. Switch to that wallet and use "Leave this identity" on its row.'
+      'Only the wallet that is leaving can sign this. Switch to that wallet and use "Leave this identity" on its row.'
     );
     expect(
       chainErrorMessage(

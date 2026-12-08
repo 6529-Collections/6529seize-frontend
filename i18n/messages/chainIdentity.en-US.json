@@ -302,7 +302,7 @@
   "chainIdentity.error.RATING_LIMIT": "You have made as many ratings as the 6529 Network allows. Set one of your ratings to 0 to make a new one.",
   "chainIdentity.error.REDUCTION_UNDER_WAY": "The 6529 Network is fitting your ratings to your TDH right now. Try again shortly.",
   "chainIdentity.error.REJOIN_WAIT": "That wallet left another identity recently. It has to wait before it joins a different identity or creates one.",
-  "chainIdentity.error.REMOVE_NOT_SELF": "For now only the wallet that is leaving can sign this. Switch to that wallet and use \"Leave this identity\" on its row.",
+  "chainIdentity.error.REMOVE_NOT_SELF": "Only the wallet that is leaving can sign this. Switch to that wallet and use \"Leave this identity\" on its row.",
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Another change from this wallet is still waiting to go through. Wait a minute, then try again.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Your identity has as many browser keys as the 6529 Network allows. Turn off the key on another browser, or wait until one ends.",
   "chainIdentity.error.SELF_RATING": "You can't rate your own identity.",
