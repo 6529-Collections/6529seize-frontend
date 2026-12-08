@@ -637,7 +637,7 @@ describe("a join the identity control rule holds", () => {
       expect(screen.queryByText(/Both wallets signed/)).not.toBeInTheDocument();
     }));
 
-  it("says the wallet wasn't added after a final block the node gives as in_block with final true", async () => {
+  it("counts any final status as final when it says the wallet wasn't added", async () => {
     gateway["getTx"]!.mockResolvedValue({
       status: "in_block",
       final: true,
