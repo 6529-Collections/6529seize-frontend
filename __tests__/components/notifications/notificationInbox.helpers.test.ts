@@ -164,7 +164,7 @@ it("does not expose an anonymous actor's handle in copy or profile links", () =>
   expect(getInboxDestination(notification, "viewer")).toBe("/notifications");
 });
 
-it("sends REP and NIC updates to the recipient rather than the actor", () => {
+it("sends REP and NIC updates to the recipient profile rather than the actor", () => {
   const rating = {
     ...base,
     related_identity: actor,
@@ -175,13 +175,13 @@ it("sends REP and NIC updates to the recipient rather than the actor", () => {
       { ...rating, cause: ApiNotificationCause.IdentityRep },
       "viewer"
     )
-  ).toBe("/viewer/rep");
+  ).toBe("/viewer");
   expect(
     getInboxDestination(
       { ...rating, cause: ApiNotificationCause.IdentityNic },
       "viewer"
     )
-  ).toBe("/viewer/nic");
+  ).toBe("/viewer");
   expect(
     getInboxDestination(
       { ...rating, cause: ApiNotificationCause.IdentityRep },
