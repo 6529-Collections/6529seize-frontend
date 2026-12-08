@@ -46,7 +46,15 @@ import {
   heldDecisionOpenIn,
 } from "@/lib/chain-waves/heldWrites";
 import { COMPETITION_BUTTON } from "./CompetitionState";
-import { stageWords, type StepStage } from "./chainDecisionSteps";
+import {
+  fell,
+  hidden,
+  IDLE,
+  stageWords,
+  stepTwoOpen,
+  type Steps,
+  type StepStage,
+} from "./chainDecisionSteps";
 
 /**
  * Publishing a decision in a wave that moved to the 6529 Network: two
@@ -54,26 +62,6 @@ import { stageWords, type StepStage } from "./chainDecisionSteps";
  * open a draft step 1 left on the chain. The writer loads on the first
  * publish, so the editor's first load doesn't carry it.
  */
-
-type Steps = Readonly<Record<ChainDecisionStep, StepStage>>;
-
-const IDLE: Steps = { 1: "idle", 2: "idle" };
-
-/**
- * A block held the step, then it didn't stand: refused once final, or its
- * block wasn't kept and its time to go into another passed.
- */
-const fell = (stage: StepStage): boolean =>
-  stage === "failed" || stage === "lapsed";
-
-/**
- * Whether step 2 can be sent (again): it hasn't been, it didn't go in, or
- * its block didn't stand while step 1's is final.
- */
-const stepTwoOpen = (steps: Steps): boolean =>
-  steps[2] === "idle" ||
-  steps[2] === "error" ||
-  (steps[1] === "final" && fell(steps[2]));
 
 /**
  * How often, and how many times, a visible page reads a step 1 sent but not
@@ -89,9 +77,6 @@ const SLOWER = 20;
  * tried again.
  */
 const FAILED_RETRIES = 3;
-
-const hidden = (): boolean =>
-  typeof document !== "undefined" && document.visibilityState === "hidden";
 
 interface ChainDecisionPublisher {
   /** Publishes `draft`; true once step 2 is in a block. */
