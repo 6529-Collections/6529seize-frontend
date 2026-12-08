@@ -54,6 +54,21 @@ export const cancelEndsMs = (dueMs: number): number =>
   appliesFromMs(dueMs) - CANCEL_LEAD_MS;
 
 /**
+ * How long a cancel's draft is valid at most. The node refuses a draft
+ * whose window is longer than a transaction may be valid (the rule set's
+ * maxValidityMs, a day), counted from its default notBefore a minute
+ * before now; an hour is well inside it.
+ */
+export const CANCEL_VALID_MS = 60 * 60_000;
+
+/**
+ * The expiresAt a cancel that ends at `endMs` is drafted with at `nowMs`:
+ * an hour on, and never after its end (`cancelEndsMs`).
+ */
+export const cancelExpiresMs = (endMs: number, nowMs: number): number =>
+  Math.min(endMs, nowMs + CANCEL_VALID_MS);
+
+/**
  * The id of the pending change a join's transaction makes,
  * `ObjectId(txId, 0, IDENTITY_JOIN)`; null for a txId that isn't a word.
  */
@@ -189,7 +204,7 @@ const notTheCancel = () =>
  * `principal`, signed by `signer` alone: the operation, its two body
  * fields and nothing else, the principal and key, a txId equal to the
  * digest of what will be signed, and a signed expiresAt above 0 and no
- * later than `expiresAtMs` (`signedExpiry`).
+ * later than `expiresAtMs` (`signedExpiry`), itself a finite time.
  */
 export function assertControlCancel(
   draft: ChainDraft,
@@ -206,6 +221,7 @@ export function assertControlCancel(
   const fields = isRecord(body) ? Object.keys(body).sort() : [];
   const [only, ...others] = draft.signatures;
   if (
+    !Number.isFinite(expiresAtMs) ||
     expiresAt === null ||
     expiresAt > expiresAtMs ||
     Number(draft.opType) !== OP_POLICY_CANCEL ||
@@ -222,22 +238,23 @@ export function assertControlCancel(
 }
 
 /**
- * Drafts and checks the cancel of waiting change `changeId`, valid until
- * `expiresAtMs` at the latest (`cancelEndsMs`).
+ * Drafts and checks, at `nowMs`, the cancel of waiting change `changeId`
+ * that ends at `endMs` (`cancelEndsMs`): it expires within the hour, and
+ * never after its end (`cancelExpiresMs`).
  */
 export async function draftControlCancel(
   principal: Hex,
   signer: Hex,
   changeId: Hex,
-  expiresAtMs: number,
+  { endMs, nowMs }: { readonly endMs: number; readonly nowMs: number },
   signal?: AbortSignal
 ): Promise<ChainDraft> {
   const { request, primaryType } = controlCancel(principal, signer, changeId);
   const draft = await draftOperation(
-    { ...request, expiresAt: expiresAtMs },
+    { ...request, expiresAt: cancelExpiresMs(endMs, nowMs) },
     primaryType,
     signal
   );
-  assertControlCancel(draft, principal, signer, changeId, expiresAtMs);
+  assertControlCancel(draft, principal, signer, changeId, endMs);
   return draft;
 }

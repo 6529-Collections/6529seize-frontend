@@ -3,6 +3,7 @@ import {
   appliesFromMs,
   assertControlCancel,
   cancelEndsMs,
+  cancelExpiresMs,
   draftControlCancel,
   joinChangeId,
   joinStart,
@@ -31,6 +32,7 @@ const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 7, 20, 30);
 /** The fixture's cancel ends one minute before 15 December 2026. */
 const ENDS = Date.UTC(2026, 11, 14, 23, 59);
+const HOUR = 3_600_000;
 
 describe("when a waiting change applies", () => {
   it("applies from 00:00 UTC the day after its due day", () => {
@@ -166,11 +168,14 @@ describe("cancelling a waiting change", () => {
     ]);
   });
 
-  it("drafts the cancel to expire by its end and checks it", async () => {
+  it("drafts the cancel to expire within the hour and checks it", async () => {
     const draft = cancelDraft();
     gateway["draft"]!.mockResolvedValue(draft);
     await expect(
-      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, ENDS)
+      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, {
+        endMs: ENDS,
+        nowMs: NOW,
+      })
     ).resolves.toBe(draft);
     expect(gateway["draft"]).toHaveBeenCalledWith(
       {
@@ -179,10 +184,21 @@ describe("cancelling a waiting change", () => {
         keyType: 1,
         signer: IDENTITY_WALLET,
         body: { kind: 4, proposalId: CHANGE_ID },
-        expiresAt: ENDS,
+        expiresAt: NOW + HOUR,
       },
       undefined
     );
+  });
+
+  it("expires a cancel within the hour, and never after its end", () => {
+    // A week out: an hour on, inside the day a transaction may be valid,
+    // counted from the draft's default notBefore a minute before now.
+    expect(cancelExpiresMs(ENDS, NOW)).toBe(NOW + HOUR);
+    expect(cancelExpiresMs(ENDS, NOW) - (NOW - 60_000)).toBeLessThanOrEqual(
+      86_400_000
+    );
+    // In its last hour: its end.
+    expect(cancelExpiresMs(ENDS, ENDS - 30 * 60_000)).toBe(ENDS);
   });
 
   it("ends a cancel one minute before its change applies", () => {
@@ -338,21 +354,24 @@ describe("cancelling a waiting change", () => {
       });
     });
 
-    it("refuses an expiry of 2^53, past the safe whole numbers, whatever its end", () => {
-      // Both drafts are digested and pass the draft check; one below 2^53
-      // goes through, so the expiry is what 2^53 is refused for.
+    it("refuses an expiry of 2^53, past the safe whole numbers, even at its end", () => {
+      // Both drafts are digested and pass the draft check, and the end is
+      // 2^53 itself: one below 2^53 goes through, so the safe whole number
+      // read is what 2^53 is refused for, not the end.
       expect(
-        refusal(
-          cancelDraft({ expiresAt: "9007199254740991" }),
-          Number.POSITIVE_INFINITY
-        )
+        refusal(cancelDraft({ expiresAt: "9007199254740991" }), 2 ** 53)
       ).toBeNull();
       expect(
-        refusal(
-          cancelDraft({ expiresAt: "9007199254740992" }),
-          Number.POSITIVE_INFINITY
-        )
+        refusal(cancelDraft({ expiresAt: "9007199254740992" }), 2 ** 53)
       ).toMatchObject(NOT_THE_CANCEL);
+    });
+
+    it.each([
+      ["no time", Number.NaN],
+      ["no end at all", Number.POSITIVE_INFINITY],
+    ])("refuses any cancel when its end is %s", (_name, end) => {
+      expect(refusal(cancelDraft(), ENDS)).toBeNull();
+      expect(refusal(cancelDraft(), end)).toMatchObject(NOT_THE_CANCEL);
     });
   });
 
@@ -365,7 +384,10 @@ describe("cancelling a waiting change", () => {
       })
     );
     await expect(
-      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, ENDS)
+      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, {
+        endMs: ENDS,
+        nowMs: NOW,
+      })
     ).rejects.toMatchObject({ reason: "draft_mismatch" });
   });
 });

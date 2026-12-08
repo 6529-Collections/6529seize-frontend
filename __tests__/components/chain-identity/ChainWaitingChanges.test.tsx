@@ -101,14 +101,32 @@ function renderList(control: ChainIdentityControl, onChanged = jest.fn()) {
 
 /** One minute before the fixture's change applies: its cancel's end. */
 const CANCEL_ENDS = Date.UTC(2026, 11, 14, 23, 59);
+const HOUR = 3_600_000;
+/** The longest a transaction may be valid: a day (maxValidityMs). */
+const MAX_VALIDITY_MS = 86_400_000;
+/** A draft's window starts by default a minute before now. */
+const EARLY_MS = 60_000;
+
+/** What the page asked the gateway to draft first. */
+const draftRequest = () =>
+  (draftOperation as jest.Mock).mock.calls[0]?.[0] as {
+    readonly expiresAt: number;
+  };
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockDesktopWallet = false;
   mockNow = BEFORE_DUE;
+  // The page's clock and the click's are the same here, unless a test
+  // moves one.
+  jest.spyOn(Date, "now").mockImplementation(() => mockNow);
   (draftOperation as jest.Mock).mockResolvedValue(cancelDraft());
   // The read just before a cancel: the change still waits.
   freshRead.mockResolvedValue(controlRead({ pending: [waitingChange()] }));
+});
+
+afterEach(() => {
+  jest.mocked(Date.now).mockRestore();
 });
 
 it("lists every waiting change from the control read, with its wallet and day", () => {
@@ -230,7 +248,7 @@ it("offers no Cancel from one minute before the change applies", () => {
   ).not.toBeInTheDocument();
 });
 
-it("drafts the cancel to expire one minute before its change applies, and signs nothing that expires later", async () => {
+it("drafts the cancel to expire within the hour, and signs nothing that expires after its end", async () => {
   (draftOperation as jest.Mock).mockResolvedValue(
     cancelDraft({ expiresAt: String(CANCEL_ENDS + 1) })
   );
@@ -240,7 +258,7 @@ it("drafts the cancel to expire one minute before its change applies, and signs 
     "Nothing changed."
   );
   expect(draftOperation).toHaveBeenCalledWith(
-    expect.objectContaining({ expiresAt: CANCEL_ENDS }),
+    expect.objectContaining({ expiresAt: BEFORE_DUE + HOUR }),
     "PolicyCancel",
     undefined
   );
@@ -250,13 +268,108 @@ it("drafts the cancel to expire one minute before its change applies, and signs 
   expect(mockSign).not.toHaveBeenCalled();
 });
 
+it("drafts a cancel a week before its end within the day a transaction may be valid", async () => {
+  // 8 December: the change applies on 15 December.
+  renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+  // The node counts the window from its default notBefore, a minute before
+  // now, and refuses one longer than a day.
+  expect(draftRequest().expiresAt).toBeGreaterThan(BEFORE_DUE);
+  expect(
+    draftRequest().expiresAt - (BEFORE_DUE - EARLY_MS)
+  ).toBeLessThanOrEqual(MAX_VALIDITY_MS);
+});
+
+it("drafts a cancel in its last hour to expire at its end", async () => {
+  mockNow = CANCEL_ENDS - 30 * 60_000;
+  renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  await waitFor(() => expect(draftOperation).toHaveBeenCalled());
+  expect(draftRequest().expiresAt).toBe(CANCEL_ENDS);
+});
+
+it("says it is too late to cancel once its end passes while the change still waits, and signs nothing", async () => {
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  ).toBeInTheDocument();
+  // 23:59:30 UTC: the change is still listed, and applies at 00:00.
+  mockNow = CANCEL_ENDS + 30_000;
+  again();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument()
+  );
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Too late to cancel here: it applies at 00:00 UTC."
+  );
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
+it("says it is too late when its end passes between the page's clock and the click, and drafts nothing", async () => {
+  mockNow = CANCEL_ENDS - 5_000;
+  renderList(controlRead({ pending: [waitingChange()] }));
+  // The click comes a second after the end; the page's clock hasn't moved.
+  jest.mocked(Date.now).mockImplementation(() => CANCEL_ENDS + 1_000);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Too late to cancel here: it applies at 00:00 UTC."
+  );
+  expect(draftOperation).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
+it("forgets a cancel the wallet backed out of", async () => {
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(
+    screen.queryByRole("button", { name: "Sign with wallet" })
+  ).not.toBeInTheDocument();
+  // Days later the change applied: nothing is said of the abandoned cancel.
+  again(controlRead({ pending: [] }));
+  mockNow = Date.UTC(2026, 11, 15, 0, 1);
+  again(controlRead({ pending: [] }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/Too late to cancel|isn't waiting anymore/)
+  ).not.toBeInTheDocument();
+});
+
+it("keeps a dropped cancel dropped when a later read lists its change again", async () => {
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  ).toBeInTheDocument();
+  again(controlRead({ pending: [] }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument()
+  );
+  // A lagging read lists it again: its Sign doesn't come back.
+  again(controlRead({ pending: [waitingChange()] }));
+  expect(
+    screen.queryByRole("button", { name: "Sign with wallet" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it\.$/
+  );
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
 it("drops a cancel at its sign step once 00:00 UTC passes, and signs nothing", async () => {
   const { again } = renderList(controlRead({ pending: [waitingChange()] }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
   expect(
     await screen.findByRole("button", { name: "Sign with wallet" })
   ).toBeInTheDocument();
-  // The clock moves past 00:00 UTC while the wallet hasn't signed.
+  // The clock moves past 00:00 UTC while the wallet hasn't signed, and
+  // the page's read still lists the change.
   mockNow = Date.UTC(2026, 11, 15, 0, 0, 30);
   again();
   await waitFor(() =>
@@ -264,8 +377,8 @@ it("drops a cancel at its sign step once 00:00 UTC passes, and signs nothing", a
       screen.queryByRole("button", { name: "Sign with wallet" })
     ).not.toBeInTheDocument()
   );
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    /^That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it\.$/
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Too late to cancel here: it applies at 00:00 UTC."
   );
   expect(mockSign).not.toHaveBeenCalled();
   expect(submitAndAwait).not.toHaveBeenCalled();
@@ -371,7 +484,7 @@ it("cancels with POLICY_CANCEL kind 4 of that change, signed by this wallet alon
       keyType: 1,
       signer: IDENTITY_WALLET,
       body: { kind: 4, proposalId: CHANGE_ID },
-      expiresAt: CANCEL_ENDS,
+      expiresAt: BEFORE_DUE + HOUR,
     },
     "PolicyCancel",
     undefined
