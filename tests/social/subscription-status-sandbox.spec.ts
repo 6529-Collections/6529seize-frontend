@@ -274,9 +274,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     page,
     context,
   }, testInfo) => {
-    test.skip(
+    // The native iOS project hides the profile Subscriptions tab.
+    testInfo.skip(
       !testInfo.project.name.startsWith("web-"),
-      "The rollover forecast is exercised on desktop and mobile web."
+      "The rollover forecast exercises the desktop and mobile web layouts."
     );
     test.setTimeout(240000);
     await hideNextDevOverlay(context);
@@ -339,7 +340,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
 
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
-    ).toHaveCount(2);
+    ).toHaveCount(2, { timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       upcoming.getByText("Eligibility pending", { exact: true })
     ).toBeAttached();
@@ -354,7 +355,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await loadSubscriptions();
     await expect(
       upcoming.getByText("Estimated x5", { exact: true })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       upcoming.getByText("Requested", { exact: true })
     ).toBeVisible();
@@ -377,7 +378,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await loadSubscriptions();
     await expect(
       upcoming.getByText("Estimated x7", { exact: true })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
     ).toHaveCount(2);
@@ -390,7 +391,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await loadSubscriptions();
     await expect(
       editionPreference.getByText("Eligibility x5", { exact: true })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
   });
 

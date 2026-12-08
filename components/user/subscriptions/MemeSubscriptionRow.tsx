@@ -145,6 +145,9 @@ export default function MemeSubscriptionRow(
   const hasForecast = !isCompact && forecastEligibility !== undefined;
   const showRequestedQuantity =
     hasForecast && props.subscription.eligibility_is_estimate;
+  const requestLimit = showRequestedQuantity
+    ? Math.max(props.eligibilityCount, forecastEligibility ?? 0)
+    : props.eligibilityCount;
   const forecastMessage = props.subscription.eligibility_is_estimate
     ? "subscriptions.upcoming.estimatedEligibility"
     : "subscriptions.settings.eligibilityBadge";
@@ -178,8 +181,8 @@ export default function MemeSubscriptionRow(
       : Math.min(selectedCount, props.eligibilityCount)
   );
   const countOptions = useMemo(
-    () => Array.from({ length: props.eligibilityCount }, (_, i) => i + 1),
-    [props.eligibilityCount]
+    () => Array.from({ length: requestLimit }, (_, i) => i + 1),
+    [requestLimit]
   );
 
   useEffect(() => {
@@ -386,10 +389,8 @@ export default function MemeSubscriptionRow(
     }
 
     const isCountSelectDisabled =
-      props.eligibilityCount < 1 ||
-      (disableWhenSingleOption &&
-        props.eligibilityCount === 1 &&
-        displayedCount === 1) ||
+      requestLimit < 1 ||
+      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1) ||
       props.readonly ||
       isSubmitting ||
       props.minting_today;
@@ -415,14 +416,16 @@ export default function MemeSubscriptionRow(
             onChange={(e) => {
               handleCountChange(e.target.value).catch(() => undefined);
             }}
-            aria-label={`Select subscription quantity for ${props.title}`}
+            aria-label={
+              showRequestedQuantity
+                ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
+                    title: props.title,
+                    token: formatInteger(locale, props.subscription.token_id),
+                  })
+                : `Select subscription quantity for ${props.title}`
+            }
           >
-            {displayedCount > props.eligibilityCount && (
-              <option value={displayedCount} disabled>
-                {formatInteger(locale, displayedCount)}
-              </option>
-            )}
-            {props.eligibilityCount < 1 && (
+            {requestLimit < 1 && (
               <option value={0} className="tw-bg-iron-900 tw-text-iron-100">
                 0
               </option>
@@ -436,6 +439,11 @@ export default function MemeSubscriptionRow(
                 {formatInteger(locale, num)}
               </option>
             ))}
+            {displayedCount > requestLimit && (
+              <option value={displayedCount} disabled>
+                {formatInteger(locale, displayedCount)}
+              </option>
+            )}
           </select>
           <ChevronDownIcon
             className={`tw-pointer-events-none tw-absolute tw-right-0.5 tw-size-4 ${

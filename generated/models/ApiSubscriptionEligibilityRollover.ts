@@ -11,7 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { HttpFile } from '../http/http';
 
 /**
 * Eligibility context while one of the first three cards of a season is next.
@@ -22,7 +21,7 @@ export class ApiSubscriptionEligibilityRollover {
     */
     'next_card_position': number;
     /**
-    * Estimated eligibility for card 4 onward. Null means no current-season cards are indexed yet.
+    * Estimated eligibility for card 4 onward. Null means no opening card has complete mint and ownership data yet.
     */
     'current_season_eligibility': number | null;
 

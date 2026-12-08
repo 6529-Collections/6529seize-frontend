@@ -4642,6 +4642,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.upcoming.estimatedEligibility": "Estimated x{count}",
   "subscriptions.upcoming.eligibilityPending": "Eligibility pending",
   "subscriptions.upcoming.requestedQuantity": "Requested",
+  "subscriptions.upcoming.requestedQuantityForCard":
+    "Requested quantity for {title} #{token}",
   "subscriptions.history.viewTransaction": "View transaction on Etherscan",
   "subscriptions.history.meme": "Meme",
   "subscriptions.history.contract": "Contract {address}",

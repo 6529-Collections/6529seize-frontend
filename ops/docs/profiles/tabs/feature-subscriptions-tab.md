@@ -366,24 +366,25 @@ On the web and Android, the tab appears after the page loads.
     profile; a phase-less finalized record remains pending, and no message
     appears for unsubscribed rows, unpublished distribution, or failed lookups
   - phase and publication details refresh once per minute while the tab is visible
-  - subscribed rows ordinarily show selected quantity / current eligibility,
-    such as `2 / 2`. During the season opening, each upcoming row uses its
-    own eligibility. Cards 1–3 show the previous-season count. Later cards
-    show the current-season estimate separately from the requested quantity
+  - subscribed rows without a separate eligibility badge show selected
+    quantity / current eligibility, such as `2 / 2`. During the season
+    opening, cards 1–3 show the previous-season eligibility beside the card
+    title and just the quantity in the selector. Later cards show a
+    current-season estimate beside the title and label the quantity `Requested`
   - the estimate uses complete sets of the current season's released, indexed
     cards. It updates when holdings are refreshed and is pending until the
     first card's holdings are indexed
-  - subscribed rows keep the numeric quantity selector with every value from 1
-    through current eligibility when eligibility is positive; at zero eligibility,
-    it shows a single `0` option and is disabled without changing the saved request
+  - the quantity selector offers values from 1 through current eligibility.
+    During rollover, a higher card-specific estimate raises the limit for
+    that card. At zero eligibility, the selector is disabled
   - untouched automatic rows in Automatic / All eligible mode follow eligibility
     increases and decreases when consolidated balances are refreshed
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
-  - on regular rows, a saved manual quantity above the current editing limit
-    displays at the limit without changing the saved request. Manual 11 displays `10 / 10` at
-    eligibility 10, then `11 / 12` after eligibility recovers to 12 and data is
-    refreshed
+  - rows without a separate eligibility badge display a saved quantity of 11
+    as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
+    to 12 and data refreshes. An estimated row displays the full saved request
+    even when new edits have a lower limit
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:

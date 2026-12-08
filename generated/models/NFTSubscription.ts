@@ -20,7 +20,7 @@ export class NFTSubscription {
     'subscribed': boolean;
     'subscribed_count': number;
     /**
-    * Card eligibility shown by the upcoming subscriptions forecast during rollover. Null means no current-season cards are indexed yet.
+    * Card eligibility shown by the upcoming subscriptions forecast during rollover. Null means no opening card has complete mint and ownership data yet.
     */
     'eligibility_count'?: number | null;
     /**

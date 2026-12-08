@@ -56554,7 +56554,8 @@ components:
           nullable: true
           description: >-
             Card eligibility shown by the upcoming subscriptions forecast during
-            rollover. Null means no current-season cards are indexed yet.
+            rollover. Null means no opening card has complete mint and ownership
+            data yet.
         eligibility_is_estimate:
           type: boolean
           description: >-
@@ -56751,8 +56752,8 @@ components:
           minimum: 1
           nullable: true
           description: >-
-            Estimated eligibility for card 4 onward. Null means no
-            current-season cards are indexed yet.
+            Estimated eligibility for card 4 onward. Null means no opening card
+            has complete mint and ownership data yet.
     SubscriptionLog:
       type: object
       required:

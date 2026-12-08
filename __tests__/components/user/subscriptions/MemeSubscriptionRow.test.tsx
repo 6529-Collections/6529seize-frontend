@@ -114,7 +114,8 @@ describe("MemeSubscriptionRow", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
-  it("shows a request above the editing limit without allowing a new one", () => {
+  it("keeps a larger saved request visible and lets the owner select the higher estimate", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });
     renderWithAuth(
       <MemeSubscriptionRow
         profileKey="test-key"
@@ -125,7 +126,7 @@ describe("MemeSubscriptionRow", () => {
           consolidation_key: "test-key",
           subscribed: true,
           subscribed_count: 12,
-          eligibility_count: 12,
+          eligibility_count: 11,
           eligibility_is_estimate: true,
         }}
         eligibilityCount={10}
@@ -133,16 +134,30 @@ describe("MemeSubscriptionRow", () => {
         refresh={jest.fn()}
         first={false}
         date={null}
-      />
+      />,
+      { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
     );
-    expect(screen.getByText("Estimated x12")).toBeVisible();
-    expect(screen.getByRole("combobox")).toHaveValue("12");
-    expect(screen.getByRole("option", { name: "12" })).toBeDisabled();
-    expect(
-      screen.queryByRole("option", { name: "11" })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "10" })).toBeEnabled();
+    expect(screen.getByText("Estimated x11")).toBeVisible();
+    const quantity = screen.getByRole("combobox", {
+      name: /requested quantity/i,
+    });
+    expect(quantity).toHaveValue("12");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(12);
+    expect(options[10]).toHaveTextContent("11");
+    expect(options[10]).toBeEnabled();
+    expect(options[11]).toHaveTextContent("12");
+    expect(options[11]).toBeDisabled();
     expect(commonApiPost).not.toHaveBeenCalled();
+    fireEvent.change(quantity, { target: { value: "11" } });
+    await waitFor(() => {
+      expect(commonApiPost).toHaveBeenCalledWith({
+        endpoint: "subscriptions/test-key/subscription-count",
+        body: { contract: "0x123", token_id: 478, count: 11 },
+      });
+      expect(quantity).toBeEnabled();
+      expect(quantity).toHaveValue("11");
+    });
   });
 
   it.each([
