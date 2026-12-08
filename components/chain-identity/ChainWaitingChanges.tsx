@@ -42,6 +42,7 @@ import {
 } from "./controlWords";
 import { useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { useChainSigner } from "./useChainSigner";
 
 const same = (a: string | null, b: string) =>
   a !== null && a.toLowerCase() === b.toLowerCase();
@@ -217,6 +218,7 @@ export default function ChainWaitingChanges({
 }) {
   const locale = useBrowserLocale();
   const forwarding = useIsDesktopBrowserWallet();
+  const signer = useChainSigner();
   // The change being cancelled: fixed when its Cancel is clicked.
   const [target, setTarget] = useState<ChainControlChange | null>(null);
   // Its cancel was dropped at the sign step: kept, so a later read that
@@ -290,7 +292,9 @@ export default function ChainWaitingChanges({
     setTarget(change);
     setDropHeld(false);
     void cancel.prepare(async () => {
-      // Read again first: a change that no longer waits would be refused
+      // Checked first: a refused wallet gets no read and no draft.
+      signer(config);
+      // Then read again: a change that no longer waits would be refused
       // in a block, and its fee charged.
       const fresh = await chainGateway.getIdentityControl(identity.principalId);
       const still =

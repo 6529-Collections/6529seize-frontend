@@ -31,15 +31,30 @@ import {
 } from "../../lib/chain-identity/joinFixture";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { followWrite, writeOutcome } from "@/lib/chain-waves/followWrite";
+import {
+  SIGNED_IN,
+  signedInAs,
+} from "../../lib/chain-identity/signedInFixture";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
+// What 6529.io shows as signed in, and the wallet's current account. The
+// joining wallet's card checks only for a proxy; the signer check's own
+// inputs are mocked too, so a card that ran it would read these.
+let mockAuth: Record<string, unknown> = {};
+let mockAccount: string | undefined;
 // Rule version 6: an identity pays for the changes signed for it.
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
   useChainRuleVersion: () => 6,
 }));
 jest.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ requestAuth: mockRequestAuth }),
+  useAuth: () => ({ ...mockAuth, requestAuth: mockRequestAuth }),
+}));
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuth,
+}));
+jest.mock("wagmi/actions", () => ({
+  getAccount: () => ({ address: mockAccount }),
 }));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(),
@@ -66,8 +81,10 @@ jest.mock("@/lib/chain-identity/relay", () => ({
     retry: jest.fn(),
   },
 }));
+const mockSign = jest.fn(async () => "0x5252");
 jest.mock("@/lib/chain-identity/signers", () => ({
-  walletSigner: () => ({ keyType: 1, sign: async () => "0x5252" }),
+  ...jest.requireActual("@/lib/chain-identity/signers"),
+  walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
 jest.mock("@/lib/chain-waves/followWrite", () => ({
   followWrite: jest.fn(async (draft: unknown) => draft),
@@ -100,6 +117,8 @@ function renderRequests() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAuth = {};
+  mockAccount = JOINING_WALLET;
   (getWalletAddress as jest.Mock).mockReturnValue(JOINING_WALLET);
   (getAuthJwt as jest.Mock).mockReturnValue("jwt");
   gateway["getIdentity"]!.mockResolvedValue({
@@ -997,5 +1016,54 @@ it("takes a declined request off the page, even after a look at its fee", async 
     expect(
       screen.queryByRole("button", { name: "Decline" })
     ).not.toBeInTheDocument()
+  );
+});
+
+describe("the joining wallet's card, checked for a proxy only", () => {
+  const reviewAndSign = async () => {
+    renderRequests();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+  };
+
+  it("refuses a proxy, with nothing drafted, sent or signed", async () => {
+    mockAuth = signedInAs(SIGNED_IN, {
+      activeProfileProxy: { id: "proxy-1" },
+    });
+    await reviewAndSign();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing changed. A proxy can't act on the 6529 Network. Switch back to your own identity, then try again."
+    );
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(relay["sign"]).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an identity that doesn't list it", signedInAs(SIGNED_IN)],
+    ["no identity", signedInAs(null)],
+    ["an identity still loading", signedInAs(null, { fetchingProfile: true })],
+  ])(
+    "lets the joining wallet sign when 6529.io shows %s as signed in",
+    async (_name, auth) => {
+      mockAuth = auth;
+      const op = heldJoin();
+      relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+      await reviewAndSign();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      );
+      await waitFor(() =>
+        expect(relay["sign"]).toHaveBeenCalledWith(op.tx_id, {
+          role: 4,
+          key_type: 1,
+          sig: "0x5252",
+        })
+      );
+      expect(mockSign).toHaveBeenCalledTimes(1);
+    }
   );
 });
