@@ -878,13 +878,13 @@ the day before it.
    select **These are all mine**. Unchecked devices are revoked at the end,
    once this device is approved; devices whose 180 days have run out aren't
    listed and are revoked too.
-4. Your wallet asks for one signature. It has to be the wallet you set up
-   encrypted messages with on this device, the one your contacts already
-   trust for it: with another wallet connected, this step asks you to
-   connect that one and try again, before any signature. Declining the
-   signature changes nothing. If the wallet hasn't answered after a minute,
-   **Cancel** appears; after it, a late signature from the wallet is
-   discarded and nothing is sent.
+4. Your wallet asks for one signature. It comes from this device's own
+   wallet, the one that signed this device's setup. With another wallet
+   connected, the first step already names this device's wallet and asks
+   you to connect it, and **Continue** waits until you do; nothing is
+   signed. Declining the signature changes nothing. If the wallet hasn't
+   answered after a minute, **Cancel** appears; after it, a late signature
+   from the wallet is discarded and nothing is sent.
 5. **Re-authorizing your devices (1 of 3)** shows this device signing an
    approval for each kept device, about 2 seconds each on a computer. You can
    close the dialog: the rest continues in the background, and after 10
@@ -898,11 +898,12 @@ the day before it.
    recovery code: it approves a new device when you have no other device.
 
 Each failure says what happened and keeps you on the step that can fix it:
-a declined signature, a wallet that couldn't sign, another wallet than
+a declined signature, a wallet that couldn't sign, a wallet other than
 this device's, a device list that changed meanwhile, or a request 6529.io
 refused. If 6529.io answers with a record other than the one your wallet
-signed, this device does not keep it and says so. If the protection turned on but a later step failed, the
-dialog says so; the remaining devices are re-authorized in the background.
+signed, this device does not keep it and says so. If the protection turned
+on but a later step failed, the dialog says so; the remaining devices are
+re-authorized in the background.
 If 6529.io refused this device's own approval, the dialog says to approve
 this device with your recovery code. The card has no control to turn
 protection off.
@@ -979,19 +980,27 @@ shows one of these banners, once per person:
   devices.** The device stays out until they approve it; there is nothing to
   do here.
 - **{name}’s security key changed.** (their protection was set up again with
-  another root key) or **{name} turned on post-quantum protection after the
-  cutoff.**, with "Accept it only if you have checked with them.",
-  **Accept** and **Ignore**. **Accept** trusts exactly the key the banner
-  showed for them on this device and adds their approved devices; if their
-  key changed again meanwhile, it says so and trusts nothing. **Ignore**
-  hides that person's key change and keeps their devices out until their
-  key changes again.
+  another root key), **{name} turned on post-quantum protection after the
+  cutoff.**, or **{name} turned on post-quantum protection with a wallet
+  this device hasn’t seen for them.**, with "Accept it only if you have
+  checked with them.", **Accept** and **Ignore**. **Accept** trusts exactly
+  the key the banner showed for them on this device and adds their approved
+  devices; if their key changed again meanwhile, it says so and trusts
+  nothing. **Ignore** hides that person's key change and keeps their
+  devices out until their key changes again. This banner does not wait for
+  a new device of theirs: it shows in every chat with them, also when all
+  their devices are already in it, under the member list, and in **New
+  message** or **Add people** when you pick them.
 - **{name} hasn’t turned on post-quantum protection, so their new device
   can’t join this chat.** Shown after the cutoff.
 
 The first time your device sees a person's protection it keeps their key by
-itself when they turned it on before the cutoff and haven't set it up again
-since. From then on, wallet signatures no longer count for that person, and
+itself when they turned it on before the cutoff, haven't set it up again
+since, and signed it with a wallet your device trusts for them: one of the
+wallets it already holds for them, or any of their wallets when it holds
+none yet (a person seen for the first time is judged before any of their
+wallets is kept). A key signed with a wallet your device doesn't hold for
+them waits for **Accept**. From then on, wallet signatures no longer count for that person, and
 their banners offer no **Add device**. That holds even when 6529.io stops
 answering about device approval, as an older server does, or has not
 answered yet after a reload. Then none of that person's devices is added,
