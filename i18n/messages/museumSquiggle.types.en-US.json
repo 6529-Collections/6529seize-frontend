@@ -71,5 +71,5 @@
   "museum.squiggle.types.def.CS Below 10": "A Normal or Bold with spread 5 to 9.",
   "museum.squiggle.types.byEye": "SquiggleDAO also names some Squiggles by eye, for their shape or look, with no rule from the hash: {names}.",
   "museum.squiggle.types.namesSource": "Definitions from SquiggleDAO's Trait Explorer, read on 6 December 2026. Hues are counted as VonMises counts them: segments times steps divided by spread, plus one.",
-  "museum.squiggle.types.namesSourceLink": "SquiggleDAO, Trait List"
+  "museum.squiggle.types.namesSourceLink": "SquiggleDAO, Trait Explorer"
 }

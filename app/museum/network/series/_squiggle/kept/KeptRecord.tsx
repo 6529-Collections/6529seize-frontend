@@ -95,16 +95,25 @@ function Code({ children }: Readonly<{ children: string }>) {
 }
 
 /**
- * A SHA-256 digest that can break only at its middle, so it wraps as two
- * even lines of 32 characters, never with one left over.
+ * A long code that can break only at its middle, so it wraps as two even
+ * lines, never with a few characters left over on a line of their own.
  */
-function Digest({ value }: Readonly<{ value: string }>) {
+function Halves({ value }: Readonly<{ value: string }>) {
   const middle = Math.ceil(value.length / 2);
   return (
-    <span className={`${MONO_TEXT} tw-text-iron-200`}>
+    <>
       {value.slice(0, middle)}
       <wbr />
       {value.slice(middle)}
+    </>
+  );
+}
+
+/** A SHA-256 digest, as two lines of 32 characters when it wraps. */
+function Digest({ value }: Readonly<{ value: string }>) {
+  return (
+    <span className={`${MONO_TEXT} tw-text-iron-200`}>
+      <Halves value={value} />
     </span>
   );
 }
@@ -212,9 +221,9 @@ export function KeptRecord() {
             <a
               href={ipfsGatewayHref(SQUIGGLE_VIEWER.cid)}
               rel="noopener noreferrer"
-              className={`${TEXT_LINK} ${MONO}`}
+              className={`${TEXT_LINK} ${MONO_TEXT}`}
             >
-              {SQUIGGLE_VIEWER.cid}
+              <Halves value={SQUIGGLE_VIEWER.cid} />
             </a>
           </Row>
           <Row label={t(locale, "museum.squiggle.kept.record.pinnedOn")}>

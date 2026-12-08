@@ -422,6 +422,10 @@
       "surface_ids": ["museum.series"]
     },
     {
+      "file": "app/museum/network/series/_squiggle/FrameCover.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "app/museum/network/series/_squiggle/LiveSquiggle.tsx",
       "surface_ids": ["museum.series"]
     },

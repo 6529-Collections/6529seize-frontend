@@ -211,8 +211,13 @@ export function SquiggleExplorer() {
 
   return (
     <div className="tw-grid tw-min-w-0 tw-gap-8 lg:tw-grid-cols-[17rem_minmax(0,1fr)]">
+      {/*
+       * The column scrolls with the page rather than in a box of its own, so
+       * every filter down to the mint dates and Clear filters is reached by
+       * scrolling the page, with no hidden inner scroller.
+       */}
       <aside aria-label={filtersLabel} className="tw-hidden lg:tw-block">
-        <div className="tw-sticky tw-top-24 tw-max-h-[calc(100svh-7rem)] tw-overflow-y-auto tw-pb-6 tw-pr-2">
+        <div className="tw-pb-6 tw-pr-2">
           {panel("squiggle-side")}
           <div className="tw-mt-6">{clear}</div>
         </div>
@@ -257,17 +262,21 @@ export function SquiggleExplorer() {
       </dialog>
       <div className="tw-min-w-0">
         <div className="tw-mb-5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
-          <p
-            role="status"
-            className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-text-sm tw-tabular-nums tw-text-iron-300"
-          >
-            <span>
-              {countText(index === null, active, shown.length, rows.length)}
-            </span>
-            {showing === null ? null : (
-              <span className="tw-text-iron-400">{showing}</span>
-            )}
-          </p>
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4">
+            <p
+              role="status"
+              className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-text-sm tw-tabular-nums tw-text-iron-300"
+            >
+              <span>
+                {countText(index === null, active, shown.length, rows.length)}
+              </span>
+              {showing === null ? null : (
+                <span className="tw-text-iron-400">{showing}</span>
+              )}
+            </p>
+            {/* Beside the count whenever a filter is set, at every width. */}
+            {clear}
+          </div>
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
             <button
               type="button"
