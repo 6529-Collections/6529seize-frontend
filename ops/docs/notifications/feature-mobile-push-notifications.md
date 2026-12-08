@@ -53,6 +53,8 @@ push to open the matching app route.
     completed in-session or already handled by an in-flight attempt.
 - Settings modal:
   - On open, settings load for this device ID.
+  - On iOS at `staging.6529.io`, the sheet shows the App Store storefront country
+    code or reports that the storefront is unavailable.
   - `404` settings response defaults all toggles to enabled.
   - Toggles include follows, mentions, REP/NIC updates, quoted/replied drops,
     votes/reactions/boosts, wave invites, and subscription coverage.

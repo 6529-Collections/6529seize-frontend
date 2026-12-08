@@ -4,12 +4,17 @@ import { useAuth } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { getStableDeviceId } from "@/components/notifications/stable-device-id";
 import Button from "@/components/utils/button/Button";
+import { getBrowserAppEnvironment } from "@/config/appEnvironment";
 import type { ApiPushNotificationSettings } from "@/generated/models/ApiPushNotificationSettings";
+import { useAppStorefront } from "@/hooks/useAppStorefront";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
+import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { t } from "@/i18n/messages";
 import { commonApiFetch, commonApiPut } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Toggle from "react-toggle";
-import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 
 interface PushNotificationSettingsProps {
   readonly isOpen: boolean;
@@ -44,11 +49,34 @@ const DEFAULT_SETTINGS: ApiPushNotificationSettings = {
   subscription_coverage: true,
 };
 
+function AppStorefrontReadout() {
+  const locale = useBrowserLocale();
+  const { countryCode, status } = useAppStorefront();
+  let label = t(locale, "appSidebar.storefrontUnavailable");
+  if (countryCode) {
+    label = t(locale, "appSidebar.storefrontCountryCode", { countryCode });
+  } else if (status === "loading") {
+    label = t(locale, "appSidebar.storefrontLoading");
+  }
+
+  return (
+    <output className="tw-block tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-text-iron-400 sm:tw-px-6">
+      {label}
+    </output>
+  );
+}
+
 export default function PushNotificationSettings({
   isOpen,
   onClose,
 }: PushNotificationSettingsProps) {
   const { setToast } = useAuth();
+  const { isCapacitor, isIos } = useCapacitor();
+  const showStorefront =
+    isOpen &&
+    isCapacitor &&
+    isIos &&
+    getBrowserAppEnvironment().hostname === "staging.6529.io";
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -188,6 +216,7 @@ export default function PushNotificationSettings({
       fixedHeight
     >
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-hidden">
+        {showStorefront && <AppStorefrontReadout />}
         {isLoading && (
           <div className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
             <div className="tw-size-6 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />
