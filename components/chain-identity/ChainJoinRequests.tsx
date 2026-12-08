@@ -1,7 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -15,6 +15,7 @@ import "@/i18n/namespaces/chain-identity";
 import {
   chainGateway,
   type ChainDraft,
+  type ChainIdentityControl,
   type ChainTxStatus,
   type ChainWalletMembership,
 } from "@/lib/chain-identity/gateway";
@@ -31,7 +32,14 @@ import {
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
-import { findChange, joinChangeId } from "@/lib/chain-identity/controlChanges";
+import {
+  findChange,
+  joinChangeId,
+  joinStart,
+  type JoinStart,
+  MAX_WAITING_PER_IDENTITY,
+  MAX_WAITING_PER_WALLET,
+} from "@/lib/chain-identity/controlChanges";
 import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
@@ -242,6 +250,39 @@ function identityNames(
   };
 }
 
+/** A join the asking wallet can't start now, under the identity control
+ * rule: the chain refuses a wallet that isn't senior (0x2116 NOT_SENIOR)
+ * and one past the limits on waiting changes (0x2117 CHANGE_LIMIT). */
+const startRefused = (start: JoinStart | null): boolean =>
+  start?.kind === "tooNew" ||
+  start?.kind === "walletLimit" ||
+  start?.kind === "identityLimit";
+
+function startBlockedText(
+  locale: SupportedLocale,
+  start: JoinStart | null,
+  names: IdentityNames
+): string | null {
+  if (start?.kind === "tooNew") {
+    return t(locale, "chainIdentity.requests.requesterTooNew", {
+      identity: names.mid,
+    });
+  }
+  if (start?.kind === "walletLimit") {
+    return t(locale, "chainIdentity.requests.requesterWalletLimit", {
+      identity: names.mid,
+      count: MAX_WAITING_PER_WALLET,
+    });
+  }
+  if (start?.kind === "identityLimit") {
+    return t(locale, "chainIdentity.requests.requesterIdentityLimit", {
+      identity: names.start,
+      count: MAX_WAITING_PER_IDENTITY,
+    });
+  }
+  return null;
+}
+
 /** Why the request can't be signed here, or null when it can. */
 function blockedReason(
   locale: SupportedLocale,
@@ -306,14 +347,34 @@ function JoinRequestCard({
   // The card goes as soon as the identity reads at the head with this
   // wallet, so the page shows where the join stands from then.
   const [handedOff, setHandedOff] = useState(false);
+  const queryClient = useQueryClient();
+  const controlKey = [QueryKey.CHAIN_IDENTITY, "control", op.principal];
+  // The asking identity's control read, read again at the head.
+  const readControl = async (): Promise<ChainIdentityControl | null> => {
+    const fresh = await chainGateway.getIdentityControl(op.principal as Hex);
+    queryClient.setQueryData(controlKey, fresh);
+    return fresh;
+  };
   // A join the identity control rule holds stays on this card, which says
-  // the day it joins: the page's own status would call it done.
-  const joinWaits = useRef(false);
+  // the day it joins: the page's own status would call it done. So the
+  // card hands a join a block took to the page only when a fresh read
+  // doesn't list it as waiting; with no read, it keeps it.
   const handOff = (final: boolean) => {
-    if (onIncluded && !joinWaits.current) {
-      setHandedOff(true);
-      onIncluded(op.tx_id, final);
+    if (!onIncluded) {
+      return;
     }
+    void readControl().then(
+      (fresh) => {
+        const waits =
+          fresh?.decides === true &&
+          findChange(fresh.pending, joinChangeId(op.tx_id)) !== null;
+        if (!waits) {
+          setHandedOff(true);
+          onIncluded(op.tx_id, final);
+        }
+      },
+      () => undefined
+    );
   };
   const action = useChainAction(
     (_draft, final) => {
@@ -349,25 +410,26 @@ function JoinRequestCard({
   // The requester identity's control read (rule version 11): with two or
   // more long-standing wallets, a join one of them signs waits.
   const control = useQuery({
-    queryKey: [QueryKey.CHAIN_IDENTITY, "control", op.principal],
+    queryKey: controlKey,
     queryFn: ({ signal }) =>
       chainGateway.getIdentityControl(op.principal as Hex, signal),
     enabled: op.principal !== null,
     staleTime: 5_000,
   });
-  const waitMs =
-    control.data?.decides === true &&
-    control.data.atOnceSigners !== null &&
-    control.data.atOnceSigners > 1
-      ? control.data.memberChangeDelayMs
+  // Listed as waiting only while the rule decides: under a policy it is
+  // sure to lapse.
+  const waitingChange =
+    control.data?.decides === true
+      ? findChange(control.data.pending, joinChangeId(op.tx_id))
       : null;
-  useEffect(() => {
-    joinWaits.current = waitMs !== null;
-  }, [waitMs]);
-  const waitingChange = control.data
-    ? findChange(control.data.pending, joinChangeId(op.tx_id))
-    : null;
   const nowMs = useChainClock();
+  // What the asking wallet's join does, until a read lists it: then it
+  // counts against the limits itself.
+  const start =
+    control.data !== undefined && requester !== null && waitingChange === null
+      ? joinStart(control.data, requester, nowMs)
+      : null;
+  const waitMs = start?.kind === "waits" ? start.delayMs : null;
   const checkedDraft = checkedJoin(op, wallet);
   const readiness = readinessFor(
     walletState,
@@ -384,8 +446,19 @@ function JoinRequestCard({
   const sign = () => {
     onActive(op);
     setHandedOff(false);
-    void action.prepare(() =>
-      Promise.resolve({
+    void action.prepare(async () => {
+      // Read again first: the card may have been open a while, and what the
+      // wallet is told before it signs comes from this read. A requester
+      // the chain would refuse gets its reason on the card, and nothing to
+      // sign.
+      const fresh = await readControl();
+      if (
+        requester !== null &&
+        startRefused(joinStart(fresh, requester, Date.now()))
+      ) {
+        return null;
+      }
+      return {
         // Checked again here: what the wallet signs is exactly this join.
         draft: heldJoinDraft(op, wallet),
         signer: walletSigner(config, wallet),
@@ -404,8 +477,8 @@ function JoinRequestCard({
             () => setUnsent(true)
           );
         },
-      })
-    );
+      };
+    });
   };
 
   // The relay takes a retry from any of the join's signers.
@@ -477,7 +550,8 @@ function JoinRequestCard({
       ? t(locale, "chainIdentity.requests.controlUnread", {
           identity: names.mid,
         })
-      : null);
+      : null) ??
+    startBlockedText(locale, start, names);
 
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">

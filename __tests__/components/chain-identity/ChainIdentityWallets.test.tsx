@@ -351,7 +351,7 @@ describe("under the identity control rule", () => {
       renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
       expect(
         await screen.findByText(
-          "Your identity has 2 long-standing wallets, so a wallet you add here waits 7 days after the join goes through. It joins after 00:00 UTC the day after that, on December 15, 2026 at the earliest. Until then, any long-standing wallet of your identity can cancel the join."
+          "Your identity has 2 long-standing wallets, so a wallet you add here waits 7 days after the join goes through. It joins after 00:00 UTC the day after that, on December 15, 2026 at the earliest. Until 23:59 UTC the day before, any long-standing wallet of your identity can cancel the join here."
         )
       ).toBeInTheDocument();
       expect(gateway["getIdentityControl"]).toHaveBeenCalledWith(
@@ -362,7 +362,7 @@ describe("under the identity control rule", () => {
       fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
       expect(
         await screen.findByText(
-          "You sign first, with this wallet. Then 0x000000…0000bb signs. It joins your identity on December 15, 2026 at the earliest, after 00:00 UTC, unless a long-standing wallet cancels it first."
+          "You sign first, with this wallet. Then 0x000000…0000bb signs. It joins your identity on December 15, 2026 at the earliest, after 00:00 UTC, unless a long-standing wallet cancels it first or it can no longer apply then."
         )
       ).toBeInTheDocument();
     } finally {
@@ -431,21 +431,31 @@ describe("under the identity control rule", () => {
   });
 
   it("lists the identity's waiting changes from the control read", async () => {
-    gateway["getIdentityControl"]!.mockResolvedValue(
-      controlRead({ pending: [waitingChange()] })
-    );
-    renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
-    expect(
-      await screen.findByRole("heading", { name: "Waiting changes" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Cancel change" })
-    ).toBeInTheDocument();
+    // 8 December 2026, a week before the change applies: its Cancel shows
+    // whatever day the test runs.
+    jest.useFakeTimers({
+      now: Date.UTC(2026, 11, 8),
+      doNotFake: ["queueMicrotask"],
+    });
+    try {
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ pending: [waitingChange()] })
+      );
+      renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
+      expect(
+        await screen.findByRole("heading", { name: "Waiting changes" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cancel change" })
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("says nothing of the rule for an identity with signing rules", async () => {

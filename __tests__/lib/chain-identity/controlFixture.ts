@@ -79,6 +79,7 @@ export function cancelDraft(
     readonly primaryType?: string;
     readonly body?: Readonly<Record<string, unknown>>;
     readonly signatures?: ChainDraft["signatures"];
+    readonly expiresAt?: string;
   } = {}
 ): ChainDraft {
   const header = {
@@ -90,7 +91,7 @@ export function cancelDraft(
     nonceLane: 0,
     nonce: "4",
     notBefore: "1796600000000",
-    expiresAt: "1796603600000",
+    expiresAt: options.expiresAt ?? "1796603600000",
     ethRefNumber: "0",
     ethRefHash: `0x${"00".repeat(32)}`,
     feeMode: 3,

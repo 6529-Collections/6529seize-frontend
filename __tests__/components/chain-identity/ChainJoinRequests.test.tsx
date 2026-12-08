@@ -12,6 +12,7 @@ import ChainJoinRequests from "@/components/chain-identity/ChainJoinRequests";
 import { joinChangeId } from "@/lib/chain-identity/controlChanges";
 import {
   controlRead,
+  OTHER_WALLET,
   waitingChange,
 } from "../../lib/chain-identity/controlFixture";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -425,6 +426,209 @@ it("won't let the wallet sign when the asking identity's control read fails", as
     screen.queryByRole("button", { name: "Review and sign" })
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
+});
+
+/** The asking identity with one long-standing wallet: a join applies at once. */
+const oneLongStanding = (standing: "senior" | "probation" = "senior") =>
+  controlRead({
+    wallets: [
+      { wallet: IDENTITY_WALLET, standing },
+      {
+        wallet: OTHER_WALLET,
+        standing: standing === "senior" ? "junior" : "senior",
+      },
+    ],
+    seniors: 1,
+    atOnceSigners: 1,
+  });
+
+it("words the join from a fresh read when the card's read went stale before signing", async () => {
+  // The card's read: one long-standing wallet, so the join would apply at
+  // once. By the time the wallet signs, a second one is long-standing.
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(oneLongStanding());
+  gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\./
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+  expect(gateway["getIdentityControl"]).toHaveBeenLastCalledWith(
+    JOIN_PRINCIPAL
+  );
+});
+
+it("keeps a join a fresh read after its block lists as waiting, though the card's read said it applies at once", async () => {
+  const op = heldJoin();
+  relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  // The card's read and the read before signing: one long-standing wallet.
+  // The read after the block lists the join as waiting.
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(oneLongStanding())
+    .mockResolvedValueOnce(oneLongStanding())
+    .mockResolvedValue(
+      controlRead({
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(op.tx_id)!,
+            proposer: IDENTITY_WALLET,
+          }),
+        ],
+      })
+    );
+  const onIncluded = jest.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ChainJoinRequests
+        wallet={JOINING_WALLET}
+        config={{} as Config}
+        rejoinWaitMs={86_400_000}
+        onChanged={() => void client.invalidateQueries()}
+        onIncluded={onIncluded}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText("This wallet joins tester_one.")
+  ).toBeInTheDocument();
+  // Set just before the click, so it can't reach a later test.
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on December 15, 2026, after 00:00 UTC/
+    )
+  ).toBeInTheDocument();
+  expect(onIncluded).not.toHaveBeenCalled();
+});
+
+it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(controlRead());
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({ proposer: IDENTITY_WALLET }),
+        waitingChange({
+          changeId: `0x${"c6".repeat(32)}`,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Review and sign" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    screen.queryByRole("button", { name: "Sign with wallet" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(relay["sign"]).not.toHaveBeenCalled();
+});
+
+it("offers nothing to sign when the asking wallet is too new to add a wallet", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    oneLongStanding("probation")
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "The wallet of tester_one that asked is too new to add a wallet, so this join can't go through. One of that identity's long-standing wallets can ask instead."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
+});
+
+it("offers nothing to sign when the asking wallet already has 2 changes waiting", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({ proposer: IDENTITY_WALLET }),
+        waitingChange({
+          changeId: `0x${"c6".repeat(32)}`,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+});
+
+it("offers nothing to sign when the asking identity already has 32 changes waiting", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: Array.from({ length: 32 }, (_, i) =>
+        waitingChange({
+          changeId: `0x${(i + 1).toString(16).padStart(64, "0")}`,
+        })
+      ),
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "tester_one already has 32 changes waiting, the most an identity can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+});
+
+it("says no day for a listed join while the asking identity has signing rules", async () => {
+  const op = heldJoin();
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      decides: false,
+      policyInForce: true,
+      pending: [
+        waitingChange({
+          changeId: joinChangeId(op.tx_id)!,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByRole("button", { name: "Review and sign" })
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/December 15/)).not.toBeInTheDocument();
 });
 
 it("says why when the chain refuses the join through the relay", async () => {

@@ -136,6 +136,11 @@ export interface ChainDraftRequest {
   readonly authRef?: Hex;
   readonly body: Readonly<Record<string, unknown>>;
   readonly validForMs?: number;
+  /**
+   * The window's end, ms: the node drafts with this expiresAt in place of
+   * now plus validForMs.
+   */
+  readonly expiresAt?: number;
   /** The header's nonceLane (0 to 15); 0 when absent. */
   readonly nonceLane?: number;
 }

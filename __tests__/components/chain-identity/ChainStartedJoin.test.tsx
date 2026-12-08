@@ -440,6 +440,7 @@ describe("a join the identity control rule holds", () => {
     const view = render(tree(control, controlStatus));
     return {
       ...view,
+      client,
       onChanged,
       /** The section's control read, answered later. */
       again: (
@@ -458,7 +459,7 @@ describe("a join the identity control rule holds", () => {
     renderWith(controlRead({ pending: [waitingChange({ changeId })] }));
     expect(
       await screen.findByText(
-        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it or it can no longer apply then."
       )
     ).toBeInTheDocument();
   });
@@ -470,7 +471,7 @@ describe("a join the identity control rule holds", () => {
     );
     expect(
       await screen.findByText(
-        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it or it can no longer apply then."
       )
     ).toBeInTheDocument();
     expect(relay["get"]).not.toHaveBeenCalled();
@@ -544,7 +545,7 @@ describe("a join the identity control rule holds", () => {
     again(controlRead({ pending: [waitingChange({ changeId })] }));
     expect(
       await screen.findByText(
-        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it."
+        "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC, unless a long-standing wallet cancels it or it can no longer apply then."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
@@ -560,26 +561,84 @@ describe("a join the identity control rule holds", () => {
     expect(screen.queryByText(/This join has ended/)).not.toBeInTheDocument();
   });
 
+  const controlKey = [QueryKey.CHAIN_IDENTITY, "control", JOIN_PRINCIPAL];
+  const fifteenSeconds = () =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+
   it("reads a control read older than the join's block again, and says it is checking meanwhile", () =>
     onFakeTimers(async () => {
-      const { onChanged } = renderWith(
+      const { client, again, onChanged } = renderWith(
         controlRead({ pending: [waitingChange()], readHeight: 8 }),
         pastWindow
       );
+      const invalidate = jest.spyOn(client, "invalidateQueries");
       expect(
         await screen.findByText(
           "Checking whether 0x000000…0000bb has joined your identity."
         )
       ).toBeInTheDocument();
       const before = onChanged.mock.calls.length;
-      await act(async () => {
-        await jest.advanceTimersByTimeAsync(15_000);
-      });
-      expect(onChanged.mock.calls.length).toBeGreaterThan(before);
+      await fifteenSeconds();
+      // The control read alone, not every read of the identity.
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: controlKey });
+      expect(invalidate.mock.calls).toEqual(
+        invalidate.mock.calls.map(() => [{ queryKey: controlKey }])
+      );
+      expect(onChanged.mock.calls.length).toBe(before);
       expect(
         screen.queryByText(/This join has ended|wasn't added/)
       ).not.toBeInTheDocument();
+      // A read from the join's block on: no more reads.
+      again(controlRead({ pending: [waitingChange()], readHeight: 9 }));
+      invalidate.mockClear();
+      await fifteenSeconds();
+      await fifteenSeconds();
+      expect(invalidate).not.toHaveBeenCalled();
     }));
+
+  it("stops reading the control read again once the row is gone", () =>
+    onFakeTimers(async () => {
+      const { client, unmount } = renderWith(
+        controlRead({ pending: [waitingChange()], readHeight: 8 }),
+        pastWindow
+      );
+      const invalidate = jest.spyOn(client, "invalidateQueries");
+      expect(
+        await screen.findByText(
+          "Checking whether 0x000000…0000bb has joined your identity."
+        )
+      ).toBeInTheDocument();
+      await fifteenSeconds();
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: controlKey });
+      unmount();
+      invalidate.mockClear();
+      await fifteenSeconds();
+      await fifteenSeconds();
+      expect(invalidate).not.toHaveBeenCalled();
+    }));
+
+  it("counts the wallet as joined once the control read has it, though the identity's read doesn't yet", async () => {
+    renderWith(
+      controlRead({
+        wallets: [
+          ...controlRead().wallets,
+          { wallet: JOINING_WALLET, standing: "probation" },
+        ],
+        readHeight: 9,
+      }),
+      pastWindow
+    );
+    await waitFor(() => expect(gateway["getTx"]).toHaveBeenCalled());
+    // Final and joined: the row goes, with no word of an end.
+    await waitFor(() =>
+      expect(screen.queryByRole("listitem")).not.toBeInTheDocument()
+    );
+    expect(
+      screen.queryByText(/This join has ended|wasn't added/)
+    ).not.toBeInTheDocument();
+  });
 
   it("says why a block refused it, after the window too", async () => {
     gateway["getTx"]!.mockResolvedValue({

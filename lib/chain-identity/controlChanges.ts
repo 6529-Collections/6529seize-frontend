@@ -39,6 +39,20 @@ const same = (a: string | null | undefined, b: string | null | undefined) =>
 export const appliesFromMs = (dueMs: number): number =>
   (Math.floor(dueMs / DAY_MS) + 1) * DAY_MS;
 
+/** How long before a change applies its cancel stops being offered. */
+export const CANCEL_LEAD_MS = 60_000;
+
+/**
+ * Where the cancel of a change due at `dueMs` ends: one minute before it
+ * applies. A block from 00:00 UTC runs the change's queue item before its
+ * transactions (chain-state `queue::next_due`), and would refuse a later
+ * cancel with 0x1002 NOT_FOUND, fee charged; a cancel whose window ends
+ * here is refused EXPIRED by any such block instead, which no block can
+ * carry, so nothing is charged (chain-tx `check_window`).
+ */
+export const cancelEndsMs = (dueMs: number): number =>
+  appliesFromMs(dueMs) - CANCEL_LEAD_MS;
+
 /**
  * The id of the pending change a join's transaction makes,
  * `ObjectId(txId, 0, IDENTITY_JOIN)`; null for a txId that isn't a word.
@@ -158,21 +172,27 @@ const notTheCancel = () =>
 /**
  * Throws unless `draft` is exactly POLICY_CANCEL kind 4 of `changeId` for
  * `principal`, signed by `signer` alone: the operation, its two body
- * fields and nothing else, the principal and key, and a txId equal to the
- * digest of what will be signed.
+ * fields and nothing else, the principal and key, a txId equal to the
+ * digest of what will be signed, and a signed expiresAt no later than
+ * `expiresAtMs`.
  */
 export function assertControlCancel(
   draft: ChainDraft,
   principal: Hex,
   signer: Hex,
-  changeId: Hex
+  changeId: Hex,
+  expiresAtMs: number
 ): void {
   const { request, primaryType } = controlCancel(principal, signer, changeId);
   verifyDraft(draft, request, primaryType);
   const body = draft.typedData.message["body"];
+  const header = draft.typedData.message["header"];
+  const expiresAt = isRecord(header) ? Number(header["expiresAt"]) : NaN;
   const fields = isRecord(body) ? Object.keys(body).sort() : [];
   const [only, ...others] = draft.signatures;
   if (
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt > expiresAtMs ||
     Number(draft.opType) !== OP_POLICY_CANCEL ||
     !isRecord(body) ||
     fields.join(",") !== "kind,proposalId" ||
@@ -186,15 +206,23 @@ export function assertControlCancel(
   }
 }
 
-/** Drafts and checks the cancel of waiting change `changeId`. */
+/**
+ * Drafts and checks the cancel of waiting change `changeId`, valid until
+ * `expiresAtMs` at the latest (`cancelEndsMs`).
+ */
 export async function draftControlCancel(
   principal: Hex,
   signer: Hex,
   changeId: Hex,
+  expiresAtMs: number,
   signal?: AbortSignal
 ): Promise<ChainDraft> {
   const { request, primaryType } = controlCancel(principal, signer, changeId);
-  const draft = await draftOperation(request, primaryType, signal);
-  assertControlCancel(draft, principal, signer, changeId);
+  const draft = await draftOperation(
+    { ...request, expiresAt: expiresAtMs },
+    primaryType,
+    signal
+  );
+  assertControlCancel(draft, principal, signer, changeId, expiresAtMs);
   return draft;
 }

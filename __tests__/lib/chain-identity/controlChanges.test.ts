@@ -2,6 +2,7 @@ import { objectId } from "@/lib/chain/codec/ids";
 import {
   appliesFromMs,
   assertControlCancel,
+  cancelEndsMs,
   draftControlCancel,
   joinChangeId,
   joinStart,
@@ -27,6 +28,8 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 7, 20, 30);
+/** The fixture's cancel ends one minute before 15 December 2026. */
+const ENDS = Date.UTC(2026, 11, 14, 23, 59);
 
 describe("when a waiting change applies", () => {
   it("applies from 00:00 UTC the day after its due day", () => {
@@ -162,11 +165,11 @@ describe("cancelling a waiting change", () => {
     ]);
   });
 
-  it("drafts the cancel and checks it", async () => {
+  it("drafts the cancel to expire by its end and checks it", async () => {
     const draft = cancelDraft();
     gateway["draft"]!.mockResolvedValue(draft);
     await expect(
-      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID)
+      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, ENDS)
     ).resolves.toBe(draft);
     expect(gateway["draft"]).toHaveBeenCalledWith(
       {
@@ -175,8 +178,18 @@ describe("cancelling a waiting change", () => {
         keyType: 1,
         signer: IDENTITY_WALLET,
         body: { kind: 4, proposalId: CHANGE_ID },
+        expiresAt: ENDS,
       },
       undefined
+    );
+  });
+
+  it("ends a cancel one minute before its change applies", () => {
+    expect(cancelEndsMs(Date.UTC(2026, 11, 14, 21, 5))).toBe(
+      Date.UTC(2026, 11, 14, 23, 59)
+    );
+    expect(cancelEndsMs(Date.UTC(2026, 11, 15))).toBe(
+      Date.UTC(2026, 11, 15, 23, 59)
     );
   });
 
@@ -214,19 +227,37 @@ describe("cancelling a waiting change", () => {
         signatures: [{ role: 0, keyType: 1, signer: OTHER_WALLET }],
       }),
     ],
+    ["an expiry past its end", cancelDraft({ expiresAt: String(ENDS + 1) })],
+    ["no expiry", cancelDraft({ expiresAt: "soon" })],
   ])("refuses %s, and nothing is signed", (_name, draft) => {
     expect(() =>
-      assertControlCancel(draft, JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID)
+      assertControlCancel(
+        draft,
+        JOIN_PRINCIPAL,
+        IDENTITY_WALLET,
+        CHANGE_ID,
+        ENDS
+      )
     ).toThrow(/Nothing was signed\./);
   });
 
-  it("accepts the exact cancel", () => {
+  it("accepts the exact cancel, ending by its end", () => {
     expect(() =>
       assertControlCancel(
         cancelDraft(),
         JOIN_PRINCIPAL,
         IDENTITY_WALLET,
-        CHANGE_ID
+        CHANGE_ID,
+        ENDS
+      )
+    ).not.toThrow();
+    expect(() =>
+      assertControlCancel(
+        cancelDraft({ expiresAt: String(ENDS) }),
+        JOIN_PRINCIPAL,
+        IDENTITY_WALLET,
+        CHANGE_ID,
+        ENDS
       )
     ).not.toThrow();
   });
@@ -240,7 +271,7 @@ describe("cancelling a waiting change", () => {
       })
     );
     await expect(
-      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID)
+      draftControlCancel(JOIN_PRINCIPAL, IDENTITY_WALLET, CHANGE_ID, ENDS)
     ).rejects.toMatchObject({ reason: "draft_mismatch" });
   });
 });

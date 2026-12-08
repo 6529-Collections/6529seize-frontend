@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -80,18 +81,26 @@ function renderList(control: ChainIdentityControl, onChanged = jest.fn()) {
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const view = render(
+  const list = (read: ChainIdentityControl) => (
     <ChainWaitingChanges
       wallet={IDENTITY_WALLET}
       config={{} as Config}
       identity={identity}
-      control={control}
+      control={read}
       onChanged={onChanged}
-    />,
-    { wrapper: Wrapper }
+    />
   );
-  return { ...view, onChanged };
+  const view = render(list(control), { wrapper: Wrapper });
+  return {
+    ...view,
+    onChanged,
+    /** The list as the page shows it after a later read, or a later tick. */
+    again: (read: ChainIdentityControl = control) => view.rerender(list(read)),
+  };
 }
+
+/** One minute before the fixture's change applies: its cancel's end. */
+const CANCEL_ENDS = Date.UTC(2026, 11, 14, 23, 59);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -127,7 +136,7 @@ it("lists every waiting change from the control read, with its wallet and day", 
   ).toBeInTheDocument();
   expect(
     screen.getByText(
-      /^Until a change applies, any long-standing wallet of your identity can cancel it\./
+      /^Any long-standing wallet of your identity can cancel a change here until 23:59 UTC the day before its date\./
     )
   ).toBeInTheDocument();
   const rows = screen.getAllByRole("listitem");
@@ -208,6 +217,132 @@ it("offers no Cancel once a listed change came due, and reads the list again", a
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
 });
 
+it("offers no Cancel from one minute before the change applies", () => {
+  mockNow = CANCEL_ENDS - 1;
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  expect(
+    screen.getByRole("button", { name: "Cancel change" })
+  ).toBeInTheDocument();
+  mockNow = CANCEL_ENDS;
+  again();
+  expect(
+    screen.queryByRole("button", { name: "Cancel change" })
+  ).not.toBeInTheDocument();
+});
+
+it("drafts the cancel to expire one minute before its change applies, and signs nothing that expires later", async () => {
+  (draftOperation as jest.Mock).mockResolvedValue(
+    cancelDraft({ expiresAt: String(CANCEL_ENDS + 1) })
+  );
+  renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Nothing changed."
+  );
+  expect(draftOperation).toHaveBeenCalledWith(
+    expect.objectContaining({ expiresAt: CANCEL_ENDS }),
+    "PolicyCancel",
+    undefined
+  );
+  expect(
+    screen.queryByRole("button", { name: "Sign with wallet" })
+  ).not.toBeInTheDocument();
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
+it("drops a cancel at its sign step once 00:00 UTC passes, and signs nothing", async () => {
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  ).toBeInTheDocument();
+  // The clock moves past 00:00 UTC while the wallet hasn't signed.
+  mockNow = Date.UTC(2026, 11, 15, 0, 0, 30);
+  again();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument()
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it\.$/
+  );
+  expect(mockSign).not.toHaveBeenCalled();
+  expect(submitAndAwait).not.toHaveBeenCalled();
+});
+
+it("drops a cancel at its sign step once a read no longer lists its change, and signs nothing", async () => {
+  const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  ).toBeInTheDocument();
+  // Another wallet cancelled it: the page's next read no longer lists it.
+  again(controlRead({ pending: [] }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument()
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it\.$/
+  );
+  expect(mockSign).not.toHaveBeenCalled();
+  expect(submitAndAwait).not.toHaveBeenCalled();
+});
+
+it("reads the list again every 15 seconds while a listed change is past due, for up to 10 minutes", async () => {
+  jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+  try {
+    mockNow = Date.UTC(2026, 11, 15, 0, 1);
+    const { onChanged } = renderList(
+      controlRead({ pending: [waitingChange()] })
+    );
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+    expect(onChanged).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(20 * 60_000);
+    });
+    // 40 reads in all, 15 seconds apart: 10 minutes.
+    expect(onChanged).toHaveBeenCalledTimes(40);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("stops reading the list again once no listed change is past due, and when the list goes", async () => {
+  jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+  try {
+    mockNow = Date.UTC(2026, 11, 15, 0, 1);
+    const { onChanged, again, unmount } = renderList(
+      controlRead({ pending: [waitingChange()] })
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+    expect(onChanged).toHaveBeenCalledTimes(2);
+    // A read no longer lists it.
+    again(controlRead({ pending: [] }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000);
+    });
+    expect(onChanged).toHaveBeenCalledTimes(2);
+    // Listed again, past due, then the list goes.
+    again(controlRead({ pending: [waitingChange()] }));
+    expect(onChanged).toHaveBeenCalledTimes(3);
+    unmount();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000);
+    });
+    expect(onChanged).toHaveBeenCalledTimes(3);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("in 6529 Desktop's browser wallet, says a cancel needs a browser", () => {
   mockDesktopWallet = true;
   renderList(controlRead({ pending: [waitingChange()] }));
@@ -236,6 +371,7 @@ it("cancels with POLICY_CANCEL kind 4 of that change, signed by this wallet alon
       keyType: 1,
       signer: IDENTITY_WALLET,
       body: { kind: 4, proposalId: CHANGE_ID },
+      expiresAt: CANCEL_ENDS,
     },
     "PolicyCancel",
     undefined

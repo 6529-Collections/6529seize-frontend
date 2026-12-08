@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -262,9 +262,14 @@ export default function ChainStartedJoin({
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const lastTxStatus = useRef<string | undefined>(undefined);
-  const joined = identity.wallets.some(
-    (item) => item.toLowerCase() === join.joiningWallet.toLowerCase()
-  );
+  const queryClient = useQueryClient();
+  // Joined once either read has the wallet: the control read can be ahead
+  // of the identity's.
+  const isJoining = (item: string) =>
+    item.toLowerCase() === join.joiningWallet.toLowerCase();
+  const joined =
+    identity.wallets.some(isJoining) ||
+    (control?.wallets.some((item) => isJoining(item.wallet)) ?? false);
   const nowMs = useChainClock();
   const expired = join.expiresAtMs <= nowMs;
   // Where the identity's control read has this join: waiting (only while
@@ -364,17 +369,21 @@ export default function ChainStartedJoin({
     blockHeight !== null &&
     readHeight !== null &&
     readHeight < blockHeight;
-  const onChangedRef = useRef(onChanged);
-  useEffect(() => {
-    onChangedRef.current = onChanged;
-  }, [onChanged]);
+  // Only the control read is read again: the identity's other reads stay.
+  const principalId = identity.principalId;
   useEffect(() => {
     if (!readLags) {
       return;
     }
-    const timer = setInterval(() => onChangedRef.current(), CONTROL_POLL_MS);
+    const timer = setInterval(
+      () =>
+        void queryClient.invalidateQueries({
+          queryKey: [QueryKey.CHAIN_IDENTITY, "control", principalId],
+        }),
+      CONTROL_POLL_MS
+    );
     return () => clearInterval(timer);
-  }, [readLags]);
+  }, [readLags, queryClient, principalId]);
 
   if (joined) {
     if (settled) {
