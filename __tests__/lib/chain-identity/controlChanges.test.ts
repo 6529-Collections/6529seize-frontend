@@ -8,8 +8,9 @@ import {
   joinStart,
   lapseReason,
 } from "@/lib/chain-identity/controlChanges";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { chainGateway, type ChainDraft } from "@/lib/chain-identity/gateway";
 import { controlCancel } from "@/lib/chain-identity/identityOps";
+import * as operation from "@/lib/chain-identity/operation";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   CHANGE_ID,
@@ -259,6 +260,100 @@ describe("cancelling a waiting change", () => {
         ENDS
       )
     ).not.toThrow();
+  });
+
+  describe("the signed expiry", () => {
+    /** The cancel check's own refusal, not the draft check's. */
+    const NOT_THE_CANCEL = {
+      reason: "draft_mismatch",
+      message:
+        "This isn't the cancel of that waiting change. Nothing was signed.",
+    };
+    const ABSENT = Symbol("absent");
+    /** The fixture's cancel with its signed expiresAt `value`, or none. */
+    const withExpiry = (value: unknown): ChainDraft => {
+      const draft = cancelDraft();
+      const header = Object.fromEntries(
+        Object.entries(draft.envelope.header).filter(
+          ([key]) => key !== "expiresAt"
+        )
+      );
+      if (value !== ABSENT) {
+        header["expiresAt"] = value;
+      }
+      return {
+        ...draft,
+        typedData: {
+          ...draft.typedData,
+          message: { ...draft.typedData.message, header },
+        },
+        envelope: { ...draft.envelope, header },
+      };
+    };
+    /** What `assertControlCancel` throws for `draft`, or null. */
+    const refusal = (draft: ChainDraft, end = ENDS): unknown => {
+      try {
+        assertControlCancel(
+          draft,
+          JOIN_PRINCIPAL,
+          IDENTITY_WALLET,
+          CHANGE_ID,
+          end
+        );
+      } catch (error) {
+        return error;
+      }
+      return null;
+    };
+
+    describe("with the draft check passed over", () => {
+      // A digest is built only for a valid header. Here the draft check,
+      // which compares the digest, passes every draft, so the only check
+      // left to refuse one is the expiry's.
+      let verify: jest.SpyInstance;
+      beforeEach(() => {
+        verify = jest
+          .spyOn(operation, "verifyDraft")
+          .mockImplementation(() => undefined);
+      });
+      afterEach(() => verify.mockRestore());
+
+      it("accepts the same cancel with decimal digits at its end", () => {
+        expect(refusal(withExpiry(String(ENDS)))).toBeNull();
+        expect(verify).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ["no expiry", ABSENT],
+        ["an empty expiry", ""],
+        ["a null expiry", null],
+        ["an expiry that isn't digits", "soon"],
+        ["an expiry of 0", 0],
+      ])("refuses %s, and nothing is signed", (_name, value) => {
+        // The same cancel with a valid expiry goes through: the expiry is
+        // what this one is refused for.
+        expect(refusal(withExpiry(String(ENDS)))).toBeNull();
+        expect(refusal(withExpiry(value))).toMatchObject(NOT_THE_CANCEL);
+        expect(verify).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it("refuses an expiry of 2^53, past the safe whole numbers, whatever its end", () => {
+      // Both drafts are digested and pass the draft check; one below 2^53
+      // goes through, so the expiry is what 2^53 is refused for.
+      expect(
+        refusal(
+          cancelDraft({ expiresAt: "9007199254740991" }),
+          Number.POSITIVE_INFINITY
+        )
+      ).toBeNull();
+      expect(
+        refusal(
+          cancelDraft({ expiresAt: "9007199254740992" }),
+          Number.POSITIVE_INFINITY
+        )
+      ).toMatchObject(NOT_THE_CANCEL);
+    });
   });
 
   it("refuses a draft the gateway gives for another operation", async () => {

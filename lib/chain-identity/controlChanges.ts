@@ -163,6 +163,21 @@ export const controlKind = (change: ChainControlChange): ControlKind =>
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * The expiry a draft's signed header gives, in ms: decimal digits only, or
+ * a number, either way a safe integer above 0. Null for anything else,
+ * which is refused before anything is signed.
+ */
+function signedExpiry(value: unknown): number | null {
+  let ms = Number.NaN;
+  if (typeof value === "number") {
+    ms = value;
+  } else if (typeof value === "string" && /^[0-9]+$/.test(value)) {
+    ms = Number(value);
+  }
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
+}
+
 const notTheCancel = () =>
   new ChainOperationError(
     "draft_mismatch",
@@ -173,8 +188,8 @@ const notTheCancel = () =>
  * Throws unless `draft` is exactly POLICY_CANCEL kind 4 of `changeId` for
  * `principal`, signed by `signer` alone: the operation, its two body
  * fields and nothing else, the principal and key, a txId equal to the
- * digest of what will be signed, and a signed expiresAt no later than
- * `expiresAtMs`.
+ * digest of what will be signed, and a signed expiresAt above 0 and no
+ * later than `expiresAtMs` (`signedExpiry`).
  */
 export function assertControlCancel(
   draft: ChainDraft,
@@ -187,11 +202,11 @@ export function assertControlCancel(
   verifyDraft(draft, request, primaryType);
   const body = draft.typedData.message["body"];
   const header = draft.typedData.message["header"];
-  const expiresAt = isRecord(header) ? Number(header["expiresAt"]) : NaN;
+  const expiresAt = isRecord(header) ? signedExpiry(header["expiresAt"]) : null;
   const fields = isRecord(body) ? Object.keys(body).sort() : [];
   const [only, ...others] = draft.signatures;
   if (
-    !Number.isSafeInteger(expiresAt) ||
+    expiresAt === null ||
     expiresAt > expiresAtMs ||
     Number(draft.opType) !== OP_POLICY_CANCEL ||
     !isRecord(body) ||
