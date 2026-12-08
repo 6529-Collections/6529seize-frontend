@@ -882,3 +882,20 @@ describe("a page closed while its wallet asks", () => {
     expect(stepOneNow).not.toHaveBeenCalled();
   });
 });
+
+describe("a page closed before another tab notes a step 1", () => {
+  it("hears nothing of it", async () => {
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+    view.unmount();
+
+    noteStepOne({ expiresAt: soon() });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    });
+    await pause(50);
+    expect(decisionNow).not.toHaveBeenCalled();
+  });
+});
