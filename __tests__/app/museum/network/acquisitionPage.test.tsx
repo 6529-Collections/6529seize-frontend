@@ -160,7 +160,7 @@ describe("An acquisition's date", () => {
     expect(screen.queryByText("Received", { selector: "dt" })).toBeNull();
   });
 
-  it("keeps the acquisition's own date, labelled by its step, without an entry", async () => {
+  it("keeps the acquisition's own date, labelled Date, with no entry and no steps", async () => {
     jest.mocked(getCatalogue).mockResolvedValue({
       status: "ready",
       catalogue: {
