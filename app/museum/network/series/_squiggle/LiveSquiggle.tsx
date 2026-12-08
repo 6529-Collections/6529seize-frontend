@@ -1,0 +1,83 @@
+"use client";
+
+import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
+import { useRef, useState } from "react";
+import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/museum-squiggle";
+import { SizedFrame } from "./SizedFrame";
+
+const locale = DEFAULT_LOCALE;
+
+/**
+ * A Chromie Squiggle running live: the on-chain script and p5.js 1.0.0 from
+ * the Museum's copies on IPFS, in a sandboxed frame (scripts only, no access
+ * to this page). It starts still, as the script does; a click or tap sets
+ * the colours moving.
+ */
+export function LiveSquiggle({
+  src,
+  title,
+  showInstructions = true,
+}: Readonly<{
+  /** The viewer's address on an IPFS gateway, with `#token=…&hash=…`. */
+  src: string;
+  /** The frame's accessible name. */
+  title: string;
+  showInstructions?: boolean;
+}>) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const fullScreen = () => {
+    const element = frame.current;
+    if (element === null || typeof element.requestFullscreen !== "function") {
+      setFailed(true);
+      return;
+    }
+    element.requestFullscreen().catch(() => setFailed(true));
+  };
+  return (
+    <figure className="tw-m-0 tw-w-full">
+      <div
+        ref={frame}
+        className="tw-relative tw-aspect-[3/2] tw-w-full tw-overflow-hidden tw-bg-white"
+      >
+        <SizedFrame src={src} title={title} />
+      </div>
+      <figcaption className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm tw-leading-6">
+        {showInstructions ? (
+          <span className="tw-text-iron-300">
+            {t(locale, "museum.squiggle.live.instructions")}
+            {/* Keys help only where there is a keyboard to hand: a fine pointer (mouse or trackpad). */}
+            <span className="tw-hidden [@media(pointer:fine)]:tw-inline">
+              {` ${t(locale, "museum.squiggle.live.keys")}`}
+            </span>
+          </span>
+        ) : null}
+        <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2">
+          <button type="button" onClick={fullScreen} className={QUIET_BUTTON}>
+            <ArrowsPointingOutIcon aria-hidden="true" className="tw-size-4" />
+            {t(locale, "museum.squiggle.live.fullScreen")}
+          </button>
+          <a
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={TEXT_LINK}
+          >
+            {t(locale, "museum.squiggle.live.open")}
+            <span className="tw-sr-only">
+              {` ${t(locale, "museum.squiggle.live.newTab")}`}
+            </span>
+          </a>
+          {failed ? (
+            <span role="status" className="tw-text-iron-400">
+              {t(locale, "museum.squiggle.live.fullScreenUnavailable")}
+            </span>
+          ) : null}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}

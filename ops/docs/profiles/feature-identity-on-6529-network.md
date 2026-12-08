@@ -85,6 +85,12 @@ can't read.
   some to your identity for its own changes.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
+- `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,
+  poll answers, wave REP and entries are signed for the identity you are
+  signed in as, so the wallet must be on one of that identity's wallets.
+  Switch the wallet to one of them and try again. Nothing was signed.
+- `A proxy can't act on the 6529 Network.`: switch back to your own identity
+  to give REP or NIC, vote or enter there.
 - `The 6529 Network is still importing identities.`: the import runs after
   the switch-on; try again once it is done.
 - `That is more than your TDH lets you give.`: lower another rating first, or

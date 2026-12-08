@@ -27,9 +27,21 @@ export class ApiCompetitionEntry {
     'submitter': ApiProfileMin;
     'status': ApiCompetitionEntryStatus;
     'config_version': number;
+    /**
+    * When the entry was submitted, in milliseconds since 1970.
+    */
     'submitted_at': number;
+    /**
+    * An active entry\'s place on the leaderboard, or null when it has none. A winner\'s place in the decision that picked it.
+    */
     'rank': number | null;
+    /**
+    * The time of the decision that picked the entry, in milliseconds since 1970, or null.
+    */
     'won_at': number | null;
+    /**
+    * The decision that picked the entry, or null.
+    */
     'decision_id': string | null;
 
     static readonly discriminator: string | undefined = undefined;

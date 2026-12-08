@@ -26,6 +26,7 @@ import {
 import { sharedConfig } from "@/config/nextConfig";
 import { assertNoDevAuthInDeployableBuild } from "@/config/devAuthBuildGuard";
 import { getMissingNextAssetRewriteConfig } from "@/lib/proxy/plainResponses";
+import { withApiDocsRewrites } from "@/config/apiDocs";
 const require = createRequire(import.meta.url);
 const sentryEnabled = Boolean(process.env["SENTRY_DSN"]);
 
@@ -154,8 +155,10 @@ const nextConfigFactory = (phase: string): NextConfig => {
       async generateBuildId() {
         return VERSION;
       },
-      // Production builds only; runs after real files, before dynamic routes.
-      ...getMissingNextAssetRewriteConfig(phase),
+      // Both run after real files, before dynamic routes: the API docs pages
+      // bundled into public/ (config/apiDocs.ts), then, in production builds
+      // only, missing `/_next/*` files.
+      ...withApiDocsRewrites(getMissingNextAssetRewriteConfig(phase)),
     };
   }
 

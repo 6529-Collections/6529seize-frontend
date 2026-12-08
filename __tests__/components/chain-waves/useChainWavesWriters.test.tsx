@@ -11,9 +11,22 @@ import {
 
 const mockSetToast = jest.fn();
 const WALLET = "0x00000000000000000000000000000000000000aa";
+const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
+let mockWallet = WALLET;
+let mockProxy: object | null = null;
 
 jest.mock("@/components/auth/Auth", () => ({
-  useAuth: () => ({ activeProfileProxy: null, setToast: mockSetToast }),
+  useAuth: () => ({
+    activeProfileProxy: mockProxy,
+    setToast: mockSetToast,
+    connectedProfile: {
+      handle: "alice",
+      display: "alice",
+      primary_wallet: WALLET,
+      wallets: [{ wallet: WALLET, display: "alice.eth", tdh: 1 }],
+    },
+    fetchingProfile: false,
+  }),
 }));
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainWavesActive: () => true,
@@ -22,7 +35,7 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
 jest.mock("wagmi/actions", () => ({
-  getAccount: () => ({ address: "0x00000000000000000000000000000000000000aa" }),
+  getAccount: () => ({ address: mockWallet }),
 }));
 jest.mock("@/lib/chain-waves/writers", () => ({
   writeChainVote: jest.fn(),
@@ -30,8 +43,9 @@ jest.mock("@/lib/chain-waves/writers", () => ({
   writeChainWaveRating: jest.fn(),
 }));
 const mockProgress = { stage: jest.fn(), done: jest.fn(), stop: jest.fn() };
+const mockStartProgress = jest.fn(() => mockProgress);
 jest.mock("@/components/chain-waves/chainVoteProgress", () => ({
-  startChainVoteProgress: () => mockProgress,
+  startChainVoteProgress: () => mockStartProgress(),
 }));
 
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
@@ -50,7 +64,11 @@ const aboveCap = async (
   input.onWalletFee?.(412_500_000_000_000_000n);
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockWallet = WALLET;
+  mockProxy = null;
+});
 
 it("says the fee before the wallet signs a vote, a ballot or wave REP in place of the key", async () => {
   (writeChainVote as jest.Mock).mockImplementation(aboveCap);
@@ -169,5 +187,42 @@ it.each([
     expect(writeChainVote).not.toHaveBeenCalled();
     expect(writeChainPollBallot).not.toHaveBeenCalled();
     expect(writeChainWaveRating).not.toHaveBeenCalled();
+  }
+);
+
+it.each([
+  [
+    "a wallet of another identity",
+    () => {
+      mockWallet = OTHER_WALLET;
+    },
+    "Your wallet is on 0x0000…00bb, which isn't one of alice's wallets. Switch your wallet to one of alice's, then try again.",
+  ],
+  [
+    "a proxy",
+    () => {
+      mockProxy = { id: "proxy-1" };
+    },
+    "A proxy can't act on the 6529 Network. Switch back to your own identity, then try again.",
+  ],
+] as const)(
+  "refuses a vote, a ballot and wave REP from %s, signing and sending nothing",
+  async (_case, arrange, message) => {
+    arrange();
+    const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
+    await expect(
+      result.current?.vote({ dropId: "d1", amount: 3 })
+    ).rejects.toThrow(message);
+    await expect(
+      result.current?.pollBallot({ pollId: "p1", optionNumbers: [1] })
+    ).rejects.toThrow(message);
+    await expect(
+      result.current?.waveRating({ waveId: "w1", category: "Art", amount: 2 })
+    ).rejects.toThrow(message);
+    expect(writeChainVote).not.toHaveBeenCalled();
+    expect(writeChainPollBallot).not.toHaveBeenCalled();
+    expect(writeChainWaveRating).not.toHaveBeenCalled();
+    // Refused before the vote's progress toast starts.
+    expect(mockStartProgress).not.toHaveBeenCalled();
   }
 );

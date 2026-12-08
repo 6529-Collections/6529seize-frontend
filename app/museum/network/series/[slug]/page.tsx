@@ -29,6 +29,11 @@ import {
   WorkGrid,
 } from "../../works/_components/WorkParts";
 import { seriesDescription, seriesJsonLd } from "../_lib/seriesFacts";
+import { SquiggleHub } from "../_squiggle/hub/SquiggleHub";
+import { RoomBar } from "../_squiggle/RoomShell";
+import { SQUIGGLE_SERIES_SLUG } from "@/lib/museum/squiggle/exhibition";
+import { squiggleFacts } from "@/lib/museum/squiggle/facts";
+import { getSquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet.server";
 
 const locale = DEFAULT_LOCALE;
 
@@ -93,6 +98,10 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
   const { catalogue, series } = loaded;
   const essay =
     series.essay === null ? null : catalogueTextLayout(series.essay, "essay");
+  // The Chromie Squiggle series is also the entrance to its exhibition.
+  const exhibition = series.slug === SQUIGGLE_SERIES_SLUG;
+  const tokenSet = exhibition ? await getSquiggleTokenSet() : null;
+  const squiggleSet = tokenSet?.status === "ready" ? tokenSet.set : null;
 
   return (
     <article className="tw-min-w-0">
@@ -120,6 +129,15 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
           </p>
         )}
       </header>
+      {exhibition ? (
+        <>
+          <RoomBar current={null} />
+          <SquiggleHub
+            set={squiggleSet}
+            facts={squiggleSet === null ? null : squiggleFacts(squiggleSet)}
+          />
+        </>
+      ) : null}
 
       {series.works.length === 0 ? null : (
         <Section

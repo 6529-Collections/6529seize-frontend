@@ -14,18 +14,24 @@
 import { HttpFile } from '../http/http';
 
 /**
-* Ed25519 signature by a granted device key over the EIP-712 event id of the write. A rejected signature returns 400 with a message starting with \"Invalid device signature:\"; the write is then not performed.
+* An Ed25519 signature of a drop write by a device key that the author\'s wallet granted, with POST /device-grants or at a web sign-in. It is optional in direct messages and in waves that stay on 6529.io. A wave that moved to the 6529 Network can require it: an unsigned write there then returns 403 with code DEVICE_SIGNATURE_REQUIRED.  The device signs the 32-byte event id: the EIP-712 hash of the event, with domain {\"name\": \"6529 Network P2P\", \"version\": \"1\", \"salt\": keccak256(\"6529 Network pre-genesis interim 1\")} and primary type `InterimEvent(uint16 kind, uint16 kindVersion, string wave, address author, uint8 keyType, bytes32 deviceKey, bytes32 authRef, uint64 seq, uint64 anchor, uint64 claimedTime, string[] refs, bytes32 bodyHash, uint32 bodySize)`. kind is 1 for a new drop, 2 for an edit, 3 for a delete and 4 for a reaction. kindVersion is 1, keyType is 2 (Ed25519) and anchor is 0. wave is the drop\'s wave id. author, deviceKey and authRef are the grant\'s wallet, device key and id. seq and claimedTime are the fields below. refs is [reply_to.drop_id] for a reply, [] for any other new drop, and [dropId] for an edit, a delete or a reaction.  bodyHash is the keccak256 of the signed body as RFC 8785 canonical JSON, and bodySize is its length in UTF-8 bytes. A new drop or an edit signs the request body without device_signature. Adding a reaction signs {\"on\": true, \"reaction\": \"<reaction>\"}, and removing it signs {\"on\": false}. A delete signs no body: bodyHash is 32 zero bytes and bodySize is 0. A new signed drop takes the first 16 bytes of its event id as its id, written as a UUID.  A rejected signature returns 400 with code INVALID_DEVICE_SIGNATURE and a message starting with \"Invalid device signature:\", and the write is not performed. The event format is interim, as its domain salt says, and can change.
 */
 export class ApiDeviceSignature {
+    /**
+    * The id of the grant that authorizes the device key, as POST /device-grants returns it.
+    */
     'grant_id': string;
     /**
-    * Unique per device key; a reused value is rejected.
+    * A number the device chooses, unique per device key. An event with a seq this key already used is rejected.
     */
     'seq': number;
     /**
-    * Author clock in epoch milliseconds, within 10 minutes of server time.
+    * The device\'s clock when it signed, in Unix milliseconds. It must be within 10 minutes of server time.
     */
     'claimed_time': number;
+    /**
+    * The Ed25519 signature of the 32-byte event id: 0x and 64 bytes in lowercase hex.
+    */
     'signature': string;
 
     static readonly discriminator: string | undefined = undefined;

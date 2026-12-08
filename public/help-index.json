@@ -173,9 +173,9 @@
         "Routine background decision refreshes keep established tabs in place. The Decisions tab updates when refreshed decision data or permissions change, not merely because another request starts.",
         "Creating a wave opens shared chat without creating a decision. The Decisions tab is available to wave administrators for management, and to other viewers only when more than one visible decision is established. Users with decision creation permission open Decisions, then + Decision beside the collection filter pills, to configure a decision afterward.",
         "Wave administrators can create Rank or Approve drafts and publish them. Drafts are visible only to wave administrators. Approve requires a whole-number approval threshold greater than zero. Below 768px, decision setup opens in a bottom sheet with its own title and Close control. The sheet shows save status, a segmented progress line for its available steps, on/off switches and navigation actions at the bottom. Decision on/off settings use matching switches on phones and larger screens. The desktop editor uses Close editor without a duplicate All decisions link. Saved drafts keep Archive inside the phone editor sheet, with the same name-confirmation step. If Next finds incomplete required settings, its validation message stays visible above the phone navigation actions. Closing the sheet uses the same draft-preserving action as Close editor. At 768px and above the editor stays inline. Text preview limit and Image on summary card share one group under Appearance and labels. Decision name is required and marked with an asterisk. Decision type starts with Rank selected, and Description is optional. If Next finds an invalid name, the field is highlighted and focused. The decision setup editor saves changes automatically. Incomplete input is retained on this device; valid drafts sync to the server. Next highlights invalid voting settings. Opening a draft goes directly to the setup wizard with saved settings prefilled. Close editor returns to the decision list and preserves the draft without publishing. The final step has Previous, Close editor and Publish; Publish saves the latest edits before publication. Whole decision means one voting budget across that decision’s entries. Decision guidelines apply to its entries and voting; chat guidelines belong to the shared wave. Published types cannot change. For newer decisions, after the first entry, credit, signing, submission, timing, result and outcome rules are fixed, except Approve threshold and hold duration remain editable; the editor then shows a note at the top and omits the fixed steps, so switching voting to REP or another credit type is no longer possible. Original decisions in older waves retain their existing administration permissions through Edit decision rules in Settings. Their type, identity strategy and outcome definitions stay fixed; credit source, scope and negative-vote rules stay fixed after the first vote, including votes later reset or deleted, and the voting step explains why those controls are disabled. Vote caps may only increase or become unlimited; schedule changes must leave the next result in the future and cannot replace unresolved due results, and winner limits cannot fall below completed results. Participation and voting access groups, title, description and presentation can still be updated while published.",
-        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
+        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. Editing is off on 6529.io for now; to change a submission, resubmit it. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
         "The wave header and tabs stay visible. Every selected published decision renders directly under the single wave tab row. The collection opens from Decisions. + Decision beside the collection filter pills opens setup directly; existing drafts open from their collection cards. The Decisions tab shows a badge counting active and upcoming decisions, hidden at zero; drafts and completed decisions do not count. The collection offers Active and upcoming, Completed, Drafts for administrators, and All. The app and web views below 768px use compact pills with More for remaining filters; wider web views show all available collection filters as compact pills. On phones, + Curation at the end of the wave tab row opens Create curation directly; New subwave is in More wave actions. Wider screens keep both in Create beside the wave tabs. On desktop, mouse opening leaves actions unhighlighted; keyboard opening and arrow keys highlight options for selection. The separate + Decision action appears only in the Decisions collection for users with decision creation permission. Mobile uses a bottom sheet with action labels; selecting an action closes the sheet before its form opens. Decision cards show the start date and any configured end date, using Starts or Ends for future dates and Started or Ended for past dates. Decision views include Leaderboard, Winners, Outcomes, Votes and Settings. Votes has My Votes, All votes and Activity subtabs scoped to the chosen decision. The leaderboard uses the familiar schedule or approval-status bar, list/grid controls, sorting and rich drop cards with the Drop action. Winners use Rank podium/timeline or Approve result cards; Outcomes use expandable reward cards; My votes uses editable rows and reset controls; All votes shows profile rows and vote totals. Profiles load as their rows approach the visible area. If one profile fails, its row keeps the rank and total and shows Profile unavailable with Try again; retry reloads only that profile. Open Settings for an overview with the decision type, status, name, description and guidelines, followed by Participation, Voting and Winners settings cards. Administrators can use Edit decision details on the overview card to edit the name, description and guidelines together in place, then Save changes or Cancel. Original decisions in older waves also offer Edit decision rules when permitted; that editor preserves existing schedule, entry, voting and winner-limit administration and returns to Settings when closed. Administrators can use the gear beside Participation or Voting Access to edit its criteria, including after entries have been submitted. Access changes preserve existing entries, votes, outcomes and result progress. Administrators can expand Appearance and labels below these cards to edit the submission button label, proposal card display, Approve tab labels and configured outcomes in Settings, with Save changes and Cancel in that section. Approve decisions default to Proposals and Approved; custom tab labels apply to that decision. Drafts also have Finish draft setup for unpublished execution settings. Select Chat to return to the conversation. Decision drop cards in shared chat show the decision name beneath the author, linked to that decision, plus the entry’s current total, your vote, rank, and voter count. The voter dropdown shows the entry’s voters and vote history. Voting credit is independent per decision. Voting on a decision drop from shared chat uses that entry’s decision credit type, available budget, and rules. A budget can be shared across that decision or apply per entry. Zero removes a vote; negative values depend on the rules. Winning or deleting an entry releases its active voting spend. Deleted entries and their votes no longer appear in decision views.",
-        "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes, edits and admin/system deletions do not create another notice. Returned credits appear under Reactions and follow existing vote preferences; push requires decision support.",
+        "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. So does the artist's edit in the first 15 minutes, which resets the votes: each other voter is notified, the artist is not. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes and admin/system deletions do not create another notice. Returned credits always appear under Reactions; their push follows the Drops - Voted push setting and requires decision support.",
         "Pause results stops winner selection while otherwise eligible entries and votes remain available. In Settings, Pause results and Resume results sit beside Pause history, alongside the other Settings sections. Pausing requires a non-blank reason in the confirmation dialog. Anyone who can view the decision can see each pause’s dates and reason in Pause history, including after resuming. Older pauses without a reason show No reason recorded. Approve may finalize accepted votes after voting closes when a hold or pause finishes. Administrators can permanently stop a published decision in Settings with Archive and stop decision. This closes submissions and voting and stops future winner selection. A result already being decided finishes first. Archive controls have a red border. The confirmation warns that archival is permanent and cannot be undone. Type the full decision name exactly, including capitals, spaces and punctuation, before Confirm becomes available. Closing and reopening the dialog clears the typed name. This applies to drafts, published and completed decisions. Archiving does not ask for a reason. Archive preserves entries, votes, existing winners and awarded outcomes in history. Drafts expose Archive above the setup editor when reopened from Decisions → Drafts. Completed decisions use Settings → Archive. Terminal decisions can be cloned into new drafts but cannot reopen.",
         "Main Stage privileges belong only to an explicitly designated decision. Other decisions in the same wave do not inherit them. A wave containing native decision history cannot be deleted, and ordinary chat-history deletion preserves decision content.",
         "If a decision cannot load, retry or return to Shared chat. Reload after changed rules, credit, or membership. Discovery, creation, participation and management controls depend on availability. Authorized direct links can still show history while these controls are unavailable; a link may show unavailable support if the server is not ready.",
@@ -1018,6 +1018,76 @@
         "components/museum/catalogue/standards/StandardsSection.tsx",
         "app/museum/network/works/[workId]/manifest.json/route.ts",
         "ops/docs/museum/README.md"
+      ]
+    },
+    {
+      "id": "provenance.section",
+      "kind": "route",
+      "title": "6529 Provenance",
+      "aliases": [
+        "6529 Provenance",
+        "provenance",
+        "provenance registry",
+        "provenance protocol",
+        "registry explorer",
+        "deploy a registry",
+        "deploy wizard",
+        "run your own registry",
+        "catalogue raisonné on chain",
+        "museum registry"
+      ],
+      "keywords": [
+        "provenance",
+        "registry",
+        "ProvenanceRegistry",
+        "provenance-core",
+        "toolkit",
+        "deploy",
+        "wizard",
+        "CREATE2",
+        "Safe",
+        "owner",
+        "schemas",
+        "releases",
+        "versions",
+        "IPFS",
+        "verify",
+        "Sepolia",
+        "museums",
+        "collections",
+        "artist catalogs",
+        "artist catalogues",
+        "archives"
+      ],
+      "facts": [
+        "6529 Provenance at /provenance keeps the record of a work of art beside the art: the chain holds each record's hash and history, and IPFS holds the files. It is for museums, collections, artist catalogs and archives: each deploys a registry of its own, and anyone can read the record and check it without asking the owner or 6529.",
+        "It has two parts: the ProvenanceRegistry contract (source at github.com/6529-Collections/6529-provenance) and the TypeScript toolkit @6529-collections/provenance-core (github.com/6529-Collections/6529-provenance-app), which is not on npm.",
+        "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
+        "Status: 6529's registries run on the Sepolia test network while the community tests release v1.0.0-beta.3. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
+        "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; it defaults to the 6529 Network Museum's Sepolia registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
+        "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
+        "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0-beta.3, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
+        "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
+      ],
+      "canonical_path": "/provenance",
+      "related_paths": [
+        "/provenance/explore",
+        "/provenance/deploy",
+        "/provenance/deploy/wizard",
+        "/provenance/governance",
+        "/provenance/terms",
+        "/museum/network/about"
+      ],
+      "tags": ["provenance", "museum", "developer", "registry"],
+      "source_refs": [
+        "app/provenance/page.tsx",
+        "app/provenance/explore/page.tsx",
+        "app/provenance/deploy/page.tsx",
+        "app/provenance/deploy/wizard/page.tsx",
+        "app/provenance/governance/page.tsx",
+        "lib/provenance-deploy/checks.ts",
+        "lib/provenance-site/networks.ts",
+        "ops/docs/provenance/README.md"
       ]
     },
     {
@@ -4652,8 +4722,8 @@
         "Submitted Memes drops show a marked action and its plan in a separate Additional Action section. Resubmitting restores the saved plan and checkbox; artist bio and commentary remain separate. The marker is an artist commitment and does not confirm approval or delivery.",
         "A saved Additional Action plan shows a loading message while metadata loads. If loading fails, use Retry loading plan; a failed request does not mean no plan exists.",
         "Resubmission waits for the saved submission to load before opening its fields, so saved plans and other metadata are preserved. If loading fails, select Retry loading submission or Close and try later.",
-        "For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left on its grid and list cards and in the single-drop details. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Save Changes is signed with the artist's wallet, even where new submissions need no signature, and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused, the details say editing closed, and Resubmit creates a new version instead. The wallet request is a 6529 message with the action ENTRY_CREATE, the entry's ID and the wallet address; it moves no funds and costs no gas.",
-        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. An edit also clears the submission's reactions, curations, bookmarks and other people's subscriptions to it; the artist stays subscribed. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
+        "Editing is off on 6529.io for now; to change a submission, resubmit it. For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left on its grid and list cards and in the single-drop details. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Save Changes is signed with the artist's wallet, even where new submissions need no signature, and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused, the details say editing closed, and Resubmit creates a new version instead. The wallet request is a 6529 message with the action ENTRY_CREATE, the entry's ID and the wallet address; it moves no funds and costs no gas.",
+        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. Each other voter whose vote was reset gets a notification that their voting credits were returned. An edit also clears the submission's reactions, curations, bookmarks and other people's subscriptions to it; the artist stays subscribed. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
         "In the Artwork step, Add a proposal card frame (optional) is off by default. Select it and choose Vertical or Horizontal to add a thin animated border with four black-and-white 6529 logos around an image, video, or interactive HTML. It is unavailable for GLB models.",
         "The proposal frame says this is a proposal to do something and the artwork may change. Submitting publishes HTML that embeds the original media and creates a framed still for gallery views. Video and HTML submissions still require a preview image in Additional Information. Select the top-right logo to pause the animation; reduced-motion preferences stop it automatically.",
         "Resubmitting a framed submission restores the original artwork and orientation. Uncheck the proposal frame option to remove it or change orientation without nesting another frame. A preview or frame-publishing failure stops submission and can be retried.",
@@ -6141,11 +6211,10 @@
         "Use this record when users ask about existing 6529bot API-tool documentation rather than the helper bot."
       ],
       "canonical_path": "/open-data/6529bot",
-      "related_paths": ["/tools/api", "/tools/6529bot/admin"],
+      "related_paths": ["/tools/6529bot/admin"],
       "tags": ["api-tool", "6529bot"],
       "source_refs": [
         "app/open-data/6529bot/page.tsx",
-        "app/tools/api/page.tsx",
         "app/tools/6529bot/admin/page.tsx",
         "ops/docs/api-tool/feature-6529bot-admin.md",
         "ops/docs/open-data/feature-6529bot-usage.md"
@@ -9375,66 +9444,80 @@
         "external api auth",
         "session v2 auth",
         "wallet api auth",
-        "bearer token api"
+        "bearer token api",
+        "api sign in",
+        "api login"
       ],
       "keywords": [
         "api",
         "authentication",
         "session",
-        "v2",
         "wallet",
         "nonce",
         "bearer",
-        "refresh"
+        "refresh",
+        "native",
+        "script"
       ],
       "facts": [
-        "The external-client API authentication guide lives at /tools/api/authentication.",
-        "New external clients should use session-v2 wallet authentication with client_type=native.",
-        "The flow is session-nonce, sign signable_message exactly, submit client_address, client_signature, and server_signature to session-login, then Authorization: Bearer <access_token>.",
-        "Long-running external clients can use session-refresh and session-logout with the current native_refresh_token."
+        "The Authentication guide of the 6529 API docs lives at /tools/api/authentication.",
+        "Reading identities and public waves needs no sign-in. Sign in when a request acts for a profile or reads what only that profile may see, such as posting drops, reacting, your own feed, private waves and notifications.",
+        "Scripts, bots and backend services sign in as native clients: GET /api/auth/session-nonce with client_type=native, sign signable_message exactly with a wallet of the profile, then send client_address, client_signature and server_signature to POST /api/auth/session-login.",
+        "The login returns an access_token to send as Authorization: Bearer <access_token>, and a native_refresh_token. POST /api/auth/session-refresh renews the session and rotates the refresh token; POST /api/auth/session-logout ends it.",
+        "The older /auth/nonce, /auth/login and /auth/redeem-refresh-token endpoints remain for older clients; new integrations use the session endpoints."
       ],
       "canonical_path": "/tools/api/authentication",
       "related_paths": ["/tools/api", "/about/tech/wallet-authentication"],
       "tags": ["tools", "api", "authentication"],
       "source_refs": [
-        "app/tools/api/authentication/page.tsx",
-        "app/tools/api/page.tsx",
+        "standalone/api-docs/content/docs/authentication.mdx",
         "app/about/tech/wallet-authentication/page.tsx",
-        "ops/docs/api-tool/feature-api-authentication.md"
+        "ops/docs/api-tool/feature-api-docs.md"
       ]
     },
     {
-      "id": "tools.api-auth-media-drop",
-      "kind": "workflow",
-      "title": "API authentication and media drop flow",
+      "id": "tools.api-docs",
+      "kind": "route",
+      "title": "6529 API docs",
       "aliases": [
-        "api auth",
-        "media drop api",
+        "api docs",
+        "api documentation",
+        "api guide",
         "api tool",
-        "multipart media drop"
+        "6529 api",
+        "developer api",
+        "api reference",
+        "endpoint reference"
       ],
       "keywords": [
         "api",
-        "authentication",
-        "media",
-        "drop",
-        "nonce",
-        "multipart"
+        "docs",
+        "developer",
+        "guides",
+        "reference",
+        "endpoints",
+        "openapi",
+        "curl"
       ],
       "facts": [
-        "The API tool page lives at /tools/api.",
-        "The full external-client API authentication guide lives at /tools/api/authentication.",
-        "The API tool page includes a native/script authentication quickstart and media-drop example flow.",
-        "This is separate from regular wave composer posting."
+        "The 6529 API docs live at /tools/api: guides with curl and JavaScript examples, and an endpoint reference built from the API's OpenAPI contract.",
+        "Reading identities, public waves and NFT data needs no account or key. Requests that act for a profile need a wallet sign-in, which the Authentication guide at /tools/api/authentication covers.",
+        "Get started has Welcome, Make your first request at /tools/api/first-request, and Key concepts at /tools/api/concepts.",
+        "The guides are Authentication (/tools/api/authentication), Track identities (/tools/api/track-identities), Track 6529 NFTs (/tools/api/track-nfts), Find and read waves (/tools/api/read-a-wave), Explore wave decisions (/tools/api/explore-decisions) and Chat in waves (/tools/api/chat-in-waves).",
+        "Chat in waves shows how a script registers a device grant with its wallet and posts drops that the device key signs, with uploaded images or video, mentions of identities and links to other waves. Waves that moved to the 6529 Network can refuse unsigned posts.",
+        "The Reference chapter has read-only endpoint pages grouped as Authentication, Identities, Waves and Drops, Decisions and NFTs, at /tools/api/reference/{chapter}/{endpoint}. They have no request playground.",
+        "For endpoints the docs do not cover, Full reference (Swagger) opens https://api.6529.io/docs/. The contract also downloads as https://api.6529.io/openapi.yaml and https://api.6529.io/openapi.json.",
+        "The docs have their own layout and search, in English only, without the app's header, sidebar or footer.",
+        "The 6529 Mobile app does not list API in its menus, because it keeps 6529.io pages inside the app. Open https://6529.io/tools/api in a web browser."
       ],
       "canonical_path": "/tools/api",
-      "related_paths": ["/tools/api/authentication", "/tools/6529bot/admin"],
+      "related_paths": ["/tools/api/authentication", "/tools"],
       "tags": ["tools", "api"],
       "source_refs": [
-        "app/tools/api/page.tsx",
-        "app/tools/api/authentication/page.tsx",
-        "ops/docs/api-tool/feature-api-authentication.md",
-        "ops/docs/api-tool/feature-api-authentication-and-media-drop-flow.md"
+        "standalone/api-docs/content/docs/index.mdx",
+        "standalone/api-docs/content/docs/meta.json",
+        "standalone/api-docs/content/reference.json",
+        "ops/docs/api-tool/feature-api-docs.md"
       ]
     },
     {
