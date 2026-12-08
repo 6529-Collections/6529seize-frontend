@@ -166,6 +166,14 @@ describe("which tab may drop or replace the note", () => {
     expect(readNote(DRAFT_KEY)).toEqual(newer);
   });
 
+  it("hears a note another tab wrote before it began to listen", () => {
+    writeNote(DRAFT_KEY, note);
+    const seen = jest.fn();
+    const stop = noteHolder(DRAFT_KEY).watch(seen);
+    expect(seen).toHaveBeenCalledWith(note);
+    stop();
+  });
+
   it("hears a note another tab writes for a step 1 it doesn't hold", () => {
     const tab = noteHolder(DRAFT_KEY);
     tab.read();

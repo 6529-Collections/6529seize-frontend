@@ -192,8 +192,9 @@ interface NoteHolder {
 
 /**
  * A tab's note for the draft. It writes a note where there is none, and
- * drops or replaces only the note of the step 1 it holds; a `storage` event
- * tells it of a note another tab writes.
+ * drops or replaces only the note of the step 1 it holds. It hears a note
+ * another tab writes through a `storage` event, and one already written
+ * when it begins to listen.
  */
 export function noteHolder(draftKey: string | undefined): NoteHolder {
   let held: Hex | null = null;
@@ -212,17 +213,21 @@ export function noteHolder(draftKey: string | undefined): NoteHolder {
       if (draftKey === undefined) {
         return () => undefined;
       }
-      const changed = (event: StorageEvent) => {
-        const note =
-          event.key === null || event.key === noteKey(draftKey)
-            ? readNote(draftKey)
-            : null;
+      const look = () => {
+        const note = readNote(draftKey);
         if (note !== null && note.createTxId !== held) {
           held = note.createTxId;
           seen(note);
         }
       };
+      const changed = (event: StorageEvent) => {
+        if (event.key === null || event.key === noteKey(draftKey)) {
+          look();
+        }
+      };
       globalThis.addEventListener("storage", changed);
+      // A note another tab wrote before this listener began counts too.
+      look();
       return () => globalThis.removeEventListener("storage", changed);
     },
   };

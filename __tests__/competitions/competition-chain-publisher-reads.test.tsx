@@ -591,7 +591,31 @@ describe("two tabs of the same draft in one browser", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  it("leaves a newer note alone when the step 1 it read can't land", async () => {
+  it("reads a note another tab wrote while this tab was busy, once it's done", async () => {
+    const wallet = later<void>();
+    write.mockImplementationOnce(async () => {
+      await wallet.promise;
+      throw new ChainOperationError("rejected", "The wallet said no.");
+    });
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+
+    // While this tab's wallet asks, another tab sends its step 1 and notes it.
+    noteStepOne({ expiresAt: soon() });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    });
+    await act(async () => {
+      wallet.settle();
+    });
+
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    noButton("Publish");
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a newer note another tab wrote when the step 1 it read can't land", async () => {
     noteStepOne({ expiresAt: longAgo() });
     const read = later<string>();
     stepOneNow.mockReturnValueOnce(read.promise);
@@ -609,9 +633,10 @@ describe("two tabs of the same draft in one browser", () => {
       read.settle("gone");
     });
 
-    expect(
-      await screen.findByRole("button", { name: "Publish" })
-    ).toBeEnabled();
+    // Its own step 1 can't land; the newer one may, so it's read, not
+    // offered again.
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(OTHER_TX));
+    noButton("Publish");
     expect(note()).toEqual(newer);
   });
 });

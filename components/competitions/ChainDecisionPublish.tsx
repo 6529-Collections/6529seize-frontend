@@ -514,10 +514,20 @@ export function useChainDecisionPublisher(
       return;
     }
     return notes.watch((noted) => {
+      stopReads();
       setCreatedId(noted.decisionId);
       void lookUpNoted(noted, () => false);
     });
-  }, [active, stepTwoOnly, busy, refused, createdId, notes, lookUpNoted]);
+  }, [
+    active,
+    stepTwoOnly,
+    busy,
+    refused,
+    createdId,
+    notes,
+    lookUpNoted,
+    stopReads,
+  ]);
   if (!active || !config) {
     return null;
   }
