@@ -34,15 +34,32 @@ import {
 } from "../../lib/chain-identity/joinFixture";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { followWrite, writeOutcome } from "@/lib/chain-waves/followWrite";
+import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
+import { subscribeInBlock } from "@/lib/chain-waves/inBlockWatch";
+import {
+  SIGNED_IN,
+  signedInAs,
+} from "../../lib/chain-identity/signedInFixture";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
+// What 6529.io shows as signed in, and the wallet's current account. The
+// joining wallet's card checks only for a proxy; the signer check's own
+// inputs are mocked too, so a card that ran it would read these.
+let mockAuth: Record<string, unknown> = {};
+let mockAccount: string | undefined;
 // Rule version 6: an identity pays for the changes signed for it.
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
   useChainRuleVersion: () => 6,
 }));
 jest.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ requestAuth: mockRequestAuth }),
+  useAuth: () => ({ ...mockAuth, requestAuth: mockRequestAuth }),
+}));
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuth,
+}));
+jest.mock("wagmi/actions", () => ({
+  getAccount: () => ({ address: mockAccount }),
 }));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(),
@@ -69,8 +86,10 @@ jest.mock("@/lib/chain-identity/relay", () => ({
     retry: jest.fn(),
   },
 }));
+const mockSign = jest.fn(async () => "0x5252");
 jest.mock("@/lib/chain-identity/signers", () => ({
-  walletSigner: () => ({ keyType: 1, sign: async () => "0x5252" }),
+  ...jest.requireActual("@/lib/chain-identity/signers"),
+  walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
 jest.mock("@/lib/chain-waves/followWrite", () => ({
   followWrite: jest.fn(async (draft: unknown) => draft),
@@ -103,6 +122,8 @@ function renderRequests() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAuth = {};
+  mockAccount = JOINING_WALLET;
   (getWalletAddress as jest.Mock).mockReturnValue(JOINING_WALLET);
   (getAuthJwt as jest.Mock).mockReturnValue("jwt");
   gateway["getIdentity"]!.mockResolvedValue({
@@ -631,6 +652,84 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expectNoSecondSigning();
       expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  /** The action's line while the join waits for another block. */
+  const STILL_WAITING = "Waiting for a block.";
+
+  /**
+   * Signs the join; the block that held it isn't kept, so it waits for
+   * another, and a read at the same height, on the chain that was kept,
+   * has nothing for the join. `move` tells the card a later move.
+   */
+  async function notKeptThenNotListed() {
+    let hear: ((record: InBlockRecord) => void) | null = null;
+    (subscribeInBlock as jest.Mock).mockImplementationOnce(
+      (listener: (record: InBlockRecord) => void) => {
+        hear = listener;
+        return () => undefined;
+      }
+    );
+    const signed = await signWaitingJoin();
+    await waitFor(() => expect(subscribeInBlock).toHaveBeenCalled());
+    const move = async (phase: InBlockPhase) => {
+      await act(async () => {
+        hear!({
+          txId: op.tx_id,
+          primaryType: "IdentityJoin",
+          expiresAt: REQUEST_EXPIRES,
+          height: 12,
+          block: null,
+          phase,
+          resultName: null,
+          scope: null,
+          amount: null,
+          wallet: JOINING_WALLET.toLowerCase(),
+          seenAt: Date.now(),
+          misses: 0,
+          lapses: 0,
+        });
+      });
+    };
+    await move("waiting");
+    expect(screen.getByText(STILL_WAITING)).toBeInTheDocument();
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 12 })
+    );
+    await act(async () => {
+      await signed.client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY],
+      });
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument()
+    );
+    return { ...signed, move };
+  }
+
+  it("doesn't say the join didn't go through while it can still go into a later block, its block not kept", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await notKeptThenNotListed();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expect(screen.getByText(STILL_WAITING)).toBeInTheDocument();
+      expectNoSecondSigning();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("says the join didn't go through once its time to go into another block has passed, without the action's line", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, move } = await notKeptThenNotListed();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      await move("lapsed");
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(STILL_WAITING)).not.toBeInTheDocument();
+      expectNoSecondSigning();
       expect(onIncluded).not.toHaveBeenCalled();
     }));
 });
@@ -1249,5 +1348,59 @@ it("takes a declined request off the page, even after a look at its fee", async 
     expect(
       screen.queryByRole("button", { name: "Decline" })
     ).not.toBeInTheDocument()
+  );
+});
+
+describe("the joining wallet's card, checked for a proxy only", () => {
+  // Clicked in the test itself, just before it waits, so a refusal's
+  // update lands inside that wait.
+  const reviewButton = async () => {
+    renderRequests();
+    return screen.findByRole("button", { name: "Review and sign" });
+  };
+
+  it("refuses a proxy, with nothing read again, drafted, sent or signed", async () => {
+    mockAuth = signedInAs(SIGNED_IN, {
+      activeProfileProxy: { id: "proxy-1" },
+    });
+    const review = await reviewButton();
+    const reads = gateway["getIdentityControl"]!.mock.calls.length;
+    fireEvent.click(review);
+    // Refused before the card reads the asking identity again.
+    expect(gateway["getIdentityControl"]).toHaveBeenCalledTimes(reads);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing changed. A proxy can't act on the 6529 Network. Switch back to your own identity, then try again."
+    );
+    expect(gateway["getIdentityControl"]).toHaveBeenCalledTimes(reads);
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(relay["sign"]).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an identity that doesn't list it", signedInAs(SIGNED_IN)],
+    ["no identity", signedInAs(null)],
+    ["an identity still loading", signedInAs(null, { fetchingProfile: true })],
+  ])(
+    "lets the joining wallet sign when 6529.io shows %s as signed in",
+    async (_name, auth) => {
+      mockAuth = auth;
+      const op = heldJoin();
+      relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+      fireEvent.click(await reviewButton());
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      );
+      await waitFor(() =>
+        expect(relay["sign"]).toHaveBeenCalledWith(op.tx_id, {
+          role: 4,
+          key_type: 1,
+          sig: "0x5252",
+        })
+      );
+      expect(mockSign).toHaveBeenCalledTimes(1);
+    }
   );
 });
