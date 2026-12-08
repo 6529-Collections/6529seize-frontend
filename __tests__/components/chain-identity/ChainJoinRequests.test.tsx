@@ -1000,6 +1000,111 @@ it("keeps a join a fresh read after its block lists as waiting, though the card'
   expect(onIncluded).not.toHaveBeenCalled();
 });
 
+describe("handing a join to the page once a block took it", () => {
+  const controlReads = () => gateway["getIdentityControl"]!.mock.calls.length;
+
+  /**
+   * Signs the join, with the asking identity's control rule deciding. A
+   * block at `height` takes it (`undefined`: its status gives no height),
+   * and every control read from then answers `read`. Returns once the
+   * hand-off has asked for its read, with the count of reads by then.
+   */
+  async function signIntoBlock(
+    height: number | undefined,
+    read: ReturnType<typeof controlRead>
+  ) {
+    relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const onIncluded = jest.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+          onIncluded={onIncluded}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    const signButton = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    gateway["getIdentityControl"]!.mockResolvedValue(read);
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockResolvedValueOnce(
+      height === undefined
+        ? { status: "in_block", final: false }
+        : { status: "in_block", final: false, height }
+    );
+    const reads = controlReads() + 1;
+    fireEvent.click(signButton);
+    await waitFor(() => expect(controlReads()).toBe(reads));
+    return { onIncluded, reads };
+  }
+
+  /** Lets what is due answer, and moves the clock on by `ms`. */
+  const moveOn = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+
+  it("keeps the join while a read is from below its block or doesn't say its height, reads again every 15 seconds, and hands it over from a read at that height", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // A read from before the join's block can't say whether it waits.
+      expect(onIncluded).not.toHaveBeenCalled();
+      // Nor can a read that doesn't say its height.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      // Then it reads no more.
+      await moveOn(30_000);
+      expect(controlReads()).toBe(reads + 2);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("hands the join to the page from a read at its block's height that doesn't list it as waiting", async () => {
+    const { onIncluded } = await signIntoBlock(
+      12,
+      controlRead({ readHeight: 12 })
+    );
+    await waitFor(() =>
+      expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+    );
+  });
+
+  it("hands the join over as before when its block's status gives no height", async () => {
+    const { onIncluded } = await signIntoBlock(undefined, controlRead());
+    await waitFor(() =>
+      expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+    );
+  });
+});
+
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
   gateway["getIdentityControl"]!.mockResolvedValueOnce(controlRead());
   gateway["getIdentityControl"]!.mockResolvedValue(
