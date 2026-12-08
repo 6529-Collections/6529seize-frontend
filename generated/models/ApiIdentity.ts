@@ -115,19 +115,19 @@ export class ApiIdentity {
             "name": "cic",
             "baseName": "cic",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "rep",
             "baseName": "rep",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "level",
             "baseName": "level",
             "type": "number",
-            "format": "int65"
+            "format": "int64"
         },
         {
             "name": "tdh",
