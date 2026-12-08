@@ -935,6 +935,118 @@ describe("getOnchainMuseum when loads have been refused for an hour", () => {
       `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID})${pastTheHour}`
     );
   });
+
+  it("counts a gap from the last refusal, not from a later load that failed at the RPC", async () => {
+    // Six refusals ten minutes apart count fifty minutes. Ten minutes on, a
+    // read fails at the RPC. Five minutes after that, a refusal: its gap is
+    // fifteen minutes from the last refusal and counts ten, so counted time
+    // is exactly an hour. The load a minute later is served.
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const bare = snapshotOf(true, SUCCESSOR, mediaOf("unavailable"));
+    build.mockResolvedValue(bare);
+    await requestAfter(getOnchainMuseum, 11 * MINUTE);
+    for (let step = 0; step < 5; step += 1) {
+      await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    }
+    read.mockRejectedValueOnce(new Error("HTTP request failed"));
+    await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    await requestAfter(getOnchainMuseum, 5 * MINUTE);
+    expect(errors).toHaveBeenLastCalledWith(indexRefused);
+
+    await requestAfter(getOnchainMuseum, MINUTE);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+    expect(errors).toHaveBeenCalledTimes(9);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID})${pastTheHour}`
+    );
+  });
+
+  it("starts a new run's counted time at nothing after a served load", async () => {
+    // One refusal, then a load whose media verified ends the run. Eleven
+    // minutes on, a new run starts, and its first refusal adds nothing. So
+    // its seventh refusal, sixty minutes of counted time in, is still
+    // refused, and the load after it is served.
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const bare = snapshotOf(true, SUCCESSOR, mediaOf("unavailable"));
+    build.mockResolvedValue(bare);
+    await requestAfter(getOnchainMuseum, 11 * MINUTE);
+    const fresh = snapshotOf(true);
+    build.mockResolvedValue(fresh);
+    await requestAfter(getOnchainMuseum, 31 * 1000);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: fresh,
+    });
+
+    build.mockResolvedValue(bare);
+    await requestAfter(getOnchainMuseum, 11 * MINUTE);
+    for (let step = 0; step < 6; step += 1) {
+      await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    }
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: fresh,
+    });
+    expect(errors).toHaveBeenCalledTimes(8);
+    expect(errors).toHaveBeenLastCalledWith(indexRefused);
+
+    await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+    expect(errors).toHaveBeenCalledTimes(9);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID})${pastTheHour}`
+    );
+  });
+
+  it("counts nothing for a refusal whose clock stepped back during its load", async () => {
+    // Six refusals ten minutes apart count fifty minutes. While the next load
+    // runs, the clock steps back an hour, so its gap is negative and counts
+    // nothing: counted time stays at fifty minutes. Ten minutes later a
+    // refusal brings it to an hour, and the load ten minutes after that is
+    // served.
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(snapshotOf(false));
+    await getOnchainMuseum();
+    const bare = snapshotOf(true, SUCCESSOR, mediaOf("unavailable"));
+    build.mockResolvedValue(bare);
+    await requestAfter(getOnchainMuseum, 11 * MINUTE);
+    for (let step = 0; step < 5; step += 1) {
+      await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    }
+    build.mockImplementationOnce(() => {
+      now -= HOUR;
+      return Promise.resolve(bare);
+    });
+    await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh failed: registry_media_unverified after ${-HOUR} ms: index unavailable (release 15, ${INDEX_CID})`
+    );
+
+    await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    expect(errors).toHaveBeenLastCalledWith(indexRefused);
+    await requestAfter(getOnchainMuseum, 10 * MINUTE);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+    expect(errors).toHaveBeenCalledTimes(9);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID})${pastTheHour}`
+    );
+  });
 });
 
 describe("getRegistryFreeze", () => {

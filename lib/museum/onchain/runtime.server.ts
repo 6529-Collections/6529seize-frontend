@@ -170,7 +170,10 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
       const detail = `${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${lost.join("; ")}`;
       const refusedAt = Date.now();
       if (lastRefusedAt !== undefined) {
-        refusedFor += Math.min(refusedAt - lastRefusedAt, CURRENT_TTL_MS);
+        // A clock that stepped back during the load gives a negative gap,
+        // which counts nothing, so counted time never goes down in a run.
+        const gap = Math.max(0, refusedAt - lastRefusedAt);
+        refusedFor += Math.min(gap, CURRENT_TTL_MS);
       }
       lastRefusedAt = refusedAt;
       if (refusedFor <= KEEP_VERIFIED_MAX_MS) {
