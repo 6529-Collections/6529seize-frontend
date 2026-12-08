@@ -241,15 +241,21 @@ a release that is still open. An organization page lists the works its records
 link, or else, under a heading that says so, the works whose copyright or
 credit line names it.
 
-Each card on **Acquisitions** gives one date, and the acquisition's page
-gives the same one. For an acquisition in the Collection it is the day the
+Each card on **Acquisitions** gives at most one date, and the acquisition's
+page gives the same one. For an acquisition in the Collection it is the day the
 Museum received its works, the day of the lot's last custody receipt:
 "Received 19 October 2026" on the card, **Received** on the page. For one not
 yet held it is the day it was decided: "Decided 9 July 2026" on the card,
 **Decided** on the page. The date comes from `collection_entry` in the curated acquisition's
 Museum profile. Until a record carries it, the steps give it: the last
-receipt, or the first vote, acceptance or selection, in that order. The cards
-are listed newest first by that date.
+receipt, or the first vote, acceptance or selection, in that order. An
+acquisition with neither date, such as a lot in the Collection with no recorded
+receipt, shows the day it was accessioned, else the day of its latest step.
+That date is bare on the card and labelled on the page with the step's name,
+such as **Accessioned** or **Paid**. An acquisition with neither date and no
+dated step, such as one known only from a vote still open, shows no date. The
+cards are listed newest first by the date they show, and cards with no date
+come last.
 
 An acquisition page tells how its works came to the Museum under **How it
 came to the Museum** (`#how-it-came`), when its records keep that story: a
