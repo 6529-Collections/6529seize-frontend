@@ -308,20 +308,29 @@ export function fundingOf(
   const funded = [...proceeds];
   const byFunder = new Map<string, FunderName & { wei: bigint | null }>();
   for (const record of unique) {
-    const names = uniqueBy(
+    // Every paying participant once, by its name when the records give one,
+    // else by its reference: a payer whose record is not available still
+    // paid in.
+    const payers = uniqueBy(
       participantsOf(record)
         .filter((item) => isFunder(record, item))
-        .map((item) => funderName(view, item.agent, nameFor))
-        .filter((name): name is FunderName => name !== null),
-      funderKey
+        .map((item) => {
+          const name = funderName(view, item.agent, nameFor);
+          return {
+            name,
+            key: name === null ? JSON.stringify(item.agent) : funderKey(name),
+          };
+        }),
+      (payer) => payer.key
     );
-    if (names.length === 0) continue;
+    if (payers.length === 0) continue;
     const wei = isEtherTransfer(record) ? eventWei(record) : null;
     if (wei !== null) funded.push(record);
-    // A transfer from two or more funders does not say who gave what: it
-    // counts in `fundedWei` and gives none of them an amount.
-    const share = names.length === 1 ? wei : null;
-    for (const name of names) {
+    // A transfer from two or more payers does not say who gave what: it
+    // counts in `fundedWei` and gives none of them an amount, named or not.
+    const share = payers.length === 1 ? wei : null;
+    for (const { name } of payers) {
+      if (name === null) continue;
       const key = funderKey(name);
       const tally = byFunder.get(key) ?? { ...name, wei: null };
       byFunder.set(key, {
@@ -342,6 +351,7 @@ export function fundingOf(
     totalWei === null &&
     priceWei === null &&
     funders.length === 0 &&
+    fundedWei === null &&
     memeCard === null
   )
     return null;

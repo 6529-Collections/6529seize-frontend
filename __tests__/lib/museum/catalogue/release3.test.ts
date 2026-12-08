@@ -2117,7 +2117,11 @@ const LOT_SAFE = "0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c";
 /** An ether transfer on lot 6529NM.2026.006, in release 3's shape (SCAFFOLD). */
 function lotEtherTransfer(
   localId: string,
-  participants: readonly { readonly account: string; readonly role: string }[],
+  participants: readonly {
+    // An account address, or the reference of an agent's record.
+    readonly account: string | Payload;
+    readonly role: string;
+  }[],
   ether: string
 ): Payload {
   return payload(
@@ -2127,7 +2131,7 @@ function lotEtherTransfer(
     {
       objects: ["eip155:1/slip44:60"],
       participants: participants.map(({ account, role }) => ({
-        agent: `eip155:1:${account}`,
+        agent: typeof account === "string" ? `eip155:1:${account}` : account,
         role,
       })),
       summary: { en: `${ether} ETH transferred for 6529NM.2026.006.` },
@@ -2237,6 +2241,50 @@ describe("release 3 funding: who paid in", () => {
     );
     // The proceeds, 0.5, 0.2 and 0.1 ETH.
     expect(funding?.fundedWei).toBe("3313665000000000000");
+  });
+
+  it("counts a transfer from a payer whose record is not available, and names no one for it", async () => {
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.09",
+        [
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    // The proceeds, 0.5 and 0.2 ETH.
+    expect(funding?.fundedWei).toBe("3213665000000000000");
+  });
+
+  it("gives no amount to a named funder who shares a transfer with a payer whose record is not available", async () => {
+    const second = `0x${"c3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.10",
+        [
+          { account: second, role: "contributor" },
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(2);
+    expect(funding?.funders).toContainEqual({
+      label: getAddress(second),
+      href: null,
+      amountWei: null,
+    });
+    expect(funding?.fundedWei).toBe("3213665000000000000");
   });
 });
 

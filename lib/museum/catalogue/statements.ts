@@ -64,6 +64,28 @@ function httpsLinks(value: unknown): CatalogueLink[] {
     .filter((link): link is CatalogueLink => link !== null);
 }
 
+/** A title that opens as a deed's does: "Deed of Gift, …". */
+const DEED_TITLE = /^deed of gift\b/iu;
+
+/**
+ * The instrument kind of a statement in the signature-block shape, whose
+ * `instrument` is a title ("Deed of Gift, …"), not a kind: the block's
+ * `instrument_kind` when it gives one, else a deed of gift when the title
+ * opens as a deed's does. A title that only mentions a gift, such as a
+ * donor's statement of a gift of funds, names no kind. A bare `kind` is not
+ * read: on a signature object it can name the signature, not the instrument.
+ */
+function blockInstrument(
+  block: Record<string, unknown>,
+  title: string | null
+): string | null {
+  const kind = text(block["instrument_kind"]);
+  if (kind !== null) return kind;
+  return title !== null && DEED_TITLE.test(title.trim())
+    ? DEED_OF_GIFT_INSTRUMENT
+    : null;
+}
+
 /** The signature block of a payload: `body.signature` as an object, or flat fields. */
 function signatureBlock(
   record: OnchainMuseumRecord
@@ -158,10 +180,10 @@ export function signedStatementOf(
   if (!SIGNATURE.test(signature) || !ADDRESS.test(signer)) return null;
   const scheme = text(block["scheme"] ?? block["signature_scheme"]) ?? "eip191";
   if (!/eip-?191|personal_sign/iu.test(scheme)) return null;
+  const title = text(block["instrument"] ?? block["title"]);
   return {
-    title: cleanLabel(text(block["instrument"] ?? block["title"]) ?? label),
-    // This shape's `instrument` is a title ("Deed of Gift, …"), not a kind.
-    instrument: null,
+    title: cleanLabel(title ?? label),
+    instrument: blockInstrument(block, title),
     message,
     signature: signature as Hex,
     scheme: "eip191",

@@ -384,6 +384,7 @@ export function hasFunding(funding: Funding | null): funding is Funding {
       funding.totalWei !== null ||
       funding.priceWei !== null ||
       funding.funders.length > 0 ||
+      funding.fundedWei !== null ||
       funding.memeCard !== null)
   );
 }

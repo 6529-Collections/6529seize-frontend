@@ -545,6 +545,8 @@ describe("hasFunding", () => {
         funders: [{ label: "Donor", href: null, amountWei: HALF_ETH }],
       })
     ).toBe(true);
+    // Ether paid in by payers whose records are not available.
+    expect(hasFunding({ ...empty, fundedWei: HALF_ETH })).toBe(true);
   });
 });
 

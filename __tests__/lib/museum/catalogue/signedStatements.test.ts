@@ -58,8 +58,8 @@ describe("signedStatementOf", () => {
     const statement = signedStatementOf(documentRecord(deed), proof, "Deed");
     expect(statement).toEqual({
       title: deed.instrument,
-      // The title names the deed; this shape gives no instrument kind.
-      instrument: null,
+      // This shape gives the deed's title, which opens "Deed of Gift".
+      instrument: "deed_of_gift",
       message: deed.message_utf8,
       signature: deed.signature,
       scheme: "eip191",
@@ -76,6 +76,38 @@ describe("signedStatementOf", () => {
       ],
       proof,
     });
+  });
+
+  it("reads the signature-block shape's instrument kind from instrument_kind, else a deed from a title that opens as a deed's does", () => {
+    const of = (block: Record<string, unknown>) =>
+      signedStatementOf(
+        documentRecord({ ...deed, ...block }),
+        proof,
+        "Statement"
+      )?.instrument;
+    // An explicit kind says what the statement is, whatever its title.
+    expect(of({ instrument_kind: "signed_statement" })).toBe(
+      "signed_statement"
+    );
+    expect(
+      of({
+        instrument: "Statement of a gift of funds toward the purchase",
+        instrument_kind: "deed_of_gift",
+      })
+    ).toBe("deed_of_gift");
+    expect(of({ instrument: "  deed of gift for lot 6529NM.2026.003" })).toBe(
+      "deed_of_gift"
+    );
+    // A title that only mentions a gift names no kind.
+    expect(
+      of({ instrument: "Statement of a gift of funds toward the purchase" })
+    ).toBeNull();
+    expect(of({ instrument: "Signed statement on the Deed of Gift" })).toBeNull();
+    expect(of({ instrument: "Deed of Giftware" })).toBeNull();
+    // A bare kind is not an instrument kind.
+    expect(
+      of({ instrument: "Statement of a gift of funds", kind: "deed_of_gift" })
+    ).toBeNull();
   });
 
   it("keeps the signed text byte for byte, blank lines included", () => {
