@@ -322,8 +322,9 @@ export interface CatalogueSignedStatement {
   readonly title: string;
   /**
    * The kind of instrument the record says the statement is: `deed_of_gift`
-   * for a deed, `signed_statement` for any other signed statement. Null when
-   * the record names no kind.
+   * for a deed, `signed_statement` for any other signed statement. A
+   * statement whose record gives only a title is a deed of gift when the
+   * title opens "Deed of Gift". Null when neither names a kind.
    */
   readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */

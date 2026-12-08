@@ -285,8 +285,10 @@ function funderName(
  * Funding from the events: the Meme Card proceeds paid into the Museum Safe
  * (total), the sales (price), and every named funder, with a page or
  * without, with what their ether transfers moved. `fundedWei` adds the
- * proceeds and those transfers. Contributors are counted only where a record
- * states a count, which release 3 does not.
+ * proceeds and every paying transfer, including one from a payer whose
+ * record is not available. A transfer with two or more payers gives none of
+ * them an amount. Contributors are counted only where a record states a
+ * count, which release 3 does not.
  */
 export function fundingOf(
   view: OnchainMuseumView,

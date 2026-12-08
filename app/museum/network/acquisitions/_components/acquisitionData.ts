@@ -362,9 +362,10 @@ export function formatEthExact(
 }
 
 /**
- * What the funders paid in: the Meme Card proceeds and every funder's
- * transfers, including a transfer that names more than one funder and so
- * gives none of them an amount. Null when one row already shows that sum.
+ * What the funders paid in: the Meme Card proceeds and every paying
+ * transfer. That includes a transfer from two or more payers, which gives
+ * none of them an amount, and one from a payer whose record is not
+ * available, which names no one. Null when one row already shows that sum.
  */
 export function fundingTotalWei(funding: Funding): string | null {
   const shown = [

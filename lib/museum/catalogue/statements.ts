@@ -69,17 +69,18 @@ const DEED_TITLE = /^deed of gift\b/iu;
 
 /**
  * The instrument kind of a statement in the signature-block shape, whose
- * `instrument` is a title ("Deed of Gift, …"), not a kind: the block's
- * `instrument_kind` when it gives one, else a deed of gift when the title
- * opens as a deed's does. A title that only mentions a gift, such as a
- * donor's statement of a gift of funds, names no kind. A bare `kind` is not
- * read: on a signature object it can name the signature, not the instrument.
+ * `instrument` is a title ("Deed of Gift, …"), not a kind: the kind the
+ * record gives in `ext.6529networkmuseum.instrument`, as the other shape
+ * does, else a deed of gift when the title opens as a deed's does. A title
+ * that only mentions a gift, such as a donor's statement of a gift of funds,
+ * names no kind. The block's own fields give no kind: on a signature object
+ * a bare `kind` can name the signature, not the instrument.
  */
 function blockInstrument(
-  block: Record<string, unknown>,
+  record: OnchainMuseumRecord,
   title: string | null
 ): string | null {
-  const kind = text(block["instrument_kind"]);
+  const kind = text(museumExt(record)?.["instrument"]);
   if (kind !== null) return kind;
   return title !== null && DEED_TITLE.test(title.trim())
     ? DEED_OF_GIFT_INSTRUMENT
@@ -183,7 +184,7 @@ export function signedStatementOf(
   const title = text(block["instrument"] ?? block["title"]);
   return {
     title: cleanLabel(title ?? label),
-    instrument: blockInstrument(block, title),
+    instrument: blockInstrument(record, title),
     message,
     signature: signature as Hex,
     scheme: "eip191",
