@@ -31,8 +31,8 @@ const DUE_POLLS = 40;
  * that lists it lapsed gives `lapsedJoin`, kept once shown. `gone`: a read
  * listed it waiting, and a later one, from at or past that read's height,
  * lists it neither waiting nor lapsed, without this wallet in the identity.
- * A read from before that height is read again every 15 seconds. `waited`:
- * a read listed it waiting.
+ * A read from before that height, or one that doesn't say its height, is
+ * read again every 15 seconds. `waited`: a read listed it waiting.
  */
 export function useJoinDayReads({
   txId,
@@ -136,14 +136,13 @@ export function useJoinDayReads({
     control !== null &&
     control !== undefined &&
     findChange(control.pending, changeId) === null;
-  // A read from before that one can't say where the join went, so it is
-  // read again, as the identity's card does with a read from before a
-  // join's block.
+  // A read from before that one can't say where the join went, nor can a
+  // read that doesn't say where it read, so it is read again, as the
+  // identity's card does with a read from before a join's block.
   const readLags =
     unlisted &&
     waitHeight !== null &&
-    readHeight !== null &&
-    readHeight < waitHeight;
+    (readHeight === null || readHeight < waitHeight);
   useEffect(() => {
     if (!readLags) {
       return;

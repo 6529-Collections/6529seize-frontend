@@ -586,7 +586,9 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(
         screen.getByText("Done. Final in a few minutes.")
       ).toBeInTheDocument();
-      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
       await pastItsDay();
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
       expect(
@@ -610,7 +612,9 @@ describe("a card left open past the day its waiting join applies", () => {
     onFakeTimers(async () => {
       const { onIncluded } = await signWaitingJoin();
       // A long-standing wallet cancelled it: no record is left.
-      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
       await pastItsDay();
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
       expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
@@ -634,6 +638,7 @@ describe("a card left open past the day its waiting join applies", () => {
               dueMs: Date.UTC(2026, 11, 22, 9),
             }),
           ],
+          readHeight: 13,
         })
       );
       await pastItsDay();
@@ -681,6 +686,37 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expectNoSecondSigning();
       expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("reads again a control read that doesn't say its height, and says the join didn't go through only from a read that does", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, client } = await signWaitingJoin();
+      // The page reads again, and the node doesn't say where it read.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await act(async () => {
+        await client.invalidateQueries({
+          queryKey: [QueryKey.CHAIN_IDENTITY],
+        });
+      });
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
+        controlReads
+      );
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      // A read at height 12, with nothing for the join.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expectNoSecondSigning();
       expect(onIncluded).not.toHaveBeenCalled();
     }));
 
