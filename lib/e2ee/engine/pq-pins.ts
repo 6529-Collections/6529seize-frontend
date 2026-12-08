@@ -322,8 +322,17 @@ export function verdictOf(
   }
   const pin = pqPinOf(ctx, evaluation.profileId);
   const enrolment = evaluation.enrolment;
-  const approved = (): boolean =>
-    evaluation.validity.approved.has(lower(deviceKey));
+  // Judged now, not when the record was read: an approval ends when its
+  // grant expires, even inside the cached record's lifetime.
+  const approved = (): boolean => {
+    const key = lower(deviceKey);
+    const grant = evaluation.validity.latestValidGrants.get(key);
+    return (
+      evaluation.validity.approved.has(key) &&
+      grant !== undefined &&
+      grant.expires_at * 1000 > ctx.now()
+    );
+  };
   if (pin !== null) {
     if (enrolment === null) {
       return UNAPPROVED;

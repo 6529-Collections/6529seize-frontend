@@ -14,6 +14,7 @@
 import type { ApiE2eePqEnrolment } from "@/lib/e2ee/api-types";
 import { RetryableError } from "@/lib/e2ee/engine/errors";
 import * as pqEngine from "@/lib/e2ee/engine/pq";
+import { pqVerdict } from "@/lib/e2ee/engine/pq-pins";
 import { deviceTrust, isTrustedMemberDevice } from "@/lib/e2ee/engine/trust";
 import { keyHash, ZERO32 } from "@/lib/e2ee/pq/records";
 import { createFakePqSigner, fakePqVerify } from "./support/fakePqSigner";
@@ -226,6 +227,60 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       await settle(world);
       expect(bobCtx.pq.snapshot("alice")).not.toBeNull();
       expect(isTrustedMemberDevice(bobCtx, member)).toBe(true);
+    });
+
+    it("waits when a record it was told changed cannot be read again", async () => {
+      const world = await createWorld();
+      const { a2, bob } = await enrolled(world);
+      const bobCtx = ctxOf(bob.primary);
+      await expect(
+        deviceTrust(bobCtx, deviceRecord(world, keyOf(a2)))
+      ).resolves.toBe("trusted");
+      // E2EE_PQ_CHANGED (or a revocation) marks the record stale, and the
+      // read that follows fails.
+      bobCtx.pq.invalidate("alice");
+      const api = bob.primary.options.api;
+      const read = api.getProfilePq.bind(api);
+      api.getProfilePq = () => Promise.reject(new Error("unavailable"));
+      await expect(
+        deviceTrust(bobCtx, deviceRecord(world, keyOf(a2)))
+      ).rejects.toBeInstanceOf(RetryableError);
+      // Past its lifetime a record does not stand in for a failed read either.
+      api.getProfilePq = read;
+      await bobCtx.pq.evaluate("alice");
+      world.clock.advance(31 * 60_000);
+      api.getProfilePq = () => Promise.reject(new Error("unavailable"));
+      await expect(
+        pqVerdict(bobCtx, "alice", keyOf(a2))
+      ).rejects.toBeInstanceOf(RetryableError);
+      api.getProfilePq = read;
+      await expect(pqVerdict(bobCtx, "alice", keyOf(a2))).resolves.toEqual({
+        kind: "pinned",
+        approved: true,
+      });
+    });
+
+    it("ends an approval when its grant expires, inside the cached record's lifetime", async () => {
+      const world = await createWorld();
+      const { a2, bob, id } = await enrolled(world);
+      const bobCtx = ctxOf(bob.primary);
+      const expiresAt =
+        (grantsOf(world, id, keyOf(a2)).at(-1)?.expires_at ?? 0) * 1000;
+      expect(expiresAt).toBeGreaterThan(world.clock.now());
+      // Read five minutes before the grant expires...
+      world.clock.advance(expiresAt - world.clock.now() - 5 * 60_000);
+      bobCtx.pq.invalidate("alice");
+      await bobCtx.pq.evaluate("alice");
+      await expect(pqVerdict(bobCtx, "alice", keyOf(a2))).resolves.toEqual({
+        kind: "pinned",
+        approved: true,
+      });
+      // ...and judged ten minutes later from the same cached record.
+      world.clock.advance(10 * 60_000);
+      await expect(pqVerdict(bobCtx, "alice", keyOf(a2))).resolves.toEqual({
+        kind: "pinned",
+        approved: false,
+      });
     });
 
     it("trusts none of a person's devices when their listed enrolment fails its wallet check", async () => {

@@ -337,8 +337,9 @@ ${enrolmentId}`;
    * The person's evaluation, read again when older than `maxAgeMs` or
    * invalidated; concurrent reads share one request. `maxAgeMs` 0 always
    * starts a new read (a flow that must see the server's current record).
-   * A failed read returns the cached one when the caller accepts an older
-   * one, and otherwise throws a RetryableError.
+   * A failed read throws a RetryableError: a record that is stale or past
+   * its age never stands in for the server's answer (the snapshot stays for
+   * the no-I/O checks).
    */
   async evaluate(
     profileId: string,
@@ -369,11 +370,6 @@ ${enrolmentId}`;
     try {
       return await running.promise;
     } catch {
-      // As device lookups (directory.ts): an older record when the caller
-      // takes one, else a failure to retry later.
-      if (cached && !forced) {
-        return cached.evaluation;
-      }
       throw new RetryableError("post-quantum record lookup failed");
     }
   }
