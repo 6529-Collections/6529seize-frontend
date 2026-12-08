@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  getBrowserOnlyLinkUrl,
+  openInSystemBrowser,
+} from "@/helpers/browserOnlyLinks";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { Capacitor } from "@capacitor/core";
@@ -147,6 +151,37 @@ export default function CapacitorSetup() {
       })();
     };
   }, [isCapacitor, isIos]);
+
+  useEffect(() => {
+    if (!isCapacitor) return;
+
+    // Runs before the app's own click handlers, so client-side navigation
+    // never starts for these links.
+    const openInBrowser = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        anchor.hasAttribute("download")
+      ) {
+        return;
+      }
+      const url = getBrowserOnlyLinkUrl(
+        anchor.href,
+        globalThis.location.origin
+      );
+      if (!url) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openInSystemBrowser(url);
+    };
+
+    globalThis.addEventListener("click", openInBrowser, true);
+    return () => globalThis.removeEventListener("click", openInBrowser, true);
+  }, [isCapacitor]);
 
   return null;
 }
