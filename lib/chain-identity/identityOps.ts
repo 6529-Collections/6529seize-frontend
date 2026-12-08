@@ -234,6 +234,36 @@ export const identityRemove = (
     wallet: removing.toLowerCase(),
   });
 
+/**
+ * POLICY_CANCEL's kind for a waiting change of the identity control rule
+ * (rule version 11); `proposalId` is the change's id.
+ */
+export const CANCEL_CONTROL = 4;
+
+/** A 32-byte word as hex, in either case. */
+export const WORD = /^0x[0-9a-fA-F]{64}$/;
+
+/**
+ * POLICY_CANCEL kind 4: one senior wallet of an identity with no policy in
+ * force cancels one of the identity's waiting changes, `changeId` as the
+ * identity's control read gives it. The wallet signs alone.
+ */
+export function controlCancel(
+  principal: Hex,
+  signer: Hex,
+  changeId: Hex
+): ChainOperationRequest {
+  const proposalId = changeId.toLowerCase();
+  // The chain takes kind 4 only with a non-zero change id.
+  if (!WORD.test(proposalId) || proposalId === ZERO_WORD) {
+    throw new RangeError("not a waiting change's id");
+  }
+  return operation("POLICY_CANCEL", "PolicyCancel", principal, wallet(signer), {
+    kind: CANCEL_CONTROL,
+    proposalId,
+  });
+}
+
 interface ChainDelegation {
   readonly collection: Hex;
   readonly delegate: Hex;

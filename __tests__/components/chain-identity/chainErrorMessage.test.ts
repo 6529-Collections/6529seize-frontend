@@ -83,6 +83,32 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("words the identity control rule's refusals without its codes", () => {
+    const notSenior = new ChainOperationError(
+      "failed",
+      "refused",
+      "NOT_SENIOR"
+    );
+    expect(chainRefusalName(notSenior)).toBe("NOT_SENIOR");
+    expect(chainFailureText(L, notSenior)).toBe(
+      "The change didn't go through, and its fee was still charged. The wallet that signed is too new to start or cancel a change. Use one of the identity's long-standing wallets."
+    );
+    const limit = new ChainGatewayError(
+      422,
+      "inadmissible",
+      "0x2117 CHANGE_LIMIT, detail 2"
+    );
+    expect(chainRefusalName(limit)).toBe("CHANGE_LIMIT");
+    expect(chainErrorMessage(L, limit)).toBe(
+      "The wallet that signed already has 2 changes waiting, or its identity has 32. Try again once one of them has ended."
+    );
+    for (const error of [notSenior, limit]) {
+      expect(chainFailureText(L, error)).not.toMatch(
+        /NOT_SENIOR|CHANGE_LIMIT|senior/
+      );
+    }
+  });
+
   it("says what went wrong with the gateway itself", () => {
     expect(
       chainErrorMessage(L, new ChainGatewayError(0, "network", "no answer"))
