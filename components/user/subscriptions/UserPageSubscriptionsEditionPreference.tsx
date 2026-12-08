@@ -30,6 +30,29 @@ export default function UserPageSubscriptionsEditionPreference(
 
   const subscriptionEligibilityCount =
     props.details?.subscription_eligibility_count ?? 1;
+  const rollover = props.details?.eligibility_rollover;
+  let eligibilityNote = t(locale, "subscriptions.settings.eligibilityBadge", {
+    count: formatInteger(locale, subscriptionEligibilityCount),
+  });
+  if (rollover) {
+    const opening = t(
+      locale,
+      rollover.next_card_position === 3
+        ? "subscriptions.settings.eligibilityLastOpeningCard"
+        : "subscriptions.settings.eligibilityOpeningCards",
+      {
+        first: formatInteger(locale, rollover.next_card_position),
+        count: formatInteger(locale, subscriptionEligibilityCount),
+      }
+    );
+    const current =
+      rollover.current_season_eligibility === null
+        ? t(locale, "subscriptions.settings.eligibilityCurrentSeasonPending")
+        : t(locale, "subscriptions.settings.eligibilityCurrentSeason", {
+            count: formatInteger(locale, rollover.current_season_eligibility),
+          });
+    eligibilityNote = `${opening} · ${current}`;
+  }
 
   useEffect(() => {
     setIsAllEditions(props.details?.subscribe_all_editions ?? false);
@@ -90,13 +113,7 @@ export default function UserPageSubscriptionsEditionPreference(
     <SubscriptionSettingToggle
       layout={props.layout ?? "row"}
       label={t(locale, "subscriptions.settings.editions")}
-      labelNote={
-        props.details
-          ? t(locale, "subscriptions.settings.eligibilityBadge", {
-              count: formatInteger(locale, subscriptionEligibilityCount),
-            })
-          : undefined
-      }
+      labelNote={props.details ? eligibilityNote : undefined}
       checked={
         props.readonly
           ? (props.details?.subscribe_all_editions ?? false)

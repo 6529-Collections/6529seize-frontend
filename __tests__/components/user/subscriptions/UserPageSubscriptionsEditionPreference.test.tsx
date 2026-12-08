@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithAuth } from "@/__tests__/utils/testContexts";
 import EditionPreference from "@/components/user/subscriptions/UserPageSubscriptionsEditionPreference";
 import { commonApiPost } from "@/services/api/common-api";
+import type { ApiSubscriptionEligibilityRollover } from "@/generated/models/ApiSubscriptionEligibilityRollover";
 
 jest.mock("@/services/api/common-api", () => ({ commonApiPost: jest.fn() }));
 const post = jest.mocked(commonApiPost);
@@ -19,6 +20,13 @@ function setup({
   allEditions = false,
   loading = false,
   eligibility = 2,
+  rollover,
+}: {
+  readonly?: boolean;
+  allEditions?: boolean;
+  loading?: boolean;
+  eligibility?: number;
+  rollover?: ApiSubscriptionEligibilityRollover;
 } = {}) {
   const requestAuth = jest.fn().mockResolvedValue({ success: true });
   const refresh = jest.fn();
@@ -33,6 +41,7 @@ function setup({
               ...details,
               subscribe_all_editions: allEditions,
               subscription_eligibility_count: eligibility,
+              ...(rollover ? { eligibility_rollover: rollover } : {}),
             }
       }
       readonly={readonly}
@@ -50,6 +59,29 @@ describe("Edition Preference", () => {
     jest.clearAllMocks();
     post.mockResolvedValue({ subscribe_all_editions: true });
   });
+
+  it.each([
+    [1, null, "Cards 1–3 x10 · Card 4 onward —"],
+    [2, 5, "Cards 2–3 x10 · Card 4 onward est. x5"],
+    [3, 4, "Card 3 x10 · Card 4 onward est. x4"],
+  ] as const)(
+    "shows both estimates while card %i is next",
+    (next, count, label) => {
+      setup({
+        eligibility: 10,
+        rollover: {
+          next_card_position: next,
+          current_season_eligibility: count,
+        },
+      });
+      expect(screen.getByText(label)).toBeVisible();
+      expect(getEditions()).not.toBeChecked();
+      expect(getEditions()).toHaveAccessibleDescription(
+        `${label} You will receive only one edition`
+      );
+      expect(post).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([false, true])(
     "exposes the selected value, eligibility and the original owner explanation for saved allEditions=%s",

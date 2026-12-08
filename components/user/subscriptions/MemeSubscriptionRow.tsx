@@ -141,6 +141,17 @@ export default function MemeSubscriptionRow(
   const id = `subscription-${props.subscription.token_id}`;
   const isCompact = props.variant === "compact";
   const locale = useBrowserLocale();
+  const forecastEligibility = props.subscription.eligibility_count;
+  const hasForecast = !isCompact && forecastEligibility !== undefined;
+  const forecastMessage = props.subscription.eligibility_is_estimate
+    ? "subscriptions.upcoming.estimatedEligibility"
+    : "subscriptions.settings.eligibilityBadge";
+  const forecastLabel =
+    typeof forecastEligibility === "number"
+      ? t(locale, forecastMessage, {
+          count: formatInteger(locale, forecastEligibility),
+        })
+      : "—";
   const allocationDetailsId = useId();
   const dateTooltipId = useId();
   const [showAllocationDetails, setShowAllocationDetails] = useState(false);
@@ -355,9 +366,11 @@ export default function MemeSubscriptionRow(
               Math.max(0, Math.min(selectedCount, props.eligibilityCount))
             )}
           </span>{" "}
-          <span className="tw-text-iron-500">
-            / {formatInteger(locale, props.eligibilityCount)}
-          </span>
+          {!hasForecast && (
+            <span className="tw-text-iron-500">
+              / {formatInteger(locale, props.eligibilityCount)}
+            </span>
+          )}
         </span>
       );
     }
@@ -409,11 +422,13 @@ export default function MemeSubscriptionRow(
             aria-hidden="true"
           />
         </span>
-        <span
-          className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
-        >
-          / {formatInteger(locale, props.eligibilityCount)}
-        </span>
+        {!hasForecast && (
+          <span
+            className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
+          >
+            / {formatInteger(locale, props.eligibilityCount)}
+          </span>
+        )}
       </span>
     );
   };
@@ -626,6 +641,20 @@ export default function MemeSubscriptionRow(
               {props.title} #
               {formatInteger(locale, props.subscription.token_id)}
             </Link>
+            {hasForecast && (
+              <span className="tw-text-meta tw-font-normal tw-text-iron-400">
+                {forecastEligibility === null ? (
+                  <>
+                    <span aria-hidden="true">{forecastLabel}</span>
+                    <span className="tw-sr-only">
+                      {t(locale, "subscriptions.upcoming.eligibilityPending")}
+                    </span>
+                  </>
+                ) : (
+                  forecastLabel
+                )}
+              </span>
+            )}
           </span>
           <div
             className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${props.readonly ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]" : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end"}`}

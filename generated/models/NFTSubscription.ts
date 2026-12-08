@@ -19,6 +19,14 @@ export class NFTSubscription {
     'token_id': number;
     'subscribed': boolean;
     'subscribed_count': number;
+    /**
+    * Card eligibility shown by the upcoming subscriptions forecast during rollover. Null means no current-season cards are indexed yet.
+    */
+    'eligibility_count'?: number | null;
+    /**
+    * Whether eligibility_count projects current-season sets from the cards indexed so far.
+    */
+    'eligibility_is_estimate'?: boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -54,6 +62,18 @@ export class NFTSubscription {
             "baseName": "subscribed_count",
             "type": "number",
             "format": "int64"
+        },
+        {
+            "name": "eligibility_count",
+            "baseName": "eligibility_count",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "eligibility_is_estimate",
+            "baseName": "eligibility_is_estimate",
+            "type": "boolean",
+            "format": ""
         }    ];
 
     static getAttributeTypeMap() {

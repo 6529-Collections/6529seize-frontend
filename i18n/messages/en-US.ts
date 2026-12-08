@@ -4639,6 +4639,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
     "Subscription quantity for {title} #{token}",
+  "subscriptions.upcoming.estimatedEligibility": "Estimated x{count}",
+  "subscriptions.upcoming.eligibilityPending": "Eligibility pending",
   "subscriptions.history.viewTransaction": "View transaction on Etherscan",
   "subscriptions.history.meme": "Meme",
   "subscriptions.history.contract": "Contract {address}",
@@ -4687,6 +4689,11 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.all": "All eligible",
   "subscriptions.settings.loading": "Loading settings",
   "subscriptions.settings.eligibilityBadge": "Eligibility x{count}",
+  "subscriptions.settings.eligibilityOpeningCards": "Cards {first}–3 x{count}",
+  "subscriptions.settings.eligibilityLastOpeningCard": "Card 3 x{count}",
+  "subscriptions.settings.eligibilityCurrentSeason":
+    "Card 4 onward est. x{count}",
+  "subscriptions.settings.eligibilityCurrentSeasonPending": "Card 4 onward —",
   "subscriptions.settings.allDescription":
     "You will receive all editions you are eligible for",
   "subscriptions.settings.oneDescription": "You will receive only one edition",

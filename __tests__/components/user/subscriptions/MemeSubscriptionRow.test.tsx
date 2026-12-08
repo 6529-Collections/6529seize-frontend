@@ -48,6 +48,42 @@ describe("MemeSubscriptionRow", () => {
   });
 
   it.each([
+    [10, false, "Eligibility x10"],
+    [null, true, "Eligibility pending"],
+    [5, true, "Estimated x5"],
+  ] as const)(
+    "displays the forecast for this row independently of the saved request",
+    (count, estimate, label) => {
+      renderWithAuth(
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 478,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 10,
+            eligibility_count: count,
+            eligibility_is_estimate: estimate,
+          }}
+          eligibilityCount={10}
+          readonly={false}
+          refresh={jest.fn()}
+          first={false}
+          date={null}
+        />
+      );
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("combobox")).toHaveValue("10");
+      expect(
+        screen.queryByText("/ 10", { exact: true })
+      ).not.toBeInTheDocument();
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
     { subscribed: true, label: "Subscribed" },
     { subscribed: false, label: "Not subscribed" },
   ])(
