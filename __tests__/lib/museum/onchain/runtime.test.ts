@@ -4,8 +4,9 @@
 // The server loader serves the last verified snapshot while a refresh runs, and again after a
 // read that failed for a passing reason. A read that finds another contract, owner or interface at
 // the registry address is read once more; only when the second read fails a pin too does the
-// loader drop that snapshot, so the pages show the Museum as unavailable. Each test loads the
-// loader afresh, since it keeps its cache in module state.
+// loader drop that snapshot, so the pages show the Museum as unavailable. A refresh that runs past
+// its time limit counts as failed, and nothing it answers later is served. Each failed load is
+// logged once. Each test loads the loader afresh, since it keeps its cache in module state.
 import { zeroAddress, type Address } from "viem";
 import type { OnchainMuseumSnapshot } from "@/lib/museum/onchain/museum";
 import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
@@ -73,14 +74,35 @@ async function freshLoader() {
 const MINUTE = 60 * 1000;
 let now = 1_000_000;
 
+/** The loader's limit on one refresh. */
+const REFRESH_TIMEOUT = 3 * MINUTE;
+
 /** Lets a refresh started in the background settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/**
+ * Fake timers for the refresh time limit. `Date.now` stays the spy below, so
+ * each test moves `now` and the timers together.
+ */
+function useFakeTimers() {
+  jest.useFakeTimers({ doNotFake: ["Date", "nextTick", "queueMicrotask"] });
+}
+
+/** Moves the clock and the fake timers on together, then lets promises settle. */
+async function advance(ms: number) {
+  now += ms;
+  await jest.advanceTimersByTimeAsync(ms);
+}
+
+let errors: jest.SpyInstance;
+
 beforeEach(() => {
   jest.spyOn(Date, "now").mockImplementation(() => now);
+  errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -188,6 +210,166 @@ describe("getOnchainMuseum", () => {
       errorCode: "registry_wrong_chain",
     });
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("serves the last snapshot past a refresh that never answers, and starts a new one after the failure TTL", async () => {
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    useFakeTimers();
+    const good = snapshotOf(false);
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(good);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+
+    // The refresh after the TTL never answers. Until its time limit, every
+    // request gets the last snapshot and shares that one refresh.
+    now += 11 * MINUTE;
+    read.mockClear();
+    read.mockReturnValue(new Promise<RegistrySnapshot>(() => undefined));
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await advance(REFRESH_TIMEOUT - 1);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(errors).not.toHaveBeenCalled();
+
+    // At the limit the refresh counts as failed and is logged. The last
+    // snapshot is still served, and no refresh starts within the failure TTL.
+    await advance(1);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(
+      `[museum] registry snapshot refresh failed: registry_refresh_timeout after ${REFRESH_TIMEOUT} ms`
+    );
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await advance(30 * 1000);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+
+    // After the failure TTL a new refresh starts, and its snapshot replaces
+    // the old one.
+    await advance(1000);
+    const fresh = snapshotOf(true);
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(fresh);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await advance(0);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: fresh,
+    });
+  });
+
+  it("serves nothing a timed-out load answers after a newer refresh", async () => {
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    useFakeTimers();
+    const first = snapshotOf(false);
+    const newer = snapshotOf(true);
+    const late = snapshotOf(true, "0x2222222222222222222222222222222222222222");
+    const lateRegistry = { blockNumber: 1 } as unknown as RegistrySnapshot;
+    let answerLate: (registry: RegistrySnapshot) => void = () => undefined;
+    read
+      .mockResolvedValueOnce({ blockNumber: 0 } as unknown as RegistrySnapshot)
+      .mockReturnValueOnce(
+        new Promise<RegistrySnapshot>((resolve) => {
+          answerLate = resolve;
+        })
+      )
+      .mockResolvedValueOnce({ blockNumber: 2 } as unknown as RegistrySnapshot);
+    build
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(newer)
+      .mockResolvedValueOnce(late);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: first,
+    });
+
+    // The refresh after the TTL runs past its time limit; the next one, after
+    // the failure TTL, stores a newer snapshot.
+    now += 11 * MINUTE;
+    await getOnchainMuseum();
+    await advance(REFRESH_TIMEOUT);
+    await advance(31 * 1000);
+    await getOnchainMuseum();
+    await advance(0);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: newer,
+    });
+
+    // The timed-out load answers now and builds its snapshot. It is not served.
+    answerLate(lateRegistry);
+    await advance(0);
+    expect(build).toHaveBeenCalledTimes(3);
+    expect(build).toHaveBeenLastCalledWith(
+      lateRegistry,
+      expect.anything(),
+      expect.any(Number)
+    );
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: newer,
+    });
+
+    // Nor is it the last snapshot, served once the newer one expires.
+    now += 11 * MINUTE;
+    read.mockReturnValue(new Promise<RegistrySnapshot>(() => undefined));
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: newer,
+    });
+  });
+
+  it("logs each failed load once, by its error code and duration only", async () => {
+    const { getOnchainMuseum, RegistryTrustError, read } = await freshLoader();
+    // The message names a URL, which the log line must not carry.
+    read.mockImplementation(() => {
+      now += 1234;
+      return Promise.reject(
+        new Error("HTTP request failed. URL: https://rpc.test/secret-key")
+      );
+    });
+    expect(await getOnchainMuseum()).toEqual({
+      status: "unavailable",
+      errorCode: "registry_unavailable",
+    });
+    // Served from the cache until the retry: no second load, no second line.
+    expect(await getOnchainMuseum()).toMatchObject({ status: "unavailable" });
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(
+      "[museum] registry snapshot refresh failed: registry_unavailable after 1234 ms"
+    );
+
+    // Two reads that fail a pin make one load, and one line.
+    now += 31 * 1000;
+    read.mockClear();
+    read.mockRejectedValue(new RegistryTrustError("owner"));
+    expect(await getOnchainMuseum()).toEqual({
+      status: "unavailable",
+      errorCode: "registry_wrong_owner",
+    });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenLastCalledWith(
+      "[museum] registry snapshot refresh failed: registry_wrong_owner after 0 ms"
+    );
   });
 });
 

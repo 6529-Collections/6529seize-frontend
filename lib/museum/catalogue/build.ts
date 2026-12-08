@@ -22,10 +22,11 @@ import {
   type Rec,
 } from "./recordFields";
 import { titleOf } from "./recordViews";
-import { museumRoutes } from "./routes";
+import { acquisitionStoryHref, museumRoutes } from "./routes";
 import { buildSeries } from "./series";
 import { sourceFileResolver } from "./sourceFiles";
 import { standardsBuilder } from "./standards";
+import { isAcquisitionStory } from "./textHomes";
 import {
   buildAboutTexts,
   buildEssays,
@@ -68,7 +69,10 @@ function catalogueContext(view: OnchainMuseumView): CatalogueContext {
   };
 }
 
-/* Texts that live on another page: their subject goes to that page. */
+/*
+ * Texts that live on another page: their subject goes to that page, and an
+ * acquisition's story to the section that tells it.
+ */
 function mapDocumentRoutes(
   context: CatalogueContext,
   workBySubject: ReadonlyMap<string, CatalogueWork>
@@ -88,11 +92,15 @@ function mapDocumentRoutes(
         groupOfAbout(context, home.about),
         groupOfPath(context, record)
       );
-      if (index !== -1)
+      if (index !== -1) {
+        const { href } = context.acquisitionLinks[index]!;
         subjectHref.set(
           record.subjectId,
-          context.acquisitionLinks[index]!.href
+          isAcquisitionStory(documentPath(record))
+            ? acquisitionStoryHref(href)
+            : href
         );
+      }
     }
   }
 }

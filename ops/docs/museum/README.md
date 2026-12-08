@@ -130,6 +130,14 @@ ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.
 
+When the record of a work or series names its Art Blocks project
+(`platform_project`), one line shows it: on a work page as **Project** in
+**Record**, and on a series page under the artists. The line gives the project
+number and its contract, then the Curated Series or, without one, the Art
+Blocks category, then the Art Blocks 500 mark when `art_blocks.ab500` is true.
+The contract address is shortened on screen and given in full on hover and to
+screen readers.
+
 When the registry records a Network vote voter by voter (an `api_status`
 observation `<decision>.TALLY-NN` about the decision), the decision page adds
 **How the 6529 Network voted** after **Voting**. It gives when the proposal was
@@ -233,15 +241,34 @@ a release that is still open. An organization page lists the works its records
 link, or else, under a heading that says so, the works whose copyright or
 credit line names it.
 
+Each card on **Acquisitions** gives one date, and the acquisition's page
+gives the same one. For an acquisition in the Collection it is the day the
+Museum received its works, the day of the lot's last custody receipt:
+"Received 19 October 2026" on the card, **Received** on the page. For one not
+yet held it is the day it was decided: "Decided 9 July 2026" on the card,
+**Decided** on the page. The date comes from `collection_entry` in the curated acquisition's
+Museum profile. Until a record carries it, the steps give it: the last
+receipt, or the first vote, acceptance or selection, in that order. The cards
+are listed newest first by that date.
+
+An acquisition page tells how its works came to the Museum under **How it
+came to the Museum** (`#how-it-came`), when its records keep that story: a
+`gift-and-acquisition.md`, `community-funded-acquisition.md` or
+`acquisition-narrative.md` text. The records file a story as a text about the
+acquisition, as a report or as a text with a page of its own; a story with a
+page of its own keeps that page. The section shows the story without its own title, with its notes, and
+**Record** gives its proof under the section's name. A link in a text to the
+file of a story with no page of its own goes to the section. Each work page in
+the acquisition links the section under **Acquisition**, below the
+acquisition's own link.
+
 **Essays** has three sections, linked from under the page title. **Essays on
-the Collection** lists essays on works in the Collection or coming to it, and
-stories of how works were given to the Museum or bought for it. A text kept on
-an acquisition or series page links to its place there. Each entry says its
-kind: "Acquisition story" for a `gift-and-acquisition.md`,
-`community-funded-acquisition.md` or `acquisition-narrative.md` text, listed
-without a leading "Acquisition narrative:" in its title, and "Essay" for any
-other. It also names the page it is part of when its title does not already
-name that page, apart from "a", "an", "the" and "of". **Guides** holds the rights guides and
+the Collection** lists essays on works in the Collection or coming to it. An
+essay kept on an acquisition or series page links to its place there. Its
+entry names the page it is part of when the essay's title does not already
+name that page, apart from "a", "an", "the" and "of". A story of how works came to the Museum
+is not an essay, so the page leaves it out, whatever section its record
+names. **Guides** holds the rights guides and
 _The Collection in Museum Standards_. **Research** comes last: _A field of
 practice_ and the other research texts, today _Adjacent practice_, then a
 closed disclosure, "Show the 27 studies", that holds only the studies of other
@@ -270,9 +297,10 @@ points to it.
 
 - From the home page, every work, artist, acquisition, decision and essay is
   reachable in two clicks: through the menu to an index, then to the item.
-- A work page links to its artist, series, acquisition and decision; an
-  acquisition page links back to its works and the decisions that authorized
-  it.
+- A work page links to its artist, series, acquisition and decision. When
+  the acquisition's page tells how the works came, the work page links that
+  section too. An acquisition page links back to its works and the decisions
+  that authorized it.
 
 ## Troubleshooting
 

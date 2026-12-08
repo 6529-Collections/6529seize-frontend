@@ -136,6 +136,16 @@ export interface PathStep {
   readonly amountWei: string | null;
 }
 
+/** One who paid toward an acquisition, as its records name them. */
+export interface Funder {
+  /** The funder's record title, or the account a transfer names. */
+  readonly label: string;
+  /** The funder's page; null when the funder has none. */
+  readonly href: string | null;
+  /** The ether the funder's transfers moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
+}
+
 export interface Funding {
   /** Number of people who paid or voted to fund, when recorded. */
   readonly contributors: number | null;
@@ -143,10 +153,41 @@ export interface Funding {
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
-  /** Named funders other than the contributors (e.g. a matching donor). */
-  readonly funders: readonly CatalogueLink[];
-  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  /** Named funders other than the contributors (e.g. a matching donor), with a page or without. */
+  readonly funders: readonly Funder[];
+  /**
+   * What came in toward the price, in wei, as a decimal string: the Meme
+   * Card proceeds and every paying transfer, including one from a payer whose
+   * record is not available. Null when no amount is recorded.
+   */
+  readonly fundedWei: string | null;
+  /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
+}
+
+/**
+ * The platform project a work or series belongs to, as its record's profile
+ * states it (`platform_project`): today an Art Blocks project. The category
+ * and the Curated Series are labels in the visitor's words.
+ */
+export interface CataloguePlatformProject {
+  /** The platform, as the record names it: "Art Blocks". */
+  readonly platform: string;
+  /** The project's contract as a CAIP-10 account ID: `eip155:1:0x…`. */
+  readonly contract: string;
+  /** The contract's address, lower case. */
+  readonly address: Hex;
+  readonly chainId: number;
+  /** The contract's own name, such as "Art Blocks"; null when not recorded. */
+  readonly contractName: string | null;
+  /** The project's number on its contract. */
+  readonly projectId: number;
+  /** The platform's category for the project: "Curated", "Engine"; null when not recorded. */
+  readonly category: string | null;
+  /** True when the record places the project in the Art Blocks 500 (`art_blocks.ab500`). */
+  readonly ab500: boolean;
+  /** "Curated Series 1", when the record places the project in one. */
+  readonly heritageSeries: string | null;
 }
 
 export interface CatalogueWork {
@@ -226,6 +267,8 @@ export interface CatalogueWork {
     readonly caip19: string;
     readonly href: string | null;
   } | null;
+  /** The platform project the work belongs to, from its own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   /** Label (100-200 words), Markdown; its home is this page. */
   readonly label: CatalogueText | null;
   /** Extended entry, Markdown; its home is this page. */
@@ -277,6 +320,13 @@ export interface CatalogueArtist {
  */
 export interface CatalogueSignedStatement {
   readonly title: string;
+  /**
+   * The kind of instrument the record says the statement is: `deed_of_gift`
+   * for a deed, `signed_statement` for any other signed statement. A
+   * statement in the signature-block shape whose record gives no kind is a
+   * deed of gift when its title opens "Deed of Gift". Null otherwise.
+   */
+  readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */
   readonly message: string;
   readonly signature: `0x${string}`;
@@ -309,14 +359,41 @@ export interface CatalogueAcquisition {
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
   readonly artists: readonly CatalogueLink[];
-  /** Acquisition essay, gift narrative, source and chronology. */
+  /** Acquisition essay, source and chronology. */
   readonly texts: readonly CatalogueText[];
+  /**
+   * How the works came to the Museum: the gift, purchase or acquisition
+   * story the records keep for it, wherever the text is filed. Neither in
+   * `texts` nor among `records`.
+   */
+  readonly stories: readonly CatalogueText[];
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
   /** ISO date of accession, or of authorization when not yet accessioned. */
   readonly date: string | null;
+  /**
+   * The date the acquisition's card and page show; null when neither the
+   * records nor the steps give one, and `date` is shown as it is.
+   */
+  readonly entry: CollectionEntry | null;
   readonly proof: RecordProof;
+}
+
+/**
+ * One date meaning for an acquisition: the day the Museum received its
+ * works (`entered`), or, for a lot the Museum does not hold yet, the day it
+ * was decided (`decided`). Read from the curated acquisition record's
+ * `ext.6529networkmuseum.profile.collection_entry`: `status` `entered` with
+ * `entered_on`, the UTC day of the lot's last custody receipt, or
+ * `not_entered` with `decided_on`. Until a record carries it, the steps
+ * give it: the last receipt of a lot in the Collection, else the first
+ * decision of one coming or proposed.
+ */
+export interface CollectionEntry {
+  readonly kind: "entered" | "decided";
+  /** The UTC day, `YYYY-MM-DD`. */
+  readonly date: string;
 }
 
 export interface CatalogueSeries {
@@ -326,6 +403,8 @@ export interface CatalogueSeries {
   readonly artists: readonly CatalogueLink[];
   readonly essay: CatalogueText | null;
   readonly works: readonly CatalogueWork[];
+  /** The platform project the series is, from the series' own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   readonly proof: RecordProof;
 }
 

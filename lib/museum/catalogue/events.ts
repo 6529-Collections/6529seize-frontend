@@ -1,4 +1,4 @@
-import type { Hex } from "viem";
+import { getAddress, type Hex } from "viem";
 import {
   asRecord,
   bodyOf,
@@ -24,6 +24,7 @@ import {
 import type {
   CatalogueLink,
   CatalogueRecordLine,
+  Funder,
   Funding,
   PathStep,
 } from "./types";
@@ -35,13 +36,8 @@ const ETHER = "eip155:1/slip44:60";
 const MUSEUM = "6529NM-I-0001";
 const WEI_DIGITS = 18;
 const FUNDER_ROLE = /fund|donor|contribut|sponsor/u;
-/** Roles in a funding transfer that hold or spend the money rather than give it. */
-const AGENT_ROLES = new Set([
-  "museum_safe",
-  "purchasing_agent",
-  "acquisition_agent",
-  "meme_card_proceeds",
-]);
+/** Roles that hold or receive the money, whatever other words they contain. */
+const RECEIVING_ROLE = /payee|recipient|refund|wallet|safe|agent/u;
 
 interface Participant {
   readonly agent: unknown;
@@ -239,15 +235,65 @@ function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
   return "event";
 }
 
+/** A funder's name and page, as `Funder` holds them. */
+export type FunderName = Pick<Funder, "label" | "href">;
+
+/** One funder however often the records name it: by page, else by label. */
+function funderKey(name: FunderName): string {
+  return name.href ?? name.label;
+}
+
+/** An account a participant names, such as `eip155:1:0x…`. */
+const ACCOUNT = /^eip155:\d+:(0x[0-9a-fA-F]{40})$/u;
+
+/**
+ * Who paid in: a participant whose role names funding and not a receiving
+ * side, or the plain `payer` of ether that moves through the Museum Safe.
+ * Only the paying side counts: when the Safe pays out, its payee received
+ * the Museum's money and gave none, and so does a `refund_recipient` or a
+ * `funding_wallet`.
+ */
+function isFunder(record: Rec, item: Participant): boolean {
+  if (isMuseum(item.agent)) return false;
+  return (
+    (FUNDER_ROLE.test(item.role) && !RECEIVING_ROLE.test(item.role)) ||
+    (isEtherTransfer(record) &&
+      hasRole(record, "museum_safe") &&
+      item.role === "payer")
+  );
+}
+
+/**
+ * A funder by the name the records give: its record's title and page, or,
+ * for an account with no record, the address. Null for anything else.
+ */
+function funderName(
+  view: OnchainMuseumView,
+  agent: unknown,
+  nameFor: (record: Rec) => FunderName
+): FunderName | null {
+  const record = view.recordForRef(agent);
+  if (record !== null) return nameFor(record);
+  const address =
+    typeof agent === "string" ? ACCOUNT.exec(agent.trim())?.[1] : undefined;
+  return address === undefined
+    ? null
+    : { label: getAddress(address.toLowerCase()), href: null };
+}
+
 /**
  * Funding from the events: the Meme Card proceeds paid into the Museum Safe
- * (total), the sales (price) and named funders with pages. Contributors are
- * counted only where a record states a count, which release 3 does not.
+ * (total), the sales (price), and every named funder, with a page or
+ * without, with what their ether transfers moved. `fundedWei` adds the
+ * proceeds and every paying transfer, including one from a payer whose
+ * record is not available. A transfer with two or more payers gives none of
+ * them an amount. Contributors are counted only where a record states a
+ * count, which release 3 does not.
  */
 export function fundingOf(
   view: OnchainMuseumView,
   events: readonly Rec[],
-  linkFor: (record: Rec) => CatalogueLink | null,
+  nameFor: (record: Rec) => FunderName,
   memeCard: CatalogueLink | null
 ): Funding | null {
   const unique = uniqueBy(events, (record) => record.subjectId);
@@ -261,33 +307,64 @@ export function fundingOf(
   const priceWei = sumWei(
     unique.filter((record) => record.profile?.kind === "sale")
   );
-  // Who paid in: the sender of ether into the Safe, or a participant whose role names funding.
-  const funders = uniqueBy(
-    unique
-      .flatMap((record) =>
-        participantsOf(record).filter(
-          (item) =>
-            FUNDER_ROLE.test(item.role) ||
-            (isEtherTransfer(record) &&
-              hasRole(record, "museum_safe") &&
-              !AGENT_ROLES.has(item.role))
-        )
-      )
-      .filter((item) => !isMuseum(item.agent))
-      .map((item) => view.recordForRef(item.agent))
-      .filter((record): record is Rec => record !== null)
-      .map(linkFor)
-      .filter((link): link is CatalogueLink => link !== null),
-    (link) => link.href
+  const funded = [...proceeds];
+  const byFunder = new Map<string, FunderName & { wei: bigint | null }>();
+  for (const record of unique) {
+    // Every paying participant once, by its name when the records give one,
+    // else by its reference: a payer whose record is not available still
+    // paid in.
+    const payers = uniqueBy(
+      participantsOf(record)
+        .filter((item) => isFunder(record, item))
+        .map((item) => {
+          const name = funderName(view, item.agent, nameFor);
+          return {
+            name,
+            key: name === null ? JSON.stringify(item.agent) : funderKey(name),
+          };
+        }),
+      (payer) => payer.key
+    );
+    if (payers.length === 0) continue;
+    const wei = isEtherTransfer(record) ? eventWei(record) : null;
+    if (wei !== null) funded.push(record);
+    // A transfer from two or more payers does not say who gave what: it
+    // counts in `fundedWei` and gives none of them an amount, named or not.
+    const share = payers.length === 1 ? wei : null;
+    for (const { name } of payers) {
+      if (name === null) continue;
+      const key = funderKey(name);
+      const tally = byFunder.get(key) ?? { ...name, wei: null };
+      byFunder.set(key, {
+        ...tally,
+        wei: share === null ? tally.wei : (tally.wei ?? 0n) + share,
+      });
+    }
+  }
+  const funders: Funder[] = [...byFunder.values()].map(
+    ({ label, href, wei }) => ({
+      label,
+      href,
+      amountWei: wei === null ? null : wei.toString(),
+    })
   );
+  const fundedWei = sumWei(uniqueBy(funded, (record) => record.subjectId));
   if (
     totalWei === null &&
     priceWei === null &&
     funders.length === 0 &&
+    fundedWei === null &&
     memeCard === null
   )
     return null;
-  return { contributors: null, totalWei, priceWei, funders, memeCard };
+  return {
+    contributors: null,
+    totalWei,
+    priceWei,
+    funders,
+    fundedWei,
+    memeCard,
+  };
 }
 
 /**
