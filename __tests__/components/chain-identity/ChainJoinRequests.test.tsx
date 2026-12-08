@@ -9,6 +9,15 @@ import {
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
 import ChainJoinRequests from "@/components/chain-identity/ChainJoinRequests";
+import { joinChangeId } from "@/lib/chain-identity/controlChanges";
+import {
+  controlRead,
+  lapsedChange,
+  OTHER_WALLET,
+  waitingChange,
+} from "../../lib/chain-identity/controlFixture";
+import { lapsedReasonText } from "@/components/chain-identity/controlWords";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   awaitFinal,
@@ -41,7 +50,11 @@ jest.mock("@/services/auth/auth.utils", () => ({
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentity: jest.fn(), getWalletMembership: jest.fn() },
+  chainGateway: {
+    getIdentity: jest.fn(),
+    getWalletMembership: jest.fn(),
+    getIdentityControl: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
@@ -103,6 +116,8 @@ beforeEach(() => {
     leftAt: null,
   });
   relay["waiting"]!.mockResolvedValue([heldJoin()]);
+  // A gateway without the control read: the card works as before it.
+  gateway["getIdentityControl"]!.mockResolvedValue(null);
 });
 
 it("asks the wallet to sign in before it can see requests", async () => {
@@ -132,7 +147,9 @@ it("signs a held join after showing who asks and the fee, then waits for the cha
       "Sign only if you asked for this from your own identity. Once this wallet joins an identity, its NFTs count toward that identity's TDH, that identity's delegations (where airdrops go, for example) apply to it, and any of that identity's wallets can revoke this wallet's delegations."
     )
   ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review and sign" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
   expect(
     await screen.findByText(
       "Fee: at most 0.003 $fake6529, from that identity's balance."
@@ -309,6 +326,561 @@ it("hands a join a block took to the page, which shows where it stands", async (
   expect(
     screen.queryByText("Done. Final in a few minutes.")
   ).not.toBeInTheDocument();
+});
+
+it("says from the joining wallet's side the day a join that waits joins", async () => {
+  const op = heldJoin();
+  relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  // The asking identity has two long-standing wallets; once a block took
+  // the join, its control read lists it as waiting.
+  gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+  const onIncluded = jest.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ChainJoinRequests
+        wallet={JOINING_WALLET}
+        config={{} as Config}
+        rejoinWaitMs={86_400_000}
+        onChanged={() => void client.invalidateQueries()}
+        onIncluded={onIncluded}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\. If this wallet joins or creates another identity before then, this join doesn't apply\.$/
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({
+          changeId: joinChangeId(op.tx_id)!,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  // Set just before the click, so it can't reach a later test.
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+  expect(
+    await screen.findByText(
+      "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it. If this wallet joins or creates another identity before then, this join doesn't apply."
+    )
+  ).toBeInTheDocument();
+  // The card keeps it: the page's own status would call the join done.
+  expect(onIncluded).not.toHaveBeenCalled();
+});
+
+describe("a card left open past the day its waiting join applies", () => {
+  // The request is open until 9 December, 12:00 UTC.
+  const REQUEST_EXPIRES = Date.UTC(2026, 11, 9, 12);
+  const op = {
+    ...heldJoin(joinDraft({ expiresAt: REQUEST_EXPIRES })),
+    expires_at: REQUEST_EXPIRES,
+  };
+  const changeId = joinChangeId(op.tx_id)!;
+  const WAITING_LINE =
+    "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it. If this wallet joins or creates another identity before then, this join doesn't apply.";
+  const GONE_LINE = "Joining tester_one didn't go through.";
+
+  /** This wallet signed: no second signing, and no word of the expiry. */
+  const expectNoSecondSigning = () => {
+    expect(
+      screen.queryByRole("button", { name: "Review and sign" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The request expired before it went through.")
+    ).not.toBeInTheDocument();
+  };
+
+  /** The join didn't go through: the signature's "Done." isn't beside it. */
+  const expectNoDone = () =>
+    expect(document.body.textContent ?? "").not.toContain("Done.");
+
+  /** Runs `test` on fake timers from 8 December 2026, 12:00 UTC. */
+  async function onFakeTimers(test: () => Promise<void>) {
+    jest.useFakeTimers({
+      now: Date.UTC(2026, 11, 8, 12),
+      doNotFake: ["queueMicrotask"],
+    });
+    try {
+      await test();
+    } finally {
+      jest.useRealTimers();
+    }
+  }
+
+  /**
+   * Signs the join; a block takes it, and the asking identity's control
+   * read at height 12 lists it as waiting, to apply from 15 December,
+   * 00:00 UTC.
+   */
+  async function signWaitingJoin() {
+    relay["waiting"]!.mockResolvedValue([op]);
+    relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const onIncluded = jest.fn();
+    const onChanged = jest.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={onChanged}
+          onIncluded={onIncluded}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    expect(
+      await screen.findByText(
+        /^This wallet joins tester_one on .+ at the earliest/
+      )
+    ).toBeInTheDocument();
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        pending: [waitingChange({ changeId, proposer: IDENTITY_WALLET })],
+        readHeight: 12,
+      })
+    );
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockResolvedValueOnce({
+      status: "in_block",
+      final: false,
+      height: 12,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+    expect(await screen.findByText(WAITING_LINE)).toBeInTheDocument();
+    expectNoSecondSigning();
+    return { onIncluded, onChanged, client };
+  }
+
+  /** The tab stays open past 00:00 UTC on 15 December, to the next tick. */
+  const pastItsDay = () =>
+    act(async () => {
+      jest.setSystemTime(Date.UTC(2026, 11, 15, 0, 0, 30));
+      await jest.advanceTimersByTimeAsync(15_000);
+    });
+
+  it("reads again past the day, and says the join didn't apply once a read lists it lapsed, with none of the identity side's reasons", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await signWaitingJoin();
+      // It lapsed for a reason worded for the identity's own wallets.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ lapsed: [lapsedChange({ changeId, reasonCode: 2 })] })
+      );
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
+      const membershipReads = gateway["getWalletMembership"]!.mock.calls.length;
+      await pastItsDay();
+      expect(
+        await screen.findByText(
+          "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      // Those reasons say "your identity": not this wallet's.
+      const page = document.body.textContent ?? "";
+      for (let code = 0; code <= 10; code += 1) {
+        expect(page).not.toContain(lapsedReasonText("en-US", code));
+      }
+      expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
+        controlReads
+      );
+      expect(gateway["getWalletMembership"]!.mock.calls.length).toBeGreaterThan(
+        membershipReads
+      );
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expectNoDone();
+    }));
+
+  it("reads again past the day, and hands the join to the page once a read has this wallet in the identity", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, onChanged } = await signWaitingJoin();
+      onChanged.mockClear();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          wallets: [
+            ...controlRead().wallets,
+            { wallet: JOINING_WALLET, standing: "probation" },
+          ],
+        })
+      );
+      gateway["getWalletMembership"]!.mockResolvedValue({
+        wallet: JOINING_WALLET,
+        principalId: JOIN_PRINCIPAL,
+        leftAt: null,
+      });
+      await pastItsDay();
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(op.tx_id, true)
+      );
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+      expect(onChanged).toHaveBeenCalled();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("offers no second signing, and no expired line, while the join waits past the request's expiry", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      await act(async () => {
+        jest.setSystemTime(Date.UTC(2026, 11, 10, 12));
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("says the join didn't go through once a read past its day lists it neither waiting nor lapsed, as after a cancel", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await signWaitingJoin();
+      // A long-standing wallet cancelled it: no record is left.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("says the join didn't go through once a later change of the identity has cleared its lapsed record", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await signWaitingJoin();
+      // The identity's next change: its lapsed records go.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          pending: [
+            waitingChange({
+              kind: "remove",
+              wallet: OTHER_WALLET,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.UTC(2026, 11, 22, 9),
+            }),
+          ],
+        })
+      );
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("reads again a control read from before the one that listed the join waiting, and says it didn't go through only from a read at or past that one", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, client } = await signWaitingJoin();
+      // The page reads again, and a node behind the read at height 12
+      // answers, with nothing for the join.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 11 })
+      );
+      await act(async () => {
+        await client.invalidateQueries({
+          queryKey: [QueryKey.CHAIN_IDENTITY],
+        });
+      });
+      await waitFor(() =>
+        expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument()
+      );
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
+        controlReads
+      );
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      // A read at height 13, with nothing for the join.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+});
+
+it("lets the wallet sign only once the asking identity's control read is in", async () => {
+  let answer: (read: ReturnType<typeof controlRead>) => void = () => undefined;
+  gateway["getIdentityControl"]!.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "Checking whether tester_one adds wallets at once or after a wait."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  await act(async () => answer(controlRead()));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  // Two long-standing wallets: the note says the join waits.
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest/
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+});
+
+it("won't let the wallet sign when the asking identity's control read fails", async () => {
+  gateway["getIdentityControl"]!.mockRejectedValue(new Error("unreachable"));
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "6529.io can't read tester_one's long-standing wallets right now, so it can't tell whether this join would wait. Reload the page to try again."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
+});
+
+/** The asking identity with one long-standing wallet: a join applies at once. */
+const oneLongStanding = (standing: "senior" | "probation" = "senior") =>
+  controlRead({
+    wallets: [
+      { wallet: IDENTITY_WALLET, standing },
+      {
+        wallet: OTHER_WALLET,
+        standing: standing === "senior" ? "junior" : "senior",
+      },
+    ],
+    seniors: 1,
+    atOnceSigners: 1,
+  });
+
+it("words the join from a fresh read when the card's read went stale before signing", async () => {
+  // The card's read: one long-standing wallet, so the join would apply at
+  // once. By the time the wallet signs, a second one is long-standing.
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(oneLongStanding());
+  gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on .+ at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first\./
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("This wallet joins tester_one.")
+  ).not.toBeInTheDocument();
+  expect(gateway["getIdentityControl"]).toHaveBeenLastCalledWith(
+    JOIN_PRINCIPAL
+  );
+});
+
+it("keeps a join a fresh read after its block lists as waiting, though the card's read said it applies at once", async () => {
+  const op = heldJoin();
+  relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+  // The card's read and the read before signing: one long-standing wallet.
+  // The read after the block lists the join as waiting.
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(oneLongStanding())
+    .mockResolvedValueOnce(oneLongStanding())
+    .mockResolvedValue(
+      controlRead({
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(op.tx_id)!,
+            proposer: IDENTITY_WALLET,
+          }),
+        ],
+      })
+    );
+  const onIncluded = jest.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ChainJoinRequests
+        wallet={JOINING_WALLET}
+        config={{} as Config}
+        rejoinWaitMs={86_400_000}
+        onChanged={() => void client.invalidateQueries()}
+        onIncluded={onIncluded}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  expect(
+    await screen.findByText("This wallet joins tester_one.")
+  ).toBeInTheDocument();
+  // Set just before the click, so it can't reach a later test.
+  (awaitFinal as jest.Mock).mockResolvedValueOnce({
+    status: "in_block",
+    final: false,
+    height: 12,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+  expect(
+    await screen.findByText(
+      /^This wallet joins tester_one on December 15, 2026, after 00:00 UTC/
+    )
+  ).toBeInTheDocument();
+  expect(onIncluded).not.toHaveBeenCalled();
+});
+
+it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValueOnce(controlRead());
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({ proposer: IDENTITY_WALLET }),
+        waitingChange({
+          changeId: `0x${"c6".repeat(32)}`,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Review and sign" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    screen.queryByRole("button", { name: "Sign with wallet" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(relay["sign"]).not.toHaveBeenCalled();
+});
+
+it("offers nothing to sign when the asking wallet is too new to add a wallet", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    oneLongStanding("probation")
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "The wallet of tester_one that asked is too new to add a wallet, so this join can't go through. One of that identity's long-standing wallets can ask instead."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
+});
+
+it("offers nothing to sign when the asking wallet already has 2 changes waiting", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: [
+        waitingChange({ proposer: IDENTITY_WALLET }),
+        waitingChange({
+          changeId: `0x${"c6".repeat(32)}`,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+});
+
+it("offers nothing to sign when the asking identity already has 32 changes waiting", async () => {
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      pending: Array.from({ length: 32 }, (_, i) =>
+        waitingChange({
+          changeId: `0x${(i + 1).toString(16).padStart(64, "0")}`,
+        })
+      ),
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByText(
+      "tester_one already has 32 changes waiting, the most an identity can have, so this join can't go through now."
+    )
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
+});
+
+it("says no day for a listed join while the asking identity has signing rules", async () => {
+  const op = heldJoin();
+  gateway["getIdentityControl"]!.mockResolvedValue(
+    controlRead({
+      decides: false,
+      policyInForce: true,
+      pending: [
+        waitingChange({
+          changeId: joinChangeId(op.tx_id)!,
+          proposer: IDENTITY_WALLET,
+        }),
+      ],
+    })
+  );
+  renderRequests();
+  expect(
+    await screen.findByRole("button", { name: "Review and sign" })
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/December 15/)).not.toBeInTheDocument();
 });
 
 it("says why when the chain refuses the join through the relay", async () => {
