@@ -12,8 +12,7 @@ import {
 } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
-import { getAccount } from "wagmi/actions";
-import { useAuth } from "@/components/auth/Auth";
+import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
 import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetitionDraftInput";
@@ -106,7 +105,7 @@ export function useChainDecisionPublisher(
   const active = useChainWavesActive();
   const locale = useBrowserLocale();
   const config = useContext(WagmiContext);
-  const { activeProfileProxy } = useAuth();
+  const signer = useChainSigner();
   const viewer = useChainViewer();
   const [steps, setSteps] = useState<Steps>(IDLE);
   const [busy, setBusy] = useState(false);
@@ -401,22 +400,11 @@ export function useChainDecisionPublisher(
     return null;
   }
 
-  const connectedWallet = (): Hex => {
-    if (activeProfileProxy) {
-      throw new ChainOperationError(
-        "signer_mismatch",
-        "A proxy can't act on the 6529 Network. Switch back to your own identity."
-      );
-    }
-    const wallet = getAccount(config).address;
-    if (!wallet) {
-      throw new ChainOperationError(
-        "signer_mismatch",
-        "Connect your wallet to act on the 6529 Network."
-      );
-    }
-    return wallet;
-  };
+  /**
+   * The signed-in identity's wallet that signs, read as a step starts; a
+   * proxy, no wallet, or another identity's wallet fails that step.
+   */
+  const connectedWallet = (): Hex => signer(config);
   const fail = (failure: unknown) => {
     if (tooLateOf(failure) && !stepTwoOnly) {
       dropTooLate();
@@ -492,7 +480,7 @@ export function useChainDecisionPublisher(
       setRefused(false);
       txOf.current.clear();
       setCreatedId(null);
-      // Step 1 is the one under way, so a wallet missing now fails it.
+      // Step 1 is the one under way, so a wallet that can't sign fails it.
       setSteps(IDLE);
       setStep(1, "preparing");
       const wallet = connectedWallet();
@@ -531,7 +519,7 @@ export function useChainDecisionPublisher(
         ...previous,
         1: previous[1] === "idle" ? "final" : previous[1],
       }));
-      // Step 2 is the one under way, so a wallet missing now fails it.
+      // Step 2 is the one under way, so a wallet that can't sign fails it.
       setStep(2, "preparing");
       const wallet = connectedWallet();
       const { openChainDecision } = await import(

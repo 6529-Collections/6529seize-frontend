@@ -34,7 +34,15 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
 jest.mock("@/components/auth/Auth", () => ({
-  useAuth: () => ({ activeProfileProxy: null }),
+  // Signed in as the identity whose wallet signs.
+  useAuth: () => ({
+    activeProfileProxy: null,
+    fetchingProfile: false,
+    connectedProfile: {
+      handle: "manager",
+      primary_wallet: "0x1111111111111111111111111111111111111111",
+    },
+  }),
 }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => ({
