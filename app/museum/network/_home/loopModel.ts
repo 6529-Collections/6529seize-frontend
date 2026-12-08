@@ -306,6 +306,9 @@ export function fundersFromCredit(credit: string | null): string[] {
   return [];
 }
 
+/** An Ethereum account written out, as a funder without a page is labelled. */
+const ACCOUNT = /^0x[0-9a-f]{40}$/iu;
+
 function paidOf(
   acquisition: CatalogueAcquisition,
   work: CatalogueWork
@@ -325,7 +328,11 @@ function paidOf(
       };
     case "memeCardFunding":
     case "openCall": {
-      const named = (funding?.funders ?? []).map((funder) => funder.label);
+      // A funder the records know only by its account is credited by name in
+      // the work's credit line, which the story reads instead.
+      const named = (funding?.funders ?? [])
+        .map((funder) => funder.label)
+        .filter((label) => !ACCOUNT.test(label));
       const credited = fundersFromCredit(work.creditLine).filter(
         (name) => !named.includes(name)
       );
@@ -458,7 +465,11 @@ export function storyOf(
   const received =
     [...transactions].reverse().find((step) => step.step === "received") ??
     null;
-  const statement = acquisition.statements[0] ?? null;
+  // Only a deed of gift transfers title; a statement of a gift of funds does not.
+  const statement =
+    acquisition.statements.find(
+      (signed) => signed.instrument === "deed_of_gift"
+    ) ?? null;
   return {
     id: work.id,
     way,
