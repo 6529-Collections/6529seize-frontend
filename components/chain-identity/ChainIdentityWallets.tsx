@@ -258,7 +258,9 @@ export default function ChainIdentityWallets({
   const blockedText = joinBlockedText(
     locale,
     start,
-    control.isError && control.data === undefined,
+    // Any failed read, also a later one that keeps an earlier read on
+    // screen: no join starts from a read that may be out of date.
+    control.isError,
     control.data?.seniors === 0
   );
   const waits = start?.kind === "waits" ? start : null;

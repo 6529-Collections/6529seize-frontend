@@ -70,10 +70,11 @@ const identity = (wallets: string[]): ChainIdentity =>
     profile: null,
   }) as unknown as ChainIdentity;
 
-function renderWallets(wallets: string[], rejoinWaitMs: number | null = DAY) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function renderWallets(
+  wallets: string[],
+  rejoinWaitMs: number | null = DAY,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -564,5 +565,53 @@ describe("under the identity control rule", () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+  });
+
+  it("starts nothing while a later control read fails, keeps the earlier read on screen, and offers Add again once a read succeeds", async () => {
+    const read = controlRead({
+      wallets: [
+        { wallet: IDENTITY_WALLET, standing: "senior" },
+        { wallet: OTHER_WALLET, standing: "probation" },
+      ],
+      seniors: 1,
+      atOnceSigners: 1,
+    });
+    gateway["getIdentityControl"]!.mockResolvedValue(read);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, client);
+    await typeFreeWallet();
+    expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
+    // The next read fails; the earlier one stays on screen.
+    gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(
+      await screen.findByText(
+        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. Reload the page to try again."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add wallet" })
+    ).not.toBeInTheDocument();
+    const rows = within(screen.getAllByRole("list")[0]!).getAllByRole(
+      "listitem"
+    );
+    expect(rows[0]).toHaveTextContent("Long-standing");
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+    expect(draftOperation).not.toHaveBeenCalled();
+    expect(gateway["draft"]).not.toHaveBeenCalled();
+    expect(chainRelay.hold).not.toHaveBeenCalled();
+    // A read succeeds again: Add is back, the wallet still typed.
+    gateway["getIdentityControl"]!.mockResolvedValue(read);
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(
+      await screen.findByRole("button", { name: "Add wallet" })
+    ).toBeEnabled();
+    expect(screen.getByText("That wallet can join.")).toBeInTheDocument();
   });
 });
