@@ -396,12 +396,14 @@ export async function pqVerdict(
 
 /**
  * Reads, in the background, the record of a person a no-I/O check had to
- * judge without one, at most once a minute per person, so later checks
- * (and the member list) see it.
+ * judge without a fresh one, at most once a minute per person, so later
+ * checks (and the member list) see it. Only while the engine is ready: a
+ * stopped engine (an unverified revocation, say) makes no reads by itself.
  */
 function warmRecord(ctx: EngineContext, profileId: string): void {
   if (
     ctx.disposed ||
+    ctx.store.status !== "ready" ||
     ctx.device?.registered !== true ||
     !ctx.pq.claimWarm(profileId)
   ) {
