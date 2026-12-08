@@ -101,7 +101,7 @@ describe("validator setup guide pages", () => {
       "For a wallet whose join waited, these days count from the day its 7 days ended.",
       "The validator app doesn't offer all of this yet. Without signing rules it can't remove a wallet other than the one that signs, let more than one wallet of your identity sign a join, or cancel a waiting change. Until it can, a wallet leaves only by itself, with **Leave this identity**.",
       "With signing rules, if a wallet is stolen, remove it from your identity with **Remove a wallet**.",
-      "Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules, are as release 0.31.6's code has them.",
+      "Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules are as release 0.31.6's code has them.",
     ]) {
       expect(identity).toContain(sentence);
     }
@@ -138,12 +138,19 @@ describe("validator setup guide pages", () => {
     for (const sentence of [
       "If the stolen wallet is long-standing, they can also add wallets to your identity, up to 16, and remove your other wallets.",
       // A paragraph of its own, after what any stolen wallet can do.
-      "and set and revoke its delegations.\n\nIf the stolen wallet is long-standing,",
-      "Without signing rules, such a change waits 7 days when your identity has two or more long-standing wallets, and applies at once when the stolen wallet is the only one. Removing a wallet that becomes long-standing only from the seventh day after it joined applies at once until then ([Your identity and wallets](/validator/guide/identity#signing-rules)).",
+      "and set and revoke its delegations. They can also let other keys sign for it,",
+      "up to a limit the thief chooses.\n\nIf the stolen wallet is long-standing,",
+      "Without signing rules, such a change waits 7 days when your identity has two or more long-standing wallets, and applies at once when the stolen wallet is the only one. They can remove at once a wallet that is still in its seventh-day wait to become long-standing ([Your identity and wallets](/validator/guide/identity#signing-rules)).",
       "the validator app can't remove the stolen wallet. A stolen wallet that is long-standing could also cancel a removal that waits.",
     ]) {
       expect(keys).toContain(sentence);
     }
+    // Any stolen wallet can let other keys sign, once; the seventh-day
+    // removal gives no date.
+    expect(keys.split("let other keys sign for it").length).toBe(2);
+    expect(keys).not.toContain(
+      "Removing a wallet that becomes long-standing only from the seventh day after it joined applies at once until then"
+    );
 
     // The chain's own words for a wallet's standing, and its operation and
     // refusal names, stay off the pages.

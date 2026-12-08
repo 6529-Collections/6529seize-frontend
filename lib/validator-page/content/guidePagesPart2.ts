@@ -242,7 +242,7 @@ export const GUIDE_PAGES_PART_2: readonly ValidatorGuidePageSource[] = [
       "",
       "## Tested",
       "",
-      "Not tested. The rules, labels and limits here are as release 0.31.0's code has them. Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules, are as release 0.31.6's code has them.",
+      "Not tested. The rules, labels and limits here are as release 0.31.0's code has them. Who can change your wallets without signing rules, what makes a wallet long-standing, and what the validator app offers without signing rules are as release 0.31.6's code has them.",
     ],
   },
   {
