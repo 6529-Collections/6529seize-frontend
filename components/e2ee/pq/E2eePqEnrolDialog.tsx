@@ -552,7 +552,10 @@ export function E2eePqEnrolDialog({
     devices: () => ({
       body: (
         <div className="tw-flex tw-flex-col tw-gap-3">
-          <fieldset className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-p-0">
+          <fieldset
+            aria-describedby={tooMany ? tooManyId : undefined}
+            className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-p-0"
+          >
             <legend className={`${TEXT_CLASS} tw-mb-3 tw-p-0`}>
               {t(locale, "e2ee.pq.enrol.devices.body")}
             </legend>
@@ -572,23 +575,26 @@ export function E2eePqEnrolDialog({
               }}
             />
           </fieldset>
-          {tooMany ? (
-            <p id={tooManyId} className="tw-m-0 tw-text-sm tw-text-amber-200">
-              {t(locale, "e2ee.pq.enrol.devices.tooMany")}
-            </p>
-          ) : null}
-          {revoking > 0 ? (
-            <p className="tw-m-0 tw-text-sm tw-text-amber-200">
-              {tCount(
-                locale,
-                {
-                  one: "e2ee.pq.enrol.devices.revoking.one",
-                  other: "e2ee.pq.enrol.devices.revoking.other",
-                },
-                revoking
-              )}
-            </p>
-          ) : null}
+          {/* Mounted throughout, so the cap and the count are announced. */}
+          <div role="status" className="tw-flex tw-flex-col tw-gap-3">
+            {tooMany ? (
+              <p id={tooManyId} className="tw-m-0 tw-text-sm tw-text-amber-200">
+                {t(locale, "e2ee.pq.enrol.devices.tooMany")}
+              </p>
+            ) : null}
+            {revoking > 0 ? (
+              <p className="tw-m-0 tw-text-sm tw-text-amber-200">
+                {tCount(
+                  locale,
+                  {
+                    one: "e2ee.pq.enrol.devices.revoking.one",
+                    other: "e2ee.pq.enrol.devices.revoking.other",
+                  },
+                  revoking
+                )}
+              </p>
+            ) : null}
+          </div>
           <ErrorLine text={error} />
         </div>
       ),
@@ -601,7 +607,6 @@ export function E2eePqEnrolDialog({
             variant="action"
             size="md"
             disabled={tooMany}
-            aria-describedby={tooMany ? tooManyId : undefined}
             onClick={() => void enrol()}
           >
             {t(locale, "e2ee.pq.enrol.devices.confirm")}
