@@ -27,9 +27,13 @@ const HAND_OFF_POLL_MS = 15_000;
  * in-block status, when this card sent it (signing, or Send again). With
  * that height, a read from below it, or one with no height, can't say
  * whether the join waits: the card keeps the join and reads again every 15
- * seconds until a read at or above it comes. A join the card didn't send
- * itself (after a reload, say) has no height kept, and is handed over as
- * before.
+ * seconds until a read at or above it comes. The card holds the join only
+ * for the height that status gave. It hands the join over as before when
+ * the status has no height, or when the gateway serves no control read. It
+ * also hands it over as before when a block that wasn't final refused the
+ * join and a later block took it. When the join's first block wasn't kept
+ * and a later block took it, the card still checks reads against the first
+ * block's height. Neither of these two cases is worse than before.
  */
 export function useJoinHandOff(
   op: RelayOperation,
