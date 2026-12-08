@@ -128,7 +128,9 @@ const untrustedEntry = (
  * Trusted active devices per member principal that are not leaves yet
  * (engine/trust.ts); the others are listed for "Add device" unless ignored.
  * A leaf has no add to decide, so a member whose devices are all leaves
- * costs no grant check and no post-quantum record read.
+ * costs no grant check, and no post-quantum record read after the one that
+ * judges their enrolment when they are first seen (trust.ts
+ * `pinFirstSighting`).
  */
 async function activeDevices(
   ctx: EngineContext,

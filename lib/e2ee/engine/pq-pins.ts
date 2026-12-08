@@ -4,7 +4,7 @@ import type { StoredPqPin, StoredTrust } from "../records";
 import { checkpoint, type EngineContext } from "./context";
 import { RetryableError } from "./errors";
 import type { PqEvaluation } from "./pq-state";
-import { isFirstSightWallet } from "./wallet-pins";
+import { emptyTrust, isFirstSightWallet } from "./wallet-pins";
 
 /**
  * Who is trusted under which post-quantum enrolment (D258(b), contract
@@ -48,13 +48,6 @@ const NOT_ENROLLED: PqVerdict = { kind: "not-enrolled" };
 // ---------------------------------------------------------------------------
 // Trust record
 // ---------------------------------------------------------------------------
-
-const emptyTrust = (): StoredTrust => ({
-  wallets: {},
-  approved: [],
-  ignored: [],
-  ownWallets: [],
-});
 
 /**
  * Saves a change of the trust record with the device (no WASM export). The
@@ -292,6 +285,38 @@ export async function applyPinRules(
   }
   if (!pinMatches(pin, enrolment)) {
     noteKeyChange(ctx, profileId, "replaced", enrolment);
+  }
+}
+
+/**
+ * A first sighting of another person (none of their wallets pinned here):
+ * reads their record and applies the pin rules before their devices'
+ * wallets are pinned, so their enrolment meets the "any wallet while none
+ * is pinned" branch of the wallet rule whichever path sees them first
+ * (contract v1.6). False when the record can't be read now: their wallets
+ * then wait for a later pass too. True when there is nothing to judge (no
+ * post-quantum answer in this run, or a pin already held).
+ */
+export async function judgeFirstSighting(
+  ctx: EngineContext,
+  profileId: string
+): Promise<boolean> {
+  if (
+    profileId === ctx.profileId ||
+    !pqAvailable(ctx) ||
+    ctx.device?.registered !== true ||
+    pqPinOf(ctx, profileId) !== null
+  ) {
+    return true;
+  }
+  try {
+    await applyPinRules(ctx, await ctx.pq.evaluate(profileId));
+    return true;
+  } catch (error) {
+    if (error instanceof RetryableError) {
+      return false;
+    }
+    throw error;
   }
 }
 

@@ -5,6 +5,7 @@ import type { E2eeUntrustedDevice } from "../types";
 import type { ClaimedPackage } from "./claims";
 import { checkpoint, type EngineContext } from "./context";
 import {
+  judgeFirstSighting,
   pqCutoffPassed,
   pqMayRevoke,
   pqSnapshotVerdict,
@@ -245,8 +246,10 @@ async function saveTrust(ctx: EngineContext, next: StoredTrust): Promise<void> {
 /**
  * First sighting: a person with no pinned wallet yet gets the wallets of the
  * given verified devices pinned. People already pinned are left unchanged.
- * Pins for this profile itself only judge revocations (see the header):
- * they never make an own device trusted.
+ * Another person's post-quantum enrolment is judged first
+ * (`judgeFirstSighting`); one whose record can't be read now keeps no pin
+ * until a later pass. Pins for this profile itself only judge revocations
+ * (see the header): they never make an own device trusted.
  */
 export async function pinFirstSighting(
   ctx: EngineContext,
@@ -260,6 +263,12 @@ export async function pinFirstSighting(
     const wallets = fresh.get(profileId) ?? new Set<string>();
     wallets.add(wallet.toLowerCase());
     fresh.set(profileId, wallets);
+  }
+  // Their enrolment first, while none of their wallets is pinned here.
+  for (const profileId of [...fresh.keys()]) {
+    if (!(await judgeFirstSighting(ctx, profileId))) {
+      fresh.delete(profileId);
+    }
   }
   if (fresh.size === 0) {
     return;

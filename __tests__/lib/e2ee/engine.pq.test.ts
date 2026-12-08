@@ -6,7 +6,8 @@
  * section 10): enrolment and re-authorization, approval with a code or the
  * recovery code, pins and key changes, the cutoff, an older server, and a
  * resumed re-authorization, and (v1.6) a first enrolment signed by a wallet
- * this device does not trust for the person. The v1.3 rules have engine.pq-v13.test.ts. A fast fake SLH-DSA signer (support/
+ * this device does not trust for the person, or by any wallet of a person
+ * seen for the first time. The v1.3 rules have engine.pq-v13.test.ts. A fast fake SLH-DSA signer (support/
  * fakePqSigner.ts) stands in everywhere but in the last case, which uses
  * the real one.
  */
@@ -600,6 +601,50 @@ describe("E2EE engine: post-quantum device approval", () => {
       ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]?.enrolmentId
     ).toBe(id);
     expect(bob.primary.engine.getPqState().needsAccept).toEqual([]);
+  });
+
+  it("pins by itself the enrolment of a person seen for the first time, whatever wallet signed it, before pinning their wallets (case 11, v1.6)", async () => {
+    const world = await createWorld();
+    const { alice, a1, a2 } = await aliceAndBob(world);
+    const aliceWallet = alice.account.address.toLowerCase();
+
+    // Alice signs in on her laptop with another wallet of her profile. The
+    // laptop keeps its device (and its grant's wallet) and enrols with the
+    // session wallet, which none of her devices carries.
+    const other = privateKeyToAccount(generatePrivateKey());
+    world.ds.setWallets("alice", [alice.account.address, other.address]);
+    stopDevice(world, a1);
+    const laptop = await startDevice(world, "alice", other, {
+      storage: a1.storage,
+      extra: { readSync: true },
+    });
+    await settle(world);
+    expect(keyOf(laptop)).toBe(keyOf(a1));
+    expect(deviceRecord(world, keyOf(laptop)).grant.wallet.toLowerCase()).toBe(
+      aliceWallet
+    );
+    const { enrolmentId: id } = await laptop.engine.enrolPq({
+      recoverySecret: SECRET,
+      keepDeviceKeys: [keyOf(a2)],
+    });
+    await settle(world);
+
+    // Carol has never seen Alice. Her first chat with her pins the
+    // enrolment, then Alice's wallet, and adds both devices.
+    const carol = await addUser(world, "carol");
+    await settle(world);
+    const dm = await carol.primary.engine.createConversation({
+      profileIds: ["alice"],
+      kind: "dm",
+    });
+    await settle(world);
+    const trust = ctxOf(carol.primary).device?.trust;
+    expect(trust?.pqPins?.["alice"]?.enrolmentId).toBe(id);
+    expect(trust?.wallets["alice"]).toEqual([aliceWallet]);
+    expect(carol.primary.engine.getPqState().needsAccept).toEqual([]);
+    expect(leafKeys(carol.primary.engine, dm)).toEqual(
+      expect.arrayContaining([keyOf(laptop), keyOf(a2)])
+    );
   });
 
   it("works end to end with the real SLH-DSA signer", async () => {
