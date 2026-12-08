@@ -441,6 +441,10 @@ function JoinRequestCard({
     waitingChange !== null ||
     lapsedJoin !== null ||
     gone;
+  // A join whose block wasn't kept can still go into a later one until its
+  // time passes: it hasn't failed to go through. (`signed` is true then.)
+  const goneShown =
+    gone && !(action.state.kind === "unkept" && !action.state.lapsed);
   const controlUnread = controlFailed
     ? t(locale, "chainIdentity.requests.controlUnread", {
         identity: names.mid,
@@ -531,7 +535,7 @@ function JoinRequestCard({
       <ChainActionStatus
         state={shownBeforeHandOff(
           action.state,
-          handedOff || lapsedJoin !== null || gone
+          handedOff || lapsedJoin !== null || goneShown
         )}
         note={
           waitMs === null
@@ -576,7 +580,7 @@ function JoinRequestCard({
           })}
         </p>
       )}
-      {gone && (
+      {goneShown && (
         <p
           role="status"
           className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"

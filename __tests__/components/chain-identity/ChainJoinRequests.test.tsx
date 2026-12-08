@@ -34,6 +34,8 @@ import {
 } from "../../lib/chain-identity/joinFixture";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { followWrite, writeOutcome } from "@/lib/chain-waves/followWrite";
+import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
+import { subscribeInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   SIGNED_IN,
   signedInAs,
@@ -650,6 +652,84 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expectNoSecondSigning();
       expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  /** The action's line while the join waits for another block. */
+  const STILL_WAITING = "Waiting for a block.";
+
+  /**
+   * Signs the join; the block that held it isn't kept, so it waits for
+   * another, and a read at the same height, on the chain that was kept,
+   * has nothing for the join. `move` tells the card a later move.
+   */
+  async function notKeptThenNotListed() {
+    let hear: ((record: InBlockRecord) => void) | null = null;
+    (subscribeInBlock as jest.Mock).mockImplementationOnce(
+      (listener: (record: InBlockRecord) => void) => {
+        hear = listener;
+        return () => undefined;
+      }
+    );
+    const signed = await signWaitingJoin();
+    await waitFor(() => expect(subscribeInBlock).toHaveBeenCalled());
+    const move = async (phase: InBlockPhase) => {
+      await act(async () => {
+        hear!({
+          txId: op.tx_id,
+          primaryType: "IdentityJoin",
+          expiresAt: REQUEST_EXPIRES,
+          height: 12,
+          block: null,
+          phase,
+          resultName: null,
+          scope: null,
+          amount: null,
+          wallet: JOINING_WALLET.toLowerCase(),
+          seenAt: Date.now(),
+          misses: 0,
+          lapses: 0,
+        });
+      });
+    };
+    await move("waiting");
+    expect(screen.getByText(STILL_WAITING)).toBeInTheDocument();
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 12 })
+    );
+    await act(async () => {
+      await signed.client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY],
+      });
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument()
+    );
+    return { ...signed, move };
+  }
+
+  it("doesn't say the join didn't go through while it can still go into a later block, its block not kept", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await notKeptThenNotListed();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expect(screen.getByText(STILL_WAITING)).toBeInTheDocument();
+      expectNoSecondSigning();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("says the join didn't go through once its time to go into another block has passed, without the action's line", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, move } = await notKeptThenNotListed();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      await move("lapsed");
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(STILL_WAITING)).not.toBeInTheDocument();
+      expectNoSecondSigning();
       expect(onIncluded).not.toHaveBeenCalled();
     }));
 });
