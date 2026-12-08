@@ -6,6 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import type { E2eeEngine, E2eePqState } from "@/lib/e2ee/types";
 import { useE2eeNow } from "../useE2eeNow";
 import { E2eePqApproveForm } from "./E2eePqApproveForm";

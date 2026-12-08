@@ -3,6 +3,7 @@
 import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import { E2eeCenteredMessage } from "../ui/E2eePageShell";
 import { E2eePqOwnKeyChange } from "./E2eePqOwnKeyChange";
 import { E2eePqThisDeviceApproval } from "./E2eePqThisDeviceApproval";

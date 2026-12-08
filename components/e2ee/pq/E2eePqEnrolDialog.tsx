@@ -23,6 +23,7 @@ import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
+import "@/i18n/namespaces/e2ee-pq";
 import type { PreparedBackup } from "@/lib/e2ee/backup";
 import { PQ_MAX_ENROLMENT_DEVICES } from "@/lib/e2ee/pq/records";
 import type {

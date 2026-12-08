@@ -8,6 +8,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
+import "@/i18n/namespaces/e2ee-pq";
 import { formatE2eeDate } from "../e2eeFormat";
 import { nextNudgeSnoozeMs, useNudgeSnoozeState } from "../nudgeSnoozeStorage";
 import { useE2eeNow } from "../useE2eeNow";

@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import { normalizeRecoveryCode } from "@/lib/e2ee/backup/recovery-code";
 import type { E2eeEngine, E2eePqPendingDevice } from "@/lib/e2ee/types";
 import { getPqErrorKey } from "./e2eePqErrors";

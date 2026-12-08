@@ -6,6 +6,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
+import "@/i18n/namespaces/e2ee-pq";
 import { parseRecoveryCode } from "@/lib/e2ee/backup/recovery-code";
 import type { E2eeEngine } from "@/lib/e2ee/types";
 import { getPqErrorKey } from "./e2eePqErrors";
@@ -143,6 +144,39 @@ function PrepareCode({ engine }: { readonly engine: E2eeEngine }) {
   );
 }
 
+/** The code itself, the button that prepares it, or that it is on its way. */
+function ApprovalCode({
+  engine,
+  approvalCode,
+  codeWaits,
+  labelId,
+}: {
+  readonly engine: E2eeEngine;
+  readonly approvalCode: string | null;
+  readonly codeWaits: boolean;
+  readonly labelId: string;
+}) {
+  const locale = useBrowserLocale();
+  if (approvalCode) {
+    return (
+      <output
+        aria-labelledby={labelId}
+        className="tw-block tw-select-all tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-3 tw-font-mono tw-text-2xl tw-font-semibold tw-tracking-widest tw-text-iron-50 sm:tw-text-3xl"
+      >
+        {approvalCode}
+      </output>
+    );
+  }
+  if (codeWaits) {
+    return <PrepareCode engine={engine} />;
+  }
+  return (
+    <output className="tw-block tw-text-sm tw-text-iron-400">
+      {t(locale, "e2ee.pq.waiting.preparing")}
+    </output>
+  );
+}
+
 /**
  * This device's approval code, large and grouped (XXXX-XXXX-XXXX), with
  * where to type it, and the recovery code as the other way in. While the
@@ -168,20 +202,12 @@ export function E2eePqThisDeviceApproval({
       <p id={labelId} className="tw-sr-only">
         {t(locale, "e2ee.pq.waiting.codeLabel")}
       </p>
-      {approvalCode ? (
-        <output
-          aria-labelledby={labelId}
-          className="tw-block tw-select-all tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-3 tw-font-mono tw-text-2xl tw-font-semibold tw-tracking-widest tw-text-iron-50 sm:tw-text-3xl"
-        >
-          {approvalCode}
-        </output>
-      ) : codeWaits ? (
-        <PrepareCode engine={engine} />
-      ) : (
-        <output className="tw-block tw-text-sm tw-text-iron-400">
-          {t(locale, "e2ee.pq.waiting.preparing")}
-        </output>
-      )}
+      <ApprovalCode
+        engine={engine}
+        approvalCode={approvalCode}
+        codeWaits={codeWaits}
+        labelId={labelId}
+      />
       {recovering ? (
         <RecoveryApproval
           engine={engine}

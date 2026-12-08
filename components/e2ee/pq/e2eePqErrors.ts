@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
+import "@/i18n/namespaces/e2ee-pq";
 import { asE2eeApiError } from "@/lib/e2ee/api-errors";
 import { getE2eeErrorCode } from "../e2eeErrors";
 

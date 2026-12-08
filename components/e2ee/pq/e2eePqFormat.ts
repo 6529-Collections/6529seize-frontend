@@ -1,6 +1,7 @@
 import { formatRelativeTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import type { DisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import type { E2eePqPendingDevice, E2eePqState } from "@/lib/e2ee/types";
 import { formatE2eeDateTime } from "../e2eeFormat";

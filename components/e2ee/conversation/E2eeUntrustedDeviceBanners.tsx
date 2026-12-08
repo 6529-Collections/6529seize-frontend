@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import type {
   E2eeConversation,
   E2eeEngine,
@@ -52,6 +53,13 @@ const keyChangeOf = (
 ): E2eePqKeyChange | null =>
   pq?.needsAccept.find((item) => item.profileId === device.profileId) ?? null;
 
+/** What a person's key change waiting for an accept says. */
+const OTHER_KEY_CHANGE: Record<E2eePqKeyChange["reason"], MessageKey> = {
+  late: "e2ee.pq.banner.late",
+  replaced: "e2ee.pq.banner.replaced",
+  wallet: "e2ee.pq.banner.newWallet",
+};
+
 /** What a post-quantum reason says (D258(b)), for the person or for you. */
 function pqMessageKey(
   device: E2eeUntrustedDevice,
@@ -70,12 +78,7 @@ function pqMessageKey(
   if (self) {
     return accept ? ownKeyChangeKey(accept) : "e2ee.pq.banner.replacedSelf";
   }
-  if (accept?.reason === "late") {
-    return "e2ee.pq.banner.late";
-  }
-  return accept?.reason === "replaced"
-    ? "e2ee.pq.banner.replaced"
-    : "e2ee.pq.banner.newKey";
+  return accept ? OTHER_KEY_CHANGE[accept.reason] : "e2ee.pq.banner.newKey";
 }
 
 /**

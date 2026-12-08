@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import { E2eeBanner } from "../ui/E2eeBanner";
 import { useE2eeNow } from "../useE2eeNow";
 import { formatPqPendingTitle } from "./e2eePqFormat";

@@ -4,14 +4,19 @@ import { useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-pq";
 import type { E2eeEngine, E2eePqKeyChange } from "@/lib/e2ee/types";
 import { getPqErrorKey } from "./e2eePqErrors";
 
+const OWN_KEY_CHANGE: Record<E2eePqKeyChange["reason"], MessageKey> = {
+  late: "e2ee.pq.banner.lateSelf",
+  replaced: "e2ee.pq.banner.replacedSelf",
+  wallet: "e2ee.pq.banner.newWalletSelf",
+};
+
 /** What changed about this profile's own key, as another device did it. */
 export const ownKeyChangeKey = (change: E2eePqKeyChange): MessageKey =>
-  change.reason === "late"
-    ? "e2ee.pq.banner.lateSelf"
-    : "e2ee.pq.banner.replacedSelf";
+  OWN_KEY_CHANGE[change.reason];
 
 /**
  * This profile's own post-quantum key changed on another device (a late
