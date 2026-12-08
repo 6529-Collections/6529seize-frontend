@@ -280,11 +280,13 @@ export function unpaidWorks(
 }
 
 /**
- * The step whose date the acquisition carries: its accession, else the last
- * step recorded. Its name labels the date.
+ * The step whose date the acquisition carries: its accession when that has
+ * a date, else the last step recorded, as the catalogue picks the date. Its
+ * name labels the date.
  */
 export function datedStep(steps: readonly PathStep[]): PathStep["step"] | null {
-  if (steps.some((step) => step.step === "accessioned")) return "accessioned";
+  const accession = steps.find((step) => step.step === "accessioned");
+  if (accession !== undefined && accession.date !== null) return "accessioned";
   return steps.at(-1)?.step ?? null;
 }
 

@@ -248,6 +248,11 @@ describe("the ledger of how the works came", () => {
     expect(datedStep([])).toBeNull();
   });
 
+  it("labels the last step's date by that step when the accession has none", () => {
+    // The catalogue then dates the acquisition by its last step's date.
+    expect(datedStep([step("accessioned"), ...steps])).toBe("paid");
+  });
+
   it("shortens a long list of artists to its first names", () => {
     expect(shortArtistList(locale, ["A", "B", "C", "D"])).toBe(
       "A, B, C, and D"
