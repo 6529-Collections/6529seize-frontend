@@ -74,6 +74,8 @@ const OPEN = "Open the decision (step 2 of 2)";
 const DRAFT_KEY = "competition-editor:v1:viewer:wave-uuid:new";
 const NOTE_KEY = `chain-decision:${DRAFT_KEY}`;
 const READ_KEY = `chain-decision-read:${CREATE_TX}`;
+const SENT_ELSEWHERE =
+  "Another tab of this browser sent this decision's step 1 first, so this tab didn't send its own. This page now follows that step 1.";
 const CREATE_PENDING =
   "Your decision was sent to the 6529 Network but isn't in a block yet. It may still land, so open it in a few minutes rather than publish it again.";
 const TOO_LATE =
@@ -744,5 +746,41 @@ describe("a read under way when its watch ends", () => {
     });
 
     expect(stamp()).toBeNull();
+  });
+});
+
+describe("two tabs whose wallets both sign before either sends", () => {
+  it("sends one step 1: the tab that signs second reads the first tab's", async () => {
+    const sends = jest.fn();
+    write.mockImplementation(async (_config, _wallet, input: WriteInput) => {
+      // The wallet has signed; the writer asks whether to send.
+      if (input.mayStillSend?.() === false) {
+        throw Object.assign(new ChainOperationError("stated", "Not sent."), {
+          sentElsewhere: true,
+        });
+      }
+      input.onSigned?.({ ...RECEIPT, expiresAt: soon() });
+      sends();
+      return new Promise(() => undefined);
+    });
+    const first = render(page({ remember: DRAFT_KEY }));
+    const second = render(page({ remember: DRAFT_KEY }));
+    fireEvent.click(
+      within(first.container).getByRole("button", { name: "Publish" })
+    );
+    fireEvent.click(
+      within(second.container).getByRole("button", { name: "Publish" })
+    );
+
+    expect(
+      await within(second.container).findByText(SENT_ELSEWHERE)
+    ).toBeInTheDocument();
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(sends).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledWith(CREATE_TX));
+    expect(
+      within(second.container).queryByRole("button", { name: "Publish" })
+    ).not.toBeInTheDocument();
+    expect(note()).toMatchObject({ createTxId: CREATE_TX });
   });
 });

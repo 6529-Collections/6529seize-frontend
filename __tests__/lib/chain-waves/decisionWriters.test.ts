@@ -340,6 +340,45 @@ describe("writeChainDecision", () => {
     expect(failure).toBeInstanceOf(ChainGatewayError);
   });
 
+  const signThenSend = (mayStillSend: () => boolean) => {
+    run.mockReset();
+    const sent = jest.fn();
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock(CREATE_TX, "DecisionCreate").draft);
+        sent();
+        throw new Error("The send failed.");
+      }
+    );
+    const onSigned = jest.fn();
+    const failure = writeChainDecision(config, WALLET, {
+      waveId: WAVE,
+      scope: WAVE_UUID,
+      draft: draft(),
+      onSigned,
+      mayStillSend,
+    }).catch((error: unknown) => error);
+    return { failure, sent, onSigned };
+  };
+
+  it("keeps step 1 unsent when another tab sent its own while the wallet asked", async () => {
+    const { failure, sent, onSigned } = signThenSend(() => false);
+    expect(await failure).toMatchObject({ sentElsewhere: true });
+    expect(sent).not.toHaveBeenCalled();
+    expect(onSigned).not.toHaveBeenCalled();
+  });
+
+  it("sends step 1 when no other tab sent one while the wallet asked", async () => {
+    const { failure, sent, onSigned } = signThenSend(() => true);
+    expect(await failure).toMatchObject({ message: "The send failed." });
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(onSigned).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a 500 before any signature a plain failure", async () => {
     run.mockReset();
     run.mockRejectedValueOnce(

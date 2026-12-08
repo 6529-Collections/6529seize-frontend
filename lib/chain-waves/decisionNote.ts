@@ -80,6 +80,11 @@ export function sentStepOneOf(failure: unknown): StepOne | null {
 export const tooLateOf = (failure: unknown): boolean =>
   (failure as { readonly tooLate?: unknown } | null)?.tooLate === true;
 
+/** Whether step 1 went unsent because another tab of this browser sent its own. */
+export const sentElsewhereOf = (failure: unknown): boolean =>
+  (failure as { readonly sentElsewhere?: unknown } | null)?.sentElsewhere ===
+  true;
+
 /**
  * How long past its expiresAt a step 1 no node knows is still waited for,
  * as a pending session key's grant is: a node's finalized time trails the

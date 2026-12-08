@@ -29,6 +29,8 @@ import {
   lostFrom,
   newReader,
   noteHolder,
+  readNote,
+  sentElsewhereOf,
   sentStepOneOf,
   sharedRead,
   stampRead,
@@ -553,6 +555,12 @@ export function useChainDecisionPublisher(
       dropTooLate();
       return;
     }
+    if (sentElsewhereOf(failure)) {
+      // Nothing went out: the page reads the other tab's step 1 instead.
+      setSteps(IDLE);
+      setError(t(locale, "chainIdentity.waves.decision.sentElsewhere"));
+      return;
+    }
     const pending =
       failure instanceof ChainOperationError && failure.reason === "timeout";
     setStep(current.current, pending ? "pending" : "error");
@@ -629,6 +637,8 @@ export function useChainDecisionPublisher(
         scope: wave.id,
         draft,
         onProgress: setStep,
+        // Another tab may have sent its step 1 while this wallet asked.
+        mayStillSend: () => readNote(remember) === null,
         onSigned: (sent) => {
           // Noted from the signature on, so a page closed before a block
           // holds step 1 opens again without Publish.

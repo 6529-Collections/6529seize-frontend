@@ -76,6 +76,8 @@ const OPEN_PENDING =
 const NOT_MANAGER = "Only a wave manager can create or open a decision here.";
 const TOO_LATE =
   "This draft's first result time has passed, so it can't be opened. Changing its schedule isn't on this site yet.";
+const SENT_ELSEWHERE =
+  "Another tab of this browser sent this decision's step 1 first, so this tab didn't send its own.";
 
 /**
  * A DRAFT that can't be opened any more: its first result time has passed.
@@ -86,6 +88,18 @@ class ChainDecisionTooLateError extends ChainOperationError {
   constructor() {
     super("rejected", TOO_LATE);
     this.name = "ChainDecisionTooLateError";
+  }
+}
+
+/**
+ * A step 1 the wallet signed that this page didn't send: another tab of
+ * this browser had sent its own step 1 for the draft by then.
+ */
+class ChainDecisionSentElsewhereError extends ChainOperationError {
+  readonly sentElsewhere = true;
+  constructor() {
+    super("stated", SENT_ELSEWHERE);
+    this.name = "ChainDecisionSentElsewhereError";
   }
 }
 
@@ -254,6 +268,11 @@ export async function writeChainDecision(
     readonly onProgress?: Report | undefined;
     /** Hears step 1 once the wallet signs it, before it is sent. */
     readonly onSigned?: ((sent: ChainDecisionSent) => void) | undefined;
+    /**
+     * Read once the wallet signs step 1, before anything else: false keeps
+     * it unsent, as when another tab of this browser has sent its own.
+     */
+    readonly mayStillSend?: (() => boolean) | undefined;
     readonly onCreated?: ((receipt: ChainDecisionReceipt) => void) | undefined;
     readonly onInBlock?: OnInBlock | undefined;
   },
@@ -302,9 +321,22 @@ export async function writeChainDecision(
     );
   let signed: { readonly txId: Hex; readonly expiresAt: number | null } | null =
     null;
+  const signing = walletSigning(config, wallet);
   const created = await sendWalletWrite(
     (actor) => decisionCreate(author.principalId, actor, body),
-    walletSigning(config, wallet),
+    {
+      ...signing,
+      signer: {
+        ...signing.signer,
+        sign: async (draft) => {
+          const signature = await signing.signer.sign(draft);
+          if (input.mayStillSend?.() === false) {
+            throw new ChainDecisionSentElsewhereError();
+          }
+          return signature;
+        },
+      },
+    },
     {
       pending: pendingOf,
       onStage: (stage) => report(1, stage),
