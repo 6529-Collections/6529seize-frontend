@@ -2,18 +2,25 @@
 
 ## Overview
 
-From the switch-on, identities, handles, profiles, wallets, REP, NIC and
-delegations change on the 6529 Network. `/network/identity` shows the
-connected wallet's identity there and makes each change: the site asks 6529's
-chain gateway for a draft of the transaction, checks it, the wallet signs it,
-and the site sends it. Fees are paid in $fake6529.
+From the switch-on, identities, handles, profiles, wallets, REP (peer-given
+reputation), NIC and delegations change on the 6529 Network. The switch-on is
+when the 6529 Network starts taking these changes, a day or more after 6529.io
+stops taking them. `/network/identity` shows the connected wallet's identity
+there and makes each change in four steps:
 
-The page exists only in builds with `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set
-to `true` and `NEXT_PUBLIC_CHAIN_GATEWAY_URL` set to the gateway's https
-origin. It takes changes, and profile pages use the chain for REP and NIC and
-link here, once the switch-on has passed (`NEXT_PUBLIC_IDENTITY_FREEZE_AT`
-plus 24 hours, or `NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` when later). Before
-that the page says when changes open.
+1. The site asks 6529's chain gateway for a draft of the transaction.
+2. The site checks the draft.
+3. The wallet signs it.
+4. The site sends it.
+
+Fees are paid in $fake6529.
+
+Only builds with `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and
+`NEXT_PUBLIC_CHAIN_GATEWAY_URL` set to the gateway's https origin have the
+page. Once the switch-on has passed (`NEXT_PUBLIC_IDENTITY_FREEZE_AT` plus 24
+hours, or `NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` when later), the page takes
+changes, and profile pages use the chain for REP and NIC and link here. Before
+that, the page says when changes open.
 
 ## Location in the Site
 
@@ -47,8 +54,8 @@ The profile site builder saves its site's place in the same profile document
 of the signed-in profile's identity. It changes only the site's two fields
 and keeps every other field. It signs with this browser's key when there is
 one, without a wallet prompt, and otherwise asks a wallet of that identity
-to sign twice. When the fee is above what the key signs on its own (see
-Rules to Know), the builder sends no change and says the fee: save with the
+to sign twice. When the fee is above what the key signs on its own, the
+builder sends no change. It says the fee: save with the
 wallet instead. Each save costs a $fake6529 fee from the identity's balance,
 as a profile save on this page does, but the site builder doesn't show the
 fee before the wallet asks. If someone saved the profile in the meantime,
@@ -62,15 +69,32 @@ can't read.
 - Your TDH is the most REP you can give across everyone, and the most NIC.
   You can always lower a rating. The REP and NIC forms on profile pages show
   what is left, read from the 6529 Network.
-- For now a wallet can leave its identity only by signing for itself;
-  removing an identity's other wallets comes later, so add only a wallet you
+- The page lets a wallet leave its identity only by signing for itself. It
+  can't remove an identity's other wallets. Add only a wallet you
   control. A wallet that left can rejoin its identity at any time, but waits
   before it can join a different identity or create one. The wait is the 6529
   Network's rule; when the 6529 Network gives it, the page shows its end date
   before you sign, and when you check a wallet to add.
 - The 6529 Network caps how many wallets an identity holds.
-- The browser's key stays in this browser and can't be copied out. Turn it
-  off on this page to end it on the 6529 Network.
+- Sometimes an added wallet waits a number of days before it joins. The page
+  then says so before you sign, and gives the number of days and the earliest
+  day it joins, after 00:00 UTC. It gives the reason too: how many long-standing
+  wallets your identity has. The wallet list marks each of them.
+- The Waiting changes list shows your identity's changes that wait, each with
+  the day it applies, after 00:00 UTC. Any long-standing wallet of your
+  identity can cancel one there until 23:59 UTC the day before. The wallet in
+  6529 Desktop can't sign a cancel: open 6529.io in a browser with that
+  wallet instead. A change that couldn't apply on its day is listed with the
+  reason.
+- When a join waits, the request to add the new wallet says the day it
+  applies, after 00:00 UTC. So does the join's line under Add a wallet, in the
+  browser that started it. Each says so if the wallet isn't added. If the new
+  wallet joins or creates another identity before then, the join doesn't
+  apply.
+- The browser's key is kept in this browser's IndexedDB, and the browser won't
+  let it be copied out. Code on this site, in this browser, can still sign
+  with it while it is on. Turn it off on `/network/identity` to end it on the
+  6529 Network.
 - The browser's key signs a change on its own only when its fee is at most
   20 times what the change costs at the 6529 Network's lowest fees. This
   site sets that limit, and nothing the gateway sends raises it past a fixed
