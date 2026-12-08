@@ -31,7 +31,10 @@ export function E2eePqApproveForm({
   onApproved,
 }: {
   readonly engine: E2eeEngine;
-  /** The pending devices now, to name the one approved. */
+  /**
+   * The own devices a code may approve now (pending and unbound), to name
+   * the one approved.
+   */
   readonly pending: readonly E2eePqPendingDevice[];
   /** The field's label ("Code shown on …"). */
   readonly label: string;
@@ -103,7 +106,7 @@ export function E2eePqApproveForm({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          disabled={approving}
+          readOnly={approving}
           aria-invalid={error !== null}
           aria-describedby={error ? messageId : undefined}
           onChange={(event) => {

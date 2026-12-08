@@ -9,6 +9,8 @@
  * use `6529-e2ee-backup`), so adding it needs no upgrade of the engine
  * database; "Remove encrypted messages from this browser" deletes it too
  * (`local-data.ts`). The public key is derived from the seed by the signer.
+ * Sealing and opening go through WebCrypto, which keeps its own copies of
+ * the seed that no caller can wipe; the callers wipe theirs.
  *
  * `local-data.ts` loads this module with the page, so it imports no record
  * or signer code at runtime.

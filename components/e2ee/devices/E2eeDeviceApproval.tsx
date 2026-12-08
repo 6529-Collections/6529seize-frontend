@@ -39,7 +39,10 @@ function PqDeviceApproval({
         {view.pq.thisDevice.canApprove ? (
           <E2eePqApproveForm
             engine={view.engine}
-            pending={view.pq.pendingOwnDevices}
+            pending={[
+              ...view.pq.pendingOwnDevices,
+              ...view.pq.unboundOwnDevices,
+            ]}
             label={t(locale, "e2ee.pq.approve.labelFor", {
               label: device.label,
             })}

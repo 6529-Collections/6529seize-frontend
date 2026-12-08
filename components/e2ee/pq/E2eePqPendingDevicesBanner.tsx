@@ -39,7 +39,7 @@ export function E2eePqPendingDevicesBanner({
             {pq.thisDevice.canApprove ? (
               <E2eePqApproveForm
                 engine={engine}
-                pending={pending}
+                pending={[...pending, ...pq.unboundOwnDevices]}
                 label={t(locale, "e2ee.pq.approve.labelFor", {
                   label: device.label,
                 })}

@@ -4199,7 +4199,7 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.schema.profileSitePublish":
     "Publish version {version} of the profile site for {handle}.",
   "browserConnector.wallet.schema.pqEnrolment":
-    "Turn on post-quantum protection for {profile}'s encrypted chats.",
+    "Turn on post-quantum protection for the encrypted chats of profile {profile}.",
   "browserConnector.wallet.details": "Everything you sign",
   "browserConnector.wallet.connectIntro":
     "Connect the browser wallet for {address} to continue.",

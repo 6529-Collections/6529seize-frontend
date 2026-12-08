@@ -857,6 +857,8 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.enrol.devices.revoking.other":
     "{count} devices are revoked when you finish.",
   "e2ee.pq.enrol.devices.confirm": "These are all mine",
+  "e2ee.pq.enrol.devices.tooMany":
+    "Keep at most 10 devices. Uncheck the ones you don’t use; they’re revoked.",
   "e2ee.pq.enrol.sign.title": "Sign in your wallet",
   "e2ee.pq.enrol.sign.body":
     "Your wallet asks for one signature to turn on post-quantum protection.",
@@ -864,7 +866,7 @@ export const E2EE_MESSAGES = {
     "Your wallet hasn’t answered yet. Check it, or cancel and try again.",
   "e2ee.pq.enrol.progress.title": "Re-authorizing your devices",
   "e2ee.pq.enrol.progress.body":
-    "Each device takes about 2 seconds. You can close this window; it continues in the background.",
+    "Each device takes about 2 seconds. You can close this; the rest finishes in the background.",
   "e2ee.pq.enrol.done.title": "Post-quantum protection is on",
   "e2ee.pq.enrol.done.body":
     "A new device now joins your chats only when one of your devices, or your recovery code, approves it.",
@@ -897,11 +899,9 @@ export const E2EE_MESSAGES = {
   "e2ee.pq.waiting.approve": "Approve this device",
   "e2ee.pq.waiting.approving":
     "Approving this device. This takes a few seconds.",
-  "e2ee.pq.waiting.approved": "This device is approved.",
   "e2ee.pq.pending.title":
     "A new device wants to join your chats: {label}, {platform}, {time}",
   "e2ee.pq.pending.row": "Waiting for approval",
-  "e2ee.pq.approve.label": "Code shown on the new device",
   "e2ee.pq.approve.labelFor": "Code shown on {label}",
   "e2ee.pq.approve.submit": "Approve",
   "e2ee.pq.approve.approving": "Approving. This takes a few seconds.",

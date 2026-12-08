@@ -24,6 +24,7 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import type { PreparedBackup } from "@/lib/e2ee/backup";
+import { PQ_MAX_ENROLMENT_DEVICES } from "@/lib/e2ee/pq/records";
 import type {
   E2eeDeviceInfo,
   E2eeEngine,
@@ -263,6 +264,7 @@ export function E2eePqEnrolDialog({
 }) {
   const locale = useBrowserLocale();
   const formId = useId();
+  const tooManyId = useId();
   const now = useE2eeNow();
   const { devices } = useE2ee();
   const { manager, snapshot } = useE2eeBackup();
@@ -316,6 +318,8 @@ export function E2eePqEnrolDialog({
   const revoking = devices.filter(
     (device) => device.revokedAt === null && !kept.has(device.deviceKey)
   ).length;
+  // 6529.io's device limit counts recent devices only, so there can be more.
+  const tooMany = kept.size > PQ_MAX_ENROLMENT_DEVICES;
 
   const close = () => {
     // The wallet prompt is open: the flow decides what happens next.
@@ -386,13 +390,16 @@ export function E2eePqEnrolDialog({
   };
 
   const enrol = async () => {
+    // A second click before the step changes starts nothing.
+    if (flowRef.current !== null) {
+      return;
+    }
     const secret = secretRef.current;
     if (!secret) {
       setStep(backupOn ? "code" : "why");
       return;
     }
     const flow = new AbortController();
-    flowRef.current?.abort();
     flowRef.current = flow;
     setErrorKey(null);
     setProgress(null);
@@ -545,24 +552,31 @@ export function E2eePqEnrolDialog({
     devices: () => ({
       body: (
         <div className="tw-flex tw-flex-col tw-gap-3">
-          <p className={TEXT_CLASS}>
-            {t(locale, "e2ee.pq.enrol.devices.body")}
-          </p>
-          <DeviceChoices
-            devices={choices}
-            unchecked={unchecked}
-            onToggle={(deviceKey, keep) => {
-              setUnchecked((current) => {
-                const next = new Set(current);
-                if (keep) {
-                  next.delete(deviceKey);
-                } else {
-                  next.add(deviceKey);
-                }
-                return next;
-              });
-            }}
-          />
+          <fieldset className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-border-0 tw-p-0">
+            <legend className={`${TEXT_CLASS} tw-mb-3 tw-p-0`}>
+              {t(locale, "e2ee.pq.enrol.devices.body")}
+            </legend>
+            <DeviceChoices
+              devices={choices}
+              unchecked={unchecked}
+              onToggle={(deviceKey, keep) => {
+                setUnchecked((current) => {
+                  const next = new Set(current);
+                  if (keep) {
+                    next.delete(deviceKey);
+                  } else {
+                    next.add(deviceKey);
+                  }
+                  return next;
+                });
+              }}
+            />
+          </fieldset>
+          {tooMany ? (
+            <p id={tooManyId} className="tw-m-0 tw-text-sm tw-text-amber-200">
+              {t(locale, "e2ee.pq.enrol.devices.tooMany")}
+            </p>
+          ) : null}
           {revoking > 0 ? (
             <p className="tw-m-0 tw-text-sm tw-text-amber-200">
               {tCount(
@@ -583,7 +597,13 @@ export function E2eePqEnrolDialog({
           <Button variant="secondary" size="md" onClick={close}>
             {t(locale, "e2ee.action.cancel")}
           </Button>
-          <Button variant="action" size="md" onClick={() => void enrol()}>
+          <Button
+            variant="action"
+            size="md"
+            disabled={tooMany}
+            aria-describedby={tooMany ? tooManyId : undefined}
+            onClick={() => void enrol()}
+          >
             {t(locale, "e2ee.pq.enrol.devices.confirm")}
           </Button>
         </>

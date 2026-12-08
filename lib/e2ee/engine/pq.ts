@@ -321,10 +321,10 @@ function keptDevices(
     .filter((device) => device.revoked_at === null)
     .map((device) => lower(device.device_key));
   const keep = new Set([deviceKey, ...keepDeviceKeys.map(lower)]);
-  if (
-    keep.size > PQ_MAX_ENROLMENT_DEVICES ||
-    [...keep].some((key) => !active.includes(key))
-  ) {
+  if (keep.size > PQ_MAX_ENROLMENT_DEVICES) {
+    throw new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys.count");
+  }
+  if ([...keep].some((key) => !active.includes(key))) {
     throw new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys");
   }
   return {

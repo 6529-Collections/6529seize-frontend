@@ -37,6 +37,11 @@ describe("post-quantum error copy", () => {
       getPqEnrolError(new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys"))
     ).toEqual({ key: "e2ee.pq.error.devicesChanged", step: "devices" });
     expect(
+      getPqEnrolError(
+        new E2eeError("E2EE_INVALID_INPUT", "keepDeviceKeys.count")
+      )
+    ).toEqual({ key: "e2ee.pq.enrol.devices.tooMany", step: "devices" });
+    expect(
       getPqEnrolError(new E2eeError("E2EE_INVALID_INPUT", "recoverySecret"))
     ).toEqual({ key: "e2ee.backup.error.codeFormat", step: "code" });
     expect(getPqEnrolError(new E2eeError("E2EE_SIGNATURE_FAILED"))).toEqual({

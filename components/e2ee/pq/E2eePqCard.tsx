@@ -78,7 +78,7 @@ function FinishOtherDevices({
           </p>
           <E2eePqApproveForm
             engine={engine}
-            pending={pq.unboundOwnDevices}
+            pending={[...pq.pendingOwnDevices, ...pq.unboundOwnDevices]}
             label={t(locale, "e2ee.pq.approve.labelFor", {
               label: device.label,
             })}

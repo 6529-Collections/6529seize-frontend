@@ -209,6 +209,31 @@ describe("E2eePqEnrolDialog", () => {
     expect(secret).toEqual(new Uint8Array(32));
   });
 
+  it("keeps at most 10 devices, and says to uncheck the rest", async () => {
+    const { manager } = backupManager("on");
+    const extra = Array.from({ length: 9 }, (_, index) =>
+      device({
+        deviceKey: `0x${(index + 1).toString(16).padStart(2, "0").repeat(32)}`,
+        label: `Spare ${index + 1}`,
+        expiresAt: FAR,
+      })
+    );
+    const engine = engineWithDevices(extra);
+    renderDialog(engine, manager);
+    await reachDevices();
+    const confirm = screen.getByRole("button", { name: "These are all mine" });
+    const tooMany =
+      "Keep at most 10 devices. Uncheck the ones you don’t use; they’re revoked.";
+    // Twelve checked.
+    expect(screen.getByText(tooMany)).toBeVisible();
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Spare 1\b/u }));
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Spare 2\b/u }));
+    expect(screen.queryByText(tooMany)).toBeNull();
+    expect(confirm).toBeEnabled();
+  });
+
   it("counts the expired devices it revokes too, as the engine reports them", async () => {
     const { manager } = backupManager("on");
     const engine = engineWithDevices([

@@ -40,8 +40,9 @@ export function getPqErrorKey(error: unknown): MessageKey {
 
 /**
  * Copy for a failed `enrolPq`, and the step that can fix it: a device list
- * that no longer matches goes back to the list, a secret the engine refused
- * back to the code, everything else stays on the list with Try again.
+ * that no longer matches, or keeps too many, goes back to the list, a secret
+ * the engine refused back to the code, everything else stays on the list
+ * with Try again.
  */
 export function getPqEnrolError(error: unknown): {
   readonly key: MessageKey;
@@ -50,8 +51,11 @@ export function getPqEnrolError(error: unknown): {
   const code = getE2eeErrorCode(error);
   if (code === "E2EE_INVALID_INPUT") {
     const field = error instanceof Error ? error.message : "";
-    return field === "recoverySecret"
-      ? { key: "e2ee.backup.error.codeFormat", step: "code" }
+    if (field === "recoverySecret") {
+      return { key: "e2ee.backup.error.codeFormat", step: "code" };
+    }
+    return field === "keepDeviceKeys.count"
+      ? { key: "e2ee.pq.enrol.devices.tooMany", step: "devices" }
       : { key: "e2ee.pq.error.devicesChanged", step: "devices" };
   }
   return { key: getPqErrorKey(error), step: "devices" };
