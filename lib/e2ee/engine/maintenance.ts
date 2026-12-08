@@ -130,7 +130,10 @@ const untrustedEntry = (
  * A leaf has no add to decide, so a member whose devices are all leaves
  * costs no grant check, and no post-quantum record read after the one that
  * judges their enrolment when they are first seen (trust.ts
- * `pinFirstSighting`).
+ * `pinFirstSighting`). A member whose first sighting waits (no
+ * post-quantum answer in this run so far, or a record that can't be read
+ * now) is treated like a record that can't be read: nothing of theirs is
+ * added this pass, and what was shown for their devices stays.
  */
 async function activeDevices(
   ctx: EngineContext,
@@ -146,10 +149,13 @@ async function activeDevices(
       )
   );
   const leaves = new Set(runtime.record.members.map((m) => m.deviceKey));
-  await pinLeavesOnFirstSighting(
-    ctx,
-    runtime.record.members.filter(
-      (member) => member.profileId !== null && principals.has(member.profileId)
+  const waiting = new Set(
+    await pinLeavesOnFirstSighting(
+      ctx,
+      runtime.record.members.filter(
+        (member) =>
+          member.profileId !== null && principals.has(member.profileId)
+      )
     )
   );
   for (const profileId of principals) {
@@ -164,15 +170,18 @@ async function activeDevices(
       ) {
         continue;
       }
-      // A record that can't be read now (post-quantum or device) leaves
-      // this device out of this pass: it is not added, it keeps what was
-      // shown for it, and the rest of the pass, sends included, goes on.
-      const trust = await deviceTrust(ctx, device).catch((error: unknown) => {
-        if (error instanceof RetryableError) {
-          return null;
-        }
-        throw error;
-      });
+      // A record that can't be read now (post-quantum or device), or a
+      // first sighting that waits, leaves this device out of this pass: it
+      // is not added, it keeps what was shown for it, and the rest of the
+      // pass, sends included, goes on.
+      const trust = waiting.has(profileId)
+        ? null
+        : await deviceTrust(ctx, device).catch((error: unknown) => {
+            if (error instanceof RetryableError) {
+              return null;
+            }
+            throw error;
+          });
       if (trust === null) {
         const shown = ctx.store.findUntrusted(key);
         if (shown?.profileId === profileId) {

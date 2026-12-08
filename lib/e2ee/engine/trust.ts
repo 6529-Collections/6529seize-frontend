@@ -251,8 +251,9 @@ async function saveTrust(ctx: EngineContext, next: StoredTrust): Promise<void> {
  * (`judgeFirstSighting`); one it can't judge yet (no post-quantum answer in
  * this run so far, or a record that can't be read now) keeps no pin until a
  * later pass, and is returned. A person pinned meanwhile by another caller
- * keeps those pins. Pins for this profile itself only judge revocations
- * (see the header): they never make an own device trusted.
+ * keeps those pins, with these added. Pins for this profile itself only
+ * judge revocations (see the header): they never make an own device
+ * trusted.
  */
 export async function pinFirstSighting(
   ctx: EngineContext,
@@ -279,12 +280,18 @@ export async function pinFirstSighting(
   const wallets = { ...trust.wallets };
   let changed = false;
   for (const [profileId, set] of fresh) {
-    if (hasPinnedWallets(ctx, profileId)) {
-      continue;
-    }
+    // Pins written meanwhile (another first sighting, or Add device) stay,
+    // and these join them: this person's enrolment was judged above.
     // Insertion order, newest last, so the cap drops the oldest pins.
-    wallets[profileId] = [...set].slice(-MAX_PINNED_WALLETS);
-    changed = true;
+    const before = wallets[profileId] ?? [];
+    const merged = [...new Set([...before, ...set])].slice(-MAX_PINNED_WALLETS);
+    if (
+      merged.length !== before.length ||
+      merged.some((wallet, i) => wallet !== before[i])
+    ) {
+      wallets[profileId] = merged;
+      changed = true;
+    }
   }
   if (changed) {
     await saveTrust(ctx, { ...trust, wallets });
@@ -425,6 +432,7 @@ export async function ignoreUntrustedDevice(
 /**
  * Leaves already in a group were checked when they joined it; a member seen
  * here for the first time pins the wallets of their verified leaves.
+ * Returns the members whose first sighting waits (`pinFirstSighting`).
  */
 export async function pinLeavesOnFirstSighting(
   ctx: EngineContext,
@@ -433,7 +441,7 @@ export async function pinLeavesOnFirstSighting(
     profileId: string | null;
     identity: string;
   }[]
-): Promise<void> {
+): Promise<string[]> {
   const sightings: { profileId: string; wallet: string }[] = [];
   for (const member of members) {
     const profileId = member.profileId;
@@ -454,7 +462,7 @@ export async function pinLeavesOnFirstSighting(
       sightings.push({ profileId, wallet: credential.wallet });
     }
   }
-  await pinFirstSighting(ctx, sightings);
+  return pinFirstSighting(ctx, sightings);
 }
 
 /** The claimed KeyPackages whose devices are trusted. */
@@ -490,10 +498,12 @@ export async function trustedPackages(
     }
   }
   const waiting = await pinFirstSighting(ctx, sightings);
-  // Before this run's post-quantum answer a first-seen person can't be
-  // judged: wait for it rather than add their devices by the wallet rule.
-  if (waiting.length > 0 && ctx.pq.server === undefined) {
-    throw new RetryableError("post-quantum state not known yet");
+  // A first-seen person whose enrolment can't be judged yet (no
+  // post-quantum answer in this run so far, or a record that can't be read
+  // now) has nothing pinned: judging their devices now would apply the
+  // wallet rule with no wallets pinned. The chat waits and can be retried.
+  if (waiting.length > 0) {
+    throw new RetryableError("first sighting not judged yet");
   }
   return onlyTrustedPackages(ctx, packages);
 }
