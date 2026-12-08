@@ -1,6 +1,7 @@
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
+  getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
 import type { ComponentProps } from "react";
@@ -347,6 +348,7 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount,
   runResearchAirdropWrite,
   researchAction,
+  automationLaunch,
   mintingClaimActionPending,
   onMintingClaimActionToggle,
 }: Readonly<{
@@ -359,6 +361,7 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount: number;
   runResearchAirdropWrite: (mintingClaimAction: string | null) => void;
   researchAction?: ApiMintingClaimAction | null;
+  automationLaunch?: Parameters<typeof getLaunchResearchStatus>[0];
   mintingClaimActionPending: string | null;
   onMintingClaimActionToggle: (
     action: string,
@@ -378,6 +381,11 @@ export function DropForgeResearchAirdropSection({
     <div className="tw-space-y-5 tw-pt-4">
       <DropForgeSectionTitleWithToggle
         title="Research Airdrop"
+        status={
+          <DropForgeInlineStatus
+            status={getLaunchResearchStatus(automationLaunch)}
+          />
+        }
         action={researchAction}
         toggleDisabled={isActionToggleDisabled}
         toggleAriaLabel="Research airdrop completed"

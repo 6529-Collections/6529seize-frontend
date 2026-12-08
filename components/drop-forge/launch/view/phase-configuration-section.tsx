@@ -279,12 +279,15 @@ function DropForgePhaseConfigurationSection({
   );
   return (
     <div className="tw-space-y-5 tw-pt-2">
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-        <span className="tw-text-base tw-font-medium tw-text-white">
-          Phase Configuration
-        </span>
-        <DropForgeInlineStatus status={inlineStatuses?.setup} />
-      </div>
+      <DropForgeInlineStatus
+        status={inlineStatuses?.setup}
+        isInitialization={selectedPhase === "phase0"}
+        heading={
+          <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-white">
+            Phase Configuration
+          </h3>
+        }
+      />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-2 lg:tw-gap-x-5">
         <DropForgeFieldBox label="Remaining Editions">
           {manifoldClaim?.remaining ?? "—"}

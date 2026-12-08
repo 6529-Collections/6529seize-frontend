@@ -57,8 +57,9 @@ The launch surface combines:
      While automation is armed or running, the pill shows Phase 0 setup
      progress or, once setup is complete, the mint opening time until mint
      opens. Paused and blocked launches show their current status, and pending
-     manual work takes priority. Expand the panel for the next scheduled
-     action, blockers, automatic execution controls, or to record the hash
+     manual work takes priority. The header shows a retry time while a future
+     retry is scheduled. Expand the panel for the Phase 0 checklist, later
+     phase disclosures, automation controls, or to record the hash
      of an already-sent manual transaction. If an airdrop needs review because
      its category is ambiguous, record the same hash with the correct airdrop
      category.
@@ -83,11 +84,14 @@ The launch surface combines:
 For claims with a saved automation plan, each manual phase transaction shows
 its own status and transaction link. For claims that use the manual flow
 without a saved plan, follow progress in the transaction dialog.
-`Submitted` means the wallet returned a hash. `Mined · confirming` means the
-transaction is on-chain and Drop Forge is verifying it. The row switches to
-`Initialized on-chain`, `Phase update verified`, or `Completed manually` once
-the result is verified. For a revert or verification mismatch, the affected
-row shows the problem and its transaction link.
+`Submitted` means the wallet returned a hash. Once Ethereum includes the
+transaction, the row shows its confirmation count, for example
+`On-chain · 8 of 12 confirmations`. `On-chain · verifying` appears when the
+count is unavailable or the final checks are running. The row switches to
+`Initialized on-chain`, `Phase update verified`, or `Completed manually`
+when the result is verified. The row also shows the transaction link and any
+verification error. A verified manual Research airdrop shows
+`Waiting for finalized supply` until the indexed total includes that receipt.
 
 The manual phase controls sit below the automation panel and remain available to
 authorized operators when automation is blocked, subject to the existing
