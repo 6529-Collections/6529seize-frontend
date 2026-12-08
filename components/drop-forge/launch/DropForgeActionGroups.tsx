@@ -166,7 +166,9 @@ function ActionRow({
     manualLabel !== undefined ||
     action.waiting_for_finalized_supply === true ||
     (action.state === State.Confirmed && wasCompletedManually(action));
-  const hash = showManualReceipt ? (manual?.hash ?? action.hash) : action.hash;
+  const hash = showManualReceipt
+    ? (manual?.hash ?? action.hash)
+    : (action.hash ?? manual?.hash);
   const showError =
     Boolean(action.attempt_error) &&
     !settled(action) &&

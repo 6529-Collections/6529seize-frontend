@@ -1707,36 +1707,52 @@ it("shows the block count and the Research finality status with its receipt link
   );
 });
 
-it("links a verified manual phase edit instead of the original phase update", async () => {
-  const current = launch(true);
-  const oldHash = "0x" + "1".repeat(64);
-  const manualHash = "0x" + "2".repeat(64);
-  current.phases = [
-    { name: "Phase 0", start: 10, end: 20, root: "root", price_wei: "0" },
-    { name: "Phase 1", start: 30, end: 40, root: "root", price_wei: "0" },
-  ];
-  current.actions.push({
-    ...current.actions[0]!,
-    id: "update",
-    kind: ActionKind.Update,
-    phase: 1,
-    hash: oldHash,
-    manual_transaction: { hash: manualHash, state: ManualState.Confirmed },
-  });
-  jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  renderUI(
-    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
-  );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Automatic launch progress" })
-  );
-  const phase = screen.getByText("Phase 1").closest("details")!;
-  fireEvent.click(phase.querySelector("summary")!);
-  expect(within(phase).getByText("Completed manually")).toBeVisible();
-  expect(
-    within(phase).getByRole("link", { name: "View transaction" })
-  ).toHaveAttribute("href", `https://etherscan.io/tx/${manualHash}`);
-});
+it.each([
+  {
+    name: "verified phase edit",
+    state: ActionState.Confirmed,
+    actionHasHash: true,
+  },
+  {
+    name: "unsettled manual action",
+    state: ActionState.Pending,
+    actionHasHash: false,
+  },
+])(
+  "keeps the correct receipt link for a %s",
+  async ({ state, actionHasHash }) => {
+    const current = launch(true);
+    const oldHash = "0x" + "1".repeat(64);
+    const manualHash = "0x" + "2".repeat(64);
+    current.phases = [
+      { name: "Phase 0", start: 10, end: 20, root: "root", price_wei: "0" },
+      { name: "Phase 1", start: 30, end: 40, root: "root", price_wei: "0" },
+    ];
+    current.actions.push({
+      ...current.actions[0]!,
+      id: "update",
+      kind: ActionKind.Update,
+      phase: 1,
+      state,
+      hash: actionHasHash ? oldHash : null,
+      manual_transaction: { hash: manualHash, state: ManualState.Confirmed },
+    });
+    jest.mocked(getForgeLaunch).mockResolvedValue(current);
+    renderUI(
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    const phase = screen.getByText("Phase 1").closest("details")!;
+    fireEvent.click(phase.querySelector("summary")!);
+    if (state === ActionState.Confirmed)
+      expect(within(phase).getByText("Completed manually")).toBeVisible();
+    expect(
+      within(phase).getByRole("link", { name: "View transaction" })
+    ).toHaveAttribute("href", `https://etherscan.io/tx/${manualHash}`);
+  }
+);
 
 it("shows the Research receipt in the launch page's Research tab", () => {
   const current = launch(true);
