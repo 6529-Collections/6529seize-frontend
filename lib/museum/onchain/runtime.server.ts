@@ -40,6 +40,13 @@ const REFRESH_TIMEOUT_CODE = "registry_refresh_timeout";
  * without them.
  */
 const MEDIA_UNVERIFIED_CODE = "registry_media_unverified";
+/**
+ * How long the last snapshot whose index verified is kept over loads whose
+ * media did not verify, counted from when it was loaded. Past this, such a
+ * load is served, so a file no gateway serves cannot hold back new records
+ * for longer.
+ */
+const KEEP_VERIFIED_MAX_MS = 60 * 60 * 1000;
 /** Failed loads after which the last snapshot is served until the retry. */
 const KEEP_LAST_CODES: ReadonlySet<string> = new Set([
   REFRESH_TIMEOUT_CODE,
@@ -57,6 +64,8 @@ interface CacheEntry {
 
 let cached: CacheEntry | undefined;
 let lastReady: OnchainMuseumSnapshot | undefined;
+/** When `lastReady` was loaded, by `Date.now()`. */
+let lastReadyAt = 0;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
 /**
@@ -135,14 +144,20 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     if (unverified.length > 0 && lastReady?.media.index.state === "verified") {
       // A file a gateway did not serve this time would take images off the
       // pages: all of them for the index, a manifest's works' for a
-      // manifest. So the last snapshot whose index verified is kept.
-      // Logged by state and CID only: a gateway URL can carry a key.
+      // manifest. So the last snapshot whose index verified is kept, for up
+      // to an hour. Logged by state and CID only: a gateway URL can carry a
+      // key.
+      const detail = `${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${unverified.join("; ")}`;
+      if (Date.now() - lastReadyAt <= KEEP_VERIFIED_MAX_MS) {
+        console.error(`[museum] registry snapshot refresh failed: ${detail}`);
+        return { status: "unavailable", errorCode: MEDIA_UNVERIFIED_CODE };
+      }
       console.error(
-        `[museum] registry snapshot refresh failed: ${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${unverified.join("; ")}`
+        `[museum] registry snapshot refresh served without verified media: ${detail}; the last verified snapshot was over an hour old`
       );
-      return { status: "unavailable", errorCode: MEDIA_UNVERIFIED_CODE };
     }
     lastReady = snapshot;
+    lastReadyAt = Date.now();
     return { status: "ready", snapshot };
   } catch (error) {
     // Two reads in a row found that the address does not hold the registry
@@ -182,7 +197,8 @@ function refresh(): Promise<OnchainMuseumLoadState> {
  * one refresh runs; a failed load is retried after thirty seconds. A refresh
  * still running after three minutes counts as failed, and the last snapshot
  * is served until its retry. So does a load whose file index or a listed
- * presentation manifest did not verify, while the last snapshot's index did.
+ * presentation manifest did not verify, while the last snapshot's index did
+ * and that snapshot is at most an hour old.
  * A load whose two reads both find another contract, owner or interface at
  * the registry address drops the last snapshot, so the pages show the
  * Museum as unavailable.

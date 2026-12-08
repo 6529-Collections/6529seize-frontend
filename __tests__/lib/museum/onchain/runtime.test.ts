@@ -6,8 +6,9 @@
 // the registry address is read once more; only when the second read fails a pin too does the
 // loader drop that snapshot, so the pages show the Museum as unavailable. A refresh that runs past
 // its time limit counts as failed, and nothing it answers later is served. So does a load whose
-// file index or a listed manifest did not verify, while the last snapshot's index did; with no such
-// snapshot, that load is served. Each failed load is logged once. Each test loads the loader
+// file index or a listed manifest did not verify, while the last snapshot's index did, for up to an
+// hour after that snapshot was loaded; past the hour, or with no such snapshot, that load is served.
+// Each failed load is logged once. Each test loads the loader
 // afresh, since it keeps its cache in module state.
 import { zeroAddress, type Address } from "viem";
 import type {
@@ -530,6 +531,51 @@ describe("getOnchainMuseum when a load's media did not verify", () => {
       status: "ready",
       snapshot: fresh,
     });
+  });
+});
+
+describe("getOnchainMuseum when the last verified snapshot is an hour old", () => {
+  const HOUR = 60 * MINUTE;
+
+  it("keeps it at 59 min 59 s, and serves a load whose media did not verify at 1 h and 1 ms", async () => {
+    // Loaded at the start; a load whose index did not verify comes at
+    // 59 min 59 s and is refused.
+    const kept = await freshLoader();
+    const good = snapshotOf(false);
+    kept.read.mockResolvedValue({} as RegistrySnapshot);
+    kept.build.mockResolvedValue(good);
+    await kept.getOnchainMuseum();
+    kept.build.mockResolvedValue(
+      snapshotOf(true, SUCCESSOR, mediaOf("unavailable"))
+    );
+    now += HOUR - 1000;
+    await kept.getOnchainMuseum();
+    await settle();
+    expect(await kept.getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    expect(errors).toHaveBeenCalledTimes(1);
+
+    // Loaded afresh; the same load comes at 1 h and 1 ms and is served.
+    const served = await freshLoader();
+    const goodToo = snapshotOf(false);
+    const bare = snapshotOf(true, SUCCESSOR, mediaOf("unavailable"));
+    served.read.mockResolvedValue({} as RegistrySnapshot);
+    served.build.mockResolvedValue(goodToo);
+    await served.getOnchainMuseum();
+    served.build.mockResolvedValue(bare);
+    now += HOUR + 1;
+    await served.getOnchainMuseum();
+    await settle();
+    expect(await served.getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh served without verified media: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID}); the last verified snapshot was over an hour old`
+    );
   });
 });
 
