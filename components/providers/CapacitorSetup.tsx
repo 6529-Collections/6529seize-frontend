@@ -155,8 +155,11 @@ export default function CapacitorSetup() {
   useEffect(() => {
     if (!isCapacitor) return;
 
-    // Runs before the app's own click handlers, so client-side navigation
-    // never starts for these links.
+    // Spots the link at window capture and opens it from the link itself.
+    // By then React's capture handlers and the gesture guards on document
+    // (long press, swipe) have had the click and may have cancelled it.
+    // Stopping it at the link keeps the app's own click handlers, and so
+    // client-side navigation, from running.
     const openInBrowser = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       const anchor =
@@ -174,9 +177,20 @@ export default function CapacitorSetup() {
         globalThis.location.origin
       );
       if (!url) return;
-      event.preventDefault();
-      event.stopPropagation();
-      openInSystemBrowser(url);
+
+      const openFromLink = (linkEvent: MouseEvent) => {
+        anchor.removeEventListener("click", openFromLink, true);
+        if (linkEvent !== event || linkEvent.defaultPrevented) return;
+        linkEvent.preventDefault();
+        linkEvent.stopPropagation();
+        openInSystemBrowser(url);
+      };
+      anchor.addEventListener("click", openFromLink, true);
+      // A guard that stopped the click leaves the listener behind.
+      globalThis.setTimeout(
+        () => anchor.removeEventListener("click", openFromLink, true),
+        0
+      );
     };
 
     globalThis.addEventListener("click", openInBrowser, true);
