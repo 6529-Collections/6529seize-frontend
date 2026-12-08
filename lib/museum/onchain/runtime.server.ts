@@ -41,9 +41,9 @@ const REFRESH_TIMEOUT_CODE = "registry_refresh_timeout";
  */
 const MEDIA_UNVERIFIED_CODE = "registry_media_unverified";
 /**
- * How long loads are refused for their media in a row, counted from the
- * first of them. Past this, such a load is served, so a file no gateway
- * serves cannot hold back new records for longer.
+ * The most counted refusal time a run of refusals for media may reach. Past
+ * this, such a load is served, so a file no gateway serves cannot hold back
+ * new records for longer, however often requests come.
  */
 const KEEP_VERIFIED_MAX_MS = 60 * 60 * 1000;
 /** Failed loads after which the last snapshot is served until the retry. */
@@ -64,13 +64,15 @@ interface CacheEntry {
 let cached: CacheEntry | undefined;
 let lastReady: OnchainMuseumSnapshot | undefined;
 /**
- * When the first load of the current run of refusals for media was refused,
- * by `Date.now()`; undefined while no run is open. A run ends only when a
- * load is served. A trust error that drops the last snapshot ends it too:
- * no load is refused without a last snapshot, and the next one is served.
- * Once a run has started, time with no loads counts toward the hour.
+ * The current run of refusals for media: its counted refusal time, and when
+ * its last refusal came, by `Date.now()`. Each refusal adds the time since
+ * the one before, but at most `CURRENT_TTL_MS`, so a quiet spell counts ten
+ * minutes at most; the first refusal of a run adds nothing. A served load
+ * ends the run. A trust error that drops the last snapshot ends it too: no
+ * load is refused without a last snapshot, and the next one is served.
  */
-let refusingSince: number | undefined;
+let refusedFor = 0;
+let lastRefusedAt: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
 /**
@@ -163,20 +165,28 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
       // A file a gateway did not serve this time would take images off the
       // pages: all of them for the index, a manifest's works' for a
       // manifest. So the last snapshot is kept while loads are refused, for
-      // up to an hour in a row. Logged by state and CID only: a gateway URL
-      // can carry a key.
+      // up to an hour of counted refusal time. Logged by state and CID only:
+      // a gateway URL can carry a key.
       const detail = `${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${lost.join("; ")}`;
-      refusingSince ??= Date.now();
-      if (Date.now() - refusingSince <= KEEP_VERIFIED_MAX_MS) {
+      const refusedAt = Date.now();
+      if (lastRefusedAt !== undefined) {
+        // A clock that stepped back during the load gives a negative gap,
+        // which counts nothing, so counted time never goes down in a run.
+        const gap = Math.max(0, refusedAt - lastRefusedAt);
+        refusedFor += Math.min(gap, CURRENT_TTL_MS);
+      }
+      lastRefusedAt = refusedAt;
+      if (refusedFor <= KEEP_VERIFIED_MAX_MS) {
         console.error(`[museum] registry snapshot refresh failed: ${detail}`);
         return { status: "unavailable", errorCode: MEDIA_UNVERIFIED_CODE };
       }
       console.error(
-        `[museum] registry snapshot refresh served without verified media: ${detail}; loads were refused for over an hour`
+        `[museum] registry snapshot refresh served without verified media: ${detail}; loads were refused for over an hour of counted refusal time`
       );
     }
     lastReady = snapshot;
-    refusingSince = undefined;
+    refusedFor = 0;
+    lastRefusedAt = undefined;
     return { status: "ready", snapshot };
   } catch (error) {
     // Two reads in a row found that the address does not hold the registry
@@ -217,7 +227,8 @@ function refresh(): Promise<OnchainMuseumLoadState> {
  * still running after three minutes counts as failed, and the last snapshot
  * is served until its retry. So does a load that did not verify a part of
  * its media the last snapshot verified (the file index, or a presentation
- * manifest at the same path), for up to an hour of such loads in a row.
+ * manifest at the same path), for up to an hour of counted refusal time, in
+ * which each quiet gap between refusals counts ten minutes at most.
  * A load whose two reads both find another contract, owner or interface at
  * the registry address drops the last snapshot, so the pages show the
  * Museum as unavailable.
