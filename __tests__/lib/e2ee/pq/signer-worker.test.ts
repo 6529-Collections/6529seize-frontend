@@ -107,6 +107,10 @@ describe("PqSigner and its worker", () => {
     await expect(
       signer.sign(SEED, MESSAGE, CONTEXT, { background: true })
     ).rejects.toThrow(/^E2EE_PQ:NO_WORKER: /u);
+    // Nor makes a key there.
+    await expect(
+      signer.publicKeyFromSeed(SEED, { background: true })
+    ).rejects.toThrow(/^E2EE_PQ:NO_WORKER: /u);
     // A call someone waits for still runs here.
     await expect(signer.publicKeyFromSeed(SEED)).resolves.toHaveLength(32);
   });
@@ -121,6 +125,9 @@ describe("PqSigner and its worker", () => {
     ).rejects.toThrow(/^E2EE_PQ:NO_WORKER: /u);
     // From then on it knows there is no worker.
     await expect(signer.canSignInBackground()).resolves.toBe(false);
+    await expect(
+      signer.publicKeyFromSeed(SEED, { background: true })
+    ).rejects.toThrow(/^E2EE_PQ:NO_WORKER: /u);
     await expect(signer.publicKeyFromSeed(SEED)).resolves.toHaveLength(32);
   });
 

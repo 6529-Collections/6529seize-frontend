@@ -22,7 +22,7 @@ import {
   type SealedState,
 } from "../storage";
 import { PQ_SEED_BYTES, type PqPublicKey } from "./records";
-import type { PqSigner } from "./signer";
+import type { PqCallOptions, PqSigner } from "./signer";
 
 export const E2EE_PQ_DB_NAME = "6529-e2ee-pq";
 const DB_VERSION = 1;
@@ -66,9 +66,10 @@ const seedProblem = (seed: Uint8Array): Error | null =>
 
 async function withPublicKey(
   signer: Pick<PqSigner, "publicKeyFromSeed">,
-  seed: Uint8Array
+  seed: Uint8Array,
+  options: PqCallOptions
 ): Promise<PqApprovalKey> {
-  const publicKey = await signer.publicKeyFromSeed(seed);
+  const publicKey = await signer.publicKeyFromSeed(seed, options);
   return {
     seed,
     publicKey: bytesToHex(publicKey),
@@ -76,28 +77,40 @@ async function withPublicKey(
   };
 }
 
-/** This device's approval key, or null when it has none. */
+/**
+ * This device's approval key, or null when it has none. A `background` load
+ * derives the public key only in the signing worker (signer.ts).
+ */
 export async function loadApprovalKey(
   store: PqApprovalKeyStore,
   signer: Pick<PqSigner, "publicKeyFromSeed">,
   profileId: string,
-  deviceKey: string
+  deviceKey: string,
+  options: PqCallOptions = {}
 ): Promise<PqApprovalKey | null> {
   const seed = await store.get(profileId, deviceKey);
-  return seed === null ? null : await withPublicKey(signer, seed);
+  return seed === null ? null : await withPublicKey(signer, seed, options);
 }
 
 /**
  * This device's approval key, made and stored first when it has none (F1).
- * Announcing it to the server is the caller's next step.
+ * Announcing it to the server is the caller's next step. A `background`
+ * call derives the public key only in the signing worker (signer.ts).
  */
 export async function loadOrCreateApprovalKey(
   store: PqApprovalKeyStore,
   signer: Pick<PqSigner, "publicKeyFromSeed">,
   profileId: string,
-  deviceKey: string
+  deviceKey: string,
+  options: PqCallOptions = {}
 ): Promise<PqApprovalKey> {
-  const existing = await loadApprovalKey(store, signer, profileId, deviceKey);
+  const existing = await loadApprovalKey(
+    store,
+    signer,
+    profileId,
+    deviceKey,
+    options
+  );
   if (existing !== null) {
     return existing;
   }
@@ -106,7 +119,7 @@ export async function loadOrCreateApprovalKey(
   if (seed !== fresh) {
     fresh.fill(0);
   }
-  return await withPublicKey(signer, seed);
+  return await withPublicKey(signer, seed, options);
 }
 
 // ---------------------------------------------------------------------------

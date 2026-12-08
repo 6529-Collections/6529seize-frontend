@@ -36,6 +36,7 @@ export function E2eePqWaitingPanel({ view }: { readonly view: E2eePqView }) {
       <E2eePqThisDeviceApproval
         engine={view.engine}
         approvalCode={view.pq.thisDevice.approvalCode}
+        codeWaits={view.pq.signingWaits}
       />
     </E2eeCenteredMessage>
   );

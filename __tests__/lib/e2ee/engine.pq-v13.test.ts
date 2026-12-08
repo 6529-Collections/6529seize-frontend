@@ -455,6 +455,21 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       expect(a1.engine.getPqState().signingWaits).toBe(false);
     });
 
+    it("makes this device's approval key in the background only in the worker, and on Sign now without one", async () => {
+      const signer = createFakePqSigner();
+      const world = await createWorld({ pqSigner: signer });
+      const { alice } = await enrolled(world);
+      // A new device in a browser where the signing worker can't run.
+      signer.setWorker(false);
+      const a3 = await addSyncDevice(world, alice);
+      await settle(world);
+      expect(a3.engine.getPqState().thisDevice.approvalCode).toBeNull();
+      expect(a3.engine.getPqState().signingWaits).toBe(true);
+      await a3.engine.finishPqSigning();
+      expect(a3.engine.getPqState().thisDevice.approvalCode).not.toBeNull();
+      expect(a3.engine.getPqState().signingWaits).toBe(false);
+    });
+
     it("shows no waiting signatures when nothing is due", async () => {
       const signer = createFakePqSigner({ worker: false });
       const world = await createWorld({ pqSigner: signer });

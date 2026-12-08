@@ -197,8 +197,9 @@ export interface E2eePqState {
   reauthorization: E2eePqProgress | null;
   /**
    * Approvals this device should sign in the background (renewals, or the
-   * rest of an enrolment) wait for the user: the signing worker can't run
-   * here, and signing in the page waits for `finishPqSigning`.
+   * rest of an enrolment), or its approval key under the profile's
+   * enrolment, wait for the user: the signing worker can't run here, and
+   * that work in the page waits for `finishPqSigning`.
    */
   signingWaits: boolean;
   /**
@@ -584,7 +585,8 @@ export interface E2eeEngine {
   ignorePqKey(profileId: string, enrolmentId: string): Promise<void>;
   /**
    * Signs, in the page, the approvals that wait because the signing worker
-   * can't run here (`signingWaits`): renewals and the rest of an enrolment.
+   * can't run here (`signingWaits`): renewals and the rest of an enrolment,
+   * after making this device's approval key when that waited too.
    */
   finishPqSigning(): Promise<void>;
 }

@@ -13,6 +13,7 @@ import {
   ZERO32,
   type PqPublicKey,
 } from "../pq/records";
+import type { PqCallOptions } from "../pq/signer";
 import type { E2eePqProgress } from "../types";
 import { requireDevice, type EngineContext } from "./context";
 import { E2eeError } from "./errors";
@@ -62,16 +63,21 @@ export function signerRole(
     : null;
 }
 
-/** Runs `use` with this device's approval-key seed, wiped afterwards. */
+/**
+ * Runs `use` with this device's approval-key seed, wiped afterwards. A
+ * `background` run loads the key only in the signing worker.
+ */
 export async function withOwnSeed<T>(
   ctx: EngineContext,
+  options: PqCallOptions,
   task: (seed: Uint8Array) => Promise<T>
 ): Promise<T> {
   const key = await loadApprovalKey(
     ctx.pq.approvalKeyStore(),
     ctx.pq.signer(),
     ctx.profileId,
-    requireDevice(ctx).deviceKey
+    requireDevice(ctx).deviceKey,
+    options
   );
   if (key === null) {
     throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
@@ -364,7 +370,7 @@ export async function resumeReauthorization(
   let refused = 0;
   report();
   try {
-    await withOwnSeed(ctx, async (seed) => {
+    await withOwnSeed(ctx, { background: run.background }, async (seed) => {
       let current = own;
       for (const key of ordered) {
         if (current.enrolment?.id !== signer.enrolment.id) {
@@ -425,7 +431,7 @@ export async function renewApprovals(
     return;
   }
   const { ownKey, enrolment } = signer;
-  await withOwnSeed(ctx, async (seed) => {
+  await withOwnSeed(ctx, { background }, async (seed) => {
     for (const key of renewalsDue(ctx, own)) {
       const fresh = await ctx.pq.evaluate(ctx.profileId, 0);
       if (signerOf(ctx, fresh, [BOUND])?.enrolment.id !== enrolment.id) {
@@ -460,9 +466,17 @@ export async function renewApprovals(
   ctx.pq.invalidate(ctx.profileId);
 }
 
-/** Whether this device has approvals to sign now (F2 rest, renewals). */
+/**
+ * Whether this device has approvals to sign now (F2 rest, renewals), or
+ * still lacks its approval key under the profile's enrolment: the pass makes
+ * the key only in the signing worker (ensureApprovalKey), and without one it
+ * waits with the signing.
+ */
 async function signingDue(ctx: EngineContext): Promise<boolean> {
   const own = await ctx.pq.evaluate(ctx.profileId);
+  if (ctx.pq.ownKey === null && own.enrolment !== null) {
+    return true;
+  }
   const signer = signerOf(ctx, own, [BOUND, UNBOUND_CONTROL]);
   if (signer === null) {
     return false;
@@ -476,7 +490,8 @@ async function signingDue(ctx: EngineContext): Promise<boolean> {
 /**
  * The signing a pass may do without the user: the rest of an enrolment
  * (F2) and renewals (F7, 11.4), only in the signing worker. Without one
- * they wait for `finishPqSigning` (v1.3 section 11.8).
+ * they, and this device's approval key, wait for `finishPqSigning` (v1.3
+ * section 11.8).
  */
 export async function backgroundSigning(ctx: EngineContext): Promise<void> {
   if (!(await signingDue(ctx))) {

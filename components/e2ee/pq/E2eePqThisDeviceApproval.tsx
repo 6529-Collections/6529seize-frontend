@@ -99,15 +99,63 @@ function RecoveryApproval({
 }
 
 /**
+ * The code waits for the user: this browser can't make the approval key in
+ * the background (no signing worker, v1.3 section 11.8), so the page does
+ * it on request and pauses while it runs.
+ */
+function PrepareCode({ engine }: { readonly engine: E2eeEngine }) {
+  const locale = useBrowserLocale();
+  const [pending, setPending] = useState(false);
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
+  const prepare = async () => {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    setErrorKey(null);
+    try {
+      await engine.finishPqSigning();
+    } catch (error) {
+      setErrorKey(getPqErrorKey(error));
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <div className="tw-flex tw-flex-col tw-items-center tw-gap-2">
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "e2ee.pq.waiting.prepareWaits")}
+      </p>
+      {errorKey ? (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
+          {t(locale, errorKey)}
+        </p>
+      ) : null}
+      <Button
+        variant="action"
+        size="sm"
+        loading={pending}
+        onClick={() => void prepare()}
+      >
+        {t(locale, "e2ee.pq.waiting.prepare")}
+      </Button>
+    </div>
+  );
+}
+
+/**
  * This device's approval code, large and grouped (XXXX-XXXX-XXXX), with
- * where to type it, and the recovery code as the other way in.
+ * where to type it, and the recovery code as the other way in. While the
+ * code waits for the user (`codeWaits`), a button prepares it.
  */
 export function E2eePqThisDeviceApproval({
   engine,
   approvalCode,
+  codeWaits = false,
 }: {
   readonly engine: E2eeEngine;
   readonly approvalCode: string | null;
+  readonly codeWaits?: boolean;
 }) {
   const locale = useBrowserLocale();
   const labelId = useId();
@@ -127,6 +175,8 @@ export function E2eePqThisDeviceApproval({
         >
           {approvalCode}
         </output>
+      ) : codeWaits ? (
+        <PrepareCode engine={engine} />
       ) : (
         <output className="tw-block tw-text-sm tw-text-iron-400">
           {t(locale, "e2ee.pq.waiting.preparing")}

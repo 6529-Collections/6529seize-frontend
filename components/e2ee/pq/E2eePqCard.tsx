@@ -159,6 +159,7 @@ function CardStatus({ view }: { readonly view: E2eePqView }) {
       <E2eePqThisDeviceApproval
         engine={engine}
         approvalCode={pq.thisDevice.approvalCode}
+        codeWaits={pq.signingWaits}
       />
     );
   }
@@ -233,7 +234,10 @@ export function E2eePqCard() {
           {reauthorizing}
         </output>
       ) : null}
-      {pq.signingWaits ? <SigningWaits engine={engine} /> : null}
+      {/* A waiting device signs nothing: its code has the button. */}
+      {pq.signingWaits && !isPqWaiting(view) ? (
+        <SigningWaits engine={engine} />
+      ) : null}
       {pq.enrolled ? null : (
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <Button variant="action" size="sm" onClick={() => setEnrolling(true)}>

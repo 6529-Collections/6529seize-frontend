@@ -3,6 +3,7 @@ import type { ApiE2eePqEnrolment } from "../api-types";
 import { digestBytes } from "../digests";
 import { loadOrCreateApprovalKey } from "../pq/approval-key-store";
 import type { PqKeyChange } from "../pq/key-change";
+import type { PqCallOptions } from "../pq/signer";
 import {
   announcementDigest,
   approvalCode,
@@ -112,10 +113,13 @@ export function reportPqKeyChange(
 /**
  * This device's approval key, made, stored and announced when needed (F1).
  * Null when the server lists another key for this device (announcements
- * are write-once): the server's stays and this device cannot approve.
+ * are write-once): the server's stays and this device cannot approve. The
+ * pass's `background` call derives the key only in the signing worker;
+ * without one the key waits for `finishPqSigning` (signingWaits).
  */
 async function ensureApprovalKey(
-  ctx: EngineContext
+  ctx: EngineContext,
+  options: PqCallOptions = {}
 ): Promise<PqPublicKey | null> {
   const deviceKey = requireDevice(ctx).deviceKey;
   let own = ctx.pq.ownKey;
@@ -124,7 +128,8 @@ async function ensureApprovalKey(
       ctx.pq.approvalKeyStore(),
       ctx.pq.signer(),
       ctx.profileId,
-      deviceKey
+      deviceKey,
+      options
     );
     key.seed.fill(0);
     own = { publicKey: key.publicKey, keyHash: key.keyHash };
@@ -219,7 +224,7 @@ export async function refreshPqProfile(
 
 async function pqPass(ctx: EngineContext): Promise<void> {
   const steps: (() => Promise<unknown>)[] = [
-    () => ensureApprovalKey(ctx),
+    () => ensureApprovalKey(ctx, { background: true }),
     () => refreshPqProfile(ctx, ctx.profileId),
     // While an enrolment runs here, it signs these itself.
     () => (ctx.pq.enrolling ? Promise.resolve() : backgroundSigning(ctx)),
@@ -487,7 +492,7 @@ export async function approveOwnDevice(
   if (match === null || suites === null) {
     throw new E2eeError("E2EE_PQ_CODE_NO_MATCH");
   }
-  await withOwnSeed(ctx, (seed) =>
+  await withOwnSeed(ctx, {}, (seed) =>
     postGrant(ctx, seed, {
       enrolmentId: enrolment.id,
       deviceKey: match.deviceKey,
@@ -571,7 +576,8 @@ export async function ignorePqKey(
 
 /**
  * The signing that waited for the user because the signing worker can't
- * run here (`signingWaits`), now, in the page.
+ * run here (`signingWaits`), now, in the page: this device's approval key
+ * first when the pass could not make it.
  */
 export async function finishPqSigning(ctx: EngineContext): Promise<void> {
   requirePq(ctx);

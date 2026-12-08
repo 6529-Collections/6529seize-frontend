@@ -108,9 +108,21 @@ export class PqSigner {
     this.options = options;
   }
 
-  /** The 32-byte public key `PK.seed || PK.root` of a 48-byte seed. */
-  async publicKeyFromSeed(seed: Uint8Array): Promise<Uint8Array> {
-    return expectBytes(await this.enqueue({ op: "publicKeyFromSeed", seed }));
+  /**
+   * The 32-byte public key `PK.seed || PK.root` of a 48-byte seed. Key
+   * generation pauses the page too, so a `background` call runs only in
+   * the worker, as a background `sign` does.
+   */
+  async publicKeyFromSeed(
+    seed: Uint8Array,
+    options: PqCallOptions = {}
+  ): Promise<Uint8Array> {
+    return expectBytes(
+      await this.enqueue(
+        { op: "publicKeyFromSeed", seed },
+        options.background === true
+      )
+    );
   }
 
   /**

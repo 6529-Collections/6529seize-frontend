@@ -99,6 +99,26 @@ describe("E2eePqWaitingPanel", () => {
   it("says the code is still being prepared before it is announced", () => {
     renderPanel(waitingEngine({ thisDevice: { approvalCode: null } }));
     expect(screen.getByText("Preparing this device’s code…")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Prepare the code" })
+    ).toBeNull();
+  });
+
+  it("prepares the code on request where it can't be made in the background", async () => {
+    const engine = waitingEngine({
+      thisDevice: { approvalCode: null },
+      signingWaits: true,
+    });
+    renderPanel(engine);
+    expect(
+      screen.getByText(
+        "This browser can’t prepare the code in the background. It takes a moment, and the page pauses while it does."
+      )
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Prepare the code" }));
+    await waitFor(() =>
+      expect(engine.finishPqSigning).toHaveBeenCalledTimes(1)
+    );
   });
 
   it("approves this device with the recovery code and wipes its secret", async () => {

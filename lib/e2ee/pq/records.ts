@@ -173,9 +173,10 @@ export interface PqPublicKey {
 /** The public key and key hash of a 48-byte seed (root or approval key). */
 export async function pqPublicKeyOf(
   signer: Pick<PqSigner, "publicKeyFromSeed">,
-  seed: Uint8Array
+  seed: Uint8Array,
+  options: PqCallOptions = {}
 ): Promise<PqPublicKey> {
-  const publicKey = await signer.publicKeyFromSeed(seed);
+  const publicKey = await signer.publicKeyFromSeed(seed, options);
   return { publicKey: bytesToHex(publicKey), keyHash: keyHash(publicKey) };
 }
 
@@ -507,7 +508,8 @@ export function checkKeyGrantFields(
  * Signs a grant with the key of `seed` (an approval key or the root key):
  * hedged pure SLH-DSA over the 32-byte grant id, empty context. Takes about
  * two seconds. `fields.signer_key_hash` must be this key's hash. A
- * `background` signature runs only in the signing worker (signer.ts).
+ * `background` grant, its key generation and its signature, runs only in
+ * the signing worker (signer.ts).
  */
 export async function signKeyGrant(
   signer: Pick<PqSigner, "publicKeyFromSeed" | "sign">,
@@ -517,7 +519,8 @@ export async function signKeyGrant(
 ): Promise<ApiE2eePqGrantRequest> {
   const { publicKey, keyHash: signerKeyHash } = await pqPublicKeyOf(
     signer,
-    seed
+    seed,
+    options
   );
   if (signerKeyHash !== fields.signer_key_hash.toLowerCase()) {
     throw new Error("The grant names another signer key");

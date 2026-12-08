@@ -15,7 +15,8 @@ import type { E2eePqSigner } from "@/lib/e2ee/types";
  * Anyone who knows the public key can forge it: tests only.
  *
  * `{ worker: false }` acts as a signer whose worker can't run: background
- * signatures fail with `E2EE_PQ:NO_WORKER`, as the real signer's do.
+ * signatures and key generation fail with `E2EE_PQ:NO_WORKER`, as the real
+ * signer's do.
  */
 
 const PK_TAG = utf8Encode("fake pq pk");
@@ -67,7 +68,12 @@ export function createFakePqSigner(
       worker = running;
     },
     canSignInBackground: () => Promise.resolve(worker),
-    publicKeyFromSeed: (seed) => {
+    publicKeyFromSeed: (seed, callOptions) => {
+      if (callOptions?.background === true && !worker) {
+        return Promise.reject(
+          new Error(`${PQ_NO_WORKER}: the signing worker is not running`)
+        );
+      }
       if (seed.length !== 48) {
         return Promise.reject(new Error("E2EE_PQ:SEED: 48 bytes"));
       }

@@ -888,6 +888,9 @@ export const E2EE_MESSAGES = {
     "Open 6529.io on a device you already have and enter this code.",
   "e2ee.pq.waiting.codeLabel": "Approval code",
   "e2ee.pq.waiting.preparing": "Preparing this device’s code…",
+  "e2ee.pq.waiting.prepareWaits":
+    "This browser can’t prepare the code in the background. It takes a moment, and the page pauses while it does.",
+  "e2ee.pq.waiting.prepare": "Prepare the code",
   "e2ee.pq.waiting.useRecovery": "Use your recovery code instead",
   "e2ee.pq.waiting.recoveryHint":
     "Use the recovery code you had when you turned on post-quantum protection.",
