@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -15,7 +15,6 @@ import "@/i18n/namespaces/chain-identity";
 import {
   chainGateway,
   type ChainDraft,
-  type ChainIdentityControl,
   type ChainTxStatus,
   type ChainWalletMembership,
 } from "@/lib/chain-identity/gateway";
@@ -51,6 +50,7 @@ import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 import { useJoinDayReads } from "./useJoinDayReads";
+import { useJoinHandOff } from "./useJoinHandOff";
 import { appliesOnText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -218,38 +218,12 @@ function JoinRequestCard({
 }) {
   const locale = useBrowserLocale();
   const { activeProfileProxy } = useAuth();
-  // The card goes as soon as the identity reads at the head with this
-  // wallet, so the page shows where the join stands from then.
-  const [handedOff, setHandedOff] = useState(false);
-  const queryClient = useQueryClient();
-  const controlKey = [QueryKey.CHAIN_IDENTITY, "control", op.principal];
-  // The asking identity's control read, read again at the head.
-  const readControl = async (): Promise<ChainIdentityControl | null> => {
-    const fresh = await chainGateway.getIdentityControl(op.principal as Hex);
-    queryClient.setQueryData(controlKey, fresh);
-    return fresh;
-  };
-  // A join the identity control rule holds stays on this card, which says
-  // the day it joins: the page's own status would call it done. So the
-  // card hands a join a block took to the page only when a fresh read
-  // doesn't list it as waiting; with no read, it keeps it.
-  const handOff = (final: boolean) => {
-    if (!onIncluded) {
-      return;
-    }
-    void readControl().then(
-      (fresh) => {
-        const waits =
-          fresh?.decides === true &&
-          findChange(fresh.pending, joinChangeId(op.tx_id)) !== null;
-        if (!waits) {
-          setHandedOff(true);
-          onIncluded(op.tx_id, final);
-        }
-      },
-      () => undefined
-    );
-  };
+  // The card goes once the join is handed to the page, which shows where
+  // it stands from then.
+  const { handedOff, setHandedOff, readControl, handOff } = useJoinHandOff(
+    op,
+    onIncluded
+  );
   const action = useChainAction(
     (_draft, final) => {
       handOff(final);
@@ -286,7 +260,7 @@ function JoinRequestCard({
   // The requester identity's control read (rule version 11): with two or
   // more long-standing wallets, a join one of them signs waits.
   const control = useQuery({
-    queryKey: controlKey,
+    queryKey: [QueryKey.CHAIN_IDENTITY, "control", op.principal],
     queryFn: ({ signal }) =>
       chainGateway.getIdentityControl(op.principal as Hex, signal),
     enabled: op.principal !== null,
