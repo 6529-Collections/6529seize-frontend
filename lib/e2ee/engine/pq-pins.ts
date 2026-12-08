@@ -420,7 +420,9 @@ function warmRecord(ctx: EngineContext, profileId: string): void {
  * The same rule from the cached record only (no I/O): rosters, notices and
  * self-group read sync. A person with no cached record is judged by the
  * record rules above (a pinned one is not trusted), and their record is
- * read in the background when that keeps a device out.
+ * read in the background whatever that verdict: a person this device has
+ * never read may have enrolled (contract 5.5), and later checks and the
+ * member list then judge them by it.
  */
 export function pqSnapshotVerdict(
   ctx: EngineContext,
@@ -431,11 +433,32 @@ export function pqSnapshotVerdict(
   if (evaluation !== null) {
     return verdictOf(ctx, evaluation, deviceKey);
   }
-  const verdict = verdictWithoutRecord(ctx, profileId);
-  if (pqAvailable(ctx) && refuses(ctx, profileId, verdict)) {
+  if (pqAvailable(ctx)) {
     warmRecord(ctx, profileId);
   }
-  return verdict;
+  return verdictWithoutRecord(ctx, profileId);
+}
+
+/**
+ * Before a commit's "joined" notice judges a person's added device (contract
+ * 5.5): reads that person's record when none is cached, so an enrolled person
+ * this device never read is not judged by the wallet rule. Never throws;
+ * false when the server answers device approval and the record still cannot
+ * be read, and the notice then marks the device unverified.
+ */
+export async function readPqRecordBeforeNotice(
+  ctx: EngineContext,
+  profileId: string
+): Promise<boolean> {
+  if (!pqAvailable(ctx) || ctx.pq.snapshot(profileId) !== null) {
+    return true;
+  }
+  try {
+    await applyPinRules(ctx, await ctx.pq.evaluate(profileId));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const approvedNow = (verdict: PqVerdict | null): boolean =>

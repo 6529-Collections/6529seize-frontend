@@ -14,7 +14,7 @@
 import type { ApiE2eePqEnrolment } from "@/lib/e2ee/api-types";
 import { RetryableError } from "@/lib/e2ee/engine/errors";
 import * as pqEngine from "@/lib/e2ee/engine/pq";
-import { pqVerdict } from "@/lib/e2ee/engine/pq-pins";
+import { pqVerdict, readPqRecordBeforeNotice } from "@/lib/e2ee/engine/pq-pins";
 import { deviceTrust, isTrustedMemberDevice } from "@/lib/e2ee/engine/trust";
 import { keyHash, ZERO32 } from "@/lib/e2ee/pq/records";
 import { createFakePqSigner, fakePqVerify } from "./support/fakePqSigner";
@@ -227,6 +227,53 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       await settle(world);
       expect(bobCtx.pq.snapshot("alice")).not.toBeNull();
       expect(isTrustedMemberDevice(bobCtx, member)).toBe(true);
+    });
+
+    it("reads the record of a person it never read, and keeps their unapproved device untrusted (5.5)", async () => {
+      const world = await createWorld();
+      const { alice } = await enrolled(world);
+      // Registered after the enrolment: unapproved until a sibling approves it.
+      const a3 = await addSyncDevice(world, alice);
+      const dave = await addUser(world, "dave");
+      await settle(world);
+      const daveCtx = ctxOf(dave.primary);
+      expect(daveCtx.pq.snapshot("alice")).toBeNull();
+      const member = {
+        profileId: "alice",
+        deviceKey: keyOf(a3),
+        wallet: alice.account.address,
+      };
+      // The first check has no record to judge by, and reads it.
+      isTrustedMemberDevice(daveCtx, member);
+      await settle(world);
+      expect(daveCtx.pq.snapshot("alice")?.enrolment).not.toBeNull();
+      expect(isTrustedMemberDevice(daveCtx, member)).toBe(false);
+    });
+
+    it("reads an added person's record before the joined notice, and says when it cannot", async () => {
+      const world = await createWorld();
+      await enrolled(world);
+      const dave = await addUser(world, "dave");
+      await settle(world);
+      const daveCtx = ctxOf(dave.primary);
+      expect(daveCtx.pq.snapshot("alice")).toBeNull();
+      const api = dave.primary.options.api;
+      const read = api.getProfilePq.bind(api);
+      api.getProfilePq = () => Promise.reject(new Error("unavailable"));
+      await expect(readPqRecordBeforeNotice(daveCtx, "alice")).resolves.toBe(
+        false
+      );
+      api.getProfilePq = read;
+      await expect(readPqRecordBeforeNotice(daveCtx, "alice")).resolves.toBe(
+        true
+      );
+      expect(daveCtx.pq.snapshot("alice")?.enrolment).not.toBeNull();
+      // Without the server's device-approval answer there is nothing to read.
+      daveCtx.pq.server = null;
+      daveCtx.pq.clear();
+      await expect(readPqRecordBeforeNotice(daveCtx, "alice")).resolves.toBe(
+        true
+      );
     });
 
     it("waits when a record it was told changed cannot be read again", async () => {
