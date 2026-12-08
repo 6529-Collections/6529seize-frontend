@@ -57,6 +57,7 @@ import {
   type Fact,
 } from "../_components/WorkParts";
 import {
+  acquisitionStoryLink,
   artistRecordFor,
   editionText,
   largestImageUrl,
@@ -310,7 +311,12 @@ function Tombstone({
   );
 }
 
-function linkFacts(work: CatalogueWork): Fact[] {
+/**
+ * The pages the work links: its artists, series, acquisition and decision.
+ * The acquisition comes with the link to its story (`story`) when its page
+ * tells how the works came.
+ */
+function linkFacts(work: CatalogueWork, story: CatalogueLink | null): Fact[] {
   const links = (items: readonly CatalogueLink[]) => (
     <span className="tw-flex tw-flex-col tw-gap-1">
       {items.map((item) => (
@@ -339,7 +345,12 @@ function linkFacts(work: CatalogueWork): Fact[] {
   if (work.acquisition !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.work.links.acquisition"),
-      value: <PageLink link={work.acquisition} />,
+      value:
+        story === null ? (
+          <PageLink link={work.acquisition} />
+        ) : (
+          links([work.acquisition, story])
+        ),
     });
   }
   if (work.decision !== null) {
@@ -625,7 +636,8 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
             ...work.decision,
             label: decisionLinkName(catalogue.decisions, work.decision),
           },
-        }
+        },
+    acquisitionStoryLink(catalogue.acquisitions, work)
   );
 
   return (

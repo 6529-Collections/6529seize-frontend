@@ -55,7 +55,7 @@
   "museum.catalogue.shell.path.communityPurchase": "Community purchase",
   "museum.catalogue.shell.path.communityPurchaseCollectors": "Funded by {count} collectors",
   "museum.catalogue.shell.path.communityPurchaseCollectorsOne": "Funded by one collector",
-  "museum.catalogue.shell.path.memeCardFunding": "Funded by a Meme Card",
+  "museum.catalogue.shell.path.memeCardFunding": "Meme Card purchase",
   "museum.catalogue.shell.path.openCall": "Chosen in an open call",
   "museum.catalogue.shell.viewer.open": "Full screen",
   "museum.catalogue.shell.viewer.dialog": "{caption}, full screen",

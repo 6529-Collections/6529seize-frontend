@@ -145,7 +145,7 @@ export interface Funding {
   readonly priceWei: string | null;
   /** Named funders other than the contributors (e.g. a matching donor). */
   readonly funders: readonly CatalogueLink[];
-  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
 }
 
@@ -336,14 +336,41 @@ export interface CatalogueAcquisition {
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
   readonly artists: readonly CatalogueLink[];
-  /** Acquisition essay, gift narrative, source and chronology. */
+  /** Acquisition essay, source and chronology. */
   readonly texts: readonly CatalogueText[];
+  /**
+   * How the works came to the Museum: the gift, purchase or acquisition
+   * story the records keep for it, wherever the text is filed. Neither in
+   * `texts` nor among `records`.
+   */
+  readonly stories: readonly CatalogueText[];
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
   /** ISO date of accession, or of authorization when not yet accessioned. */
   readonly date: string | null;
+  /**
+   * The date the acquisition's card and page show; null when neither the
+   * records nor the steps give one, and `date` is shown as it is.
+   */
+  readonly entry: CollectionEntry | null;
   readonly proof: RecordProof;
+}
+
+/**
+ * One date meaning for an acquisition: the day the Museum received its
+ * works (`entered`), or, for a lot the Museum does not hold yet, the day it
+ * was decided (`decided`). Read from the curated acquisition record's
+ * `ext.6529networkmuseum.profile.collection_entry`: `status` `entered` with
+ * `entered_on`, the UTC day of the lot's last custody receipt, or
+ * `not_entered` with `decided_on`. Until a record carries it, the steps
+ * give it: the last receipt of a lot in the Collection, else the first
+ * decision of one coming or proposed.
+ */
+export interface CollectionEntry {
+  readonly kind: "entered" | "decided";
+  /** The UTC day, `YYYY-MM-DD`. */
+  readonly date: string;
 }
 
 export interface CatalogueSeries {
