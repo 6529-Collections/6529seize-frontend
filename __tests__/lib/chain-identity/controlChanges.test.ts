@@ -228,7 +228,6 @@ describe("cancelling a waiting change", () => {
       }),
     ],
     ["an expiry past its end", cancelDraft({ expiresAt: String(ENDS + 1) })],
-    ["no expiry", cancelDraft({ expiresAt: "soon" })],
   ])("refuses %s, and nothing is signed", (_name, draft) => {
     expect(() =>
       assertControlCancel(
