@@ -117,6 +117,20 @@ function storeContract(name: string, make: () => PqApprovalKeyStore) {
       ).rejects.toThrow("An approval key seed is 48 bytes");
     });
 
+    it("keeps a public key beside a stored seed only", async () => {
+      const publicKey = new Uint8Array(32).fill(4);
+      await store.setPublicKey("p1", DEVICE, publicKey);
+      await expect(store.getPublicKey("p1", DEVICE)).resolves.toBeNull();
+      await store.putIfAbsent("p1", DEVICE, seedOf(1));
+      await expect(store.getPublicKey("p1", DEVICE)).resolves.toBeNull();
+      await store.setPublicKey("p1", DEVICE, publicKey);
+      await expect(store.getPublicKey("p1", DEVICE)).resolves.toEqual(
+        publicKey
+      );
+      await store.delete("p1", DEVICE);
+      await expect(store.getPublicKey("p1", DEVICE)).resolves.toBeNull();
+    });
+
     it("hands out copies", async () => {
       await store.putIfAbsent("p1", DEVICE, seedOf(3));
       const read = await store.get("p1", DEVICE);

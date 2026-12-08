@@ -8,14 +8,17 @@
  * The database is separate from the engine's (`6529-e2ee-pq`, as backups
  * use `6529-e2ee-backup`), so adding it needs no upgrade of the engine
  * database; "Remove encrypted messages from this browser" deletes it too
- * (`local-data.ts`). The public key is derived from the seed by the signer.
+ * (`local-data.ts`). The public key is derived from the seed by the signer
+ * once and kept beside it (it is public), so loading the key needs no key
+ * generation: a browser whose signing worker can't run keeps its key across
+ * reloads without pausing the page.
  * Sealing and opening go through WebCrypto, which keeps its own copies of
  * the seed that no caller can wipe; the callers wipe theirs.
  *
  * `local-data.ts` loads this module with the page, so it imports no record
  * or signer code at runtime.
  */
-import { bytesToHex, keccak256 } from "viem";
+import { bytesToHex, hexToBytes, keccak256 } from "viem";
 import { randomBytes } from "../bytes";
 import {
   generateSealingKey,
@@ -35,6 +38,17 @@ export interface PqApprovalKeyStore {
   readonly kind: "indexeddb" | "memory";
   /** The stored seed of this device's approval key, or null. */
   get(profileId: string, deviceKey: string): Promise<Uint8Array | null>;
+  /** The public key kept beside the seed, or null when none is kept yet. */
+  getPublicKey(
+    profileId: string,
+    deviceKey: string
+  ): Promise<Uint8Array | null>;
+  /** Keeps `publicKey` beside the stored seed; nothing without a seed. */
+  setPublicKey(
+    profileId: string,
+    deviceKey: string,
+    publicKey: Uint8Array
+  ): Promise<void>;
   /**
    * Stores `seed` unless a seed is already stored for this device, and
    * returns the stored one: of two tabs racing, the first write wins.
@@ -66,12 +80,24 @@ const seedProblem = (seed: Uint8Array): Error | null =>
     ? null
     : new Error("An approval key seed is 48 bytes");
 
+/**
+ * The key with its public key: the one kept beside the seed, else derived
+ * (in the worker only, for a `background` call) and kept. A kept key that
+ * does not match its seed fails safe: `signKeyGrant` derives the key again
+ * and refuses a grant whose signer hash differs.
+ */
 async function withPublicKey(
+  store: PqApprovalKeyStore,
   signer: Pick<PqSigner, "publicKeyFromSeed">,
+  ids: { readonly profileId: string; readonly deviceKey: string },
   seed: Uint8Array,
   options: PqCallOptions
 ): Promise<PqApprovalKey> {
-  const publicKey = await signer.publicKeyFromSeed(seed, options);
+  let publicKey = await store.getPublicKey(ids.profileId, ids.deviceKey);
+  if (publicKey === null) {
+    publicKey = await signer.publicKeyFromSeed(seed, options);
+    await store.setPublicKey(ids.profileId, ids.deviceKey, publicKey);
+  }
   return {
     seed,
     publicKey: bytesToHex(publicKey),
@@ -81,7 +107,8 @@ async function withPublicKey(
 
 /**
  * This device's approval key, or null when it has none. A `background` load
- * derives the public key only in the signing worker (signer.ts).
+ * of a key with no public key kept derives it only in the signing worker
+ * (signer.ts).
  */
 export async function loadApprovalKey(
   store: PqApprovalKeyStore,
@@ -91,7 +118,15 @@ export async function loadApprovalKey(
   options: PqCallOptions = {}
 ): Promise<PqApprovalKey | null> {
   const seed = await store.get(profileId, deviceKey);
-  return seed === null ? null : await withPublicKey(signer, seed, options);
+  return seed === null
+    ? null
+    : await withPublicKey(
+        store,
+        signer,
+        { profileId, deviceKey },
+        seed,
+        options
+      );
 }
 
 /**
@@ -121,7 +156,13 @@ export async function loadOrCreateApprovalKey(
   if (seed !== fresh) {
     fresh.fill(0);
   }
-  return await withPublicKey(signer, seed, options);
+  return await withPublicKey(
+    store,
+    signer,
+    { profileId, deviceKey },
+    seed,
+    options
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -131,6 +172,7 @@ export async function loadOrCreateApprovalKey(
 class MemoryPqApprovalKeyStore implements PqApprovalKeyStore {
   readonly kind = "memory" as const;
   private readonly seeds = new Map<string, Uint8Array>();
+  private readonly publicKeys = new Map<string, Uint8Array>();
 
   private static key(profileId: string, deviceKey: string): string {
     return JSON.stringify([profileId, lower(deviceKey)]);
@@ -141,6 +183,28 @@ class MemoryPqApprovalKeyStore implements PqApprovalKeyStore {
       MemoryPqApprovalKeyStore.key(profileId, deviceKey)
     );
     return Promise.resolve(seed ? new Uint8Array(seed) : null);
+  }
+
+  getPublicKey(
+    profileId: string,
+    deviceKey: string
+  ): Promise<Uint8Array | null> {
+    const publicKey = this.publicKeys.get(
+      MemoryPqApprovalKeyStore.key(profileId, deviceKey)
+    );
+    return Promise.resolve(publicKey ? new Uint8Array(publicKey) : null);
+  }
+
+  setPublicKey(
+    profileId: string,
+    deviceKey: string,
+    publicKey: Uint8Array
+  ): Promise<void> {
+    const key = MemoryPqApprovalKeyStore.key(profileId, deviceKey);
+    if (this.seeds.has(key)) {
+      this.publicKeys.set(key, new Uint8Array(publicKey));
+    }
+    return Promise.resolve();
   }
 
   putIfAbsent(
@@ -166,6 +230,7 @@ class MemoryPqApprovalKeyStore implements PqApprovalKeyStore {
     const key = MemoryPqApprovalKeyStore.key(profileId, deviceKey);
     this.seeds.get(key)?.fill(0);
     this.seeds.delete(key);
+    this.publicKeys.delete(key);
     return Promise.resolve();
   }
 
@@ -175,6 +240,7 @@ class MemoryPqApprovalKeyStore implements PqApprovalKeyStore {
       if (owner === profileId) {
         seed.fill(0);
         this.seeds.delete(key);
+        this.publicKeys.delete(key);
       }
     }
     return Promise.resolve();
@@ -198,6 +264,8 @@ interface ApprovalKeyRecord extends SealedState {
   profileId: string;
   deviceKey: string;
   createdAt: number;
+  /** The seed's public key, hex; kept once derived (not secret). */
+  publicKey?: string;
 }
 
 /** Binds a ciphertext to its record: a swapped record does not open. */
@@ -345,6 +413,47 @@ class IndexedDbPqApprovalKeyStore implements PqApprovalKeyStore {
       >
     );
     return record ? await this.openRecord(record) : null;
+  }
+
+  async getPublicKey(
+    profileId: string,
+    deviceKey: string
+  ): Promise<Uint8Array | null> {
+    const db = await this.open();
+    const record = await request(
+      db
+        .transaction(S_APPROVAL_KEYS, "readonly")
+        .objectStore(S_APPROVAL_KEYS)
+        .get([profileId, lower(deviceKey)]) as IDBRequest<
+        ApprovalKeyRecord | undefined
+      >
+    );
+    return record?.publicKey === undefined
+      ? null
+      : hexToBytes(record.publicKey as `0x${string}`);
+  }
+
+  async setPublicKey(
+    profileId: string,
+    deviceKey: string,
+    publicKey: Uint8Array
+  ): Promise<void> {
+    const db = await this.open();
+    const tx = db.transaction(S_APPROVAL_KEYS, "readwrite");
+    const finished = done(tx);
+    const store = tx.objectStore(S_APPROVAL_KEYS);
+    const read = store.get([profileId, lower(deviceKey)]) as IDBRequest<
+      ApprovalKeyRecord | undefined
+    >;
+    read.onsuccess = () => {
+      if (read.result) {
+        store.put({
+          ...read.result,
+          publicKey: bytesToHex(publicKey),
+        } satisfies ApprovalKeyRecord);
+      }
+    };
+    await finished;
   }
 
   async putIfAbsent(

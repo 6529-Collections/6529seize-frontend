@@ -23,6 +23,8 @@ import {
   addUser,
   createWorld,
   settle,
+  startDevice,
+  stopDevice,
   texts,
   type World,
 } from "./support/harness";
@@ -540,6 +542,21 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       await a3.engine.finishPqSigning();
       expect(a3.engine.getPqState().thisDevice.approvalCode).not.toBeNull();
       expect(a3.engine.getPqState().signingWaits).toBe(false);
+    });
+
+    it("keeps an approved device's key across a reload without a worker", async () => {
+      const signer = createFakePqSigner();
+      const world = await createWorld({ pqSigner: signer });
+      const { alice, a2 } = await enrolled(world);
+      signer.setWorker(false);
+      stopDevice(world, a2);
+      const reloaded = await startDevice(world, "alice", alice.account, {
+        storage: a2.storage,
+        enroll: false,
+      });
+      await settle(world);
+      expect(reloaded.engine.getPqState().thisDevice.canApprove).toBe(true);
+      expect(reloaded.engine.getPqState().signingWaits).toBe(false);
     });
 
     it("shows no waiting signatures when nothing is due", async () => {
