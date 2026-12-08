@@ -235,7 +235,17 @@ from and links that block on the explorer. A reader can compare that hash with
 the one the explorer or any other node gives for the block. When the registry
 is frozen, the footer says so and links the successor when the registry names
 one. Still images are checked against the file index of the latest sealed
-release before they are shown. A work's
+release before they are shown. Images come only from that index and the
+presentation manifests it lists. When a read cannot verify the index or a
+manifest that the server's last snapshot verified, the read counts as failed.
+The server then keeps serving that snapshot for up to an hour, and reads again
+after thirty seconds. Such failed reads form a run, and the hour counts from
+the first failed read of the run. A run ends only when a read is served, or
+when the server drops its last snapshot after the registry checks above fail.
+Once a run has started, time with no reads counts toward the hour. Past the
+hour, the server serves the new read, and a work whose image did not verify
+shows none. A read that fails only where the last snapshot failed too, or only
+on a manifest that snapshot did not list, is served. A work's
 **Record** says when its video or HTML work plays without that check, and marks
 a release that is still open. An organization page lists the works its records
 link, or else, under a heading that says so, the works whose copyright or
