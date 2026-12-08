@@ -295,7 +295,7 @@ function JoinRequestCard({
       ? findChange(control.data.pending, joinChangeId(op.tx_id))
       : null;
   const nowMs = useChainClock();
-  const { lapsedJoin } = useJoinDayReads({
+  const { lapsedJoin, gone } = useJoinDayReads({
     txId: op.tx_id,
     principal: op.principal,
     wallet,
@@ -421,10 +421,19 @@ function JoinRequestCard({
   // control read is in, and none when it can't be read.
   const controlKnown = control.data !== undefined;
   const controlFailed = control.isError && !controlKnown;
+  // This wallet's signature went through, or a read lists the join: no
+  // second signing, and the request's expiry no longer says anything.
+  const signed =
+    action.state.kind === "done" ||
+    action.state.kind === "unkept" ||
+    action.state.kind === "unfollowed" ||
+    waitingChange !== null ||
+    lapsedJoin !== null ||
+    gone;
   const blocked =
     blockedReason(locale, {
       checked: checkedDraft !== null,
-      expired: expiresAtMs <= nowMs,
+      expired: !signed && expiresAtMs <= nowMs,
       stranger: identity.isSuccess && !requesterInIdentity,
       readiness,
       names,
@@ -466,6 +475,7 @@ function JoinRequestCard({
       )}
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
         {blocked === null &&
+          !signed &&
           readiness !== null &&
           identity.isSuccess &&
           controlKnown &&
@@ -547,6 +557,16 @@ function JoinRequestCard({
           {t(locale, "chainIdentity.requests.joinLapsed", {
             identity: names.mid,
             date: utcDayText(locale, lapsedJoin.lapsedMs),
+          })}
+        </p>
+      )}
+      {gone && (
+        <p
+          role="status"
+          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "chainIdentity.requests.joinGone", {
+            identity: names.mid,
           })}
         </p>
       )}

@@ -386,10 +386,26 @@ it("says from the joining wallet's side the day a join that waits joins", async 
 });
 
 describe("a card left open past the day its waiting join applies", () => {
-  const op = heldJoin();
+  // The request is open until 9 December, 12:00 UTC.
+  const REQUEST_EXPIRES = Date.UTC(2026, 11, 9, 12);
+  const op = {
+    ...heldJoin(joinDraft({ expiresAt: REQUEST_EXPIRES })),
+    expires_at: REQUEST_EXPIRES,
+  };
   const changeId = joinChangeId(op.tx_id)!;
   const WAITING_LINE =
     "This wallet joins tester_one on December 15, 2026, after 00:00 UTC, unless a long-standing wallet of that identity cancels it. If this wallet joins or creates another identity before then, this join doesn't apply.";
+  const GONE_LINE = "Joining tester_one didn't go through.";
+
+  /** This wallet signed: no second signing, and no word of the expiry. */
+  const expectNoSecondSigning = () => {
+    expect(
+      screen.queryByRole("button", { name: "Review and sign" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The request expired before it went through.")
+    ).not.toBeInTheDocument();
+  };
 
   /** Runs `test` on fake timers from 8 December 2026, 12:00 UTC. */
   async function onFakeTimers(test: () => Promise<void>) {
@@ -409,6 +425,7 @@ describe("a card left open past the day its waiting join applies", () => {
    * read lists it as waiting, to apply from 15 December, 00:00 UTC.
    */
   async function signWaitingJoin() {
+    relay["waiting"]!.mockResolvedValue([op]);
     relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
     gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
     const onIncluded = jest.fn();
@@ -448,6 +465,7 @@ describe("a card left open past the day its waiting join applies", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
     expect(await screen.findByText(WAITING_LINE)).toBeInTheDocument();
+    expectNoSecondSigning();
     return { onIncluded, onChanged };
   }
 
@@ -486,6 +504,8 @@ describe("a card left open past the day its waiting join applies", () => {
         membershipReads
       );
       expect(onIncluded).not.toHaveBeenCalled();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expectNoSecondSigning();
     }));
 
   it("reads again past the day, and hands the join to the page once a read has this wallet in the identity", () =>
@@ -513,6 +533,56 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(onChanged).toHaveBeenCalled();
       expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("offers no second signing, and no expired line, while the join waits past the request's expiry", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      await act(async () => {
+        jest.setSystemTime(Date.UTC(2026, 11, 10, 12));
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("says the join didn't go through once a read past its day lists it neither waiting nor lapsed, as after a cancel", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await signWaitingJoin();
+      // A long-standing wallet cancelled it: no record is left.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("says the join didn't go through once a later change of the identity has cleared its lapsed record", () =>
+    onFakeTimers(async () => {
+      const { onIncluded } = await signWaitingJoin();
+      // The identity's next change: its lapsed records go.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          pending: [
+            waitingChange({
+              kind: "remove",
+              wallet: OTHER_WALLET,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.UTC(2026, 11, 22, 9),
+            }),
+          ],
+        })
+      );
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
+      expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+      expect(onIncluded).not.toHaveBeenCalled();
     }));
 });
 

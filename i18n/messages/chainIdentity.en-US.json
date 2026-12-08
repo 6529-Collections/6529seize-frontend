@@ -190,6 +190,7 @@
   "chainIdentity.requests.joinNoteWaits": "This wallet joins {identity} on {date} at the earliest, after 00:00 UTC, unless a long-standing wallet of that identity cancels it first. If this wallet joins or creates another identity before then, this join doesn't apply.",
   "chainIdentity.requests.joinWaiting": "This wallet joins {identity} on {date}, after 00:00 UTC, unless a long-standing wallet of that identity cancels it. If this wallet joins or creates another identity before then, this join doesn't apply.",
   "chainIdentity.requests.joinLapsed": "Joining {identity} didn't apply on {date}.",
+  "chainIdentity.requests.joinGone": "Joining {identity} didn't go through.",
   "chainIdentity.requests.checking": "Checking whether {identity} adds wallets at once or after a wait.",
   "chainIdentity.requests.controlUnread": "6529.io can't read {identity}'s long-standing wallets right now, so it can't tell whether this join would wait. Reload the page to try again.",
   "chainIdentity.requests.requesterTooNew": "The wallet of {identity} that asked is too new to add a wallet, so this join can't go through. One of that identity's long-standing wallets can ask instead.",

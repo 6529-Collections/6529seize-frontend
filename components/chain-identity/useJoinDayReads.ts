@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import {
@@ -28,7 +28,9 @@ const DUE_POLLS = 40;
  * membership again, every 15 seconds for 10 minutes at most, until a read
  * no longer lists it as waiting. If a read then has this wallet in the
  * identity, the join goes to the page, which shows where it stands. A read
- * that lists it lapsed gives `lapsedJoin`.
+ * that lists it lapsed gives `lapsedJoin`, kept once shown. `gone`: a read
+ * listed it waiting, and a later one lists it neither waiting nor lapsed,
+ * without this wallet in the identity.
  */
 export function useJoinDayReads({
   txId,
@@ -50,7 +52,10 @@ export function useJoinDayReads({
   readonly nowMs: number;
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
   readonly onChanged: () => void;
-}): { readonly lapsedJoin: ChainLapsedControlChange | null } {
+}): {
+  readonly lapsedJoin: ChainLapsedControlChange | null;
+  readonly gone: boolean;
+} {
   const queryClient = useQueryClient();
   const cameDue =
     waitingChange !== null && appliesFromMs(waitingChange.dueMs) <= nowMs;
@@ -98,8 +103,26 @@ export function useJoinDayReads({
   }, [applied, onIncluded, onChanged, txId]);
   // It lapsed. The chain's reasons are worded for the identity's own
   // wallets ("your identity"), so the joining wallet's card names none.
-  const lapsedJoin = control
-    ? findChange(control.lapsed, joinChangeId(txId))
-    : null;
-  return { lapsedJoin };
+  const changeId = joinChangeId(txId);
+  const lapsedNow = control ? findChange(control.lapsed, changeId) : null;
+  // The identity's next change clears a lapsed record: the line stays.
+  const [lapsedJoin, setLapsedJoin] = useState(lapsedNow);
+  if (lapsedNow !== null && lapsedJoin === null) {
+    setLapsedJoin(lapsedNow);
+  }
+  // A cancel leaves no record, and a lapsed one may be gone already: the
+  // card says the join didn't go through, and claims no reason.
+  const [waited, setWaited] = useState(false);
+  if (waitingChange !== null && !waited) {
+    setWaited(true);
+  }
+  const gone =
+    waited &&
+    !applied &&
+    lapsedJoin === null &&
+    lapsedNow === null &&
+    control !== null &&
+    control !== undefined &&
+    findChange(control.pending, changeId) === null;
+  return { lapsedJoin: lapsedJoin ?? lapsedNow, gone };
 }
