@@ -1676,6 +1676,7 @@ test.describe("Home Page @smoke @medium @large", () => {
           };
           root.render(createElement(Countdown, { countdown }));
           globalThis.addEventListener('show-home-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home' })));
+          globalThis.addEventListener('show-browser-mint-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home', mintInBrowser: true })));
         `,
       },
       bundle: true,
@@ -1864,6 +1865,26 @@ test.describe("Home Page @smoke @medium @large", () => {
         });
       }
     }
+
+    await page.evaluate(() =>
+      globalThis.dispatchEvent(new Event("show-browser-mint-countdown"))
+    );
+    const browserMint = page.getByRole("link", { name: "Mint on 6529.io" });
+    await expect(browserMint).toBeVisible();
+    await expect(mint).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+
+    const mintUrl = "https://6529.io/the-memes/mint";
+    await page
+      .context()
+      .route(mintUrl, (route) => route.fulfill({ body: "Mint" }));
+    const [browserPage] = await Promise.all([
+      page.context().waitForEvent("page"),
+      browserMint.click(),
+    ]);
+    await expect(browserPage).toHaveURL(mintUrl);
+    await expect(page).toHaveURL(fixtureUrl);
+    await browserPage.close();
   });
 
   test("should expose the network health route", async ({ page }) => {

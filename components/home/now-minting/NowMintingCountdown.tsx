@@ -12,6 +12,7 @@ interface NowMintingCountdownProps {
   readonly contract: string;
   readonly chainId: number;
   readonly hideMintBtn?: boolean;
+  readonly mintInBrowser?: boolean;
   readonly hideNextDrop?: boolean;
   readonly fullWidth?: boolean;
 }
@@ -22,13 +23,16 @@ export default function NowMintingCountdown({
   contract,
   chainId,
   hideMintBtn,
+  mintInBrowser = false,
   hideNextDrop,
   fullWidth,
 }: NowMintingCountdownProps) {
+  const canMintInBrowser = variant === "home" && mintInBrowser;
   const state = useMintCountdownState(nftId, {
     contract,
     chainId,
     hideMintBtn,
+    canMintInBrowser,
   });
 
   return (
@@ -37,6 +41,7 @@ export default function NowMintingCountdown({
     >
       <NowMintingCountdownContent
         state={state}
+        mintInBrowser={canMintInBrowser}
         variant={variant}
         {...(hideNextDrop !== undefined && { hideNextDrop })}
       />
@@ -46,10 +51,12 @@ export default function NowMintingCountdown({
 
 function NowMintingCountdownContent({
   state,
+  mintInBrowser,
   variant,
   hideNextDrop,
 }: {
   readonly state: MintCountdownState;
+  readonly mintInBrowser: boolean;
   readonly variant: "default" | "home";
   readonly hideNextDrop?: boolean;
 }) {
@@ -73,6 +80,7 @@ function NowMintingCountdownContent({
       return (
         <NowMintingCountdownActive
           countdown={state.countdown}
+          mintInBrowser={mintInBrowser}
           variant={variant}
         />
       );

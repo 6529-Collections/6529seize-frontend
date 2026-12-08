@@ -4912,6 +4912,7 @@ export const EN_US_ROOT_MESSAGES = {
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
   "home.nowMinting.stats.mintPrice": "Mint price",
+  "home.nowMinting.mintOnWeb": "Mint on 6529.io",
   "home.nowMinting.stats.floor": "Floor",
   "home.nowMinting.stats.balance.seized": "SEIZED x{count}",
   "home.nowMinting.stats.balance.unseized": "UNSEIZED",

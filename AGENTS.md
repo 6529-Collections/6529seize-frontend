@@ -254,6 +254,8 @@ is available, use it; otherwise read the relevant files in
 
 - Hide first-party NFT purchasing, offers, listing, minting, paid Meme
   subscription actions, and purchase links in the iOS app in every country.
+  The home mint countdown can show `Mint on 6529.io` when the `AppStorefront`
+  iOS bridge reports `USA`. It opens the web mint in the system browser.
   Use `useNftPurchasingVisibility` and `NftPurchasingGate` to omit actions and
   keep purchase components and requests from starting during hydration.
 - Guard direct routes as well as inbound navigation. Collect returns to the

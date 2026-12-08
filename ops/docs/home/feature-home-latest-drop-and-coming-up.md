@@ -169,9 +169,11 @@ provides another future result. It describes the voting result, not minting.
   below the title and creator, above `Your allowance` and subscriptions.
 - On phone browsers and the mobile app, still artwork fills the panel width
   at its natural aspect ratio and keeps its details below the image.
-- The iOS app hides the countdown `Mint` button and The Memes subscription row.
-  On the web and Android, the row appears after the page loads. A blank space
-  holds its place on pages that show it, then collapses in the iOS app.
+- On the US App Store storefront, the iOS home countdown offers **Mint on
+  6529.io** when a mint is available. The link opens the mint page in your
+  browser. Older iOS app versions and other storefronts hide this link.
+- The Memes subscription row appears on web and Android after the page loads.
+  A blank space holds its place during loading and collapses in the iOS app.
 - Latest Drop and mapped Next Drop cards omit `Your allowance` while no wallet
   address is available, including during initial connection. Once connected,
   compact wrapping pills list each nonzero Phase 0, Phase 1, Phase 2,

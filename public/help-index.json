@@ -8856,7 +8856,7 @@
       ],
       "facts": [
         "The Memes mint route lives at /the-memes/mint.",
-        "In the iOS app, direct links to /the-memes/mint return to The Memes collection. Web and Android offer minting.",
+        "In the iOS app, direct links to /the-memes/mint return to The Memes collection. The US App Store storefront can show Mint on 6529.io in the home countdown, which opens the mint page in the device browser. Older iOS app versions and other storefronts hide this link. Web and Android offer minting.",
         "Mint flow docs explain entry points, common scenarios, and recovery.",
         "If a remembered profile's authorized wallet is disconnected, the mint page hides the duplicate Connect control; selecting SEIZE opens wallet connection and continues when the same wallet reconnects and transaction details are unchanged.",
         "Selecting a different already-authenticated wallet switches the active profile and cancels the old pending mint so refreshed recipient, eligibility, price, and transaction details can be reviewed before selecting SEIZE again; an unauthenticated wallet must complete normal authentication first.",
