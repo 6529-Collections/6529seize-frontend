@@ -1,44 +1,41 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { BASE_PATH } from "@/lib/base-path";
+import {
+  getBrowserUrl,
+  getReturnUrl,
+  isMobileAppUserAgent,
+} from "@/lib/mobile-app";
 
-/** 6529 Mobile adds `6529Mobile/<version>` to its user agent. */
-const MOBILE_APP_USER_AGENT = /\b6529Mobile\/\d/;
-
-/**
- * 6529 Mobile opens other hosts in the system browser, and this one
- * redirects to the same path on 6529.io. The app uses it for links to these
- * docs (helpers/browserOnlyLinks.ts in the app).
- */
-const PRODUCTION_ORIGIN = "https://6529.io";
-const BROWSER_ORIGIN = "https://www.6529.io";
+/** The bar's height plus the phone's bottom inset, with some room to spare. */
+const BAR_CLEARANCE = "calc(5rem + env(safe-area-inset-bottom))";
 
 const noSubscription = () => () => {};
 
 function readIsInApp(): boolean {
-  return MOBILE_APP_USER_AGENT.test(navigator.userAgent);
+  return isMobileAppUserAgent(navigator.userAgent);
 }
 
-/** The app page that linked here, or the app's home page. */
 function readReturnUrl(): string {
-  try {
-    const referrer = new URL(document.referrer);
-    const isDocsPage =
-      referrer.pathname === BASE_PATH ||
-      referrer.pathname.startsWith(`${BASE_PATH}/`);
-    if (referrer.origin === location.origin && !isDocsPage) {
-      return referrer.href;
-    }
-  } catch {
-    // No referrer: go to the home page.
-  }
-  return "/";
+  return getReturnUrl(document.referrer, location.origin, BASE_PATH);
 }
 
 function readOrigin(): string {
   return location.origin;
+}
+
+/** Opens the current page, with its query and hash, in the phone's browser. */
+function openInBrowser(event: MouseEvent<HTMLAnchorElement>) {
+  const url = getBrowserUrl(
+    location.origin,
+    `${location.pathname}${location.search}${location.hash}`
+  );
+  if (!url) return;
+  event.preventDefault();
+  location.assign(url);
 }
 
 /**
@@ -59,28 +56,44 @@ export function MobileAppBar() {
   const origin = useSyncExternalStore(noSubscription, readOrigin, () => "");
   const pathname = usePathname();
 
+  // Scrolling to a focused element or an anchor stops short of the bar.
+  useEffect(() => {
+    if (!isInApp) return;
+    const root = document.documentElement;
+    const previous = root.style.scrollPaddingBottom;
+    root.style.scrollPaddingBottom = BAR_CLEARANCE;
+    return () => {
+      root.style.scrollPaddingBottom = previous;
+    };
+  }, [isInApp]);
+
   if (!isInApp) return null;
 
-  const browserUrl =
-    origin === PRODUCTION_ORIGIN
-      ? `${BROWSER_ORIGIN}${BASE_PATH}${pathname === "/" ? "" : pathname}`
-      : null;
+  const browserUrl = getBrowserUrl(
+    origin,
+    `${BASE_PATH}${pathname === "/" ? "" : pathname}`
+  );
   const linkClass =
     "flex min-h-11 items-center rounded-full border border-fd-border bg-fd-card px-4 text-sm font-medium text-fd-foreground shadow-lg";
 
   return (
     <>
       {/* Keeps the end of each page clear of the bar. */}
-      <div aria-hidden="true" className="h-20 shrink-0" />
+      <div
+        aria-hidden="true"
+        className="shrink-0"
+        style={{ height: BAR_CLEARANCE }}
+      />
+      {/* z-30 keeps the bar under the docs' mobile menu (z-40) and search (z-50). */}
       <nav
         aria-label="6529 Mobile"
-        className="fixed inset-x-0 bottom-0 z-50 flex justify-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="fixed inset-x-0 bottom-0 z-30 flex justify-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <a href={returnUrl} className={linkClass}>
           Back to 6529
         </a>
         {browserUrl && (
-          <a href={browserUrl} className={linkClass}>
+          <a href={browserUrl} onClick={openInBrowser} className={linkClass}>
             Open in browser
           </a>
         )}
