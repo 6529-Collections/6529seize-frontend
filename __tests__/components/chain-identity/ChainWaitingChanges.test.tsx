@@ -479,6 +479,44 @@ describe("a cancel's draft past its signed expiry", () => {
     expect(mockSign).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
   });
+
+  it("drops a cancel at its sign step once the page's clock reaches its draft's expiry exactly, and signs nothing", async () => {
+    const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    expect(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    ).toBeInTheDocument();
+    // Expired means now >= expiresAt, as the node has it.
+    mockNow = BEFORE_DUE + HOUR;
+    again();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Sign with wallet" })
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("alert").textContent).toBe(EXPIRED);
+    expect(mockSign).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
+  it("signs nothing on a click at exactly its draft's expiry, on a page clock a second before", async () => {
+    const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    expect(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    ).toBeInTheDocument();
+    mockNow = BEFORE_DUE + HOUR - 1_000;
+    again();
+    const sign = screen.getByRole("button", { name: "Sign with wallet" });
+    jest.mocked(Date.now).mockImplementation(() => BEFORE_DUE + HOUR);
+    fireEvent.click(sign);
+    expect((await screen.findByRole("alert")).textContent).toBe(EXPIRED);
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(mockSign).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
 });
 
 it("reads the list again every 15 seconds while a listed change is past due, for up to 10 minutes", async () => {
