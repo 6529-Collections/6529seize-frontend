@@ -147,6 +147,7 @@ export function acquisition(
             totalWei: null,
             priceWei: null,
             funders: [],
+            fundedWei: null,
             memeCard: null,
             ...options.funding,
           },
