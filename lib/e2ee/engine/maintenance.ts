@@ -162,8 +162,21 @@ async function activeDevices(
       ) {
         continue;
       }
-      const trust = await deviceTrust(ctx, device);
-      if (trust === "trusted") {
+      // A record that can't be read now (post-quantum or device) leaves
+      // this device out of this pass: it is not added, it keeps what was
+      // shown for it, and the rest of the pass, sends included, goes on.
+      const trust = await deviceTrust(ctx, device).catch((error: unknown) => {
+        if (error instanceof RetryableError) {
+          return null;
+        }
+        throw error;
+      });
+      if (trust === null) {
+        const shown = ctx.store.findUntrusted(key);
+        if (shown?.profileId === profileId) {
+          untrusted.push(shown);
+        }
+      } else if (trust === "trusted") {
         keys.push(key);
       } else if (
         !isIgnoredDevice(ctx, key) &&

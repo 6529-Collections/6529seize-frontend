@@ -320,6 +320,21 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       expect(notice?.unverified).toBe(true);
     });
 
+    it("sends while its own record can't be read and one of its devices waits for approval", async () => {
+      const world = await createWorld();
+      const { alice, a1, bob, g } = await enrolled(world);
+      // A device registered after the enrolment: it waits for approval.
+      await addSyncDevice(world, alice);
+      await settle(world);
+      const a1Ctx = ctxOf(a1);
+      a1Ctx.pq.invalidate("alice");
+      a1.options.api.getProfilePq = () =>
+        Promise.reject(new Error("unavailable"));
+      await a1.engine.send(g, { text: "still sends" });
+      await settle(world);
+      expect(texts(bob.primary.engine.getMessages(g))).toContain("still sends");
+    });
+
     it("waits when a record it was told changed cannot be read again", async () => {
       const world = await createWorld();
       const { a2, bob } = await enrolled(world);
