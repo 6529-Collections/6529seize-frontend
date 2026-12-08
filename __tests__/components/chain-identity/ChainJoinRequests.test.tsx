@@ -551,6 +551,67 @@ describe("a card left open past the day its waiting join applies", () => {
       expectNoDone();
     }));
 
+  const LAPSED_LINE =
+    "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026.";
+
+  /** Signs the join; past its day, a read lists it lapsed with `reasonCode`. */
+  async function lapsedWith(reasonCode: number) {
+    await signWaitingJoin();
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ lapsed: [lapsedChange({ changeId, reasonCode })] })
+    );
+    await pastItsDay();
+    return screen.findByText(LAPSED_LINE);
+  }
+
+  it.each([
+    [
+      1,
+      "tester_one was no longer active by then. There's nothing for this wallet to do.",
+    ],
+    [
+      2,
+      "tester_one had signing rules by then. If it asks again, this wallet can sign the new request.",
+    ],
+    [
+      3,
+      "The wallet that asked was no longer one of tester_one's wallets by then. If another wallet of tester_one asks again, this wallet can sign the new request.",
+    ],
+    [
+      4,
+      "This wallet was already in an identity by then. There's nothing for this wallet to do.",
+    ],
+    [
+      5,
+      "This wallet had left another identity too recently to join this one. After its wait ends, it can sign a new request from tester_one.",
+    ],
+    [
+      6,
+      "tester_one already had as many wallets as it can hold. If it removes one and asks again, this wallet can sign the new request.",
+    ],
+  ])(
+    "says from this wallet's side why its join didn't apply (code %i), and what it can do next",
+    (reasonCode, reason) =>
+      onFakeTimers(async () => {
+        const line = await lapsedWith(reasonCode);
+        expect(line.parentElement?.textContent).toBe(
+          `${LAPSED_LINE} ${reason}`
+        );
+      })
+  );
+
+  // 7 to 9 are a removal's and a first policy's codes. 10, wallet rules,
+  // can be the asking wallet's or this wallet's own, so no one next step
+  // fits. 99 isn't a code known here.
+  it.each([7, 8, 9, 10, 99])(
+    "says only that the join didn't apply for code %i",
+    (reasonCode) =>
+      onFakeTimers(async () => {
+        const line = await lapsedWith(reasonCode);
+        expect(line.parentElement?.textContent).toBe(LAPSED_LINE);
+      })
+  );
+
   it("reads again past the day, and hands the join to the page once a read has this wallet in the identity", () =>
     onFakeTimers(async () => {
       const { onIncluded, onChanged } = await signWaitingJoin();
