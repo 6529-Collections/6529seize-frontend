@@ -784,6 +784,9 @@ describe("a card left open past the day its waiting join applies", () => {
           queryKey: [QueryKey.CHAIN_IDENTITY],
         });
       });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
+      });
       // The line from the read that listed it waiting stays meanwhile.
       expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
@@ -820,6 +823,9 @@ describe("a card left open past the day its waiting join applies", () => {
         await client.invalidateQueries({
           queryKey: [QueryKey.CHAIN_IDENTITY],
         });
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
       });
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
       const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
