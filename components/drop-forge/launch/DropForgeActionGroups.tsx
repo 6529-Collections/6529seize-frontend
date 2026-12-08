@@ -12,7 +12,7 @@ import {
   type ApiDropForgeAction,
 } from "@/generated/models/ApiDropForgeAction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import DropForgeTransactionRecovery from "./DropForgeTransactionRecovery";
 import DropForgeSupplyEvidence from "./DropForgeSupplyEvidence";
@@ -27,7 +27,7 @@ import {
 
 const blockedLabel = "dropForge.actionBlocked";
 const finalizedSupplyLabel = "dropForge.inline.waitingFinalizedSupply";
-const actionLabels: Partial<Record<Kind, string>> = {
+const actionLabels: Partial<Record<Kind, MessageKey>> = {
   [Kind.Initialize]: "dropForge.initialization",
   [Kind.Update]: "dropForge.phaseConfiguration",
 };
@@ -76,12 +76,12 @@ function actionStatus(
 ) {
   if (action.state === State.Skipped) return "dropForge.actionSoldOut" as const;
   if (action.state === State.Confirmed) return completedActionStatus(action);
-  if (action.waiting_for_finalized_supply) return finalizedSupplyLabel as const;
+  if (action.waiting_for_finalized_supply) return finalizedSupplyLabel;
   if (isActionOff(action, payArtistEnabled))
     return "dropForge.actionOff" as const;
   if (action.state === State.Pending && waitingForInitialization)
     return "dropForge.actionInitializing" as const;
-  if (isDropForgeActionBlocked(action, now)) return blockedLabel as const;
+  if (isDropForgeActionBlocked(action, now)) return blockedLabel;
   if (action.state === State.Pending && action.due * 1000 > now)
     return "dropForge.actionScheduled" as const;
   if (action.state === State.Cancelled)
