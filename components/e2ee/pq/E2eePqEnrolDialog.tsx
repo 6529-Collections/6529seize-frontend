@@ -32,11 +32,12 @@ import type {
   E2eePqProgress,
 } from "@/lib/e2ee/types";
 import { getE2eeErrorCode } from "../e2eeErrors";
-import { formatE2eeDate, tCount } from "../e2eeFormat";
+import { formatE2eeDate, formatE2eeWallet, tCount } from "../e2eeFormat";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { useE2eeNow } from "../useE2eeNow";
 import { getPqEnrolError } from "./e2eePqErrors";
 import { formatPqPlatform } from "./e2eePqFormat";
+import { useE2eePqState } from "./useE2eePq";
 
 type Step =
   | "why"
@@ -269,6 +270,14 @@ export function E2eePqEnrolDialog({
   const now = useE2eeNow();
   const { devices } = useE2ee();
   const { manager, snapshot } = useE2eeBackup();
+  // Turning protection on signs with this device's own wallet: with another
+  // one connected, say which one before the recovery code is typed.
+  const walletToConnect =
+    useE2eePqState(engine)?.thisDevice.walletToConnect ?? null;
+  const thisWallet =
+    walletToConnect ??
+    devices.find((device) => device.isThisDevice)?.wallet ??
+    null;
   const secretRef = useRef<Uint8Array | null>(null);
   const [step, setStep] = useState<Step>("why");
   const [code, setCode] = useState("");
@@ -469,7 +478,11 @@ export function E2eePqEnrolDialog({
     );
   }
 
-  const error = errorKey ? t(locale, errorKey) : null;
+  const error = errorKey
+    ? t(locale, errorKey, {
+        wallet: thisWallet ? formatE2eeWallet(thisWallet) : "",
+      })
+    : null;
   const contents: Record<Exclude<Step, "backup">, () => StepContent> = {
     why: () => ({
       body: (
@@ -484,6 +497,13 @@ export function E2eePqEnrolDialog({
           {!backupOn && !backupOff && phase !== "loading" ? (
             <ErrorLine text={t(locale, "e2ee.pq.enrol.why.backupUnknown")} />
           ) : null}
+          {walletToConnect ? (
+            <ErrorLine
+              text={t(locale, "e2ee.pq.error.otherWallet", {
+                wallet: formatE2eeWallet(walletToConnect),
+              })}
+            />
+          ) : null}
           <ErrorLine text={error} />
         </div>
       ),
@@ -496,7 +516,7 @@ export function E2eePqEnrolDialog({
             variant="action"
             size="md"
             loading={busy}
-            disabled={!backupOn && !backupOff}
+            disabled={(!backupOn && !backupOff) || walletToConnect !== null}
             onClick={() => void begin()}
           >
             {t(locale, "e2ee.backup.setup.continue")}

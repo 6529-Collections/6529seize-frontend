@@ -46,6 +46,7 @@ const PHONE_KEY = `0x${"22".repeat(32)}`;
 const OLD_KEY = `0x${"33".repeat(32)}`;
 const EXPIRED_KEY = `0x${"44".repeat(32)}`;
 const FAR = Date.UTC(2099, 0, 1);
+const THIS_WALLET = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
 const ENROLMENT_ID = `0x${"e".repeat(64)}`;
 
 const result = (
@@ -406,6 +407,45 @@ describe("E2eePqEnrolDialog", () => {
       })
     ).toBeVisible();
     expect(engine.enrolPq).toHaveBeenCalledTimes(2);
+  });
+
+  it("names this device's wallet and waits while another one is connected (v1.6)", () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    engine.update({
+      pq: pqState({ thisDevice: { walletToConnect: THIS_WALLET } }),
+    });
+    renderDialog(engine, manager);
+    expect(
+      screen.getByText(
+        "Connect 0x7099…79C8, the wallet this device was set up with, then try again."
+      )
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(manager.unlockRecoverySecret).not.toHaveBeenCalled();
+  });
+
+  it("names this device's wallet when the engine refuses another one", async () => {
+    const { manager } = backupManager("on");
+    const engine = engineWithDevices();
+    engine.update({
+      devices: engine
+        .getDevices()
+        .map((item) =>
+          item.isThisDevice ? { ...item, wallet: THIS_WALLET } : item
+        ),
+    });
+    (engine.enrolPq as jest.Mock).mockRejectedValueOnce(
+      new E2eeError("E2EE_PQ_OTHER_WALLET")
+    );
+    renderDialog(engine, manager);
+    await reachDevices();
+    fireEvent.click(screen.getByRole("button", { name: "These are all mine" }));
+    expect(
+      await screen.findByText(
+        "Connect 0x7099…79C8, the wallet this device was set up with, then try again."
+      )
+    ).toBeVisible();
   });
 
   it("explains a request 6529.io refused", async () => {

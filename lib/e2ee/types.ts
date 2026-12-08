@@ -188,6 +188,12 @@ export interface E2eePqState {
      * another device of the profile approves `approvalCode` to finish it.
      */
     needsKeyBinding: boolean;
+    /**
+     * This device's own wallet (lowercase) while another wallet is
+     * connected, else null. Turning protection on (`enrolPq`) signs with
+     * this device's own wallet only (E2EE_PQ_OTHER_WALLET).
+     */
+    walletToConnect: string | null;
   };
   /** Other active devices of the profile not approved under its enrolment. */
   pendingOwnDevices: E2eePqPendingDevice[];

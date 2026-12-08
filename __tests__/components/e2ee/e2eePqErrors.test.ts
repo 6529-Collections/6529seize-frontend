@@ -14,6 +14,7 @@ describe("post-quantum error copy", () => {
     ["E2EE_PQ_WRONG_RECOVERY_CODE", "e2ee.pq.error.wrongRecoveryCode"],
     ["E2EE_PQ_ALREADY_ENROLLED", "e2ee.pq.error.alreadyOn"],
     ["E2EE_PQ_REFUSED", "e2ee.pq.error.refused"],
+    ["E2EE_PQ_OTHER_WALLET", "e2ee.pq.error.otherWallet"],
   ] as const)("maps %s", (code, key) => {
     expect(getPqErrorKey(new E2eeError(code))).toBe(key);
   });
@@ -46,6 +47,10 @@ describe("post-quantum error copy", () => {
     ).toEqual({ key: "e2ee.backup.error.codeFormat", step: "code" });
     expect(getPqEnrolError(new E2eeError("E2EE_SIGNATURE_FAILED"))).toEqual({
       key: "e2ee.pq.error.walletFailed",
+      step: "devices",
+    });
+    expect(getPqEnrolError(new E2eeError("E2EE_PQ_OTHER_WALLET"))).toEqual({
+      key: "e2ee.pq.error.otherWallet",
       step: "devices",
     });
   });

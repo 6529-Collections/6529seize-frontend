@@ -31,6 +31,7 @@ const PQ_UNAVAILABLE: E2eePqState = {
     canApprove: false,
     approvalCode: null,
     needsKeyBinding: false,
+    walletToConnect: null,
   },
   pendingOwnDevices: [],
   unboundOwnDevices: [],

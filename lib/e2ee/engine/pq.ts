@@ -357,11 +357,11 @@ export async function enrolPq(
   await hooks.refreshMe();
   requirePq(ctx);
   const device = requireDevice(ctx);
-  // Contract v1.6: the enrolment is signed by this device's own wallet,
-  // which its owner's contacts already trust for it; another wallet of the
-  // profile would leave every contact, and every other device, to accept
-  // the key by hand.
-  if (lower(ctx.options.wallet) !== lower(device.grant.wallet)) {
+  // Contract v1.6: the enrolment is signed by this device's own wallet, the
+  // one its grant carries (contacts who saw this device pinned it; others
+  // may not have, and accept the key by hand). Another wallet of the profile
+  // may be one no contact and no other device of the profile ever pinned.
+  if (walletToConnect(ctx) !== null) {
     throw new E2eeError("E2EE_PQ_OTHER_WALLET");
   }
   const deviceKey = device.deviceKey;
@@ -611,6 +611,7 @@ const UNAVAILABLE_STATE: E2eePqState = {
     canApprove: false,
     approvalCode: null,
     needsKeyBinding: false,
+    walletToConnect: null,
   },
   pendingOwnDevices: [],
   unboundOwnDevices: [],
@@ -642,6 +643,12 @@ function ownDevicesWhere(
       platform: platformOf(device.platform),
       createdAt: device.created_at,
     }));
+}
+
+/** This device's own wallet while another wallet is connected, else null. */
+function walletToConnect(ctx: EngineContext): string | null {
+  const own = ctx.device ? lower(ctx.device.grant.wallet) : null;
+  return own !== null && own !== lower(ctx.options.wallet) ? own : null;
 }
 
 function needsAccept(ctx: EngineContext): E2eePqKeyChange[] {
@@ -699,6 +706,7 @@ function computePqState(ctx: EngineContext): E2eePqState {
         deviceKey !== null &&
         own.announced.has(deviceKey) &&
         namesNoKey(own, deviceKey),
+      walletToConnect: walletToConnect(ctx),
     },
     pendingOwnDevices: pinned
       ? ownDevicesWhere(ctx, (key) => !own.validity.approved.has(key))
