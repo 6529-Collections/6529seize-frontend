@@ -4912,7 +4912,6 @@ export const EN_US_ROOT_MESSAGES = {
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
   "home.nowMinting.stats.mintPrice": "Mint price",
-  "home.nowMinting.mintOnWeb": "Mint on 6529.io",
   "home.nowMinting.stats.floor": "Floor",
   "home.nowMinting.stats.balance.seized": "SEIZED x{count}",
   "home.nowMinting.stats.balance.unseized": "UNSEIZED",
@@ -4943,6 +4942,9 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.description.collections": "Collections",
   "theMemes.mint.metadata.description":
     "View the latest mint from The Memes collection.",
+  "home.nowMinting.mint": "Mint",
+  "home.nowMinting.opensInBrowser": "(opens in your browser)",
+  "home.nowMinting.openBrowserFailed": "Could not open the mint page. Tap again to retry.",
   "theMemes.mint.openWebMint": "Mint on 6529.io",
   "theMemes.mint.connect.connectedProfile": "Connected Profile",
   "theMemes.mint.connect.profileStats": "TDH: {tdh} - Level: {level}",

@@ -1,6 +1,9 @@
-import { renderHook } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { useMintCountdownState } from "@/hooks/useMintCountdownState";
 import { Time } from "@/helpers/time";
+import NowMintingCountdown from "@/components/home/now-minting/NowMintingCountdown";
+
+let mockIsIos = false;
 
 jest.mock("@/components/cookies/CookieConsentContext", () => ({
   useCookieConsent: () => ({ country: "US" }),
@@ -8,7 +11,7 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
 
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
-  default: () => ({ isIos: false }),
+  default: () => ({ isIos: mockIsIos }),
 }));
 
 jest.mock("@/hooks/useManifoldClaim", () => ({
@@ -39,6 +42,7 @@ const { useManifoldClaim, ManifoldClaimStatus, ManifoldPhase } =
   };
 
 beforeEach(() => {
+  mockIsIos = false;
   jest.spyOn(Date, "now").mockReturnValue(150 * 1000);
 });
 
@@ -126,3 +130,47 @@ test("keeps the next meme phase countdown inactive until the claim advances", ()
     },
   });
 });
+
+test.each([
+  { variant: "home", mintInBrowser: false, hideMintBtn: false, visible: false },
+  { variant: "home", mintInBrowser: true, hideMintBtn: false, visible: true },
+  { variant: "home", mintInBrowser: true, hideMintBtn: true, visible: false },
+  {
+    variant: "default",
+    mintInBrowser: true,
+    hideMintBtn: false,
+    visible: false,
+  },
+] as const)(
+  "gates the iOS mint control ($variant, $mintInBrowser, $hideMintBtn)",
+  ({ variant, mintInBrowser, hideMintBtn, visible }) => {
+    mockIsIos = true;
+    useManifoldClaim.mockReturnValue({
+      claim: {
+        status: ManifoldClaimStatus.ACTIVE,
+        phase: ManifoldPhase.PUBLIC,
+        startDate: 100,
+        endDate: 200,
+      },
+    });
+    render(
+      <NowMintingCountdown
+        variant={variant}
+        nftId={1}
+        contract="0x1"
+        chainId={1}
+        mintInBrowser={mintInBrowser}
+        hideMintBtn={hideMintBtn}
+      />
+    );
+    expect(
+      screen.queryByRole("link", { name: "Mint" })
+    ).not.toBeInTheDocument();
+    const button = screen.queryByRole("button", { name: /Mint on 6529.io/ });
+    if (visible) {
+      expect(button).toBeInTheDocument();
+    } else {
+      expect(button).not.toBeInTheDocument();
+    }
+  }
+);

@@ -10,12 +10,20 @@ import { useEffect, useState } from "react";
 const PLUGIN_NAME = "AppStorefront";
 
 const storefront = registerPlugin<{
-  getCurrent(): Promise<{ countryCode: string | null }>;
+  getCurrent(): Promise<{
+    countryCode: string | null;
+    canOpenMemeMintInBrowser?: boolean;
+  }>;
+  openMemeMintInBrowser(): Promise<void>;
   addListener(
     eventName: "storefrontChanged",
     listener: () => void
   ): Promise<PluginListenerHandle>;
 }>(PLUGIN_NAME);
+
+export function openMemeMintInBrowser(): Promise<void> {
+  return storefront.openMemeMintInBrowser();
+}
 
 export function useUsAppStorefront(): boolean {
   const [isUsStorefront, setIsUsStorefront] = useState(false);
@@ -37,7 +45,10 @@ export function useUsAppStorefront(): boolean {
       setIsUsStorefront(false);
       const current = await storefront.getCurrent().catch(() => null);
       if (!stopped && version === readVersion) {
-        setIsUsStorefront(current?.countryCode === "USA");
+        setIsUsStorefront(
+          current?.countryCode === "USA" &&
+            current.canOpenMemeMintInBrowser === true
+        );
       }
     };
 

@@ -1685,6 +1685,22 @@ test.describe("Home Page @smoke @medium @large", () => {
       define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
       write: false,
     });
+    await page.evaluate(() => {
+      Object.assign(globalThis, {
+        Capacitor: {
+          PluginHeaders: [
+            {
+              name: "AppStorefront",
+              methods: [{ name: "openMemeMintInBrowser", rtype: "promise" }],
+            },
+          ],
+          nativePromise: (plugin: string, method: string) => {
+            document.body.dataset["nativeMintCall"] = `${plugin}.${method}`;
+            return Promise.resolve();
+          },
+        },
+      });
+    });
     await page.addScriptTag({ content: script.outputFiles[0]!.text });
     const timer = page.getByRole("timer");
     await expect(timer).toHaveText(/^12d : 23h : 59m : \d{2}s$/);
@@ -1869,22 +1885,19 @@ test.describe("Home Page @smoke @medium @large", () => {
     await page.evaluate(() =>
       globalThis.dispatchEvent(new Event("show-browser-mint-countdown"))
     );
-    const browserMint = page.getByRole("link", { name: "Mint on 6529.io" });
+    const browserMint = page.getByRole("button", {
+      name: "Mint on 6529.io (opens in your browser)",
+    });
     await expect(browserMint).toBeVisible();
     await expect(mint).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
-    const mintUrl = "https://6529.io/the-memes/mint";
-    await page
-      .context()
-      .route(mintUrl, (route) => route.fulfill({ body: "Mint" }));
-    const [browserPage] = await Promise.all([
-      page.context().waitForEvent("page"),
-      browserMint.click(),
-    ]);
-    await expect(browserPage).toHaveURL(mintUrl);
+    await browserMint.click();
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-native-mint-call",
+      "AppStorefront.openMemeMintInBrowser"
+    );
     await expect(page).toHaveURL(fixtureUrl);
-    await browserPage.close();
   });
 
   test("should expose the network health route", async ({ page }) => {

@@ -1,6 +1,7 @@
 import type { CountdownData } from "@/hooks/useMintCountdownState";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { openMemeMintInBrowser } from "@/hooks/useUsAppStorefront";
 import { usePageVisible } from "@/hooks/usePageVisibility";
 import { formatCountdownVerbose } from "@/utils/timeFormatters";
 import {
@@ -9,7 +10,9 @@ import {
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "react-toastify";
 import { Tooltip } from "react-tooltip";
+import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { HOME_ACTION_ARROW_CLASSES } from "../homeInteractionStyles";
 
@@ -24,6 +27,7 @@ export default function NowMintingCountdownActive({
   variant = "default",
   mintInBrowser = false,
 }: NowMintingCountdownActiveProps) {
+  const locale = useBrowserLocale();
   if (variant === "home") {
     return (
       <HomeCountdown countdown={countdown} mintInBrowser={mintInBrowser}>
@@ -97,7 +101,7 @@ export default function NowMintingCountdownActive({
             fullWidth
             className="tw-group/action tw-mt-3 motion-reduce:tw-transition-none"
           >
-            Mint
+            {t(locale, "home.nowMinting.mint")}
             <ArrowRightIcon
               className={HOME_ACTION_ARROW_CLASSES}
               strokeWidth={2}
@@ -203,24 +207,41 @@ function HomeCountdown({
 
 function HomeMintLink({ mintInBrowser }: { readonly mintInBrowser: boolean }) {
   const locale = useBrowserLocale();
-  const Icon = mintInBrowser ? ArrowTopRightOnSquareIcon : ArrowRightIcon;
+  const className =
+    "tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none";
+  if (mintInBrowser) {
+    return (
+      <Button
+        data-home-action="Mint"
+        onClick={() => {
+          void openMemeMintInBrowser().catch(() => {
+            toast.error(t(locale, "home.nowMinting.openBrowserFailed"));
+          });
+        }}
+        size="lg"
+        fullWidth
+        className={className}
+      >
+        {t(locale, "theMemes.mint.openWebMint")}
+        <span className="tw-sr-only">{` ${t(locale, "home.nowMinting.opensInBrowser")}`}</span>
+        <ArrowTopRightOnSquareIcon
+          aria-hidden="true"
+          className={HOME_ACTION_ARROW_CLASSES}
+          strokeWidth={2}
+        />
+      </Button>
+    );
+  }
   return (
     <ButtonLink
       data-home-action="Mint"
-      href={
-        mintInBrowser ? "https://6529.io/the-memes/mint" : "/the-memes/mint"
-      }
-      {...(mintInBrowser && {
-        target: "_blank",
-        rel: "noopener noreferrer",
-        prefetch: false,
-      })}
+      href="/the-memes/mint"
       size="lg"
       fullWidth
-      className="tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none"
+      className={className}
     >
-      {mintInBrowser ? t(locale, "home.nowMinting.mintOnWeb") : "Mint"}
-      <Icon
+      {t(locale, "home.nowMinting.mint")}
+      <ArrowRightIcon
         aria-hidden="true"
         className={HOME_ACTION_ARROW_CLASSES}
         strokeWidth={2}

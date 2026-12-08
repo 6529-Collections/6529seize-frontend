@@ -2,8 +2,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { Capacitor } from "@capacitor/core";
 import { useUsAppStorefront } from "@/hooks/useUsAppStorefront";
 
-const mockGetCurrent = jest.fn<Promise<{ countryCode: string | null }>, []>();
-const mockRemove = jest.fn(async () => {});
+type StorefrontResponse = {
+  countryCode: string | null;
+  canOpenMemeMintInBrowser?: boolean;
+};
+const mockGetCurrent = jest.fn<Promise<StorefrontResponse>, []>();
+const mockRemove = jest.fn(() => Promise.resolve());
 const mockAddListener = jest.fn(
   async (_eventName: string, _listener: () => void) => ({
     remove: mockRemove,
@@ -60,14 +64,21 @@ test.each([
 );
 
 test.each([
-  ["USA", true],
-  ["GBR", false],
-  [null, false],
-  ["US", false],
+  ["USA", true, true],
+  ["USA", false, false],
+  ["USA", undefined, false],
+  ["GBR", true, false],
+  [null, true, false],
+  ["US", true, false],
 ] as const)(
-  "uses the StoreKit country code %s",
-  async (countryCode, eligible) => {
-    mockGetCurrent.mockResolvedValue({ countryCode });
+  "uses the StoreKit country code %s and browser capability %s",
+  async (countryCode, canOpenMemeMintInBrowser, eligible) => {
+    mockGetCurrent.mockResolvedValue({
+      countryCode,
+      ...(canOpenMemeMintInBrowser !== undefined && {
+        canOpenMemeMintInBrowser,
+      }),
+    });
     const { result } = renderHook(useUsAppStorefront);
     expect(result.current).toBe(false);
     await waitFor(() => expect(mockGetCurrent).toHaveBeenCalledTimes(1));
@@ -76,11 +87,14 @@ test.each([
 );
 
 test("clears eligibility on changes and ignores superseded readings", async () => {
-  let finishRefresh: (value: { countryCode: string }) => void = () => {
+  let finishRefresh: (value: StorefrontResponse) => void = () => {
     throw new Error("Expected a pending storefront lookup");
   };
   mockGetCurrent
-    .mockResolvedValueOnce({ countryCode: "USA" })
+    .mockResolvedValueOnce({
+      countryCode: "USA",
+      canOpenMemeMintInBrowser: true,
+    })
     .mockReturnValueOnce(
       new Promise((resolve) => {
         finishRefresh = resolve;
@@ -97,7 +111,9 @@ test("clears eligibility on changes and ignores superseded readings", async () =
   act(onStorefrontChanged);
   expect(result.current).toBe(false);
   await act(async () => onStorefrontChanged());
-  await act(async () => finishRefresh({ countryCode: "USA" }));
+  await act(async () =>
+    finishRefresh({ countryCode: "USA", canOpenMemeMintInBrowser: true })
+  );
   expect(result.current).toBe(false);
   await act(async () => onStorefrontChanged());
   expect(result.current).toBe(false);

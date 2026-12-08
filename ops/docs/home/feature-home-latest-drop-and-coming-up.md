@@ -170,8 +170,9 @@ provides another future result. It describes the voting result, not minting.
 - On phone browsers and the mobile app, still artwork fills the panel width
   at its natural aspect ratio and keeps its details below the image.
 - On the US App Store storefront, the iOS home countdown offers **Mint on
-  6529.io** when a mint is available. The link opens the mint page in your
-  browser. Older iOS app versions and other storefronts hide this link.
+  6529.io** when the current drop can be minted. It opens the mint page in
+  your browser. The staging app opens the staging site. Older iOS builds
+  and other storefronts hide the action.
 - The Memes subscription row appears on web and Android after the page loads.
   A blank space holds its place during loading and collapses in the iOS app.
 - Latest Drop and mapped Next Drop cards omit `Your allowance` while no wallet
@@ -279,6 +280,13 @@ provides another future result. It describes the voting result, not minting.
 - `Coming up` cards use path-style routes (`/waves/{waveId}?drop=...`).
 - `NEXT MINT` timestamps are displayed in the viewer's local timezone/locale.
 - No auth or wallet gate is required to view these sections.
+
+### Homepage countdown localization
+
+- Phase titles, `Live` and `Upcoming` labels, and the allowlist tooltip and its
+  accessible label appear in English. Frontend localization maintainers can
+  move these strings into the message catalog. Use a phase placeholder in the
+  title so each language can put it in the right place.
 
 ### Homepage loading-message localization fallback debt
 
