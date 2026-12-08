@@ -18605,6 +18605,14 @@ paths:
         `total_balance`. The rows carry no TDH or ranks; read those from
         `/owners-balances/consolidation/{consolidation_key}`.
       operationId: getOwnerBalances
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/owners-balances/owners-balances.handlers"
+          name: handleGetOwnerBalances
       parameters:
         - name: page_size
           in: query
@@ -18647,6 +18655,14 @@ paths:
         - Owners Balances
       summary: Get owner balance by consolidation key.
       operationId: getOwnerBalanceByConsolidationKey
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/owners-balances/owners-balances.handlers"
+          name: handleGetOwnerBalanceByConsolidationKey
       parameters:
         - name: consolidation_key
           in: path
@@ -18668,6 +18684,14 @@ paths:
         - Owners Balances
       summary: Get memes owner balance by consolidation key.
       operationId: getMemesOwnerBalanceByConsolidationKey
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/owners-balances/owners-balances.handlers"
+          name: handleGetMemesOwnerBalanceByConsolidationKey
       parameters:
         - name: consolidation_key
           in: path
@@ -18695,6 +18719,13 @@ paths:
         values are null when the wallet has no record for the latest TDH block.
       operationId: getOwnerBalanceByWallet
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/owners-balances/owners-balances.handlers"
+          name: handleGetOwnerBalanceByWallet
       parameters:
         - name: wallet
           in: path
@@ -18723,6 +18754,13 @@ paths:
       description: TDH values are zero when the wallet has no TDH record for a season.
       operationId: getMemesOwnerBalanceByWallet
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/owners-balances/owners-balances.handlers"
+          name: handleGetMemesOwnerBalanceByWallet
       parameters:
         - name: wallet
           in: path
