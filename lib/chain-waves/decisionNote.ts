@@ -1,4 +1,5 @@
 import { isHex, type Hex } from "viem";
+import { DEFAULT_TIMEOUT_MS } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 
 /**
@@ -241,8 +242,9 @@ export function newReader(): string {
 /**
  * Another reader's read of `createTxId`, made or begun less than `withinMs`
  * ago, which this one takes rather than reading again: N tabs make one
- * read. Its stage is null while that read runs. Null when no other reader
- * read this transaction that recently, or the page keeps no note.
+ * read. Its stage is null while that read runs, and such a read counts only
+ * as long as a gateway request may take (`DEFAULT_TIMEOUT_MS`). Null when no
+ * other reader read this transaction that recently, or the page keeps no note.
  */
 export function sharedRead(
   draftKey: string | undefined,
@@ -261,12 +263,15 @@ export function sharedRead(
     return null;
   }
   const age = nowMs - stored["checkedAt"];
-  if (age < 0 || age >= withinMs) {
+  const checked = STAGES.find((stage) => stage === stored["checked"]) ?? null;
+  // A read under way for longer than a request may take failed, or its tab
+  // closed: it gives no stage, so this reader reads.
+  const holds =
+    checked === null ? Math.min(withinMs, DEFAULT_TIMEOUT_MS) : withinMs;
+  if (age < 0 || age >= holds) {
     return null;
   }
-  return {
-    checked: STAGES.find((stage) => stage === stored["checked"]) ?? null,
-  };
+  return { checked };
 }
 
 /**

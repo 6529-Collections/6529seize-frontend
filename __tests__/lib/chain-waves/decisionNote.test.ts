@@ -111,6 +111,23 @@ describe("the note and its shared read", () => {
     });
   });
 
+  it("takes a read under way only as long as a gateway request may take", () => {
+    writeNote(DRAFT_KEY, note);
+    stampRead(DRAFT_KEY, CREATE_TX, "tab-a", null, NOW);
+    expect(
+      sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 300_000, NOW + 14_999)
+    ).toEqual({ checked: null });
+    expect(
+      sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 300_000, NOW + 15_000)
+    ).toBeNull();
+
+    // A read that ended counts for the whole wait.
+    stampRead(DRAFT_KEY, CREATE_TX, "tab-a", "in_block", NOW);
+    expect(
+      sharedRead(DRAFT_KEY, CREATE_TX, "tab-b", 300_000, NOW + 299_999)
+    ).toEqual({ checked: "in_block" });
+  });
+
   it("stamps nothing once the note is gone", () => {
     stampRead(DRAFT_KEY, CREATE_TX, "tab-a", "in_block", NOW);
     expect(localStorage.length).toBe(0);

@@ -644,6 +644,36 @@ describe("the slower reads, at their real pace", () => {
     expect(stepOneNow.mock.calls.length - before).toBeGreaterThanOrEqual(5);
     expect(stepOneNow.mock.calls.length - before).toBeLessThanOrEqual(7);
   });
+
+  it("reads for itself in the slower phase when another tab's read has been under way for 16 s", async () => {
+    jest.useFakeTimers();
+    noteStepOne({ expiresAt: Date.now() + 3 * HOUR });
+    render(page({ remember: DRAFT_KEY }));
+    // The first 40 reads, 15 s apart, are over 10 minutes in.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(11 * 60_000);
+    });
+    const before = stepOneNow.mock.calls.length;
+
+    // For 6 minutes, another tab's read has always been under way for 16 s,
+    // as a tab that closed mid-read leaves it.
+    for (let waited = 0; waited < 6 * 60_000; waited += 10_000) {
+      localStorage.setItem(
+        READ_KEY,
+        JSON.stringify({
+          reader: "another-tab",
+          checkedAt: Date.now() - 16_000,
+          checked: null,
+        })
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+    }
+
+    // At least one 5-minute wait ends in that time, with a read of its own.
+    expect(stepOneNow.mock.calls.length - before).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe("a page opened past the hour after step 1's time", () => {
