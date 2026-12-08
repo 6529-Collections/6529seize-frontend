@@ -637,6 +637,24 @@ describe("a join the identity control rule holds", () => {
       expect(screen.queryByText(/Both wallets signed/)).not.toBeInTheDocument();
     }));
 
+  it("says the wallet wasn't added after a final block the node gives as in_block with final true", async () => {
+    gateway["getTx"]!.mockResolvedValue({
+      status: "in_block",
+      final: true,
+      height: 9,
+    });
+    renderWith(
+      controlRead({ pending: [waitingChange()], readHeight: 9 }),
+      pastWindow
+    );
+    expect(
+      await screen.findByText(
+        "0x000000…0000bb wasn't added: a long-standing wallet cancelled the join, or it didn't apply. Take it off this list."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Checking whether/)).not.toBeInTheDocument();
+  });
+
   it("stops reading the control read again once the row is gone", () =>
     onFakeTimers(async () => {
       const { client, unmount } = renderWith(

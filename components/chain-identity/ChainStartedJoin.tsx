@@ -430,7 +430,9 @@ export default function ChainStartedJoin({
   const notAdded =
     control?.decides === true &&
     !listed &&
-    tx.data?.status === "final" &&
+    tx.data !== undefined &&
+    tx.data !== null &&
+    isFinalStatus(tx.data) &&
     tx.data.height !== undefined &&
     control.readHeight !== undefined &&
     control.readHeight !== null &&
@@ -459,7 +461,8 @@ export default function ChainStartedJoin({
     } else if (
       control?.decides === true &&
       !listed &&
-      tx.data.status === "in_block"
+      tx.data.status === "in_block" &&
+      !isFinalStatus(tx.data)
     ) {
       // Followed until final: each move reads the identity again.
       check = "checking";
