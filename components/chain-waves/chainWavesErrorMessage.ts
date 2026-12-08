@@ -47,7 +47,13 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
 };
 
 /** Which write a refusal answers, for the sentences that differ by write. */
-type ChainWavesWrite = "vote" | "ballot" | "rating" | "entry" | "withdrawal";
+type ChainWavesWrite =
+  | "vote"
+  | "ballot"
+  | "rating"
+  | "entry"
+  | "withdrawal"
+  | "decision";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -69,6 +75,23 @@ const BY_WRITE: Readonly<
     ENTRY_LIMIT:
       "You already have as many entries in this decision as it allows.",
     ACTIVE_ENTRY_LIMIT: "This decision has as many entries as it can take.",
+  },
+  decision: {
+    NOT_FOUND: "This wave or decision isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can create or open a decision here.",
+    STALE_VERSION:
+      "This changed on the 6529 Network since you opened it. Reload the page.",
+    DECISION_LIMIT: "This wave has as many decisions as it can hold.",
+    GROUP_NOT_FOUND: "A group this decision uses isn't on the 6529 Network yet.",
+    CATEGORY_NOT_FOUND:
+      "This REP category isn't on the 6529 Network yet. Choose one people have rated in.",
+    TARGET_INACTIVE:
+      "The identity whose REP this decision counts isn't on the 6529 Network yet.",
+    SCHEDULE_IN_PAST:
+      "This draft's first result time has passed, so it can't be opened.",
+    DECISION_NOT_DRAFT:
+      "This draft changed on the 6529 Network since you opened it. Reload the page.",
   },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",
