@@ -71,9 +71,11 @@ function acquisition(
     works: [],
     artists: [],
     texts: [],
+    stories: [],
     statements: [],
     records: [],
     date: null,
+    entry: null,
     proof,
     ...overrides,
   };
