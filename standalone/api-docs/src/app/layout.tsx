@@ -2,6 +2,7 @@ import "./global.css";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { MobileAppBar } from "@/components/mobile-app-bar";
 import { Provider } from "@/components/provider";
 
 // The app's brand font, copied in by the build (scripts/build.mjs).
@@ -28,6 +29,7 @@ export default function RootLayout({
     >
       <body className="flex min-h-screen flex-col">
         <Provider>{children}</Provider>
+        <MobileAppBar />
       </body>
     </html>
   );
