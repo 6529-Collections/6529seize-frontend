@@ -61,7 +61,6 @@ describe("Edition Preference", () => {
   });
 
   it.each([
-    [1, null, "Cards 1–3 x10 · Card 4 onward —"],
     [2, 5, "Cards 2–3 x10 · Card 4 onward est. x5"],
     [3, 4, "Card 3 x10 · Card 4 onward est. x4"],
   ] as const)(
@@ -82,6 +81,19 @@ describe("Edition Preference", () => {
       expect(post).not.toHaveBeenCalled();
     }
   );
+
+  it("shows a dash and announces pending eligibility before ownership is indexed", () => {
+    setup({
+      eligibility: 10,
+      rollover: { next_card_position: 1, current_season_eligibility: null },
+    });
+
+    expect(screen.getByText("—", { exact: true })).toBeVisible();
+    expect(getEditions()).toHaveAccessibleDescription(
+      "Cards 1–3 x10 · Card 4 onward Eligibility pending You will receive only one edition"
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
 
   it.each([false, true])(
     "exposes the selected value, eligibility and the original owner explanation for saved allEditions=%s",

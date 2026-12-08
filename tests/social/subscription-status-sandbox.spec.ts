@@ -270,6 +270,130 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test("shows the rollover forecast and returns to a single eligibility badge at card 4", async ({
+    page,
+    context,
+  }, testInfo) => {
+    test.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "The rollover forecast is exercised on desktop and mobile web."
+    );
+    test.setTimeout(240000);
+    await hideNextDevOverlay(context);
+    await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+    await installSubscriptionFixtures(page);
+
+    let forecast: number | null = null;
+    let cardFourNext = false;
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
+      (route) =>
+        route.fulfill({
+          json: {
+            balance: 0.4,
+            automatic: false,
+            subscribe_all_editions: false,
+            subscription_eligibility_count: cardFourNext ? 5 : 10,
+            ...(cardFourNext
+              ? {}
+              : {
+                  eligibility_rollover: {
+                    next_card_position: 2,
+                    current_season_eligibility: forecast,
+                  },
+                }),
+          },
+        })
+    );
+    await page.route(
+      (url) =>
+        url.pathname.includes("/subscriptions/consolidation/upcoming-memes/"),
+      (route) =>
+        route.fulfill({
+          json: [false, false, true].map((estimated, index) => ({
+            token_id: (cardFourNext ? 596 : 594) + index,
+            contract: SUBSCRIPTION_CONTRACT,
+            subscribed: true,
+            subscribed_count: 10,
+            ...(cardFourNext
+              ? {}
+              : {
+                  eligibility_count: estimated ? forecast : 10,
+                  eligibility_is_estimate: estimated,
+                }),
+          })),
+        })
+    );
+
+    const loadSubscriptions = () =>
+      page.goto("/playwright/subscriptions", {
+        waitUntil: "domcontentloaded",
+        timeout: 120000,
+      });
+    const upcoming = page.getByRole("region", { name: "Upcoming Drops" });
+    const editionPreference = page.getByRole("group", {
+      name: "Edition Preference",
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loadSubscriptions();
+
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toHaveCount(2);
+    await expect(
+      upcoming.getByText("Eligibility pending", { exact: true })
+    ).toBeAttached();
+    await expect(editionPreference).toContainText(
+      "Cards 2–3 x10 · Card 4 onward —"
+    );
+    await expect(
+      editionPreference.getByText("Eligibility pending")
+    ).toBeAttached();
+
+    forecast = 5;
+    await loadSubscriptions();
+    await expect(
+      upcoming.getByText("Estimated x5", { exact: true })
+    ).toBeVisible();
+    await expect(
+      upcoming.getByText("Requested", { exact: true })
+    ).toBeVisible();
+    await expect(editionPreference).toContainText(
+      "Cards 2–3 x10 · Card 4 onward est. x5"
+    );
+    await expectNoHorizontalOverflow(page);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page
+      .getByRole("button", { name: "Minting settings", exact: true })
+      .click();
+    const settings = page.getByRole("dialog", { name: "Minting settings" });
+    await expect(
+      settings.getByRole("group", { name: "Edition Preference" })
+    ).toContainText("Cards 2–3 x10 · Card 4 onward est. x5");
+    await expectNoHorizontalOverflow(page);
+
+    forecast = 7;
+    await loadSubscriptions();
+    await expect(
+      upcoming.getByText("Estimated x7", { exact: true })
+    ).toBeVisible();
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toHaveCount(2);
+    await expect(
+      upcoming.getByRole("group", { name: /subscription quantity/i }).last()
+    ).toHaveText(/Requested\s*10/);
+
+    cardFourNext = true;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loadSubscriptions();
+    await expect(
+      editionPreference.getByText("Eligibility x5", { exact: true })
+    ).toBeVisible();
+    await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
+  });
+
   for (const owner of [true, false]) {
     test(`keeps subscription states clear as ${owner ? "owner" : "visitor"}`, async ({
       page,

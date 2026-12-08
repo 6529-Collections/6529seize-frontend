@@ -76,12 +76,74 @@ describe("MemeSubscriptionRow", () => {
       );
       expect(screen.getByText(label)).toBeInTheDocument();
       expect(screen.getByRole("combobox")).toHaveValue("10");
+      if (estimate) {
+        expect(screen.getByText("Requested", { exact: true })).toBeVisible();
+      }
       expect(
         screen.queryByText("/ 10", { exact: true })
       ).not.toBeInTheDocument();
       expect(commonApiPost).not.toHaveBeenCalled();
     }
   );
+
+  it("labels the saved request for visitors next to a different forecast", () => {
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 10,
+          eligibility_count: 5,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={10}
+        readonly
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />
+    );
+    expect(
+      screen.getByRole("group", { name: /subscription quantity/i })
+    ).toHaveTextContent("Requested 10");
+    expect(screen.getByText("Estimated x5")).toBeVisible();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("shows a request above the editing limit without allowing a new one", () => {
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 12,
+          eligibility_count: 12,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={10}
+        readonly={false}
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />
+    );
+    expect(screen.getByText("Estimated x12")).toBeVisible();
+    expect(screen.getByRole("combobox")).toHaveValue("12");
+    expect(screen.getByRole("option", { name: "12" })).toBeDisabled();
+    expect(
+      screen.queryByRole("option", { name: "11" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "10" })).toBeEnabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
+  });
 
   it.each([
     { subscribed: true, label: "Subscribed" },
