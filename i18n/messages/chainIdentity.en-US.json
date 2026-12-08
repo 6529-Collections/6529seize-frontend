@@ -158,6 +158,7 @@
   "chainIdentity.waiting.gone": "That change isn't waiting anymore: it applied, didn't apply, or another wallet cancelled it.",
   "chainIdentity.waiting.tooLate": "Too late to cancel here: it's due at 00:00 UTC.",
   "chainIdentity.waiting.tooLateAfter": "Too late to cancel here: it was due at 00:00 UTC.",
+  "chainIdentity.waiting.expired": "This cancel expired before it was signed. Nothing was signed. Cancel the change again to start a new one.",
   "chainIdentity.waiting.what.join": "adding {wallet}",
   "chainIdentity.waiting.what.remove": "removing {wallet}",
   "chainIdentity.waiting.what.firstPolicy": "the first signing rules",

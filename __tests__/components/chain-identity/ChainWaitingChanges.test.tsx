@@ -124,7 +124,11 @@ beforeEach(() => {
   // The page's clock and the click's are the same here, unless a test
   // moves one.
   jest.spyOn(Date, "now").mockImplementation(() => mockNow);
-  (draftOperation as jest.Mock).mockResolvedValue(cancelDraft());
+  // The gateway drafts the cancel with the expiry it was asked for.
+  (draftOperation as jest.Mock).mockImplementation(
+    async (request: { readonly expiresAt: number }) =>
+      cancelDraft({ expiresAt: String(request.expiresAt) })
+  );
   // The read just before a cancel: the change still waits.
   freshRead.mockResolvedValue(controlRead({ pending: [waitingChange()] }));
 });
@@ -408,6 +412,75 @@ it("drops a cancel at its sign step once a read no longer lists its change, and 
   expect(submitAndAwait).not.toHaveBeenCalled();
 });
 
+describe("a cancel's draft past its signed expiry", () => {
+  const EXPIRED =
+    "This cancel expired before it was signed. Nothing was signed. Cancel the change again to start a new one.";
+
+  it("drops a cancel at its sign step once its draft expires before its end, signs nothing, and drafts a new one on Cancel", async () => {
+    const { again } = renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    expect(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    ).toBeInTheDocument();
+    // An hour and a second on: the draft has expired, the change still
+    // waits, and its end is days away.
+    mockNow = BEFORE_DUE + HOUR + 1_000;
+    again();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Sign with wallet" })
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("alert").textContent).toBe(EXPIRED);
+    expect(mockSign).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+    // Cancel stays, and drafts a new cancel that signs.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    await waitFor(() => expect(submitAndAwait).toHaveBeenCalledTimes(1));
+    expect(draftOperation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expiresAt: BEFORE_DUE + 2 * HOUR + 1_000 }),
+      "PolicyCancel",
+      undefined
+    );
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+  });
+
+  it("drops a cancel whose draft expired by the click on Sign, on a page clock before that, and signs nothing", async () => {
+    renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    // The page's clock hasn't moved since the draft; the click comes an
+    // hour and a second after it.
+    jest.mocked(Date.now).mockImplementation(() => BEFORE_DUE + HOUR + 1_000);
+    fireEvent.click(sign);
+    expect((await screen.findByRole("alert")).textContent).toBe(EXPIRED);
+    expect(
+      screen.queryByRole("button", { name: "Sign with wallet" })
+    ).not.toBeInTheDocument();
+    expect(mockSign).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cancel change" })).toBeEnabled();
+  });
+
+  it("still signs a cancel clicked a second before its draft expires", async () => {
+    renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+    const sign = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    jest.mocked(Date.now).mockImplementation(() => BEFORE_DUE + HOUR - 1_000);
+    fireEvent.click(sign);
+    await waitFor(() => expect(submitAndAwait).toHaveBeenCalledTimes(1));
+    expect(mockSign).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+  });
+});
+
 it("reads the list again every 15 seconds while a listed change is past due, for up to 10 minutes", async () => {
   jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
   try {
@@ -496,7 +569,7 @@ it("cancels with POLICY_CANCEL kind 4 of that change, signed by this wallet alon
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   await waitFor(() => expect(submitAndAwait).toHaveBeenCalled());
   const [draft, signatures] = (submitAndAwait as jest.Mock).mock.calls[0];
-  expect(draft).toEqual(cancelDraft());
+  expect(draft).toEqual(cancelDraft({ expiresAt: String(BEFORE_DUE + HOUR) }));
   expect(signatures).toEqual([{ role: 0, keyType: 1, sig: "0x5151" }]);
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
 });
