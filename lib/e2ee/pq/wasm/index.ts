@@ -37,8 +37,6 @@ export interface PqWasmExports {
 interface LoadPqWasmOptions {
   /** Module bytes supplied by the caller (tests, desktop). Still hash-checked. */
   readonly bytes?: Uint8Array | undefined;
-  /** URL to fetch instead of the manifest path (for example a CDN prefix). */
-  readonly url?: string | undefined;
 }
 
 const LOAD_ERROR = "E2EE_PQ:LOAD_FAILED";
@@ -52,7 +50,9 @@ function toHex(buffer: ArrayBuffer): string {
   ).join("");
 }
 
-async function fetchModule(url: string): Promise<Uint8Array<ArrayBuffer>> {
+/** The module from its same-origin manifest path (no caller-chosen URL). */
+async function fetchModule(): Promise<Uint8Array<ArrayBuffer>> {
+  const url = PQ_WASM_MANIFEST.file;
   const response = await fetch(url, { credentials: "same-origin" });
   if (!response.ok) {
     throw new Error(`${LOAD_ERROR}: ${url} returned ${response.status}`);
@@ -83,7 +83,7 @@ async function verifyModule(bytes: Uint8Array<ArrayBuffer>): Promise<void> {
 async function instantiate(options: LoadPqWasmOptions): Promise<PqWasmExports> {
   const bytes = options.bytes
     ? new Uint8Array(options.bytes)
-    : await fetchModule(options.url ?? PQ_WASM_MANIFEST.file);
+    : await fetchModule();
   await verifyModule(bytes);
   await initPqWasm({ module_or_path: bytes });
   return Object.freeze({

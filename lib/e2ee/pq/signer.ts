@@ -55,8 +55,6 @@ const startPqWorker = (): Worker =>
   new Worker(PQ_WORKER_MANIFEST.file, { type: "module" });
 
 interface PqSignerOptions {
-  /** Module URL instead of the manifest path, in the worker and in-thread. */
-  readonly wasmUrl?: string;
   /** Module bytes for the in-thread path (tests, desktop). Still hash-checked. */
   readonly wasmBytes?: Uint8Array;
   /** `false` runs the module in the calling thread even where Worker exists. */
@@ -263,10 +261,7 @@ export class PqSigner {
       this.nextId += 1;
       this.pending = { id, resolve, reject };
       const copy = transferableRequest(request);
-      const message: PqWorkerRequest =
-        this.options.wasmUrl === undefined
-          ? { id, request: copy.request }
-          : { id, request: copy.request, wasmUrl: this.options.wasmUrl };
+      const message: PqWorkerRequest = { id, request: copy.request };
       try {
         worker.postMessage(message, copy.transfer);
       } catch {
@@ -309,10 +304,7 @@ export class PqSigner {
   private async runInThread(request: PqRequest): Promise<PqResult> {
     try {
       const { loadPqWasm } = await import("./wasm");
-      const wasm = await loadPqWasm({
-        bytes: this.options.wasmBytes,
-        url: this.options.wasmUrl,
-      });
+      const wasm = await loadPqWasm({ bytes: this.options.wasmBytes });
       return runPqRequest(wasm, request);
     } catch (error: unknown) {
       throw new Error(pqErrorMessage(error));

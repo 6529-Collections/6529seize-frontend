@@ -39,7 +39,7 @@ async function handle(data: unknown): Promise<void> {
   }
   let response: PqWorkerResponse;
   try {
-    const wasm = await loadPqWasm({ url: data.wasmUrl });
+    const wasm = await loadPqWasm();
     response = {
       id: data.id,
       ok: true,
@@ -53,6 +53,11 @@ async function handle(data: unknown): Promise<void> {
   reply(response);
 }
 
+// A dedicated worker hears only the page that started it, whose messages
+// carry an empty origin; anything else must come from this origin.
 self.addEventListener("message", (event: MessageEvent<unknown>) => {
+  if (event.origin !== "" && event.origin !== self.location.origin) {
+    return;
+  }
   void handle(event.data);
 });

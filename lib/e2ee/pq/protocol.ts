@@ -31,8 +31,6 @@ export type PqResult = Uint8Array | boolean;
 export interface PqWorkerRequest {
   readonly id: number;
   readonly request: PqRequest;
-  /** Module URL for the worker's loader; the manifest path when absent. */
-  readonly wasmUrl?: string;
 }
 
 export type PqWorkerResponse =
@@ -189,8 +187,7 @@ export function isPqWorkerRequest(value: unknown): value is PqWorkerRequest {
   return (
     isRecord(value) &&
     typeof value["id"] === "number" &&
-    isPqRequest(value["request"]) &&
-    (value["wasmUrl"] === undefined || typeof value["wasmUrl"] === "string")
+    isPqRequest(value["request"])
   );
 }
 
