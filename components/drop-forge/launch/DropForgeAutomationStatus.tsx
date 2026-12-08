@@ -22,7 +22,7 @@ import {
 } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatDate, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import "@/i18n/namespaces/drop-forge";
@@ -34,7 +34,10 @@ import {
   getDropForgeActionRetryAt,
   isDropForgeActionBlocked,
 } from "./drop-forge-action-status";
-import { formatDropForgeRetry } from "./drop-forge-retry-time";
+import {
+  formatDropForgeActionTime,
+  formatDropForgeRetry,
+} from "./drop-forge-retry-time";
 
 function automationStatusKey(
   launch: ApiDropForgeLaunch,
@@ -48,9 +51,17 @@ function automationStatusKey(
     return "dropForge.automationCancelled";
   if (launch.state === LaunchState.Paused) return "dropForge.automationPaused";
   if (automationEnabled === false) return "dropForge.automaticLaunchOff";
-  if (launch.state === LaunchState.Blocked || hasBlockedAction) {
-    return "dropForge.automationBlocked";
-  }
+  if (hasBlockedAction) return "dropForge.automationBlocked";
+  if (launch.state === LaunchState.Blocked)
+    return launch.actions.length > 0 &&
+      launch.actions.every(
+        ({ state }) =>
+          state === ActionState.Confirmed || state === ActionState.Skipped
+      )
+      ? "dropForge.completed"
+      : "dropForge.automationBlocked";
+  if (launch.actions.some((action) => action.waiting_for_finalized_supply))
+    return "dropForge.inline.waitingFinalizedSupply";
   if (hasScheduledRetry) return "dropForge.inline.retryScheduled";
   if (launch.state === LaunchState.Running)
     return "dropForge.automationRunning";
@@ -85,14 +96,6 @@ const blockedTone =
   "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40";
 const completeTone =
   "tw-w-fit tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
-const actionTimeFormat: Intl.DateTimeFormatOptions = {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-};
-
 function automationHeading(
   launch: ApiDropForgeLaunch,
   statusKey: ReturnType<typeof automationStatusKey>,
@@ -127,7 +130,7 @@ function automationHeading(
     label:
       now < phase.start * 1000
         ? t(locale, "dropForge.opening.mintOpens", {
-            time: formatDate(locale, phase.start * 1000, actionTimeFormat),
+            time: formatDropForgeActionTime(locale, phase.start),
           })
         : t(locale, "dropForge.opening.complete"),
     tone: completeTone,
@@ -140,11 +143,12 @@ function nextScheduledAction(launch: ApiDropForgeLaunch, now: number) {
       (action) =>
         action.state === ActionState.Pending &&
         !action.disabled_reason &&
+        !action.waiting_for_finalized_supply &&
         !isDropForgeActionBlocked(action)
     )
     .map((action) => ({
       action,
-      at: Math.max(action.due, getDropForgeActionRetryAt(action) ?? 0),
+      at: Math.max(action.due, getDropForgeActionRetryAt(action, now) ?? 0),
     }))
     .filter(({ at, action }) => at * 1000 > now && at < action.deadline)
     .sort((left, right) => left.at - right.at)[0];
@@ -174,7 +178,7 @@ export default function DropForgeAutomationStatus({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  useVisibleInterval(() => setNow(Date.now()), 30000);
+  useVisibleInterval(() => setNow(Date.now()), 5000);
   const launch = query.data;
   const confirmed =
     launch?.actions
@@ -198,9 +202,8 @@ export default function DropForgeAutomationStatus({
   const showPauseControl = !launch.manual_pending && (active || resume);
   const blockedActions = launch.actions.filter(isDropForgeActionBlocked);
   const displayedError = error ?? launch.error;
-  const retryActions = blockedActions.length ? blockedActions : launch.actions;
-  const retryTimes = retryActions
-    .map(getDropForgeActionRetryAt)
+  const retryTimes = launch.actions
+    .map((action) => getDropForgeActionRetryAt(action, now))
     .filter((time) => time !== undefined);
   const retryAt =
     active &&
@@ -264,11 +267,43 @@ export default function DropForgeAutomationStatus({
       setBusy(false);
     }
   }
+  const controls = (canRetry || showPauseControl) && (
+    <div className="tw-flex tw-flex-wrap tw-gap-2">
+      {canRetry && (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() =>
+            void control(ApiDropForgeControlRequestOperationEnum.Retry)
+          }
+        >
+          {t(locale, "dropForge.retryNow")}
+        </Button>
+      )}
+      {showPauseControl && (
+        <Button
+          variant="secondary"
+          className="tw-max-w-full !tw-whitespace-normal"
+          disabled={busy}
+          onClick={() => {
+            void control(
+              resume
+                ? ApiDropForgeControlRequestOperationEnum.Resume
+                : ApiDropForgeControlRequestOperationEnum.Pause
+            );
+          }}
+        >
+          {t(locale, resume ? "dropForge.resume" : "dropForge.pause")}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <section aria-label={title}>
       <DropForgeAccordionSection
         title={title}
         stackHeaderOnMobile
+        compactTrigger
         headerRight={
           <output className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm">
             <DropForgeStatusPill
@@ -288,23 +323,31 @@ export default function DropForgeAutomationStatus({
             {displayedError}
           </p>
         )}
-        <output
-          className="tw-block tw-text-sm tw-text-iron-300"
-          aria-atomic="true"
-        >
-          {retryAt === undefined && next && (
-            <>
-              {t(locale, "dropForge.nextAutomationAction", {
-                time: formatDate(locale, next.at * 1000, actionTimeFormat),
-              })}
-              <span className="tw-block">
-                {next.action.label ?? launch.phases[next.action.phase]?.name}
-              </span>
-            </>
+        {retryAt === undefined && next && (
+          <output
+            className="tw-block tw-text-sm tw-text-iron-300"
+            aria-atomic="true"
+          >
+            {t(locale, "dropForge.nextAutomationAction", {
+              time: formatDropForgeActionTime(locale, next.at),
+            })}
+            <span className="tw-block">
+              {next.action.label ?? launch.phases[next.action.phase]?.name}
+            </span>
+          </output>
+        )}
+        {active &&
+          retryAt === undefined &&
+          blockedActions.some((action) => action.wallet_blocked) && (
+            <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
+              {t(locale, "dropForge.walletRetryManual")}
+            </p>
           )}
-        </output>
         <DropForgeActionGroups
           launch={launch}
+          now={now}
+          controls={controls}
+          payArtistEnabled={settings.data?.pay_artist_enabled}
           onChange={() => query.refetch()}
         />
         {launch.manual_pending && (
@@ -361,52 +404,6 @@ export default function DropForgeAutomationStatus({
             >
               {t(locale, "dropForge.cancelManual")}
             </Button>
-          </div>
-        )}
-        {(canRetry || showPauseControl) && (
-          <div className="tw-flex tw-flex-wrap tw-gap-4 tw-border-t tw-border-iron-800 tw-pt-4">
-            {canRetry && (
-              <div className="tw-max-w-sm tw-space-y-2">
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void control(ApiDropForgeControlRequestOperationEnum.Retry)
-                  }
-                >
-                  {t(locale, "dropForge.retryNow")}
-                </Button>
-                <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-                  {t(locale, "dropForge.retryNowExplanation")}
-                </p>
-              </div>
-            )}
-            {showPauseControl && (
-              <div className="tw-max-w-sm tw-space-y-2">
-                <Button
-                  variant="secondary"
-                  className="tw-max-w-full !tw-whitespace-normal"
-                  disabled={busy}
-                  onClick={() => {
-                    void control(
-                      resume
-                        ? ApiDropForgeControlRequestOperationEnum.Resume
-                        : ApiDropForgeControlRequestOperationEnum.Pause
-                    );
-                  }}
-                >
-                  {t(locale, resume ? "dropForge.resume" : "dropForge.pause")}
-                </Button>
-                <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-                  {t(
-                    locale,
-                    resume
-                      ? "dropForge.resumeExplanation"
-                      : "dropForge.pauseExplanation"
-                  )}
-                </p>
-              </div>
-            )}
           </div>
         )}
       </DropForgeAccordionSection>
