@@ -259,7 +259,14 @@ export function useChainDecisionPublisher(
       stopReads();
       const token = watching.current;
       const reader = newReader();
-      withdraw.current = () => withdrawRead(sent.createTxId, reader);
+      // A page the browser closes stops no watch, so its read is taken back
+      // as the page goes, too.
+      const leave = () => withdrawRead(sent.createTxId, reader);
+      globalThis.addEventListener("pagehide", leave);
+      withdraw.current = () => {
+        globalThis.removeEventListener("pagehide", leave);
+        leave();
+      };
       const lostAt = lostFrom(sent.expiresAt);
       let checks = 0;
       const live = () => watching.current === token;

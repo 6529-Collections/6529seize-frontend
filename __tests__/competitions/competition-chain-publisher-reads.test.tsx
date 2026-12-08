@@ -704,4 +704,20 @@ describe("a read under way when its watch ends", () => {
 
     expect(stamp()).toBeNull();
   });
+
+  it("is taken back when the browser closes the page", async () => {
+    noteStepOne({ expiresAt: soon() });
+    stepOneNow
+      .mockResolvedValueOnce("pending")
+      .mockReturnValue(new Promise(() => undefined));
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 5 }));
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(2));
+    expect(stamp()).toMatchObject({ checked: null });
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(stamp()).toBeNull();
+  });
 });
