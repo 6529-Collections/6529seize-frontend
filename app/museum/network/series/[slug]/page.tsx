@@ -24,12 +24,13 @@ import {
 import {
   CatalogueUnavailable,
   LinkList,
+  ProjectLine,
   RecordBlock,
   Section,
   WorkGrid,
 } from "../../works/_components/WorkParts";
 import { seriesDescription, seriesJsonLd } from "../_lib/seriesFacts";
-import { SquiggleHub } from "../_squiggle/hub/SquiggleHub";
+import { EssayExit, SquiggleHub } from "../_squiggle/hub/SquiggleHub";
 import { RoomBar } from "../_squiggle/RoomShell";
 import { SQUIGGLE_SERIES_SLUG } from "@/lib/museum/squiggle/exhibition";
 import { squiggleFacts } from "@/lib/museum/squiggle/facts";
@@ -128,6 +129,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
             <LinkList links={series.artists} className={TEXT_LINK} />
           </p>
         )}
+        <ProjectLine project={series.platformProject} />
       </header>
       {exhibition ? (
         <>
@@ -166,6 +168,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
             sourcePath={series.essay?.path ?? null}
             resolveLink={textLinkResolver(catalogue, series.href)}
           />
+          {exhibition ? <EssayExit /> : null}
         </Section>
       )}
 

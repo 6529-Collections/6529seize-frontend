@@ -17,7 +17,11 @@ const PRACTICE = "records/institutional-practice";
 const CONFLICT = "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship";
 let subjects = 0;
 
-function text(title: string, path: string): CatalogueText {
+function text(
+  title: string,
+  path: string,
+  essaySection: "collection" | null = null
+): CatalogueText {
   subjects += 1;
   return {
     title,
@@ -26,14 +30,19 @@ function text(title: string, path: string): CatalogueText {
     // Every study's record gives the same date; the list shows none.
     published: "2026-08-04",
     path,
-    essaySection: null,
+    essaySection,
     summary: null,
     proof: { subjectId: `0x${subjects}`, versionCount: 1 },
   } as unknown as CatalogueText;
 }
 
-function essay(slug: string, title: string, path: string): CatalogueEssay {
-  const body = text(title, path);
+function essay(
+  slug: string,
+  title: string,
+  path: string,
+  essaySection: "collection" | null = null
+): CatalogueEssay {
+  const body = text(title, path, essaySection);
   return {
     slug,
     href: `/museum/network/essays/${slug}`,
@@ -51,7 +60,7 @@ function catalogue(): Catalogue {
     title: "Conflict at Its Edges",
     texts: [
       text(
-        "Acquisition narrative: Conflict at Its Edges",
+        "Acquisition narrative: A made-up gift",
         `${CONFLICT}/essays/acquisition-narrative.md`
       ),
       text(
@@ -63,6 +72,13 @@ function catalogue(): Catalogue {
   } as unknown as CatalogueAcquisition;
   return {
     essays: [
+      // A story with a page of its own, marked for the Collection's essays.
+      essay(
+        "gift-and-acquisition",
+        "A made-up gift story",
+        "records/accessions/6529NM.2026.009/public/gift-and-acquisition.md",
+        "collection"
+      ),
       essay("tate", "Tate", `${PRACTICE}/profiles/tate.md`),
       essay("acmi", "ACMI", `${PRACTICE}/profiles/acmi.md`),
       essay(
@@ -125,21 +141,31 @@ describe("essays index", () => {
     }
   });
 
-  it("says each Collection text's kind and shows no dates", async () => {
+  it("lists essays only, with no kind of text and no dates", async () => {
     render(await EssaysPage());
     const collection = screen
       .getByRole("heading", { level: 2, name: "Essays on the Collection" })
       .closest("section") as HTMLElement;
+    expect(collection).toHaveTextContent(
+      "Essays on works in the Collection or coming to it."
+    );
     const rows = within(collection).getAllByRole("listitem");
+    // The acquisition narrative and the story with its own page are not
+    // essays: their acquisition pages tell them.
     expect(
       rows.map((row) => [
         within(row).getByRole("link").textContent,
-        row.querySelector("p")?.textContent,
+        within(row).getByRole("link").getAttribute("href"),
       ])
     ).toEqual([
-      ["Conflict at Its Edges", "Acquisition story"],
-      ["Conflict at Its Edges", "Essay"],
+      [
+        "Conflict at Its Edges",
+        "/museum/network/acquisitions/conflict-at-its-edges#text-2",
+      ],
     ]);
+    expect(screen.queryByText(/made-up gift/u)).toBeNull();
+    expect(screen.queryByText("Acquisition story")).toBeNull();
+    expect(screen.queryByText("Essay")).toBeNull();
     expect(screen.queryByText(/4 August 2026/u)).toBeNull();
     expect(screen.queryByText(/Part of/u)).toBeNull();
   });

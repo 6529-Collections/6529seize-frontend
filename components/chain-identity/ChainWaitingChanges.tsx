@@ -9,6 +9,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import {
   appliesFromMs,
   cancelEndsMs,
@@ -130,23 +131,26 @@ function cancelEnd(
 }
 
 /**
- * A cancel at its sign step against the page's read and clock: dropped
- * now once its change leaves the list or its end passes (`lateKey`, the
- * change still listed), and dropped still once that was so (`held`).
+ * A cancel at its sign step (`signStep`, null when none is) against the
+ * page's read and clock: dropped now once its change leaves the list, its
+ * end passes (`lateKey`, the change still listed) or, before its end, its
+ * draft's signed expiry passes (`expired`, given as the step's
+ * `draftExpired`); and dropped still once that was so (`held`).
  */
 function cancelDrop(
   control: ChainIdentityControl,
   target: ChainControlChange | null,
   nowMs: number,
-  atSignStep: boolean,
+  signStep: { readonly draftExpired: boolean } | null,
   held: boolean
 ): {
   readonly now: boolean;
   readonly dropped: boolean;
   readonly lateKey: ReturnType<typeof tooLateKey> | null;
+  readonly expired: boolean;
 } {
-  if (target === null || !atSignStep) {
-    return { now: false, dropped: false, lateKey: null };
+  if (target === null || signStep === null) {
+    return { now: false, dropped: false, lateKey: null, expired: false };
   }
   const listed = control.decides
     ? findChange(control.pending, target.changeId)
@@ -155,8 +159,10 @@ function cancelDrop(
     listed !== null && !cancelOpen(listed, nowMs)
       ? tooLateKey(listed, nowMs)
       : null;
-  const now = listed === null || lateKey !== null;
-  return { now, dropped: now || held, lateKey };
+  // Its end first: a draft that expires at its end is too late there.
+  const expired = listed !== null && lateKey === null && signStep.draftExpired;
+  const now = listed === null || lateKey !== null || expired;
+  return { now, dropped: now || held, lateKey, expired };
 }
 
 /**
@@ -197,7 +203,8 @@ function goneText(locale: SupportedLocale, error: unknown): string | null {
  * is drafted to expire within the hour and never after one minute before
  * its change applies, and its Cancel goes then (`cancelEndsMs`); one at
  * its sign step loses its Sign for good once its change leaves the list
- * or reaches that time; and once a listed
+ * or reaches that time, and once its draft expires, until Cancel drafts
+ * it again; and once a listed
  * change comes due, the list is read again every 15 seconds for up to 10
  * minutes, until no listed change is past due. 6529 Desktop's browser
  * wallet doesn't sign a cancel yet (its table of network operations has no
@@ -224,6 +231,11 @@ export default function ChainWaitingChanges({
   // Its cancel was dropped at the sign step: kept, so a later read that
   // lists the change again doesn't bring its Sign back.
   const [dropHeld, setDropHeld] = useState(false);
+  // Its draft's signed expiry: from then the node refuses it EXPIRED. A
+  // click on Sign from then, on the clock as it is at the click, drops it
+  // too: the page's clock can be a tick behind.
+  const [expiresMs, setExpiresMs] = useState<number | null>(null);
+  const [lateClick, setLateClick] = useState(false);
   const cancel = useChainAction(() => onChanged(), {
     onMove: onChanged,
     wallet,
@@ -251,14 +263,18 @@ export default function ChainWaitingChanges({
     return () => clearInterval(timer);
   }, [cameDue, onChanged]);
 
-  // The cancel's change no longer waits, or its cancel would come too late:
-  // a cancel at its sign step is dropped, its Sign gone and the reason
-  // shown, and another Cancel can start.
+  // The cancel's change no longer waits, its cancel would come too late,
+  // or its draft has expired: a cancel at its sign step is dropped, its
+  // Sign gone and the reason shown, and another Cancel can start.
   const drop = cancelDrop(
     control,
     target,
     nowMs,
-    cancel.state.kind === "confirm" || cancel.state.kind === "idle",
+    cancel.state.kind === "confirm" || cancel.state.kind === "idle"
+      ? {
+          draftExpired: expiresMs !== null && (expiresMs <= nowMs || lateClick),
+        }
+      : null,
     dropHeld
   );
   if (drop.now && !dropHeld) {
@@ -279,8 +295,11 @@ export default function ChainWaitingChanges({
   const senior = isSenior(control, wallet);
   const canCancel = senior && !forwarding;
   // Still listed, but past its cancel's end: too late, and due at 00:00
-  // UTC or, from then, was due.
-  const droppedKey = drop.lateKey ?? "chainIdentity.waiting.gone";
+  // UTC or, from then, was due. Before its end, past its draft's expiry:
+  // cancel again.
+  const droppedKey = drop.expired
+    ? "chainIdentity.waiting.expired"
+    : (drop.lateKey ?? "chainIdentity.waiting.gone");
   let gone: string | null = null;
   if (cancel.state.kind === "failed") {
     gone = goneText(locale, cancel.state.error);
@@ -291,6 +310,8 @@ export default function ChainWaitingChanges({
   const startCancel = (change: ChainControlChange) => {
     setTarget(change);
     setDropHeld(false);
+    setExpiresMs(null);
+    setLateClick(false);
     void cancel.prepare(async () => {
       // Checked first: a refused wallet gets no read and no draft.
       signer(config);
@@ -308,15 +329,17 @@ export default function ChainWaitingChanges({
         onChanged();
         throw endMs;
       }
+      // It expires within the hour, and before its change applies: a
+      // block from then refuses it EXPIRED, with nothing charged.
+      const draft = await draftControlCancel(
+        identity.principalId,
+        wallet,
+        change.changeId,
+        { endMs, nowMs: atMs }
+      );
+      setExpiresMs(draftExpiresAt(draft));
       return {
-        // It expires within the hour, and before its change applies: a
-        // block from then refuses it EXPIRED, with nothing charged.
-        draft: await draftControlCancel(
-          identity.principalId,
-          wallet,
-          change.changeId,
-          { endMs, nowMs: atMs }
-        ),
+        draft,
         signer: walletSigner(config, wallet),
         payer: "identity",
       };
@@ -387,13 +410,23 @@ export default function ChainWaitingChanges({
       <ChainActionStatus
         state={gone === null ? cancel.state : { kind: "idle" }}
         note={note}
-        // Read the list again once the cancel ends, also when it failed:
-        // a change it found gone shouldn't keep its Cancel.
-        onConfirm={() => void cancel.confirm().then(onChanged)}
+        onConfirm={() => {
+          // On the clock as it is now: a draft past its expiry is dropped,
+          // and nothing is signed.
+          if (expiresMs !== null && expiresMs <= Date.now()) {
+            setLateClick(true);
+            return;
+          }
+          // Read the list again once the cancel ends, also when it failed:
+          // a change it found gone shouldn't keep its Cancel.
+          void cancel.confirm().then(onChanged);
+        }}
         onCancel={() => {
           cancel.cancel();
           setTarget(null);
           setDropHeld(false);
+          setExpiresMs(null);
+          setLateClick(false);
         }}
       />
       {gone !== null && (

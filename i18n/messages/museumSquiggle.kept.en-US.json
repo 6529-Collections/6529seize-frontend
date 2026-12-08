@@ -12,7 +12,7 @@
   "museum.squiggle.kept.ethereum.open": "Open the copy on IPFS",
   "museum.squiggle.kept.ethereum.frameTitle": "Chromie Squiggle #6529 from the page Art Blocks' on-chain generator returns",
   "museum.squiggle.kept.ethereum.check": "Check the generator's page against Ethereum",
-  "museum.squiggle.kept.ipfs.label": "The Museum's copy on IPFS",
+  "museum.squiggle.kept.ipfs.label": "The Museum's viewer on IPFS",
   "museum.squiggle.kept.ipfs.source": "Snowfro's script, byte for byte as the Art Blocks contract stores it, and p5.js 1.0.0 unzipped from Art Blocks' registry on Ethereum, run by the Museum's viewer.",
   "museum.squiggle.kept.ipfs.open": "Open the viewer on IPFS",
   "museum.squiggle.kept.ipfs.frameTitle": "Chromie Squiggle #6529 from the Museum's copies on IPFS",

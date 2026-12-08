@@ -360,9 +360,10 @@ export default function ChainStartedJoin({
       ? (tx.data.height ?? null)
       : null;
   const readHeight = control?.readHeight ?? null;
-  // A read from before the join's block can't say where the join went.
+  // A read from before the join's block can't say where the join went,
+  // so it is read again, whatever the relay last said: a SUBMITTED kept
+  // from before its window passed too.
   const readLags =
-    pastWindow &&
     !joined &&
     control?.decides === true &&
     !listed &&
@@ -429,7 +430,9 @@ export default function ChainStartedJoin({
   const notAdded =
     control?.decides === true &&
     !listed &&
-    tx.data?.status === "final" &&
+    tx.data !== undefined &&
+    tx.data !== null &&
+    isFinalStatus(tx.data) &&
     tx.data.height !== undefined &&
     control.readHeight !== undefined &&
     control.readHeight !== null &&
@@ -458,7 +461,8 @@ export default function ChainStartedJoin({
     } else if (
       control?.decides === true &&
       !listed &&
-      tx.data.status === "in_block"
+      tx.data.status === "in_block" &&
+      !isFinalStatus(tx.data)
     ) {
       // Followed until final: each move reads the identity again.
       check = "checking";

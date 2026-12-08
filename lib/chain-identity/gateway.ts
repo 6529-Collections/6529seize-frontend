@@ -7,7 +7,8 @@ import { getChainGatewayUrl } from "./config";
  * cookie or login: a transaction authenticates itself.
  */
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+/** How long one gateway request may take before it's dropped. */
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 export class ChainGatewayError extends Error {
   constructor(

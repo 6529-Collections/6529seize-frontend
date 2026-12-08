@@ -362,13 +362,17 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       page.getByText("In the Collection", { exact: true }).first()
     ).toBeVisible();
     const links = await museumLinksOnPage(page);
-    for (const href of [
-      work.artistPath,
-      work.seriesPath,
-      work.acquisitionPath,
-    ]) {
+    for (const href of [work.artistPath, work.seriesPath]) {
       expect(links, `The work page must link ${href}`).toContain(href);
     }
+    // The acquisition's address follows its title, which a records release
+    // may change, so the page need only link one acquisition.
+    expect(
+      links.some((href) =>
+        /^\/museum\/network\/acquisitions\/[^/#?]+$/u.test(href)
+      ),
+      "The work page must link its acquisition"
+    ).toBe(true);
     expect(
       links.some((href) => href.startsWith("/museum/network/decisions/")),
       "The work page must link the decision that brought it"
@@ -564,7 +568,8 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         { timeout: 60_000 }
       )
       .toBe(true);
-    await image.scrollIntoViewIfNeeded();
+    // Bounded, so an image gone by now fails here, not at the test timeout.
+    await image.scrollIntoViewIfNeeded({ timeout: 10_000 });
     const box = await image.boundingBox();
     if (box === null) throw new Error("The card's image must be on screen");
     // A click on the image itself, where a visitor clicks, not on the caption.
