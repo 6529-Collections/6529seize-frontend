@@ -360,9 +360,10 @@ export default function ChainStartedJoin({
       ? (tx.data.height ?? null)
       : null;
   const readHeight = control?.readHeight ?? null;
-  // A read from before the join's block can't say where the join went.
+  // A read from before the join's block can't say where the join went,
+  // so it is read again, whatever the relay last said: a SUBMITTED kept
+  // from before its window passed too.
   const readLags =
-    pastWindow &&
     !joined &&
     control?.decides === true &&
     !listed &&

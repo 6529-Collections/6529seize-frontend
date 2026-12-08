@@ -415,11 +415,19 @@ describe("a join the identity control rule holds", () => {
   const renderWith = (
     control: ReturnType<typeof controlRead> | null,
     started: StartedJoin = join,
-    controlStatus: ControlReadStatus = "ready"
+    controlStatus: ControlReadStatus = "ready",
+    relayAnswer?: ReturnType<typeof heldJoin>
   ) => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+    // The relay's last answer, kept from before the window passed.
+    if (relayAnswer !== undefined) {
+      client.setQueryData(
+        [QueryKey.CHAIN_IDENTITY, "relay", started.txId],
+        relayAnswer
+      );
+    }
     const onChanged = jest.fn();
     const tree = (
       read: ReturnType<typeof controlRead> | null,
@@ -598,6 +606,35 @@ describe("a join the identity control rule holds", () => {
       await fifteenSeconds();
       await fifteenSeconds();
       expect(invalidate).not.toHaveBeenCalled();
+    }));
+
+  it("reads a control read older than the join's block again past the window, though the relay's last answer was SUBMITTED", () =>
+    onFakeTimers(async () => {
+      const { client, again, onChanged } = renderWith(
+        controlRead({ pending: [waitingChange()], readHeight: 8 }),
+        pastWindow,
+        "ready",
+        { ...op, status: "SUBMITTED" }
+      );
+      const invalidate = jest.spyOn(client, "invalidateQueries");
+      expect(
+        await screen.findByText(
+          "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
+        )
+      ).toBeInTheDocument();
+      // The join's final status, read: it refreshes the identity once.
+      await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+      await fifteenSeconds();
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: controlKey });
+      // The section's next read is from the join's block on: the row
+      // says where the join went.
+      again(controlRead({ pending: [waitingChange()], readHeight: 9 }));
+      expect(
+        await screen.findByText(
+          "0x000000…0000bb wasn't added: a long-standing wallet cancelled the join, or it didn't apply. Take it off this list."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Both wallets signed/)).not.toBeInTheDocument();
     }));
 
   it("stops reading the control read again once the row is gone", () =>
