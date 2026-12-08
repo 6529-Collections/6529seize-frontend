@@ -278,6 +278,40 @@ describe("cancelling a waiting change", () => {
     ).not.toThrow();
   });
 
+  describe("the body's fields, with the draft check passed over", () => {
+    // The draft check compares the whole body too. Passed over here, the
+    // cancel check's own field list is what refuses a field more.
+    let verify: jest.SpyInstance;
+    beforeEach(() => {
+      verify = jest
+        .spyOn(operation, "verifyDraft")
+        .mockImplementation(() => undefined);
+    });
+    afterEach(() => verify.mockRestore());
+
+    const check = (body: Readonly<Record<string, unknown>>) => () =>
+      assertControlCancel(
+        cancelDraft({ body }),
+        JOIN_PRINCIPAL,
+        IDENTITY_WALLET,
+        CHANGE_ID,
+        ENDS
+      );
+
+    it("accepts kind and proposalId in either order", () => {
+      expect(check({ kind: 4, proposalId: CHANGE_ID })).not.toThrow();
+      expect(check({ proposalId: CHANGE_ID, kind: 4 })).not.toThrow();
+      expect(verify).toHaveBeenCalledTimes(2);
+    });
+
+    it("refuses a field more, and nothing is signed", () => {
+      expect(check({ kind: 4, proposalId: CHANGE_ID, extra: 1 })).toThrow(
+        "This isn't the cancel of that waiting change. Nothing was signed."
+      );
+      expect(verify).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("the signed expiry", () => {
     /** The cancel check's own refusal, not the draft check's. */
     const NOT_THE_CANCEL = {

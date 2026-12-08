@@ -199,6 +199,14 @@ const notTheCancel = () =>
     "This isn't the cancel of that waiting change. Nothing was signed."
   );
 
+/** UTF-16 code unit order, the order sort() gives with no compare function. */
+const byCodeUnit = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
 /**
  * Throws unless `draft` is exactly POLICY_CANCEL kind 4 of `changeId` for
  * `principal`, signed by `signer` alone: the operation, its two body
@@ -218,7 +226,7 @@ export function assertControlCancel(
   const body = draft.typedData.message["body"];
   const header = draft.typedData.message["header"];
   const expiresAt = isRecord(header) ? signedExpiry(header["expiresAt"]) : null;
-  const fields = isRecord(body) ? Object.keys(body).sort() : [];
+  const fields = isRecord(body) ? Object.keys(body).sort(byCodeUnit) : [];
   const [only, ...others] = draft.signatures;
   if (
     !Number.isFinite(expiresAtMs) ||
