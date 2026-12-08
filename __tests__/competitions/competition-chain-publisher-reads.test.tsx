@@ -812,3 +812,73 @@ describe("a failed read past the hour after step 1's time", () => {
     expect(stepOneNow).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("a page closed while it reads another tab's note", () => {
+  it("stops a read the note's listener began", async () => {
+    const head = later<null>();
+    decisionNow.mockReturnValueOnce(head.promise);
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+
+    noteStepOne({ expiresAt: soon() });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: NOTE_KEY }));
+    });
+    await waitFor(() => expect(decisionNow).toHaveBeenCalledWith(DECISION));
+    view.unmount();
+    await act(async () => {
+      head.settle(null);
+    });
+    await pause(50);
+    expect(stepOneNow).not.toHaveBeenCalled();
+  });
+
+  it("stops a read Publish began", async () => {
+    const head = later<null>();
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+    // Another tab notes its step 1; this page hears no event of it.
+    noteStepOne({ expiresAt: soon() });
+    decisionNow.mockReturnValueOnce(head.promise);
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(decisionNow).toHaveBeenCalledWith(DECISION));
+    view.unmount();
+    await act(async () => {
+      head.settle(null);
+    });
+    await pause(50);
+    expect(stepOneNow).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe("a page closed while its wallet asks", () => {
+  it("starts no reads when step 1 goes out after it closed", async () => {
+    const wallet = later<void>();
+    write.mockImplementationOnce(
+      async (_config, _wallet, input: WriteInput) => {
+        await wallet.promise;
+        input.onSigned?.({ ...RECEIPT, expiresAt: soon() });
+        throw Object.assign(
+          new ChainOperationError("timeout", CREATE_PENDING),
+          { step: 1, receipt: RECEIPT, expiresAt: soon() }
+        );
+      }
+    );
+    const view = render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+
+    view.unmount();
+    await act(async () => {
+      wallet.settle();
+    });
+    await pause(50);
+    expect(stepOneNow).not.toHaveBeenCalled();
+  });
+});

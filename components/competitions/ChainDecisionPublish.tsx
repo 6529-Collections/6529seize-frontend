@@ -188,6 +188,14 @@ export function useChainDecisionPublisher(
   const [refused, setRefused] = useState(false);
   /** The step 1 the wallet signed last, from its signature on. */
   const signedOne = useRef<StepOne | null>(null);
+  /** Set once the page is closed: a read begun before then stops there. */
+  const unmounted = useRef(false);
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+    };
+  }, []);
   const latestWhenFinal = useRef(whenFinal);
   useEffect(() => {
     latestWhenFinal.current = whenFinal;
@@ -264,6 +272,10 @@ export function useChainDecisionPublisher(
   const watchSent = useCallback(
     (sent: StepOne, wasRefused = false) => {
       stopReads();
+      // A write that ends after the page closed starts no reads there.
+      if (unmounted.current) {
+        return;
+      }
       const token = watching.current;
       const reader = newReader();
       // A page the browser closes stops no watch, so its read is taken back
@@ -528,7 +540,7 @@ export function useChainDecisionPublisher(
     return notes.watch((noted) => {
       stopReads();
       setCreatedId(noted.decisionId);
-      void lookUpNoted(noted, () => false);
+      void lookUpNoted(noted, () => unmounted.current);
     });
   }, [
     active,
@@ -628,7 +640,7 @@ export function useChainDecisionPublisher(
         // Another tab of this browser sent step 1 for this draft: it may
         // land, so it's read, as on a page opened again, not sent twice.
         setCreatedId(noted.decisionId);
-        await lookUpNoted(noted, () => false);
+        await lookUpNoted(noted, () => unmounted.current);
         return;
       }
       signedOne.current = null;
