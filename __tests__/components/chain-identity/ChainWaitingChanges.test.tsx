@@ -32,6 +32,15 @@ import {
   IDENTITY_WALLET,
   JOIN_PRINCIPAL,
 } from "../../lib/chain-identity/joinFixture";
+import { checkChainSigner } from "@/lib/chain-identity/signerCheck";
+import {
+  REFUSALS,
+  SIGNED_IN,
+  signedInAs,
+  STALE,
+  STALE_PRIMARY,
+  STAND_IN,
+} from "../../lib/chain-identity/signedInFixture";
 
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
@@ -51,8 +60,22 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
 }));
 const mockSign = jest.fn(async () => "0x5151");
 jest.mock("@/lib/chain-identity/signers", () => ({
+  ...jest.requireActual("@/lib/chain-identity/signers"),
   walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
+// What 6529.io shows as signed in, and the wallet's current account.
+let mockAuth: Record<string, unknown> = {};
+let mockAccount: string | undefined;
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuth,
+}));
+jest.mock("wagmi/actions", () => ({
+  getAccount: () => ({ address: mockAccount }),
+}));
+jest.mock("@/lib/chain-identity/signerCheck", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/signerCheck");
+  return { checkChainSigner: jest.fn(actual.checkChainSigner) };
+});
 let mockDesktopWallet = false;
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: () => mockDesktopWallet,
@@ -121,6 +144,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockDesktopWallet = false;
   mockNow = BEFORE_DUE;
+  // Signed in to 6529.io as the identity with this wallet, the account on it.
+  mockAuth = signedInAs(SIGNED_IN);
+  mockAccount = IDENTITY_WALLET;
   // The page's clock and the click's are the same here, unless a test
   // moves one.
   jest.spyOn(Date, "now").mockImplementation(() => mockNow);
@@ -697,4 +723,106 @@ it("shows nothing for an identity with signing rules", () => {
     })
   );
   expect(container).toBeEmptyDOMElement();
+});
+
+describe("checked against the identity 6529.io shows as signed in", () => {
+  const signerCheck = checkChainSigner as jest.Mock;
+  const cancelChange = () => {
+    renderList(controlRead({ pending: [waitingChange()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel change" }));
+  };
+  /** The cancel the page drafts: POLICY_CANCEL of the change, by this wallet. */
+  const theCancel = {
+    opType: "POLICY_CANCEL",
+    principal: JOIN_PRINCIPAL,
+    keyType: 1,
+    signer: IDENTITY_WALLET,
+    body: { kind: 4, proposalId: CHANGE_ID },
+    expiresAt: BEFORE_DUE + HOUR,
+  };
+
+  it.each(REFUSALS)(
+    "refuses cancelling for %s, with nothing read again, drafted or signed",
+    async (_name, auth, account, reason) => {
+      mockAuth = auth;
+      mockAccount = account;
+      cancelChange();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        `Nothing changed. ${reason}`
+      );
+      expect(signerCheck).toHaveBeenCalledTimes(1);
+      expect(freshRead).not.toHaveBeenCalled();
+      expect(draftOperation).not.toHaveBeenCalled();
+      expect(mockSign).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("button", { name: "Sign with wallet" })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ["its own identity", SIGNED_IN],
+    ["the stand-in for a wallet it has no identity for", STAND_IN],
+  ])(
+    "lets the wallet cancel when 6529.io shows %s, checked before the read and the draft",
+    async (_name, profile) => {
+      mockAuth = signedInAs(profile);
+      cancelChange();
+      expect(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      ).toBeInTheDocument();
+      expect(signerCheck).toHaveBeenCalledWith(expect.anything(), {
+        wallet: IDENTITY_WALLET,
+        identity: profile,
+        loadingIdentity: false,
+        actingAsProxy: false,
+      });
+      expect(signerCheck).toHaveReturnedWith(IDENTITY_WALLET);
+      const checkedAt = signerCheck.mock.invocationCallOrder[0]!;
+      expect(checkedAt).toBeLessThan(freshRead.mock.invocationCallOrder[0]!);
+      expect(checkedAt).toBeLessThan(
+        (draftOperation as jest.Mock).mock.invocationCallOrder[0]!
+      );
+      expect(draftOperation).toHaveBeenCalledWith(
+        theCancel,
+        "PolicyCancel",
+        undefined
+      );
+    }
+  );
+
+  describe("when 6529.io's identity for this wallet is out of date", () => {
+    // 6529.io still files this wallet under another id, handle and primary
+    // wallet. The list and the cancel go by the node's identity for the
+    // wallet; the check only asks that 6529.io lists the wallet.
+    it("lists the node's waiting change, passes the check, and drafts the cancel for the node's identity", async () => {
+      mockAuth = signedInAs(STALE);
+      cancelChange();
+      expect(
+        screen.getByText(
+          "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
+        )
+      ).toBeInTheDocument();
+      // Checked first: a cancel drafted for another identity fails here,
+      // not at the draft check that would then refuse it.
+      await waitFor(() =>
+        expect(draftOperation).toHaveBeenCalledWith(
+          theCancel,
+          "PolicyCancel",
+          undefined
+        )
+      );
+      expect(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      ).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(STALE_PRIMARY);
+      expect(document.body).not.toHaveTextContent("old_name");
+      expect(signerCheck).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ wallet: IDENTITY_WALLET, identity: STALE })
+      );
+      expect(signerCheck).toHaveReturnedWith(IDENTITY_WALLET);
+      expect(freshRead).toHaveBeenCalledWith(JOIN_PRINCIPAL);
+    });
+  });
 });
