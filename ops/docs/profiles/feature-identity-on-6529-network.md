@@ -6,11 +6,11 @@ From the switch-on, identities, handles, profiles, wallets, REP (peer-given
 reputation), NIC and delegations change on the 6529 Network. The switch-on is
 when the 6529 Network starts taking these changes, a day or more after 6529.io
 stops taking them. `/network/identity` shows the connected wallet's identity
-there and makes each change in four steps:
+on the 6529 Network and makes each change in four steps:
 
 1. The site asks 6529's chain gateway for a draft of the transaction.
 2. The site checks the draft.
-3. The wallet signs it.
+3. The wallet, or this browser's key, signs it.
 4. The site sends it.
 
 Fees are paid in $fake6529.
@@ -69,8 +69,8 @@ can't read.
 - Your TDH is the most REP you can give across everyone, and the most NIC.
   You can always lower a rating. The REP and NIC forms on profile pages show
   what is left, read from the 6529 Network.
-- The page lets a wallet leave its identity only by signing for itself. It
-  can't remove an identity's other wallets. Add only a wallet you
+- The page lets a wallet leave its identity only by signing for itself. The
+  page can't remove an identity's other wallets, so add only a wallet you
   control. A wallet that left can rejoin its identity at any time, but waits
   before it can join a different identity or create one. The wait is the 6529
   Network's rule; when the 6529 Network gives it, the page shows its end date
@@ -79,17 +79,20 @@ can't read.
 - Sometimes an added wallet waits a number of days before it joins. The page
   then says so before you sign, and gives the number of days and the earliest
   day it joins, after 00:00 UTC. It gives the reason too: how many long-standing
-  wallets your identity has. The wallet list marks each of them.
+  wallets your identity has. The wallet list marks each of them Long-standing.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
-  identity can cancel one there until 23:59 UTC the day before. The wallet in
-  6529 Desktop can't sign a cancel: open 6529.io in a browser with that
-  wallet instead. A change that couldn't apply on its day is listed with the
+  identity can cancel one there until 23:59 UTC the day before. Your identity
+  pays the cancel's fee. The wallet in 6529 Desktop can't sign a cancel:
+  open 6529.io in a browser with that wallet instead. A change that couldn't
+  apply on its day is listed under Changes that didn't apply, with the
   reason.
-- When a join waits, the request to add the new wallet says the day it
-  applies, after 00:00 UTC. So does the join's line under Add a wallet, in the
-  browser that started it. Each says so if the wallet isn't added. If the new
-  wallet joins or creates another identity before then, the join doesn't
+- When a join waits, the join's line under Add a wallet, in the browser that
+  started it, says the day it applies, after 00:00 UTC, or that the wallet
+  wasn't added. Before the new wallet signs, the request to add it gives the
+  earliest day. After it signs, the request shows the day, or that the
+  wallet wasn't added, only while the page it signed on stays open. If the
+  new wallet joins or creates another identity before then, the join doesn't
   apply.
 - The browser's key is kept in this browser's IndexedDB, and the browser won't
   let it be copied out. Code on this site, in this browser, can still sign
@@ -122,6 +125,10 @@ can't read.
   the switch-on; try again once it is done.
 - `That is more than your TDH lets you give.`: lower another rating first, or
   give less.
+- `This wallet is too new to start a change.`: add the wallet from one of
+  your identity's long-standing wallets. While none of your identity's
+  wallets is long-standing, no wallet can start a change. A wallet that is
+  too new can't cancel a waiting change either.
 - A request to add a wallet doesn't show: sign in to 6529.io with the wallet
   being added, then open `/network/identity`.
 - `Your imported profile isn't in 6529's document store yet`: the profile
