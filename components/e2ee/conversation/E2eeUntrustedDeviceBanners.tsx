@@ -14,6 +14,11 @@ import type {
 } from "@/lib/e2ee/types";
 import { formatE2eeWallet, getMemberName } from "../e2eeFormat";
 import { ownKeyChangeKey } from "../pq/E2eePqOwnKeyChange";
+import {
+  E2eePqPersonKeyChanges,
+  OTHER_KEY_CHANGE,
+  pendingKeyChanges,
+} from "../pq/E2eePqPersonKeyChanges";
 import { useE2eePqState } from "../pq/useE2eePq";
 import { E2eeBanner } from "../ui/E2eeBanner";
 
@@ -52,13 +57,6 @@ const keyChangeOf = (
   pq: E2eePqState | null
 ): E2eePqKeyChange | null =>
   pq?.needsAccept.find((item) => item.profileId === device.profileId) ?? null;
-
-/** What a person's key change waiting for an accept says. */
-const OTHER_KEY_CHANGE: Record<E2eePqKeyChange["reason"], MessageKey> = {
-  late: "e2ee.pq.banner.late",
-  replaced: "e2ee.pq.banner.replaced",
-  wallet: "e2ee.pq.banner.newWallet",
-};
 
 /** What a post-quantum reason says (D258(b)), for the person or for you. */
 function pqMessageKey(
@@ -219,7 +217,9 @@ function helpKey(
  * a device waits for its owner's approval, or for the owner to turn
  * protection on, with nothing to do here; a person's new post-quantum key
  * waits for "Accept". "Ignore" keeps the device out, or, on a new key,
- * hides that person's key change until their key changes again.
+ * hides that person's key change until their key changes again. A member's
+ * key change with no new device of theirs to show here (their devices are
+ * all in this chat) gets its own banner (contract v1.6 section 14).
  */
 export function E2eeUntrustedDeviceBanners({
   conversation,
@@ -234,7 +234,22 @@ export function E2eeUntrustedDeviceBanners({
   const [pending, setPending] = useState<Pending | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
 
-  if (conversation.untrustedDevices.length === 0) {
+  const deviceBanners = bannersOf(conversation.untrustedDevices);
+  // Members whose key change no device banner here already offers.
+  const offered = new Set(
+    deviceBanners
+      .filter((device) => device.reason === NEW_KEY)
+      .map((device) => device.profileId)
+  );
+  const keyChangePeople = pendingKeyChanges(
+    pq?.needsAccept ?? [],
+    conversation.members
+      .map((item) => item.profileId)
+      .filter((profileId) => !offered.has(profileId)),
+    selfProfileId
+  ).map((change) => change.profileId);
+
+  if (deviceBanners.length === 0 && keyChangePeople.length === 0) {
     return null;
   }
 
@@ -274,7 +289,15 @@ export function E2eeUntrustedDeviceBanners({
 
   return (
     <div className="tw-flex tw-flex-shrink-0 tw-flex-col tw-gap-2 tw-px-4 tw-pt-2">
-      {bannersOf(conversation.untrustedDevices).map((device) => {
+      <E2eePqPersonKeyChanges
+        engine={engine}
+        profileIds={keyChangePeople}
+        selfProfileId={selfProfileId}
+        nameOf={(profileId) =>
+          getMemberName(locale, conversation.members, profileId, selfProfileId)
+        }
+      />
+      {deviceBanners.map((device) => {
         const self = device.profileId === selfProfileId;
         const name = getMemberName(
           locale,

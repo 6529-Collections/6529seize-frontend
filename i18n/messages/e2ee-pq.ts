@@ -123,6 +123,8 @@ export const E2EE_PQ_MESSAGES = {
   "e2ee.pq.banner.acceptHelp": "Accept it only if you have checked with them.",
   "e2ee.pq.banner.acceptHelpSelf": "Accept it only if you made that change.",
   "e2ee.pq.banner.accept": "Accept",
+  "e2ee.pq.banner.keyActionFailed":
+    "Couldn’t update the security key. Try again.",
   "e2ee.pq.banner.acceptAria": "Accept the new security key of {name}",
   "e2ee.pq.banner.ignoreAria": "Ignore the new security key of {name}",
   "e2ee.pq.banner.notEnrolled":

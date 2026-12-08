@@ -32,6 +32,7 @@ import {
   tCount,
 } from "../e2eeFormat";
 import { setE2eeChatMuted, useMutedE2eeChats } from "../e2eeMutedChats";
+import { E2eePqPersonKeyChanges } from "../pq/E2eePqPersonKeyChanges";
 import { E2eeAvatar } from "../ui/E2eeAvatar";
 import { E2eeConfirmDialog } from "../ui/E2eeConfirmDialog";
 import { E2eeDialog } from "../ui/E2eeDialog";
@@ -537,6 +538,20 @@ export function E2eeConversationInfo({
               />
             ))}
           </ul>
+          <E2eePqPersonKeyChanges
+            engine={engine}
+            profileIds={conversation.members.map((item) => item.profileId)}
+            selfProfileId={selfProfileId}
+            nameOf={(profileId) =>
+              getMemberName(
+                locale,
+                conversation.members,
+                profileId,
+                selfProfileId
+              )
+            }
+            className="tw-mt-2"
+          />
           {actionErrorKey ? (
             <p
               role="alert"

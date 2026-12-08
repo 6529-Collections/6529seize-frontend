@@ -366,6 +366,121 @@ describe("E2eeUntrustedDeviceBanners", () => {
     });
   });
 
+  describe("a member's key change with no device of theirs waiting here (v1.6)", () => {
+    const WALLET_LINE =
+      "alice turned on post-quantum protection with a wallet this device hasn’t seen for them.";
+    const keyChange = pqState({
+      enrolled: true,
+      needsAccept: [
+        { profileId: ALICE_ID, reason: "wallet", enrolmentId: KEY_ID },
+      ],
+    });
+
+    it("offers Accept and Ignore of exactly that key in the chat", async () => {
+      const engine = createFakeE2eeEngine({ pq: keyChange });
+      render(
+        <E2eeUntrustedDeviceBanners
+          engine={engine}
+          selfProfileId={SELF_ID}
+          conversation={conversation()}
+        />
+      );
+      expect(screen.getByText(WALLET_LINE)).toBeInTheDocument();
+      expect(
+        screen.getByText("Accept it only if you have checked with them.")
+      ).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Accept the new security key of alice",
+        })
+      );
+      await waitFor(() =>
+        expect(engine.acceptPqKey).toHaveBeenCalledWith(ALICE_ID, KEY_ID)
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", {
+            name: "Ignore the new security key of alice",
+          })
+        ).toBeEnabled()
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Ignore the new security key of alice",
+        })
+      );
+      await waitFor(() =>
+        expect(engine.ignorePqKey).toHaveBeenCalledWith(ALICE_ID, KEY_ID)
+      );
+      expect(engine.trustDevice).not.toHaveBeenCalled();
+    });
+
+    it("shows it once when a new device of theirs waits for the same key", () => {
+      render(
+        <E2eeUntrustedDeviceBanners
+          engine={createFakeE2eeEngine({ pq: keyChange })}
+          selfProfileId={SELF_ID}
+          conversation={conversation({
+            untrustedDevices: [
+              {
+                profileId: ALICE_ID,
+                deviceKey: GHOST_KEY,
+                wallet: WALLET,
+                reason: "pq-new-key",
+              },
+            ],
+          })}
+        />
+      );
+      expect(screen.getAllByText(WALLET_LINE)).toHaveLength(1);
+      expect(
+        screen.getAllByRole("button", {
+          name: "Accept the new security key of alice",
+        })
+      ).toHaveLength(1);
+    });
+
+    it("says the accept failed, and leaves out people not in this chat", async () => {
+      const engine = createFakeE2eeEngine({
+        pq: pqState({
+          enrolled: true,
+          needsAccept: [
+            { profileId: ALICE_ID, reason: "late", enrolmentId: KEY_ID },
+            {
+              profileId: "profile-carol",
+              reason: "replaced",
+              enrolmentId: KEY_ID,
+            },
+          ],
+        }),
+      });
+      (engine.acceptPqKey as jest.Mock).mockRejectedValueOnce(
+        new Error("E2EE_PQ_KEY_CHANGED")
+      );
+      render(
+        <E2eeUntrustedDeviceBanners
+          engine={engine}
+          selfProfileId={SELF_ID}
+          conversation={conversation()}
+        />
+      );
+      expect(
+        screen.getByText(
+          "alice turned on post-quantum protection after the cutoff."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/security key changed/u)).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Accept the new security key of alice",
+        })
+      );
+      expect(
+        await screen.findByText("Couldn’t update the security key. Try again.")
+      ).toBeInTheDocument();
+    });
+  });
+
   it("renders nothing without untrusted devices", () => {
     const { container } = render(
       <E2eeUntrustedDeviceBanners
