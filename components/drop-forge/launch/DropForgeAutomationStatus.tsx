@@ -22,7 +22,7 @@ import {
 } from "@/generated/models/ApiDropForgeLaunch";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatDate, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import "@/i18n/namespaces/drop-forge";
@@ -34,7 +34,10 @@ import {
   getDropForgeActionRetryAt,
   isDropForgeActionBlocked,
 } from "./drop-forge-action-status";
-import { formatDropForgeRetry } from "./drop-forge-retry-time";
+import {
+  formatDropForgeActionTime,
+  formatDropForgeRetry,
+} from "./drop-forge-retry-time";
 
 function automationStatusKey(
   launch: ApiDropForgeLaunch,
@@ -93,14 +96,6 @@ const blockedTone =
   "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40";
 const completeTone =
   "tw-w-fit tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
-const actionTimeFormat: Intl.DateTimeFormatOptions = {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-};
-
 function automationHeading(
   launch: ApiDropForgeLaunch,
   statusKey: ReturnType<typeof automationStatusKey>,
@@ -135,7 +130,7 @@ function automationHeading(
     label:
       now < phase.start * 1000
         ? t(locale, "dropForge.opening.mintOpens", {
-            time: formatDate(locale, phase.start * 1000, actionTimeFormat),
+            time: formatDropForgeActionTime(locale, phase.start),
           })
         : t(locale, "dropForge.opening.complete"),
     tone: completeTone,
@@ -149,7 +144,7 @@ function nextScheduledAction(launch: ApiDropForgeLaunch, now: number) {
         action.state === ActionState.Pending &&
         !action.disabled_reason &&
         !action.waiting_for_finalized_supply &&
-        !isDropForgeActionBlocked(action, now)
+        !isDropForgeActionBlocked(action)
     )
     .map((action) => ({
       action,
@@ -205,12 +200,9 @@ export default function DropForgeAutomationStatus({
   const resume =
     launch.state === LaunchState.Paused || launch.state === LaunchState.Blocked;
   const showPauseControl = !launch.manual_pending && (active || resume);
-  const blockedActions = launch.actions.filter((action) =>
-    isDropForgeActionBlocked(action, now)
-  );
+  const blockedActions = launch.actions.filter(isDropForgeActionBlocked);
   const displayedError = error ?? launch.error;
-  const retryActions = blockedActions.length ? blockedActions : launch.actions;
-  const retryTimes = retryActions
+  const retryTimes = launch.actions
     .map((action) => getDropForgeActionRetryAt(action, now))
     .filter((time) => time !== undefined);
   const retryAt =
@@ -337,7 +329,7 @@ export default function DropForgeAutomationStatus({
             aria-atomic="true"
           >
             {t(locale, "dropForge.nextAutomationAction", {
-              time: formatDate(locale, next.at * 1000, actionTimeFormat),
+              time: formatDropForgeActionTime(locale, next.at),
             })}
             <span className="tw-block">
               {next.action.label ?? launch.phases[next.action.phase]?.name}

@@ -1,4 +1,4 @@
-# Launch Claims List and Detail
+# Launch claims list and detail
 
 ## Overview
 
@@ -32,7 +32,7 @@ The launch surface combines:
 - Select a launch claim row to open `/drop-forge/launch/{id}`.
 - Follow the craft-to-launch prompt from a published craft claim.
 
-## User Journey
+## Launch a claim
 
 1. Open `/drop-forge/launch`.
 2. The queue loads claim cards in pages of five.
@@ -91,14 +91,16 @@ count is unavailable or the final checks are running. The row switches to
 `Initialized on-chain`, `Phase update verified`, or `Completed manually`
 when the result is verified. The row also shows the transaction link and any
 verification error. A verified manual Research airdrop shows
-`Waiting for finalized supply` until the indexed total includes that receipt.
+`Waiting for finalized supply` until Drop Forge can verify the indexed
+total at or after the receipt block. Pausing automation leaves this
+verification active.
 
 The manual phase controls sit below the automation panel and remain available to
 authorized operators when automation is blocked, subject to the existing
 transaction safety checks. In the panel, `Retry now` requests another attempt at
 the blocked group after the wallet issue is corrected and while the execution
-window permits. `Pause automatic execution` pauses future automated work.
-`Resume automatic execution` lets the schedule continue.
+window permits. `Pause automation` pauses future automated work.
+`Resume automation` lets the schedule continue.
 
 ## Reports to the Drop Forge Ops wave
 

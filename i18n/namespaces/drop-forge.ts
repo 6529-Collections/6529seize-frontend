@@ -23,10 +23,6 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.manualHash": "Manual transaction hash",
   "dropForge.recordTransaction": "Record transaction",
   "dropForge.cancelManual": "Cancel unsubmitted manual operation",
-  "dropForge.resumeExplanation":
-    "Resume eligible automatic actions for this claim.",
-  "dropForge.pauseExplanation":
-    "Pause new automatic actions for this claim. Manual controls stay available.",
   "dropForge.supply.verified": "RPC and database mint counts agree",
   "dropForge.supply.waiting": "Waiting for verified mint accounting",
   "dropForge.supply.unknown": "Unavailable",

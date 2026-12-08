@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
@@ -273,6 +276,7 @@ function DropForgePhaseConfigurationSection({
   ) => Promise<void>;
   subscriptionAirdropSections: LaunchSubscriptionAirdropSectionView[];
 }>) {
+  const locale = useBrowserLocale();
   const inlineStatuses = getLaunchInlineStatuses(
     automationLaunch,
     selectedPhase
@@ -284,7 +288,7 @@ function DropForgePhaseConfigurationSection({
         isInitialization={selectedPhase === "phase0"}
         heading={
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-white">
-            Phase Configuration
+            {t(locale, "dropForge.phaseConfiguration")}
           </h3>
         }
       />

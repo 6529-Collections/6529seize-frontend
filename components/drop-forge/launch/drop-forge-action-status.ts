@@ -3,10 +3,15 @@ import {
   type ApiDropForgeAction,
 } from "@/generated/models/ApiDropForgeAction";
 
-export function isDropForgeActionBlocked(
-  action: ApiDropForgeAction,
-  now = Date.now()
-): boolean {
+function getScheduledRetry(action: ApiDropForgeAction): number | undefined {
+  const { retry_at: retry } = action;
+  if (typeof retry === "number" && Number.isFinite(retry) && retry > 0) {
+    return retry;
+  }
+  return undefined;
+}
+
+export function isDropForgeActionBlocked(action: ApiDropForgeAction): boolean {
   if (action.disabled_reason || action.waiting_for_finalized_supply)
     return false;
   return (
@@ -15,7 +20,7 @@ export function isDropForgeActionBlocked(
     (action.state === ActionState.Pending &&
       (action.wallet_blocked === true ||
         (Boolean(action.attempt_error) &&
-          getDropForgeActionRetryAt(action, now) === undefined)))
+          getScheduledRetry(action) === undefined)))
   );
 }
 
@@ -23,16 +28,17 @@ export function getDropForgeActionRetryAt(
   action: ApiDropForgeAction,
   now = Date.now()
 ): number | undefined {
+  if (action.disabled_reason || action.waiting_for_finalized_supply)
+    return undefined;
+  const retry = getScheduledRetry(action);
   if (
-    action.state === ActionState.Pending &&
-    !action.disabled_reason &&
-    !action.waiting_for_finalized_supply &&
-    typeof action.retry_at === "number" &&
-    Number.isFinite(action.retry_at) &&
-    action.retry_at * 1000 > now &&
-    (action.wallet_blocked === true || Boolean(action.attempt_error))
+    retry !== undefined &&
+    retry * 1000 > now &&
+    (action.state === ActionState.Signed ||
+      (action.state === ActionState.Pending &&
+        (action.wallet_blocked === true || Boolean(action.attempt_error))))
   ) {
-    return action.retry_at;
+    return retry;
   }
   return undefined;
 }

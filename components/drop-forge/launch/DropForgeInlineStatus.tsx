@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import {
@@ -313,12 +313,20 @@ export function getInlineStatusLabel(locale: SupportedLocale, status: Status) {
     status.key === "mined" &&
     confirmations !== undefined &&
     requiredConfirmations !== undefined &&
+    Number.isSafeInteger(confirmations) &&
+    Number.isSafeInteger(requiredConfirmations) &&
+    confirmations > 0 &&
     confirmations < requiredConfirmations
-  )
-    return t(locale, "dropForge.inline.confirmationCount", {
+  ) {
+    const key =
+      selectPluralCategory(locale, requiredConfirmations) === "one"
+        ? "dropForge.inline.confirmationCount.one"
+        : "dropForge.inline.confirmationCount.other";
+    return t(locale, key, {
       count: formatInteger(locale, confirmations),
       total: formatInteger(locale, requiredConfirmations),
     });
+  }
   return t(locale, `dropForge.inline.${status.key}`, {
     phase: status.phase ?? "",
   });

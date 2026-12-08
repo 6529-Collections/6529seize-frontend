@@ -1,7 +1,7 @@
 "use client";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import type { ReactNode } from "react";
-import { formatDate } from "@/i18n/format";
+import { formatDropForgeActionTime } from "./drop-forge-retry-time";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatEther } from "viem";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
@@ -49,8 +49,7 @@ function groupStatus(
   payArtistEnabled: boolean | undefined
 ) {
   if (actions.every(settled)) return "dropForge.completed";
-  if (actions.some((action) => isDropForgeActionBlocked(action, now)))
-    return blockedLabel;
+  if (actions.some(isDropForgeActionBlocked)) return blockedLabel;
   if (actions.some((action) => action.waiting_for_finalized_supply))
     return finalizedSupplyLabel;
   if (actions.every((action) => isActionOff(action, payArtistEnabled)))
@@ -81,7 +80,7 @@ function actionStatus(
     return "dropForge.actionOff" as const;
   if (action.state === State.Pending && waitingForInitialization)
     return "dropForge.actionInitializing" as const;
-  if (isDropForgeActionBlocked(action, now)) return blockedLabel;
+  if (isDropForgeActionBlocked(action)) return blockedLabel;
   if (action.state === State.Pending && action.due * 1000 > now)
     return "dropForge.actionScheduled" as const;
   if (action.state === State.Cancelled)
@@ -305,9 +304,7 @@ export default function DropForgeActionGroups({
             {mint && mint.start * 1000 > now && (
               <span className="tw-text-sm tw-text-iron-400">
                 {t(locale, "dropForge.openingMintTime", {
-                  time: formatDate(locale, mint.start * 1000, {
-                    timeStyle: "short",
-                  }),
+                  time: formatDropForgeActionTime(locale, mint.start),
                 })}
               </span>
             )}
