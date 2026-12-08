@@ -601,8 +601,8 @@ describe("checked against the identity 6529.io shows as signed in", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Leave this identity" })
     );
-  /** Types a wallet free to join, and clicks Add wallet. */
-  const add = async () => {
+  /** Types a wallet free to join, and waits until it can be added. */
+  const readyToAdd = async () => {
     gateway["getWalletMembership"]!.mockResolvedValue({
       wallet: JOINING_WALLET,
       principalId: null,
@@ -612,8 +612,11 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       target: { value: JOINING_WALLET },
     });
     await screen.findByText("That wallet can join.");
-    fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
   };
+  // Clicked in the test itself, just before it waits, so a refusal's
+  // update lands inside that wait.
+  const add = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
   /** The join's draft as the gateway gives it, checked as on the page. */
   const draftJoins = () => {
     gateway["draft"]!.mockResolvedValue(joinDraft());
@@ -647,7 +650,8 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       mockAuth = auth;
       mockAccount = account;
       renderWallets([IDENTITY_WALLET]);
-      await add();
+      await readyToAdd();
+      add();
       expect(await screen.findByRole("alert")).toHaveTextContent(
         `Nothing changed. ${reason}`
       );
@@ -701,7 +705,8 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       mockAuth = signedInAs(profile);
       draftJoins();
       renderWallets([IDENTITY_WALLET]);
-      await add();
+      await readyToAdd();
+      add();
       expect(
         await screen.findByRole("button", { name: "Sign with wallet" })
       ).toBeInTheDocument();
@@ -765,19 +770,24 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       draftJoins();
       renderWallets([IDENTITY_WALLET, SECOND]);
       showsTheNodesIdentity();
-      await add();
+      await readyToAdd();
+      add();
+      // Checked first: a join drafted for another identity fails here, not
+      // at the draft check that would then refuse it.
+      await waitFor(() =>
+        expect(draftOperation).toHaveBeenCalledWith(
+          expect.objectContaining({
+            opType: "IDENTITY_JOIN",
+            principal: JOIN_PRINCIPAL,
+            body: { wallet: JOINING_WALLET },
+          }),
+          "IdentityJoin"
+        )
+      );
       expect(
         await screen.findByRole("button", { name: "Sign with wallet" })
       ).toBeInTheDocument();
       expect(signerCheck).toHaveReturnedWith(IDENTITY_WALLET);
-      expect(draftOperation).toHaveBeenCalledWith(
-        expect.objectContaining({
-          opType: "IDENTITY_JOIN",
-          principal: JOIN_PRINCIPAL,
-          body: { wallet: JOINING_WALLET },
-        }),
-        "IdentityJoin"
-      );
     });
   });
 });

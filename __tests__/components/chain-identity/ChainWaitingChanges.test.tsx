@@ -692,6 +692,15 @@ describe("checked against the identity 6529.io shows as signed in", () => {
           "0x000000…0000bb joins your identity on December 15, 2026, after 00:00 UTC. Started by 0x000000…0000cc."
         )
       ).toBeInTheDocument();
+      // Checked first: a cancel drafted for another identity fails here,
+      // not at the draft check that would then refuse it.
+      await waitFor(() =>
+        expect(draftOperation).toHaveBeenCalledWith(
+          theCancel,
+          "PolicyCancel",
+          undefined
+        )
+      );
       expect(
         await screen.findByRole("button", { name: "Sign with wallet" })
       ).toBeInTheDocument();
@@ -703,11 +712,6 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       );
       expect(signerCheck).toHaveReturnedWith(IDENTITY_WALLET);
       expect(freshRead).toHaveBeenCalledWith(JOIN_PRINCIPAL);
-      expect(draftOperation).toHaveBeenCalledWith(
-        theCancel,
-        "PolicyCancel",
-        undefined
-      );
     });
   });
 });

@@ -14,6 +14,7 @@ import {
   SIGNED_IN,
   signedInAs,
   STALE,
+  STALE_PRIMARY,
 } from "../../lib/chain-identity/signedInFixture";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
@@ -898,12 +899,25 @@ describe("checked against the identity 6529.io shows as signed in", () => {
       // 6529.io still files this wallet under another id, handle and
       // primary wallet; the node's identity for it is tester_one.
       mockAuth = signedInAs(STALE);
-      gateway["getIdentityByWallet"]!.mockResolvedValue({
-        principalId: PRINCIPAL,
-        handle: "tester_one",
-        wallets: [WALLET, "0x00000000000000000000000000000000000000bb"],
-        profile: null,
-      });
+      // The chain has an identity for 6529.io's primary wallet too, so a
+      // target looked up through that wallet would be OLD_PRINCIPAL.
+      const OLD_PRINCIPAL = `0x${"0c".repeat(32)}`;
+      gateway["getIdentityByWallet"]!.mockImplementation(
+        async (wallet: string) =>
+          wallet.toLowerCase() === STALE_PRIMARY
+            ? {
+                principalId: OLD_PRINCIPAL,
+                handle: "old_name",
+                wallets: [STALE_PRIMARY],
+                profile: null,
+              }
+            : {
+                principalId: PRINCIPAL,
+                handle: "tester_one",
+                wallets: [WALLET, "0x00000000000000000000000000000000000000bb"],
+                profile: null,
+              }
+      );
       render(<ChainIdentityPage />);
       expect(await screen.findByText("tester_one")).toBeInTheDocument();
       expect(screen.queryByText("old_name")).not.toBeInTheDocument();
@@ -930,6 +944,12 @@ describe("checked against the identity 6529.io shows as signed in", () => {
         }),
         "IdentityRemove"
       );
+      // Nothing was looked up through 6529.io's primary wallet.
+      expect(
+        gateway["getIdentityByWallet"]!.mock.calls.map(([wallet]) =>
+          String(wallet).toLowerCase()
+        )
+      ).not.toContain(STALE_PRIMARY);
     });
   });
 });

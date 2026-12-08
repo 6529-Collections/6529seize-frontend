@@ -1020,21 +1020,26 @@ it("takes a declined request off the page, even after a look at its fee", async 
 });
 
 describe("the joining wallet's card, checked for a proxy only", () => {
-  const reviewAndSign = async () => {
+  // Clicked in the test itself, just before it waits, so a refusal's
+  // update lands inside that wait.
+  const reviewButton = async () => {
     renderRequests();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Review and sign" })
-    );
+    return screen.findByRole("button", { name: "Review and sign" });
   };
 
-  it("refuses a proxy, with nothing drafted, sent or signed", async () => {
+  it("refuses a proxy, with nothing read again, drafted, sent or signed", async () => {
     mockAuth = signedInAs(SIGNED_IN, {
       activeProfileProxy: { id: "proxy-1" },
     });
-    await reviewAndSign();
+    const review = await reviewButton();
+    const reads = gateway["getIdentityControl"]!.mock.calls.length;
+    fireEvent.click(review);
+    // Refused before the card reads the asking identity again.
+    expect(gateway["getIdentityControl"]).toHaveBeenCalledTimes(reads);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Nothing changed. A proxy can't act on the 6529 Network. Switch back to your own identity, then try again."
     );
+    expect(gateway["getIdentityControl"]).toHaveBeenCalledTimes(reads);
     expect(
       screen.queryByRole("button", { name: "Sign with wallet" })
     ).not.toBeInTheDocument();
@@ -1052,7 +1057,7 @@ describe("the joining wallet's card, checked for a proxy only", () => {
       mockAuth = auth;
       const op = heldJoin();
       relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
-      await reviewAndSign();
+      fireEvent.click(await reviewButton());
       fireEvent.click(
         await screen.findByRole("button", { name: "Sign with wallet" })
       );
