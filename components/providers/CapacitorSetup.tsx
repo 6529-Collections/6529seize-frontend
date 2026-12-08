@@ -4,6 +4,7 @@ import {
   getBrowserOnlyLinkUrl,
   openInSystemBrowser,
 } from "@/helpers/browserOnlyLinks";
+import { useAppStorefront } from "@/hooks/useAppStorefront";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { Capacitor } from "@capacitor/core";
@@ -13,6 +14,9 @@ import { useEffect } from "react";
 export default function CapacitorSetup() {
   const { isCapacitor, isIos } = useCapacitor();
   const { isAppleMobile } = useDeviceInfo();
+
+  // Keep the shared storefront subscription active from app startup.
+  useAppStorefront();
 
   useEffect(() => {
     if (isCapacitor) {
