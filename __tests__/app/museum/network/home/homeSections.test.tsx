@@ -132,7 +132,7 @@ describe("HomePaths", () => {
 
   it("counts every funder in Raised, the ones without a page included", () => {
     render(<HomePaths catalogue={memeCardFundingCatalogue()} />);
-    const facts = screen.getByRole("region", { name: "Meme Card funding" });
+    const facts = screen.getByRole("region", { name: "Meme Card purchase" });
     // The proceeds alone would read 2.513665 ETH.
     expect(factValue(facts, "Raised")).toBe("3.013665 ETH");
     expect(factValue(facts, "Price")).toBe("3.01 ETH");
@@ -143,7 +143,7 @@ describe("HomePaths", () => {
     render(
       <HomePaths catalogue={memeCardFundingCatalogue("458999999900000000")} />
     );
-    const facts = screen.getByRole("region", { name: "Meme Card funding" });
+    const facts = screen.getByRole("region", { name: "Meme Card purchase" });
     expect(factValue(facts, "Price")).toBe("0.4589999999 ETH");
   });
 
