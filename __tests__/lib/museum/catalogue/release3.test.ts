@@ -5,6 +5,7 @@
 // payloads (`__tests__/fixtures/museum-release3`) plus the few records that
 // connect them: the works, objects and lots the examples name, and two
 // curated acquisitions the examples imply (marked SCAFFOLD below).
+import { getAddress } from "viem";
 import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
@@ -890,6 +891,10 @@ function examplePayloads(): Payload[] {
 
 const TEXTS: Record<string, string> = {
   "6529NM-DEED-2026-11-29-01": deed.message_utf8,
+  "6529NM.2026.006.STMT-01":
+    "6529 Network Museum - Statement of Gift\n\nThe donor's statement.",
+  "6529NM.2026.006.STMT-02":
+    "6529 Network Museum - Statement of Purchasing Agent\n\nThe agent's statement.",
   "6529NM-DOC-0187":
     "# Museum Gifts, Acquisition Programs, and Funding Assets Policy\n\nPolicy text.",
   "6529NM-DOC-0282": "# Writing the 6529 Network Museum\n\nStandard text.",
@@ -996,8 +1001,8 @@ function subjectOf(localId: string, recordType = "PRV_ENTITY") {
   return profileSubjectId(NS, recordType, localId);
 }
 
-function acquisition(localId: string) {
-  const found = catalogue.acquisitions.find(
+function acquisition(localId: string, from: Catalogue = catalogue) {
+  const found = from.acquisitions.find(
     (item) => item.proof.subjectId === subjectOf(localId)
   );
   if (found === undefined) throw new Error(localId);
@@ -1492,6 +1497,7 @@ describe("release 3", () => {
       totalWei: "2513665000000000000",
       priceWei: "3010000000000000000",
       funders: [],
+      fundedWei: "2513665000000000000",
       memeCard: null,
     });
     expect(acquisition("6529NM-CA-2026-001").funding).toBeNull();
@@ -1503,6 +1509,7 @@ describe("release 3", () => {
     expect(statements[0]).toMatchObject({
       title:
         "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries, 29 November 2026",
+      instrument: "deed_of_gift",
       signer: DONOR,
       signerNames: [],
       scheme: "eip191",
@@ -1959,6 +1966,325 @@ describe("release 3 with a gift the Network approved in advance", () => {
     expect(pathLineText(fact)).toBe(
       "Offered as a gift and put to a 6529 Network vote"
     );
+  });
+});
+
+/** A signed statement on lot 6529NM.2026.006, as release 3 publishes one. */
+function lotStatement(
+  localId: string,
+  role: string,
+  statementType: string,
+  signer: string,
+  effectiveAt: string
+): Payload {
+  return payload(
+    "PRV_DOCUMENT",
+    "report",
+    localId,
+    {
+      title: { en: `${role}, ${statementType} (lot 6529NM.2026.006)` },
+      authors: [{ agent: `eip155:1:${signer}`, role: "signer" }],
+    },
+    {
+      effective_at: effectiveAt,
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      ext: {
+        [NS]: {
+          instrument: "signed_statement",
+          statement_type: statementType,
+          signature_scheme: "eip191_personal_sign",
+          signer: `eip155:1:${signer}`,
+          signature: `0x${"11".repeat(65)}`,
+        },
+      },
+    }
+  );
+}
+
+/** The donor of lot 6529NM.2026.006's gift of funds (SCAFFOLD account). */
+const LOT_DONOR = `0x${"d0".repeat(20)}`;
+/** The wallet that paid lot 6529NM.2026.006's price, as FUNDS.02 names it. */
+const PURCHASE_WALLET = "0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2";
+
+/**
+ * Lot 6529NM.2026.006's two signed statements and its gift, with the
+ * registry's kinds, dates, amount and transaction: the donor's Statement of
+ * Gift (STMT-01), the purchasing agent's statement (STMT-02), and the
+ * donor's 0.5 ETH to the purchase wallet (FUNDS.03), whose only participants
+ * are accounts. Neither statement moved title. The signers, their names and
+ * the texts are made up (SCAFFOLD).
+ */
+function squiggleLotScaffold(): Payload[] {
+  return [
+    lotStatement(
+      "6529NM.2026.006.STMT-01",
+      "Donor",
+      "Statement of Gift",
+      LOT_DONOR,
+      "2026-11-29T19:08:30Z"
+    ),
+    lotStatement(
+      "6529NM.2026.006.STMT-02",
+      "Purchasing agent",
+      "Statement of Purchasing Agent",
+      `0x${"a9".repeat(20)}`,
+      "2026-12-05T14:45:48Z"
+    ),
+    payload(
+      "PRV_EVENT",
+      "transfer",
+      "6529NM.2026.006.FUNDS.03",
+      {
+        objects: ["eip155:1/slip44:60"],
+        participants: [
+          { agent: `eip155:1:${LOT_DONOR}`, role: "contributor" },
+          { agent: `eip155:1:${PURCHASE_WALLET}`, role: "purchasing_agent" },
+        ],
+        summary: {
+          en: `0.5 ETH transferred from ${LOT_DONOR} to ${PURCHASE_WALLET} in transaction 0x4deea1ed758fb4f81b534d06d4962bbcd6625b634823388f1ff2a7464193b409, block 26207180: statement of gift toward lot 6529NM.2026.006, as the sender's signed statement 6529NM.2026.006.STMT-01 says.`,
+        },
+        when: "2026-10-16T19:25:47Z",
+      },
+      {
+        effective_at: "2026-10-16T19:25:47Z",
+        about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+      }
+    ),
+  ];
+}
+
+describe("release 3 with lot 6529NM.2026.006's signed statements and gift", () => {
+  let lot: Catalogue;
+
+  beforeAll(async () => {
+    lot = await catalogueOf(squiggleLotScaffold());
+  });
+
+  it("makes no title step from a statement of gift or a purchasing agent's statement", () => {
+    const squiggle = acquisition("6529NM-CA-2026-099", lot);
+    expect(
+      squiggle.statements.map((item) => [
+        item.title,
+        item.instrument,
+        item.signedOn,
+      ])
+    ).toEqual([
+      [
+        "Donor, Statement of Gift (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-11-29T19:08:30Z",
+      ],
+      [
+        "Purchasing agent, Statement of Purchasing Agent (lot 6529NM.2026.006)",
+        "signed_statement",
+        "2026-12-05T14:45:48Z",
+      ],
+    ]);
+    expect(squiggle.steps.map((step) => step.step)).toEqual([
+      "minted",
+      "paid",
+      "accepted",
+      "accessioned",
+    ]);
+    // The deed of gift still gives the lots it covers their title step.
+    expect(
+      acquisition("6529NM-CA-2026-001", lot).steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("lists the donor's 0.5 ETH gift, and totals 3.013665 ETH against the 3.01 ETH price", () => {
+    expect(acquisition("6529NM-CA-2026-099", lot).funding).toEqual({
+      contributors: null,
+      totalWei: "2513665000000000000",
+      priceWei: "3010000000000000000",
+      // The donor's account has no record and no page: its address, unlinked.
+      funders: [
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "500000000000000000",
+        },
+      ],
+      fundedWei: "3013665000000000000",
+      memeCard: null,
+    });
+  });
+});
+
+/** The Museum Safe, as lot 6529NM.2026.006's funding transfers name it. */
+const LOT_SAFE = "0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c";
+
+/** An ether transfer on lot 6529NM.2026.006, in release 3's shape (SCAFFOLD). */
+function lotEtherTransfer(
+  localId: string,
+  participants: readonly {
+    // An account address, or the reference of an agent's record.
+    readonly account: string | Payload;
+    readonly role: string;
+  }[],
+  ether: string
+): Payload {
+  return payload(
+    "PRV_EVENT",
+    "transfer",
+    localId,
+    {
+      objects: ["eip155:1/slip44:60"],
+      participants: participants.map(({ account, role }) => ({
+        agent: typeof account === "string" ? `eip155:1:${account}` : account,
+        role,
+      })),
+      summary: { en: `${ether} ETH transferred for 6529NM.2026.006.` },
+      when: "2026-10-17T10:00:00Z",
+    },
+    {
+      effective_at: "2026-10-17T10:00:00Z",
+      about: [{ ref: ref("6529NM-CA-2026-099"), role: "acquisition" }],
+    }
+  );
+}
+
+describe("release 3 funding: who paid in", () => {
+  it("never counts the payee of a payment out of the Museum Safe as a funder", async () => {
+    // The builder puts the Safe on the paying side (`museum_safe`) and the
+    // other account on the receiving side (`payee`). That payee received the
+    // Museum's 0.25 ETH; it gave none.
+    const payee = `0x${"e1".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.04",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: payee, role: "payee" },
+        ],
+        "0.25"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
+  it("never counts a receiving role as a funder, whatever words it contains", async () => {
+    // `refund_recipient` and `funding_wallet` name funding, but each is the
+    // side that receives the ether.
+    const refunded = `0x${"e2".repeat(20)}`;
+    const wallet = `0x${"e3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.07",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: refunded, role: "refund_recipient" },
+        ],
+        "0.25"
+      ),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.08",
+        [
+          { account: LOT_SAFE, role: "museum_safe" },
+          { account: wallet, role: "funding_wallet" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    expect(funding?.fundedWei).toBe("3013665000000000000");
+  });
+
+  it("names each funder once, and gives no amount from a transfer that names two funders", async () => {
+    const second = `0x${"c1".repeat(20)}`;
+    const third = `0x${"c2".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      // One transfer from two contributors: the record does not say who gave what.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.05",
+        [
+          { account: second, role: "contributor" },
+          { account: third, role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+      // One transfer that names the donor twice.
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.06",
+        [
+          { account: LOT_DONOR, role: "contributor" },
+          { account: LOT_DONOR, role: "donor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.1"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(3);
+    expect(funding?.funders).toEqual(
+      expect.arrayContaining([
+        // FUNDS.03's 0.5 ETH and FUNDS.06's 0.1 ETH, counted once.
+        {
+          label: getAddress(LOT_DONOR),
+          href: null,
+          amountWei: "600000000000000000",
+        },
+        { label: getAddress(second), href: null, amountWei: null },
+        { label: getAddress(third), href: null, amountWei: null },
+      ])
+    );
+    // The proceeds, 0.5, 0.2 and 0.1 ETH.
+    expect(funding?.fundedWei).toBe("3313665000000000000");
+  });
+
+  it("counts a transfer from a payer whose record is not available, and names no one for it", async () => {
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.09",
+        [
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders.map((funder) => funder.label)).toEqual([
+      getAddress(LOT_DONOR),
+    ]);
+    // The proceeds, 0.5 and 0.2 ETH.
+    expect(funding?.fundedWei).toBe("3213665000000000000");
+  });
+
+  it("gives no amount to a named funder who shares a transfer with a payer whose record is not available", async () => {
+    const second = `0x${"c3".repeat(20)}`;
+    const lot = await catalogueOf([
+      ...squiggleLotScaffold(),
+      lotEtherTransfer(
+        "6529NM.2026.006.FUNDS.10",
+        [
+          { account: second, role: "contributor" },
+          { account: ref("6529NM-ENT-9901"), role: "contributor" },
+          { account: PURCHASE_WALLET, role: "purchasing_agent" },
+        ],
+        "0.2"
+      ),
+    ]);
+    const funding = acquisition("6529NM-CA-2026-099", lot).funding;
+    expect(funding?.funders).toHaveLength(2);
+    expect(funding?.funders).toContainEqual({
+      label: getAddress(second),
+      href: null,
+      amountWei: null,
+    });
+    expect(funding?.fundedWei).toBe("3213665000000000000");
   });
 });
 

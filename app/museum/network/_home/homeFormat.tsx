@@ -54,9 +54,12 @@ export function countText(
     : t(locale, other, { count: formatInteger(locale, count) });
 }
 
-/** An amount in wei as "1.25 ETH"; null when the records hold none. */
+/**
+ * An amount in wei in full, as "1.25 ETH", the same figure the acquisition's
+ * page gives; null when the records hold none.
+ */
 export function formatEther(wei: string | null): string | null {
-  const ether = weiToEther(wei);
+  const ether = weiToEther(wei, 18);
   if (ether === null) return null;
   return t(locale, "museum.catalogue.home.ether", {
     amount: formatDecimalString(locale, ether),
