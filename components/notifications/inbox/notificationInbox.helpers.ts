@@ -128,13 +128,8 @@ export function getInboxDestination(
         ? `/${encodeURIComponent(notification.related_identity.handle)}`
         : NOTIFICATIONS_ROUTE;
     case ApiNotificationCause.IdentityRep:
-      return handle
-        ? `/${encodeURIComponent(handle)}/rep`
-        : NOTIFICATIONS_ROUTE;
     case ApiNotificationCause.IdentityNic:
-      return handle
-        ? `/${encodeURIComponent(handle)}/nic`
-        : NOTIFICATIONS_ROUTE;
+      return handle ? `/${encodeURIComponent(handle)}` : NOTIFICATIONS_ROUTE;
     case ApiNotificationCause.WaveCreated:
       return getWaveRoute({
         waveId: notification.additional_context.wave_id,
