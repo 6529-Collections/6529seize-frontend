@@ -5079,6 +5079,14 @@ paths:
         - Collected Stats
       summary: Get consolidated collection stats for an identity
       operationId: getCollectedStats
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/collected-stats/collected-stats.handlers"
+          name: handleGetCollectedStats
       parameters:
         - name: identityKey
           in: path
@@ -5107,6 +5115,12 @@ paths:
         characters returns an empty list.
       operationId: getCommunityMembers
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/community-members/community-members.handlers"
+          name: handleGetCommunityMembers
       parameters:
         - name: only_profile_owners
           in: query
@@ -5157,6 +5171,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/community-members.handlers"
+          name: handleGetTopCommunityMembers
       parameters:
         - name: page_size
           in: query
@@ -17560,6 +17580,14 @@ paths:
         `sort_direction`, and not by balance. The order of one token's owners is
         not defined.
       operationId: getNftOwners
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nft-owners/nft-owners.handlers"
+          name: handleGetNftOwners
       parameters:
         - name: page_size
           in: query
@@ -17618,6 +17646,14 @@ paths:
         - NFT Owners
       summary: Get NFT owners by consolidation key
       operationId: getNftOwnersByConsolidationKey
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nft-owners/nft-owners.handlers"
+          name: handleGetNftOwnersByConsolidationKey
       parameters:
         - name: consolidation_key
           in: path
