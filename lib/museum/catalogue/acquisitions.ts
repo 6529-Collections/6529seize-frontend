@@ -7,7 +7,13 @@ import { artistLink } from "./artists";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft } from "./context";
 import { decisionDate, decisionId } from "./decisions";
-import { eventSteps, eventsFor, fundingOf, recordLinesFor } from "./events";
+import {
+  eventSteps,
+  eventsFor,
+  fundingOf,
+  recordLinesFor,
+  type FunderName,
+} from "./events";
 import {
   acquisitionTitleOf,
   groupOfAbout,
@@ -31,6 +37,7 @@ import {
 } from "./recordFields";
 import { membersOf, textOf, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
+import { DEED_OF_GIFT_INSTRUMENT } from "./statements";
 import { isAcquisitionStory } from "./textHomes";
 import type {
   AcquisitionPath,
@@ -179,7 +186,10 @@ function acquisitionSteps(
       .map((item) => workLink(item.subjectId))
       .find((link): link is CatalogueLink => link !== null) ?? null;
   steps.push(...eventSteps(events, workFor));
+  // Only a deed of gift transfers title. A statement of a gift of funds, or
+  // a purchasing agent's statement, moves none.
   for (const statement of statements) {
+    if (statement.instrument !== DEED_OF_GIFT_INSTRUMENT) continue;
     steps.push({
       step: "title",
       date: isoDate(statement.signedOn),
@@ -463,16 +473,17 @@ function catalogueAcquisition(
   const primary =
     group.find((record) => oldRoute(record) !== null) ?? group[0]!;
   const path = pathOf(group, programTitlesFor(context, group));
-  const linkFor = (record: Rec): CatalogueLink | null => {
-    const href = context.subjectHref.get(context.currentOf(record).subjectId);
-    return href === undefined
-      ? null
-      : { label: titleOf(context.view, context.currentOf(record)), href };
+  const nameFor = (record: Rec): FunderName => {
+    const current = context.currentOf(record);
+    return {
+      label: titleOf(context.view, current),
+      href: context.subjectHref.get(current.subjectId) ?? null,
+    };
   };
   const funding: Funding | null = fundingOf(
     context.view,
     events,
-    linkFor,
+    nameFor,
     memeCardOf(context, drafts, path)
   );
   const recordSubjects = context.classified

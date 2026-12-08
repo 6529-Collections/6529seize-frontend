@@ -32,7 +32,13 @@ export class ApiNft {
     'tdh': number;
     'tdh__raw': number;
     'tdh_rank': number;
+    /**
+    * `floor_price` times `supply`, in ETH.
+    */
     'market_cap': number;
+    /**
+    * The lowest listing price, in ETH, or 0 without a listing.
+    */
     'floor_price': number;
     'floor_price_from': string | null;
     'scaled': string;
@@ -41,6 +47,9 @@ export class ApiNft {
     'total_volume_last_24_hours': number;
     'total_volume_last_7_days': number;
     'total_volume_last_1_month': number;
+    /**
+    * The ETH value of all the token\'s recorded transactions.
+    */
     'total_volume': number;
     'created_at': Date;
     'mint_date': Date | null;

@@ -35,6 +35,7 @@
   "museum.catalogue.shell.footer.testnet": "The registry is a test contract on the {network} network, not on Ethereum mainnet.",
   "museum.catalogue.shell.footer.fixture": "Shown from a saved copy of the registry's records.",
   "museum.catalogue.shell.footer.registryLink": "The registry contract on {explorer}",
+  "museum.catalogue.shell.footer.provenanceLink": "How 6529 Provenance works",
   "museum.catalogue.shell.footer.frozen": "The registry is frozen and takes no new records.",
   "museum.catalogue.shell.breadcrumbs.label": "Breadcrumb",
   "museum.catalogue.shell.status.inCollection": "In the Collection",

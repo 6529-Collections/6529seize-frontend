@@ -102,14 +102,18 @@ function FactList({ facts }: Readonly<{ facts: readonly Fact[] }>) {
 function ProjectWords({
   project,
 }: Readonly<{ project: CataloguePlatformProject }>) {
-  const parts = platformProjectParts<ReactNode>(project, (short, full) => (
-    <>
-      <span aria-hidden="true" title={full}>
-        {short}
-      </span>
-      <span className="tw-sr-only"> {full}</span>
-    </>
-  ));
+  const parts = platformProjectParts<ReactNode>(
+    project,
+    (short, full) => (
+      <>
+        <span aria-hidden="true" title={full}>
+          {short}
+        </span>
+        <span className="tw-sr-only"> {full}</span>
+      </>
+    ),
+    { wholeUnits: true }
+  );
   return (
     <>
       {parts.map((part, index) => (

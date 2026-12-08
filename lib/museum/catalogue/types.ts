@@ -136,6 +136,16 @@ export interface PathStep {
   readonly amountWei: string | null;
 }
 
+/** One who paid toward an acquisition, as its records name them. */
+export interface Funder {
+  /** The funder's record title, or the account a transfer names. */
+  readonly label: string;
+  /** The funder's page; null when the funder has none. */
+  readonly href: string | null;
+  /** The ether the funder's transfers moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
+}
+
 export interface Funding {
   /** Number of people who paid or voted to fund, when recorded. */
   readonly contributors: number | null;
@@ -143,8 +153,14 @@ export interface Funding {
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
-  /** Named funders other than the contributors (e.g. a matching donor). */
-  readonly funders: readonly CatalogueLink[];
+  /** Named funders other than the contributors (e.g. a matching donor), with a page or without. */
+  readonly funders: readonly Funder[];
+  /**
+   * What came in toward the price, in wei, as a decimal string: the Meme
+   * Card proceeds and every paying transfer, including one from a payer whose
+   * record is not available. Null when no amount is recorded.
+   */
+  readonly fundedWei: string | null;
   /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
 }
@@ -304,6 +320,13 @@ export interface CatalogueArtist {
  */
 export interface CatalogueSignedStatement {
   readonly title: string;
+  /**
+   * The kind of instrument the record says the statement is: `deed_of_gift`
+   * for a deed, `signed_statement` for any other signed statement. A
+   * statement in the signature-block shape whose record gives no kind is a
+   * deed of gift when its title opens "Deed of Gift". Null otherwise.
+   */
+  readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */
   readonly message: string;
   readonly signature: `0x${string}`;
@@ -347,7 +370,10 @@ export interface CatalogueAcquisition {
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
-  /** ISO date of accession, or of authorization when not yet accessioned. */
+  /**
+   * ISO date of the first accession step; when there is none, or it has no
+   * date, the date of the last step.
+   */
   readonly date: string | null;
   /**
    * The date the acquisition's card and page show; null when neither the

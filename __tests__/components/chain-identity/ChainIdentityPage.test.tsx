@@ -9,6 +9,13 @@ import {
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
+import { checkChainSigner } from "@/lib/chain-identity/signerCheck";
+import {
+  SIGNED_IN,
+  signedInAs,
+  STALE,
+  STALE_PRIMARY,
+} from "../../lib/chain-identity/signedInFixture";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const ASSET = `0x${"0b".repeat(32)}`;
@@ -38,6 +45,19 @@ jest.mock("@/hooks/useIdentityMovePhase", () => ({
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => ({ seizeConnect: jest.fn() }),
 }));
+// What 6529.io shows as signed in; the wallet's account is mockAddress.
+let mockAuth: Record<string, unknown> = {};
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuth,
+}));
+jest.mock("wagmi/actions", () => ({
+  ...jest.requireActual("wagmi/actions"),
+  getAccount: () => ({ address: mockAddress }),
+}));
+jest.mock("@/lib/chain-identity/signerCheck", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/signerCheck");
+  return { checkChainSigner: jest.fn(actual.checkChainSigner) };
+});
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
@@ -48,6 +68,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getHandle: jest.fn(),
     getDoc: jest.fn(),
     getWalletMembership: jest.fn(async () => ({ principalId: null })),
+    getIdentityControl: jest.fn(async () => null),
   },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
@@ -98,6 +119,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAddress = WALLET;
   mockActive = true;
+  // Signed in to 6529.io as the identity with this wallet.
+  mockAuth = signedInAs(SIGNED_IN);
   gateway["getOps"]!.mockResolvedValue({
     ruleVersion: 6,
     currencyAsset: ASSET,
@@ -867,5 +890,66 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("abc");
     expect(await screen.findByText("Available.")).toBeInTheDocument();
     expect(claimButton()).toBeEnabled();
+  });
+});
+
+describe("checked against the identity 6529.io shows as signed in", () => {
+  describe("when 6529.io's identity for this wallet is out of date", () => {
+    it("shows the node's identity for the wallet, passes the check, and drafts the leave for it", async () => {
+      // 6529.io still files this wallet under another id, handle and
+      // primary wallet; the node's identity for it is tester_one.
+      mockAuth = signedInAs(STALE);
+      // The chain has an identity for 6529.io's primary wallet too, so a
+      // target looked up through that wallet would be OLD_PRINCIPAL.
+      const OLD_PRINCIPAL = `0x${"0c".repeat(32)}`;
+      gateway["getIdentityByWallet"]!.mockImplementation(
+        async (wallet: string) =>
+          wallet.toLowerCase() === STALE_PRIMARY
+            ? {
+                principalId: OLD_PRINCIPAL,
+                handle: "old_name",
+                wallets: [STALE_PRIMARY],
+                profile: null,
+              }
+            : {
+                principalId: PRINCIPAL,
+                handle: "tester_one",
+                wallets: [WALLET, "0x00000000000000000000000000000000000000bb"],
+                profile: null,
+              }
+      );
+      render(<ChainIdentityPage />);
+      expect(await screen.findByText("tester_one")).toBeInTheDocument();
+      expect(screen.queryByText("old_name")).not.toBeInTheDocument();
+      expect(gateway["getIdentityByWallet"]).toHaveBeenCalledWith(
+        WALLET,
+        expect.anything()
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Leave this identity" })
+      );
+      expect(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      ).toBeInTheDocument();
+      expect(checkChainSigner).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ wallet: WALLET, identity: STALE })
+      );
+      expect(checkChainSigner).toHaveReturnedWith(WALLET);
+      expect(draftOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          opType: "IDENTITY_REMOVE",
+          principal: PRINCIPAL,
+          body: { wallet: WALLET },
+        }),
+        "IdentityRemove"
+      );
+      // Nothing was looked up through 6529.io's primary wallet.
+      expect(
+        gateway["getIdentityByWallet"]!.mock.calls.map(([wallet]) =>
+          String(wallet).toLowerCase()
+        )
+      ).not.toContain(STALE_PRIMARY);
+    });
   });
 });

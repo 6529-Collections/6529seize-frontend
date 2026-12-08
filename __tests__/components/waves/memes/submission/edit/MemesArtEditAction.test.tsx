@@ -1,5 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import { MemesArtEditActionSlot as MemesArtEditAction } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditWindowState } from "@/components/waves/memes/submission/edit/useEntryEditWindow";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import {
@@ -18,6 +25,12 @@ jest.mock("@/helpers/waves/drop-reply-eligibility", () => ({
 }));
 jest.mock("react-tooltip", () => ({
   Tooltip: ({ children }: any) => children,
+}));
+// Entry editing on, as it will be once its API route is live; one test
+// turns it off.
+let mockEntryEditEnabled = true;
+jest.mock("@/components/waves/memes/submission/edit/entryEditFeature", () => ({
+  isEntryEditEnabled: () => mockEntryEditEnabled,
 }));
 
 const mockModal = jest.fn((props: any) =>
@@ -52,6 +65,7 @@ const wave = { id: "wave-1" } as any;
 
 describe("MemesArtEditAction", () => {
   beforeEach(() => {
+    mockEntryEditEnabled = true;
     jest.useFakeTimers();
     jest.setSystemTime(submittedAt + 3 * 60_000);
     jest.mocked(useDropInteractionRules).mockReturnValue({
@@ -194,5 +208,45 @@ describe("MemesArtEditAction", () => {
     jest.mocked(useWaveMovedToChain).mockReturnValue(true);
     render(<MemesArtEditAction drop={drop} wave={wave} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("offers no Edit, time left or closed note while entry editing is off", async () => {
+    // The Edit UI has loaded, as on a page that showed it before.
+    const { unmount } = render(<MemesArtEditAction drop={drop} wave={wave} />);
+    await screen.findByRole("button", { name: /Edit submission/ });
+    unmount();
+
+    mockEntryEditEnabled = false;
+    // The leaderboard card, the touch menu, the details view, the grid card.
+    for (const variant of ["icon", "menu", "button", "compact"] as const) {
+      const view = render(
+        <MemesArtEditAction drop={drop} wave={wave} variant={variant} />
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.queryByText(/left/)).not.toBeInTheDocument();
+      view.unmount();
+    }
+    // After the window, the details view doesn't say editing closed.
+    jest.setSystemTime(submittedAt + 16 * 60_000);
+    render(<MemesArtEditAction drop={drop} wave={wave} variant="button" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/Editing closed/)).not.toBeInTheDocument();
+  });
+
+  it("gives no edit window while entry editing is off", () => {
+    // The details view reads it to put Resubmit first.
+    const { result, unmount } = renderHook(() => useEntryEditWindowState(drop));
+    expect(result.current).toEqual({ editable: true, minutesLeft: 12 });
+    unmount();
+
+    mockEntryEditEnabled = false;
+    expect(
+      renderHook(() => useEntryEditWindowState(drop)).result.current
+    ).toEqual({ editable: false, minutesLeft: 0 });
   });
 });

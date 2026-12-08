@@ -160,7 +160,7 @@ describe("An acquisition's date", () => {
     expect(screen.queryByText("Received", { selector: "dt" })).toBeNull();
   });
 
-  it("keeps the acquisition's own date, labelled by its step, without an entry", async () => {
+  it("keeps the acquisition's own date, labelled Date, with no entry and no steps", async () => {
     jest.mocked(getCatalogue).mockResolvedValue({
       status: "ready",
       catalogue: {
@@ -208,6 +208,44 @@ describe("Acquisition page", () => {
     expect(
       within(section).getByText(/The donor gave the works to the Museum\./u)
     ).toBeInTheDocument();
+  });
+
+  it("tells the story before the steps and decisions that document it", async () => {
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue,
+        acquisitionBySlug: () => ({
+          ...acquisition,
+          steps: [
+            {
+              step: "received",
+              date: "2026-10-19",
+              evidence: null,
+              transactionHash: null,
+              work: null,
+              amountWei: null,
+            },
+          ],
+          decisions: [
+            {
+              label: "Approval: Made-up Works",
+              href: "/museum/network/decisions/made-up-approval",
+            },
+          ],
+        }),
+      } as unknown as Catalogue,
+    });
+    await renderPage();
+    const sections = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((item) => item.textContent);
+    const story = sections.indexOf("How it came to the Museum");
+    expect(story).toBeGreaterThanOrEqual(0);
+    expect(sections.indexOf("Steps")).toBeGreaterThan(story);
+    expect(sections.indexOf("Decisions")).toBeGreaterThan(
+      sections.indexOf("Steps")
+    );
   });
 
   it("shows no title of the story's own: the page's title is the only H1", async () => {

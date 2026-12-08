@@ -12,6 +12,7 @@ const domain = new URL(publicEnv.BASE_ENDPOINT).hostname;
 
 let appWalletsSupported = true;
 let isIos = false;
+let isCapacitor = false;
 
 jest.mock("@/contexts/TitleContext", () => ({
   useSetTitle: () => mockSetTitle,
@@ -19,7 +20,7 @@ jest.mock("@/contexts/TitleContext", () => ({
 
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
-  default: () => ({ isIos }),
+  default: () => ({ isIos, isCapacitor }),
 }));
 
 jest.mock("@/components/app-wallets/AppWalletsContext", () => ({
@@ -30,6 +31,7 @@ describe("Tools index page", () => {
   beforeEach(() => {
     appWalletsSupported = true;
     isIos = false;
+    isCapacitor = false;
     mockSetTitle.mockClear();
   });
 
@@ -78,6 +80,17 @@ describe("Tools index page", () => {
     }).flatMap((group) => group.items.map((item) => item.href));
 
     expect(publicToolHrefs).not.toContain("/tools/agent-login");
+  });
+
+  it("leaves the API docs out in the 6529 Mobile app", () => {
+    isCapacitor = true;
+
+    render(<ToolsIndexPage />);
+
+    expect(screen.queryByRole("link", { name: /open tool: api$/i })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /open tool: block finder/i })
+    ).toHaveAttribute("href", "/tools/block-finder");
   });
 
   it("hides subscription-only links in the iOS app", () => {

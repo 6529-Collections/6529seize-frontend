@@ -2,7 +2,9 @@ import {
   acquisitionDescription,
   acquisitionJsonLd,
   datedStep,
+  formatEthExact,
   formatEthFromWei,
+  fundingTotalWei,
   groupedSteps,
   hasFunding,
   orderedSteps,
@@ -129,6 +131,18 @@ describe("the ledger of how the works came", () => {
         paid("b", "2026-09-17T10:00:00Z"),
       ])
     ).toHaveLength(2);
+    // A step of another kind between two payments of one day leaves the
+    // payments one row, at the first payment's place.
+    expect(
+      groupedSteps([
+        paid("a", "2026-09-16T10:00:00Z"),
+        step("received", "2026-09-16T12:00:00Z"),
+        paid("b", "2026-09-16T23:59:23Z"),
+      ]).map((group) => [group.step, group.steps.length])
+    ).toEqual([
+      ["paid", 2],
+      ["received", 1],
+    ]);
   });
 
   it("counts the payments, their total and the amount of each", () => {
@@ -206,12 +220,58 @@ describe("the ledger of how the works came", () => {
     ).toBe("2 payments");
   });
 
+  it("gives a payment's amount in full, as the Funding section does", () => {
+    // Lot .004's price, as its record gives it: 0.4589999999 ETH, not 0.459.
+    const price = "458999999900000000";
+    expect(
+      stepGroupCount(locale, {
+        step: "paid",
+        steps: [step("paid", null, { amountWei: price })],
+      })
+    ).toBe("0.4589999999 ETH");
+    expect(
+      stepGroupCount(locale, {
+        step: "paid",
+        steps: [
+          step("paid", null, { amountWei: price }),
+          step("paid", null, { amountWei: price }),
+        ],
+      })
+    ).toBe("2 payments of 0.4589999999 ETH");
+  });
+
   it("dates an acquisition by its accession, else its last step", () => {
     expect(datedStep(steps)).toBe("paid");
     expect(datedStep([...steps, step("accessioned", "2026-01-01")])).toBe(
       "accessioned"
     );
     expect(datedStep([])).toBeNull();
+  });
+
+  it("labels the last step's date by that step when the accession has none", () => {
+    // The catalogue then dates the acquisition by its last step's date.
+    expect(datedStep([step("accessioned"), ...steps])).toBe("paid");
+  });
+
+  it("labels a dated accession's date by it when later steps follow", () => {
+    // The accession comes after the selections and before the payments.
+    const accessioned = step("accessioned", "2026-08-01T00:00:00Z");
+    expect(
+      datedStep([...steps.slice(0, 4), accessioned, ...steps.slice(4)])
+    ).toBe("accessioned");
+  });
+
+  it("labels by the last step when only a later accession has a date", () => {
+    // The catalogue takes the first accession's date, and that one has none,
+    // so it dates the acquisition by its last step.
+    expect(
+      datedStep([
+        ...steps.slice(0, 4),
+        step("accessioned"),
+        step("accessioned", "2026-08-01T00:00:00Z"),
+        ...steps.slice(4),
+      ])
+    ).toBe("paid");
   });
 
   it("shortens a long list of artists to its first names", () => {
@@ -342,19 +402,116 @@ describe("the date an acquisition's card shows", () => {
 });
 
 describe("orderedSteps", () => {
-  it("orders steps as a work travels them and keeps only those recorded", () => {
+  const kinds = (steps: readonly PathStep[]) => steps.map((item) => item.step);
+
+  it("orders steps by date", () => {
     const steps = orderedSteps([
       step("accessioned", "2026-04-01"),
       step("proposed", "2026-01-01"),
       step("authorized", "2026-02-01"),
       step("received", "2026-03-01"),
     ]);
-    expect(steps.map((item) => item.step)).toEqual([
+    expect(kinds(steps)).toEqual([
       "proposed",
       "authorized",
       "received",
       "accessioned",
     ]);
+  });
+
+  it("orders the steps of lot 6529NM.2026.006, Chromie Squiggle #6529, by their dates", () => {
+    // The registry's dates for the lot, in the order the page used to list
+    // them: by kind. The token was minted five years before the vote, and
+    // reached the Museum 70 minutes before the payment.
+    const groups = groupedSteps([
+      step("voted", "2026-09-16T16:00:00.000Z"),
+      step("accepted", "2026-11-29T15:00:00Z"),
+      step("paid", "2026-10-19T15:03:59Z", {
+        amountWei: "3010000000000000000",
+      }),
+      step("minted", "2021-01-15T09:50:07Z"),
+      step("received", "2026-10-19T13:54:11Z"),
+      step("accessioned", "2026-11-29T15:00:00Z"),
+    ]);
+    expect(groups.map((group) => [group.step, group.date])).toEqual([
+      ["minted", "2021-01-15T09:50:07Z"],
+      ["voted", "2026-09-16T16:00:00.000Z"],
+      ["received", "2026-10-19T13:54:11Z"],
+      ["paid", "2026-10-19T15:03:59Z"],
+      ["accepted", "2026-11-29T15:00:00Z"],
+      ["accessioned", "2026-11-29T15:00:00Z"],
+    ]);
+  });
+
+  it("lets the kind decide only between equal dates: one instant, or one day when only the day is known", () => {
+    expect(
+      kinds(
+        orderedSteps([
+          step("accessioned", "2026-11-29T15:00:00Z"),
+          step("accepted", "2026-11-29T15:00:00Z"),
+        ])
+      )
+    ).toEqual(["accepted", "accessioned"]);
+    expect(
+      kinds(
+        orderedSteps([
+          step("received", "2026-10-19"),
+          step("paid", "2026-10-19T15:03:59Z"),
+        ])
+      )
+    ).toEqual(["paid", "received"]);
+    // A day alone still comes after an earlier day.
+    expect(
+      kinds(
+        orderedSteps([
+          step("voted", "2026-10-20"),
+          step("received", "2026-10-19T13:54:11Z"),
+        ])
+      )
+    ).toEqual(["received", "voted"]);
+  });
+
+  it("gives one order for a day of mixed precision, whatever order the steps arrive in", () => {
+    // 19 Oct holds a day-only mint and three instants. The day-only date
+    // makes kind decide on that day, and instants decide between the two
+    // payments. Pairwise rules sorted these steps differently by input order.
+    const day = [
+      step("minted", "2026-10-19"),
+      step("received", "2026-10-19T01:00:00Z"),
+      step("paid", "2026-10-19T23:00:00Z"),
+      step("paid", "2026-10-19T05:00:00Z"),
+    ];
+    const permutations = (items: readonly PathStep[]): PathStep[][] =>
+      items.length <= 1
+        ? [[...items]]
+        : items.flatMap((item, index) =>
+            permutations(items.filter((_, other) => other !== index)).map(
+              (rest) => [item, ...rest]
+            )
+          );
+    for (const input of permutations(day)) {
+      expect(orderedSteps(input).map((item) => [item.step, item.date])).toEqual(
+        [
+          ["paid", "2026-10-19T05:00:00Z"],
+          ["paid", "2026-10-19T23:00:00Z"],
+          ["minted", "2026-10-19"],
+          ["received", "2026-10-19T01:00:00Z"],
+        ]
+      );
+    }
+  });
+
+  it("puts the steps the records give no date after the dated ones, in kind order", () => {
+    expect(
+      kinds(
+        orderedSteps([
+          step("voted", null),
+          step("accessioned", "2026-11-29T15:00:00Z"),
+          step("minted", null),
+          step("paid", "2026-10-19T15:03:59Z"),
+        ])
+      )
+    ).toEqual(["paid", "accessioned", "voted", "minted"]);
   });
 });
 
@@ -383,14 +540,17 @@ describe("formatEthFromWei", () => {
   });
 });
 
+const emptyFunding: Funding = {
+  contributors: null,
+  totalWei: null,
+  priceWei: null,
+  funders: [],
+  fundedWei: null,
+  memeCard: null,
+};
+
 describe("hasFunding", () => {
-  const empty: Funding = {
-    contributors: null,
-    totalWei: null,
-    priceWei: null,
-    funders: [],
-    memeCard: null,
-  };
+  const empty = emptyFunding;
 
   it("is false for no record or an empty one", () => {
     expect(hasFunding(null)).toBe(false);
@@ -400,8 +560,69 @@ describe("hasFunding", () => {
   it("is true when any fact is recorded", () => {
     expect(hasFunding({ ...empty, contributors: 12 })).toBe(true);
     expect(
-      hasFunding({ ...empty, funders: [{ label: "A", href: "/a" }] })
+      hasFunding({
+        ...empty,
+        funders: [{ label: "A", href: "/a", amountWei: null }],
+      })
     ).toBe(true);
+    expect(
+      hasFunding({
+        ...empty,
+        funders: [{ label: "Donor", href: null, amountWei: HALF_ETH }],
+      })
+    ).toBe(true);
+    // Ether paid in by payers whose records are not available.
+    expect(hasFunding({ ...empty, fundedWei: HALF_ETH })).toBe(true);
+  });
+});
+
+describe("fundingTotalWei", () => {
+  // Lot 6529NM.2026.006, Chromie Squiggle #6529: the Meme Card proceeds,
+  // the donor's 0.5 ETH gift, and a price of 3.01 ETH.
+  const squiggle: Funding = {
+    ...emptyFunding,
+    totalWei: "2513665000000000000",
+    priceWei: "3010000000000000000",
+    funders: [{ label: "Donor", href: null, amountWei: HALF_ETH }],
+    fundedWei: "3013665000000000000",
+  };
+
+  it("totals the proceeds and the funders' transfers, in full", () => {
+    const total = fundingTotalWei(squiggle);
+    expect(total).toBe("3013665000000000000");
+    expect(formatEthExact(locale, total)).toBe("3.013665");
+    expect(formatEthExact(locale, squiggle.totalWei)).toBe("2.513665");
+    expect(formatEthExact(locale, squiggle.priceWei)).toBe("3.01");
+  });
+
+  it("gives no total for a single amount, which its own row shows", () => {
+    expect(
+      fundingTotalWei({
+        ...squiggle,
+        funders: [{ label: "Donor", href: null, amountWei: null }],
+        fundedWei: "2513665000000000000",
+      })
+    ).toBeNull();
+    expect(fundingTotalWei(emptyFunding)).toBeNull();
+  });
+
+  it("totals a transfer that names two funders, which gives neither an amount", () => {
+    expect(
+      fundingTotalWei({
+        ...emptyFunding,
+        funders: [
+          { label: "Donor", href: null, amountWei: null },
+          { label: "Second donor", href: null, amountWei: null },
+        ],
+        fundedWei: HALF_ETH,
+      })
+    ).toBe(HALF_ETH);
+    expect(
+      fundingTotalWei({
+        ...squiggle,
+        funders: [{ label: "Donor", href: null, amountWei: null }],
+      })
+    ).toBe("3013665000000000000");
   });
 });
 

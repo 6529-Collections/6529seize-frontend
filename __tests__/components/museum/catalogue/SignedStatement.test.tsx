@@ -23,6 +23,7 @@ const source: CatalogueSource = {
 
 const statement: CatalogueSignedStatement = {
   title: deed.instrument,
+  instrument: "deed_of_gift",
   message: deed.message_utf8,
   signature: deed.signature as `0x${string}`,
   scheme: "eip191",

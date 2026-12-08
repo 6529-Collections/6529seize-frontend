@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -120,18 +121,38 @@ function declinedOr(error: unknown): unknown {
 /**
  * Signs and sends one wallet write, reporting its stage, and waits until a
  * block holds it. A wait that ends after the signature reads as pending,
- * not as a failure: the write is out.
+ * not as a failure: the write is out. Decisions use it too. `onSigned`
+ * hears the transaction and its expiresAt (ms, null when its draft gives
+ * none) once the wallet signs, before it is sent.
  */
-async function sendWalletWrite(
+export async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
-  pending: (txId: Hex) => ChainEntryPendingError,
-  onStage: ((stage: ChainEntryStage) => void) | undefined,
-  signal: AbortSignal | undefined,
-  about: InBlockAbout
+  {
+    pending,
+    onStage,
+    onSigned,
+    signal,
+    about,
+  }: {
+    /** The error for a write signed and sent that no block held in time. */
+    readonly pending: (
+      txId: Hex,
+      expiresAt: number | null
+    ) => ChainOperationError;
+    readonly onStage: ((stage: ChainEntryStage) => void) | undefined;
+    readonly onSigned?:
+      | ((txId: Hex, expiresAt: number | null) => void)
+      | undefined;
+    readonly signal: AbortSignal | undefined;
+    readonly about: InBlockAbout;
+  }
 ) {
   // Set by the signer, so the catch below sees it.
-  const signed: { txId: Hex | null } = { txId: null };
+  const signed: { txId: Hex | null; expiresAt: number | null } = {
+    txId: null,
+    expiresAt: null,
+  };
   const staged: ChainSigning = {
     actor: signing.actor,
     signer: {
@@ -140,6 +161,12 @@ async function sendWalletWrite(
         onStage?.("wallet");
         const signature = await signing.signer.sign(draft);
         signed.txId = draft.txId;
+        signed.expiresAt = draftExpiresAt(draft);
+        try {
+          onSigned?.(signed.txId, signed.expiresAt);
+        } catch {
+          // The write is signed and goes out: what hears it can't fail it.
+        }
         onStage?.("sending");
         return signature;
       },
@@ -160,7 +187,7 @@ async function sendWalletWrite(
       error instanceof ChainOperationError &&
       error.reason === "timeout"
     ) {
-      throw pending(signed.txId);
+      throw pending(signed.txId, signed.expiresAt);
     }
     throw declinedOr(error);
   }
@@ -263,11 +290,14 @@ export async function writeChainEntry(
         contentCid: document.contentCid,
       }),
     walletSigning(config, wallet),
-    (txId) => new ChainEntryPendingError(ENTRY_PENDING, receiptOf(txId)),
-    input.onStage,
-    signal,
-    // The wave, so every page of this browser holds the next entry there.
-    { scope: input.request.wave_id }
+    {
+      pending: (txId) =>
+        new ChainEntryPendingError(ENTRY_PENDING, receiptOf(txId)),
+      onStage: input.onStage,
+      signal,
+      // The wave, so every page of this browser holds the next entry there.
+      about: { scope: input.request.wave_id },
+    }
   );
   return receiptOf(draft.txId);
 }
@@ -312,9 +342,11 @@ export async function writeChainWithdrawal(
         expectedVersion: entry.version,
       }),
     walletSigning(config, wallet),
-    () => new ChainEntryPendingError(WITHDRAWAL_PENDING, null),
-    input.onStage,
-    signal,
-    { scope: input.dropId }
+    {
+      pending: () => new ChainEntryPendingError(WITHDRAWAL_PENDING, null),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.dropId },
+    }
   );
 }

@@ -17,9 +17,21 @@ import { HttpFile } from '../http/http';
 
 export class ApiGlobalRepCategoryWave {
     'wave': ApiGlobalRepCategoryWaveRef;
+    /**
+    * The wave\'s total REP in the category.
+    */
     'total_rep': number;
+    /**
+    * The number of identities that gave the wave REP in the category.
+    */
     'contributor_count': number;
+    /**
+    * When the wave\'s latest rating in the category changed.
+    */
     'last_modified': string;
+    /**
+    * The 3 identities that gave the wave the most REP in the category, by size.
+    */
     'top_contributors': Array<ApiGlobalRepCategoryWaveContributor>;
 
     static readonly discriminator: string | undefined = undefined;

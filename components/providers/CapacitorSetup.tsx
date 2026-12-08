@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  getBrowserOnlyLinkUrl,
+  openInSystemBrowser,
+} from "@/helpers/browserOnlyLinks";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { Capacitor } from "@capacitor/core";
@@ -147,6 +151,51 @@ export default function CapacitorSetup() {
       })();
     };
   }, [isCapacitor, isIos]);
+
+  useEffect(() => {
+    if (!isCapacitor) return;
+
+    // Spots the link at window capture and opens it from the link itself.
+    // By then React's capture handlers and the gesture guards on document
+    // (long press, swipe) have had the click and may have cancelled it.
+    // Stopping it at the link keeps the app's own click handlers, and so
+    // client-side navigation, from running.
+    const openInBrowser = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        anchor.hasAttribute("download")
+      ) {
+        return;
+      }
+      const url = getBrowserOnlyLinkUrl(
+        anchor.href,
+        globalThis.location.origin
+      );
+      if (!url) return;
+
+      const openFromLink = (linkEvent: MouseEvent) => {
+        anchor.removeEventListener("click", openFromLink, true);
+        if (linkEvent !== event || linkEvent.defaultPrevented) return;
+        linkEvent.preventDefault();
+        linkEvent.stopPropagation();
+        openInSystemBrowser(url);
+      };
+      anchor.addEventListener("click", openFromLink, true);
+      // A guard that stopped the click leaves the listener behind.
+      globalThis.setTimeout(
+        () => anchor.removeEventListener("click", openFromLink, true),
+        0
+      );
+    };
+
+    globalThis.addEventListener("click", openInBrowser, true);
+    return () => globalThis.removeEventListener("click", openInBrowser, true);
+  }, [isCapacitor]);
 
   return null;
 }

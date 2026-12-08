@@ -12,6 +12,13 @@ import { formatDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import {
+  isSenior,
+  joinStart,
+  MAX_WAITING_PER_IDENTITY,
+  MAX_WAITING_PER_WALLET,
+  type JoinStart,
+} from "@/lib/chain-identity/controlChanges";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { identityRemove } from "@/lib/chain-identity/identityOps";
 import {
@@ -34,7 +41,8 @@ import {
 import { chainRelay } from "@/lib/chain-identity/relay";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
-import ChainStartedJoin from "./ChainStartedJoin";
+import ChainStartedJoin, { type ControlReadStatus } from "./ChainStartedJoin";
+import ChainWaitingChanges from "./ChainWaitingChanges";
 import { chainErrorMessage } from "./chainErrorMessage";
 import {
   CHAIN_HINT_CLASS,
@@ -45,6 +53,8 @@ import {
 } from "./chainIdentityUi";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { useChainSigner } from "./useChainSigner";
+import { utcDayText, waitDaysText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -98,6 +108,42 @@ function addWalletHint(
   return input.error === null ? null : chainErrorMessage(locale, input.error);
 }
 
+/** Why this wallet can't start a join now, or null when it can. */
+function joinBlockedText(
+  locale: SupportedLocale,
+  start: JoinStart | null,
+  unread: boolean,
+  noLongStanding: boolean
+): string | null {
+  if (unread) {
+    return t(locale, "chainIdentity.wallets.controlUnread");
+  }
+  if (start === null) {
+    return null;
+  }
+  switch (start.kind) {
+    case "tooNew":
+      return t(
+        locale,
+        noLongStanding
+          ? "chainIdentity.wallets.noneLongStanding"
+          : "chainIdentity.wallets.tooNew"
+      );
+    case "walletLimit":
+      return t(locale, "chainIdentity.wallets.walletLimit", {
+        count: MAX_WAITING_PER_WALLET,
+      });
+    case "identityLimit":
+      return t(locale, "chainIdentity.wallets.identityLimit", {
+        count: MAX_WAITING_PER_IDENTITY,
+      });
+    case "open":
+    case "atOnce":
+    case "waits":
+      return null;
+  }
+}
+
 /** What leaving does to this wallet, said before it signs. */
 function leaveNote(
   locale: SupportedLocale,
@@ -146,6 +192,7 @@ export default function ChainIdentityWallets({
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
+  const signer = useChainSigner();
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
@@ -196,25 +243,70 @@ export default function ChainIdentityWallets({
           identity.principalId
         )
       : null;
+  // The identity control rule (rule version 11): whether a join this wallet
+  // signs waits, or can't start at all.
+  const control = useQuery({
+    queryKey: [QueryKey.CHAIN_IDENTITY, "control", identity.principalId],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityControl(identity.principalId, signal),
+    staleTime: 5_000,
+  });
+  let controlStatus: ControlReadStatus = "ready";
+  if (control.data === undefined) {
+    controlStatus = control.isError ? "failed" : "loading";
+  }
+  const start =
+    control.data === undefined ? null : joinStart(control.data, wallet, nowMs);
+  const blockedText = joinBlockedText(
+    locale,
+    start,
+    // Any failed read, also a later one that keeps an earlier read on
+    // screen: no join starts from a read that may be out of date.
+    control.isError,
+    control.data?.seniors === 0
+  );
+  const waits = start?.kind === "waits" ? start : null;
+  const waitDate =
+    waits === null ? null : utcDayText(locale, waits.appliesFromMs);
+  // In place of the form: the join already started, or why none can start.
+  const joinHint = waiting
+    ? t(locale, "chainIdentity.wallets.oneAtATime", {
+        wallet: shortHex(waiting.joiningWallet),
+      })
+    : blockedText;
+  const joinNoteKey =
+    waitDate === null
+      ? "chainIdentity.wallets.joinNote"
+      : "chainIdentity.wallets.joinNoteWaits";
   const canJoin =
-    typedOk && readiness?.kind === "free" && waiting === undefined;
+    typedOk &&
+    readiness?.kind === "free" &&
+    waiting === undefined &&
+    start !== null &&
+    blockedText === null;
   // Only this wallet can leave, and never as the identity's last wallet.
   const canLeave =
     identity.wallets.length > 1 &&
     identity.wallets.some((item) => sameWallet(item, wallet));
 
-  const readinessText = addWalletHint(locale, {
-    typed,
-    typedOk,
-    readiness,
-    principalId: identity.principalId,
-    checking: membership.isFetching,
-    error: membership.isError ? membership.error : null,
-  });
+  // A wallet free to join waits on the control read too before Add.
+  const readinessText =
+    control.isPending && typedOk && readiness?.kind === "free"
+      ? t(locale, "chainIdentity.wallets.checking")
+      : addWalletHint(locale, {
+          typed,
+          typedOk,
+          readiness,
+          principalId: identity.principalId,
+          checking: membership.isFetching,
+          error: membership.isError ? membership.error : null,
+        });
 
   const startLeave = () => {
     setLeaveHandedOff(false);
     void leave.prepare(async () => {
+      // Checked first: a refused wallet gets no draft.
+      signer(config);
       const operation = identityRemove(identity.principalId, wallet, wallet);
       return {
         draft: await draftOperation(operation.request, operation.primaryType),
@@ -234,6 +326,8 @@ export default function ChainIdentityWallets({
     const target = typed.toLowerCase() as Hex;
     setJoinTarget(target);
     void join.prepare(async () => {
+      // Checked first: a refused wallet gets no sign-in prompt and no draft.
+      signer(config);
       // The relay keeps the first signature for this wallet's 6529.io session.
       const { success } = await requestAuth();
       if (!success) {
@@ -283,6 +377,11 @@ export default function ChainIdentityWallets({
                   {t(locale, "chainIdentity.wallets.current")}
                 </span>
               )}
+              {control.data?.decides && isSenior(control.data, item) && (
+                <span className="tw-ml-2 tw-font-sans tw-text-xs tw-text-iron-400">
+                  {t(locale, "chainIdentity.wallets.longStanding")}
+                </span>
+              )}
             </span>
             {canLeave && sameWallet(item, wallet) && (
               <Button
@@ -309,6 +408,15 @@ export default function ChainIdentityWallets({
         onConfirm={() => void leave.confirm()}
         onCancel={leave.cancel}
       />
+      {control.data && (
+        <ChainWaitingChanges
+          wallet={wallet}
+          config={config}
+          identity={identity}
+          control={control.data}
+          onChanged={onChanged}
+        />
+      )}
 
       <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
         <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
@@ -319,6 +427,15 @@ export default function ChainIdentityWallets({
             time: joinWindow(locale),
           })}
         </p>
+        {waits !== null && waitDate !== null && (
+          <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">
+            {t(locale, "chainIdentity.wallets.joinWaits", {
+              count: waits.seniors,
+              days: waitDaysText(locale, waits.delayMs),
+              date: waitDate,
+            })}
+          </p>
+        )}
         {started.length > 0 && (
           <ul className="tw-mb-4 tw-mt-0 tw-list-none tw-space-y-3 tw-p-0">
             {started.map((item) => (
@@ -326,18 +443,14 @@ export default function ChainIdentityWallets({
                 key={item.txId}
                 join={item}
                 identity={identity}
+                control={control.data ?? null}
+                controlStatus={controlStatus}
                 onChanged={onChanged}
               />
             ))}
           </ul>
         )}
-        {waiting ? (
-          <p className={CHAIN_HINT_CLASS}>
-            {t(locale, "chainIdentity.wallets.oneAtATime", {
-              wallet: shortHex(waiting.joiningWallet),
-            })}
-          </p>
-        ) : (
+        {joinHint === null ? (
           <>
             <label
               htmlFor="chain-identity-join-wallet"
@@ -377,6 +490,8 @@ export default function ChainIdentityWallets({
               {readinessText}
             </p>
           </>
+        ) : (
+          <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
         )}
         <ChainActionStatus
           state={
@@ -387,8 +502,9 @@ export default function ChainIdentityWallets({
           note={
             joinTarget === null
               ? undefined
-              : t(locale, "chainIdentity.wallets.joinNote", {
+              : t(locale, joinNoteKey, {
                   wallet: shortHex(joinTarget),
+                  date: waitDate ?? "",
                 })
           }
           onConfirm={() => void join.confirm()}

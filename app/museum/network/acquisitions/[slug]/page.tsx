@@ -20,6 +20,7 @@ import {
   museumRoutes,
 } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import { DEED_OF_GIFT_INSTRUMENT } from "@/lib/museum/catalogue/statements";
 import type {
   Catalogue,
   CatalogueAcquisition,
@@ -28,6 +29,7 @@ import type {
   CatalogueSignedStatement,
   CatalogueSource,
   CatalogueWork,
+  Funder,
   Funding,
 } from "@/lib/museum/catalogue/types";
 import {
@@ -52,7 +54,8 @@ import {
   acquisitionDescription,
   acquisitionJsonLd,
   datedStep,
-  formatEthFromWei,
+  formatEthExact,
+  fundingTotalWei,
   groupedSteps,
   hasFunding,
   PATH_KEYS,
@@ -189,8 +192,9 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   return facts;
 }
 
-function eth(wei: string | null): string | null {
-  const amount = formatEthFromWei(locale, wei);
+/** An amount of ether in full, so the funding rows add up as shown. */
+function ethExact(wei: string | null): string | null {
+  const amount = formatEthExact(locale, wei);
   return amount === null
     ? null
     : t(locale, "museum.catalogue.acquisitions.eth", { amount });
@@ -198,13 +202,14 @@ function eth(wei: string | null): string | null {
 
 /**
  * What was paid for the works: one sale's price; for an open call, what the
- * artists were paid, in how many payments of how much each.
+ * artists were paid, in how many payments of how much each. In full, as the
+ * other funding rows are.
  */
 function paidFact(acquisition: CatalogueAcquisition, priceWei: string): Fact {
   const payments = paymentsOf(acquisition.steps);
-  const amount = formatEthFromWei(locale, priceWei);
-  const each = formatEthFromWei(locale, payments.eachWei);
-  let value = eth(priceWei);
+  const amount = formatEthExact(locale, priceWei);
+  const each = formatEthExact(locale, payments.eachWei);
+  let value = ethExact(priceWei);
   if (amount !== null && payments.count > 1) {
     value =
       each === null
@@ -240,6 +245,44 @@ function WorkLinks({
   );
 }
 
+/**
+ * Every funder, linked to its page when it has one, else by the name the
+ * records give, with what it paid when a transfer records it.
+ */
+function FunderList({ funders }: Readonly<{ funders: readonly Funder[] }>) {
+  return (
+    <>
+      {funders.map((funder, index) => {
+        const name =
+          funder.href === null ? (
+            funder.label
+          ) : (
+            <CatalogueAnchor href={funder.href} className={TEXT_LINK}>
+              {funder.label}
+            </CatalogueAnchor>
+          );
+        const amount = formatEthExact(locale, funder.amountWei);
+        return (
+          <Fragment key={`${funder.href ?? ""}:${funder.label}`}>
+            {index === 0 ? null : ", "}
+            {amount === null ? (
+              name
+            ) : (
+              <RichMessage
+                messageKey="museum.catalogue.acquisitions.funderPaid"
+                params={{
+                  funder: name,
+                  amount: <span className="tw-tabular-nums">{amount}</span>,
+                }}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 function fundingFacts(
   acquisition: CatalogueAcquisition,
   funding: Funding
@@ -251,15 +294,28 @@ function fundingFacts(
       value: formatInteger(locale, funding.contributors),
     });
   }
-  // The total is the Meme Card's proceeds paid into the Museum Safe.
-  const total = eth(funding.totalWei);
-  if (total !== null) {
+  // The Meme Card's proceeds paid into the Museum Safe.
+  const proceeds = ethExact(funding.totalWei);
+  if (proceeds !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.memeCardProceeds"),
+      value: <span className="tw-tabular-nums">{proceeds}</span>,
+    });
+  }
+  if (funding.funders.length > 0) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.funders"),
+      value: <FunderList funders={funding.funders} />,
+    });
+  }
+  const total = ethExact(fundingTotalWei(funding));
+  if (total !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.fundingTotal"),
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
-  if (funding.priceWei !== null && eth(funding.priceWei) !== null) {
+  if (funding.priceWei !== null && ethExact(funding.priceWei) !== null) {
     facts.push(paidFact(acquisition, funding.priceWei));
   }
   const unpaid = unpaidWorks(acquisition);
@@ -267,12 +323,6 @@ function fundingFacts(
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.notPaid"),
       value: <WorkLinks works={unpaid} />,
-    });
-  }
-  if (funding.funders.length > 0) {
-    facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.funders"),
-      value: <Links links={funding.funders} />,
     });
   }
   if (funding.memeCard !== null) {
@@ -360,14 +410,14 @@ function Steps({
   );
 }
 
-const DEED_OF_GIFT = /deed of gift/iu;
-
-/** "Deed of gift" over a single deed; "Signed statements" otherwise. */
+/** "Deed of gift" over a single deed, by its instrument; "Signed statements" otherwise. */
 function statementsTitle(
   statements: readonly CatalogueSignedStatement[]
 ): string {
   return statements.length === 1 &&
-    statements.every((statement) => DEED_OF_GIFT.test(statement.title))
+    statements.every(
+      (statement) => statement.instrument === DEED_OF_GIFT_INSTRUMENT
+    )
     ? t(locale, "museum.catalogue.acquisitions.deedOfGift")
     : t(locale, "museum.catalogue.acquisitions.signedStatements");
 }
@@ -569,6 +619,9 @@ export default async function MuseumAcquisitionPage({
         </Section>
       )}
 
+      {/* The account comes before the steps, statements and funding that document it. */}
+      <Story acquisition={acquisition} resolveLink={resolveLink} />
+
       <Steps acquisition={acquisition} />
 
       <Statements acquisition={acquisition} catalogue={catalogue} />
@@ -590,8 +643,6 @@ export default async function MuseumAcquisitionPage({
           <LinkList links={acquisition.decisions} />
         </Section>
       )}
-
-      <Story acquisition={acquisition} resolveLink={resolveLink} />
 
       {acquisition.texts.map((text, index) => (
         <Section

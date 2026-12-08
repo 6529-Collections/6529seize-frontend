@@ -380,10 +380,10 @@ describe("E2E pack manifest", () => {
       (pack) => pack.environments[0] === "production"
     );
 
-    expect(staging).toHaveLength(20);
+    expect(staging).toHaveLength(21);
     expect(
       staging.filter((pack) => pack.triggers.includes("post-deploy"))
-    ).toHaveLength(19);
+    ).toHaveLength(20);
     expect(production).toHaveLength(19);
     expect(
       production.filter((pack) => pack.triggers.includes("cron"))

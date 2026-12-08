@@ -269,6 +269,13 @@ is available, use it; otherwise read the relevant files in
 
 - Generated API models come from `openapi.yaml` through `6529 run generate`.
   Regenerate instead of editing `generated/` by hand.
+- The API docs site in `standalone/api-docs/` documents endpoints from the same
+  `openapi.yaml`. After every `openapi.yaml` change, run
+  `6529 run api-docs:check` and follow `ops/skills/api-docs/SKILL.md` for each
+  problem and each guide it lists for review. Put API guide content in the
+  site. Deploy builds bundle the site into `public/tools/api/` and the app
+  serves it at `/tools/api` through `config/apiDocs.ts`. Do not add app routes
+  under `app/tools/api/`: a page there would shadow the docs page at its URL.
 - New API calls should normally use `services/api/common-api.ts` helpers so
   staging auth, wallet JWT auth, URL construction, structured errors, abort
   handling, and monitoring stay consistent.
@@ -316,6 +323,9 @@ is available, use it; otherwise read the relevant files in
 - Repo-local skills live under `ops/skills/`. Use:
   - `ops/skills/6529-autonomous-manager/SKILL.md` for durable workstream
     ownership.
+  - `ops/skills/api-docs/SKILL.md` for the API docs site
+    (`standalone/api-docs/`, served at `/tools/api`): keeping its guides and
+    endpoint pages in step with `openapi.yaml`.
   - `ops/skills/write-prs/SKILL.md` for PR descriptions, bot iteration, merge
     gates, and deploy gates.
   - `ops/skills/commit-docs-updater/SKILL.md` for user-facing docs updates.
@@ -424,6 +434,12 @@ Prefer focused checks first. Escalate based on blast radius.
   and disclose the gap as described in E2E Maintenance During Implementation.
 - Build-time, generated models, Next config, env/runtime config, proxy, routing,
   deploy packaging, or dependency changes: `6529 run build`.
+- `openapi.yaml` or `standalone/api-docs/` changes: `6529 run api-docs:check`,
+  plus `6529 run api-docs:build` when a guide, `content/reference.json`, or the
+  site's code changed.
+- `config/apiDocs.ts`, the docs bundle step, or how `/tools/api` is served:
+  `6529 run api-docs:bundle`, then `6529 run build` and load `/tools/api` in
+  the started app.
 - Docs maintenance: use validators under `ops/skills/commit-docs-updater/scripts/`
   or `ops/scripts/` when those docs areas are touched.
 

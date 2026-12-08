@@ -11,6 +11,7 @@ import {
   useWaveMovedToChain,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
+import { isEntryEditEnabled } from "./entryEditFeature";
 import {
   getEntryEditDeadline,
   getEntryEditMinutesLeft,
@@ -58,6 +59,7 @@ export function useEntryEditMinutesLeft(deadline: number | null): number {
  * The artist's own active Meme card entry in a wave that stays on 6529.io:
  * `editable` when it could be edited by time alone, and the whole minutes of
  * its first 15 minutes left (0 once they have passed or when not editable).
+ * Never editable while entry editing is off.
  */
 export function useEntryEditWindowState(drop: ExtendedDrop): {
   readonly editable: boolean;
@@ -68,6 +70,7 @@ export function useEntryEditWindowState(drop: ExtendedDrop): {
   const writesPaused = useWavesWritesPaused();
   const movedToChain = useWaveMovedToChain(drop.wave);
   const editable =
+    isEntryEditEnabled() &&
     hasProfileSession &&
     isAuthor &&
     !isWinner &&
