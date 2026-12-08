@@ -20,7 +20,6 @@ import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetition
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   ChainOperationError,
@@ -39,12 +38,12 @@ import {
   type StepOne,
 } from "@/lib/chain-waves/decisionNote";
 import type { ChainDecisionStep } from "@/lib/chain-waves/decisionWriters";
-import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import {
   heldDecisionIn,
   heldDecisionOpenIn,
 } from "@/lib/chain-waves/heldWrites";
 import { COMPETITION_BUTTON } from "./CompetitionState";
+import { stageWords, type StepStage } from "./chainDecisionSteps";
 
 /**
  * Publishing a decision in a wave that moved to the 6529 Network: two
@@ -52,16 +51,6 @@ import { COMPETITION_BUTTON } from "./CompetitionState";
  * open a draft step 1 left on the chain. The writer loads on the first
  * publish, so the editor's first load doesn't carry it.
  */
-
-/** Where one step stands. */
-type StepStage =
-  | "idle"
-  | ChainEntryStage
-  | "final"
-  | "failed"
-  | "lapsed"
-  | "pending"
-  | "error";
 
 type Steps = Readonly<Record<ChainDecisionStep, StepStage>>;
 
@@ -95,32 +84,6 @@ const SLOWER = 20;
 
 const hidden = (): boolean =>
   typeof document !== "undefined" && document.visibilityState === "hidden";
-
-function stageWords(locale: SupportedLocale, stage: StepStage): string {
-  switch (stage) {
-    case "idle":
-      return t(locale, "chainIdentity.waves.decision.stage.idle");
-    case "preparing":
-      return t(locale, "chainIdentity.waves.decision.stage.preparing");
-    case "wallet":
-      return t(locale, "chainIdentity.waves.decision.stage.wallet");
-    case "sending":
-      return t(locale, "chainIdentity.waves.decision.stage.sending");
-    case "waiting":
-      return t(locale, "chainIdentity.waves.decision.stage.waiting");
-    case "in_block":
-      return t(locale, "chainIdentity.waves.decision.stage.inBlock");
-    case "final":
-      return t(locale, "chainIdentity.waves.decision.stage.final");
-    case "lapsed":
-      return t(locale, "chainIdentity.waves.decision.stage.notKept");
-    case "pending":
-      return t(locale, "chainIdentity.waves.decision.stage.pending");
-    case "failed":
-    case "error":
-      return t(locale, "chainIdentity.waves.decision.stage.failed");
-  }
-}
 
 interface ChainDecisionPublisher {
   /** Publishes `draft`; true once step 2 is in a block. */
