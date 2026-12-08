@@ -126,9 +126,10 @@ can't read.
 - `That is more than your TDH lets you give.`: lower another rating first, or
   give less.
 - `This wallet is too new to start a change.`: add the wallet from one of
-  your identity's long-standing wallets. While none of your identity's
-  wallets is long-standing, no wallet can start a change. A wallet that is
-  too new can't cancel a waiting change either.
+  your identity's long-standing wallets. When none of your identity's
+  wallets is long-standing yet, the page says so in place of this message,
+  and no wallet can start a change until one is. A wallet that is too new
+  can't cancel a waiting change either.
 - A request to add a wallet doesn't show: sign in to 6529.io with the wallet
   being added, then open `/network/identity`.
 - `Your imported profile isn't in 6529's document store yet`: the profile
