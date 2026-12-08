@@ -64,9 +64,11 @@ interface CacheEntry {
 let cached: CacheEntry | undefined;
 let lastReady: OnchainMuseumSnapshot | undefined;
 /**
- * When the first of the loads refused in a row for their media was refused,
- * by `Date.now()`. Undefined until a load is refused, and again once a load
- * is served, so time in which nothing loads does not count.
+ * When the first load of the current run of refusals for media was refused,
+ * by `Date.now()`; undefined while no run is open. A run ends only when a
+ * load is served. A trust error that drops the last snapshot ends it too:
+ * no load is refused without a last snapshot, and the next one is served.
+ * Once a run has started, time with no loads counts toward the hour.
  */
 let refusingSince: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
