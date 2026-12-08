@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type {
   Catalogue,
+  CatalogueAcquisition,
   CatalogueArtist,
   CatalogueSeries,
   CatalogueWork,
@@ -177,6 +178,17 @@ const molnar = {
   liveView: "https://generator.artblocks.io/1/0xa7d8/210",
   copyright: null,
   rights: null,
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    address: "0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
+    chainId: 1,
+    contractName: "Sothebys Gen Art",
+    projectId: 0,
+    category: "Engine",
+    ab500: false,
+    heritageSeries: null,
+  },
 } as unknown as CatalogueWork;
 
 /** Release 3's shape: the token's source is its generator page, played as HTML. */
@@ -351,8 +363,41 @@ const century = {
     proof: proof("6"),
   },
   works: [century31],
+  platformProject: {
+    platform: "Art Blocks",
+    contract: "eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    address: "0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+    chainId: 1,
+    contractName: "Art Blocks",
+    projectId: 100,
+    category: "Curated",
+    ab500: true,
+    heritageSeries: "Curated Series 3",
+  },
   proof: proof("5"),
 } as unknown as CatalogueSeries;
+
+/** The acquisition of CENTURY #31, whose records keep its story. */
+const gift = {
+  ...giftLink,
+  title: giftLink.label,
+  stories: [
+    {
+      title: "A made-up story",
+      markdown: "# A made-up story\n\nThe works came as a gift.",
+      kind: null,
+      published: null,
+      proof: proof("s"),
+    },
+  ],
+} as unknown as CatalogueAcquisition;
+
+/** Keys and Gates keeps no story. */
+const keys = {
+  ...keyWork.acquisition,
+  title: "Keys and Gates",
+  stories: [],
+} as unknown as CatalogueAcquisition;
 
 const catalogue = {
   source: {
@@ -371,6 +416,7 @@ const catalogue = {
   works: allWorks,
   artists: [reas],
   series: [century],
+  acquisitions: [gift, keys],
   // The Bourdin work has a page but stays out of the Collection's counts.
   workById: (id: string) =>
     [
@@ -416,6 +462,36 @@ describe("Work page", () => {
     expect(html).toContain('href="/museum/network/collection"');
     expect(html).toContain("Condition review, 2 August 2026");
     expect(html).toContain('"@type":"VisualArtwork"');
+  });
+
+  it("links the story of how the work came, beside its acquisition", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    const acquisition = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states"'
+    );
+    const story = html.indexOf(
+      'href="/museum/network/acquisitions/the-system-in-seven-states#how-it-came"'
+    );
+    expect(acquisition).toBeGreaterThan(-1);
+    expect(story).toBeGreaterThan(acquisition);
+    expect(html).toMatch(/#how-it-came"[^>]*>How it came to the Museum<\/a>/u);
+    // The story's own title is not shown on the work page.
+    expect(html).not.toContain("A made-up story");
+    // An acquisition that keeps no story gets no such link.
+    const keysHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0008" }),
+      })
+    );
+    expect(keysHtml).toContain(
+      'href="/museum/network/acquisitions/keys-and-gates"'
+    );
+    expect(keysHtml).not.toContain("#how-it-came");
+    expect(keysHtml).not.toContain("How it came to the Museum");
   });
 
   it("labels a flashing animation's still and offers Play only once its size limit is confirmed", async () => {
@@ -555,6 +631,45 @@ describe("Work page", () => {
     // A copyright line alone still gives a Rights row.
     expect(html).toContain(">Rights<");
     expect(html).toContain("© Example Artist 2025");
+  });
+
+  it("gives the work's platform project in the Record, after the token", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0029" }),
+      })
+    );
+    expect(html).toContain(">Project</dt>");
+    expect(html).toContain(
+      // On screen a short contract name, each detail and the mark stay whole,
+      // through no-break spaces.
+      "Art Blocks project 0 on the contract “Sothebys\u00a0Gen\u00a0Art” ("
+    );
+    // The address is short on screen, in full on hover and for screen readers.
+    expect(html).toContain(
+      '<span aria-hidden="true" title="0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d">0xe034…aa5d</span>'
+    );
+    expect(html).toMatch(
+      /<span class="tw-sr-only"> (?:<!-- -->)?0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d<\/span>\) ·\u00a0Engine/u
+    );
+    expect(html).not.toMatch(/Art[ \u00a0]Blocks[ \u00a0]500/u);
+    expect(html).not.toContain("etherscan.io/address");
+    expect(html.indexOf(">Token</dt>")).toBeLessThan(
+      html.indexOf(">Project</dt>")
+    );
+    expect(html.indexOf(">Project</dt>")).toBeGreaterThan(
+      html.indexOf(">Record</h2>")
+    );
+  });
+
+  it("gives no project row when the record names no project", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(html).not.toContain(">Project</dt>");
+    expect(html).not.toContain("Art Blocks project");
   });
 
   it("runs a generator first and shows its still below, labelled", async () => {
@@ -711,6 +826,43 @@ describe("Collection and Series pages", () => {
       html.indexOf("About the series")
     );
     expect(html).toContain('href="#essay-method"');
+  });
+
+  it("gives the series' platform project under its artists", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(
+      "Art Blocks project 100 on the contract “Art\u00a0Blocks” ("
+    );
+    expect(html).toContain(
+      'title="0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270">0xa7d8…d270</span>'
+    );
+    expect(html).toMatch(
+      /0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270<\/span>\) ·\u00a0Curated\u00a0Series\u00a03 ·\u00a0Art\u00a0Blocks\u00a0500/u
+    );
+    const line = html.indexOf("Art Blocks project 100");
+    expect(line).toBeGreaterThan(html.indexOf(">Casey Reas</a>"));
+    expect(line).toBeLessThan(html.indexOf("</header>"));
+    expect(line).toBeLessThan(html.indexOf(">Works</h2>"));
+    // The series page has no Project row in its Record.
+    expect(html).not.toContain(">Project</dt>");
+  });
+
+  it("shows no project line for a series whose record names none", async () => {
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue,
+        seriesBySlug: (slug: string) =>
+          slug === "century" ? { ...century, platformProject: null } : null,
+      } as unknown as Catalogue,
+    });
+    const html = renderToStaticMarkup(
+      await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
+    );
+    expect(html).toContain(">CENTURY</h1>");
+    expect(html).not.toContain("Art Blocks project");
   });
 
   it("starts a card's generator only in the browser, once the card is in view", async () => {

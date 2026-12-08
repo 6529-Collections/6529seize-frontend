@@ -1589,6 +1589,86 @@
       },
       "family": "museum-publication"
     },
+    "/museum/network/series/[slug]/acquisition": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/acquisition",
+        "production": "/museum/network/series/chromie-squiggle/acquisition"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/day-0": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/day-0",
+        "production": "/museum/network/series/chromie-squiggle/day-0"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/kept": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/kept",
+        "production": "/museum/network/series/chromie-squiggle/kept"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/lore": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/lore",
+        "production": "/museum/network/series/chromie-squiggle/lore"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/numbers": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/numbers",
+        "production": "/museum/network/series/chromie-squiggle/numbers"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/script": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/script",
+        "production": "/museum/network/series/chromie-squiggle/script"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/snowfro": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/snowfro",
+        "production": "/museum/network/series/chromie-squiggle/snowfro"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/squiggles": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/squiggles",
+        "production": "/museum/network/series/chromie-squiggle/squiggles"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/squiggles/[token]": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/squiggles/6529",
+        "production": "/museum/network/series/chromie-squiggle/squiggles/6529"
+      },
+      "family": "museum-publication"
+    },
+    "/museum/network/series/[slug]/types": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/series/chromie-squiggle/types",
+        "production": "/museum/network/series/chromie-squiggle/types"
+      },
+      "family": "museum-publication"
+    },
     "/museum/network/works/[workId]": {
       "classification": "fixture",
       "fixture": {
@@ -1863,9 +1943,25 @@
     "/preferences": {
       "classification": "auth"
     },
+    "/provenance": {
+      "classification": "crawlable",
+      "family": "info"
+    },
+    "/provenance/deploy": {
+      "classification": "crawlable",
+      "family": "info"
+    },
+    "/provenance/deploy/wizard": {
+      "classification": "crawlable",
+      "family": "tools"
+    },
+    "/provenance/explore": {
+      "classification": "crawlable",
+      "family": "tools"
+    },
     "/provenance/governance": {
       "classification": "exempt",
-      "exemptReason": "Unlinked noindex tool for signers of the Sepolia test provenance registries' owner Safe; covered by the manual provenance-governance pack and Jest, not route sampling."
+      "exemptReason": "Noindex tool for signers of a provenance registry's owner Safe, linked from the deploy guide and wizard; covered by the manual provenance-governance pack and Jest, not route sampling."
     },
     "/provenance/terms/[[...path]]": {
       "classification": "fixture",

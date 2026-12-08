@@ -49,6 +49,8 @@ export function inBlockNotice(
   const write = named
     ? (record.write ?? null)
     : (WRITE_OF[record.primaryType] ?? null);
+  // Named without a wave write: it is told in identity words.
+  const identity = named && write === null;
   const name = words.write(write);
   switch (record.phase) {
     case "waiting":
@@ -67,10 +69,9 @@ export function inBlockNotice(
         type: "warning",
         title: name,
         // An identity change isn't in a wave to check: the page shows it.
-        description:
-          named && write === null
-            ? t(locale, "chainIdentity.action.notKeptLapsed")
-            : words.notKeptLapsed,
+        description: identity
+          ? t(locale, "chainIdentity.action.notKeptLapsed")
+          : words.notKeptLapsed,
       };
     case "in_block":
       // Back in a block after one that wasn't kept, or taken OK after a
@@ -92,22 +93,40 @@ export function inBlockNotice(
       return previous === "waiting" || wasRefused
         ? { type: "success", title: words.titled(name, words.done) }
         : null;
-    case "failed": {
-      const refusal = new ChainOperationError(
-        "failed",
-        "The 6529 Network refused this change.",
-        record.resultName
+    case "failed":
+      return failedNotice(
+        locale,
+        record,
+        words.titled(name, words.failed),
+        write,
+        identity
       );
-      // A final block keeps the refusal: its fee was charged.
-      const reason =
-        named && write === null
-          ? chainFailureText(locale, refusal)
-          : chainWavesErrorMessage(locale, refusal, write ?? "vote");
-      return {
-        type: "error",
-        title: words.titled(name, words.failed),
-        ...(reason === null ? {} : { description: reason }),
-      };
-    }
   }
+}
+
+/**
+ * The notice for a write a final block refused, which keeps the refusal:
+ * its fee was charged. An identity change gives the reason in identity
+ * words, a wave write in its own.
+ */
+function failedNotice(
+  locale: SupportedLocale,
+  record: InBlockRecord,
+  title: string,
+  write: InBlockWrite | null,
+  identity: boolean
+): AppToastInput {
+  const refusal = new ChainOperationError(
+    "failed",
+    "The 6529 Network refused this change.",
+    record.resultName
+  );
+  const reason = identity
+    ? chainFailureText(locale, refusal)
+    : chainWavesErrorMessage(locale, refusal, write ?? "vote");
+  return {
+    type: "error",
+    title,
+    ...(reason === null ? {} : { description: reason }),
+  };
 }

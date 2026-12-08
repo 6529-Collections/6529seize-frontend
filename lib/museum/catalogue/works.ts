@@ -52,6 +52,7 @@ import {
   uniqueBy,
   type Rec,
 } from "./recordFields";
+import { platformProjectOf } from "./platformProject";
 import { imageOf, related, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import type {
@@ -616,6 +617,9 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     animation: playable === null ? animationOf(view, record) : null,
     liveInstructions: liveInstructionsOf(view, record),
     token,
+    platformProject: platformProjectOf(
+      museumProfile(record)["platform_project"]
+    ),
     selectedUnminted: selectedUnmintedOf(record, token !== null),
     label,
     extendedEntry: entry,

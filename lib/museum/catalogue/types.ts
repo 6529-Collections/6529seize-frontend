@@ -161,8 +161,33 @@ export interface Funding {
    * is recorded.
    */
   readonly fundedWei: string | null;
-  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
   readonly memeCard: CatalogueLink | null;
+}
+
+/**
+ * The platform project a work or series belongs to, as its record's profile
+ * states it (`platform_project`): today an Art Blocks project. The category
+ * and the Curated Series are labels in the visitor's words.
+ */
+export interface CataloguePlatformProject {
+  /** The platform, as the record names it: "Art Blocks". */
+  readonly platform: string;
+  /** The project's contract as a CAIP-10 account ID: `eip155:1:0x…`. */
+  readonly contract: string;
+  /** The contract's address, lower case. */
+  readonly address: Hex;
+  readonly chainId: number;
+  /** The contract's own name, such as "Art Blocks"; null when not recorded. */
+  readonly contractName: string | null;
+  /** The project's number on its contract. */
+  readonly projectId: number;
+  /** The platform's category for the project: "Curated", "Engine"; null when not recorded. */
+  readonly category: string | null;
+  /** True when the record places the project in the Art Blocks 500 (`art_blocks.ab500`). */
+  readonly ab500: boolean;
+  /** "Curated Series 1", when the record places the project in one. */
+  readonly heritageSeries: string | null;
 }
 
 export interface CatalogueWork {
@@ -242,6 +267,8 @@ export interface CatalogueWork {
     readonly caip19: string;
     readonly href: string | null;
   } | null;
+  /** The platform project the work belongs to, from its own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   /** Label (100-200 words), Markdown; its home is this page. */
   readonly label: CatalogueText | null;
   /** Extended entry, Markdown; its home is this page. */
@@ -331,14 +358,41 @@ export interface CatalogueAcquisition {
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
   readonly artists: readonly CatalogueLink[];
-  /** Acquisition essay, gift narrative, source and chronology. */
+  /** Acquisition essay, source and chronology. */
   readonly texts: readonly CatalogueText[];
+  /**
+   * How the works came to the Museum: the gift, purchase or acquisition
+   * story the records keep for it, wherever the text is filed. Neither in
+   * `texts` nor among `records`.
+   */
+  readonly stories: readonly CatalogueText[];
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
   /** ISO date of accession, or of authorization when not yet accessioned. */
   readonly date: string | null;
+  /**
+   * The date the acquisition's card and page show; null when neither the
+   * records nor the steps give one, and `date` is shown as it is.
+   */
+  readonly entry: CollectionEntry | null;
   readonly proof: RecordProof;
+}
+
+/**
+ * One date meaning for an acquisition: the day the Museum received its
+ * works (`entered`), or, for a lot the Museum does not hold yet, the day it
+ * was decided (`decided`). Read from the curated acquisition record's
+ * `ext.6529networkmuseum.profile.collection_entry`: `status` `entered` with
+ * `entered_on`, the UTC day of the lot's last custody receipt, or
+ * `not_entered` with `decided_on`. Until a record carries it, the steps
+ * give it: the last receipt of a lot in the Collection, else the first
+ * decision of one coming or proposed.
+ */
+export interface CollectionEntry {
+  readonly kind: "entered" | "decided";
+  /** The UTC day, `YYYY-MM-DD`. */
+  readonly date: string;
 }
 
 export interface CatalogueSeries {
@@ -348,6 +402,8 @@ export interface CatalogueSeries {
   readonly artists: readonly CatalogueLink[];
   readonly essay: CatalogueText | null;
   readonly works: readonly CatalogueWork[];
+  /** The platform project the series is, from the series' own record. */
+  readonly platformProject: CataloguePlatformProject | null;
   readonly proof: RecordProof;
 }
 

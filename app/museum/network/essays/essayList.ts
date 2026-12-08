@@ -7,6 +7,7 @@ import type {
   CatalogueText,
   EssaySection,
 } from "@/lib/museum/catalogue/types";
+import { isAcquisitionStory } from "@/lib/museum/catalogue/textHomes";
 import {
   compareDatesNewestFirst,
   fitDescription,
@@ -69,12 +70,6 @@ export function essayDescription(essay: CatalogueEssay): string {
 
 /* ------------------------------------------------- the page's sections */
 
-/**
- * What a text on the Collection is: an essay on the works, or the story of
- * how works were given to the Museum or bought for it.
- */
-export type EssayKind = "essay" | "acquisition";
-
 /** One entry on the Essays page. No entry shows a date. */
 export interface EssayEntry {
   /** The text's subject ID: one entry per text. */
@@ -89,12 +84,10 @@ export interface EssayEntry {
    * its title does not already name that page.
    */
   readonly within: string | null;
-  /** For a text on the Collection, which kind of text it is. */
-  readonly kind: EssayKind | null;
 }
 
 interface EssaySections {
-  /** Essays on works in the Collection, and stories of how works were given or bought. */
+  /** Essays on works in the Collection or coming to it. */
   readonly collection: readonly EssayEntry[];
   /** The rights guides and the Collection in museum standards. */
   readonly guides: readonly EssayEntry[];
@@ -117,22 +110,11 @@ const COLLECTION_PATHS: readonly RegExp[] = [
   /-collection-essay\.md$/u,
   /\/scholarship\/essays\/[^/]+\.md$/u,
   /\/curatorial-essay\.md$/u,
-  /\/acquisition-narrative\.md$/u,
-  /\/community-funded-acquisition\.md$/u,
-  /\/gift-and-acquisition\.md$/u,
 ];
 const GUIDE_PATHS: readonly RegExp[] = [
   /\/institutional-practice\/rights-[^/]+\.md$/u,
   /\/the-collection-in-museum-standards\.md$/u,
 ];
-/** The Collection's texts that tell how a work came to it, not essays on it. */
-const ACQUISITION_STORY_PATHS: readonly RegExp[] = [
-  /\/acquisition-narrative\.md$/u,
-  /\/community-funded-acquisition\.md$/u,
-  /\/gift-and-acquisition\.md$/u,
-];
-/** A document-type label before a title, which the entry's kind now gives. */
-const STORY_TITLE_LABEL = /^Acquisition narrative:\s+/u;
 const STUDY_PATH = /\/institutional-practice\/profiles\/[^/]+\.md$/u;
 const RESEARCH_INTRO_PATH =
   /\/institutional-practice\/a-field-of-practice\.md$/u;
@@ -168,26 +150,6 @@ function isCollectionEssay(text: CatalogueText): boolean {
     : text.essaySection === "collection";
 }
 
-/**
- * A Collection text's kind, from its place in the Museum's repository: a gift
- * or acquisition story, or an acquisition narrative, tells how the work came;
- * any other text is an essay on the works.
- */
-export function essayKindOf(path: string | null): EssayKind {
-  return matches(path, ACQUISITION_STORY_PATHS) ? "acquisition" : "essay";
-}
-
-/**
- * A Collection text's title on the list, without a document-type label the
- * kind already gives: "Acquisition narrative: Conflict at Its Edges" is
- * listed as "Conflict at Its Edges", an acquisition story.
- */
-function collectionTitle(title: string, kind: EssayKind): string {
-  if (kind !== "acquisition") return title;
-  const bare = title.replace(STORY_TITLE_LABEL, "");
-  return bare === "" ? title : bare;
-}
-
 /** Words that say nothing about which page a title names. */
 const FILLER_WORDS: ReadonlySet<string> = new Set(["a", "an", "the", "of"]);
 
@@ -198,9 +160,9 @@ function titleWords(title: string): string[] {
 /**
  * The page an essay is part of, or null when the essay's title already names
  * it: every word of the page's title, other than "a", "an", "the" and "of",
- * is in the essay's own. "A Gift of the Assembly Collection" is not marked
- * part of "The Assembly Collection"; "Access, Control, and Exit" is part of
- * "Keys and Gates".
+ * is in the essay's own. "The System in Seven States: Casey Reas in the 6529
+ * Network Museum" is not marked part of "The System in Seven States";
+ * "Access, Control, and Exit" is part of "Keys and Gates".
  */
 export function withinUnlessNamed(title: string, page: string): string | null {
   const words = new Set(titleWords(title));
@@ -242,17 +204,12 @@ function ownPageBucket(text: CatalogueText): Bucket {
 /** The entry for an essay with its own page, in the bucket it goes to. */
 function ownPageEntry(essay: CatalogueEssay, bucket: Bucket): EssayEntry {
   const { text } = essay;
-  const kind = bucket === "collection" ? essayKindOf(text.path) : null;
-  let title = essay.title;
-  if (bucket === "study") title = studyTitle(essay.title);
-  else if (kind !== null) title = collectionTitle(essay.title, kind);
   return {
     key: text.proof.subjectId,
-    title,
+    title: bucket === "study" ? studyTitle(essay.title) : essay.title,
     href: essay.href,
     summary: summaryOf(text),
     within: null,
-    kind,
   };
 }
 
@@ -297,7 +254,9 @@ function textsKeptElsewhere(
 /**
  * The Essays page in three sections: essays on the Collection (including
  * those kept on acquisition and series pages, linked where they are),
- * guides, and research on other institutions.
+ * guides, and research on other institutions. A story of how works came to
+ * the Museum is not an essay, whatever section its record names: its
+ * acquisition's page tells it.
  */
 export function essaySections(
   catalogue: Pick<Catalogue, "essays" | "acquisitions" | "series">
@@ -310,7 +269,8 @@ export function essaySections(
 
   for (const essay of sortEssays(catalogue.essays)) {
     const { text } = essay;
-    if (seen.has(text.proof.subjectId)) continue;
+    if (isAcquisitionStory(text.path) || seen.has(text.proof.subjectId))
+      continue;
     seen.add(text.proof.subjectId);
     const bucket = ownPageBucket(text);
     buckets[bucket].push({
@@ -320,18 +280,20 @@ export function essaySections(
   }
 
   for (const { text, href, within } of textsKeptElsewhere(catalogue)) {
-    if (!isCollectionEssay(text) || seen.has(text.proof.subjectId)) continue;
+    if (
+      !isCollectionEssay(text) ||
+      isAcquisitionStory(text.path) ||
+      seen.has(text.proof.subjectId)
+    )
+      continue;
     seen.add(text.proof.subjectId);
-    const kind = essayKindOf(text.path);
-    const title = collectionTitle(text.title, kind);
     buckets.collection.push({
       entry: {
         key: text.proof.subjectId,
-        title,
+        title: text.title,
         href,
         summary: summaryOf(text),
-        within: withinUnlessNamed(title, within),
-        kind,
+        within: withinUnlessNamed(text.title, within),
       },
       path: text.path,
     });

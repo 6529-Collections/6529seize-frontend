@@ -51,11 +51,13 @@ import {
 } from "../_components/CatalogueTextBody";
 import {
   CatalogueUnavailable,
+  projectFacts,
   RecordBlock,
   Section,
   type Fact,
 } from "../_components/WorkParts";
 import {
+  acquisitionStoryLink,
   artistRecordFor,
   editionText,
   largestImageUrl,
@@ -309,7 +311,12 @@ function Tombstone({
   );
 }
 
-function linkFacts(work: CatalogueWork): Fact[] {
+/**
+ * The pages the work links: its artists, series, acquisition and decision.
+ * The acquisition comes with the link to its story (`story`) when its page
+ * tells how the works came.
+ */
+function linkFacts(work: CatalogueWork, story: CatalogueLink | null): Fact[] {
   const links = (items: readonly CatalogueLink[]) => (
     <span className="tw-flex tw-flex-col tw-gap-1">
       {items.map((item) => (
@@ -338,7 +345,12 @@ function linkFacts(work: CatalogueWork): Fact[] {
   if (work.acquisition !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.work.links.acquisition"),
-      value: <PageLink link={work.acquisition} />,
+      value:
+        story === null ? (
+          <PageLink link={work.acquisition} />
+        ) : (
+          links([work.acquisition, story])
+        ),
     });
   }
   if (work.decision !== null) {
@@ -426,6 +438,7 @@ function recordFacts(work: CatalogueWork): Fact[] {
   const rights = rightsFact(work);
   if (rights !== null) facts.push(rights);
   if (work.token !== null) facts.push(tokenFact(work.token));
+  facts.push(...projectFacts(work.platformProject));
   // A video or HTML work plays without the check a still image gets.
   const media = mediaCheckText(work);
   if (media !== null) {
@@ -623,7 +636,8 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
             ...work.decision,
             label: decisionLinkName(catalogue.decisions, work.decision),
           },
-        }
+        },
+    acquisitionStoryLink(catalogue.acquisitions, work)
   );
 
   return (

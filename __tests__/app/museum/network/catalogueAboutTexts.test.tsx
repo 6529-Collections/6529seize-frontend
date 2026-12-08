@@ -309,6 +309,32 @@ describe("About page", () => {
     expect(screen.queryByText(/From the About statement/u)).toBeNull();
   });
 
+  it("gives the draft the additions of 7 December in their places", async () => {
+    render(await MuseumAboutPage());
+    const paragraphOf = (text: RegExp) =>
+      screen.getByText(text, { selector: "p" });
+    const order = (before: RegExp, after: RegExp) =>
+      expect(
+        paragraphOf(before).compareDocumentPosition(paragraphOf(after)) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    order(
+      /website it depends on\.$/u,
+      /most impactful decentralized art museum/u
+    );
+    order(/decides by TDH/u, /should be accountable to the network/u);
+    order(
+      /transparent cultural machine/u,
+      /The works are held at the Museum's own address/u
+    );
+    order(
+      /no member owns a share of the Collection\.$/u,
+      /accessions one way/u
+    );
+    order(/accessions one way/u, /^The Louvre is the museum of France\./u);
+    order(/make their meaning legible/u, /The Museum is not a website\./u);
+  });
+
   it("names what each count counts and links it to its page", async () => {
     render(await MuseumAboutPage());
     const today = sectionOf("The Collection today");
