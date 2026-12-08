@@ -276,6 +276,50 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       );
     });
 
+    it("marks a device added while its record can't be read here unverified, even after reading the person before they enrolled", async () => {
+      const world = await createWorld();
+      world.ds.setPqVerify(fakePqVerify);
+      const alice = await addUser(world, "alice", { readSync: true });
+      const a2 = await addSyncDevice(world, alice);
+      const dave = await addUser(world, "dave");
+      await settle(world);
+      const g = await dave.primary.engine.createConversation({
+        profileIds: ["alice"],
+        kind: "dm",
+      });
+      await settle(world);
+      world.clock.advance(96 * 60_000);
+      await settle(world);
+      const daveCtx = ctxOf(dave.primary);
+      await daveCtx.pq.evaluate("alice", 0);
+      expect(daveCtx.pq.snapshot("alice")?.enrolment).toBeNull();
+      // From here Dave can't read Alice's record: his copy goes out of date.
+      const api = dave.primary.options.api;
+      api.getProfilePq = () => Promise.reject(new Error("unavailable"));
+      await alice.primary.engine.enrolPq({
+        recoverySecret: SECRET,
+        keepDeviceKeys: [keyOf(a2)],
+      });
+      await settle(world);
+      const a3 = await addSyncDevice(world, alice);
+      await settle(world);
+      const code = a3.engine.getPqState().thisDevice.approvalCode;
+      expect(code).not.toBeNull();
+      await alice.primary.engine.approveOwnDevice(code ?? "");
+      await settle(world);
+      world.clock.advance(96 * 60_000);
+      await settle(world);
+      expect(leafKeys(dave.primary.engine, g)).toContain(keyOf(a3));
+      // Dave's record says "not enrolled", and is too old to stand in for
+      // the read that failed: the joined notice says unverified.
+      expect(daveCtx.pq.snapshot("alice")?.enrolment).toBeNull();
+      const notice = dave.primary.engine
+        .getMessages(g)
+        .filter((m) => m.notice?.type === "device_added")
+        .at(-1)?.notice;
+      expect(notice?.unverified).toBe(true);
+    });
+
     it("waits when a record it was told changed cannot be read again", async () => {
       const world = await createWorld();
       const { a2, bob } = await enrolled(world);

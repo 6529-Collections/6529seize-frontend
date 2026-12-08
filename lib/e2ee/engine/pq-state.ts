@@ -304,6 +304,19 @@ ${enrolmentId}`;
     return this.entries.get(profileId)?.evaluation ?? null;
   }
 
+  /**
+   * Whether `evaluate(profileId)` would answer from the cache: a record not
+   * marked stale and younger than its lifetime.
+   */
+  isFresh(profileId: string): boolean {
+    const cached = this.entries.get(profileId);
+    return (
+      cached !== undefined &&
+      !cached.stale &&
+      this.deps.now() - cached.evaluation.fetchedAt <= PQ_PROFILE_TTL_MS
+    );
+  }
+
   /** The people with a cached evaluation. */
   cachedProfiles(): string[] {
     return [...this.entries.keys()];

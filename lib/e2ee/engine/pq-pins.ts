@@ -419,9 +419,9 @@ function warmRecord(ctx: EngineContext, profileId: string): void {
 /**
  * The same rule from the cached record only (no I/O): rosters, notices and
  * self-group read sync. A person with no cached record is judged by the
- * record rules above (a pinned one is not trusted), and their record is
- * read in the background whatever that verdict: a person this device has
- * never read may have enrolled (contract 5.5), and later checks and the
+ * record rules above (a pinned one is not trusted). A missing, stale or
+ * expired record is read again in the background whatever the verdict: the
+ * person may have enrolled since (contract 5.5), and later checks and the
  * member list then judge them by it.
  */
 export function pqSnapshotVerdict(
@@ -429,28 +429,31 @@ export function pqSnapshotVerdict(
   profileId: string,
   deviceKey: string
 ): PqVerdict {
-  const evaluation = pqAvailable(ctx) ? ctx.pq.snapshot(profileId) : null;
-  if (evaluation !== null) {
-    return verdictOf(ctx, evaluation, deviceKey);
+  if (!pqAvailable(ctx)) {
+    return verdictWithoutRecord(ctx, profileId);
   }
-  if (pqAvailable(ctx)) {
+  if (!ctx.pq.isFresh(profileId)) {
     warmRecord(ctx, profileId);
   }
-  return verdictWithoutRecord(ctx, profileId);
+  const evaluation = ctx.pq.snapshot(profileId);
+  return evaluation === null
+    ? verdictWithoutRecord(ctx, profileId)
+    : verdictOf(ctx, evaluation, deviceKey);
 }
 
 /**
  * Before a commit's "joined" notice judges a person's added device (contract
- * 5.5): reads that person's record when none is cached, so an enrolled person
- * this device never read is not judged by the wallet rule. Never throws;
- * false when the server answers device approval and the record still cannot
- * be read, and the notice then marks the device unverified.
+ * 5.5): makes sure this device has that person's current record, reading it
+ * when none is cached or the cached one is stale or expired, so an enrolled
+ * person is not judged by the wallet rule. Never throws; false when the
+ * server answers device approval and the record cannot be read, and the
+ * notice then marks the device unverified.
  */
 export async function readPqRecordBeforeNotice(
   ctx: EngineContext,
   profileId: string
 ): Promise<boolean> {
-  if (!pqAvailable(ctx) || ctx.pq.snapshot(profileId) !== null) {
+  if (!pqAvailable(ctx)) {
     return true;
   }
   try {
