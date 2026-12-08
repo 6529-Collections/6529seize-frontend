@@ -216,6 +216,7 @@ function JoinRequestCard({
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
+  const { activeProfileProxy } = useAuth();
   // The card goes as soon as the identity reads at the head with this
   // wallet, so the page shows where the join stands from then.
   const [handedOff, setHandedOff] = useState(false);
@@ -330,7 +331,17 @@ function JoinRequestCard({
     onActive(op);
     setHandedOff(false);
     void action.prepare(async () => {
-      // Read again first: the card may have been open a while, and what the
+      // A proxy can't sign here. The joining wallet isn't checked against
+      // the identity 6529.io shows as signed in: it is joining another
+      // identity. walletSigner still refuses a wallet switched away.
+      if (activeProfileProxy) {
+        throw new ChainOperationError(
+          "signer_mismatch",
+          t(locale, "chainIdentity.error.PROXY_ACTIVE"),
+          "PROXY_ACTIVE"
+        );
+      }
+      // Then read again: the card may have been open a while, and what the
       // wallet is told before it signs comes from this read. A requester
       // the chain would refuse gets its reason on the card, and nothing to
       // sign.

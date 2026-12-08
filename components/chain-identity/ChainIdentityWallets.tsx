@@ -53,6 +53,7 @@ import {
 } from "./chainIdentityUi";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { useChainSigner } from "./useChainSigner";
 import { utcDayText, waitDaysText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -191,6 +192,7 @@ export default function ChainIdentityWallets({
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
+  const signer = useChainSigner();
   const [joining, setJoining] = useState("");
   // The wallet the join being signed adds: fixed when "Add wallet" is clicked.
   const [joinTarget, setJoinTarget] = useState<Hex | null>(null);
@@ -303,6 +305,8 @@ export default function ChainIdentityWallets({
   const startLeave = () => {
     setLeaveHandedOff(false);
     void leave.prepare(async () => {
+      // Checked first: a refused wallet gets no draft.
+      signer(config);
       const operation = identityRemove(identity.principalId, wallet, wallet);
       return {
         draft: await draftOperation(operation.request, operation.primaryType),
@@ -322,6 +326,8 @@ export default function ChainIdentityWallets({
     const target = typed.toLowerCase() as Hex;
     setJoinTarget(target);
     void join.prepare(async () => {
+      // Checked first: a refused wallet gets no sign-in prompt and no draft.
+      signer(config);
       // The relay keeps the first signature for this wallet's 6529.io session.
       const { success } = await requestAuth();
       if (!success) {
