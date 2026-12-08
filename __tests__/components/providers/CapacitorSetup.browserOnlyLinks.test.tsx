@@ -1,11 +1,18 @@
 /**
  * @jest-environment-options {"url":"https://6529.io/waves"}
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import CapacitorSetup from "@/components/providers/CapacitorSetup";
 import { openInSystemBrowser } from "@/helpers/browserOnlyLinks";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import useLongPressClickSuppression from "@/hooks/useLongPressClickSuppression";
 import { Capacitor } from "@capacitor/core";
 
 jest.mock("@/hooks/useCapacitor");
@@ -65,6 +72,31 @@ describe("links to pages outside the app", () => {
     expect(onClick).not.toHaveBeenCalled();
     expect(openInSystemBrowser).toHaveBeenCalledWith(
       "https://www.6529.io/tools/api/chat-in-waves#send"
+    );
+  });
+
+  it("lets a long press cancel the click its release sends", () => {
+    setApp(true);
+    const onClick = renderLink("https://6529.io/tools/api");
+    const { result } = renderHook(() => useLongPressClickSuppression());
+    act(() => result.current.markNextClickForSuppression());
+
+    const release = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      detail: 1,
+    });
+    screen.getByText("Open").dispatchEvent(release);
+
+    expect(release.defaultPrevented).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(openInSystemBrowser).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("Open"), { detail: 1 });
+
+    expect(openInSystemBrowser).toHaveBeenCalledTimes(1);
+    expect(openInSystemBrowser).toHaveBeenCalledWith(
+      "https://www.6529.io/tools/api"
     );
   });
 
