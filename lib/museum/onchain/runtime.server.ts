@@ -133,8 +133,9 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     const snapshot = await Promise.race([loadSnapshot(startedAt), limit]);
     const unverified = unverifiedMedia(snapshot);
     if (unverified.length > 0 && lastReady?.media.index.state === "verified") {
-      // A file a gateway did not serve this time would take every image
-      // off the pages, so the last snapshot whose index verified is kept.
+      // A file a gateway did not serve this time would take images off the
+      // pages: all of them for the index, a manifest's works' for a
+      // manifest. So the last snapshot whose index verified is kept.
       // Logged by state and CID only: a gateway URL can carry a key.
       console.error(
         `[museum] registry snapshot refresh failed: ${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${unverified.join("; ")}`
