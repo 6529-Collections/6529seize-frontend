@@ -42,17 +42,17 @@ type Hex = `0x${string}`;
 export const ZERO32: Hex = `0x${"0".repeat(64)}`;
 /** SLH-DSA-SHAKE-128s (P67 section 5). */
 export const PQ_KEY_TYPE = 8;
-export const KEY_GRANT_VERSION = 3;
-export const PQ_PUBLIC_KEY_BYTES = 32;
+const KEY_GRANT_VERSION = 3;
+const PQ_PUBLIC_KEY_BYTES = 32;
 export const PQ_SIGNATURE_BYTES = 7856;
 /** A key's seed: SK.seed, SK.prf and PK.seed, 16 bytes each. */
 export const PQ_SEED_BYTES = 48;
 const RECOVERY_SECRET_BYTES = 32;
 /** A grant runs 180 days from its minute. */
-export const PQ_GRANT_LIFETIME_SECONDS = 15_552_000;
-export const PQ_GRANT_MAX_LIFETIME_SECONDS = 181 * 86_400;
+const PQ_GRANT_LIFETIME_SECONDS = 15_552_000;
+const PQ_GRANT_MAX_LIFETIME_SECONDS = 181 * 86_400;
 /** How far `issuedAt` may run ahead of the verifier's clock. */
-export const PQ_ISSUED_AT_MAX_AHEAD_SECONDS = 600;
+const PQ_ISSUED_AT_MAX_AHEAD_SECONDS = 600;
 /** A device re-signs its own grant in the last 14 days (client, F7). */
 export const PQ_RENEWAL_WINDOW_SECONDS = 14 * 86_400;
 /** How many devices an enrolment's device set lists at most. */
@@ -87,7 +87,7 @@ export const PQ_ENROLMENT_TYPES = {
   ],
 } as const;
 
-export const KEY_GRANT_PRIMARY_TYPE = "KeyGrant";
+const KEY_GRANT_PRIMARY_TYPE = "KeyGrant";
 
 export const KEY_GRANT_TYPES = {
   KeyGrant: [
@@ -146,7 +146,7 @@ function pqDigest(name: string, ...values: readonly string[]): Hex {
 // ---------------------------------------------------------------------------
 
 /** The 32 bytes of a `0x` hex public key (any case). */
-export function pqPublicKeyBytes(publicKey: string): Uint8Array {
+function pqPublicKeyBytes(publicKey: string): Uint8Array {
   const normalized = publicKey.toLowerCase();
   if (!isHex(normalized, PQ_PUBLIC_KEY_BYTES)) {
     throw new Error("A post-quantum public key is 32 bytes");
@@ -211,7 +211,7 @@ export function deviceSetHash(deviceKeys: readonly string[]): Hex {
   );
 }
 
-export interface PqEnrolmentDraft {
+interface PqEnrolmentDraft {
   readonly wallet: string;
   readonly profile: string;
   readonly rootKeyHash: string;
@@ -378,7 +378,7 @@ export function checkEnrolmentFields(
 export const grantExpiresAt = (issuedAtSeconds: number): number =>
   Math.floor(issuedAtSeconds / 60) * 60 + PQ_GRANT_LIFETIME_SECONDS;
 
-export interface KeyGrantDraft {
+interface KeyGrantDraft {
   readonly profile: string;
   readonly enrolment: string;
   readonly deviceKey: string;
@@ -576,7 +576,7 @@ export function normalizeApprovalCode(input: string): string | null {
   return APPROVAL_CODE_PATTERN.test(normalized) ? normalized : null;
 }
 
-export interface ApprovalCodeCandidate {
+interface ApprovalCodeCandidate {
   readonly deviceKey: string;
   /** keyHash of the device's announced approval key (from the server). */
   readonly approvalKeyHash: string;

@@ -54,7 +54,7 @@ export interface PqCallOptions {
 const startPqWorker = (): Worker =>
   new Worker(PQ_WORKER_MANIFEST.file, { type: "module" });
 
-export interface PqSignerOptions {
+interface PqSignerOptions {
   /** Module URL instead of the manifest path, in the worker and in-thread. */
   readonly wasmUrl?: string;
   /** Module bytes for the in-thread path (tests, desktop). Still hash-checked. */

@@ -80,7 +80,7 @@ export interface PqDeviceFacts {
   readonly ciphersuites?: readonly number[];
 }
 
-export type PqGrantProblem =
+type PqGrantProblem =
   | "no-enrolment"
   | "enrolment"
   | "profile"
@@ -412,7 +412,7 @@ function checkEnrolment(
 }
 
 /** Whether a device whose latest valid grant is `grant` is approved now. */
-export const isApprovedAt = (
+const isApprovedAt = (
   grant: ApiE2eePqGrant | undefined,
   device: Pick<PqDeviceFacts, "revoked_at"> | undefined,
   nowMs: number
@@ -502,7 +502,7 @@ export async function evaluatePqValidity(
 // Enrolment signature (contract 2.1)
 // ---------------------------------------------------------------------------
 
-export interface VerifyEnrolmentOptions {
+interface VerifyEnrolmentOptions {
   /**
    * EIP-1271 on Ethereum mainnet, as for device grants (grant.ts): true when
    * the wallet contract returns the magic value for (wallet, id, signature).

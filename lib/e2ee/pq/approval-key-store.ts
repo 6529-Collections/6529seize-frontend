@@ -21,15 +21,13 @@ import {
   sealBytes,
   type SealedState,
 } from "../storage";
-import type { PqPublicKey } from "./records";
+import { PQ_SEED_BYTES, type PqPublicKey } from "./records";
 import type { PqSigner } from "./signer";
 
 export const E2EE_PQ_DB_NAME = "6529-e2ee-pq";
 const DB_VERSION = 1;
 const S_KEYS = "keys";
 const S_APPROVAL_KEYS = "approval-keys";
-/** PQ_SEED_BYTES of records.ts. */
-const SEED_BYTES = 48;
 
 export interface PqApprovalKeyStore {
   readonly kind: "indexeddb" | "memory";
@@ -50,18 +48,19 @@ export interface PqApprovalKeyStore {
 }
 
 /** An approval key ready to sign: its seed, public key and key hash. */
-export interface PqApprovalKey extends PqPublicKey {
+interface PqApprovalKey extends PqPublicKey {
   readonly seed: Uint8Array;
 }
 
 /** 48 bytes from `crypto.getRandomValues`. */
-export const generateApprovalSeed = (): Uint8Array => randomBytes(SEED_BYTES);
+export const generateApprovalSeed = (): Uint8Array =>
+  randomBytes(PQ_SEED_BYTES);
 
 const lower = (value: string): string => value.toLowerCase();
 
 /** Why a seed cannot be stored, or null. */
 const seedProblem = (seed: Uint8Array): Error | null =>
-  seed.length === SEED_BYTES
+  seed.length === PQ_SEED_BYTES
     ? null
     : new Error("An approval key seed is 48 bytes");
 
