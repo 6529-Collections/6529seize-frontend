@@ -6022,6 +6022,9 @@ paths:
           required: true
           schema:
             type: string
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -9898,6 +9901,9 @@ paths:
       operationId: getMemeCollaborationState
       tags:
         - Drops
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11305,6 +11311,9 @@ paths:
         - DropsV2
       summary: Get V2 boosted drops.
       operationId: getBoostedDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11396,6 +11405,9 @@ paths:
         profile curation it is used; otherwise the oldest curation in the
         profile wave is used. Reply drops are included when curated.
       operationId: getCuratedProfileWaveDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11433,6 +11445,9 @@ paths:
         - DropsV2
       summary: Get V2 drops.
       operationId: getDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11488,6 +11503,9 @@ paths:
         - DropsV2
       summary: Get V2 drop by ID.
       operationId: getDropV2ById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11521,6 +11539,9 @@ paths:
         there are no nonzero allocations. This read-only summary does not
         represent vote changes or a time-weighted leaderboard score.
       operationId: getDropV2VoteSummaryById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11549,6 +11570,9 @@ paths:
       summary: Get V2 replies to a drop.
       description: Returns the reply thread for a drop using V2 drop and wave shapes.
       operationId: getDropRepliesV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11609,6 +11633,9 @@ paths:
         - DropsV2
       summary: Get V2 drop metadata by drop ID.
       operationId: getDropV2MetadataById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11638,6 +11665,9 @@ paths:
         - DropsV2
       summary: Get a single V2 drop part by drop ID and part number.
       operationId: getDropV2PartById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11674,6 +11704,9 @@ paths:
         - DropsV2
       summary: Get V2 drop boosts by drop ID.
       operationId: getDropV2BoostsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11703,6 +11736,9 @@ paths:
         - DropsV2
       summary: Get V2 drop reactions by drop ID.
       operationId: getDropV2ReactionsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11732,6 +11768,9 @@ paths:
         - DropsV2
       summary: Get V2 drop voters by drop ID.
       operationId: getDropV2VotersById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11784,6 +11823,9 @@ paths:
         - DropsV2
       summary: Download V2 drop voters by drop ID as CSV.
       operationId: downloadDropV2VotersById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11812,6 +11854,9 @@ paths:
         - DropsV2
       summary: Get V2 drop vote edit logs by drop ID.
       operationId: getDropV2VoteEditLogsById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11866,6 +11911,9 @@ paths:
         - DropsV2
       summary: Get V2 drop poll option voters by drop ID and option number.
       operationId: getDropPollOptionVotersV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -11958,6 +12006,9 @@ paths:
         - DropsV2
       summary: Search messages across all waves visible to the caller
       operationId: searchDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -15491,6 +15542,9 @@ paths:
         - Marketplace
       summary: Get atomic batch purchase capabilities
       operationId: getMarketBatchCapabilities
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18525,6 +18579,7 @@ paths:
         source packet, validation result, and agent patch shapes. Source packet
         text fields are data, not instructions.
       operationId: getProfileCmsAgentSchemaBundle
+      security: []
       x-6529-router:
         enabled: true
         auth: none
@@ -18548,6 +18603,7 @@ paths:
         /{handle}/index.html. Returns 404 when the profile has no primary
         published production CMS package.
       operationId: getPrimaryProfileCmsPackage
+      security: []
       x-6529-router:
         enabled: true
         auth: none
@@ -18669,6 +18725,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by database id
       operationId: getProfileCmsPackageById
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18701,6 +18760,9 @@ paths:
         Response fields distinguish facts, author copy, derived metadata, and
         validation diagnostics.
       operationId: getProfileCmsAgentSourcePacket
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18951,6 +19013,9 @@ paths:
         future standalone renderers and mirrors. Published production packages
         are public; private rows require profile CMS permissions.
       operationId: exportProfileCmsPackage
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -18978,6 +19043,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by package hash
       operationId: getProfileCmsPackageByHash
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -19005,6 +19073,9 @@ paths:
         - Profile CMS
       summary: List CMS packages for a profile
       operationId: listProfileCmsPackages
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -19034,6 +19105,9 @@ paths:
         - Profile CMS
       summary: Fetch a CMS package by profile, package id, and version
       operationId: getProfileCmsPackageByVersion
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20311,6 +20385,9 @@ paths:
         - ProfileREP
       summary: Get global REP category overview
       operationId: getGlobalRepCategoryOverview
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20340,6 +20417,9 @@ paths:
         - ProfileREP
       summary: Get global REP category giver-recipient pairings
       operationId: getGlobalRepCategoryRatings
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20406,6 +20486,9 @@ paths:
         - ProfileREP
       summary: Get global REP category recipients
       operationId: getGlobalRepCategoryRecipients
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20471,6 +20554,9 @@ paths:
         - ProfileREP
       summary: Get global REP category givers
       operationId: getGlobalRepCategoryGivers
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20536,6 +20622,9 @@ paths:
         - ProfileREP
       summary: Get Wave REP category overview across visible waves
       operationId: getGlobalRepCategoryWaveOverview
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -20640,6 +20729,9 @@ paths:
         - ProfileREP
       summary: Get visible Wave REP contributors for a category
       operationId: getGlobalRepCategoryWaveContributors
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -24335,6 +24427,9 @@ paths:
         are available only to their creator or eligible members; other private
         group ids are treated as unavailable.
       operationId: validateWaveGroups
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -24470,6 +24565,9 @@ paths:
       summary: Get wave subwaves.
       description: Returns direct subwaves of a wave.
       operationId: listWaveSubwaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25303,6 +25401,9 @@ paths:
         - WavesV2
       summary: Get official waves
       operationId: getOfficialWaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25645,6 +25746,9 @@ paths:
         waves appear on refresh. Cursors are bound to the read-context profile
         (or guest) and page size. Existing page-number pagination is unchanged.
       operationId: getAllWaves
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25743,6 +25847,9 @@ paths:
         types. It excludes reactions, votes, subscriptions, reads, and drops
         authored by other identities.
       operationId: getProfileWaveActivity
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25794,6 +25901,9 @@ paths:
         - WavesV2
       summary: Get V2 wave metadata
       operationId: getWaveMetadata
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25898,6 +26008,9 @@ paths:
         Lazily returns full participatory or winner drops for one author after a
         wave-scoped competition badge is opened.
       operationId: getWaveCompetitionDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -25964,6 +26077,9 @@ paths:
         reply threads and GET /v2/waves/{id}/curations/{curation_id}/drops for
         curation drops.
       operationId: getWaveDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26029,6 +26145,9 @@ paths:
         - WavesV2
       summary: Get V2 polls in a wave.
       operationId: getWavePollsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26098,6 +26217,9 @@ paths:
         - WavesV2
       summary: List V2 drops in a curation for wave
       operationId: listWaveCurationDropsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26147,6 +26269,9 @@ paths:
         - WavesV2
       summary: Get already decided V2 wave decision outcomes
       operationId: getWaveDecisionsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26216,6 +26341,9 @@ paths:
         - WavesV2
       summary: Get V2 waves leaderboard
       operationId: getWaveLeaderboardV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26426,6 +26554,9 @@ paths:
         are eligible to read the requested wave. Results are ranked by profile
         level and exclude the authenticated acting profile.
       operationId: searchWaveMentions
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26474,6 +26605,9 @@ paths:
         - WavesV2
       summary: Search for V2 drops in a wave
       operationId: searchDropsInWaveV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -26553,6 +26687,9 @@ paths:
         - WavesV2
       summary: Search profiles that authored a drop in a wave
       operationId: searchWaveAuthorsV2
+      security:
+        - bearerAuth: []
+        - {}
       x-6529-router:
         enabled: true
         auth: optional
@@ -42015,15 +42152,15 @@ components:
           nullable: true
         cic:
           type: integer
-          format: int65
+          format: int64
           description: The identity's NIC. The field keeps NIC's earlier name, CIC.
         rep:
           type: integer
-          format: int65
+          format: int64
           description: The REP the identity has received, in total.
         level:
           type: integer
-          format: int65
+          format: int64
           description: The level shown on the identity's profile.
         tdh:
           type: number
@@ -53956,7 +54093,7 @@ components:
       properties:
         decision_time:
           type: integer
-          format: int62
+          format: int64
         winners:
           type: array
           items:
@@ -54061,7 +54198,7 @@ components:
       properties:
         decision_time:
           type: integer
-          format: int62
+          format: int64
         winners:
           type: array
           items:
