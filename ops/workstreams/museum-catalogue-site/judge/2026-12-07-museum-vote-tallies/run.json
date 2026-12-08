@@ -3,7 +3,7 @@
  "profile": "museum",
  "run_id": "2026-12-07-museum-vote-tallies",
  "candidate": {
-  "commit": "5bce2a661985fe48b25be208af04c3f3f3c3a77b",
+  "commit": "107f80a46dda609d7185f3348be2e27facdee3b7",
   "build": "production"
  },
  "scope": {
@@ -164,7 +164,8 @@
   "The gate runs after release 10 on production, as agreed for this change: the section renders only once the registry holds the tally records, and the staging site needs an access code this run cannot use.",
   "Only the new section is in scope for findings; the rest of each page was accepted in earlier Museum runs and is unchanged.",
   "The language judge graded the section's strings at 9 or above; the copy lens still reviews them in context.",
-  "Round 01 is captured on staging (production build 576de262f75f04520fa23bd854017efd9d8c816b, read 7 December 2026 17:46 UTC), which carries repair batch 1 to 73d12ae9319. The candidate 5bce2a661 adds only a byte-identical move of the vote section into its own module and a merge of main, so the render is the same."
+  "Round 01 is captured on staging (production build 576de262f75f04520fa23bd854017efd9d8c816b, read 7 December 2026 17:46 UTC), which carries repair batch 1 to 73d12ae9319. The candidate 5bce2a661 adds only a byte-identical move of the vote section into its own module and a merge of main, so the render is the same.",
+  "Round 02 is captured on staging (production build 4e886d31f5640185eb94dbc5866743f48c6a3dac, deployed 7 December 2026 21:33 UTC), which carries the candidate 107f80a46dd: repair batch 2 (3648222d77c, no empty columns in the votes table) and a merge of the acquisition method and date work (9e17efdf44a), which changes no decision-page code."
  ],
  "budget": {
   "repair_batches": 3

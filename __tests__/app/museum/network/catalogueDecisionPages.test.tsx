@@ -373,6 +373,8 @@ describe("the vote, voter by voter", () => {
     "The Wave adopts a proposal when the TDH for it, less the TDH against it, reaches 69,000,000 and stays at or above that for twenty-four hours.";
   const TIME_LOCK =
     "The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.";
+  const CAST_NOTE =
+    "Where the TDH counted differs from the vote as the voter last set it, the row also shows that last vote, marked “cast”.";
   const STORED =
     "The Wave's own total is the final vote it recorded when it decided. It keeps that total apart from the list of votes and gives no breakdown of it.";
 
@@ -392,7 +394,10 @@ describe("the vote, voter by voter", () => {
     expect(secondary?.querySelector("dd")).toHaveClass("tw-text-sm");
     expect(prominent?.querySelector("div")).toHaveClass("tw-items-baseline");
     expect(within(section).getByText(RULE)).toBeInTheDocument();
-    expect(within(section).getByText(TIME_LOCK)).toBeInTheDocument();
+    // Rows here carry a cast line, so the time-lock note says what it is.
+    expect(
+      within(section).getByText(`${TIME_LOCK} ${CAST_NOTE}`)
+    ).toBeInTheDocument();
     expect(totals).toEqual({
       "Net of the listed votes": "97,358,432 TDH",
       "The Wave's own total": "97,358,417 TDH",
@@ -449,6 +454,15 @@ describe("the vote, voter by voter", () => {
       "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
+    // From a tablet's width the cast line keeps its word and figure on one
+    // line, in a TDH column wide enough for an eight-digit cast.
+    expect(within(late).getByText("cast 4,195,555")).toHaveClass(
+      "sm:tw-whitespace-nowrap"
+    );
+    expect(table.querySelectorAll("col")[2]).toHaveClass(
+      "tw-w-[7.5rem]",
+      "sm:tw-w-[8.5rem]"
+    );
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();
   });
