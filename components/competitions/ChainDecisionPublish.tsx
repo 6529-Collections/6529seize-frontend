@@ -84,6 +84,11 @@ const stepTwoOpen = (steps: Steps): boolean =>
 const SENT_CHECK_MS = 15_000;
 const SENT_CHECKS = 40;
 const SLOWER = 20;
+/**
+ * Past the hour after step 1's time, how many times a read with no answer is
+ * tried again.
+ */
+const FAILED_RETRIES = 3;
 
 const hidden = (): boolean =>
   typeof document !== "undefined" && document.visibilityState === "hidden";
@@ -271,6 +276,7 @@ export function useChainDecisionPublisher(
       };
       const lostAt = lostFrom(sent.expiresAt);
       let checks = 0;
+      let retries = 0;
       const live = () => watching.current === token;
       const after = (ms: number) => {
         sentTimer.current = setTimeout(() => {
@@ -280,11 +286,15 @@ export function useChainDecisionPublisher(
       /** The wait between reads now: slower after SENT_CHECKS of them. */
       const pace = () =>
         checks < SENT_CHECKS ? checkEveryMs : checkEveryMs * SLOWER;
-      const next = () => {
+      const next = (failed: boolean) => {
         checks += 1;
-        // Both phases end once the hour past step 1's time is over.
+        // Both phases end once the hour past step 1's time is over; a read
+        // with no answer then is tried again at the slower pace.
         const open = lostAt === null || Date.now() <= lostAt;
-        if (open && (checks < SENT_CHECKS || lostAt !== null)) {
+        if (!open && failed && retries < FAILED_RETRIES) {
+          retries += 1;
+          after(checkEveryMs * SLOWER);
+        } else if (open && (checks < SENT_CHECKS || lostAt !== null)) {
           after(pace());
         }
       };
@@ -330,7 +340,7 @@ export function useChainDecisionPublisher(
         if (stage !== null && sentRead(sent, stage, wasRefused)) {
           return;
         }
-        next();
+        next(stage === null);
       };
       after(checkEveryMs);
     },

@@ -784,3 +784,31 @@ describe("two tabs whose wallets both sign before either sends", () => {
     expect(note()).toMatchObject({ createTxId: CREATE_TX });
   });
 });
+
+describe("a failed read past the hour after step 1's time", () => {
+  it("is tried again, and Publish comes back once the node doesn't hold step 1", async () => {
+    noteStepOne({ expiresAt: longAgo() });
+    stepOneNow
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce("gone");
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+
+    expect(
+      await screen.findByRole("button", { name: "Publish" })
+    ).toBeEnabled();
+    expect(stepOneNow).toHaveBeenCalledTimes(3);
+    expect(note()).toBeNull();
+  });
+
+  it("is tried three times at most", async () => {
+    noteStepOne({ expiresAt: longAgo() });
+    stepOneNow.mockRejectedValue(new Error("offline"));
+    render(page({ remember: DRAFT_KEY, checkEveryMs: 1 }));
+
+    // The page's own read, the watch's first, then three tries.
+    await waitFor(() => expect(stepOneNow).toHaveBeenCalledTimes(5));
+    await pause(200);
+    expect(stepOneNow).toHaveBeenCalledTimes(5);
+  });
+});
