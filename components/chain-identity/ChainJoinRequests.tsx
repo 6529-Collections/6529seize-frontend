@@ -46,11 +46,12 @@ import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import ChainActionStatus from "./ChainActionStatus";
 import { chainErrorMessage, chainFailureText } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
+import JoinCardLines from "./JoinCardLines";
 import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 import { useJoinDayReads } from "./useJoinDayReads";
-import { appliesOnText, utcDayText } from "./controlWords";
+import { appliesOnText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -558,46 +559,14 @@ function JoinRequestCard({
           {t(locale, "chainIdentity.requests.ended")}
         </p>
       )}
-      {waitingChange && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
-        >
-          {t(locale, "chainIdentity.requests.joinWaiting", {
-            identity: names.mid,
-            date: appliesOnText(locale, waitingChange.dueMs),
-          })}
-        </p>
-      )}
-      {lapsedJoin && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
-        >
-          {t(locale, "chainIdentity.requests.joinLapsed", {
-            identity: names.mid,
-            date: utcDayText(locale, lapsedJoin.lapsedMs),
-          })}
-        </p>
-      )}
-      {goneShown && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
-        >
-          {t(locale, "chainIdentity.requests.joinGone", {
-            identity: names.mid,
-          })}
-        </p>
-      )}
-      {resendText && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300"
-        >
-          {resendText}
-        </p>
-      )}
+      <JoinCardLines
+        locale={locale}
+        names={names}
+        waitingChange={waitingChange}
+        lapsedJoin={lapsedJoin}
+        gone={goneShown}
+        resendText={resendText}
+      />
       {declineError && (
         <p role="alert" className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error">
           {declineError}
