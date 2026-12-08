@@ -15983,6 +15983,13 @@ paths:
         available season and edition data. Mint status is determined separately.
       operationId: getMemesLatest
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLatest
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -16017,6 +16024,13 @@ paths:
         page_size query parameters.
       operationId: getMemesLite
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLite
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
         - name: sort_direction
@@ -16051,6 +16065,13 @@ paths:
         includes the token ID range, card count, display label, and TDH boost.
       operationId: getNewMemesSeasons
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetNewMemesSeasons
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -17827,6 +17848,13 @@ paths:
         requests.
       operationId: getNftHistory
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftHistory
       parameters:
         - name: contract
           in: path
@@ -17966,6 +17994,13 @@ paths:
         shared environment access gate.
       operationId: getGradients
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetGradients
       parameters:
         - name: id
           in: query
@@ -18033,6 +18068,14 @@ paths:
         - NFTs
       summary: Get NFT Media by Contract
       operationId: getNftMediaByContract
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftMediaByContract
       parameters:
         - name: contract
           in: path
@@ -18062,6 +18105,13 @@ paths:
         address and token ID in ascending order.
       operationId: searchNfts
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleSearchNfts
       parameters:
         - name: search
           in: query
@@ -18602,6 +18652,14 @@ paths:
         - Other
       summary: meme artists names
       operationId: getMemeArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemeArtistsNames
       responses:
         "200":
           description: successful operation
@@ -18617,6 +18675,14 @@ paths:
         - Other
       summary: memelab artists names
       operationId: getMemelabArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemelabArtistsNames
       responses:
         "200":
           description: successful operation
