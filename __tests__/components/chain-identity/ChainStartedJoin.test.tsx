@@ -579,14 +579,16 @@ describe("a join the identity control rule holds", () => {
           "Checking whether 0x000000…0000bb has joined your identity."
         )
       ).toBeInTheDocument();
-      const before = onChanged.mock.calls.length;
+      // The join's final status refreshes the identity once; its effect
+      // can land after the text shows.
+      await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
       await fifteenSeconds();
       // The control read alone, not every read of the identity.
       expect(invalidate).toHaveBeenCalledWith({ queryKey: controlKey });
       expect(invalidate.mock.calls).toEqual(
         invalidate.mock.calls.map(() => [{ queryKey: controlKey }])
       );
-      expect(onChanged.mock.calls.length).toBe(before);
+      expect(onChanged).toHaveBeenCalledTimes(1);
       expect(
         screen.queryByText(/This join has ended|wasn't added/)
       ).not.toBeInTheDocument();
