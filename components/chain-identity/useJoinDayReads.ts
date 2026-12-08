@@ -33,16 +33,20 @@ const DUE_POLLS = 40;
  * lists it neither waiting nor lapsed, without this wallet in the identity.
  * A read from before that height, or one that doesn't say its height, is
  * read again every 15 seconds, and `waitingShown` stays the change the last
- * read that listed it gave. `waited`: a read listed it waiting.
+ * read that listed it gave. `waited`: a read listed it waiting. Once the
+ * action's time to go into another block has passed (`actionLapsed`), the
+ * control read is read again, and `gone` waits for a read made after that.
  */
 export function useJoinDayReads({
   txId,
   principal,
   wallet,
   control,
+  controlReadAt,
   waitingChange,
   walletState,
   nowMs,
+  actionLapsed,
   onIncluded,
   onChanged,
 }: {
@@ -50,9 +54,13 @@ export function useJoinDayReads({
   readonly principal: Hex | null;
   readonly wallet: Hex;
   readonly control: ChainIdentityControl | null | undefined;
+  /** When the control read's data was last updated (ms). */
+  readonly controlReadAt: number;
   readonly waitingChange: ChainControlChange | null;
   readonly walletState: ChainWalletMembership | null | undefined;
   readonly nowMs: number;
+  /** The action's block wasn't kept, and its time to go into another passed. */
+  readonly actionLapsed: boolean;
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
   readonly onChanged: () => void;
 }): {
@@ -162,7 +170,27 @@ export function useJoinDayReads({
     );
     return () => clearInterval(timer);
   }, [readLags, queryClient, principal]);
-  const gone = waited && unlisted && !readLags;
+  // Its time to go into another block passed: the join may have gone into
+  // a later one the card wasn't told of, so only a read made after that
+  // can say it went nowhere.
+  const [lapsedReadAt, setLapsedReadAt] = useState<number | null>(null);
+  if (actionLapsed && lapsedReadAt === null) {
+    setLapsedReadAt(controlReadAt);
+  }
+  if (!actionLapsed && lapsedReadAt !== null) {
+    setLapsedReadAt(null);
+  }
+  useEffect(() => {
+    if (!actionLapsed) {
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: [QueryKey.CHAIN_IDENTITY, "control", principal],
+    });
+  }, [actionLapsed, queryClient, principal]);
+  const readSinceLapse =
+    !actionLapsed || (lapsedReadAt !== null && controlReadAt > lapsedReadAt);
+  const gone = waited && unlisted && !readLags && readSinceLapse;
   return {
     lapsedJoin: lapsedJoin ?? lapsedNow,
     gone,

@@ -787,7 +787,27 @@ describe("a card left open past the day its waiting join applies", () => {
     onFakeTimers(async () => {
       const { onIncluded, move } = await notKeptThenNotListed();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      // The read the card makes once the join's time has passed is held.
+      let answer: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
       await move("lapsed");
+      await waitFor(() =>
+        expect(
+          gateway["getIdentityControl"]!.mock.calls.length
+        ).toBeGreaterThan(controlReads)
+      );
+      // The read from before can't say the join went nowhere.
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1_000);
+        answer(controlRead({ readHeight: 12 }));
+      });
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
       expect(
         screen.queryByText(

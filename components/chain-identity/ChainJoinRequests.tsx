@@ -304,9 +304,11 @@ function JoinRequestCard({
     principal: op.principal,
     wallet,
     control: control.data,
+    controlReadAt: control.dataUpdatedAt,
     waitingChange,
     walletState,
     nowMs,
+    actionLapsed: action.state.kind === "unkept" && action.state.lapsed,
     onIncluded,
     onChanged,
   });
