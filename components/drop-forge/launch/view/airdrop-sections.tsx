@@ -430,7 +430,7 @@ export function DropForgeResearchAirdropSection({
             className={BTN_SUBSCRIPTIONS_AIRDROP}
           >
             {claimWritePending
-              ? t(locale, "dropForge.processing")
+              ? t(locale, "dropForge.research.processing")
               : researchButtonLabel}
           </button>
         </div>

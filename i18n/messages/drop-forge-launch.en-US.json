@@ -71,5 +71,6 @@
   "dropForge.research.totalMinted": "Total Minted",
   "dropForge.research.targetEditionSize": "Target Edition Size",
   "dropForge.research.airdrop": "Airdrop to Research",
+  "dropForge.research.processing": "Processing…",
   "dropForge.research.airdropCount": "Airdrop to Research x{count}"
 }

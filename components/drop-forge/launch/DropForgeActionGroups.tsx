@@ -11,6 +11,7 @@ import {
   ApiDropForgeActionStateEnum as State,
   type ApiDropForgeAction,
 } from "@/generated/models/ApiDropForgeAction";
+import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
@@ -59,11 +60,23 @@ function groupStatus(
     : "dropForge.actionPending";
 }
 
+function wasCompletedManually(action: ApiDropForgeAction): boolean {
+  const proof = action.manual_transaction;
+  return (
+    proof?.state === ManualState.Confirmed &&
+    (action.observed === true ||
+      !action.hash ||
+      proof.hash === action.hash ||
+      action.kind === Kind.Update ||
+      action.kind === Kind.Initialize)
+  );
+}
+
 function completedActionStatus(action: ApiDropForgeAction) {
   if ((action.unfilled_tokens ?? 0) > 0)
     return "dropForge.actionPartiallyFulfilled";
   if (action.kind === Kind.Initialize) return "dropForge.inline.initialized";
-  if (action.manual_transaction) return "dropForge.inline.completedManually";
+  if (wasCompletedManually(action)) return "dropForge.inline.completedManually";
   return action.observed ? "dropForge.actionSkipped" : "dropForge.actionDone";
 }
 
@@ -149,7 +162,11 @@ function ActionRow({
     manual.key !== "transactionVerified"
       ? getInlineStatusLabel(locale, manual)
       : undefined;
-  const hash = action.hash ?? manual?.hash;
+  const showManualReceipt =
+    manualLabel !== undefined ||
+    action.waiting_for_finalized_supply === true ||
+    (action.state === State.Confirmed && wasCompletedManually(action));
+  const hash = showManualReceipt ? (manual?.hash ?? action.hash) : action.hash;
   const showError =
     Boolean(action.attempt_error) &&
     !settled(action) &&
