@@ -1184,6 +1184,75 @@ describe("handing a join to the page once a block took it", () => {
       expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
     );
   });
+
+  it("keeps a join sent again while a read is from below the block Send again gave, and hands it over from a read at that height", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      // 6529.io can't reach the network on signing, so signing gives no
+      // block. Send again puts the join in a block at height 12.
+      relay["sign"]!.mockResolvedValue({
+        ...heldJoin(),
+        last_error: "The 6529 Network could not be reached: timeout",
+      });
+      relay["retry"]!.mockResolvedValue({
+        ...heldJoin(),
+        status: "SUBMITTED",
+      });
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      const onIncluded = jest.fn();
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <ChainJoinRequests
+            wallet={JOINING_WALLET}
+            config={{} as Config}
+            rejoinWaitMs={86_400_000}
+            onChanged={jest.fn()}
+            onIncluded={onIncluded}
+          />
+        </QueryClientProvider>
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Review and sign" })
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      );
+      const sendAgain = await screen.findByRole("button", {
+        name: "Send again",
+      });
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 11 })
+      );
+      // Set just before the click, so it can't reach a later test.
+      (awaitFinal as jest.Mock).mockResolvedValueOnce({
+        status: "in_block",
+        final: false,
+        height: 12,
+      });
+      const reads = controlReads() + 1;
+      fireEvent.click(sendAgain);
+      await waitFor(() => expect(controlReads()).toBe(reads));
+      await moveOn(1_000);
+      // A read from before the block Send again gave can't say whether the
+      // join waits: the card keeps it.
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
