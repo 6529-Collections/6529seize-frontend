@@ -40,6 +40,7 @@ import {
   SIGNED_IN,
   signedInAs,
 } from "../../lib/chain-identity/signedInFixture";
+import { withHostTimeZone } from "../../utils/timeZoneHarness";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 // What 6529.io shows as signed in, and the wallet's current account. The
@@ -611,6 +612,19 @@ describe("a card left open past the day its waiting join applies", () => {
         expect(line.parentElement?.textContent).toBe(LAPSED_LINE);
       })
   );
+
+  it("says until when the request is open in UTC, wherever the browser is", () =>
+    onFakeTimers(() =>
+      withHostTimeZone("America/Los_Angeles", async () => {
+        relay["waiting"]!.mockResolvedValue([op]);
+        renderRequests();
+        expect(
+          await screen.findByText(
+            "tester_one asks to add this wallet. Signed by 0x000000…0000aa. Open until Dec 9, 2026, 12:00 PM UTC."
+          )
+        ).toBeInTheDocument();
+      })
+    ));
 
   it("reads again past the day, and hands the join to the page once a read has this wallet in the identity", () =>
     onFakeTimers(async () => {

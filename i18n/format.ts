@@ -9,6 +9,14 @@ const SHORT_TIME_FORMAT = {
   hour: "2-digit",
   minute: "2-digit",
 } satisfies Intl.DateTimeFormatOptions;
+const UTC_DATE_TIME_FORMAT = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+} satisfies Intl.DateTimeFormatOptions;
 // A "YYYY-MM-DD" string names a calendar day, not an instant: it has no zone,
 // so it must render as the same day for every viewer and every server zone.
 const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -211,6 +219,22 @@ export function formatUtcDate(
   options: Intl.DateTimeFormatOptions = SHORT_DATE_FORMAT
 ): string {
   return formatDate(locale, value, { ...options, timeZone: UTC_TIME_ZONE });
+}
+
+/**
+ * Formats an instant's date and time in UTC, and names the zone: "Dec 9,
+ * 2026, 12:00 PM UTC" in en-US, the same in every viewer's zone. Use it
+ * where days turn at 00:00 UTC, as the 6529 Network's do, so a local time
+ * can't point at the wrong day.
+ */
+export function formatUtcDateTime(
+  locale: SupportedLocale,
+  value: Date | string | number | null | undefined
+): string {
+  return formatDate(locale, value, {
+    ...UTC_DATE_TIME_FORMAT,
+    timeZone: UTC_TIME_ZONE,
+  });
 }
 
 // Returns "" (not "-") so callers rendering optional time suffixes can omit
