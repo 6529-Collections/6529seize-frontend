@@ -34,17 +34,16 @@ const FAILURE_TTL_MS = 30 * 1000;
 const REFRESH_TIMEOUT_MS = 3 * 60 * 1000;
 const REFRESH_TIMEOUT_CODE = "registry_refresh_timeout";
 /**
- * A load whose file index, or a presentation manifest the index lists, did
- * not verify, while the last snapshot's index did. Images come only from
- * that index and those manifests, so such a load would show the works
- * without them.
+ * A load whose file index did not verify, while the last snapshot's did, or
+ * whose presentation manifest at a path the last snapshot verified did not.
+ * Images come only from that index and those manifests, so such a load would
+ * show works that had images without them.
  */
 const MEDIA_UNVERIFIED_CODE = "registry_media_unverified";
 /**
- * How long the last snapshot whose index verified is kept over loads whose
- * media did not verify, counted from the last load whose index and every
- * listed manifest verified. Past this, such a load is served, so a file no
- * gateway serves cannot hold back new records for longer.
+ * How long loads are refused for their media in a row, counted from the
+ * first of them. Past this, such a load is served, so a file no gateway
+ * serves cannot hold back new records for longer.
  */
 const KEEP_VERIFIED_MAX_MS = 60 * 60 * 1000;
 /** Failed loads after which the last snapshot is served until the retry. */
@@ -65,11 +64,11 @@ interface CacheEntry {
 let cached: CacheEntry | undefined;
 let lastReady: OnchainMuseumSnapshot | undefined;
 /**
- * When the last load whose index and every listed manifest verified was
- * served, by `Date.now()`; undefined until one is. A load served with images
- * missing does not move it: keeping that load saves none of those images.
+ * When the first of the loads refused in a row for their media was refused,
+ * by `Date.now()`. Undefined until a load is refused, and again once a load
+ * is served, so time in which nothing loads does not count.
  */
-let lastVerifiedAt: number | undefined;
+let refusingSince: number | undefined;
 let inFlight: Promise<OnchainMuseumLoadState> | undefined;
 
 /**
@@ -106,19 +105,32 @@ async function loadSnapshot(startedAt: number): Promise<OnchainMuseumSnapshot> {
 }
 
 /**
- * The parts of a snapshot's media layer that did not verify, each by its
- * state and CID: the file index, or each presentation manifest it lists.
- * Empty when every part verified.
+ * The parts of the last snapshot's media layer that verified and that a new
+ * load did not verify, each by its state and CID: the file index, or each
+ * presentation manifest the new index lists at a path the last snapshot
+ * verified. Empty when the new load lost none. A failure the last snapshot
+ * had too loses nothing, nor does a manifest it did not list.
  */
-function unverifiedMedia(snapshot: OnchainMuseumSnapshot): string[] {
-  const { index, manifests, fileCids } = snapshot.media;
+function mediaLost(
+  next: OnchainMuseumSnapshot,
+  last: OnchainMuseumSnapshot
+): string[] {
+  if (last.media.index.state !== "verified") return [];
+  const { index, manifests, fileCids } = next.media;
   if (index.state !== "verified") {
     return [
       `index ${index.state} (release ${index.releaseId ?? "none"}, ${index.cidText ?? "no CID"})`,
     ];
   }
+  const verified = new Set(
+    last.media.manifests
+      .filter((manifest) => manifest.state === "verified")
+      .map((manifest) => manifest.path)
+  );
   return manifests
-    .filter((manifest) => manifest.state !== "verified")
+    .filter(
+      (manifest) => manifest.state !== "verified" && verified.has(manifest.path)
+    )
     .map(
       (manifest) =>
         `manifest ${manifest.state} (${fileCids[manifest.path] ?? "no CID"})`
@@ -144,27 +156,25 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
   });
   try {
     const snapshot = await Promise.race([loadSnapshot(startedAt), limit]);
-    const unverified = unverifiedMedia(snapshot);
-    if (unverified.length > 0 && lastReady?.media.index.state === "verified") {
+    const lost = lastReady === undefined ? [] : mediaLost(snapshot, lastReady);
+    if (lost.length > 0) {
       // A file a gateway did not serve this time would take images off the
       // pages: all of them for the index, a manifest's works' for a
-      // manifest. So the last snapshot whose index verified is kept, for up
-      // to an hour after the last load whose images all verified. Logged by
-      // state and CID only: a gateway URL can carry a key.
-      const detail = `${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${unverified.join("; ")}`;
-      const withinHour =
-        lastVerifiedAt !== undefined &&
-        Date.now() - lastVerifiedAt <= KEEP_VERIFIED_MAX_MS;
-      if (withinHour) {
+      // manifest. So the last snapshot is kept while loads are refused, for
+      // up to an hour in a row. Logged by state and CID only: a gateway URL
+      // can carry a key.
+      const detail = `${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${lost.join("; ")}`;
+      refusingSince ??= Date.now();
+      if (Date.now() - refusingSince <= KEEP_VERIFIED_MAX_MS) {
         console.error(`[museum] registry snapshot refresh failed: ${detail}`);
         return { status: "unavailable", errorCode: MEDIA_UNVERIFIED_CODE };
       }
       console.error(
-        `[museum] registry snapshot refresh served without verified media: ${detail}; no load in the last hour had all its images verified`
+        `[museum] registry snapshot refresh served without verified media: ${detail}; loads were refused for over an hour`
       );
     }
     lastReady = snapshot;
-    if (unverified.length === 0) lastVerifiedAt = Date.now();
+    refusingSince = undefined;
     return { status: "ready", snapshot };
   } catch (error) {
     // Two reads in a row found that the address does not hold the registry
@@ -203,9 +213,9 @@ function refresh(): Promise<OnchainMuseumLoadState> {
  * of once per visitor. After expiry the last verified snapshot is served while
  * one refresh runs; a failed load is retried after thirty seconds. A refresh
  * still running after three minutes counts as failed, and the last snapshot
- * is served until its retry. So does a load whose file index or a listed
- * presentation manifest did not verify, while the last snapshot's index did,
- * within an hour of the last load whose images all verified.
+ * is served until its retry. So does a load that did not verify a part of
+ * its media the last snapshot verified (the file index, or a presentation
+ * manifest at the same path), for up to an hour of such loads in a row.
  * A load whose two reads both find another contract, owner or interface at
  * the registry address drops the last snapshot, so the pages show the
  * Museum as unavailable.
