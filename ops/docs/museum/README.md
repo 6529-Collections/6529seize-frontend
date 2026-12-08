@@ -248,8 +248,11 @@ Museum received its works, the day of the lot's last custody receipt:
 yet held it is the day it was decided: "Decided 9 July 2026" on the card,
 **Decided** on the page. The date comes from `collection_entry` in the curated acquisition's
 Museum profile. Until a record carries it, the steps give it: the last
-receipt, or the first vote, acceptance or selection, in that order. The cards
-are listed newest first by that date.
+receipt, or the first vote, acceptance or selection, in that order. An
+acquisition with neither date, such as one whose vote is still open, gives the
+day it was accessioned, else the day of its last recorded step, if any. That
+date is unmarked on the card and named for that step on the page. The cards
+are listed newest first by the date they show.
 
 An acquisition page tells how its works came to the Museum under **How it
 came to the Museum** (`#how-it-came`), when its records keep that story: a
