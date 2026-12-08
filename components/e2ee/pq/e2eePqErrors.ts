@@ -16,6 +16,7 @@ const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   E2EE_SIGNATURE_FAILED: "e2ee.pq.error.walletFailed",
   E2EE_PQ_ALREADY_ENROLLED: "e2ee.pq.error.alreadyOn",
   E2EE_PQ_NO_APPROVAL_KEY: NOT_READY,
+  E2EE_PQ_OTHER_WALLET: "e2ee.pq.error.otherWallet",
   E2EE_NOT_READY: NOT_READY,
   E2EE_PQ_UNAVAILABLE: "e2ee.pq.error.unavailable",
   E2EE_PQ_REFUSED: REFUSED,

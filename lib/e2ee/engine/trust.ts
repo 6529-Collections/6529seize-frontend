@@ -4,6 +4,7 @@ import type { StoredTrust } from "../records";
 import type { E2eeUntrustedDevice } from "../types";
 import type { ClaimedPackage } from "./claims";
 import { checkpoint, type EngineContext } from "./context";
+import { RetryableError } from "./errors";
 import {
   judgeFirstSighting,
   pqCutoffPassed,
@@ -247,14 +248,16 @@ async function saveTrust(ctx: EngineContext, next: StoredTrust): Promise<void> {
  * First sighting: a person with no pinned wallet yet gets the wallets of the
  * given verified devices pinned. People already pinned are left unchanged.
  * Another person's post-quantum enrolment is judged first
- * (`judgeFirstSighting`); one whose record can't be read now keeps no pin
- * until a later pass. Pins for this profile itself only judge revocations
+ * (`judgeFirstSighting`); one it can't judge yet (no post-quantum answer in
+ * this run so far, or a record that can't be read now) keeps no pin until a
+ * later pass, and is returned. A person pinned meanwhile by another caller
+ * keeps those pins. Pins for this profile itself only judge revocations
  * (see the header): they never make an own device trusted.
  */
 export async function pinFirstSighting(
   ctx: EngineContext,
   sightings: readonly { profileId: string; wallet: string }[]
-): Promise<void> {
+): Promise<string[]> {
   const fresh = new Map<string, Set<string>>();
   for (const { profileId, wallet } of sightings) {
     if (hasPinnedWallets(ctx, profileId)) {
@@ -265,21 +268,28 @@ export async function pinFirstSighting(
     fresh.set(profileId, wallets);
   }
   // Their enrolment first, while none of their wallets is pinned here.
+  const waiting: string[] = [];
   for (const profileId of [...fresh.keys()]) {
     if (!(await judgeFirstSighting(ctx, profileId))) {
       fresh.delete(profileId);
+      waiting.push(profileId);
     }
-  }
-  if (fresh.size === 0) {
-    return;
   }
   const trust = trustOf(ctx);
   const wallets = { ...trust.wallets };
+  let changed = false;
   for (const [profileId, set] of fresh) {
+    if (hasPinnedWallets(ctx, profileId)) {
+      continue;
+    }
     // Insertion order, newest last, so the cap drops the oldest pins.
     wallets[profileId] = [...set].slice(-MAX_PINNED_WALLETS);
+    changed = true;
   }
-  await saveTrust(ctx, { ...trust, wallets });
+  if (changed) {
+    await saveTrust(ctx, { ...trust, wallets });
+  }
+  return waiting;
 }
 
 /**
@@ -479,6 +489,11 @@ export async function trustedPackages(
       });
     }
   }
-  await pinFirstSighting(ctx, sightings);
+  const waiting = await pinFirstSighting(ctx, sightings);
+  // Before this run's post-quantum answer a first-seen person can't be
+  // judged: wait for it rather than add their devices by the wallet rule.
+  if (waiting.length > 0 && ctx.pq.server === undefined) {
+    throw new RetryableError("post-quantum state not known yet");
+  }
   return onlyTrustedPackages(ctx, packages);
 }

@@ -16,7 +16,13 @@ import { join } from "node:path";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import * as pqEngine from "@/lib/e2ee/engine/pq";
-import { deviceTrust } from "@/lib/e2ee/engine/trust";
+import type { ClaimedPackage } from "@/lib/e2ee/engine/claims";
+import { RetryableError } from "@/lib/e2ee/engine/errors";
+import {
+  deviceTrust,
+  pinFirstSighting,
+  trustedPackages,
+} from "@/lib/e2ee/engine/trust";
 import type { PqKeyChange } from "@/lib/e2ee/pq/key-change";
 import { keyHash, matchApprovalCode } from "@/lib/e2ee/pq/records";
 import { PqSigner } from "@/lib/e2ee/pq/signer";
@@ -603,14 +609,11 @@ describe("E2EE engine: post-quantum device approval", () => {
     expect(bob.primary.engine.getPqState().needsAccept).toEqual([]);
   });
 
-  it("pins by itself the enrolment of a person seen for the first time, whatever wallet signed it, before pinning their wallets (case 11, v1.6)", async () => {
+  it("enrols only with this device's own wallet (v1.6)", async () => {
     const world = await createWorld();
     const { alice, a1, a2 } = await aliceAndBob(world);
-    const aliceWallet = alice.account.address.toLowerCase();
-
     // Alice signs in on her laptop with another wallet of her profile. The
-    // laptop keeps its device (and its grant's wallet) and enrols with the
-    // session wallet, which none of her devices carries.
+    // laptop keeps its device, registered with her first wallet.
     const other = privateKeyToAccount(generatePrivateKey());
     world.ds.setWallets("alice", [alice.account.address, other.address]);
     stopDevice(world, a1);
@@ -620,14 +623,44 @@ describe("E2EE engine: post-quantum device approval", () => {
     });
     await settle(world);
     expect(keyOf(laptop)).toBe(keyOf(a1));
-    expect(deviceRecord(world, keyOf(laptop)).grant.wallet.toLowerCase()).toBe(
-      aliceWallet
-    );
-    const { enrolmentId: id } = await laptop.engine.enrolPq({
-      recoverySecret: SECRET,
-      keepDeviceKeys: [keyOf(a2)],
+    const before = pqRequests(world).length;
+    await expect(
+      laptop.engine.enrolPq({
+        recoverySecret: SECRET,
+        keepDeviceKeys: [keyOf(a2)],
+      })
+    ).rejects.toMatchObject({ code: "E2EE_PQ_OTHER_WALLET" });
+    // Nothing was signed or sent.
+    expect(laptop.signCalls).toBe(0);
+    expect(
+      pqRequests(world)
+        .slice(before)
+        .filter((request) => request.method === "POST")
+    ).toEqual([]);
+  });
+
+  it("pins by itself the enrolment of a person seen for the first time, whatever wallet signed it, before pinning their wallets (case 11, v1.6)", async () => {
+    const world = await createWorld();
+    const { alice, a1, a2 } = await aliceAndBob(world);
+    const aliceWallet = alice.account.address.toLowerCase();
+
+    // A device of a second wallet of Alice's enrols her, then signs out:
+    // none of her listed devices carries the enrolment's wallet.
+    const other = privateKeyToAccount(generatePrivateKey());
+    world.ds.setWallets("alice", [alice.account.address, other.address]);
+    const x = await startDevice(world, "alice", other);
+    await settle(world);
+    const xKey = keyOf(x);
+    const { enrolmentId: id } = await x.engine.enrolPq({
+      recoverySecret: OTHER_SECRET,
+      keepDeviceKeys: [keyOf(a1), keyOf(a2)],
     });
     await settle(world);
+    world.clock.advance(1000);
+    await x.engine.revokeDevice(xKey);
+    stopDevice(world, x);
+    await settle(world);
+    expect(deviceRecord(world, xKey).revoked_at).not.toBeNull();
 
     // Carol has never seen Alice. Her first chat with her pins the
     // enrolment, then Alice's wallet, and adds both devices.
@@ -643,8 +676,53 @@ describe("E2EE engine: post-quantum device approval", () => {
     expect(trust?.wallets["alice"]).toEqual([aliceWallet]);
     expect(carol.primary.engine.getPqState().needsAccept).toEqual([]);
     expect(leafKeys(carol.primary.engine, dm)).toEqual(
-      expect.arrayContaining([keyOf(laptop), keyOf(a2)])
+      expect.arrayContaining([keyOf(a1), keyOf(a2)])
     );
+  });
+
+  it("waits for this run's post-quantum answer before a first sighting pins anything (v1.6)", async () => {
+    const world = await createWorld();
+    const { alice, a1, a2 } = await aliceAndBob(world);
+    const aliceWallet = alice.account.address.toLowerCase();
+    const other = privateKeyToAccount(generatePrivateKey());
+    world.ds.setWallets("alice", [alice.account.address, other.address]);
+    const x = await startDevice(world, "alice", other);
+    await settle(world);
+    const xKey = keyOf(x);
+    const { enrolmentId: id } = await x.engine.enrolPq({
+      recoverySecret: OTHER_SECRET,
+      keepDeviceKeys: [keyOf(a1), keyOf(a2)],
+    });
+    await settle(world);
+    world.clock.advance(1000);
+    await x.engine.revokeDevice(xKey);
+    stopDevice(world, x);
+    await settle(world);
+
+    const carol = await addUser(world, "carol");
+    await settle(world);
+    const carolCtx = ctxOf(carol.primary);
+    const server = carolCtx.pq.server;
+    const packages = [
+      { device: deviceRecord(world, keyOf(a1)) },
+    ] as unknown as ClaimedPackage[];
+    // As right after a reload, before GET /e2ee/me answered: nothing is
+    // pinned, by a group's members or by a new chat.
+    carolCtx.pq.server = undefined;
+    await expect(
+      pinFirstSighting(carolCtx, [{ profileId: "alice", wallet: aliceWallet }])
+    ).resolves.toEqual(["alice"]);
+    await expect(trustedPackages(carolCtx, packages)).rejects.toBeInstanceOf(
+      RetryableError
+    );
+    expect(carolCtx.device?.trust?.wallets["alice"]).toBeUndefined();
+    expect(carolCtx.device?.trust?.pqPins?.["alice"]).toBeUndefined();
+
+    // Once it has answered, the enrolment is pinned by itself first.
+    carolCtx.pq.server = server;
+    await expect(trustedPackages(carolCtx, packages)).resolves.toHaveLength(1);
+    expect(carolCtx.device?.trust?.pqPins?.["alice"]?.enrolmentId).toBe(id);
+    expect(carolCtx.device?.trust?.wallets["alice"]).toEqual([aliceWallet]);
   });
 
   it("works end to end with the real SLH-DSA signer", async () => {

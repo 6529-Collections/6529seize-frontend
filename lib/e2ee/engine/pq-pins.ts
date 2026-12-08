@@ -293,9 +293,11 @@ export async function applyPinRules(
  * reads their record and applies the pin rules before their devices'
  * wallets are pinned, so their enrolment meets the "any wallet while none
  * is pinned" branch of the wallet rule whichever path sees them first
- * (contract v1.6). False when the record can't be read now: their wallets
- * then wait for a later pass too. True when there is nothing to judge (no
- * post-quantum answer in this run, or a pin already held).
+ * (contract v1.6). True when their wallets may be pinned now: judged, or
+ * nothing to judge (a server without device approval, or a pin already
+ * held). False when it must wait: this run's post-quantum answer has not
+ * come yet, or the record can't be read now; their wallets then wait for a
+ * later pass too.
  */
 export async function judgeFirstSighting(
   ctx: EngineContext,
@@ -303,11 +305,13 @@ export async function judgeFirstSighting(
 ): Promise<boolean> {
   if (
     profileId === ctx.profileId ||
-    !pqAvailable(ctx) ||
-    ctx.device?.registered !== true ||
+    ctx.pq.server === null ||
     pqPinOf(ctx, profileId) !== null
   ) {
     return true;
+  }
+  if (!pqAvailable(ctx) || ctx.device?.registered !== true) {
+    return false;
   }
   try {
     await applyPinRules(ctx, await ctx.pq.evaluate(profileId));

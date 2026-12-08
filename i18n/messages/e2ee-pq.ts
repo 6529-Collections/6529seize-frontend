@@ -144,6 +144,8 @@ export const E2EE_PQ_MESSAGES = {
     "Post-quantum protection is already on for your profile.",
   "e2ee.pq.error.notReady":
     "This device isn’t ready yet. Wait a moment and try again.",
+  "e2ee.pq.error.otherWallet":
+    "Connect the wallet you set up encrypted messages with on this device, then try again. Your contacts already trust that wallet for it.",
   "e2ee.pq.error.refused": "6529.io refused the request. Try again.",
   "e2ee.pq.error.unavailable":
     "Post-quantum protection isn’t available right now.",

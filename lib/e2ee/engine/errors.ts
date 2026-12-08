@@ -80,6 +80,7 @@ type E2eeErrorCode =
   // Post-quantum device approval (D258(b), engine/pq.ts)
   | "E2EE_PQ_UNAVAILABLE" // the server has no device approval
   | "E2EE_PQ_NO_APPROVAL_KEY" // this device has no announced approval key
+  | "E2EE_PQ_OTHER_WALLET" // the connected wallet is not this device's
   | "E2EE_PQ_NOT_ENROLLED" // the profile has no enrolment
   | "E2EE_PQ_NEEDS_ACCEPT" // its enrolment waits for the user's accept
   | "E2EE_PQ_CANNOT_APPROVE" // this device holds no key that may approve

@@ -335,9 +335,10 @@ function keptDevices(
 
 /**
  * F2: turns on post-quantum protection for this profile (see
- * E2eeEngine.enrolPq). The enrolling device pins its own enrolment once the
- * server's answer is the record the wallet signed. The devices not kept are
- * revoked at the end, after the approvals.
+ * E2eeEngine.enrolPq), signed by this device's own wallet. The enrolling
+ * device pins its own enrolment once the server's answer is the record the
+ * wallet signed. The devices not kept are revoked at the end, after the
+ * approvals.
  */
 export async function enrolPq(
   ctx: EngineContext,
@@ -355,7 +356,15 @@ export async function enrolPq(
   }
   await hooks.refreshMe();
   requirePq(ctx);
-  const deviceKey = requireDevice(ctx).deviceKey;
+  const device = requireDevice(ctx);
+  // Contract v1.6: the enrolment is signed by this device's own wallet,
+  // which its owner's contacts already trust for it; another wallet of the
+  // profile would leave every contact, and every other device, to accept
+  // the key by hand.
+  if (lower(ctx.options.wallet) !== lower(device.grant.wallet)) {
+    throw new E2eeError("E2EE_PQ_OTHER_WALLET");
+  }
+  const deviceKey = device.deviceKey;
   const control = await ensureApprovalKey(ctx);
   if (control === null) {
     throw new E2eeError("E2EE_PQ_NO_APPROVAL_KEY");
