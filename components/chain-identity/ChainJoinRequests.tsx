@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -15,6 +15,7 @@ import "@/i18n/namespaces/chain-identity";
 import {
   chainGateway,
   type ChainDraft,
+  type ChainIdentityControl,
   type ChainTxStatus,
   type ChainWalletMembership,
 } from "@/lib/chain-identity/gateway";
@@ -26,25 +27,30 @@ import {
   type JoinReadiness,
 } from "@/lib/chain-identity/joins";
 import {
-  awaitFinal,
   ChainOperationError,
   isRefusedNotFinal,
 } from "@/lib/chain-identity/operation";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
+import {
+  findChange,
+  joinChangeId,
+  joinStart,
+  type JoinStart,
+  MAX_WAITING_PER_IDENTITY,
+  MAX_WAITING_PER_WALLET,
+} from "@/lib/chain-identity/controlChanges";
 import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import ChainActionStatus from "./ChainActionStatus";
-import {
-  chainErrorMessage,
-  chainFailureText,
-  chainRefusalName,
-  feeRefusalCause,
-} from "./chainErrorMessage";
+import { chainErrorMessage, chainFailureText } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
+import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
+import { useJoinDayReads } from "./useJoinDayReads";
+import { appliesOnText, utcDayText } from "./controlWords";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -56,83 +62,6 @@ const REQUESTS_POLL_MS = 30_000;
 const signedInAs = (wallet: Hex): boolean =>
   getWalletAddress()?.toLowerCase() === wallet.toLowerCase() &&
   getAuthJwt() !== null;
-
-/** The identity's name at the start of a sentence, and inside one. */
-interface IdentityNames {
-  readonly start: string;
-  readonly mid: string;
-}
-
-/**
- * What the relay did with a complete join: refused it for good (`onEnded`),
- * couldn't reach the chain (`onUnsent`; the signatures are kept), or sent
- * it, and then the wait until a block holds it with its result known. The
- * join is done from then, with the status that says so: its block is
- * final in a few minutes, and the identity reads at the head have the
- * wallet already. Nothing about the join waits for final here.
- */
-async function settleRelayed(
-  locale: SupportedLocale,
-  op: RelayOperation,
-  names: IdentityNames,
-  onEnded: () => void,
-  onUnsent: () => void
-): Promise<ChainTxStatus> {
-  if (op.status === "FAILED") {
-    onEnded();
-    // The relay words the chain's refusal itself: only its code is read
-    // from it, and the reason is put from this wallet's side.
-    const refusal = new Error(op.last_error ?? "");
-    throw new ChainOperationError(
-      "stated",
-      t(locale, "chainIdentity.requests.refusedBecause", {
-        reason: joinerReason(
-          locale,
-          chainRefusalName(refusal),
-          names,
-          feeRefusalCause(refusal)
-        ),
-      })
-    );
-  }
-  if (op.status !== "SUBMITTED") {
-    onUnsent();
-    throw new ChainOperationError(
-      "stated",
-      t(locale, "chainIdentity.requests.unreachable")
-    );
-  }
-  try {
-    return await awaitFinal(op.tx_id, undefined, undefined, "included");
-  } catch (error) {
-    // The chain ran the join and it failed: say it from this wallet's side.
-    if (error instanceof ChainOperationError && error.reason === "failed") {
-      const reason = joinerReason(locale, error.resultName, names);
-      if (isRefusedNotFinal(error)) {
-        // A block the node says isn't final: the refusal may not stand, and
-        // who paid what isn't certain until it is. The request stays, and
-        // the refusal is followed until its block is final (its status
-        // goes with the words).
-        throw new ChainOperationError(
-          "stated",
-          t(locale, "chainIdentity.requests.refusedBecause", { reason }),
-          null,
-          {},
-          error.context
-        );
-      }
-      onEnded();
-      throw new ChainOperationError(
-        "stated",
-        t(locale, "chainIdentity.requests.failedInBlock", {
-          identity: names.mid,
-          reason,
-        })
-      );
-    }
-    throw error;
-  }
-}
 
 /**
  * Follows a join sent again until its block is final, so the page can say
@@ -147,53 +76,6 @@ function followJoin(op: RelayOperation, wallet: Hex, status: ChainTxStatus) {
     });
   };
   follow().catch(() => undefined);
-}
-
-/** Why a join failed, as the joining wallet would put it. */
-function joinerReason(
-  locale: SupportedLocale,
-  name: string | null,
-  names: IdentityNames,
-  feeCause: ReturnType<typeof feeRefusalCause> = null
-): string {
-  const identity = names.start;
-  switch (name) {
-    case "ADDRESS_BOUND":
-    case "CLUSTER_BOUND":
-      return t(locale, "chainIdentity.requests.bound");
-    case "REJOIN_WAIT":
-      return t(locale, "chainIdentity.requests.mustWait");
-    case "IDENTITY_FULL":
-      return t(locale, "chainIdentity.requests.full", { identity });
-    case "FEE_UNCOVERED":
-      return feeCause === "limit"
-        ? t(locale, "chainIdentity.requests.feeRose")
-        : t(locale, "chainIdentity.requests.feeShortfall", { identity });
-    case "INSUFFICIENT_BALANCE":
-      return t(locale, "chainIdentity.requests.feeShortfall", { identity });
-    case "NONCE":
-    case "NONCE_WINDOW":
-    case "REPLACEMENT_UNDERPRICED":
-      return t(locale, "chainIdentity.requests.otherChangeFirst", {
-        identity,
-      });
-    case "EXPIRED":
-    case "EXPIRED_AT_EXECUTION":
-    case "MEMPOOL_TTL":
-      return t(locale, "chainIdentity.requests.expired");
-    case "KEY_NOT_BOUND":
-      return t(locale, "chainIdentity.requests.askerLeft", {
-        identity: names.mid,
-      });
-    case "IDENTITY_HELD":
-    case "PRINCIPAL_INACTIVE":
-    case "PRINCIPAL_RECONCILING":
-      return t(locale, "chainIdentity.requests.identityBusy", { identity });
-    case null:
-      return t(locale, "chainIdentity.requests.refused");
-    default:
-      return t(locale, "chainIdentity.requests.refusedCode", { name });
-  }
 }
 
 /** The held join checked for this wallet, or null when it can't be. */
@@ -238,6 +120,39 @@ function identityNames(
     start: t(locale, "chainIdentity.requests.noHandleStart", { id }),
     mid: t(locale, "chainIdentity.requests.noHandle", { id }),
   };
+}
+
+/** A join the asking wallet can't start now, under the identity control
+ * rule: the chain refuses a wallet that isn't senior (0x2116 NOT_SENIOR)
+ * and one past the limits on waiting changes (0x2117 CHANGE_LIMIT). */
+const startRefused = (start: JoinStart | null): boolean =>
+  start?.kind === "tooNew" ||
+  start?.kind === "walletLimit" ||
+  start?.kind === "identityLimit";
+
+function startBlockedText(
+  locale: SupportedLocale,
+  start: JoinStart | null,
+  names: IdentityNames
+): string | null {
+  if (start?.kind === "tooNew") {
+    return t(locale, "chainIdentity.requests.requesterTooNew", {
+      identity: names.mid,
+    });
+  }
+  if (start?.kind === "walletLimit") {
+    return t(locale, "chainIdentity.requests.requesterWalletLimit", {
+      identity: names.mid,
+      count: MAX_WAITING_PER_WALLET,
+    });
+  }
+  if (start?.kind === "identityLimit") {
+    return t(locale, "chainIdentity.requests.requesterIdentityLimit", {
+      identity: names.start,
+      count: MAX_WAITING_PER_IDENTITY,
+    });
+  }
+  return null;
 }
 
 /** Why the request can't be signed here, or null when it can. */
@@ -301,14 +216,38 @@ function JoinRequestCard({
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
+  const { activeProfileProxy } = useAuth();
   // The card goes as soon as the identity reads at the head with this
   // wallet, so the page shows where the join stands from then.
   const [handedOff, setHandedOff] = useState(false);
+  const queryClient = useQueryClient();
+  const controlKey = [QueryKey.CHAIN_IDENTITY, "control", op.principal];
+  // The asking identity's control read, read again at the head.
+  const readControl = async (): Promise<ChainIdentityControl | null> => {
+    const fresh = await chainGateway.getIdentityControl(op.principal as Hex);
+    queryClient.setQueryData(controlKey, fresh);
+    return fresh;
+  };
+  // A join the identity control rule holds stays on this card, which says
+  // the day it joins: the page's own status would call it done. So the
+  // card hands a join a block took to the page only when a fresh read
+  // doesn't list it as waiting; with no read, it keeps it.
   const handOff = (final: boolean) => {
-    if (onIncluded) {
-      setHandedOff(true);
-      onIncluded(op.tx_id, final);
+    if (!onIncluded) {
+      return;
     }
+    void readControl().then(
+      (fresh) => {
+        const waits =
+          fresh?.decides === true &&
+          findChange(fresh.pending, joinChangeId(op.tx_id)) !== null;
+        if (!waits) {
+          setHandedOff(true);
+          onIncluded(op.tx_id, final);
+        }
+      },
+      () => undefined
+    );
   };
   const action = useChainAction(
     (_draft, final) => {
@@ -341,7 +280,40 @@ function JoinRequestCard({
     enabled: op.principal !== null,
     staleTime: 30_000,
   });
+  // The requester identity's control read (rule version 11): with two or
+  // more long-standing wallets, a join one of them signs waits.
+  const control = useQuery({
+    queryKey: controlKey,
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityControl(op.principal as Hex, signal),
+    enabled: op.principal !== null,
+    staleTime: 5_000,
+  });
+  // Listed as waiting only while the rule decides: under a policy it is
+  // sure to lapse.
+  const waitingChange =
+    control.data?.decides === true
+      ? findChange(control.data.pending, joinChangeId(op.tx_id))
+      : null;
   const nowMs = useChainClock();
+  const { lapsedJoin, gone } = useJoinDayReads({
+    txId: op.tx_id,
+    principal: op.principal,
+    wallet,
+    control: control.data,
+    waitingChange,
+    walletState,
+    nowMs,
+    onIncluded,
+    onChanged,
+  });
+  // What the asking wallet's join does, until a read lists it: then it
+  // counts against the limits itself.
+  const start =
+    control.data !== undefined && requester !== null && waitingChange === null
+      ? joinStart(control.data, requester, nowMs)
+      : null;
+  const waitMs = start?.kind === "waits" ? start.delayMs : null;
   const checkedDraft = checkedJoin(op, wallet);
   const readiness = readinessFor(
     walletState,
@@ -358,8 +330,29 @@ function JoinRequestCard({
   const sign = () => {
     onActive(op);
     setHandedOff(false);
-    void action.prepare(() =>
-      Promise.resolve({
+    void action.prepare(async () => {
+      // A proxy can't sign here. The joining wallet isn't checked against
+      // the identity 6529.io shows as signed in: it is joining another
+      // identity. walletSigner still refuses a wallet switched away.
+      if (activeProfileProxy) {
+        throw new ChainOperationError(
+          "signer_mismatch",
+          t(locale, "chainIdentity.error.PROXY_ACTIVE"),
+          "PROXY_ACTIVE"
+        );
+      }
+      // Then read again: the card may have been open a while, and what the
+      // wallet is told before it signs comes from this read. A requester
+      // the chain would refuse gets its reason on the card, and nothing to
+      // sign.
+      const fresh = await readControl();
+      if (
+        requester !== null &&
+        startRefused(joinStart(fresh, requester, Date.now()))
+      ) {
+        return null;
+      }
+      return {
         // Checked again here: what the wallet signs is exactly this join.
         draft: heldJoinDraft(op, wallet),
         signer: walletSigner(config, wallet),
@@ -378,8 +371,8 @@ function JoinRequestCard({
             () => setUnsent(true)
           );
         },
-      })
-    );
+      };
+    });
   };
 
   // The relay takes a retry from any of the join's signers.
@@ -434,13 +427,40 @@ function JoinRequestCard({
     (identity.data?.wallets ?? []).some(
       (item) => item.toLowerCase() === requester.toLowerCase()
     );
-  const blocked = blockedReason(locale, {
-    checked: checkedDraft !== null,
-    expired: expiresAtMs <= nowMs,
-    stranger: identity.isSuccess && !requesterInIdentity,
-    readiness,
-    names,
-  });
+  // Whether the join waits decides what the wallet is told before it
+  // signs, and whether the page may call it done: so no signing until the
+  // control read is in, and none when it can't be read.
+  const controlKnown = control.data !== undefined;
+  const controlFailed = control.isError && !controlKnown;
+  // This wallet's signature went through, or a read lists the join: no
+  // second signing, and no reason against signing is shown.
+  const signed =
+    action.state.kind === "done" ||
+    action.state.kind === "unkept" ||
+    action.state.kind === "unfollowed" ||
+    waitingChange !== null ||
+    lapsedJoin !== null ||
+    gone;
+  // A join whose block wasn't kept can still go into a later one until its
+  // time passes: it hasn't failed to go through. (`signed` is true then.)
+  const goneShown =
+    gone && !(action.state.kind === "unkept" && !action.state.lapsed);
+  const controlUnread = controlFailed
+    ? t(locale, "chainIdentity.requests.controlUnread", {
+        identity: names.mid,
+      })
+    : null;
+  const blocked = signed
+    ? null
+    : (blockedReason(locale, {
+        checked: checkedDraft !== null,
+        expired: expiresAtMs <= nowMs,
+        stranger: identity.isSuccess && !requesterInIdentity,
+        readiness,
+        names,
+      }) ??
+      controlUnread ??
+      startBlockedText(locale, start, names));
 
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
@@ -463,10 +483,19 @@ function JoinRequestCard({
       {blocked && (
         <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">{blocked}</p>
       )}
+      {blocked === null && !controlKnown && !ended && (
+        <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+          {t(locale, "chainIdentity.requests.checking", {
+            identity: names.mid,
+          })}
+        </p>
+      )}
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
         {blocked === null &&
+          !signed &&
           readiness !== null &&
           identity.isSuccess &&
+          controlKnown &&
           !ended &&
           !unsent && (
             <Button
@@ -504,10 +533,20 @@ function JoinRequestCard({
           )}
       </div>
       <ChainActionStatus
-        state={shownBeforeHandOff(action.state, handedOff)}
-        note={t(locale, "chainIdentity.requests.joinNote", {
-          identity: names.mid,
-        })}
+        state={shownBeforeHandOff(
+          action.state,
+          handedOff || lapsedJoin !== null || goneShown
+        )}
+        note={
+          waitMs === null
+            ? t(locale, "chainIdentity.requests.joinNote", {
+                identity: names.mid,
+              })
+            : t(locale, "chainIdentity.requests.joinNoteWaits", {
+                identity: names.mid,
+                date: appliesOnText(locale, nowMs + waitMs),
+              })
+        }
         feeText={(amount) =>
           t(locale, "chainIdentity.requests.feeFromIdentity", { amount })
         }
@@ -517,6 +556,38 @@ function JoinRequestCard({
       {ended && (
         <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300">
           {t(locale, "chainIdentity.requests.ended")}
+        </p>
+      )}
+      {waitingChange && (
+        <p
+          role="status"
+          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "chainIdentity.requests.joinWaiting", {
+            identity: names.mid,
+            date: appliesOnText(locale, waitingChange.dueMs),
+          })}
+        </p>
+      )}
+      {lapsedJoin && (
+        <p
+          role="status"
+          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "chainIdentity.requests.joinLapsed", {
+            identity: names.mid,
+            date: utcDayText(locale, lapsedJoin.lapsedMs),
+          })}
+        </p>
+      )}
+      {goneShown && (
+        <p
+          role="status"
+          className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "chainIdentity.requests.joinGone", {
+            identity: names.mid,
+          })}
         </p>
       )}
       {resendText && (
