@@ -659,8 +659,12 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     if (box === null) throw new Error("The card's image must be on screen");
     // A click on the image itself, where a visitor clicks, not on the caption.
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // The click starts a navigation, so it has the time every navigation in
+    // this spec has, not expect's five seconds: the gate serves from a dev
+    // server, where the work page can take longer than that to arrive.
     await expect(page).toHaveURL(
-      new RegExp(`${escapeRegExp(work.path)}$`, "u")
+      new RegExp(`${escapeRegExp(work.path)}$`, "u"),
+      { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS }
     );
   });
 
