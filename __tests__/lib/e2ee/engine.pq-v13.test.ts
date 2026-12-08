@@ -11,6 +11,7 @@
  * refusals; cached records without signatures; and E2EE_PQ_CHANGED reads
  * at most once a minute per person.
  */
+import { E2eeApiError } from "@/lib/e2ee/api-errors";
 import type { ApiE2eePqEnrolment } from "@/lib/e2ee/api-types";
 import { RetryableError } from "@/lib/e2ee/engine/errors";
 import * as pqEngine from "@/lib/e2ee/engine/pq";
@@ -333,6 +334,18 @@ describe("E2EE engine: post-quantum device approval, contract v1.3", () => {
       await a1.engine.send(g, { text: "still sends" });
       await settle(world);
       expect(texts(bob.primary.engine.getMessages(g))).toContain("still sends");
+    });
+
+    it("takes a 404 for a person's record as a retry while 6529.io answers device approval", async () => {
+      const world = await createWorld();
+      const { a2, bob } = await enrolled(world);
+      const bobCtx = ctxOf(bob.primary);
+      bobCtx.pq.invalidate("alice");
+      bob.primary.options.api.getProfilePq = () =>
+        Promise.reject(new E2eeApiError({ message: "not found", status: 404 }));
+      await expect(
+        pqVerdict(bobCtx, "alice", keyOf(a2))
+      ).rejects.toBeInstanceOf(RetryableError);
     });
 
     it("waits when a record it was told changed cannot be read again", async () => {

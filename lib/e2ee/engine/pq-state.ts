@@ -424,17 +424,19 @@ ${enrolmentId}`;
       }
       return profile;
     } catch (error) {
-      if (!isNotFound(error)) {
+      // 6529.io answers every profile once it answers device approval, so a
+      // 404 then is a fault to retry; before that, the route is missing.
+      if (!isNotFound(error) || this.server !== null) {
         throw error;
       }
-      // No record: as a profile that never enrolled.
+      // No record (the route is missing): as a profile that never enrolled.
       return {
         profile_id: profileId,
         enrolment: null,
         previous_enrolments: [],
         grants: [],
         devices: [],
-        cutoff_at: this.server?.cutoffAt ?? null,
+        cutoff_at: null,
       };
     }
   }
