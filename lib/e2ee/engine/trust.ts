@@ -11,6 +11,14 @@ import {
   pqVerdict,
   type PqVerdict,
 } from "./pq-pins";
+import {
+  emptyTrust,
+  hasPinnedWallets,
+  isOwnWallet,
+  isTrustedWallet,
+  normalizeTrust,
+  trustOf,
+} from "./wallet-pins";
 
 /**
  * Trust on first use for device owners. The delivery service decides which
@@ -43,87 +51,12 @@ const MAX_DEVICE_DECISIONS = 500;
 /** Bounds the wallets pinned per person (oldest dropped first). */
 const MAX_PINNED_WALLETS = 16;
 
-const emptyTrust = (): StoredTrust => ({
-  wallets: {},
-  approved: [],
-  ignored: [],
-  ownWallets: [],
-});
-
-/**
- * A trust record written before own-device trust became explicit has no
- * `ownWallets`: the wallets it pinned for this profile then are kept as
- * `legacyOwnWallets`, which only judge this device's own revocation.
- * Records written since always carry `ownWallets`, so pins first-sighted
- * later never count there.
- */
-function normalizeTrust(trust: StoredTrust, profileId: string): StoredTrust {
-  if (trust.ownWallets !== undefined) {
-    return trust;
-  }
-  return {
-    ...trust,
-    ownWallets: [],
-    legacyOwnWallets: [...(trust.wallets[profileId] ?? [])],
-  };
-}
-
-const trustOf = (ctx: EngineContext): StoredTrust =>
-  ctx.device?.trust
-    ? normalizeTrust(ctx.device.trust, ctx.profileId)
-    : emptyTrust();
-
-const storedPins = (ctx: EngineContext, profileId: string): string[] =>
-  trustOf(ctx).wallets[profileId] ?? [];
-
 /** Adds `key` as the newest entry (moving it if present), keeping `max`. */
 const remember = (
   list: readonly string[],
   key: string,
   max: number = MAX_DEVICE_DECISIONS
 ): string[] => [...list.filter((item) => item !== key), key].slice(-max);
-
-/** Whether this profile has seen (and pinned) `profileId` before. */
-export const hasPinnedWallets = (
-  ctx: EngineContext,
-  profileId: string
-): boolean => storedPins(ctx, profileId).length > 0;
-
-/** Pinned wallets of `profileId`; our own device's wallet always counts. */
-export function isPinnedWallet(
-  ctx: EngineContext,
-  profileId: string,
-  wallet: string
-): boolean {
-  const key = wallet.toLowerCase();
-  if (profileId === ctx.profileId && ctx.device?.wallet.toLowerCase() === key) {
-    return true;
-  }
-  return storedPins(ctx, profileId).includes(key);
-}
-
-/** Wallets the user trusts for this profile's own devices (never first-sighted). */
-function isOwnWallet(ctx: EngineContext, wallet: string): boolean {
-  const key = wallet.toLowerCase();
-  return (
-    ctx.device?.wallet.toLowerCase() === key ||
-    (trustOf(ctx).ownWallets ?? []).includes(key)
-  );
-}
-
-/**
- * Whether a device of `profileId` signed by `wallet` may be added without
- * asking: pinned for another person, an own wallet for this profile.
- */
-export function isTrustedWallet(
-  ctx: EngineContext,
-  profileId: string,
-  wallet: string
-): boolean {
-  return profileId === ctx.profileId
-    ? isOwnWallet(ctx, wallet)
-    : isPinnedWallet(ctx, profileId, wallet);
-}
 
 const isApproved = (ctx: EngineContext, deviceKey: string): boolean =>
   trustOf(ctx).approved.includes(deviceKey.toLowerCase());

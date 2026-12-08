@@ -5,12 +5,14 @@
  * device approval (D258(b), contract v1.1 sections 1-5, 8, 9 and v1.2
  * section 10): enrolment and re-authorization, approval with a code or the
  * recovery code, pins and key changes, the cutoff, an older server, and a
- * resumed re-authorization. The v1.3 rules have engine.pq-v13.test.ts. A fast fake SLH-DSA signer (support/
+ * resumed re-authorization, and (v1.6) a first enrolment signed by a wallet
+ * this device does not trust for the person. The v1.3 rules have engine.pq-v13.test.ts. A fast fake SLH-DSA signer (support/
  * fakePqSigner.ts) stands in everywhere but in the last case, which uses
  * the real one.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import * as pqEngine from "@/lib/e2ee/engine/pq";
 import { deviceTrust } from "@/lib/e2ee/engine/trust";
@@ -26,6 +28,7 @@ import {
   addUser,
   createWorld,
   settle,
+  startDevice,
   stopDevice,
   texts,
   type World,
@@ -547,6 +550,56 @@ describe("E2EE engine: post-quantum device approval", () => {
     });
     expect(a1.engine.getPqState().pendingOwnDevices).toEqual([]);
     expect(leafKeys(bob.primary.engine, g)).toContain(a2Key);
+  });
+
+  it("waits for the accept of a first enrolment signed by a wallet this device never pinned for the person (case 10, v1.6)", async () => {
+    const world = await createWorld();
+    const { alice, a1, a2, bob, g } = await aliceAndBob(world);
+    const aliceWallet = alice.account.address.toLowerCase();
+    // Bob pinned Alice's wallet when he first saw her.
+    expect(ctxOf(bob.primary).device?.trust?.wallets["alice"]).toEqual([
+      aliceWallet,
+    ]);
+
+    // The server lists another wallet under Alice, and a device of that
+    // wallet turns post-quantum protection on for her.
+    const other = privateKeyToAccount(generatePrivateKey());
+    world.ds.setWallets("alice", [alice.account.address, other.address]);
+    const x = await startDevice(world, "alice", other);
+    await settle(world);
+    const xKey = keyOf(x);
+    const { enrolmentId: id } = await x.engine.enrolPq({
+      recoverySecret: OTHER_SECRET,
+      keepDeviceKeys: [keyOf(a1), keyOf(a2)],
+    });
+    await settle(world);
+    // Past the record cache: everyone has read the enrolment.
+    world.clock.advance(31 * 60_000);
+    await settle(world);
+
+    // Bob pins nothing by itself: the key waits for his accept, and the
+    // device it approved stays out.
+    expect(ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]).toBeUndefined();
+    expect(bob.primary.engine.getPqState().needsAccept).toEqual([
+      { profileId: "alice", reason: "wallet", enrolmentId: id },
+    ]);
+    await expect(
+      deviceTrust(ctxOf(bob.primary), deviceRecord(world, xKey))
+    ).resolves.toBe("pq-new-key");
+    expect(leafKeys(bob.primary.engine, g)).not.toContain(xKey);
+    // Nor does Alice's own device take a wallet it never added as hers.
+    expect(ctxOf(a1).device?.trust?.pqPins?.["alice"]).toBeUndefined();
+    expect(a1.engine.getPqState().needsAccept).toEqual([
+      { profileId: "alice", reason: "wallet", enrolmentId: id },
+    ]);
+
+    // Accepting the key Bob saw pins it.
+    await bob.primary.engine.acceptPqKey("alice", id);
+    await settle(world);
+    expect(
+      ctxOf(bob.primary).device?.trust?.pqPins?.["alice"]?.enrolmentId
+    ).toBe(id);
+    expect(bob.primary.engine.getPqState().needsAccept).toEqual([]);
   });
 
   it("works end to end with the real SLH-DSA signer", async () => {

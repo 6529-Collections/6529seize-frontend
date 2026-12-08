@@ -19,7 +19,7 @@ import {
   TimerSet,
 } from "./runtime";
 import { EngineStore } from "./store";
-import { hasPinnedWallets, isPinnedWallet } from "./trust";
+import { hasPinnedWallets, isPinnedWallet } from "./wallet-pins";
 
 /** Engine set-up: the context, its status, and restoring a stored device. */
 

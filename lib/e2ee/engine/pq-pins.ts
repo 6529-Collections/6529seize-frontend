@@ -4,6 +4,7 @@ import type { StoredPqPin, StoredTrust } from "../records";
 import { checkpoint, type EngineContext } from "./context";
 import { RetryableError } from "./errors";
 import type { PqEvaluation } from "./pq-state";
+import { isFirstSightWallet } from "./wallet-pins";
 
 /**
  * Who is trusted under which post-quantum enrolment (D258(b), contract
@@ -28,12 +29,15 @@ import type { PqEvaluation } from "./pq-state";
 
 const NEEDS_ACCEPT = "needs-accept";
 
+/** Why a person's enrolment waits for the user's accept (types.ts E2eePqKeyChange). */
+type PqAcceptReason = "late" | "replaced" | "wallet";
+
 export type PqVerdict =
   | { readonly kind: "not-enrolled" }
   | { readonly kind: "pinned"; readonly approved: boolean }
   | {
       readonly kind: typeof NEEDS_ACCEPT;
-      readonly reason: "late" | "replaced";
+      readonly reason: PqAcceptReason;
     };
 
 export const lower = (value: string): string => value.toLowerCase();
@@ -218,15 +222,27 @@ function noteKeyChange(
   );
 }
 
-/** First sight pins by itself: no reset, created before the cutoff. */
-function autoPinnable(ctx: EngineContext, evaluation: PqEvaluation): boolean {
-  const enrolment = evaluation.enrolment;
+/**
+ * Why a first sight of the person's enrolment can't pin by itself, or null
+ * when it can: no reset ("replaced"), created before the cutoff ("late"),
+ * and signed by a wallet the device rule trusts for the person ("wallet",
+ * contract v1.6, `isFirstSightWallet`).
+ */
+function firstSightBlock(
+  ctx: EngineContext,
+  evaluation: PqEvaluation,
+  enrolment: ApiE2eePqEnrolment
+): PqAcceptReason | null {
+  if (enrolment.reset_of !== null) {
+    return "replaced";
+  }
   const cutoff = cutoffOf(ctx, evaluation);
-  return (
-    enrolment !== null &&
-    enrolment.reset_of === null &&
-    (cutoff === null || enrolment.created_at < cutoff)
-  );
+  if (cutoff !== null && enrolment.created_at >= cutoff) {
+    return "late";
+  }
+  return isFirstSightWallet(ctx, evaluation.profileId, enrolment.wallet)
+    ? null
+    : "wallet";
 }
 
 /**
@@ -269,7 +285,7 @@ export async function applyPinRules(
   const profileId = evaluation.profileId;
   const pin = pqPinOf(ctx, profileId);
   if (pin === null) {
-    if (autoPinnable(ctx, evaluation)) {
+    if (firstSightBlock(ctx, evaluation, enrolment) === null) {
       await pinEnrolment(ctx, profileId, enrolment);
     }
     return;
@@ -344,13 +360,10 @@ export function verdictOf(
   if (enrolment === null) {
     return NOT_ENROLLED;
   }
-  if (autoPinnable(ctx, evaluation)) {
-    return { kind: "pinned", approved: approved() };
-  }
-  return {
-    kind: NEEDS_ACCEPT,
-    reason: enrolment.reset_of === null ? "late" : "replaced",
-  };
+  const blocked = firstSightBlock(ctx, evaluation, enrolment);
+  return blocked === null
+    ? { kind: "pinned", approved: approved() }
+    : { kind: NEEDS_ACCEPT, reason: blocked };
 }
 
 /**

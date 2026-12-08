@@ -138,8 +138,11 @@ export interface E2eePqKeyChange {
    * "late": they turned protection on after the cutoff, first seen here.
    * "replaced": it differs from the key this device knew, or it set up
    * protection again (a reset).
+   * "wallet": first seen here, signed by a wallet this device doesn't trust
+   * for them (not one of their pinned wallets; for this profile, not an
+   * own wallet).
    */
-  reason: "late" | "replaced";
+  reason: "late" | "replaced" | "wallet";
   /** The enrolment to accept (`acceptPqKey`), lowercase. */
   enrolmentId: string;
 }
