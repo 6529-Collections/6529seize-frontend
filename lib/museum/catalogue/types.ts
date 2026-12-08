@@ -157,8 +157,8 @@ export interface Funding {
   readonly funders: readonly Funder[];
   /**
    * What came in toward the price, in wei, as a decimal string: the Meme
-   * Card proceeds and every funder's recorded transfer. Null when no amount
-   * is recorded.
+   * Card proceeds and every paying transfer, including one from a payer whose
+   * record is not available. Null when no amount is recorded.
    */
   readonly fundedWei: string | null;
   /** The Meme Card that funded it, when the path is a Meme Card purchase or an open call. */
@@ -323,8 +323,8 @@ export interface CatalogueSignedStatement {
   /**
    * The kind of instrument the record says the statement is: `deed_of_gift`
    * for a deed, `signed_statement` for any other signed statement. A
-   * statement whose record gives only a title is a deed of gift when the
-   * title opens "Deed of Gift". Null when neither names a kind.
+   * statement in the signature-block shape whose record gives no kind is a
+   * deed of gift when its title opens "Deed of Gift". Null otherwise.
    */
   readonly instrument: string | null;
   /** The exact signed text, as the record holds it. */
