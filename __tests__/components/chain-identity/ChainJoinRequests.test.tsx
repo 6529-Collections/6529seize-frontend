@@ -597,6 +597,52 @@ describe("a card left open past the day its waiting join applies", () => {
       expectNoSecondSigning();
     }));
 
+  /** The asking wallet's own 2 changes waiting, the most it can have. */
+  const askerAtLimit = [
+    waitingChange({
+      changeId: `0x${"c6".repeat(32)}`,
+      proposer: IDENTITY_WALLET,
+    }),
+    waitingChange({
+      changeId: `0x${"c7".repeat(32)}`,
+      proposer: IDENTITY_WALLET,
+    }),
+  ];
+  const ASKER_LIMIT =
+    "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now.";
+
+  it("gives no reason against signing beside the line that says the join didn't apply", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          pending: askerAtLimit,
+          lapsed: [lapsedChange({ changeId, reasonCode: 2 })],
+          readHeight: 13,
+        })
+      );
+      await pastItsDay();
+      expect(
+        await screen.findByText(
+          "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(ASKER_LIMIT)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("gives no reason against signing beside the line that says the join didn't go through", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ pending: askerAtLimit, readHeight: 13 })
+      );
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(ASKER_LIMIT)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
   it("offers no second signing, and no expired line, while the join waits past the request's expiry", () =>
     onFakeTimers(async () => {
       await signWaitingJoin();
