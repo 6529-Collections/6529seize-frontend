@@ -878,9 +878,13 @@ the day before it.
    select **These are all mine**. Unchecked devices are revoked at the end,
    once this device is approved; devices whose 180 days have run out aren't
    listed and are revoked too.
-4. Your wallet asks for one signature. Declining it changes nothing. If
-   the wallet hasn't answered after a minute, **Cancel** appears; after it,
-   a late signature from the wallet is discarded and nothing is sent.
+4. Your wallet asks for one signature. It has to be the wallet you set up
+   encrypted messages with on this device, the one your contacts already
+   trust for it: with another wallet connected, this step asks you to
+   connect that one and try again, before any signature. Declining the
+   signature changes nothing. If the wallet hasn't answered after a minute,
+   **Cancel** appears; after it, a late signature from the wallet is
+   discarded and nothing is sent.
 5. **Re-authorizing your devices (1 of 3)** shows this device signing an
    approval for each kept device, about 2 seconds each on a computer. You can
    close the dialog: the rest continues in the background, and after 10
@@ -894,10 +898,10 @@ the day before it.
    recovery code: it approves a new device when you have no other device.
 
 Each failure says what happened and keeps you on the step that can fix it:
-a declined signature, a wallet that couldn't sign, a device list that
-changed meanwhile, or a request 6529.io refused. If 6529.io answers with a
-record other than the one your wallet signed, this device does not keep it
-and says so. If the protection turned on but a later step failed, the
+a declined signature, a wallet that couldn't sign, another wallet than
+this device's, a device list that changed meanwhile, or a request 6529.io
+refused. If 6529.io answers with a record other than the one your wallet
+signed, this device does not keep it and says so. If the protection turned on but a later step failed, the
 dialog says so; the remaining devices are re-authorized in the background.
 If 6529.io refused this device's own approval, the dialog says to approve
 this device with your recovery code. The card has no control to turn
