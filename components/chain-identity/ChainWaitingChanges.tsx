@@ -130,26 +130,25 @@ function cancelEnd(
 }
 
 /**
- * A cancel at its sign step against the page's read and clock: dropped
- * now once its change leaves the list, its end passes (`lateKey`, the
- * change still listed) or, before its end, its draft's signed expiry
- * passes (`expired`, given as `draftExpired`); and dropped still once that
- * was so (`held`).
+ * A cancel at its sign step (`signStep`, null when none is) against the
+ * page's read and clock: dropped now once its change leaves the list, its
+ * end passes (`lateKey`, the change still listed) or, before its end, its
+ * draft's signed expiry passes (`expired`, given as the step's
+ * `draftExpired`); and dropped still once that was so (`held`).
  */
 function cancelDrop(
   control: ChainIdentityControl,
   target: ChainControlChange | null,
   nowMs: number,
-  atSignStep: boolean,
-  held: boolean,
-  draftExpired: boolean
+  signStep: { readonly draftExpired: boolean } | null,
+  held: boolean
 ): {
   readonly now: boolean;
   readonly dropped: boolean;
   readonly lateKey: ReturnType<typeof tooLateKey> | null;
   readonly expired: boolean;
 } {
-  if (target === null || !atSignStep) {
+  if (target === null || signStep === null) {
     return { now: false, dropped: false, lateKey: null, expired: false };
   }
   const listed = control.decides
@@ -160,7 +159,7 @@ function cancelDrop(
       ? tooLateKey(listed, nowMs)
       : null;
   // Its end first: a draft that expires at its end is too late there.
-  const expired = listed !== null && lateKey === null && draftExpired;
+  const expired = listed !== null && lateKey === null && signStep.draftExpired;
   const now = listed === null || lateKey !== null || expired;
   return { now, dropped: now || held, lateKey, expired };
 }
@@ -269,9 +268,12 @@ export default function ChainWaitingChanges({
     control,
     target,
     nowMs,
-    cancel.state.kind === "confirm" || cancel.state.kind === "idle",
-    dropHeld,
-    expiresMs !== null && (expiresMs <= nowMs || lateClick)
+    cancel.state.kind === "confirm" || cancel.state.kind === "idle"
+      ? {
+          draftExpired: expiresMs !== null && (expiresMs <= nowMs || lateClick),
+        }
+      : null,
+    dropHeld
   );
   if (drop.now && !dropHeld) {
     setDropHeld(true);
