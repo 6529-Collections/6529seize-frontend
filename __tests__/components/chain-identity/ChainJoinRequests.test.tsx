@@ -663,9 +663,8 @@ describe("a card left open past the day its waiting join applies", () => {
           queryKey: [QueryKey.CHAIN_IDENTITY],
         });
       });
-      await waitFor(() =>
-        expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument()
-      );
+      // The line from the read that listed it waiting stays meanwhile.
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
       const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
       await act(async () => {
@@ -674,6 +673,7 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
         controlReads
       );
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
       // A read at height 13, with nothing for the join.
       gateway["getIdentityControl"]!.mockResolvedValue(
@@ -683,6 +683,7 @@ describe("a card left open past the day its waiting join applies", () => {
         await jest.advanceTimersByTimeAsync(15_000);
       });
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expectNoSecondSigning();
       expectNoDone();

@@ -299,7 +299,7 @@ function JoinRequestCard({
       ? findChange(control.data.pending, joinChangeId(op.tx_id))
       : null;
   const nowMs = useChainClock();
-  const { lapsedJoin, gone, waited } = useJoinDayReads({
+  const { lapsedJoin, gone, waited, waitingShown } = useJoinDayReads({
     txId: op.tx_id,
     principal: op.principal,
     wallet,
@@ -568,7 +568,7 @@ function JoinRequestCard({
       <JoinCardLines
         locale={locale}
         names={names}
-        waitingChange={waitingChange}
+        waitingChange={waitingShown}
         lapsedJoin={lapsedJoin}
         gone={goneShown}
         resendText={resendText}

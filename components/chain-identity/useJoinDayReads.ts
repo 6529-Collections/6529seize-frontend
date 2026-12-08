@@ -32,7 +32,8 @@ const DUE_POLLS = 40;
  * listed it waiting, and a later one, from at or past that read's height,
  * lists it neither waiting nor lapsed, without this wallet in the identity.
  * A read from before that height, or one that doesn't say its height, is
- * read again every 15 seconds. `waited`: a read listed it waiting.
+ * read again every 15 seconds, and `waitingShown` stays the change the last
+ * read that listed it gave. `waited`: a read listed it waiting.
  */
 export function useJoinDayReads({
   txId,
@@ -58,6 +59,7 @@ export function useJoinDayReads({
   readonly lapsedJoin: ChainLapsedControlChange | null;
   readonly gone: boolean;
   readonly waited: boolean;
+  readonly waitingShown: ChainControlChange | null;
 } {
   const queryClient = useQueryClient();
   const cameDue =
@@ -119,6 +121,10 @@ export function useJoinDayReads({
   if (waitingChange !== null && !waited) {
     setWaited(true);
   }
+  const [lastWaiting, setLastWaiting] = useState(waitingChange);
+  if (waitingChange !== null && waitingChange !== lastWaiting) {
+    setLastWaiting(waitingChange);
+  }
   // The highest read that listed it waiting.
   const readHeight = control?.readHeight ?? null;
   const [waitHeight, setWaitHeight] = useState<number | null>(null);
@@ -157,5 +163,10 @@ export function useJoinDayReads({
     return () => clearInterval(timer);
   }, [readLags, queryClient, principal]);
   const gone = waited && unlisted && !readLags;
-  return { lapsedJoin: lapsedJoin ?? lapsedNow, gone, waited };
+  return {
+    lapsedJoin: lapsedJoin ?? lapsedNow,
+    gone,
+    waited,
+    waitingShown: waitingChange ?? (readLags ? lastWaiting : null),
+  };
 }
