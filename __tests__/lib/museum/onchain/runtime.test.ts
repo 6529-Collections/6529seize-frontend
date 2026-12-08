@@ -5,9 +5,16 @@
 // read that failed for a passing reason. A read that finds another contract, owner or interface at
 // the registry address is read once more; only when the second read fails a pin too does the
 // loader drop that snapshot, so the pages show the Museum as unavailable. A refresh that runs past
-// its time limit counts as failed, and nothing it answers later is served. Each failed load is
-// logged once. Each test loads the loader afresh, since it keeps its cache in module state.
+// its time limit counts as failed, and nothing it answers later is served. So does a load whose
+// file index or a listed manifest did not verify, while the last snapshot's index did; with no such
+// snapshot, that load is served. Each failed load is logged once. Each test loads the loader
+// afresh, since it keeps its cache in module state.
 import { zeroAddress, type Address } from "viem";
+import type {
+  OnchainFileIndexState,
+  OnchainManifestState,
+  OnchainMediaState,
+} from "@/lib/museum/onchain/media";
 import type { OnchainMuseumSnapshot } from "@/lib/museum/onchain/museum";
 import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
 
@@ -36,15 +43,45 @@ jest.mock("@/lib/museum/onchain/registry", () => ({
 }));
 
 const SUCCESSOR: Address = "0x1111111111111111111111111111111111111111";
+const INDEX_CID = "bafybeiindexoflatestrelease";
+const MANIFEST_PATH =
+  "records/accessions/6529NM.2026.001/public/presentation-manifest.json";
+const MANIFEST_CID = "bafkreipresentationmanifest";
+
+/** A media layer whose file index, and its one manifest, are in these states. */
+function mediaOf(
+  index: OnchainFileIndexState["state"],
+  manifest: OnchainManifestState["state"] = "verified"
+): OnchainMediaState {
+  const listed = index === "verified";
+  return {
+    index: {
+      state: index,
+      releaseId: 15,
+      cidText: INDEX_CID,
+      servedBy: null,
+      fileCount: listed ? 1 : 0,
+      cidMismatches: [],
+    },
+    fileCids: listed ? { [MANIFEST_PATH]: MANIFEST_CID } : {},
+    fileSha256: {},
+    manifests: listed
+      ? [{ path: MANIFEST_PATH, state: manifest, items: 1 }]
+      : [],
+    images: {},
+  };
+}
 
 function snapshotOf(
   frozen: boolean,
-  successor: Address = SUCCESSOR
+  successor: Address = SUCCESSOR,
+  media: OnchainMediaState = mediaOf("verified")
 ): OnchainMuseumSnapshot {
   return {
     registry: {
       checks: { frozen, successor: frozen ? successor : zeroAddress },
     },
+    media,
   } as unknown as OnchainMuseumSnapshot;
 }
 
@@ -370,6 +407,129 @@ describe("getOnchainMuseum", () => {
     expect(errors).toHaveBeenLastCalledWith(
       "[museum] registry snapshot refresh failed: registry_wrong_owner after 0 ms"
     );
+  });
+});
+
+describe("getOnchainMuseum when a load's media did not verify", () => {
+  it("keeps the last snapshot whose index verified, and logs each part by state and CID", async () => {
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    const good = snapshotOf(false);
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(good);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+
+    // The refresh's file index did not verify, so it would show no image.
+    now += 11 * MINUTE;
+    build.mockResolvedValue(
+      snapshotOf(false, SUCCESSOR, mediaOf("unavailable"))
+    );
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await settle();
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh failed: registry_media_unverified after 0 ms: index unavailable (release 15, ${INDEX_CID})`
+    );
+
+    // After the retry, a manifest the index lists did not verify: the same.
+    now += 31 * 1000;
+    build.mockResolvedValue(
+      snapshotOf(false, SUCCESSOR, mediaOf("verified", "mismatch"))
+    );
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await settle();
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenLastCalledWith(
+      `[museum] registry snapshot refresh failed: registry_media_unverified after 0 ms: manifest mismatch (${MANIFEST_CID})`
+    );
+  });
+
+  it("serves a first load whose media did not verify, and holds no later load to it", async () => {
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    // No snapshot yet: the load is served, its works without images.
+    const bare = snapshotOf(false, SUCCESSOR, mediaOf("unavailable"));
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(bare);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+
+    // The last snapshot's index did not verify, so a later load whose
+    // manifest did not verify either replaces it.
+    now += 11 * MINUTE;
+    const next = snapshotOf(
+      true,
+      SUCCESSOR,
+      mediaOf("verified", "unavailable")
+    );
+    build.mockResolvedValue(next);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: bare,
+    });
+    await settle();
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: next,
+    });
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("loads again thirty seconds later, and serves that load once its media verifies", async () => {
+    const { getOnchainMuseum, read, build } = await freshLoader();
+    const good = snapshotOf(false);
+    read.mockResolvedValue({} as RegistrySnapshot);
+    build.mockResolvedValue(good);
+    await getOnchainMuseum();
+    now += 11 * MINUTE;
+    build.mockResolvedValue(
+      snapshotOf(false, SUCCESSOR, mediaOf("unavailable"))
+    );
+    await getOnchainMuseum();
+    await settle();
+    expect(build).toHaveBeenCalledTimes(2);
+
+    // Within the failure TTL no load starts.
+    now += 30 * 1000;
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await settle();
+    expect(build).toHaveBeenCalledTimes(2);
+
+    // Past it, the next request starts one, and its snapshot replaces the
+    // last once it has come.
+    now += 1;
+    const fresh = snapshotOf(true);
+    build.mockResolvedValue(fresh);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: good,
+    });
+    await settle();
+    expect(build).toHaveBeenCalledTimes(3);
+    expect(await getOnchainMuseum()).toEqual({
+      status: "ready",
+      snapshot: fresh,
+    });
   });
 });
 

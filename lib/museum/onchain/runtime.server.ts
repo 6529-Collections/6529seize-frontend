@@ -33,6 +33,18 @@ const FAILURE_TTL_MS = 30 * 1000;
  */
 const REFRESH_TIMEOUT_MS = 3 * 60 * 1000;
 const REFRESH_TIMEOUT_CODE = "registry_refresh_timeout";
+/**
+ * A load whose file index, or a presentation manifest the index lists, did
+ * not verify, while the last snapshot's index did. Images come only from
+ * that index and those manifests, so such a load would show the works
+ * without them.
+ */
+const MEDIA_UNVERIFIED_CODE = "registry_media_unverified";
+/** Failed loads after which the last snapshot is served until the retry. */
+const KEEP_LAST_CODES: ReadonlySet<string> = new Set([
+  REFRESH_TIMEOUT_CODE,
+  MEDIA_UNVERIFIED_CODE,
+]);
 
 type OnchainMuseumLoadState =
   | { readonly status: "ready"; readonly snapshot: OnchainMuseumSnapshot }
@@ -81,6 +93,26 @@ async function loadSnapshot(startedAt: number): Promise<OnchainMuseumSnapshot> {
 }
 
 /**
+ * The parts of a snapshot's media layer that did not verify, each by its
+ * state and CID: the file index, or each presentation manifest it lists.
+ * Empty when every part verified.
+ */
+function unverifiedMedia(snapshot: OnchainMuseumSnapshot): string[] {
+  const { index, manifests, fileCids } = snapshot.media;
+  if (index.state !== "verified") {
+    return [
+      `index ${index.state} (release ${index.releaseId ?? "none"}, ${index.cidText ?? "no CID"})`,
+    ];
+  }
+  return manifests
+    .filter((manifest) => manifest.state !== "verified")
+    .map(
+      (manifest) =>
+        `manifest ${manifest.state} (${fileCids[manifest.path] ?? "no CID"})`
+    );
+}
+
+/**
  * One load, bounded by `REFRESH_TIMEOUT_MS`. Neither the RPC client nor the
  * CID fetcher takes an abort signal, so a load past the limit runs on, but
  * only the race's winner is stored: a late answer goes to a race already
@@ -99,6 +131,16 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
   });
   try {
     const snapshot = await Promise.race([loadSnapshot(startedAt), limit]);
+    const unverified = unverifiedMedia(snapshot);
+    if (unverified.length > 0 && lastReady?.media.index.state === "verified") {
+      // A file a gateway did not serve this time would take every image
+      // off the pages, so the last snapshot whose index verified is kept.
+      // Logged by state and CID only: a gateway URL can carry a key.
+      console.error(
+        `[museum] registry snapshot refresh failed: ${MEDIA_UNVERIFIED_CODE} after ${Date.now() - startedAt} ms: ${unverified.join("; ")}`
+      );
+      return { status: "unavailable", errorCode: MEDIA_UNVERIFIED_CODE };
+    }
     lastReady = snapshot;
     return { status: "ready", snapshot };
   } catch (error) {
@@ -138,21 +180,24 @@ function refresh(): Promise<OnchainMuseumLoadState> {
  * of once per visitor. After expiry the last verified snapshot is served while
  * one refresh runs; a failed load is retried after thirty seconds. A refresh
  * still running after three minutes counts as failed, and the last snapshot
- * is served until its retry. A load whose two reads both find another
- * contract, owner or interface at the registry address drops the last
- * snapshot, so the pages show the Museum as unavailable.
+ * is served until its retry. So does a load whose file index or a listed
+ * presentation manifest did not verify, while the last snapshot's index did.
+ * A load whose two reads both find another contract, owner or interface at
+ * the registry address drops the last snapshot, so the pages show the
+ * Museum as unavailable.
  */
 async function loadOnchainMuseum(): Promise<OnchainMuseumLoadState> {
   const now = Date.now();
   const ttl =
     cached?.state.status === "ready" ? CURRENT_TTL_MS : FAILURE_TTL_MS;
   if (cached !== undefined && now - cached.at <= ttl) {
-    // A refresh that ran out of time gave no answer, so until its retry the
-    // last snapshot is served, as it was while that refresh ran.
-    const timedOut =
+    // A refresh that ran out of time gave no answer, and one whose media did
+    // not verify gave a worse one, so until the retry the last snapshot is
+    // served, as it was while that refresh ran.
+    const keepLast =
       cached.state.status === "unavailable" &&
-      cached.state.errorCode === REFRESH_TIMEOUT_CODE;
-    if (timedOut && lastReady !== undefined) {
+      KEEP_LAST_CODES.has(cached.state.errorCode);
+    if (keepLast && lastReady !== undefined) {
       return { status: "ready", snapshot: lastReady };
     }
     return cached.state;
