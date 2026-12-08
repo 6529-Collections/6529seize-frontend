@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/museum-squiggle";
 import {
   drawSquiggle,
   squiggleParams,
@@ -98,19 +101,35 @@ function drawScaled(
   return true;
 }
 
-type Job = () => void;
+const locale = DEFAULT_LOCALE;
+
+type Job = Readonly<{ run: () => void; element: Element }>;
 const queue: Job[] = [];
 let scheduled = false;
 
+/** How far an element's box lies from the screen, in CSS pixels; 0 on it. */
+function distanceFromScreen(element: Element): number {
+  const box = element.getBoundingClientRect();
+  if (box.bottom < 0) return -box.bottom;
+  if (box.top > window.innerHeight) return box.top - window.innerHeight;
+  return 0;
+}
+
 /**
  * Draws queued pictures a few at a time, about 10 ms per frame, so a grid
- * of hundreds fills in without freezing the page.
+ * of hundreds fills in without freezing the page. Each frame takes the
+ * pictures on the screen first, then the nearest, so the screen the visitor
+ * is looking at fills in before the margin around it.
  */
 function runQueue(): void {
   scheduled = false;
+  const distance = new Map(
+    queue.map((job) => [job, distanceFromScreen(job.element)])
+  );
+  queue.sort((a, b) => (distance.get(a) ?? 0) - (distance.get(b) ?? 0));
   const start = performance.now();
   while (queue.length > 0 && performance.now() - start < 10) {
-    queue.shift()?.();
+    queue.shift()?.run();
   }
   if (queue.length > 0) schedule();
 }
@@ -148,7 +167,8 @@ interface SquiggleImageProps {
  * One Chromie Squiggle drawn in the browser from its hash, at 3:2 and the
  * width of its container, by the Museum's transcription of the on-chain
  * script, drawn at the reference size and scaled down. It never moves on its
- * own.
+ * own. Until it is drawn, a still "Drawing…" line sits on the white ground,
+ * so a picture waiting its turn never looks like an empty work.
  */
 export function SquiggleImage({
   hash,
@@ -160,6 +180,7 @@ export function SquiggleImage({
   className = "",
 }: SquiggleImageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -168,6 +189,13 @@ export function SquiggleImage({
     let cancelQueued: (() => void) | null = null;
     let drawnWidth = 0;
     let visible = !lazy;
+    // Shown while the canvas holds no picture: before the first draw, and
+    // again once a far-off picture has given back its memory.
+    const mark = (waiting: boolean) => {
+      if (markerRef.current !== null) {
+        markerRef.current.style.display = waiting ? "" : "none";
+      }
+    };
 
     const draw = () => {
       const width = canvas.clientWidth;
@@ -197,13 +225,14 @@ export function SquiggleImage({
         return;
       }
       drawnWidth = width;
+      mark(false);
     };
 
     const request = () => {
       if (!visible) return;
       if (canvas.clientWidth === drawnWidth && drawnWidth > 0) return;
       cancelQueued?.();
-      cancelQueued = enqueue(draw);
+      cancelQueued = enqueue({ run: draw, element: canvas });
     };
 
     const resize = new ResizeObserver(() => request());
@@ -233,6 +262,7 @@ export function SquiggleImage({
           canvas.width = 0;
           canvas.height = 0;
           drawnWidth = 0;
+          mark(true);
         },
         { rootMargin: "2000px 0px" }
       );
@@ -249,11 +279,20 @@ export function SquiggleImage({
   }, [hash, backgroundIndex, colourOffset, stages, lazy]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      role="img"
-      aria-label={label}
-      className={`tw-block tw-aspect-[3/2] tw-w-full tw-bg-white ${className}`}
-    />
+    <span className="tw-relative tw-block tw-w-full">
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label={label}
+        className={`tw-block tw-aspect-[3/2] tw-w-full tw-bg-white ${className}`}
+      />
+      <span
+        ref={markerRef}
+        aria-hidden="true"
+        className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-text-xs tw-text-iron-400"
+      >
+        {t(locale, "museum.squiggle.image.drawing")}
+      </span>
+    </span>
   );
 }

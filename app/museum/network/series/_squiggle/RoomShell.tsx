@@ -50,7 +50,7 @@ export function RoomBar({
           active
             ? "tw-border-iron-200 tw-bg-iron-100 tw-font-semibold tw-text-black"
             : "tw-border-iron-800 tw-bg-transparent tw-text-iron-200 hover:tw-border-iron-500 hover:tw-text-white"
-        } ${FOCUS_RING}`}
+        } ${FOCUS_RING} focus-visible:tw-rounded-full`}
       >
         {number === null ? null : (
           <span
@@ -102,42 +102,56 @@ export function RoomBar({
   );
 }
 
-/** Previous and next room, at the foot of a room. */
-function RoomPager({ room }: Readonly<{ room: SquiggleRoom }>) {
+/**
+ * Previous and next room, at the foot of a room. On a page inside a room (a
+ * token's page in Room 1) the first link leads back to that room instead.
+ */
+function RoomPager({
+  room,
+  inside,
+}: Readonly<{ room: SquiggleRoom; inside: boolean }>) {
   const { previous, next } = neighbouringRooms(room);
+  const card = (
+    href: string,
+    eyebrow: string,
+    label: string,
+    direction: "previous" | "next"
+  ) => (
+    <Link
+      href={href}
+      rel={direction === "previous" ? "prev" : "next"}
+      className={`tw-group tw-flex tw-min-h-11 tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 tw-no-underline hover:tw-border-iron-500 ${
+        direction === "next" ? "tw-items-end tw-text-right" : ""
+      } ${FOCUS_RING} focus-visible:tw-rounded-lg`}
+    >
+      <span className="tw-text-xs tw-uppercase tw-tracking-wider tw-text-iron-500">
+        {eyebrow}
+      </span>
+      <span className="tw-break-words tw-text-base tw-font-medium tw-text-iron-100 group-hover:tw-text-white">
+        {label}
+      </span>
+    </Link>
+  );
   const link = (
     target: SquiggleRoom | null,
     direction: "previous" | "next"
   ) => {
-    const href =
-      target === null ? squiggleRoutes.hub : squiggleRoutes.room(target);
-    const label =
-      target === null
-        ? t(locale, "museum.squiggle.rooms.backToHub")
-        : roomName(target);
     // The hub is the entrance, not a room before the first or after the last.
-    let eyebrow = t(locale, "museum.squiggle.rooms.backToEntrance");
-    if (target !== null) {
-      eyebrow =
-        direction === "previous"
-          ? t(locale, "museum.squiggle.rooms.previous")
-          : t(locale, "museum.squiggle.rooms.next");
+    if (target === null) {
+      return card(
+        squiggleRoutes.hub,
+        t(locale, "museum.squiggle.rooms.backToEntrance"),
+        t(locale, "museum.squiggle.rooms.backToHub"),
+        direction
+      );
     }
-    return (
-      <Link
-        href={href}
-        rel={direction === "previous" ? "prev" : "next"}
-        className={`tw-group tw-flex tw-min-h-11 tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 tw-no-underline hover:tw-border-iron-500 ${
-          direction === "next" ? "tw-items-end tw-text-right" : ""
-        } ${FOCUS_RING}`}
-      >
-        <span className="tw-text-xs tw-uppercase tw-tracking-wider tw-text-iron-500">
-          {eyebrow}
-        </span>
-        <span className="tw-break-words tw-text-base tw-font-medium tw-text-iron-100 group-hover:tw-text-white">
-          {label}
-        </span>
-      </Link>
+    return card(
+      squiggleRoutes.room(target),
+      direction === "previous"
+        ? t(locale, "museum.squiggle.rooms.previous")
+        : t(locale, "museum.squiggle.rooms.next"),
+      roomName(target),
+      direction
     );
   };
   return (
@@ -145,7 +159,14 @@ function RoomPager({ room }: Readonly<{ room: SquiggleRoom }>) {
       aria-label={t(locale, "museum.squiggle.rooms.navLabel")}
       className="tw-mt-16 tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row"
     >
-      {link(previous, "previous")}
+      {inside
+        ? card(
+            squiggleRoutes.room(room),
+            t(locale, "museum.squiggle.rooms.backToRoom"),
+            roomName(room),
+            "previous"
+          )
+        : link(previous, "previous")}
       {link(next, "next")}
     </nav>
   );
@@ -205,7 +226,7 @@ export function RoomShell({
         </header>
       ) : null}
       {children}
-      <RoomPager room={room} />
+      <RoomPager room={room} inside={trailEnd !== undefined} />
     </article>
   );
 }

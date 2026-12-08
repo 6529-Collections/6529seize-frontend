@@ -370,7 +370,10 @@ export interface CatalogueAcquisition {
   /** Signed statements: the deed of gift, a purchasing agent's statement. */
   readonly statements: readonly CatalogueSignedStatement[];
   readonly records: readonly CatalogueRecordLine[];
-  /** ISO date of accession, or of authorization when not yet accessioned. */
+  /**
+   * ISO date of the first accession step; when there is none, or it has no
+   * date, the date of the last step.
+   */
   readonly date: string | null;
   /**
    * The date the acquisition's card and page show; null when neither the

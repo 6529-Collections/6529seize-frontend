@@ -1,5 +1,6 @@
 /**
- * P40 schema rules for the seven bodies in `ops.ts`.
+ * P40 schema rules for the seven bodies in `ops.ts`, with DECISION_CREATE
+ * as P61 1.16 has it (its config rules 1 to 25, rule version 7).
  *
  * Schema rules read only the bytes, the envelope and the signed rule
  * version's Params; a failure is inadmissible and free (P40 §1.3). A client
@@ -23,8 +24,8 @@ import {
   OpType,
   type BudgetLimit,
   type CapabilityGrantBody,
-  type CompetitionConfig,
-  type CompetitionCreateBody,
+  type DecisionConfig,
+  type DecisionCreateBody,
   type GroupRef,
   type IdentityCreateBody,
   type OperationSchema,
@@ -36,14 +37,20 @@ import {
 } from "./ops";
 import { bytes16, bytes32 } from "./schema";
 
-/** P40 §5.7 Params used by these rules ([E] values may change). */
+/**
+ * The Params these rules read. MAX_VOTE_ABS and MAX_SESSION_LIFETIME_MS are
+ * P40 §5.7's; the decision keys are rule version 7's entry values (P61 1.16:
+ * maxEntriesPerAuthor, minGapMs, maxGapMs, maxTimeLockMs), which a later rule
+ * set may change. MAX_WINNERS is 1.16's constant.
+ */
 export const PHASE1_PARAMS = {
   MAX_VOTE_ABS: 2n ** 53n - 1n,
   MAX_SESSION_LIFETIME_MS: 365n * 86_400_000n,
   MIN_GAP_MS: 3_600_000n,
-  MAX_GAP_MS: 31_536_000_000n,
+  MAX_GAP_MS: 6_307_200_000_000n,
   MAX_TIME_LOCK_MS: 2_592_000_000n,
-  MAX_ENTRIES_PER_AUTHOR: 64,
+  MAX_ENTRIES_PER_AUTHOR: 255,
+  MAX_WINNERS: 16,
 } as const;
 
 /** P31 0x0902 as P40 §3.5 states it: $6529 is `DerivedId(0, 0, 0x0902)`. */
@@ -126,7 +133,9 @@ export function isPhase1Cid(value: Hex): boolean {
   if (raw.length === 36) {
     return (first & 0x80) === 0;
   }
-  return (first & 0x80) !== 0 && ((raw[2] ?? 0) & 0x80) === 0;
+  // A minimal varint: its last byte is never zero (chain-tx ids::is_cid).
+  const last = raw[2] ?? 0;
+  return (first & 0x80) !== 0 && (last & 0x80) === 0 && last !== 0;
 }
 
 function cidCheck(value: Hex, field: number, required: boolean): Check {
@@ -370,15 +379,27 @@ function periodCheck(start: bigint, end: bigint, configField: number): Check {
       : null;
 }
 
-function configCreditChecks(c: CompetitionConfig): Check[] {
-  const isRep = c.creditSource === 4;
+const DECISION_RANK = 1;
+const DECISION_APPROVE = 2;
+const CREDIT_TDH = 1;
+const CREDIT_REP = 4;
+const BALLOTS_PUBLIC = 1;
+const ALL32: Hex = `0x${"ff".repeat(32)}`;
+
+function configCreditChecks(c: DecisionConfig): Check[] {
+  const isRep = c.creditSource === CREDIT_REP;
   return [
-    oneOf(c.kind, [1], CONFIG_FIELD, 1),
-    oneOf(c.creditSource, [1, 4], CONFIG_FIELD, 2),
-    () =>
-      isRep === isZero32(c.creditParam)
-        ? configFailure(ChainResultCode.FIELD_RULE, "TDH: zero; REP: a categoryId", 3)
-        : null,
+    oneOf(c.kind, [DECISION_RANK, DECISION_APPROVE], CONFIG_FIELD, 1),
+    oneOf(c.creditSource, [CREDIT_TDH, CREDIT_REP], CONFIG_FIELD, 2),
+    () => {
+      const none = isZero32(c.creditParam);
+      if (isRep && (none || c.creditParam.toLowerCase() === ALL32)) {
+        return configFailure(ChainResultCode.FIELD_RULE, "REP credits one category", 3);
+      }
+      return !isRep && !none
+        ? configFailure(ChainResultCode.FIELD_RULE, "TDH has no category", 3)
+        : null;
+    },
     () =>
       !isRep && !isZero32(c.creditor)
         ? configFailure(ChainResultCode.FIELD_RULE, "creditor is REP only", 4)
@@ -388,7 +409,7 @@ function configCreditChecks(c: CompetitionConfig): Check[] {
   ];
 }
 
-function configVoteChecks(c: CompetitionConfig): Check[] {
+function configVoteChecks(c: DecisionConfig): Check[] {
   const max = PHASE1_PARAMS.MAX_VOTE_ABS;
   return [
     () =>
@@ -406,15 +427,16 @@ function configVoteChecks(c: CompetitionConfig): Check[] {
   ];
 }
 
-function configScheduleChecks(c: CompetitionConfig): Check[] {
-  const { MIN_GAP_MS, MAX_GAP_MS, MAX_TIME_LOCK_MS, MAX_ENTRIES_PER_AUTHOR } = PHASE1_PARAMS;
+function configScheduleChecks(c: DecisionConfig): Check[] {
+  const { MIN_GAP_MS, MAX_GAP_MS, MAX_TIME_LOCK_MS, MAX_ENTRIES_PER_AUTHOR, MAX_WINNERS } =
+    PHASE1_PARAMS;
   return [
     periodCheck(c.participationStart, c.participationEnd, 11),
     periodCheck(c.votingStart, c.votingEnd, 13),
     () =>
-      c.firstDecision > 0n
-        ? null
-        : configFailure(ChainResultCode.FIELD_BOUND, "firstDecision > 0", 14),
+      c.firstResult === 0n && (c.gaps.length > 0 || c.rolling || c.scheduleEnd !== 0n)
+        ? configFailure(ChainResultCode.FIELD_RULE, "no result time: no gaps or end", 14)
+        : null,
     () =>
       c.gaps.some((gap) => gap < MIN_GAP_MS || gap > MAX_GAP_MS)
         ? configFailure(ChainResultCode.FIELD_BOUND, "each gap within MIN_GAP..MAX_GAP", 15)
@@ -424,16 +446,16 @@ function configScheduleChecks(c: CompetitionConfig): Check[] {
         ? configFailure(ChainResultCode.FIELD_RULE, "a rolling series needs a gap", 15)
         : null,
     () =>
-      c.scheduleEnd !== 0n && c.scheduleEnd <= c.firstDecision
-        ? configFailure(ChainResultCode.FIELD_RULE, "scheduleEnd after firstDecision", 17)
+      c.scheduleEnd !== 0n && c.scheduleEnd <= c.firstResult
+        ? configFailure(ChainResultCode.FIELD_RULE, "scheduleEnd after firstResult", 17)
         : null,
     () =>
       c.timeLock > MAX_TIME_LOCK_MS
         ? configFailure(ChainResultCode.FIELD_BOUND, "timeLock above MAX_TIME_LOCK", 18)
         : null,
     () =>
-      c.winnersPerDecision < 1 || c.winnersPerDecision > 16
-        ? configFailure(ChainResultCode.FIELD_BOUND, "1 to 16 winners", 19)
+      c.winnersPerResult < 1 || c.winnersPerResult > MAX_WINNERS
+        ? configFailure(ChainResultCode.FIELD_BOUND, "1 to 16 winners a result", 19)
         : null,
     () =>
       c.maxEntriesPerAuthor < 1 || c.maxEntriesPerAuthor > MAX_ENTRIES_PER_AUTHOR
@@ -442,15 +464,46 @@ function configScheduleChecks(c: CompetitionConfig): Check[] {
   ];
 }
 
-function competitionCreateRules(body: CompetitionCreateBody): ChainCodecError | null {
+/** P61 1.16's fields 22 to 25, and what APPROVE takes in rule version 7. */
+function configDecisionChecks(c: DecisionConfig): Check[] {
+  const approve = c.kind === DECISION_APPROVE;
+  const approveFields: readonly (readonly [number, boolean])[] = [
+    [14, c.firstResult === 0n],
+    [18, c.timeLock === 0n],
+    [19, c.winnersPerResult === 1],
+  ];
+  return [
+    oneOf(c.ballots, [BALLOTS_PUBLIC], CONFIG_FIELD, 22),
+    () =>
+      (approve && c.threshold < 1n) || (!approve && c.threshold !== 0n)
+        ? configFailure(ChainResultCode.FIELD_RULE, "threshold: APPROVE at least 1, RANK 0", 23)
+        : null,
+    () => (c.holdMs === 0n ? null : configFailure(ChainResultCode.FIELD_RULE, "holdMs is 0", 24)),
+    () =>
+      !approve && c.maxWinners !== 0
+        ? configFailure(ChainResultCode.FIELD_RULE, "maxWinners is APPROVE only", 25)
+        : null,
+    () => {
+      const unmet = approve ? approveFields.find(([, ok]) => !ok) : undefined;
+      return unmet === undefined
+        ? null
+        : configFailure(ChainResultCode.FIELD_RULE, "APPROVE: no result, lock, 1 winner", unmet[0]);
+    },
+  ];
+}
+
+function decisionCreateRules(body: DecisionCreateBody): ChainCodecError | null {
   return firstFailure([
+    () =>
+      isZero32(body.waveId) ? failure(ChainResultCode.FIELD_RULE, "waveId non-zero", 1) : null,
     atLeastOne(body.expectedVersion, 2),
     groupRefCheck(body.submitGroup, 3),
     groupRefCheck(body.voteGroup, 4),
     cidCheck(body.metadataCid, 5, false),
-    ...configCreditChecks(body.competition),
-    ...configVoteChecks(body.competition),
-    ...configScheduleChecks(body.competition),
+    ...configCreditChecks(body.decision),
+    ...configVoteChecks(body.decision),
+    ...configScheduleChecks(body.decision),
+    ...configDecisionChecks(body.decision),
   ]);
 }
 
@@ -514,8 +567,8 @@ export function checkBodyRules(
       return submissionCreateRules(body as SubmissionCreateBody);
     case OpType.VOTE_SET:
       return voteSetRules(body as VoteSetBody);
-    case OpType.COMPETITION_CREATE:
-      return competitionCreateRules(body as CompetitionCreateBody);
+    case OpType.DECISION_CREATE:
+      return decisionCreateRules(body as DecisionCreateBody);
     case OpType.RATING_SET:
       return ratingSetRules(body as RatingSetBody, ctx);
     default:

@@ -274,3 +274,23 @@ export function SquiggleHub({
     </>
   );
 }
+
+/**
+ * The way on at the end of the series essay, which on a phone lies many
+ * screens below the room bar and the floor plan: into Room 1.
+ */
+export function EssayExit() {
+  return (
+    <p className="tw-m-0 tw-mt-10">
+      <Link
+        href={squiggleRoutes.room("squiggles")}
+        className={`tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-px-4 tw-py-2 tw-text-base tw-font-medium tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 hover:tw-text-white ${FOCUS_RING} focus-visible:tw-rounded-lg`}
+      >
+        {t(locale, "museum.squiggle.hub.essayExit", {
+          room: roomName("squiggles"),
+        })}
+        <span aria-hidden="true">→</span>
+      </Link>
+    </p>
+  );
+}
