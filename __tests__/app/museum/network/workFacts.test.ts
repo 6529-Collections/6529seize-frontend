@@ -584,6 +584,27 @@ describe("the platform project line", () => {
       full: "0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d",
     });
   });
+
+  it("on screen, breaks a wrapped line only between words of the project and before each “·”", () => {
+    const onScreen = (value: typeof squiggle) =>
+      platformProjectParts(value, (short) => short, {
+        wholeUnits: true,
+      }).join("");
+    const nb = "\u00a0";
+    expect(onScreen(squiggle)).toBe(
+      `Art Blocks project 0 on the contract “Art${nb}Blocks” (0x059e…ac3a) ·${nb}Curated${nb}Series${nb}1 ·${nb}Art${nb}Blocks${nb}500`
+    );
+    expect(onScreen(themesAndVariations)).toBe(
+      `Art Blocks project 0 on the contract “Sothebys${nb}Gen${nb}Art” (0xe034…aa5d) ·${nb}Engine`
+    );
+    expect(onScreen({ ...squiggle, category: null, heritageSeries: null })).toBe(
+      `Art Blocks project 0 on the contract “Art${nb}Blocks” (0x059e…ac3a) ·${nb}Art${nb}Blocks${nb}500`
+    );
+    const longName = "A Contract Name Longer Than Thirty-Two Letters";
+    expect(onScreen({ ...themesAndVariations, contractName: longName })).toBe(
+      `Art Blocks project 0 on the contract “${longName}” (0xe034…aa5d) ·${nb}Engine`
+    );
+  });
 });
 
 describe("caption dates", () => {

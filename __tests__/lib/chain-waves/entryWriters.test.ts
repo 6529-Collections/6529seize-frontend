@@ -21,6 +21,7 @@ import {
 import { createdEntryId } from "@/lib/chain-waves/entryOps";
 import {
   ChainEntryPendingError,
+  sendWalletWrite,
   writeChainEntry,
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
@@ -757,20 +758,58 @@ describe("the gateway's answers", () => {
 });
 
 describe("a write's progress", () => {
+  /** A draft as the gateway gives it, as far as these writes read it. */
+  const SIGNED_DRAFT = {
+    txId: TX,
+    typedData: {
+      primaryType: "SubmissionCreate",
+      message: { header: { expiresAt: "1796410000000" } },
+    },
+  };
   const signingRun = (outcome: () => unknown) =>
     run.mockImplementation(
       async (
         _request: unknown,
         _primaryType: string,
-        signer: { sign: (draft: { txId: Hex }) => Promise<Hex> }
+        signer: { sign: (draft: typeof SIGNED_DRAFT) => Promise<Hex> }
       ) => {
-        await signer.sign({ txId: TX });
+        await signer.sign(SIGNED_DRAFT);
         return outcome();
       }
     );
+  const sendWith = (onSigned: (txId: Hex, expiresAt: number | null) => void) =>
+    sendWalletWrite(
+      () => ({ request: {}, primaryType: "SubmissionCreate" }) as never,
+      {
+        actor: {},
+        signer: { keyType: 1, sign: async () => "0x01" },
+      } as never,
+      {
+        pending: () => new ChainOperationError("timeout", "sent"),
+        onStage: undefined,
+        onSigned,
+        signal: undefined,
+        about: {},
+      }
+    );
+
+  it("tells onSigned the transaction and the draft's expiresAt once the wallet signs", async () => {
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
+    const onSigned = jest.fn();
+    await sendWith(onSigned);
+    expect(onSigned).toHaveBeenCalledWith(TX, 1_796_410_000_000);
+  });
+
+  it("goes on when what hears the signature throws", async () => {
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
+    const draft = await sendWith(() => {
+      throw new Error("storage is full");
+    });
+    expect(draft).toBe(SIGNED_DRAFT);
+  });
 
   it("says it is preparing, then waits for the wallet only while its prompt is open", async () => {
-    signingRun(() => ({ draft: { txId: TX } }));
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
     const stages: string[] = [];
     await writeChainEntry(config, WALLET, {
       request: request(),
@@ -782,7 +821,7 @@ describe("a write's progress", () => {
   });
 
   it("waits for the wallet during the consent's prompt, and prepares again after it", async () => {
-    signingRun(() => ({ draft: { txId: TX } }));
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
     const stages: string[] = [];
     let duringPrompt: string | undefined;
     await writeChainEntry(config, WALLET, {

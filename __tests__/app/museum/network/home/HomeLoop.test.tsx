@@ -179,6 +179,25 @@ describe("HomeLoop", () => {
     expect(headline()).toBe("Funds pooled by members bought it for 0.459 ETH.");
   });
 
+  it("gives a price in full, as the acquisition's page does", () => {
+    // A price of 0.4589999999 ETH, which six digits would round to 0.459.
+    renderLoop([
+      story("p1", "communityPurchase", {
+        paid: {
+          kind: "communityPurchase",
+          contributors: null,
+          priceWei: "458999999900000000",
+        },
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    expect(headline()).toBe(
+      "Funds pooled by members bought it for 0.4589999999 ETH."
+    );
+  });
+
   it("lists the path of the funds in the order of its records' times", () => {
     renderLoop([
       story("p1", "communityPurchase", {

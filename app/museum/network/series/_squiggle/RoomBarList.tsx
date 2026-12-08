@@ -7,8 +7,8 @@ import { SCROLL_AREA } from "@/components/museum/catalogue/styles";
  * The room bar's list of pills. From lg up the pills wrap, so all ten show
  * and nothing scrolls. Below lg the row scrolls sideways: on arrival the
  * current room's pill is moved to the middle of the row (at once, so reduced
- * motion gets the same), and a fade at the right edge shows while more pills
- * lie beyond it.
+ * motion gets the same), and a fade at either edge shows while more pills
+ * lie beyond it, so a pill cut at the edge never ends in a hard line.
  */
 export function RoomBarList({
   current,
@@ -19,7 +19,8 @@ export function RoomBarList({
   children: ReactNode;
 }>) {
   const list = useRef<HTMLOListElement>(null);
-  const fade = useRef<HTMLSpanElement>(null);
+  const fadeRight = useRef<HTMLSpanElement>(null);
+  const fadeLeft = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const element = list.current;
@@ -35,12 +36,18 @@ export function RoomBarList({
         behavior: "instant",
       });
     }
-    // The fade is set on the element itself: it follows the row's scroll,
-    // which React does not render from.
+    // The fades are set on the elements themselves: they follow the row's
+    // scroll, which React does not render from.
     const update = () => {
-      const more =
+      const after =
         element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
-      if (fade.current !== null) fade.current.style.opacity = more ? "1" : "0";
+      const before = element.scrollLeft > 1;
+      if (fadeRight.current !== null) {
+        fadeRight.current.style.opacity = after ? "1" : "0";
+      }
+      if (fadeLeft.current !== null) {
+        fadeLeft.current.style.opacity = before ? "1" : "0";
+      }
     };
     element.addEventListener("scroll", update, { passive: true });
     // Also reports the first size, so the fade is right from the start.
@@ -64,7 +71,12 @@ export function RoomBarList({
         {children}
       </ol>
       <span
-        ref={fade}
+        ref={fadeLeft}
+        aria-hidden="true"
+        className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-0 tw-w-12 tw-bg-gradient-to-r tw-from-black tw-to-transparent tw-opacity-0 lg:tw-hidden"
+      />
+      <span
+        ref={fadeRight}
         aria-hidden="true"
         className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-right-0 tw-w-12 tw-bg-gradient-to-l tw-from-black tw-to-transparent lg:tw-hidden"
       />

@@ -653,7 +653,8 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         { timeout: 60_000 }
       )
       .toBe(true);
-    await image.scrollIntoViewIfNeeded();
+    // Bounded, so an image gone by now fails here, not at the test timeout.
+    await image.scrollIntoViewIfNeeded({ timeout: 10_000 });
     const box = await image.boundingBox();
     if (box === null) throw new Error("The card's image must be on screen");
     // A click on the image itself, where a visitor clicks, not on the caption.

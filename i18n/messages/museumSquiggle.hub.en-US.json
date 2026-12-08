@@ -5,5 +5,6 @@
   "museum.squiggle.hub.wallHeading": "Squiggles from across the series",
   "museum.squiggle.hub.wallNote": "Squiggles {step} numbers apart, from #0 to #{last}, with the Museum's #{museum} placed in the middle.",
   "museum.squiggle.hub.wallMuseum": "#{number}, in the Collection",
-  "museum.squiggle.hub.roomsHeading": "Rooms"
+  "museum.squiggle.hub.roomsHeading": "Rooms",
+  "museum.squiggle.hub.essayExit": "Enter Room 1: {room}"
 }

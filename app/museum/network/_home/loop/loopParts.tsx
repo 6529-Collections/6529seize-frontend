@@ -34,8 +34,12 @@ export const LINE_BUTTON = `${LINE_BUTTON_BASE} tw-border-iron-700 tw-text-iron-
 export const ICON_BUTTON = `tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-none tw-border tw-border-solid tw-p-0 ${FOCUS}`;
 export const FADE_IN = "tw-animate-fadeIn motion-reduce:tw-animate-none";
 
+/**
+ * An amount in wei in full, as "1.25 ETH", the same figure the acquisition's
+ * page gives; null when the records hold none.
+ */
 export function etherText(wei: string | null): string | null {
-  const ether = weiToEther(wei);
+  const ether = weiToEther(wei, 18);
   return ether === null
     ? null
     : t(locale, "museum.catalogue.home.ether", {

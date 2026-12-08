@@ -641,16 +641,18 @@ describe("Work page", () => {
     );
     expect(html).toContain(">Project</dt>");
     expect(html).toContain(
-      "Art Blocks project 0 on the contract “Sothebys Gen Art” ("
+      // On screen a short contract name, each detail and the mark stay whole,
+      // through no-break spaces.
+      "Art Blocks project 0 on the contract “Sothebys\u00a0Gen\u00a0Art” ("
     );
     // The address is short on screen, in full on hover and for screen readers.
     expect(html).toContain(
       '<span aria-hidden="true" title="0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d">0xe034…aa5d</span>'
     );
     expect(html).toMatch(
-      /<span class="tw-sr-only"> (?:<!-- -->)?0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d<\/span>\) · Engine/u
+      /<span class="tw-sr-only"> (?:<!-- -->)?0xe034bb2b1b9471e11cf1a0a9199a156fb227aa5d<\/span>\) ·\u00a0Engine/u
     );
-    expect(html).not.toContain("Art Blocks 500");
+    expect(html).not.toMatch(/Art[ \u00a0]Blocks[ \u00a0]500/u);
     expect(html).not.toContain("etherscan.io/address");
     expect(html.indexOf(">Token</dt>")).toBeLessThan(
       html.indexOf(">Project</dt>")
@@ -831,13 +833,13 @@ describe("Collection and Series pages", () => {
       await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
     );
     expect(html).toContain(
-      "Art Blocks project 100 on the contract “Art Blocks” ("
+      "Art Blocks project 100 on the contract “Art\u00a0Blocks” ("
     );
     expect(html).toContain(
       'title="0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270">0xa7d8…d270</span>'
     );
     expect(html).toMatch(
-      /0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270<\/span>\) · Curated Series 3 · Art Blocks 500/u
+      /0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270<\/span>\) ·\u00a0Curated\u00a0Series\u00a03 ·\u00a0Art\u00a0Blocks\u00a0500/u
     );
     const line = html.indexOf("Art Blocks project 100");
     expect(line).toBeGreaterThan(html.indexOf(">Casey Reas</a>"));

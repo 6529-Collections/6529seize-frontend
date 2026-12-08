@@ -325,7 +325,11 @@ function paidOf(
       };
     case "memeCardFunding":
     case "openCall": {
-      const named = (funding?.funders ?? []).map((funder) => funder.label);
+      // The home page names the funders that have a page; the acquisition's
+      // page lists them all.
+      const named = (funding?.funders ?? [])
+        .filter((funder) => funder.href !== null)
+        .map((funder) => funder.label);
       const credited = fundersFromCredit(work.creditLine).filter(
         (name) => !named.includes(name)
       );

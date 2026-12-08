@@ -31,13 +31,18 @@ import {
   isCompetitionAccessError,
 } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useChainWavesActive,
+  useWavesWritesPaused,
+} from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import { CompetitionState } from "./CompetitionState";
 import CompetitionAdmin from "./CompetitionAdmin";
 import CompetitionResources from "./CompetitionResources";
 import CompetitionEntryForm from "./CompetitionEntryForm";
 import CompetitionDraftEditor from "./CompetitionDraftEditor";
+import { ChainDecisionDraftPanel } from "./ChainDecisionPublish";
+import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import CompetitionBackLink from "./CompetitionBackLink";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
@@ -74,6 +79,7 @@ export function NativeCompetitionContent({
   const wavesWritesPaused = useWavesWritesPaused();
   // Entries open there at the switch-on.
   const entriesPaused = useWavesWritesPaused("entries");
+  const chainWavesActive = useChainWavesActive();
   const pathname = usePathname();
   const router = useRouter();
   const navigateTab = useWaveTabNavigation();
@@ -165,6 +171,21 @@ export function NativeCompetitionContent({
       )}
     </>
   );
+  // A decision whose first step is on the 6529 Network and whose second
+  // didn't go in: 6529.io lists it as a draft once it's final.
+  const chainDraftId =
+    chainWavesActive &&
+    competition.permissions.administer &&
+    competition.lifecycle === ApiCompetitionLifecycle.Draft
+      ? apiChainId(competition)
+      : null;
+  if (chainDraftId !== null) {
+    return (
+      <div className="tw-flex tw-min-h-full tw-flex-1 tw-flex-col tw-gap-5">
+        <ChainDecisionDraftPanel wave={wave} decisionId={chainDraftId} />
+      </div>
+    );
+  }
   if (
     competition.permissions.administer &&
     !wavesWritesPaused &&

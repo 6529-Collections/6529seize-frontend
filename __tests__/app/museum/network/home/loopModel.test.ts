@@ -398,6 +398,31 @@ describe("credit lines", () => {
       funders: ["MadaCollects"],
     });
   });
+
+  it("names only the funders that have a page", () => {
+    const approval = decision("1400081", { type: "approval" });
+    const work = { ...loopWork("w1"), creditLine: null } as CatalogueWork;
+    const funded = acquisitionOf("a", "memeCardFunding", [work], [approval], {
+      funding: {
+        memeCard: null,
+        priceWei: null,
+        funders: [
+          { label: "Collector", href: "/collector", amountWei: null },
+          { label: "0x1234…abcd", href: null, amountWei: "500000000000000000" },
+        ],
+      },
+    } as unknown as Partial<CatalogueAcquisition>);
+    const story = storyOf(
+      catalogueOf([funded], [approval]),
+      funded,
+      work,
+      decisionsByHref([approval])
+    );
+    expect(story?.paid).toMatchObject({
+      kind: "memeCardFunding",
+      funders: ["Collector"],
+    });
+  });
 });
 
 describe("ballotOf", () => {

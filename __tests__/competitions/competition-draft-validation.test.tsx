@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   act,
   fireEvent,
@@ -27,6 +28,27 @@ let mockStepProps: {
   lockVotingCredits?: boolean;
 } = {};
 const mockRequestAuth = jest.fn().mockResolvedValue({ success: true });
+// The 6529 Network's publisher in a wave that moved; null where writes stay
+// on 6529.io.
+let mockChainPublisher: {
+  publish: jest.Mock;
+  open: jest.Mock;
+  busy: boolean;
+  done: boolean;
+  created: boolean;
+  status: ReactNode;
+} | null = null;
+// What the editor gives the publisher: whenFinal drops its copy of the draft.
+let mockPublisherOptions: { whenFinal?: () => void } | undefined;
+jest.mock("@/components/competitions/ChainDecisionPublish", () => ({
+  useChainDecisionPublisher: (
+    _wave: unknown,
+    options?: { whenFinal?: () => void }
+  ) => {
+    mockPublisherOptions = options;
+    return mockChainPublisher;
+  },
+}));
 const mockReplace = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -177,6 +199,8 @@ beforeEach(() => {
   mockConfiguration = undefined;
   mockHasEntries = false;
   mockStepProps = {};
+  mockChainPublisher = null;
+  mockPublisherOptions = undefined;
   HTMLElement.prototype.scrollIntoView = jest.fn();
 });
 afterEach(() => jest.useRealTimers());
@@ -242,6 +266,120 @@ it.each([
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
     }
     expect(screen.getByText(expected)).toBeVisible();
+  }
+);
+
+it("publishes a new decision on the 6529 Network in a wave that moved, with nothing sent to 6529.io's API", async () => {
+  const publish = jest.fn().mockResolvedValue(true);
+  mockChainPublisher = {
+    publish,
+    open: jest.fn(),
+    busy: false,
+    done: false,
+    created: false,
+    status: <p>Two signatures, step by step</p>,
+  };
+  render(<CompetitionDraftEditor wave={wave} onClose={jest.fn()} />);
+  // What the 6529 Network doesn't take yet is hidden, and the page says so.
+  expect(
+    screen.queryByRole("checkbox", { name: "Anonymous submissions" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/The 6529 Network doesn't take these settings yet/)
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("combobox", { name: "Decision type" }));
+  fireEvent.click(screen.getByRole("option", { name: "Approve" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Decision name" }), {
+    target: { value: "Approve on the network" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(
+    screen.getByText(/New groups can't be made on this page/)
+  ).toBeInTheDocument();
+  for (let step = 0; step < 3; step++) {
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  }
+  expect(mockStepProps).toMatchObject({ chainDecision: true });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Approval threshold" }),
+    { target: { value: "50" } }
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add outcome" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Manual action" }), {
+    target: { value: "Recognize the winner" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  for (let step = 0; step < 2; step++) {
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  }
+  expect(screen.getByText("Two signatures, step by step")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+  expect(publish.mock.calls[0]?.[0]).toMatchObject({
+    title: "Approve on the network",
+    participation: { anonymous_submissions: false },
+    rules: {
+      type: "APPROVE",
+      winning_threshold: 50,
+      time_lock_ms: null,
+      winning_threshold_min_duration_ms: null,
+    },
+  });
+  expect(createCompetition).not.toHaveBeenCalled();
+  expect(updateCompetition).not.toHaveBeenCalled();
+  expect(performCompetitionAction).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+  // This browser's copy of the draft stays until step 2 is final.
+  const copies = () =>
+    Array.from({ length: localStorage.length }, (_, index) =>
+      localStorage.key(index)
+    ).filter((key) => key?.startsWith("competition-editor:"));
+  expect(copies()).toHaveLength(1);
+  act(() => mockPublisherOptions?.whenFinal?.());
+  expect(copies()).toEqual([]);
+});
+
+it.each([
+  { done: false, status: "Open the decision (step 2 of 2)" },
+  { done: true, status: "Done. Final in a few minutes." },
+])(
+  "offers no second Publish once step 1 is in a block (done: $done)",
+  ({ done, status }) => {
+    mockChainPublisher = {
+      publish: jest.fn(),
+      open: jest.fn(),
+      busy: false,
+      done,
+      created: true,
+      status: <p>{status}</p>,
+    };
+    const form = renderHook(() =>
+      useWaveConfig({ initialWaveType: ApiWaveType.Rank })
+    );
+    mockConfiguration = competitionFormToDraft(
+      {
+        ...form.result.current.config,
+        overview: { ...form.result.current.config.overview, name: "Done" },
+        dates: { ...form.result.current.config.dates, ongoingRanking: true },
+      },
+      ""
+    );
+    form.unmount();
+    render(
+      <CompetitionDraftEditor
+        wave={wave}
+        competition={draft}
+        onClose={jest.fn()}
+      />
+    );
+    for (let step = 0; step < 6; step++)
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText(status)).toBeVisible();
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent)
+    ).toEqual(["Close editor", "Previous"]);
   }
 );
 

@@ -6,6 +6,8 @@ import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
+import { FrameCover } from "./FrameCover";
+import { CHECK_TIMEOUT_MS } from "./kept/chain";
 import { SizedFrame } from "./SizedFrame";
 
 const locale = DEFAULT_LOCALE;
@@ -14,7 +16,9 @@ const locale = DEFAULT_LOCALE;
  * A Chromie Squiggle running live: the on-chain script and p5.js 1.0.0 from
  * the Museum's copies on IPFS, in a sandboxed frame (scripts only, no access
  * to this page). It starts still, as the script does; a click or tap sets
- * the colours moving.
+ * the colours moving. Until the frame loads, a line says the Squiggle is
+ * coming from IPFS; after twenty seconds, that it has not, with the viewer's
+ * page in a new tab.
  */
 export function LiveSquiggle({
   src,
@@ -43,7 +47,22 @@ export function LiveSquiggle({
         ref={frame}
         className="tw-relative tw-aspect-[3/2] tw-w-full tw-overflow-hidden tw-bg-white"
       >
-        <SizedFrame src={src} title={title} />
+        <SizedFrame
+          src={src}
+          title={title}
+          timeoutMs={CHECK_TIMEOUT_MS}
+          cover={(wait) => (
+            <FrameCover
+              wait={wait}
+              href={src}
+              text={{
+                loading: t(locale, "museum.squiggle.live.loading"),
+                slow: t(locale, "museum.squiggle.live.slow"),
+                open: t(locale, "museum.squiggle.live.open"),
+              }}
+            />
+          )}
+        />
       </div>
       <figcaption className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm tw-leading-6">
         {showInstructions ? (

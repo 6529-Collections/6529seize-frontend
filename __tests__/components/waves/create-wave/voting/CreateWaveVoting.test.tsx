@@ -721,4 +721,66 @@ describe("CreateWaveVoting", () => {
       screen.getByText(/This hold checks the time-weighted score./)
     ).toBeInTheDocument();
   });
+
+  describe("for a decision on the 6529 Network", () => {
+    const creditTypesOffered = () =>
+      screen
+        .getAllByTestId(/^radio-/)
+        .map((radio) => radio.getAttribute("data-testid"));
+
+    it("offers only TDH and Rep credits", () => {
+      const { rerender } = render(
+        <CreateWaveVoting {...baseProps} chainDecision />
+      );
+
+      expect(creditTypesOffered()).toEqual([
+        `radio-${ApiWaveCreditType.Tdh}`,
+        `radio-${ApiWaveCreditType.Rep}`,
+      ]);
+
+      rerender(
+        <CreateWaveVoting
+          {...baseProps}
+          chainDecision
+          waveType={ApiWaveType.Approve}
+        />
+      );
+
+      expect(creditTypesOffered()).toEqual([
+        `radio-${ApiWaveCreditType.Tdh}`,
+        `radio-${ApiWaveCreditType.Rep}`,
+      ]);
+    });
+
+    it("shows an approval no time weighting and no hold, even when the draft has both", () => {
+      render(
+        <CreateWaveVoting
+          {...baseProps}
+          chainDecision
+          waveType={ApiWaveType.Approve}
+          approvalThresholdTimeMs={60_000}
+          timeWeighted={{
+            enabled: true,
+            averagingInterval: 1,
+            averagingIntervalUnit: "hours",
+          }}
+        />
+      );
+
+      openAdvancedSettings();
+
+      expect(screen.getByLabelText("Vote cap per identity")).toBeVisible();
+      expect(screen.getByTestId("negative")).toBeVisible();
+      expect(screen.queryByTestId("time-weighted")).toBeNull();
+      expect(screen.queryByText("Approval hold")).toBeNull();
+      expect(screen.queryByRole("radio", { name: /^No hold/ })).toBeNull();
+      expect(
+        screen.queryByRole("radio", { name: /^Require hold time/ })
+      ).toBeNull();
+      expect(screen.queryByTestId("approval-hold-detail")).toBeNull();
+      expect(
+        screen.queryByLabelText("Minimum time above threshold")
+      ).toBeNull();
+    });
+  });
 });
