@@ -395,6 +395,7 @@ export function useChainDecisionPublisher(
     notes,
     lookUpNoted,
     stopReads,
+    unmounted,
   ]);
   if (!active || !config) {
     return null;
