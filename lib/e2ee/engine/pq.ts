@@ -1,7 +1,7 @@
 import { asE2eeApiError } from "../api-errors";
 import type { ApiE2eePqEnrolment } from "../api-types";
-import { digestBytes } from "../digests";
-import { loadOrCreateApprovalKey } from "../pq/approval-key-store";
+import { compareAscii, digestBytes } from "../digests";
+import { loadOrCreateApprovalKey } from "../pq/approval-key";
 import type { PqKeyChange } from "../pq/key-change";
 import type { PqCallOptions } from "../pq/signer";
 import {
@@ -637,7 +637,7 @@ function ownDevicesWhere(
 
 function needsAccept(ctx: EngineContext): E2eePqKeyChange[] {
   const out: E2eePqKeyChange[] = [];
-  for (const profileId of ctx.pq.cachedProfiles().sort()) {
+  for (const profileId of ctx.pq.cachedProfiles().sort(compareAscii)) {
     const evaluation = ctx.pq.snapshot(profileId);
     const enrolment = evaluation?.enrolment ?? null;
     const verdict = evaluation ? verdictOf(ctx, evaluation, "") : null;

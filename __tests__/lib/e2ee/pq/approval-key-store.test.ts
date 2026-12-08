@@ -12,12 +12,14 @@ import { bytesToHex, hexToBytes, keccak256 } from "viem";
 
 import { removeAllE2eeLocalData } from "@/lib/e2ee/local-data";
 import {
-  createIndexedDbPqApprovalKeyStore,
-  createMemoryPqApprovalKeyStore,
-  E2EE_PQ_DB_NAME,
   generateApprovalSeed,
   loadApprovalKey,
   loadOrCreateApprovalKey,
+} from "@/lib/e2ee/pq/approval-key";
+import {
+  createIndexedDbPqApprovalKeyStore,
+  createMemoryPqApprovalKeyStore,
+  E2EE_PQ_DB_NAME,
   type PqApprovalKeyStore,
 } from "@/lib/e2ee/pq/approval-key-store";
 import { PqSigner } from "@/lib/e2ee/pq/signer";

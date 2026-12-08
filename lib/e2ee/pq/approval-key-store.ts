@@ -15,19 +15,16 @@
  * Sealing and opening go through WebCrypto, which keeps its own copies of
  * the seed that no caller can wipe; the callers wipe theirs.
  *
- * `local-data.ts` loads this module with the page, so it imports no record
- * or signer code at runtime.
+ * `local-data.ts` loads this module with the page, so it holds only the
+ * stores; loading and making a key (`approval-key.ts`) is the engine's.
  */
-import { bytesToHex, hexToBytes, keccak256 } from "viem";
-import { randomBytes } from "../bytes";
+import { bytesToHex, hexToBytes } from "viem";
 import {
   generateSealingKey,
   openSealedBytes,
   sealBytes,
   type SealedState,
-} from "../storage";
-import { PQ_SEED_BYTES, type PqPublicKey } from "./records";
-import type { PqCallOptions, PqSigner } from "./signer";
+} from "../sealing";
 
 export const E2EE_PQ_DB_NAME = "6529-e2ee-pq";
 const DB_VERSION = 1;
@@ -63,14 +60,8 @@ export interface PqApprovalKeyStore {
   deleteProfile(profileId: string): Promise<void>;
 }
 
-/** An approval key ready to sign: its seed, public key and key hash. */
-interface PqApprovalKey extends PqPublicKey {
-  readonly seed: Uint8Array;
-}
-
-/** 48 bytes from `crypto.getRandomValues`. */
-export const generateApprovalSeed = (): Uint8Array =>
-  randomBytes(PQ_SEED_BYTES);
+/** A key's seed: SK.seed, SK.prf and PK.seed, 16 bytes each. */
+export const PQ_SEED_BYTES = 48;
 
 const lower = (value: string): string => value.toLowerCase();
 
@@ -79,91 +70,6 @@ const seedProblem = (seed: Uint8Array): Error | null =>
   seed.length === PQ_SEED_BYTES
     ? null
     : new Error("An approval key seed is 48 bytes");
-
-/**
- * The key with its public key: the one kept beside the seed, else derived
- * (in the worker only, for a `background` call) and kept. A kept key that
- * does not match its seed fails safe: `signKeyGrant` derives the key again
- * and refuses a grant whose signer hash differs.
- */
-async function withPublicKey(
-  store: PqApprovalKeyStore,
-  signer: Pick<PqSigner, "publicKeyFromSeed">,
-  ids: { readonly profileId: string; readonly deviceKey: string },
-  seed: Uint8Array,
-  options: PqCallOptions
-): Promise<PqApprovalKey> {
-  let publicKey = await store.getPublicKey(ids.profileId, ids.deviceKey);
-  if (publicKey === null) {
-    publicKey = await signer.publicKeyFromSeed(seed, options);
-    await store.setPublicKey(ids.profileId, ids.deviceKey, publicKey);
-  }
-  return {
-    seed,
-    publicKey: bytesToHex(publicKey),
-    keyHash: keccak256(publicKey),
-  };
-}
-
-/**
- * This device's approval key, or null when it has none. A `background` load
- * of a key with no public key kept derives it only in the signing worker
- * (signer.ts).
- */
-export async function loadApprovalKey(
-  store: PqApprovalKeyStore,
-  signer: Pick<PqSigner, "publicKeyFromSeed">,
-  profileId: string,
-  deviceKey: string,
-  options: PqCallOptions = {}
-): Promise<PqApprovalKey | null> {
-  const seed = await store.get(profileId, deviceKey);
-  return seed === null
-    ? null
-    : await withPublicKey(
-        store,
-        signer,
-        { profileId, deviceKey },
-        seed,
-        options
-      );
-}
-
-/**
- * This device's approval key, made and stored first when it has none (F1).
- * Announcing it to the server is the caller's next step. A `background`
- * call derives the public key only in the signing worker (signer.ts).
- */
-export async function loadOrCreateApprovalKey(
-  store: PqApprovalKeyStore,
-  signer: Pick<PqSigner, "publicKeyFromSeed">,
-  profileId: string,
-  deviceKey: string,
-  options: PqCallOptions = {}
-): Promise<PqApprovalKey> {
-  const existing = await loadApprovalKey(
-    store,
-    signer,
-    profileId,
-    deviceKey,
-    options
-  );
-  if (existing !== null) {
-    return existing;
-  }
-  const fresh = generateApprovalSeed();
-  const seed = await store.putIfAbsent(profileId, deviceKey, fresh);
-  if (seed !== fresh) {
-    fresh.fill(0);
-  }
-  return await withPublicKey(
-    store,
-    signer,
-    { profileId, deviceKey },
-    seed,
-    options
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Memory

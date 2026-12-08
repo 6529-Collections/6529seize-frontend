@@ -4,7 +4,7 @@ import type {
   ApiE2eePqEnrolment,
   ApiE2eePqGrant,
 } from "../api-types";
-import { loadApprovalKey } from "../pq/approval-key-store";
+import { loadApprovalKey } from "../pq/approval-key";
 import { PQ_NO_WORKER } from "../pq/protocol";
 import {
   buildKeyGrantFields,

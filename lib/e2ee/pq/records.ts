@@ -45,8 +45,6 @@ export const PQ_KEY_TYPE = 8;
 const KEY_GRANT_VERSION = 3;
 const PQ_PUBLIC_KEY_BYTES = 32;
 export const PQ_SIGNATURE_BYTES = 7856;
-/** A key's seed: SK.seed, SK.prf and PK.seed, 16 bytes each. */
-export const PQ_SEED_BYTES = 48;
 const RECOVERY_SECRET_BYTES = 32;
 /** A grant runs 180 days from its minute. */
 const PQ_GRANT_LIFETIME_SECONDS = 15_552_000;

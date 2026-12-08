@@ -28,13 +28,13 @@ import { ConversationCreator } from "./conversation-creation";
 import { ConversationRestarter } from "./conversation-restart";
 import { UnsentMessages } from "./unsent";
 import { EngineController } from "./controller";
+import { DeviceActions } from "./device-actions";
 import {
   confirmOwnRejection,
   markRevocationUnverified,
   needsNewDevice,
   refreshMe,
   renewStoredDeviceIfDue,
-  submitRevocation,
 } from "./enroll";
 import { backupHistory, importBackupHistory } from "./backup";
 import { EnrollmentFlight, NEEDS_ENROLLMENT } from "./enrollment-flight";
@@ -56,7 +56,6 @@ import { latestReadSeq } from "./history";
 import { PollActions } from "./polls";
 import { refreshPqProfile, runPqBackground } from "./pq";
 import { PqActions } from "./pq-actions";
-import { pqMayRevoke } from "./pq-pins";
 import { previewReport, sendReport } from "./report";
 import { renameEngineDevice } from "./rename";
 import { queueImported, queueMessage, queueTargeted } from "./send";
@@ -69,13 +68,7 @@ import {
   supported,
 } from "./setup";
 import { toE2eeMessage } from "./store";
-import {
-  approveDevice,
-  findApprovalTarget,
-  ignoreUntrustedDevice,
-  isTrustedMemberDevice,
-  refreshOwnDeviceApprovals,
-} from "./trust";
+import { isTrustedMemberDevice, refreshOwnDeviceApprovals } from "./trust";
 
 /** Contract section 12 engine: framework-agnostic, one instance per profile. */
 
@@ -91,6 +84,7 @@ class E2eeEngineImpl implements E2eeEngineExt {
   private readonly enrollment: EnrollmentFlight;
   private readonly readSync: ReadSync;
   private readonly pq: PqActions;
+  private readonly devices: DeviceActions;
 
   constructor(ctx: EngineContext) {
     this.ctx = ctx;
@@ -153,6 +147,21 @@ class E2eeEngineImpl implements E2eeEngineExt {
       background: (task) => {
         this.background(task);
       },
+    });
+    this.devices = new DeviceActions(ctx, {
+      requireReady: () => this.requireReady(),
+      refreshMe: () => this.refreshMe(),
+      wipe: () => this.wipe(),
+      trustGate: (target) => this.pq.trustGate(target),
+      addOtherDevices: (g) => this.controller.addOtherDevices(g),
+      maintain: (g) => this.controller.maintain(g),
+      onRevoked: (deviceKey) =>
+        this.controller.onDeviceEvent(
+          true,
+          this.ctx.profileId,
+          deviceKey,
+          false
+        ),
     });
   }
 
@@ -746,74 +755,9 @@ class E2eeEngineImpl implements E2eeEngineExt {
 
   // -- devices ----------------------------------------------------------------
 
-  /**
-   * "Add device": trusts the wallet for its owner and approves the device,
-   * clears its notice from every chat, then adds it to each active chat the
-   * owner is in (the only chats that listed it).
-   */
-  async trustDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = findApprovalTarget(this.ctx, deviceKey.toLowerCase());
-    if (!target) {
-      return;
-    }
-    // D258(b): post-quantum approval is never overridden (pq-actions.ts).
-    const gate = await this.pq.trustGate(target);
-    if (gate === "legacy") {
-      await this.ctx.queue.run(() => approveDevice(this.ctx, target));
-    }
-    this.ctx.store.dropUntrusted(target.deviceKey);
-    const chats = [...this.ctx.store.groups].filter(
-      ([, runtime]) =>
-        runtime.record.status === "active" &&
-        runtime.record.members.some(
-          (leaf) => leaf.profileId === target.profileId
-        )
-    );
-    for (const [g] of chats) {
-      await this.controller.addOtherDevices(g);
-    }
-  }
-
-  /** "Ignore": the device stays out and its notice goes away. */
-  async ignoreDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = this.ctx.store.findUntrusted(deviceKey.toLowerCase());
-    if (!target) {
-      return;
-    }
-    await this.ctx.queue.run(() =>
-      ignoreUntrustedDevice(this.ctx, target.deviceKey)
-    );
-    this.ctx.store.dropUntrusted(target.deviceKey);
-  }
-
-  async revokeDevice(deviceKey: string): Promise<void> {
-    this.requireReady();
-    const target = deviceKey.toLowerCase();
-    // D258(b) v1.2: an unapproved device never revokes an approved one.
-    if (!pqMayRevoke(this.ctx, target)) {
-      throw new E2eeError("E2EE_NOT_ALLOWED");
-    }
-    // Decided before the request: this device's own E2EE_DEVICE_REVOKED hint
-    // can arrive first and start a wipe that clears ctx.device.
-    const isThisDevice = target === this.ctx.device?.deviceKey;
-    await submitRevocation(this.ctx, target);
-    if (isThisDevice) {
-      // Queued behind a wipe the hint started, so this resolves wiped.
-      await this.wipe();
-      return;
-    }
-    await this.refreshMe();
-    for (const g of this.controller.onDeviceEvent(
-      true,
-      this.ctx.profileId,
-      target,
-      false
-    )) {
-      await this.controller.maintain(g);
-    }
-  }
+  trustDevice = (deviceKey: string) => this.devices.trust(deviceKey);
+  ignoreDevice = (deviceKey: string) => this.devices.ignore(deviceKey);
+  revokeDevice = (deviceKey: string) => this.devices.revoke(deviceKey);
 
   async renameThisDevice(label: string): Promise<void> {
     const device = this.ctx.device;
