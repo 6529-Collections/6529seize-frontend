@@ -146,7 +146,7 @@
    "locale": "en-US",
    "status": "verified",
    "evidence": "evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png",
-   "reason": "'Show fewer votes' and the rows behind the disclosure read at full resolution, through the last row (Shaggy, 0, cast 5) and the names caption."
+   "reason": "'Show fewer votes' and the rows behind the disclosure read at full resolution, through the last row (counted 0, cast 5) and the names caption."
   },
   {
    "route": "/museum/network/decisions/943899",
@@ -291,10 +291,10 @@
    "status": "open",
    "where": "/museum/network/decisions/943899, /1052437, /1336667 and /6529nm-ap-01-out-008 · default and expanded · all viewports · en-US",
    "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png",
-   "observation": "Under a counted figure a small grey line reads 'cast' and a number, and no header or sentence says what cast means. The only nearby explanation, 'The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part', covers rows where the counted figure is below the cast one (1052437: ___, Against 144,997, cast 420,000). It does not cover rows where the counted figure is above the cast one because the voter lowered the vote in the last twenty-four hours. On 6529nm-ap-01-out-008, above the disclosure: Rakesh 22,485 with cast 1, and gpebbles 183,296 with cast 165,290. On 943899 expanded: blake69 757 with cast 69. The figures match the tallies, and the strings are the same as in round 01.",
+   "observation": "Under a counted figure a small grey line reads 'cast' and a number, and no header or sentence says what cast means. The only nearby explanation, 'The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part', covers rows where the counted figure is below the cast one (1052437: a vote against, counted 144,997, cast 420,000). It does not cover rows where the counted figure is above the cast one because the voter lowered the vote in the last twenty-four hours. On 6529nm-ap-01-out-008, above the disclosure: one row counted 22,485 with cast 1, and one counted 183,296 with cast 165,290. On 943899 expanded: a row counted 757 with cast 69. The figures match the tallies, and the strings are the same as in round 01.",
    "consequence": "A reader may not know that cast is the vote as the voter last set it and counted is the figure the Wave used. A row reading 22,485 with cast 1 looks like an error.",
-   "change": "After the late-vote sentence, define cast in words that hold both ways: 'Where a vote was set or changed in those twenty-four hours, the row also gives the vote as the voter last set it, marked \"cast\".' The round 01 draft, 'Where a vote counted less than the voter set…', would be untrue for the Rakesh, gpebbles, grub (6529nm-ap-01-out-008) and blake69 (943899) rows.",
-   "acceptance_check": "The section defines cast once, in words, on every page that shows a cast line, and the definition is true of rows whose counted figure is above the cast figure (Rakesh on 6529nm-ap-01-out-008, blake69 on 943899).",
+   "change": "After the late-vote sentence, define cast in words that hold both ways: 'Where a vote was set or changed in those twenty-four hours, the row also gives the vote as the voter last set it, marked \"cast\".' The round 01 draft, 'Where a vote counted less than the voter set…', would be untrue for three rows on 6529nm-ap-01-out-008 and one on 943899, each counted above its cast figure.",
+   "acceptance_check": "The section defines cast once, in words, on every page that shows a cast line, and the definition is true of rows whose counted figure is above the cast figure (counted 22,485, cast 1, on 6529nm-ap-01-out-008; counted 757, cast 69, on 943899).",
    "admission": "regression",
    "reopen_reason": null,
    "round_02_note": "Still open: the definition is missing in round 02. It stays P3 because the counted figure the primary task reads is labelled and correct, and only the secondary cast line is undefined, so J07 is not lowered. The observation and the suggested copy are wider than in round 01 because the round 01 draft would be untrue for rows where the vote was lowered late."
