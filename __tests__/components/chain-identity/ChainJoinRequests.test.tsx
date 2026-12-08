@@ -488,7 +488,7 @@ describe("a card left open past the day its waiting join applies", () => {
       await pastItsDay();
       expect(
         await screen.findByText(
-          "Joining tester_one didn't apply on December 15, 2026."
+          "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026."
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
