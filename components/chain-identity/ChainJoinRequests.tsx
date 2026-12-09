@@ -40,7 +40,7 @@ import {
 } from "@/lib/chain-identity/controlChanges";
 import { isFinalStatus } from "@/lib/chain-identity/chainTx";
 import { walletSigner } from "@/lib/chain-identity/signers";
-import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
+import { isRefusedInBlock } from "@/lib/chain-waves/inBlock";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import ChainActionStatus from "./ChainActionStatus";
@@ -74,11 +74,6 @@ function followJoin(op: RelayOperation, wallet: Hex, status: ChainTxStatus) {
   };
   follow().catch(() => undefined);
 }
-
-/** A move in which a block refused the join: final, or not final yet. */
-const isRefusal = (record: InBlockRecord): boolean =>
-  record.phase === "failed" ||
-  (record.phase === "in_block" && record.resultName !== null);
 
 /** The held join checked for this wallet, or null when it can't be. */
 function checkedJoin(op: RelayOperation, wallet: Hex): ChainDraft | null {
@@ -260,7 +255,10 @@ function JoinRequestCard({
   // signing, with the chain's reason: a final block's above the ended line.
   const heardMove = resent ? heard : null;
   const heardRefusal =
-    heardMove !== null && isRefusal(heardMove) ? stateOf(heardMove) : null;
+    heardMove !== null &&
+    (heardMove.phase === "failed" || isRefusedInBlock(heardMove))
+      ? stateOf(heardMove)
+      : null;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
