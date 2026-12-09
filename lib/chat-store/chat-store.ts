@@ -29,22 +29,16 @@ import {
   type ExtendedDrop,
 } from "@/helpers/waves/drop.helpers";
 
-import {
-  compareOrderEntries,
-  comparePlaceholderEntries,
-  orderEntryFor,
-  type OrderEntry,
-  type PlaceholderEntry,
-} from "./order";
+import { orderEntryFor, type OrderEntry, type PlaceholderEntry } from "./order";
 import { isOlderRevision } from "./revision";
 import { isSameRecord } from "./same-record";
 import { reconcileDropMedia } from "@/helpers/waves/drop-media-reconciliation";
-import { SortedIndex } from "./sorted-index";
 import {
   findPendingMatch,
   stableIdentity,
   stableInputsChanged,
 } from "./stable-key";
+import { createWaveRecords, type WaveRecords } from "./wave-records";
 
 export type MergePolicy =
   /** Incoming copies replace stored ones (live updates, pages). */
@@ -101,21 +95,6 @@ const EMPTY_DROPS: Drop[] = [];
 
 const UNCHANGED: MergeResult = { changed: false, stale: 0, reconciled: 0 };
 
-interface WaveRecords {
-  readonly records: Map<string, Drop>;
-  readonly reactionVersions: Map<string, number>;
-  readonly entries: Map<string, OrderEntry>;
-  readonly order: SortedIndex<OrderEntry>;
-  readonly placeholderEntries: Map<string, PlaceholderEntry>;
-  readonly placeholders: SortedIndex<PlaceholderEntry>;
-  /** Accepted records by serial number; a serial belongs to one record. */
-  readonly serials: Map<number, string>;
-  /** Client IDs of pending sends still shown as their own row. */
-  readonly pending: Set<string>;
-  version: number;
-  snapshot: Drop[] | null;
-}
-
 /** One merge call: its wave, whether stored copies win, and its results. */
 interface MergeContext {
   readonly waveId: string;
@@ -126,19 +105,6 @@ interface MergeContext {
   stale: number;
   reconciled: number;
 }
-
-const createWave = (): WaveRecords => ({
-  records: new Map(),
-  reactionVersions: new Map(),
-  entries: new Map(),
-  order: new SortedIndex(compareOrderEntries),
-  placeholderEntries: new Map(),
-  placeholders: new SortedIndex(comparePlaceholderEntries),
-  serials: new Map(),
-  pending: new Set(),
-  version: 0,
-  snapshot: null,
-});
 
 const withIdentity = (
   drop: ExtendedDrop,
@@ -249,7 +215,7 @@ export class ChatStore {
 
     let wave = this.waves.get(waveId);
     if (wave === undefined) {
-      wave = createWave();
+      wave = createWaveRecords();
       this.waves.set(waveId, wave);
     }
     const context: MergeContext = {
