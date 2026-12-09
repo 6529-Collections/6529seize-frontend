@@ -3,7 +3,7 @@
  "profile": "museum",
  "run_id": "2026-12-07-museum-vote-tallies",
  "candidate": {
-  "commit": "107f80a46dda609d7185f3348be2e27facdee3b7",
+  "commit": "39bbb3892e2884569b5ccc4b8bcd5ee59b4e8023",
   "build": "production"
  },
  "scope": {
@@ -165,7 +165,8 @@
   "Only the new section is in scope for findings; the rest of each page was accepted in earlier Museum runs and is unchanged.",
   "The language judge graded the section's strings at 9 or above; the copy lens still reviews them in context.",
   "Round 01 is captured on staging (production build 576de262f75f04520fa23bd854017efd9d8c816b, read 7 December 2026 17:46 UTC), which carries repair batch 1 to 73d12ae9319. The candidate 5bce2a661 adds only a byte-identical move of the vote section into its own module and a merge of main, so the render is the same.",
-  "Round 02 is captured on staging (production build 4e886d31f5640185eb94dbc5866743f48c6a3dac, deployed 7 December 2026 21:33 UTC), which carries the candidate 107f80a46dd: repair batch 2 (3648222d77c, no empty columns in the votes table) and a merge of the acquisition method and date work (9e17efdf44a), which changes no decision-page code."
+  "Round 02 is captured on staging (production build 4e886d31f5640185eb94dbc5866743f48c6a3dac, deployed 7 December 2026 21:33 UTC), which carries the candidate 107f80a46dd: repair batch 2 (3648222d77c, no empty columns in the votes table) and a merge of the acquisition method and date work (9e17efdf44a), which changes no decision-page code.",
+  "Round 03 is captured on staging (production build 461e542ea2765f5a64ad28e8f5197f66ec28961c, deployed 8 December 2026 16:19 UTC), which carries the candidate 39bbb3892e2: repair batch 3 (15b7b8f2cf1, a counted figure's cast line kept on one line from the sm breakpoint up; da1857fbfe4, a note that says what the cast line is) and a merge of main (6a4979b3c54), which changes shared catalogue code but no file under app/museum/network/decisions."
  ],
  "budget": {
   "repair_batches": 3

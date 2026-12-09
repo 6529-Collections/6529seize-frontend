@@ -9,7 +9,7 @@
  {
   "viewport": "1440x1000",
   "data": {
-   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/Ruskin\">Ruskin</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
+   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/[handle]\">[handle]</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
    "table": {
     "box": {
      "x": 170,
@@ -172,7 +172,7 @@
    ],
    "body_cells": [
     {
-     "text": "Ruskin",
+     "text": "[handle]",
      "box": {
       "x": 290,
       "w": 96,
@@ -251,7 +251,7 @@
  {
   "viewport": "390x844",
   "data": {
-   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/Ruskin\">Ruskin</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
+   "outer_html_head": "<table class=\"tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200\"><caption id=\"vote-table\" class=\"tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300\">Votes, largest first</caption><colgroup><col><col class=\"tw-w-24\"><col class=\"tw-w-[7.5rem]\"><col class=\"tw-hidden tw-w-48 sm:tw-table-column\"></colgroup><thead><tr><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Voter<span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400\">Last vote (UTC)</span></th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-semibold tw-text-iron-100\">Vote</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-text-right tw-tabular-nums tw-font-semibold tw-text-iron-100\">TDH counted</th><th scope=\"col\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-hidden sm:tw-table-cell tw-font-semibold tw-text-iron-100\">Last vote (UTC)</th></tr></thead><tbody><tr class=\"tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800\"><th scope=\"row\" class=\"tw-px-2 tw-py-2 tw-align-top sm:tw-px-3 tw-font-normal\"><a class=\"tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 \" href=\"/[handle]\">[handle]</a><span class=\"tw-block sm:tw-hidden tw-text-xs tw-font-normal tw-leading-",
    "table": {
     "box": {
      "x": 16,
@@ -414,7 +414,7 @@
    ],
    "body_cells": [
     {
-     "text": "Ruskin\n26 August 2026, 08:11",
+     "text": "[handle]\n26 August 2026, 08:11",
      "box": {
       "x": 63,
       "w": 96,
