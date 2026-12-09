@@ -26,6 +26,10 @@ import { HttpFile } from '../http/http';
 
 export class ApiCompetition {
     /**
+    * True when the decision is its wave\'s original voting, carried over from before a wave could hold separate decisions.
+    */
+    'legacy_origin'?: boolean;
+    /**
     * The decision\'s wave\'s stays_on_site: true when the wave, and with it this decision, stays on 6529.io; false when it moves to the 6529 chain.
     */
     'stays_on_site': boolean;
@@ -69,6 +73,12 @@ export class ApiCompetition {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "legacy_origin",
+            "baseName": "legacy_origin",
+            "type": "boolean",
+            "format": ""
+        },
         {
             "name": "stays_on_site",
             "baseName": "stays_on_site",
