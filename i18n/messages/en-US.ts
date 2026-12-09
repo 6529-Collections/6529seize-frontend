@@ -4547,6 +4547,13 @@ export const EN_US_ROOT_MESSAGES = {
   "appSidebar.disconnectAndLogout": "Disconnect & Logout",
   "appSidebar.signOutAllProfiles": "Sign Out All Profiles",
   "appSidebar.pushNotifications": "Push Notifications",
+  "appSidebar.pushNotificationsOff": "Notifications are off in iOS Settings.",
+  "appSidebar.openNotificationSettings": "Open Notification Settings",
+  "appSidebar.enableNotificationsManually":
+    "In Settings, go to Notifications, select this app, and turn on Allow Notifications.",
+  "appSidebar.storefrontCountryCode": "App Store storefront: {countryCode}",
+  "appSidebar.storefrontLoading": "Reading App Store storefront…",
+  "appSidebar.storefrontUnavailable": "App Store storefront unavailable",
   "appSidebar.network": "Network: {chain}",
   "appSidebar.switchChain": "Switch to {chain}",
   "headerUserMenu.switchToProfile": "Switch to {profile} ({wallet})",
@@ -5647,6 +5654,13 @@ export const EN_US_ROOT_MESSAGES = {
   "media.download": "Download",
   "media.downloading": "Downloading",
   "media.saveOrShareMedia": "Save or share media",
+  "media.saveToPhotos": "Save to Photos",
+  "media.savedToPhotos": "Saved to Photos.",
+  "media.photosAccessDenied":
+    "Allow Photos access in iOS Settings to save this file.",
+  "media.photosSaveFailed":
+    "Couldn’t save this file to Photos. Try again or use Save to Files.",
+  "media.photosDismiss": "OK",
   "media.close": "Close media",
   "media.cancelDownload": "Cancel download",
   "media.downloadComplete": "Download complete",

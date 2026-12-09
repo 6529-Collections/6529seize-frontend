@@ -69,7 +69,10 @@ export class ApiNotificationAdditionalContextV2 {
     'rater_rating'?: number;
     'total'?: number;
     'category'?: string;
-    'vote'?: number;
+    /**
+    * Null for an ALL_DROPS notification.
+    */
+    'vote'?: number | null;
     'vote_change'?: number;
     'total_vote'?: number;
     'reaction'?: string;

@@ -390,6 +390,10 @@
       "surface_ids": ["museum.collection"]
     },
     {
+      "file": "app/museum/network/decisions/VoteSection.tsx",
+      "surface_ids": ["museum.decision"]
+    },
+    {
       "file": "app/museum/network/decisions/decisionLead.ts",
       "surface_ids": ["museum.decision"]
     },
