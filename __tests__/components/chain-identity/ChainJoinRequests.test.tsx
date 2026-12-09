@@ -1451,46 +1451,6 @@ describe("handing a join to the page once a block took it", () => {
       jest.useRealTimers();
     }
   });
-
-  it("hands a join signed again after a final refusal over once a block takes it and a read doesn't list it", async () => {
-    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
-    const { move, hearing } = hearMoves();
-    try {
-      const { onIncluded } = await signIntoBlock(
-        12,
-        controlRead({ readHeight: 11 })
-      );
-      await waitFor(() => expect(hearing()).toBe(2));
-      await moveOn(1_000);
-      // A final block refused it: the card offers signing again.
-      await move("failed");
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Review and sign" })
-      );
-      const signButton = await screen.findByRole("button", {
-        name: "Sign with wallet",
-      });
-      // A block at 13 takes it, and a read at 13 doesn't list it.
-      gateway["getIdentityControl"]!.mockResolvedValue(
-        controlRead({ readHeight: 13 })
-      );
-      // Set just before the click, so it can't reach a later test.
-      (awaitFinal as jest.Mock).mockResolvedValueOnce({
-        status: "in_block",
-        final: false,
-        height: 13,
-      });
-      fireEvent.click(signButton);
-      await waitFor(() =>
-        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
-      );
-      await moveOn(30_000);
-      expect(onIncluded).toHaveBeenCalledTimes(1);
-    } finally {
-      jest.useRealTimers();
-      hearNothing();
-    }
-  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {

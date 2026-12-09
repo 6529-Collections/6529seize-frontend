@@ -64,27 +64,20 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * final. While its block isn't kept, or a block that isn't final refused
  * it, the card keeps it: the join can still go into another block. A join
  * whose time to go into another block passed, or that a final block
- * refused, stays on the card with its own line. Once the join is signed
- * again, the earlier send's moves no longer count. When the hand-off's
- * reads overlap, only the latest one's answer counts, and no answer counts
- * once the join was handed over.
+ * refused, stays on the card with its own line. When the hand-off's reads
+ * overlap, only the latest one's answer counts, and no answer counts once
+ * the join was handed over.
  */
 export function useJoinHandOff(
   op: RelayOperation,
   onIncluded: ((txId: Hex, final: boolean) => void) | undefined
 ) {
   const queryClient = useQueryClient();
-  // The join's last own move, heard from the first hand-off on.
-  const lastMove = useRef<JoinMove | null>(null);
   const [handedOff, setHandedOffState] = useState(false);
   // The same, for an answer that lands before the card renders again.
   const handedOver = useRef(false);
   const setHandedOff = (value: boolean) => {
     handedOver.current = value;
-    // Signed again: the earlier send's moves don't count for this one.
-    if (!value) {
-      lastMove.current = null;
-    }
     setHandedOffState(value);
   };
   const readControl = async (): Promise<ChainIdentityControl | null> => {
@@ -114,6 +107,8 @@ export function useJoinHandOff(
       joinHeight.current = status.height;
     }
   };
+  // The join's last own move, heard from the first hand-off on.
+  const lastMove = useRef<JoinMove | null>(null);
   const [hearing, setHearing] = useState(false);
   // Counts the hand-off's reads: only the latest one's answer acts.
   const handOffReads = useRef(0);
