@@ -1,0 +1,260 @@
+import type { Hex } from "viem";
+import type { ApiCreateDropMedia } from "@/generated/models/ApiCreateDropMedia";
+import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { ApiDropAttachmentReference } from "@/generated/models/ApiDropAttachmentReference";
+import { isTakingEntries } from "./entryGateway";
+import type { ChainDecision, ChainEntry } from "./gateway";
+
+/**
+ * Editing an entry on the 6529 Network (P61 "Submission edits: rule version
+ * 16"): who may, and until when. An edit is a withdrawal and a new entry in
+ * one step: the new entry takes the old one's place, starts with no votes,
+ * and keeps its first submission time, from which the window counts.
+ */
+
+/** The first rule version that takes SUBMISSION_EDIT; earlier ones refuse it. */
+export const SUBMISSION_EDIT_RULE_VERSION = 16;
+
+/**
+ * EDIT_WINDOW_MS, a rule constant: 15 minutes of block time from the
+ * entry's first submission (`createdMs`). An edit at createdMs + 899,999 is
+ * taken; one at createdMs + 900,000 is refused.
+ */
+export const EDIT_WINDOW_MS = 900_000;
+
+const MINUTE_MS = 60_000;
+
+/** When the edit window closes (exclusive), or null without a first time. */
+export function editWindowEnd(
+  createdMs: number | null | undefined
+): number | null {
+  return typeof createdMs === "number" &&
+    Number.isSafeInteger(createdMs) &&
+    createdMs > 0
+    ? createdMs + EDIT_WINDOW_MS
+    : null;
+}
+
+/** Whether `nowMs` is still inside the entry's edit window. */
+export function isEditWindowOpen(
+  createdMs: number | null | undefined,
+  nowMs: number
+): boolean {
+  const end = editWindowEnd(createdMs);
+  return end !== null && nowMs < end;
+}
+
+/** Whole minutes left in the window, rounded up; 0 once it has closed. */
+export function editMinutesLeft(
+  createdMs: number | null | undefined,
+  nowMs: number
+): number {
+  const end = editWindowEnd(createdMs);
+  return end === null || nowMs >= end
+    ? 0
+    : Math.ceil((end - nowMs) / MINUTE_MS);
+}
+
+/**
+ * The latest expiresAt an edit may carry: the window's end, so an edit that
+ * comes too late is never taken into a block, rather than taken, refused
+ * and charged. Before it, the node's own validity applies.
+ */
+export const editExpiresAt = (
+  createdMs: number | null | undefined
+): number | null => editWindowEnd(createdMs);
+
+const lower = (value: string): string => value.toLowerCase();
+
+/** What the Edit action reads before it shows. */
+export interface EntryEditGate {
+  /** The chain's rule version, or null while it is unknown. */
+  readonly ruleVersion: number | null;
+  /** The signed-in identity's principal on the chain, or null. */
+  readonly viewer: Hex | null;
+  readonly entry: ChainEntry | null;
+  readonly decision: ChainDecision | null;
+  readonly nowMs: number;
+}
+
+/**
+ * The chain's name for why the signed-in identity may not edit the entry
+ * now, in the order SUBMISSION_EDIT's handler checks, or null when it may:
+ * from rule version 16, its own ACTIVE entry, in a PUBLISHED decision that
+ * isn't counting a result and is taking entries, NATIVE and inside its
+ * window. What the page couldn't read counts as a refusal.
+ */
+export function editRefusalOf({
+  ruleVersion,
+  viewer,
+  entry,
+  decision,
+  nowMs,
+}: EntryEditGate): string | null {
+  if (ruleVersion === null || ruleVersion < SUBMISSION_EDIT_RULE_VERSION) {
+    return "UNKNOWN_VERSION";
+  }
+  if (
+    entry === null ||
+    decision === null ||
+    lower(entry.decisionId) !== lower(decision.decisionId)
+  ) {
+    return "NOT_FOUND";
+  }
+  if (viewer === null || lower(entry.author) !== lower(viewer)) {
+    return "NOT_AUTHORIZED_FOR_OBJECT";
+  }
+  if (entry.status !== "active") {
+    return "ENTRY_NOT_ACTIVE";
+  }
+  if (decision.status !== "published") {
+    return "DECISION_NOT_OPEN";
+  }
+  if (decision.due) {
+    return "RESULT_PENDING";
+  }
+  if (!isTakingEntries(decision, nowMs)) {
+    return "PARTICIPATION_CLOSED";
+  }
+  // An imported entry's first submission is days before rule version 16.
+  if (entry.origin !== "native" || !isEditWindowOpen(entry.createdMs, nowMs)) {
+    return "EDIT_WINDOW_CLOSED";
+  }
+  return null;
+}
+
+/** Whether the signed-in identity may edit the entry now (editRefusalOf). */
+export const canEditEntry = (gate: EntryEditGate): boolean =>
+  editRefusalOf(gate) === null;
+
+/** What an edit keeps of one part when the author picks no new file. */
+export interface KeptEntryPart {
+  readonly media: readonly ApiCreateDropMedia[];
+  readonly attachments: readonly ApiDropAttachmentReference[];
+}
+
+/** The entry's media and attachments, part by part, as a request names them. */
+export function keptEntryParts(drop: ApiDrop): readonly KeptEntryPart[] {
+  return drop.parts.map((part) => ({
+    media: part.media.map((media) => ({
+      url: media.url,
+      mime_type: media.mime_type,
+      ...(media.media_upload_id
+        ? { media_upload_id: media.media_upload_id }
+        : {}),
+    })),
+    attachments: part.attachments.map((attachment) => ({
+      attachment_id: attachment.attachment_id,
+    })),
+  }));
+}
+
+/**
+ * The edit's request with the entry's media kept: each part's media and
+ * attachments go back into the part of the same place, ahead of anything
+ * new; a part the edit no longer has gives its media to the last part. So
+ * an edit of the words alone leaves the media as they stand.
+ */
+export function withKeptMedia(
+  request: ApiCreateDropRequest,
+  kept: readonly KeptEntryPart[]
+): ApiCreateDropRequest {
+  const parts = request.parts.map((part) => ({ ...part }));
+  kept.forEach((part, index) => {
+    if (part.media.length === 0 && part.attachments.length === 0) {
+      return;
+    }
+    if (parts.length === 0) {
+      parts.push({ content: null, media: [] });
+    }
+    const at = Math.min(index, parts.length - 1);
+    const target = parts[at];
+    if (target === undefined) {
+      return;
+    }
+    parts[at] = {
+      ...target,
+      media: [...part.media, ...target.media],
+      ...(part.attachments.length > 0 || target.attachments
+        ? {
+            attachments: [...part.attachments, ...(target.attachments ?? [])],
+          }
+        : {}),
+    };
+  });
+  return { ...request, parts };
+}
+
+/**
+ * The edit's request with what the entry form can't show kept as the
+ * entry has it: each part's quoted drop, the drop it replies to, whether
+ * its link preview is hidden and whether it promised more. The author
+ * changes the words, the title, the details and the media; these stay.
+ */
+export function withKeptEntryLinks(
+  request: ApiCreateDropRequest,
+  drop: ApiDrop
+): ApiCreateDropRequest {
+  const parts = request.parts.map((part, index) => {
+    const quoted = drop.parts[index]?.quoted_drop ?? null;
+    return part.quoted_drop || quoted === null
+      ? part
+      : {
+          ...part,
+          quoted_drop: {
+            drop_id: quoted.drop_id,
+            drop_part_id: quoted.drop_part_id,
+          },
+        };
+  });
+  return {
+    ...request,
+    parts,
+    ...(drop.reply_to
+      ? {
+          reply_to: {
+            drop_id: drop.reply_to.drop_id,
+            drop_part_id: drop.reply_to.drop_part_id,
+          },
+        }
+      : {}),
+    ...(drop.hide_link_preview ? { hide_link_preview: true } : {}),
+    ...(drop.is_additional_action_promised === null
+      ? {}
+      : { is_additional_action_promised: drop.is_additional_action_promised }),
+  };
+}
+
+/** One of the viewer's Vote records in a decision, as the chain holds it. */
+export interface HeldVoteRecord {
+  readonly entryId: string;
+  readonly value: string;
+}
+
+/**
+ * The credit an edit reset that the viewer can use again: the size of each
+ * Vote record the viewer still holds on a version an edit replaced. A vote
+ * a later vote's walk released has no record any more, so it counts 0;
+ * one that fit beside the new vote stays, counting nothing, and is counted
+ * here. Read from the chain's current records, never from past votes.
+ */
+export function resetVoteCredit(
+  records: readonly HeldVoteRecord[],
+  replaced: readonly string[]
+): number {
+  const ids = new Set(replaced.map((id) => id.toLowerCase()));
+  let total = 0n;
+  for (const record of records) {
+    if (!ids.has(record.entryId.toLowerCase())) {
+      continue;
+    }
+    try {
+      const value = BigInt(record.value);
+      total += value < 0n ? -value : value;
+    } catch {
+      // A record the gateway gave without a whole number counts nothing.
+    }
+  }
+  return Number(total);
+}

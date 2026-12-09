@@ -1,0 +1,270 @@
+import type { Hex } from "viem";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import {
+  EDIT_WINDOW_MS,
+  SUBMISSION_EDIT_RULE_VERSION,
+  canEditEntry,
+  editExpiresAt,
+  editMinutesLeft,
+  editRefusalOf,
+  isEditWindowOpen,
+  keptEntryParts,
+  withKeptMedia,
+  type EntryEditGate,
+} from "@/lib/chain-waves/entryEdit";
+import type { ChainDecision, ChainEntry } from "@/lib/chain-waves/gateway";
+import { DECISION, ENTRY, VOTER } from "./wavesDraftFixture";
+
+const CREATED_MS = 1_796_400_000_000;
+const OTHER: Hex = `0x${"22".repeat(32)}`;
+
+const entry = (overrides: Partial<ChainEntry> = {}): ChainEntry =>
+  ({
+    entryId: ENTRY,
+    decisionId: DECISION,
+    author: VOTER,
+    version: 1,
+    origin: "native",
+    status: "active",
+    createdMs: CREATED_MS,
+    ...overrides,
+  }) as ChainEntry;
+
+const decision = (overrides: Record<string, unknown> = {}): ChainDecision =>
+  ({
+    decisionId: DECISION,
+    status: "published",
+    due: false,
+    config: { participationStart: "0", participationEnd: "0" },
+    ...overrides,
+  }) as never;
+
+const gate = (overrides: Partial<EntryEditGate> = {}): EntryEditGate => ({
+  ruleVersion: 16,
+  viewer: VOTER,
+  entry: entry(),
+  decision: decision(),
+  nowMs: CREATED_MS + 60_000,
+  ...overrides,
+});
+
+describe("the Edit action's gate", () => {
+  it("offers Edit to the author of a native, active entry in an open decision from rule version 16", () => {
+    expect(SUBMISSION_EDIT_RULE_VERSION).toBe(16);
+    expect(canEditEntry(gate())).toBe(true);
+    expect(canEditEntry(gate({ ruleVersion: 17 }))).toBe(true);
+  });
+
+  it("offers no Edit at rule version 15, nor while the rule version is unknown", () => {
+    expect(canEditEntry(gate({ ruleVersion: 15 }))).toBe(false);
+    expect(canEditEntry(gate({ ruleVersion: 7 }))).toBe(false);
+    expect(canEditEntry(gate({ ruleVersion: null }))).toBe(false);
+  });
+
+  it("offers no Edit to anyone but the author, nor with no identity", () => {
+    expect(canEditEntry(gate({ viewer: OTHER }))).toBe(false);
+    expect(canEditEntry(gate({ viewer: null }))).toBe(false);
+    expect(
+      canEditEntry(
+        gate({ viewer: VOTER.toUpperCase().replace("0X", "0x") as Hex })
+      )
+    ).toBe(true);
+  });
+
+  it("offers no Edit on an imported entry, one out of the running, or an unread one", () => {
+    expect(canEditEntry(gate({ entry: entry({ origin: "legacy" }) }))).toBe(
+      false
+    );
+    expect(canEditEntry(gate({ entry: entry({ origin: undefined }) }))).toBe(
+      false
+    );
+    for (const status of [
+      "winner",
+      "withdrawn",
+      "disqualified",
+      "edited",
+    ] as const) {
+      expect(canEditEntry(gate({ entry: entry({ status }) }))).toBe(false);
+    }
+    expect(canEditEntry(gate({ entry: null }))).toBe(false);
+  });
+
+  it("offers no Edit unless the decision is published, not counting, and taking entries", () => {
+    expect(
+      canEditEntry(gate({ decision: decision({ status: "ended" }) }))
+    ).toBe(false);
+    expect(canEditEntry(gate({ decision: decision({ due: true }) }))).toBe(
+      false
+    );
+    expect(
+      canEditEntry(
+        gate({
+          decision: decision({
+            config: {
+              participationStart: "0",
+              participationEnd: String(CREATED_MS + 30_000),
+            },
+          }),
+        })
+      )
+    ).toBe(false);
+    expect(
+      canEditEntry(gate({ decision: decision({ decisionId: OTHER }) }))
+    ).toBe(false);
+    expect(canEditEntry(gate({ decision: null }))).toBe(false);
+  });
+});
+
+describe("the 15-minute window, from the entry's first submission", () => {
+  it("is 900,000 ms: open at createdMs + 899,999, closed at createdMs + 900,000", () => {
+    expect(EDIT_WINDOW_MS).toBe(900_000);
+    expect(isEditWindowOpen(CREATED_MS, CREATED_MS + 899_999)).toBe(true);
+    expect(isEditWindowOpen(CREATED_MS, CREATED_MS + 900_000)).toBe(false);
+    // An edit's expiresAt is the window's end exactly: the first instant
+    // the chain refuses, never later.
+    expect(editExpiresAt(CREATED_MS)).toBe(CREATED_MS + 900_000);
+    expect(isEditWindowOpen(CREATED_MS, editExpiresAt(CREATED_MS)!)).toBe(
+      false
+    );
+    expect(canEditEntry(gate({ nowMs: CREATED_MS + 899_999 }))).toBe(true);
+    expect(canEditEntry(gate({ nowMs: CREATED_MS + 900_000 }))).toBe(false);
+    expect(canEditEntry(gate({ nowMs: CREATED_MS + 3_600_000 }))).toBe(false);
+  });
+
+  it("is closed for an entry with no first submission time", () => {
+    expect(isEditWindowOpen(undefined, CREATED_MS)).toBe(false);
+    expect(isEditWindowOpen(0, 1)).toBe(false);
+    expect(canEditEntry(gate({ entry: entry({ createdMs: undefined }) }))).toBe(
+      false
+    );
+  });
+
+  it("counts whole minutes left, rounded up, and none once closed", () => {
+    expect(editMinutesLeft(CREATED_MS, CREATED_MS)).toBe(15);
+    expect(editMinutesLeft(CREATED_MS, CREATED_MS + 1)).toBe(15);
+    expect(editMinutesLeft(CREATED_MS, CREATED_MS + 6 * 60_000)).toBe(9);
+    expect(editMinutesLeft(CREATED_MS, CREATED_MS + 899_999)).toBe(1);
+    expect(editMinutesLeft(CREATED_MS, CREATED_MS + 900_000)).toBe(0);
+  });
+
+  it("caps an edit's expiresAt at the window's end", () => {
+    expect(editExpiresAt(CREATED_MS)).toBe(CREATED_MS + 900_000);
+    expect(editExpiresAt(undefined)).toBeNull();
+  });
+});
+
+describe("editRefusalOf", () => {
+  it("names the chain's refusal, in the order its handler checks", () => {
+    expect(editRefusalOf(gate())).toBeNull();
+    expect(editRefusalOf(gate({ ruleVersion: 15 }))).toBe("UNKNOWN_VERSION");
+    expect(editRefusalOf(gate({ entry: null }))).toBe("NOT_FOUND");
+    expect(editRefusalOf(gate({ viewer: OTHER }))).toBe(
+      "NOT_AUTHORIZED_FOR_OBJECT"
+    );
+    expect(editRefusalOf(gate({ entry: entry({ status: "edited" }) }))).toBe(
+      "ENTRY_NOT_ACTIVE"
+    );
+    expect(editRefusalOf(gate({ decision: decision({ due: true }) }))).toBe(
+      "RESULT_PENDING"
+    );
+    expect(editRefusalOf(gate({ entry: entry({ origin: "legacy" }) }))).toBe(
+      "EDIT_WINDOW_CLOSED"
+    );
+    expect(editRefusalOf(gate({ nowMs: CREATED_MS + 900_000 }))).toBe(
+      "EDIT_WINDOW_CLOSED"
+    );
+  });
+});
+
+describe("an edit keeps the entry's media unless it is replaced", () => {
+  const drop = {
+    parts: [
+      {
+        part_id: 1,
+        content: "Old words",
+        media: [
+          {
+            url: "https://example.org/a.png",
+            mime_type: "image/png",
+            media_upload_id: "upload-1",
+            width: 10,
+          },
+        ],
+        attachments: [{ attachment_id: "att-1", file_name: "a.pdf" }],
+      },
+    ],
+  } as unknown as ApiDrop;
+  const request = (
+    parts: ApiCreateDropRequest["parts"]
+  ): ApiCreateDropRequest =>
+    ({
+      wave_id: "wave-1",
+      title: "New title",
+      parts,
+      referenced_nfts: [],
+      mentioned_users: [],
+      metadata: [],
+      signature: null,
+    }) as unknown as ApiCreateDropRequest;
+
+  it("reads each part's media and attachments as a request names them", () => {
+    expect(keptEntryParts(drop)).toEqual([
+      {
+        media: [
+          {
+            url: "https://example.org/a.png",
+            mime_type: "image/png",
+            media_upload_id: "upload-1",
+          },
+        ],
+        attachments: [{ attachment_id: "att-1" }],
+      },
+    ]);
+  });
+
+  it("puts them back in their part, so new words alone leave the media as they stand", () => {
+    const kept = withKeptMedia(
+      request([{ content: "New words", media: [] }]),
+      keptEntryParts(drop)
+    );
+    expect(kept.title).toBe("New title");
+    expect(kept.parts).toEqual([
+      {
+        content: "New words",
+        media: [
+          {
+            url: "https://example.org/a.png",
+            mime_type: "image/png",
+            media_upload_id: "upload-1",
+          },
+        ],
+        attachments: [{ attachment_id: "att-1" }],
+      },
+    ]);
+  });
+
+  it("gives a part the edit dropped to the last part, and makes one for an empty edit", () => {
+    const twoParts = {
+      parts: [
+        { media: [], attachments: [] },
+        {
+          media: [{ url: "https://example.org/b.mp4", mime_type: "video/mp4" }],
+          attachments: [],
+        },
+      ],
+    } as unknown as ApiDrop;
+    expect(
+      withKeptMedia(
+        request([{ content: "Only part", media: [] }]),
+        keptEntryParts(twoParts)
+      ).parts[0]?.media
+    ).toEqual([{ url: "https://example.org/b.mp4", mime_type: "video/mp4" }]);
+    expect(withKeptMedia(request([]), keptEntryParts(twoParts)).parts).toEqual([
+      {
+        content: null,
+        media: [{ url: "https://example.org/b.mp4", mime_type: "video/mp4" }],
+      },
+    ]);
+  });
+});

@@ -1,11 +1,18 @@
 import type { Hex } from "viem";
 import {
   ChainGatewayError,
+  chainGateway,
   chainGatewayGet,
 } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { wavesGateway, type ChainDecision, type ChainEntry } from "./gateway";
-import { chainIdOf, isChainId, LegacyObjectKind, resolveWave } from "./ids";
+import {
+  chainIdOf,
+  isChainId,
+  LegacyObjectKind,
+  resolveEntry,
+  resolveWave,
+} from "./ids";
 
 /**
  * The reads an entry needs beyond gateway.ts (the gateway's decisions
@@ -277,16 +284,11 @@ async function activeEntriesOf(
 }
 
 /**
- * Throws a short message when the chain would refuse the author's entry in
- * this decision (P61 1.16 4.6 checks 6 and 7): the author isn't in its
- * submit group, or already has as many entries in the running as it allows.
- * The chain refuses those only once the entry is in a block, and takes the
- * fee, so they are read before anything is signed. When the gateway can't
- * answer a read (a 404, a 5xx or no answer), that check is skipped: the
- * entry goes on to the wallet's prompt and the chain decides. Any other
- * refusal of a read stops the entry.
+ * Throws a short message when the author isn't in the decision's submit
+ * group, which an entry and an edit both need (SUBMISSION_EDIT check 9).
+ * When the gateway can't answer, the chain decides.
  */
-export async function assertCanSubmit(
+export async function assertInSubmitGroup(
   decision: ChainDecision,
   author: Hex,
   signal?: AbortSignal
@@ -301,6 +303,24 @@ export async function assertCanSubmit(
       "You aren't in the group that can enter this decision."
     );
   }
+}
+
+/**
+ * Throws a short message when the chain would refuse the author's entry in
+ * this decision (P61 1.16 4.6 checks 6 and 7): the author isn't in its
+ * submit group, or already has as many entries in the running as it allows.
+ * The chain refuses those only once the entry is in a block, and takes the
+ * fee, so they are read before anything is signed. When the gateway can't
+ * answer a read (a 404, a 5xx or no answer), that check is skipped: the
+ * entry goes on to the wallet's prompt and the chain decides. Any other
+ * refusal of a read stops the entry.
+ */
+export async function assertCanSubmit(
+  decision: ChainDecision,
+  author: Hex,
+  signal?: AbortSignal
+): Promise<void> {
+  await assertInSubmitGroup(decision, author, signal);
   const limit = asNumber(decision.config["maxEntriesPerAuthor"]);
   const active =
     limit > 0
@@ -376,3 +396,116 @@ export async function resolveEntryDecision(
   }
   return only;
 }
+
+/** chain-state `family::ENTRY_EDITED_TO` (rule version 16), as a key starts. */
+const ENTRY_EDITED_TO_FAMILY = "0617";
+/**
+ * The most EntryEditedTo records followed from one entry. An entry's edits
+ * all fall in the 15 minutes after its first submission, so a real chain is
+ * far shorter; the bound keeps a gateway from leading the page on.
+ */
+const MAX_EDIT_LINKS = 64;
+
+/**
+ * What replaced an edited entry, `EntryEditedTo[entryId].next` (family
+ * 0x0617, P61 "Submission edits: rule version 16"), at the head; null when
+ * no edit replaced it. The record must be the one asked for.
+ */
+export async function readEntryEditedTo(
+  entryId: Hex,
+  signal?: AbortSignal
+): Promise<Hex | null> {
+  if (!isChainId(entryId)) {
+    throw new RangeError("entryId is not a chain id");
+  }
+  const key = `0x${ENTRY_EDITED_TO_FAMILY}${lower(entryId).slice(2)}`;
+  const record = await chainGateway.getState(key as Hex, signal);
+  if (lower(record.key) !== key) {
+    throw new ChainOperationError("draft_mismatch", OTHER_OBJECT);
+  }
+  const next = record.valueFields?.["next"];
+  if (next === undefined || next === null) {
+    return null;
+  }
+  if (typeof next !== "string" || !isChainId(next) || ZERO_ID.test(next)) {
+    throw new ChainOperationError("draft_mismatch", OTHER_OBJECT);
+  }
+  return lower(next) as Hex;
+}
+
+/**
+ * The latest version of an entry: its EntryEditedTo records followed, one
+ * read a step, until an entry has none (e to e' to e''). `versions` lists
+ * every entry after the first, in order; `latest` is the last of them, or
+ * the entry itself when no edit replaced it. A link back to an entry
+ * already read, or a chain longer than any edit window holds, stops it.
+ */
+export async function latestEntryVersion(
+  entryId: Hex,
+  signal?: AbortSignal
+): Promise<{ readonly latest: Hex; readonly versions: readonly Hex[] }> {
+  const seen = new Set<string>([lower(entryId)]);
+  const versions: Hex[] = [];
+  let current = lower(entryId) as Hex;
+  for (let step = 0; step < MAX_EDIT_LINKS; step += 1) {
+    const next = await readEntryEditedTo(current, signal);
+    if (next === null) {
+      return { latest: current, versions };
+    }
+    if (seen.has(next)) {
+      break;
+    }
+    seen.add(next);
+    versions.push(next);
+    current = next;
+  }
+  throw new ChainOperationError(
+    "rejected",
+    "This entry's versions couldn't be read from the 6529 Network."
+  );
+}
+
+/**
+ * A drop's entry and its versions on the 6529 Network. 6529.io keeps one
+ * drop for an edited entry, under the first version's id, and shows the
+ * latest version there. `first` is the entry the drop's id names; once an
+ * edit replaced it, its EntryEditedTo records lead to `latest` (e to e' to
+ * e''), and `edited` lists the versions an edit replaced, in order. An
+ * entry never edited costs no extra read.
+ */
+export interface EntryVersions {
+  readonly first: ChainEntry;
+  readonly latest: ChainEntry;
+  readonly edited: readonly Hex[];
+}
+
+export async function readEntryVersions(
+  dropId: string,
+  signal?: AbortSignal
+): Promise<EntryVersions> {
+  const first = await resolveEntry(dropId, signal);
+  if (first.status !== "edited") {
+    return { first, latest: first, edited: [] };
+  }
+  const { latest, versions } = await latestEntryVersion(first.entryId, signal);
+  const found = await wavesGateway.getEntry(latest, signal);
+  if (found === null || lower(found.entryId) !== lower(latest)) {
+    throw new ChainOperationError("draft_mismatch", OTHER_OBJECT);
+  }
+  return {
+    first,
+    latest: found,
+    edited: [first.entryId, ...versions.slice(0, -1)].map(
+      (id) => lower(id) as Hex
+    ),
+  };
+}
+
+/**
+ * The entry a drop is now: its latest version (readEntryVersions). A vote,
+ * a withdrawal or another edit from the drop acts on it.
+ */
+export const resolveLatestEntry = async (
+  dropId: string,
+  signal?: AbortSignal
+): Promise<ChainEntry> => (await readEntryVersions(dropId, signal)).latest;
