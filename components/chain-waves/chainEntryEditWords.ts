@@ -72,6 +72,8 @@ export const EDIT_WORDS = {
     "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
   notInGroup:
     "You aren't in the group that can enter this decision, so you can't edit this entry.",
+  fromEntry:
+    "To edit this entry, open it and use its Edit button. Nothing was uploaded or signed.",
   edited: "Edited",
   editedNote: "Its author changed it in the 15 minutes after entering it.",
 } as const;

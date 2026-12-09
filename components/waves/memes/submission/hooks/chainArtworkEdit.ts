@@ -6,6 +6,7 @@ import { useContext } from "react";
 import type { Hex } from "viem";
 import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
+import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import {
   invalidateChainEntryQueries,
@@ -19,6 +20,7 @@ import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
 import type { CompetitionEntryEditTarget } from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   ChainEntryPendingError,
   type ChainEntryReceipt,
@@ -156,12 +158,16 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
     const route = editChainEntry
       ? await chainEntryEditRoute(queryClient, editTarget.dropId, signerAddress)
       : "imported";
+    if (route !== "chain" || !editChainEntry) {
+      throw waveMovedRefusal(locale);
+    }
     // The version the entry's panel filled the form from: only that panel
-    // opens an edit on the 6529 Network.
+    // opens an edit on the 6529 Network, so a form opened anywhere else
+    // says where the entry is edited.
     const filledFrom =
       openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
-    if (route !== "chain" || !editChainEntry || filledFrom === null) {
-      throw waveMovedRefusal(locale);
+    if (filledFrom === null) {
+      throw new ChainOperationError("rejected", EDIT_WORDS.fromEntry);
     }
     return filledFrom;
   };
