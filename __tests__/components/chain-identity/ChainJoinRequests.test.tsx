@@ -1815,6 +1815,53 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("says a join sent again didn't go through once its time to go into another block passed after its block wasn't kept", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept: it can still go into another.
+      await move("waiting");
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // Its time to go into another block passed. The read the card makes
+      // then, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await move("lapsed");
+      expect(
+        await screen.findByText("Joining tester_one didn't go through.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
   it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();

@@ -246,8 +246,9 @@ function JoinRequestCard({
   // After Send again the action follows nothing: only the hand-off hears
   // that the join's time passed, or that a final block refused it.
   const heardEnd = resent ? joinEnd : null;
-  // Or that its block wasn't kept, until a block takes it.
-  const heardNotKept = resent && blockNotKept;
+  // Or that its block wasn't kept, until a block takes it or it ends, as
+  // after signing.
+  const heardNotKept = resent && blockNotKept && heardEnd === null;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
