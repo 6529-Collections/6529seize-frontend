@@ -39742,15 +39742,7 @@ components:
         drop_id:
           type: string
         is_deleted:
-          description: >-
-            Whether the drop was deleted. The drops before the requested one
-            carry 1 or 0; the requested drop itself carries false.
-          oneOf:
-            - type: boolean
-            - type: integer
-              enum:
-                - 0
-                - 1
+          type: boolean
     ApiDropType:
       type: string
       enum:
