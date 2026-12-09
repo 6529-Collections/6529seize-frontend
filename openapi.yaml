@@ -38355,6 +38355,9 @@ components:
         - deadline
         - recipients
       properties:
+        waiting_for_finalized_supply:
+          type: boolean
+          description: The indexed supply must include the verified manual Research receipt
         manual_transaction:
           $ref: "#/components/schemas/ApiDropForgeManualProgress"
         supply_evidence:
@@ -38647,6 +38650,12 @@ components:
             - CONFIRMED
             - REVERTED
             - NEEDS_REVIEW
+        confirmations:
+          type: integer
+          minimum: 0
+        required_confirmations:
+          type: integer
+          minimum: 1
         error:
           type: string
     ApiDropForgeManualRequest:

@@ -15,6 +15,8 @@
 export class ApiDropForgeManualProgress {
     'hash': string;
     'state': ApiDropForgeManualProgressStateEnum;
+    'confirmations'?: number;
+    'required_confirmations'?: number;
     'error'?: string;
 
     static readonly discriminator: string | undefined = undefined;
@@ -32,6 +34,18 @@ export class ApiDropForgeManualProgress {
             "name": "state",
             "baseName": "state",
             "type": "ApiDropForgeManualProgressStateEnum",
+            "format": ""
+        },
+        {
+            "name": "confirmations",
+            "baseName": "confirmations",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "required_confirmations",
+            "baseName": "required_confirmations",
+            "type": "number",
             "format": ""
         },
         {
