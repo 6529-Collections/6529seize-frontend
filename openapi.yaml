@@ -53245,7 +53245,8 @@ components:
       properties:
         date:
           type: string
-          format: date-time
+          pattern: "^[0-9]{8}$"
+          description: The upload's date as YYYYMMDD text, such as 20261209
         block:
           type: integer
           format: int64
