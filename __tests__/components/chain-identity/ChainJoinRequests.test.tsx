@@ -1253,6 +1253,113 @@ describe("handing a join to the page once a block took it", () => {
       jest.useRealTimers();
     }
   });
+
+  /**
+   * Gives the join's moves to every subscriber, so the card's action and
+   * its hand-off both hear them: `move` tells them the join's next phase,
+   * and `hearing` counts them.
+   */
+  function hearMoves() {
+    const listeners = new Set<(record: InBlockRecord) => void>();
+    (subscribeInBlock as jest.Mock).mockImplementation(
+      (listener: (record: InBlockRecord) => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      }
+    );
+    const move = async (phase: InBlockPhase) => {
+      await act(async () => {
+        for (const listener of [...listeners]) {
+          listener({
+            txId: heldJoin().tx_id,
+            primaryType: "IdentityJoin",
+            expiresAt: heldJoin().expires_at,
+            height: 12,
+            block: null,
+            phase,
+            resultName: null,
+            scope: null,
+            amount: null,
+            wallet: JOINING_WALLET.toLowerCase(),
+            seenAt: Date.now(),
+            misses: 0,
+            lapses: 0,
+          });
+        }
+      });
+    };
+    return { move, hearing: () => listeners.size };
+  }
+
+  /** Back to the module mock's own: nothing is heard. */
+  const hearNothing = () =>
+    (subscribeInBlock as jest.Mock).mockImplementation(() => () => undefined);
+
+  it("hands the join over as final once its block is final while the card holds it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      // The card's action and its hand-off both hear the join.
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      await move("final");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, true)
+      );
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("keeps the join while its block isn't kept, and hands nothing over once its time to go into another block has passed", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // Its block wasn't kept, and it can still go into another: a read at
+      // that block's height that doesn't list it hands nothing over.
+      await move("waiting");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // Its time to go into another block passed: the hold ends. The card
+      // reads once more itself, for its own lines, and then no more.
+      await move("lapsed");
+      await moveOn(1_000);
+      const settled = controlReads();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(controlReads()).toBe(settled);
+      // The card stays on the page.
+      expect(
+        screen.getByText(/^tester_one asks to add this wallet\./)
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {

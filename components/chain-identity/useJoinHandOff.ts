@@ -11,9 +11,32 @@ import {
   type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import type { RelayOperation } from "@/lib/chain-identity/relay";
+import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
 /** How often a hand-off waiting for a read at its block's height reads. */
 const HAND_OFF_POLL_MS = 15_000;
+
+/**
+ * What the join's last own move means for handing it over: a block took
+ * it, its block is final, it may still go in (its block wasn't kept, or a
+ * block not final refused it), or it ended (its time to go into another
+ * block passed, or a final block refused it).
+ */
+type JoinMove = "taken" | "final" | "mayGoIn" | "ended";
+
+function joinMoveOf(record: InBlockRecord): JoinMove {
+  switch (record.phase) {
+    case "in_block":
+      return record.resultName === null ? "taken" : "mayGoIn";
+    case "final":
+      return "final";
+    case "waiting":
+      return "mayGoIn";
+    case "lapsed":
+    case "failed":
+      return "ended";
+  }
+}
 
 /**
  * The joining wallet's card hands a join a block took to the page, which
@@ -34,6 +57,13 @@ const HAND_OFF_POLL_MS = 15_000;
  * join and a later block took it. When the join's first block wasn't kept
  * and a later block took it, the card still checks reads against the first
  * block's height. Neither of these two cases is worse than before.
+ *
+ * From the first hand-off until the card goes, the card follows the join's
+ * own moves. Once the join's block is final, the card hands it over as
+ * final. While its block isn't kept, or a block that isn't final refused
+ * it, the card keeps it: the join can still go into another block. A join
+ * whose time to go into another block passed, or that a final block
+ * refused, stays on the card with its own line.
  */
 export function useJoinHandOff(
   op: RelayOperation,
@@ -58,15 +88,32 @@ export function useJoinHandOff(
       joinHeight.current = status.height;
     }
   };
-  // A hand-off waiting for a read at or above that height: whether the
-  // join's block was final.
+  // The join's last own move, heard from the first hand-off on.
+  const lastMove = useRef<JoinMove | null>(null);
+  const [hearing, setHearing] = useState(false);
+  // A hand-off waiting for a read at or above that height, or for the
+  // join's next move: whether the join's block was final.
   const [handOffWaits, setHandOffWaits] = useState<boolean | null>(null);
   const handOff = (final: boolean) => {
     if (!onIncluded) {
       return;
     }
+    setHearing(true);
     void readControl().then(
       (fresh) => {
+        const move = lastMove.current;
+        // Its time to go into another block passed, or a final block
+        // refused it: the card's own lines say where it went.
+        if (move === "ended") {
+          setHandOffWaits(null);
+          return;
+        }
+        const finalNow = final || move === "final";
+        // It may still go into another block: no read can hand it over.
+        if (move === "mayGoIn") {
+          setHandOffWaits(final);
+          return;
+        }
         const height = joinHeight.current;
         const readHeight = fresh?.readHeight ?? null;
         if (
@@ -74,7 +121,7 @@ export function useJoinHandOff(
           height !== null &&
           (readHeight === null || readHeight < height)
         ) {
-          setHandOffWaits(final);
+          setHandOffWaits(finalNow);
           return;
         }
         setHandOffWaits(null);
@@ -83,7 +130,7 @@ export function useJoinHandOff(
           findChange(fresh.pending, joinChangeId(op.tx_id)) !== null;
         if (!waits) {
           setHandedOff(true);
-          onIncluded(op.tx_id, final);
+          onIncluded(op.tx_id, finalNow);
         }
       },
       () => undefined
@@ -103,5 +150,37 @@ export function useJoinHandOff(
     );
     return () => clearInterval(timer);
   }, [handOffWaits]);
+  // The join's own moves, from the first hand-off until the card goes.
+  useEffect(() => {
+    if (!hearing) {
+      return;
+    }
+    const live = { open: true };
+    let stop: (() => void) | undefined;
+    const txId = op.tx_id.toLowerCase();
+    const hear = async () => {
+      const { subscribeInBlock } = await import(
+        "@/lib/chain-waves/inBlockWatch"
+      );
+      if (!live.open) {
+        return;
+      }
+      stop = subscribeInBlock((record) => {
+        if (record.txId.toLowerCase() !== txId) {
+          return;
+        }
+        const move = joinMoveOf(record);
+        lastMove.current = move;
+        if (move === "ended") {
+          setHandOffWaits(null);
+        }
+      });
+    };
+    hear().catch(() => undefined);
+    return () => {
+      live.open = false;
+      stop?.();
+    };
+  }, [hearing, op.tx_id]);
   return { handedOff, setHandedOff, readControl, handOff, keepHeight } as const;
 }
