@@ -22,9 +22,14 @@ import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/Lau
 import {
   DropForgeInlineStatus,
   getLaunchInlineStatuses,
+  getLaunchResearchStatus,
   withLocalManualSubmission,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
 import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
+import {
+  getDropForgeActionRetryAt,
+  isDropForgeActionBlocked,
+} from "@/components/drop-forge/launch/drop-forge-action-status";
 import CraftLaunchActions from "@/components/drop-forge/craft/CraftLaunchActions";
 import ProcessAndFinalize from "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize";
 import {
@@ -233,7 +238,7 @@ it("shows submitted and mined transactions on their own row with the explorer li
   const status = getLaunchInlineStatuses(current, "phase0");
   expect(status?.setup?.key).toBe("initialized");
   render(<DropForgeInlineStatus status={status?.team} />);
-  expect(screen.getByText("Mined · confirming")).toBeVisible();
+  expect(screen.getByText("On-chain · verifying")).toBeVisible();
   expect(
     screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
@@ -575,7 +580,7 @@ it.each([
     fireEvent.click(
       await screen.findByRole("button", { name: "Automatic launch progress" })
     );
-    expect(screen.getByText("Initialized")).toBeVisible();
+    expect(screen.getByText("Initialized on-chain")).toBeVisible();
     if (explorer)
       expect(
         screen.getByRole("link", { name: "View transaction" })
@@ -606,12 +611,13 @@ it("queues Launch once and shows durable initialization rather than a wallet tra
   expect(requestForgeLaunch).toHaveBeenCalledTimes(1);
 });
 it("shows a durable blocked state when the initialization wallet lacks permission", async () => {
+  const retryAt = Math.floor(Date.now() / 1000) + 3600;
   const current = launch(false);
   const reason = "Operational signer lacks creator-admin permission";
   Object.assign(current.actions[0]!, {
     wallet_blocked: true,
     attempt_error: reason,
-    retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
+    retry_at: retryAt,
   });
   jest.mocked(getForgeLaunch).mockResolvedValue(current);
   renderUI(
@@ -624,9 +630,7 @@ it("shows a durable blocked state when the initialization wallet lacks permissio
   expect(button).toBeDisabled();
   expect(button).not.toHaveAttribute("aria-busy", "true");
   expect(screen.getByText(reason)).toBeVisible();
-  expect(
-    screen.getByText("Next attempt · Dec 4, 2026, 3:28 PM UTC")
-  ).toBeVisible();
+  expect(screen.getByText(/^Next attempt · /)).toBeVisible();
   expect(
     screen.getByText("A Launch admin can initialize the claim manually.")
   ).toBeVisible();
@@ -634,6 +638,7 @@ it("shows a durable blocked state when the initialization wallet lacks permissio
   expect(requestForgeLaunch).not.toHaveBeenCalled();
 });
 it("shows a scheduled initialization retry separately from a wallet block", async () => {
+  const retryAt = Math.floor(Date.now() / 1000) + 3600;
   const current = launch(false);
   current.phases = [
     { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
@@ -641,7 +646,7 @@ it("shows a scheduled initialization retry separately from a wallet block", asyn
   Object.assign(current.actions[0]!, {
     wallet_blocked: false,
     attempt_error: "Temporary provider error",
-    retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
+    retry_at: retryAt,
   });
   jest.mocked(getForgeLaunch).mockResolvedValue(current);
   renderUI(
@@ -650,50 +655,65 @@ it("shows a scheduled initialization retry separately from a wallet block", asyn
   const button = await screen.findByRole("button", { name: "Retry scheduled" });
   expect(button).toBeDisabled();
   expect(button).not.toHaveAttribute("aria-busy", "true");
-  expect(
-    screen.getByText("Next attempt · Dec 4, 2026, 3:28 PM UTC")
-  ).toBeVisible();
+  expect(screen.getByText(/^Next attempt · /)).toBeVisible();
   expect(getLaunchInlineStatuses(current, "phase0")?.setup?.key).toBe(
     "retryScheduled"
   );
 });
 
-it("shows the retry time for the block described in the accordion header", async () => {
-  const current = launch(false);
-  const initial = current.actions[0]!;
-  current.actions = [
-    { ...initial, wallet_blocked: true },
-    {
-      ...initial,
-      id: "another-action",
-      attempt_error: "Temporary provider error",
-      retry_at: Date.UTC(2026, 11, 4, 14) / 1000,
-    },
-  ];
-  jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  const { client } = renderUI(
-    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
-  );
-  const header = await screen.findByRole("status");
-  expect(header).toHaveTextContent("Auto Launch blocked");
-  expect(header).not.toHaveTextContent("Next attempt");
+const retryAt = Date.UTC(2026, 11, 4, 15, 28) / 1000;
+const expectedRetryByZone = {
+  UTC: "Next attempt · Dec 4, 2026, 3:28 PM UTC",
+  "America/Los_Angeles": "Next attempt · Dec 4, 2026, 7:28 AM PST",
+  "Pacific/Auckland": "Next attempt · Dec 5, 2026, 4:28 AM GMT+13",
+} satisfies Record<(typeof TEST_TIME_ZONES)[number], string>;
 
-  act(() => {
-    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
-      ...current,
-      actions: [
-        {
-          ...current.actions[0],
-          retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
-        },
-        current.actions[1],
-      ],
-    });
-  });
-  await waitFor(() =>
-    expect(header).toHaveTextContent("Next attempt · Dec 4, 2026, 3:28 PM UTC")
-  );
-});
+it.each(TEST_TIME_ZONES)(
+  "shows the earliest future retry in %s even with another action blocked",
+  async (zone) => {
+    const clock = jest
+      .spyOn(Date, "now")
+      .mockReturnValue((retryAt - 60) * 1000);
+    try {
+      await withHostTimeZone(zone, async () => {
+        const current = launch(false);
+        const initial = current.actions[0]!;
+        current.actions = [
+          { ...initial, wallet_blocked: true },
+          {
+            ...initial,
+            id: "due-action",
+            attempt_error: "Temporary provider error",
+            retry_at: retryAt - 60,
+          },
+          {
+            ...initial,
+            id: "signed",
+            state: ActionState.Signed,
+            retry_at: retryAt,
+          },
+        ];
+        jest.mocked(getForgeLaunch).mockResolvedValue(current);
+        renderUI(
+          <DropForgeAutomationStatus
+            claimId={123}
+            onConfirmedWork={jest.fn()}
+          />
+        );
+        const header = await screen.findByRole("status");
+        expect(header).toHaveTextContent("Auto Launch blocked");
+        expect(header).toHaveTextContent(expectedRetryByZone[zone]);
+        const due = current.actions[1]!;
+        expect(
+          getDropForgeActionRetryAt(due, (retryAt - 60) * 1000)
+        ).toBeUndefined();
+        expect(isDropForgeActionBlocked(due)).toBe(false);
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  }
+);
 
 it("starts collapsed on each visit and only toggles when the operator chooses", async () => {
   const current = launch(false);
@@ -1505,7 +1525,7 @@ it("groups phase actions and shows independent errors, skips and later pending w
     { name: "Phase 1", start: 30, end: 40, root: "next", price_wei: "0" },
     { name: "Public", start: 50, end: 60, root: "public", price_wei: "0" },
   ];
-  const retryAt = Date.UTC(2026, 11, 4, 15, 28) / 1000;
+  const retryAt = Math.floor(Date.now() / 1000) + 60;
   current.actions.push(
     {
       ...initialized,
@@ -1559,24 +1579,235 @@ it("groups phase actions and shows independent errors, skips and later pending w
   fireEvent.click(
     await screen.findByRole("button", { name: "Automatic launch progress" })
   );
-  const opening = screen.getByRole("region", {
-    name: "Opening: initialization and Phase 0 airdrops",
+  const opening = screen.getByRole("region", { name: "Phase 0 setup" });
+  expect(within(opening).getByText("Initialized on-chain")).toBeVisible();
+  expect(screen.getAllByText(/Next attempt/)).toHaveLength(1);
+  const postMint = screen.getByText("Post-mint").closest("details")!;
+  expect(postMint).not.toHaveAttribute("open");
+  expect(within(postMint).getByText("Pay Artist")).toBeInTheDocument();
+  expect(within(opening).getByRole("alert")).toHaveTextContent(
+    "Insufficient gas funds"
+  );
+  expect(screen.getByText("Phase 1").closest("summary")).toHaveTextContent(
+    "Pending"
+  );
+  expect(
+    screen.getByRole("button", { name: "Pause automation" })
+  ).toBeInTheDocument();
+});
+
+it("shows the current phase first and only one future retry in the expanded panel", async () => {
+  const current = launch(false);
+  const now = Math.floor(Date.now() / 1000);
+  const retryAt = now + 60;
+  const [opening] = current.actions;
+  Object.assign(opening!, {
+    wallet_blocked: true,
+    retry_at: retryAt,
+    deadline: now + 600,
   });
-  expect(within(opening).getByText(/Next attempt/)).toBeVisible();
-  expect(screen.getByRole("region", { name: "Phase 1" })).toBeInTheDocument();
+  current.phases = [
+    {
+      name: "Phase 0",
+      start: now + 600,
+      end: now + 900,
+      root: "0x0",
+      price_wei: "0",
+    },
+    {
+      name: "Phase 1",
+      start: now + 1200,
+      end: now + 1800,
+      root: "0x0",
+      price_wei: "0",
+    },
+  ];
+  current.actions.push(
+    {
+      ...opening!,
+      id: "artist",
+      kind: ActionKind.Airdrop,
+      label: "Artist airdrop",
+    },
+    {
+      ...opening!,
+      id: "phase-1",
+      phase: 1,
+      kind: ActionKind.Update,
+      due: now + 1000,
+      wallet_blocked: false,
+      retry_at: null,
+    }
+  );
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  const { client } = renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  expect(screen.getAllByText(/^Next attempt · /)).toHaveLength(1);
+  expect(screen.getByText("Waiting for initialization")).toBeVisible();
+  const later = screen.getByText("Phase 1").closest("details");
+  expect(later).not.toHaveAttribute("open");
+  act(() => {
+    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+      ...current,
+      actions: current.actions.map((action) => ({
+        ...action,
+        retry_at: now - 60,
+      })),
+    });
+  });
+  await waitFor(() =>
+    expect(screen.queryByText(/Next attempt/)).not.toBeInTheDocument()
+  );
+});
+
+it("shows the block count and the Research finality status with its receipt link", () => {
+  const current = launch(false);
+  const hash = "0x" + "1".repeat(64);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 100, root: "0x0", price_wei: "0" },
+  ];
+  current.actions[0]!.manual_transaction = {
+    hash,
+    state: ManualState.Mined,
+    confirmations: 8,
+    required_confirmations: 12,
+  };
+  const { rerender } = render(
+    <DropForgeInlineStatus
+      status={getLaunchInlineStatuses(current, "phase0")?.setup}
+    />
+  );
+  expect(screen.getByText("On-chain · 8 of 12 confirmations")).toBeVisible();
+  current.actions[0]!.manual_transaction.confirmations = 0;
+  current.actions[0]!.manual_transaction.required_confirmations = 0;
+  rerender(
+    <DropForgeInlineStatus
+      status={getLaunchInlineStatuses(current, "phase0")?.setup}
+    />
+  );
+  expect(screen.getByText("On-chain · verifying")).toBeVisible();
+  current.actions.push({
+    ...current.actions[0]!,
+    id: "research-airdrop",
+    kind: ActionKind.Airdrop,
+    waiting_for_finalized_supply: true,
+    manual_transaction: { hash, state: ManualState.Confirmed },
+  });
+  current.state = LaunchState.Paused;
+  expect(hasActiveLaunchWork(current)).toBe(true);
+  rerender(<DropForgeInlineStatus status={getLaunchResearchStatus(current)} />);
+  expect(screen.getByText("Waiting for finalized supply")).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    `https://etherscan.io/tx/${hash}`
+  );
+});
+
+it.each([
+  {
+    name: "verified phase edit",
+    state: ActionState.Confirmed,
+    actionHasHash: true,
+  },
+  {
+    name: "unsettled manual action",
+    state: ActionState.Pending,
+    actionHasHash: false,
+  },
+])(
+  "keeps the correct receipt link for a %s",
+  async ({ state, actionHasHash }) => {
+    const current = launch(true);
+    const oldHash = "0x" + "1".repeat(64);
+    const manualHash = "0x" + "2".repeat(64);
+    current.phases = [
+      { name: "Phase 0", start: 10, end: 20, root: "root", price_wei: "0" },
+      { name: "Phase 1", start: 30, end: 40, root: "root", price_wei: "0" },
+    ];
+    current.actions.push({
+      ...current.actions[0]!,
+      id: "update",
+      kind: ActionKind.Update,
+      phase: 1,
+      state,
+      hash: actionHasHash ? oldHash : null,
+      manual_transaction: { hash: manualHash, state: ManualState.Confirmed },
+    });
+    jest.mocked(getForgeLaunch).mockResolvedValue(current);
+    renderUI(
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    const phase = screen.getByText("Phase 1").closest("details")!;
+    fireEvent.click(phase.querySelector("summary")!);
+    if (state === ActionState.Confirmed)
+      expect(within(phase).getByText("Completed manually")).toBeVisible();
+    expect(
+      within(phase).getByRole("link", { name: "View transaction" })
+    ).toHaveAttribute("href", `https://etherscan.io/tx/${manualHash}`);
+  }
+);
+
+it("shows the Research receipt in the launch page's Research tab", () => {
+  const current = launch(true);
+  const hash = "0x" + "e".repeat(64);
+  current.actions.push({
+    ...current.actions[0]!,
+    id: "research-airdrop",
+    kind: ActionKind.Airdrop,
+    state: ActionState.Pending,
+    waiting_for_finalized_supply: true,
+    manual_transaction: { hash, state: ManualState.Confirmed },
+  });
+  const props: Partial<ComponentProps<typeof DropForgeLaunchClaimContent>> = {
+    claim: {
+      drop_id: "claim-drop",
+      contract: "0xcreator",
+      claim_id: 123,
+      metadata_location: "published",
+      name: "Test claim",
+      description: "",
+      attributes: [],
+    },
+    claimId: 123,
+    activeMediaTab: "image",
+    hasPublishedMetadata: true,
+    isInitialized: true,
+    manifoldClaim: null,
+    automationLaunch: current,
+    selectedPhase: "research",
+    mintingClaimActionsByName: {},
+    claimWritePending: false,
+    mintingClaimActionPending: null,
+    totalMinted: 200,
+    researchTargetEditionSize: 310,
+    researchAirdropCount: 110,
+  };
+  const { client, rerender } = renderUI(
+    <DropForgeLaunchClaimContent
+      {...(props as ComponentProps<typeof DropForgeLaunchClaimContent>)}
+    />
+  );
+  expect(screen.getByText("Waiting for finalized supply")).toBeVisible();
   expect(
-    within(screen.getByRole("region", { name: "Post-mint" })).getByText(
-      "Pay Artist"
-    )
-  ).toBeVisible();
+    screen.getByRole("link", { name: /View transaction .* on Etherscan/ })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
   expect(
-    screen.getByText("Skipped — already completed on-chain")
-  ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Insufficient gas funds");
-  expect(
-    within(screen.getByRole("region", { name: "Phase 1" })).getByText("Pending")
-  ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Pause automatic execution" })
-  ).toBeInTheDocument();
+    screen.getByRole("button", { name: "Airdrop to Research x110" })
+  ).toBeEnabled();
+  rerender(
+    <QueryClientProvider client={client}>
+      <DropForgeLaunchClaimContent
+        {...(props as ComponentProps<typeof DropForgeLaunchClaimContent>)}
+        claimWritePending
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByRole("button", { name: "Processing…" })).toBeDisabled();
 });
