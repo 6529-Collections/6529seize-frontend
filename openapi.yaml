@@ -44755,7 +44755,7 @@ components:
         - meme
         - meme_name
       allOf:
-        - $ref: "#/components/schemas/ApiNft"
+        - $ref: "#/components/schemas/ApiMemesExtendedDataNft"
       properties:
         collection_size:
           type: integer
@@ -47409,6 +47409,149 @@ components:
           nullable: true
         has_distribution:
           type: boolean
+        highest_offer:
+          type: number
+          format: float
+        highest_offer_from:
+          type: string
+          nullable: true
+    ApiMemesExtendedDataNft:
+      type: object
+      description: >-
+        The NFT fields of a `/memes_extended_data` row: the fields of `ApiNft`
+        as that route has always served them, with `metadata` as JSON text and
+        no `has_distribution`. Keep it in step with `ApiNft`; a Phase 0 test
+        checks that.
+      required:
+        - id
+        - contract
+        - mint_price
+        - supply
+        - name
+        - collection
+        - token_type
+        - hodl_rate
+        - description
+        - artist
+        - uri
+        - thumbnail
+        - image
+        - animation
+        - metadata
+        - tdh
+        - tdh__raw
+        - tdh_rank
+        - market_cap
+        - floor_price
+        - floor_price_from
+        - scaled
+        - compressed_animation
+        - icon
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - created_at
+        - mint_date
+        - boosted_tdh
+        - artist_seize_handle
+        - highest_offer
+        - highest_offer_from
+      properties:
+        id:
+          type: integer
+          format: int64
+        contract:
+          type: string
+        mint_price:
+          type: number
+          format: float
+        supply:
+          type: integer
+          format: int64
+        name:
+          type: string
+        collection:
+          type: string
+        token_type:
+          type: string
+          enum:
+            - ERC1155
+            - ERC721
+        hodl_rate:
+          type: number
+          format: float
+        description:
+          type: string
+        artist:
+          type: string
+        uri:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        metadata:
+          type: string
+          description: The token metadata as JSON text.
+        tdh:
+          type: number
+          format: int64
+        tdh__raw:
+          type: number
+          format: int64
+        tdh_rank:
+          type: number
+          format: int64
+        market_cap:
+          type: number
+          format: float
+          description: "`floor_price` times `supply`, in ETH."
+        floor_price:
+          type: number
+          format: float
+          description: The lowest listing price, in ETH, or 0 without a listing.
+        floor_price_from:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+        compressed_animation:
+          type: string
+          nullable: true
+        icon:
+          type: string
+        total_volume_last_24_hours:
+          type: number
+          format: float
+        total_volume_last_7_days:
+          type: number
+          format: float
+        total_volume_last_1_month:
+          type: number
+          format: float
+        total_volume:
+          type: number
+          format: float
+          description: The ETH value of all the token's recorded transactions.
+        created_at:
+          type: string
+          format: date-time
+        mint_date:
+          type: string
+          format: date-time
+          nullable: true
+        boosted_tdh:
+          type: number
+          format: int64
+        artist_seize_handle:
+          type: string
+          nullable: true
         highest_offer:
           type: number
           format: float
