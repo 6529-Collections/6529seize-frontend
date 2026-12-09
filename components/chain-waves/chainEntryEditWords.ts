@@ -70,6 +70,8 @@ export const EDIT_WORDS = {
     "Your last edit isn't on this page yet, so you can't edit again until it is. Reload the page in a minute.",
   unread:
     "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
+  notInGroup:
+    "You aren't in the group that can enter this decision, so you can't edit this entry.",
   edited: "Edited",
   editedNote: "Its author changed it in the 15 minutes after entering it.",
 } as const;

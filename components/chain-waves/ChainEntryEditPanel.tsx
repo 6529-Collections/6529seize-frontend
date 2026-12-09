@@ -16,8 +16,12 @@ import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWa
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveData } from "@/hooks/useWaveData";
 import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { dropShowsEntry, readEntryFields } from "@/lib/chain-waves/entryContent";
-import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
+import {
+  assertInSubmitGroup,
+  readEntryVersions,
+} from "@/lib/chain-waves/entryGateway";
 import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
   wavesGateway,
@@ -124,11 +128,76 @@ export default function ChainEntryEditPanel({
  */
 type DropShowsLatest = "yes" | "behind" | "reading" | "unread";
 
+/**
+ * Whether the author is in the decision's submit group, which an edit
+ * needs as a new entry does (SUBMISSION_EDIT check 9): "no" only when the
+ * 6529 Network says so. When it can't say, the writer reads it again
+ * before anything is signed, and the chain decides.
+ */
+type InSubmitGroup = "yes" | "no" | "reading";
+
+/** What holds Edit back, if anything. */
+type EditHold = Exclude<DropShowsLatest, "yes"> | "notInGroup" | "none";
+
 /** Why Edit waits, in its place. */
-const HELD_WORDS: Partial<Record<DropShowsLatest, string>> = {
+const HELD_WORDS: Partial<Record<EditHold, string>> = {
   behind: EDIT_WORDS.behind,
   unread: EDIT_WORDS.unread,
+  notInGroup: EDIT_WORDS.notInGroup,
 };
+
+function editHoldOf(
+  showsLatest: DropShowsLatest,
+  inGroup: InSubmitGroup
+): EditHold {
+  if (inGroup === "no") {
+    return "notInGroup";
+  }
+  if (showsLatest !== "yes") {
+    return showsLatest;
+  }
+  return inGroup === "reading" ? "reading" : "none";
+}
+
+function useInSubmitGroup(
+  decision: ChainDecision | null,
+  viewer: Hex | null,
+  enabled: boolean
+): InSubmitGroup {
+  const on = enabled && decision !== null && viewer !== null;
+  const member = useQuery({
+    queryKey: [
+      QueryKey.DROP,
+      "chain-submit-group",
+      decision?.decisionId ?? null,
+      viewer,
+    ],
+    queryFn: async ({ signal }) => {
+      try {
+        await assertInSubmitGroup(
+          decision as ChainDecision,
+          viewer as Hex,
+          signal
+        );
+        return true;
+      } catch (error) {
+        // Only the 6529 Network's own answer says no.
+        return !(error instanceof ChainOperationError);
+      }
+    },
+    enabled: on,
+    staleTime: READ_STALE_MS,
+    retry: false,
+  });
+  // Without a decision or a viewer the gate offers no Edit anyway.
+  if (!on || member.isError) {
+    return "yes";
+  }
+  if (member.data === undefined) {
+    return "reading";
+  }
+  return member.data ? "yes" : "no";
+}
 
 function useDropShowsLatest(
   drop: ExtendedDrop,
@@ -202,6 +271,12 @@ function ChainEntryEditAction({
     edited,
     form !== null && minutesLeft > 0
   );
+  const inGroup = useInSubmitGroup(
+    decision,
+    viewer,
+    form !== null && minutesLeft > 0
+  );
+  const hold = editHoldOf(showsLatest, inGroup);
   const { data: wave } = useWaveData({
     waveId: form !== null && (minutesLeft > 0 || open) ? drop.wave.id : null,
   });
@@ -216,10 +291,10 @@ function ChainEntryEditAction({
     return null;
   }
   const close = () => setOpen(false);
-  const held = HELD_WORDS[showsLatest] ?? null;
+  const held = HELD_WORDS[hold] ?? null;
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
-      {minutesLeft > 0 && showsLatest === "yes" && (
+      {minutesLeft > 0 && hold === "none" && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {editPrompt(locale, minutesLeft)}
         </p>
@@ -227,7 +302,7 @@ function ChainEntryEditAction({
       {!open && held !== null && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">{held}</p>
       )}
-      {!open && showsLatest === "yes" && (
+      {!open && hold === "none" && (
         <Button
           type="button"
           variant="secondary"

@@ -4,11 +4,16 @@ import type { Hex } from "viem";
 import ChainEntryEditPanel from "@/components/chain-waves/ChainEntryEditPanel";
 import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  assertInSubmitGroup,
+  readEntryVersions,
+} from "@/lib/chain-waves/entryGateway";
 import {
   buildEntryManifest,
   entryManifestDocument,
 } from "@/lib/chain-waves/entryManifest";
+import { wavesGateway } from "@/lib/chain-waves/gateway";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -22,12 +27,13 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 jest.mock("@/lib/chain-waves/entryGateway", () => ({
   readEntryVersions: jest.fn(),
+  assertInSubmitGroup: jest.fn(),
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
-  wavesGateway: { getDecision: jest.fn().mockResolvedValue(null) },
+  wavesGateway: { getDecision: jest.fn() },
 }));
 jest.mock("@/components/chain-waves/useChainViewer", () => ({
-  useChainViewer: () => null,
+  useChainViewer: () => mockViewerWallet,
 }));
 jest.mock("@/components/chain-waves/useEntryEditMinutes", () => ({
   useEntryEditMinutes: () => 9,
@@ -69,8 +75,15 @@ const E: Hex = `0x${"e0".repeat(32)}`;
 const E1: Hex = `0x${"e1".repeat(32)}`;
 const AUTHOR: Hex = `0x${"11".repeat(32)}`;
 
+const DECISION: Hex = `0x${"d1".repeat(32)}`;
+
 const getDoc = chainGateway.getDoc as jest.Mock;
+const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
+const getDecision = wavesGateway.getDecision as jest.Mock;
 const versionsOf = readEntryVersions as jest.Mock;
+const inSubmitGroup = assertInSubmitGroup as jest.Mock;
+// The connected wallet the panel reads the viewer from; none by default.
+let mockViewerWallet: string | null = null;
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -164,7 +177,22 @@ const renderPanel = (drop: never) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockViewerWallet = null;
+  getDecision.mockResolvedValue(null);
+  inSubmitGroup.mockResolvedValue(undefined);
 });
+
+/** The author signed in, with the entry's decision read. */
+const signedInAuthor = () => {
+  mockViewerWallet = `0x${"aa".repeat(20)}`;
+  identityByWallet.mockResolvedValue({ principalId: AUTHOR });
+  getDecision.mockResolvedValue({ decisionId: DECISION, status: "published" });
+  versionsOf.mockResolvedValue({
+    first: chainEntry(E, "active"),
+    latest: chainEntry(E, "active"),
+    edited: [],
+  });
+};
 
 describe("ChainEntryEditPanel", () => {
   it("a second edit before the drop updates: Edit waits while the drop shows the version before it", async () => {
@@ -214,5 +242,35 @@ describe("ChainEntryEditPanel", () => {
         screen.queryByRole("button", { name: EDIT_WORDS.action })
       ).not.toBeInTheDocument()
     );
+  });
+
+  it("holds Edit, saying why, for an author no longer in the group that can enter", async () => {
+    signedInAuthor();
+    inSubmitGroup.mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "You aren't in the group that can enter this decision."
+      )
+    );
+    renderPanel(dropShowing("The first title"));
+    expect(await screen.findByText(EDIT_WORDS.notInGroup)).toBeInTheDocument();
+    expect(inSubmitGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ decisionId: DECISION }),
+      AUTHOR,
+      expect.anything()
+    );
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers Edit once the group read says the author is in it", async () => {
+    signedInAuthor();
+    renderPanel(dropShowing("The first title"));
+    await waitFor(() => expect(inSubmitGroup).toHaveBeenCalled());
+    expect(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(EDIT_WORDS.notInGroup)).not.toBeInTheDocument();
   });
 });
