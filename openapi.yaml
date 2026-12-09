@@ -5085,6 +5085,14 @@ paths:
         - Collected Stats
       summary: Get consolidated collection stats for an identity
       operationId: getCollectedStats
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/collected-stats/collected-stats.handlers"
+          name: handleGetCollectedStats
       parameters:
         - name: identityKey
           in: path
@@ -5113,10 +5121,18 @@ paths:
         characters returns an empty list.
       operationId: getCommunityMembers
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/community-members/community-members.handlers"
+          name: handleGetCommunityMembers
       parameters:
         - name: only_profile_owners
           in: query
-          description: "`true` leaves out wallets that have no profile."
+          description: >-
+            `true` leaves out wallets that have no profile. Any other value
+            keeps them.
           required: false
           schema:
             type: boolean
@@ -5163,6 +5179,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/community-members.handlers"
+          name: handleGetTopCommunityMembers
       parameters:
         - name: page_size
           in: query
@@ -5218,6 +5240,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCommunityMembersPage"
+        "400":
+          description: "`page`, `page_size`, `sort_direction` or `sort` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: "`group_id` names no group."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /community-metrics:
     get:
       tags:
@@ -17643,12 +17677,20 @@ paths:
         `sort_direction`, and not by balance. The order of one token's owners is
         not defined.
       operationId: getNftOwners
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nft-owners/nft-owners.handlers"
+          name: handleGetNftOwners
       parameters:
         - name: page_size
           in: query
           description: >-
-            Rows per page. Missing or non-integer values use 50. There is no
-            upper limit.
+            Rows per page. Missing or non-integer values use 50, and values
+            below 1 use 1. There is no upper limit.
           required: false
           schema:
             type: number
@@ -17657,7 +17699,7 @@ paths:
             default: 50
         - name: page
           in: query
-          description: Default is 1
+          description: Default is 1. Invalid or non-positive values use 1.
           required: false
           schema:
             type: number
@@ -17665,13 +17707,13 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Orders the contracts and token IDs. Default is DESC.
+          description: >-
+            Orders the contracts and token IDs: `ASC` or `DESC`, in any letter
+            case. Default is DESC, which any other value also gets.
           required: false
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
+            pattern: ^([Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])$
         - name: contract
           in: query
           description: Keeps the rows of one contract address.
@@ -17701,6 +17743,14 @@ paths:
         - NFT Owners
       summary: Get NFT owners by consolidation key
       operationId: getNftOwnersByConsolidationKey
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nft-owners/nft-owners.handlers"
+          name: handleGetNftOwnersByConsolidationKey
       parameters:
         - name: consolidation_key
           in: path
@@ -17710,8 +17760,8 @@ paths:
         - name: page_size
           in: query
           description: >-
-            Rows per page. Missing or non-integer values use 50. There is no
-            upper limit.
+            Rows per page. Missing or non-integer values use 50, and values
+            below 1 use 1. There is no upper limit.
           required: false
           schema:
             type: number
@@ -17720,7 +17770,7 @@ paths:
             default: 50
         - name: page
           in: query
-          description: Default is 1
+          description: Default is 1. Invalid or non-positive values use 1.
           required: false
           schema:
             type: number
@@ -17728,13 +17778,12 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: >-
+            Has no effect. Rows are ordered by contract, then token ID, both
+            ascending.
           required: false
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
         - name: contract
           in: query
           description: Filter by contract address
@@ -17754,6 +17803,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNftOwnerPage"
+        "400":
+          description: The contract or token_id parameter is repeated.
   /nft_history/{contract}/{nft_id}:
     get:
       tags:
