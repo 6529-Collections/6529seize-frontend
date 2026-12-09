@@ -230,10 +230,21 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
             width: 10,
           },
         ],
-        attachments: [{ attachment_id: "att-1", file_name: "a.pdf" }],
+        // 6529.io lists no attached file for an entry on the 6529 Network.
+        attachments: [],
       },
     ],
   } as unknown as ApiDrop;
+  // The latest version's stored content, which has the attached file.
+  const latest = {
+    parts: [
+      {
+        content: "Old words",
+        media: [{ url: "https://example.org/a.png", mime_type: "image/png" }],
+        attachments: [{ attachment_id: "att-1" }],
+      },
+    ],
+  };
   const request = (
     parts: ApiCreateDropRequest["parts"]
   ): ApiCreateDropRequest =>
@@ -247,8 +258,8 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
       signature: null,
     }) as unknown as ApiCreateDropRequest;
 
-  it("reads each part's media and attachments as a request names them", () => {
-    expect(keptEntryParts(drop)).toEqual([
+  it("reads each part's media from the drop and its attached files from the latest version's content", () => {
+    expect(keptEntryParts(drop, latest)).toEqual([
       {
         media: [
           {
@@ -265,7 +276,7 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
   it("puts them back in their part, so new words alone leave the media as they stand", () => {
     const kept = withKeptMedia(
       request([{ content: "New words", media: [] }]),
-      keptEntryParts(drop)
+      keptEntryParts(drop, latest)
     );
     expect(kept.title).toBe("New title");
     expect(kept.parts).toEqual([
@@ -296,14 +307,29 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
     expect(
       withKeptMedia(
         request([{ content: "Only part", media: [] }]),
-        keptEntryParts(twoParts)
+        keptEntryParts(twoParts, {})
       ).parts[0]?.media
     ).toEqual([{ url: "https://example.org/b.mp4", mime_type: "video/mp4" }]);
-    expect(withKeptMedia(request([]), keptEntryParts(twoParts)).parts).toEqual([
+    expect(
+      withKeptMedia(request([]), keptEntryParts(twoParts, {})).parts
+    ).toEqual([
       {
         content: null,
         media: [{ url: "https://example.org/b.mp4", mime_type: "video/mp4" }],
       },
+    ]);
+  });
+
+  it("gives the files of a part the drop doesn't have to its last part", () => {
+    const twoStoredParts = {
+      parts: [
+        { attachments: [{ attachment_id: "att-1" }] },
+        { attachments: [{ attachment_id: "att-2" }, { name: "no id" }] },
+      ],
+    };
+    expect(keptEntryParts(drop, twoStoredParts)[0]?.attachments).toEqual([
+      { attachment_id: "att-1" },
+      { attachment_id: "att-2" },
     ]);
   });
 });

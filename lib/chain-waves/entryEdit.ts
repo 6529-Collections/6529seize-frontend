@@ -4,6 +4,7 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropAttachmentReference } from "@/generated/models/ApiDropAttachmentReference";
 import { isTakingEntries } from "./entryGateway";
+import type { EntryFields } from "./entryManifest";
 import type { ChainDecision, ChainEntry } from "./gateway";
 
 /**
@@ -168,9 +169,38 @@ export interface KeptEntryPart {
   readonly attachments: readonly ApiDropAttachmentReference[];
 }
 
-/** The entry's media and attachments, part by part, as a request names them. */
-export function keptEntryParts(drop: ApiDrop): readonly KeptEntryPart[] {
-  return drop.parts.map((part) => ({
+/** A stored part's attached files, as a request names them. */
+function attachedFilesOf(part: unknown): ApiDropAttachmentReference[] {
+  const files =
+    typeof part === "object" && part !== null
+      ? (part as Readonly<Record<string, unknown>>)["attachments"]
+      : undefined;
+  if (!Array.isArray(files)) {
+    return [];
+  }
+  return files.flatMap((file: unknown) => {
+    const id =
+      typeof file === "object" && file !== null
+        ? (file as Readonly<Record<string, unknown>>)["attachment_id"]
+        : undefined;
+    return typeof id === "string" && id !== "" ? [{ attachment_id: id }] : [];
+  });
+}
+
+/**
+ * The entry's media and attachments, part by part, as a request names
+ * them. The media are the drop's. The attached files are the latest
+ * version's own, from its stored content (`latest`): 6529.io lists none
+ * for an entry on the 6529 Network. Files of a part the drop doesn't have
+ * go with its last part.
+ */
+export function keptEntryParts(
+  drop: ApiDrop,
+  latest: EntryFields
+): readonly KeptEntryPart[] {
+  const stored = latest["parts"];
+  const files = Array.isArray(stored) ? stored.map(attachedFilesOf) : [];
+  const kept = drop.parts.map((part, index) => ({
     media: part.media.map((media) => ({
       url: media.url,
       mime_type: media.mime_type,
@@ -178,10 +208,17 @@ export function keptEntryParts(drop: ApiDrop): readonly KeptEntryPart[] {
         ? { media_upload_id: media.media_upload_id }
         : {}),
     })),
-    attachments: part.attachments.map((attachment) => ({
-      attachment_id: attachment.attachment_id,
-    })),
+    attachments: files[index] ?? [],
   }));
+  const extra = files.slice(kept.length).flat();
+  const last = kept.at(-1);
+  if (last !== undefined && extra.length > 0) {
+    kept[kept.length - 1] = {
+      ...last,
+      attachments: [...last.attachments, ...extra],
+    };
+  }
+  return kept;
 }
 
 /**

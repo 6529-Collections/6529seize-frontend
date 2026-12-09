@@ -714,12 +714,35 @@ describe("editing an entry on the 6529 Network", () => {
     is_additional_action_promised: null,
   };
   const drop = entryDrop as never;
+  // The version's content as the 6529 Network keeps it.
+  const storedLatest = {
+    title: "Old title",
+    parts: [
+      {
+        content: "The entry's words",
+        media: [keptMedia],
+        quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+        attachments: [{ attachment_id: "file-1" }],
+      },
+    ],
+    metadata: [{ data_key: "note", data_value: "kept" }],
+  };
   const onEdited = jest.fn();
-  const renderEdit = (minutesLeft = 9, entry: never = drop) =>
+  const renderEdit = (
+    minutesLeft = 9,
+    entry: never = drop,
+    latest: Record<string, unknown> = storedLatest
+  ) =>
     render(
       <CompetitionEntryForm
         onClose={jest.fn()}
-        edit={{ drop: entry, openedOn: "0xlatest", minutesLeft, onEdited }}
+        edit={{
+          drop: entry,
+          openedOn: "0xlatest",
+          latest,
+          minutesLeft,
+          onEdited,
+        }}
       />
     );
 
@@ -849,6 +872,23 @@ describe("editing an entry on the 6529 Network", () => {
     // It stays on the same drop, which shows the new version once the
     // backend writes the edit into the first drop.
     await waitFor(() => expect(onEdited).toHaveBeenCalled());
+  });
+
+  it("keeps the attached files of the version it opened on, which the drop doesn't list, in what it signs", async () => {
+    // 6529.io lists no attached file for an entry on the 6529 Network.
+    const listed = {
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], attachments: [] }],
+    } as never;
+    renderEdit(9, listed);
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+    expect(part.media).toEqual([keptMedia]);
   });
 
   it("Replace drops the current media and keeps the attached files", async () => {

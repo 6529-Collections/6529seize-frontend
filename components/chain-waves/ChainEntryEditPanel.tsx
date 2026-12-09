@@ -22,6 +22,7 @@ import {
   assertInSubmitGroup,
   readEntryVersions,
 } from "@/lib/chain-waves/entryGateway";
+import type { EntryFields } from "@/lib/chain-waves/entryManifest";
 import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
   wavesGateway,
@@ -200,30 +201,50 @@ function useInSubmitGroup(
   return member.data ? "yes" : "no";
 }
 
-function useDropShowsLatest(
+interface LatestContent {
+  readonly showsLatest: DropShowsLatest;
+  readonly fields: EntryFields | null;
+}
+
+/**
+ * The latest version's content, read for an edited entry and whenever the
+ * form keeps attached files (the competition entry form): 6529.io lists
+ * none for an entry on the 6529 Network, so they come from the content.
+ * Edit waits for it, so no edit can leave a file out.
+ */
+function useLatestContent(
   drop: ExtendedDrop,
   entry: ChainEntry,
   edited: boolean,
+  keepsFiles: boolean,
   enabled: boolean
-): DropShowsLatest {
+): LatestContent {
+  const needed = edited || keepsFiles;
   const content = useQuery({
     queryKey: [QueryKey.DROP, "chain-entry-content", entry.entryId],
     queryFn: ({ signal }) => readEntryFields(entry, signal),
-    enabled: edited && enabled,
+    enabled: needed && enabled,
     // A version's content never changes.
     staleTime: Infinity,
     retry: false,
   });
-  if (!edited) {
-    return "yes";
+  const fields = content.data ?? null;
+  if (!needed) {
+    return { showsLatest: "yes", fields };
   }
   if (content.isError) {
-    return "unread";
+    return { showsLatest: "unread", fields };
   }
-  if (content.data === undefined) {
-    return "reading";
+  if (fields === null) {
+    return { showsLatest: "reading", fields };
   }
-  return dropShowsEntry(drop, content.data) ? "yes" : "behind";
+  if (!edited) {
+    return { showsLatest: "yes", fields };
+  }
+  return {
+    showsLatest: dropShowsEntry(drop, fields) ? "yes" : "behind",
+    fields,
+  };
 }
 
 /**
@@ -260,6 +281,8 @@ function ChainEntryEditAction({
   // The version the form is filled from: an edit signs nothing once a
   // later one replaced it.
   const [openedOn, setOpenedOn] = useState<Hex>(entry.entryId);
+  // That version's content, which the competition form keeps files from.
+  const [openedFields, setOpenedFields] = useState<EntryFields | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const minutesLeft = useEntryEditMinutes({
     ruleVersion,
@@ -267,10 +290,11 @@ function ChainEntryEditAction({
     entry,
     decision,
   });
-  const showsLatest = useDropShowsLatest(
+  const { showsLatest, fields } = useLatestContent(
     drop,
     entry,
     edited,
+    form === "competition",
     form !== null && minutesLeft > 0
   );
   const inGroup = useInSubmitGroup(
@@ -319,6 +343,7 @@ function ChainEntryEditAction({
             }
             setRefusal(null);
             setOpenedOn(entry.entryId);
+            setOpenedFields(fields);
             setOpen(true);
           }}
         >
@@ -343,11 +368,17 @@ function ChainEntryEditAction({
           />
         </ChainEntryEditOpenedOn.Provider>
       )}
-      {open && form === "competition" && hub.data && (
+      {open && form === "competition" && hub.data && openedFields !== null && (
         <CompetitionProvider value={{ wave, hub: hub.data, competition }}>
           <CompetitionEntryForm
             onClose={close}
-            edit={{ drop, openedOn, minutesLeft, onEdited: close }}
+            edit={{
+              drop,
+              openedOn,
+              latest: openedFields,
+              minutesLeft,
+              onEdited: close,
+            }}
           />
         </CompetitionProvider>
       )}

@@ -39,7 +39,7 @@ jest.mock("@/components/chain-waves/useEntryEditMinutes", () => ({
   useEntryEditMinutes: () => 9,
 }));
 jest.mock("@/components/chain-waves/entryEditForm", () => ({
-  entryEditFormOf: () => "competition",
+  entryEditFormOf: () => mockForm,
 }));
 jest.mock("@/components/chain-waves/ChainEntryEditedNote", () => ({
   __esModule: true,
@@ -63,11 +63,28 @@ jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => ({
   __esModule: true,
   default: () => null,
 }));
-// The form the panel opens, showing the version it was filled from.
+// The form the panel opens, showing the version it was filled from and
+// the attached files that version's content keeps.
 jest.mock("@/components/competitions/CompetitionEntryForm", () => ({
   __esModule: true,
-  default: ({ edit }: { edit: { openedOn: string } }) => (
-    <p>Edit form from {edit.openedOn}</p>
+  default: ({
+    edit,
+  }: {
+    edit: {
+      openedOn: string;
+      latest: { parts?: { attachments?: { attachment_id: string }[] }[] };
+    };
+  }) => (
+    <>
+      <p>Edit form from {edit.openedOn}</p>
+      <p>
+        Files kept:{" "}
+        {(edit.latest.parts ?? [])
+          .flatMap((part) => part.attachments ?? [])
+          .map((file) => file.attachment_id)
+          .join(",")}
+      </p>
+    </>
   ),
 }));
 
@@ -84,6 +101,8 @@ const versionsOf = readEntryVersions as jest.Mock;
 const inSubmitGroup = assertInSubmitGroup as jest.Mock;
 // The connected wallet the panel reads the viewer from; none by default.
 let mockViewerWallet: string | null = null;
+// The steps the entry was made with.
+let mockForm: "competition" | "memes" = "competition";
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -178,20 +197,29 @@ const renderPanel = (drop: never) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockViewerWallet = null;
+  mockForm = "competition";
   getDecision.mockResolvedValue(null);
   inSubmitGroup.mockResolvedValue(undefined);
 });
+
+/** An entry never edited, whose stored content has this title. */
+const neverEdited = (title: string) => {
+  const document = stored(title);
+  versionsOf.mockResolvedValue({
+    first: chainEntry(E, "active", document.contentCid),
+    latest: chainEntry(E, "active", document.contentCid),
+    edited: [],
+  });
+  getDoc.mockResolvedValue(document.bytes);
+  return document;
+};
 
 /** The author signed in, with the entry's decision read. */
 const signedInAuthor = () => {
   mockViewerWallet = `0x${"aa".repeat(20)}`;
   identityByWallet.mockResolvedValue({ principalId: AUTHOR });
   getDecision.mockResolvedValue({ decisionId: DECISION, status: "published" });
-  versionsOf.mockResolvedValue({
-    first: chainEntry(E, "active"),
-    latest: chainEntry(E, "active"),
-    edited: [],
-  });
+  neverEdited("The first title");
 };
 
 describe("ChainEntryEditPanel", () => {
@@ -214,20 +242,42 @@ describe("ChainEntryEditPanel", () => {
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     );
     expect(screen.getByText(`Edit form from ${E1}`)).toBeInTheDocument();
+    expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
     expect(screen.queryByText(EDIT_WORDS.behind)).not.toBeInTheDocument();
   });
 
-  it("offers Edit on an entry never edited without reading its content", async () => {
+  it("reads a never-edited entry's content for the competition form, and opens the form with its attached files", async () => {
+    const document = neverEdited("The first title");
+    renderPanel(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    expect(getDoc).toHaveBeenCalledWith(document.contentCid, expect.anything());
+    expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
+    expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
+  });
+
+  it("holds Edit on a never-edited entry whose content couldn't be read, so no edit leaves its files out", async () => {
+    neverEdited("The first title");
+    getDoc.mockRejectedValue(new Error("unreachable"));
+    renderPanel(dropShowing("The first title"));
+    expect(await screen.findByText(EDIT_WORDS.unread)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers Edit on a never-edited Meme card entry without reading its content", async () => {
+    mockForm = "memes";
     versionsOf.mockResolvedValue({
       first: chainEntry(E, "active"),
       latest: chainEntry(E, "active"),
       edited: [],
     });
     renderPanel(dropShowing("The first title"));
-    fireEvent.click(
+    expect(
       await screen.findByRole("button", { name: EDIT_WORDS.action })
-    );
-    expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
+    ).toBeInTheDocument();
     expect(getDoc).not.toHaveBeenCalled();
   });
 

@@ -73,6 +73,7 @@ import {
   withKeptMedia,
   withUntouchedWords,
 } from "@/lib/chain-waves/entryEdit";
+import type { EntryFields } from "@/lib/chain-waves/entryManifest";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -163,6 +164,12 @@ export interface CompetitionEntryEdit {
    * signs nothing once a later version replaced it.
    */
   readonly openedOn: Hex;
+  /**
+   * The content of the version the form opened on, as the 6529 Network
+   * keeps it: the edit keeps its attached files, which the drop doesn't
+   * list.
+   */
+  readonly latest: EntryFields;
   /** Whole minutes of the edit window left. */
   readonly minutesLeft: number;
   /**
@@ -268,8 +275,9 @@ export default function CompetitionEntryForm({
     )
   );
   // An edit keeps the entry's attached files, and its media unless the
-  // author picks Replace or adds a new file.
-  const kept = edit ? keptEntryParts(edit.drop) : [];
+  // author picks Replace or adds a new file. The files come from the
+  // latest version's stored content, since the drop lists none.
+  const kept = edit ? keptEntryParts(edit.drop, edit.latest) : [];
   const hasKept = kept.some(
     (part) => part.media.length > 0 || part.attachments.length > 0
   );
