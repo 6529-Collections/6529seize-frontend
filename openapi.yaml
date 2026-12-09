@@ -21264,17 +21264,21 @@ paths:
           in: query
           required: false
           description: >-
-            Page number, starting at 1. Outside NIC mode an invalid or
-            non-positive value gets page 1.
+            Page number, starting at 1. Outside NIC mode a value is read up to
+            its first non-digit (`2abc` is page 2), and an invalid or
+            non-positive value gets page 1. NIC mode needs a whole number of at
+            least 1; anything else answers 400.
           schema:
             type: integer
         - name: page_size
           in: query
           required: false
           description: >-
-            Entries per page, 500 by default. A larger value gets pages of 500
-            entries, and outside NIC mode an invalid or non-positive value gets
-            50. NIC mode defaults to 50 and accepts 1 to 500.
+            Entries per page. Outside NIC mode the default is 500, a larger value
+            gets pages of 500 entries, a value is read up to its first non-digit
+            (`20abc` is 20), and an invalid or non-positive value gets 50. NIC
+            mode defaults to 50 and accepts whole numbers from 1 to 500;
+            anything else answers 400.
           schema:
             type: integer
       responses:
