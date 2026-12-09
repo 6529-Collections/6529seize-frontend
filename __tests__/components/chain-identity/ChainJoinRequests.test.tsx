@@ -1742,6 +1742,48 @@ describe("handing a join to the page once a block took it", () => {
       hearNothing();
     }
   });
+
+  it("reads no more once a read lists the join waiting, though an earlier read answers after it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // The read 15 seconds on is slow: the next one answers first.
+      let answerOlder: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerOlder = resolve;
+        })
+      );
+      await moveOn(15_000);
+      // The read 30 seconds on, at 13, lists the join as waiting.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 13,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      // The slow read answers last, from below the join's block: it starts
+      // no more reads.
+      await act(async () => answerOlder(controlRead({ readHeight: 11 })));
+      await moveOn(30_000);
+      expect(controlReads()).toBe(reads + 2);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
