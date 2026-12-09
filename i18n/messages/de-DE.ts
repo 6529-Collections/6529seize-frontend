@@ -326,6 +326,13 @@ export const DE_DE_MESSAGES = {
   "media.download": "Herunterladen",
   "media.downloading": "Wird heruntergeladen",
   "media.saveOrShareMedia": "Medien speichern oder teilen",
+  "media.saveToPhotos": "In Fotos sichern",
+  "media.savedToPhotos": "In Fotos gesichert.",
+  "media.photosAccessDenied":
+    "Erlaube den Zugriff auf Fotos in den iOS-Einstellungen, um diese Datei zu sichern.",
+  "media.photosSaveFailed":
+    "Diese Datei konnte nicht in Fotos gesichert werden. Versuche es erneut oder wähle „In Dateien sichern“.",
+  "media.photosDismiss": "OK",
   "saveToDevice.share": "Teilen",
   "saveToDevice.shareNamed": "Teilen: {name}",
   "saveToDevice.shareMedia": "Medien teilen",

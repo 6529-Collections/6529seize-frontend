@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/components/auth/Auth";
+import IosPushPermissionNotice from "@/components/notifications/IosPushPermissionNotice";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { getStableDeviceId } from "@/components/notifications/stable-device-id";
 import Button from "@/components/utils/button/Button";
@@ -71,7 +72,7 @@ export default function PushNotificationSettings({
   onClose,
 }: PushNotificationSettingsProps) {
   const { setToast } = useAuth();
-  const { isCapacitor, isIos } = useCapacitor();
+  const { isCapacitor, isIos, isActive } = useCapacitor();
   const showStorefront =
     isOpen &&
     isCapacitor &&
@@ -217,6 +218,9 @@ export default function PushNotificationSettings({
     >
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-hidden">
         {showStorefront && <AppStorefrontReadout />}
+        {isOpen && isCapacitor && isIos && (
+          <IosPushPermissionNotice isActive={isActive} />
+        )}
         {isLoading && (
           <div className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
             <div className="tw-size-6 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />

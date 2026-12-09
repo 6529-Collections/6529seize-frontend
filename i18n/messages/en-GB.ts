@@ -300,6 +300,13 @@ export const EN_GB_MESSAGES = {
   "media.download": "Download",
   "media.downloading": "Downloading",
   "media.saveOrShareMedia": "Save or share media",
+  "media.saveToPhotos": "Save to Photos",
+  "media.savedToPhotos": "Saved to Photos.",
+  "media.photosAccessDenied":
+    "Allow Photos access in iOS Settings to save this file.",
+  "media.photosSaveFailed":
+    "Couldn’t save this file to Photos. Try again or use Save to Files.",
+  "media.photosDismiss": "OK",
   "saveToDevice.share": "Share",
   "saveToDevice.shareNamed": "Share {name}",
   "saveToDevice.shareMedia": "Share media",
