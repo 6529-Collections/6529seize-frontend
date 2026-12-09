@@ -218,8 +218,8 @@ export function useJoinHandOff(
         const move = joinMoveOf(record);
         lastMove.current = move;
         setHeard(record);
-        if (record.phase === "lapsed" || record.phase === "failed") {
-          setJoinEnd(record.phase);
+        if (move === "ended") {
+          setJoinEnd(record.phase === "lapsed" ? "lapsed" : "failed");
           setHandOffWaits(null);
         }
         if (record.phase === "waiting") {
