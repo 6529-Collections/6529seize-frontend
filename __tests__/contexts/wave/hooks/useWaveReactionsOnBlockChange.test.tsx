@@ -1,0 +1,180 @@
+import useWaveMessagesStore from "@/contexts/wave/hooks/useWaveMessagesStore";
+import { useWaveReactionsOnBlockChange } from "@/contexts/wave/hooks/useWaveReactionsOnBlockChange";
+import type { WaveMessages } from "@/contexts/wave/hooks/types";
+import { ApiDrop } from "@/generated/models/ApiDrop";
+import {
+  convertApiDropToExtendedDrop,
+  DropSize,
+} from "@/helpers/waves/drop.helpers";
+import { fetchDropsByIds } from "@/services/api/drop-api";
+import { reconcileIdentityFollowingAfterBlockChange } from "@/services/content-moderation/content-moderation-query";
+import { QueryClient } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+
+jest.mock("@/services/api/drop-api", () => ({
+  fetchDropsByIds: jest.fn(),
+}));
+
+const originalApiDrop = Object.assign(new ApiDrop(), {
+  id: "drop-1",
+  serial_no: 2,
+  created_at: 1000,
+  wave: { id: "wave-1" },
+  author: { id: "author", handle: "author" },
+  metadata: [],
+  parts: [{ part_id: 1, content: "Comment", media: [], attachments: [] }],
+  reactions: [{ reaction: ":+1:", profiles: [], count: 2 }],
+});
+const original = convertApiDropToExtendedDrop(originalApiDrop);
+
+const createStore = () => {
+  const wave: WaveMessages = {
+    id: "wave-1",
+    drops: [original],
+    isLoading: false,
+    hasNextPage: true,
+    isLoadingNextPage: false,
+    latestFetchedSerialNo: 10,
+  };
+  return {
+    getCachedWaves: jest.fn(() => [wave]),
+    getData: jest.fn(() => wave),
+    updateData: jest.fn(),
+  };
+};
+
+describe("Wave reaction refresh after blocking or unblocking", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("refreshes resident drop reactions while preserving the loaded Wave history", async () => {
+    const reactions = [{ reaction: ":+1:", profiles: [], count: 1 }];
+    jest
+      .mocked(fetchDropsByIds)
+      .mockResolvedValue([{ ...originalApiDrop, reactions }]);
+    const { result } = renderHook(() => {
+      const store = useWaveMessagesStore();
+      useWaveReactionsOnBlockChange(store);
+      return store;
+    });
+    const lightDrop = {
+      id: "older-drop",
+      serial_no: 1,
+      type: DropSize.LIGHT as const,
+      waveId: "wave-1",
+      stableKey: "older-drop",
+      stableHash: "older-drop",
+    };
+    act(() => {
+      result.current.updateData({
+        key: "background-wave",
+        drops: [{ ...lightDrop, waveId: "background-wave" }],
+      });
+      result.current.updateData({
+        key: "wave-1",
+        drops: [original, lightDrop],
+        latestFetchedSerialNo: 2,
+        hasNextPage: true,
+      });
+      result.current.trackActiveWave("wave-1");
+    });
+    expect(result.current.getCachedWaves().map(({ id }) => id)).toEqual([
+      "wave-1",
+      "background-wave",
+    ]);
+
+    await act(async () => {
+      await reconcileIdentityFollowingAfterBlockChange(
+        new QueryClient(),
+        "alice"
+      );
+    });
+
+    expect(fetchDropsByIds).toHaveBeenCalledWith(["drop-1"]);
+    expect(result.current.getData("wave-1")).toMatchObject({
+      hasNextPage: true,
+      latestFetchedSerialNo: 2,
+      drops: expect.arrayContaining([lightDrop, { ...original, reactions }]),
+    });
+    expect(result.current.getData("wave-1")?.drops).toHaveLength(2);
+  });
+
+  it("refreshes another Wave while a slow read is still pending", async () => {
+    const store = createStore();
+    const wave = store.getData();
+    store.getCachedWaves.mockReturnValue([
+      { ...wave, id: "unavailable-wave" },
+      wave,
+    ]);
+    const reactions = [{ reaction: ":+1:", profiles: [], count: 1 }];
+    let rejectSlowRead: (error: Error) => void = () => undefined;
+    jest
+      .mocked(fetchDropsByIds)
+      .mockImplementationOnce(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            rejectSlowRead = reject;
+          })
+      )
+      .mockResolvedValueOnce([{ ...originalApiDrop, reactions }]);
+    const logError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      renderHook(() => useWaveReactionsOnBlockChange(store));
+      await act(async () => {
+        await reconcileIdentityFollowingAfterBlockChange(
+          new QueryClient(),
+          "alice"
+        );
+      });
+      expect(fetchDropsByIds).toHaveBeenCalledTimes(2);
+      expect(store.updateData).toHaveBeenCalledWith({
+        key: "wave-1",
+        drops: [{ ...original, reactions }],
+      });
+      expect(logError).not.toHaveBeenCalled();
+      await act(async () => {
+        rejectSlowRead(new Error("Wave unavailable"));
+      });
+      expect(logError).toHaveBeenCalledTimes(1);
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
+  it("keeps a reaction update received while the block refresh is in flight", async () => {
+    const store = createStore();
+    let finishFetch: (drops: ApiDrop[]) => void = () => undefined;
+    jest.mocked(fetchDropsByIds).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishFetch = resolve;
+        })
+    );
+    renderHook(() => useWaveReactionsOnBlockChange(store));
+
+    await act(async () => {
+      await reconcileIdentityFollowingAfterBlockChange(
+        new QueryClient(),
+        "alice"
+      );
+    });
+
+    const currentWave = store.getData();
+    store.getData.mockReturnValue({
+      ...currentWave,
+      drops: [{ ...original, reactions: [] }],
+    });
+
+    await act(async () => {
+      finishFetch([
+        {
+          ...originalApiDrop,
+          reactions: [{ reaction: ":+1:", profiles: [] }],
+        },
+      ]);
+    });
+
+    expect(store.updateData).not.toHaveBeenCalled();
+  });
+});
