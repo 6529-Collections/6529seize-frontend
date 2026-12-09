@@ -220,15 +220,13 @@ export function useJoinHandOff(
         setHeard(record);
         if (record.phase === "lapsed" || record.phase === "failed") {
           setJoinEnd(record.phase);
+          setHandOffWaits(null);
         }
         if (record.phase === "waiting") {
           setBlockNotKept(true);
         } else if (move === "taken" || move === "final") {
           // A block took it. One that refused it didn't.
           setBlockNotKept(false);
-        }
-        if (move === "ended") {
-          setHandOffWaits(null);
         }
       });
     };
