@@ -157,13 +157,13 @@ function useInView(
 /* ------------------------------------------------------------------ */
 
 /**
- * The tour's grid. On wide screens it keeps one height at every station, so
- * nothing below it moves; an open proof may add to that height.
+ * The tour's grid. On wide screens the stage keeps one height at every
+ * station, so nothing below it moves, and sets the height of the first five
+ * rows; an open proof takes a sixth row below them, so the headline stays
+ * where it was.
  */
-function tourGridClass(proofOpen: boolean): string {
-  const height = proofOpen ? "lg:tw-min-h-[46rem]" : "lg:tw-h-[46rem]";
-  return `tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] ${height}`;
-}
+const TOUR_GRID =
+  "tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto_auto]";
 
 /** "7 stations" at the opening, "Station 3 of 7" after it. */
 function counterText(station: number): string {
@@ -604,7 +604,7 @@ export function HomeLoop({
       onKeyDown={onKeyDown}
       className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8"
     >
-      <div className={tourGridClass(proofOpen)}>
+      <div className={TOUR_GRID}>
         {/* Header: where the loop is, and Pause. */}
         <div className="tw-order-1 tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
           <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300">
@@ -657,7 +657,7 @@ export function HomeLoop({
         <div
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="tw-relative tw-order-2 tw-mt-4 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 lg:tw-order-none lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-full lg:tw-pb-4 lg:tw-pr-10"
+          className="tw-relative tw-order-2 tw-mt-4 tw-flex tw-min-w-0 tw-flex-col tw-gap-3 lg:tw-order-none lg:tw-col-start-1 lg:tw-row-span-5 lg:tw-row-start-1 lg:tw-mt-0 lg:tw-h-[46rem] lg:tw-pb-4 lg:tw-pr-10"
         >
           <div
             key={`${station}-${story.id}`}
@@ -759,6 +759,10 @@ export function HomeLoop({
               {navButtons}
             </span>
           </div>
+        </div>
+
+        {/* The proof, opened below the stage. */}
+        <div className="tw-order-6 tw-min-w-0 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-6 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10">
           <div
             id={proofId}
             hidden={!proofOpen}

@@ -35,7 +35,7 @@ import {
   uniqueBy,
   type Rec,
 } from "./recordFields";
-import { membersOf, textOf, titleOf } from "./recordViews";
+import { membersOf, textOf, titleOf, workOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import { DEED_OF_GIFT_INSTRUMENT } from "./statements";
 import { isAcquisitionStory } from "./textHomes";
@@ -179,11 +179,16 @@ function acquisitionSteps(
       amountWei: null,
     });
   }
-  // A payment or transfer names its work first among what it is about.
+  // A payment or transfer names its work first among what it is about: the
+  // work itself, or an object of the lot, which stands for its work (release
+  // 3's receipts are each about one object).
   const workFor = (record: Rec): CatalogueLink | null =>
     context.view
       .aboutOf(record)
-      .map((item) => workLink(item.subjectId))
+      .map((item) => {
+        const work = workOf(context.view, item, context.workRecords);
+        return workLink(work?.subjectId ?? item.subjectId);
+      })
       .find((link): link is CatalogueLink => link !== null) ?? null;
   steps.push(...eventSteps(events, workFor));
   // Only a deed of gift transfers title. A statement of a gift of funds, or

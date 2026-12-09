@@ -340,6 +340,8 @@ describe("storyOf", () => {
           work: { label: "w1", href: work.href },
         }),
         step("received", { transactionHash: "0xcc", work: other }),
+        // Once a transfer names the work, one that names none is not its.
+        step("received", { transactionHash: "0xdd" }),
         step("voted", { transactionHash: null }),
       ],
     });
@@ -348,6 +350,28 @@ describe("storyOf", () => {
       "0xbb",
     ]);
     expect(result?.received?.hash).toBe("0xbb");
+    // The face counts every transfer into the Safe, the other works' too.
+    expect(result?.arrivals).toHaveLength(3);
+  });
+
+  it("takes none of several transfers that name no work for the work's own", () => {
+    const work = loopWork("w1");
+    const several = story(work, {
+      steps: [
+        step("received", { transactionHash: "0x01" }),
+        step("received", { transactionHash: "0x02" }),
+      ],
+    });
+    expect(several?.transactions.map((item) => item.hash)).toEqual([
+      "0x01",
+      "0x02",
+    ]);
+    expect(several?.received).toBeNull();
+    expect(several?.arrivals).toEqual(["2026-09-02", "2026-09-02"]);
+    const one = story(work, {
+      steps: [step("received", { transactionHash: "0x01" })],
+    });
+    expect(one?.received?.hash).toBe("0x01");
   });
 
   it("reads a community purchase's price from its single payment", () => {
