@@ -4547,6 +4547,10 @@ export const EN_US_ROOT_MESSAGES = {
   "appSidebar.disconnectAndLogout": "Disconnect & Logout",
   "appSidebar.signOutAllProfiles": "Sign Out All Profiles",
   "appSidebar.pushNotifications": "Push Notifications",
+  "appSidebar.pushNotificationsOff": "Notifications are off in iOS Settings.",
+  "appSidebar.openNotificationSettings": "Open Notification Settings",
+  "appSidebar.enableNotificationsManually":
+    "In Settings, go to Notifications, select this app, and turn on Allow Notifications.",
   "appSidebar.storefrontCountryCode": "App Store storefront: {countryCode}",
   "appSidebar.storefrontLoading": "Reading App Store storefront…",
   "appSidebar.storefrontUnavailable": "App Store storefront unavailable",

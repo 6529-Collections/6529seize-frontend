@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import PushNotificationSettings from "@/components/header/PushNotificationSettings";
 
@@ -6,6 +7,28 @@ let mockRestricted = true;
 const mockStorefront = jest.fn();
 const mockPlatform = jest.fn();
 const mockBrowserAppEnvironment = jest.fn();
+const mockCheckPushPermission = jest.fn();
+const mockCanOpenSettings = jest.fn();
+const mockOpenSettings = jest.fn();
+
+jest.mock("@capacitor/core", () => {
+  const actual = jest.requireActual("@capacitor/core");
+  return {
+    ...actual,
+    Capacitor: {
+      ...actual.Capacitor,
+      isPluginAvailable: (name: string) =>
+        name === "NotificationSettings" && mockCanOpenSettings(),
+    },
+    registerPlugin: (name: string) =>
+      name === "NotificationSettings"
+        ? { open: mockOpenSettings }
+        : actual.registerPlugin(name),
+  };
+});
+jest.mock("@capacitor/push-notifications", () => ({
+  PushNotifications: { checkPermissions: () => mockCheckPushPermission() },
+}));
 
 jest.mock("@/config/appEnvironment", () => ({
   getBrowserAppEnvironment: () => mockBrowserAppEnvironment(),
@@ -40,7 +63,14 @@ jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
 
 beforeEach(() => {
   mockBrowserAppEnvironment.mockReturnValue({ hostname: "staging.6529.io" });
-  mockPlatform.mockReturnValue({ isCapacitor: true, isIos: true });
+  mockPlatform.mockReturnValue({
+    isCapacitor: true,
+    isIos: true,
+    isActive: true,
+  });
+  mockCheckPushPermission.mockReset().mockResolvedValue({ receive: "granted" });
+  mockCanOpenSettings.mockReturnValue(false);
+  mockOpenSettings.mockReset().mockResolvedValue(undefined);
   mockStorefront.mockClear();
   mockStorefront.mockReturnValue({ countryCode: "USA", status: "available" });
 });
@@ -109,3 +139,46 @@ it.each([
     expect(mockStorefront).not.toHaveBeenCalled();
   }
 );
+
+it("opens iOS notification settings and clears the notice after permission returns", async () => {
+  mockBrowserAppEnvironment.mockReturnValue({ hostname: "6529.io" });
+  mockCanOpenSettings.mockReturnValue(true);
+  mockCheckPushPermission.mockResolvedValue({ receive: "denied" });
+  const props = { isOpen: true, onClose: jest.fn() };
+  const { rerender } = render(<PushNotificationSettings {...props} />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Open Notification Settings" })
+  );
+  expect(mockOpenSettings).toHaveBeenCalledTimes(1);
+
+  mockPlatform.mockReturnValue({
+    isCapacitor: true,
+    isIos: true,
+    isActive: false,
+  });
+  rerender(<PushNotificationSettings {...props} />);
+  mockCheckPushPermission.mockResolvedValue({ receive: "granted" });
+  mockPlatform.mockReturnValue({
+    isCapacitor: true,
+    isIos: true,
+    isActive: true,
+  });
+  rerender(<PushNotificationSettings {...props} />);
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Notifications are off in iOS Settings.")
+    ).not.toBeInTheDocument()
+  );
+});
+
+it("offers manual instructions on iOS builds without the Settings bridge", async () => {
+  mockCheckPushPermission.mockResolvedValue({ receive: "denied" });
+  render(<PushNotificationSettings isOpen onClose={jest.fn()} />);
+  expect(
+    await screen.findByText(/turn on Allow Notifications/)
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Open Notification Settings" })
+  ).not.toBeInTheDocument();
+  expect(mockOpenSettings).not.toHaveBeenCalled();
+});

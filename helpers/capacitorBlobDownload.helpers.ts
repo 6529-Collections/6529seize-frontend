@@ -3,6 +3,7 @@ import type { FileInfo } from "@capacitor/filesystem";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import {
+  saveCachedArtworkToPhotos,
   saveCachedFileToDevice,
   type MediaSaveResult,
 } from "@/helpers/native-media-save.helpers";
@@ -230,15 +231,12 @@ export async function downloadAndShareInNativeApp(
   }
 }
 
-/**
- * Saves a fetched file to the device through the app's MediaSave plugin
- * (see canSaveToDeviceInNativeApp). The plugin has finished copying when it
- * resolves, so the temporary cache file is removed straight away.
- */
-export async function saveFetchedBlobToDeviceInNativeApp(
+// The native save must finish importing the temporary file before it resolves.
+async function saveCachedBlob<Result>(
   blob: Blob,
-  fileName: string
-): Promise<MediaSaveResult> {
+  fileName: string,
+  save: (uri: string) => Promise<Result>
+): Promise<Result> {
   const base64 = await blobToBase64(blob);
   await prepareShareCacheFolder();
   const path = cachePathForSharedFile(fileName);
@@ -249,14 +247,26 @@ export async function saveFetchedBlobToDeviceInNativeApp(
       directory: Directory.Cache,
       recursive: true,
     });
-    return await saveCachedFileToDevice({
-      uri,
-      fileName,
-      mimeType: blob.type || undefined,
-    });
+    return await save(uri);
   } finally {
     await deleteCacheFileQuietly(path);
   }
+}
+
+export function saveFetchedBlobToDeviceInNativeApp(
+  blob: Blob,
+  fileName: string
+): Promise<MediaSaveResult> {
+  return saveCachedBlob(blob, fileName, (uri) =>
+    saveCachedFileToDevice({ uri, fileName, mimeType: blob.type || undefined })
+  );
+}
+
+export function saveArtworkToPhotosInNativeApp(
+  image: File,
+  fileName: string
+): Promise<void> {
+  return saveCachedBlob(image, fileName, saveCachedArtworkToPhotos);
 }
 
 /**

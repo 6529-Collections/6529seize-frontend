@@ -53,6 +53,9 @@ push to open the matching app route.
     completed in-session or already handled by an in-flight attempt.
 - Settings modal:
   - On open, settings load for this device ID.
+  - When iOS notifications are off, the sheet offers `Open Notification Settings`
+    on supported builds and manual steps on older builds. The app checks permission
+    again on return and retries push registration if the user enabled notifications.
   - On iOS at `staging.6529.io`, the sheet shows the App Store storefront country
     code or reports that the storefront is unavailable.
   - `404` settings response defaults all toggles to enabled.

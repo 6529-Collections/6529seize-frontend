@@ -6,11 +6,15 @@ import {
   downloadAndSaveToDeviceInNativeApp,
   downloadAndShareInNativeApp,
   removeStaleSharedFiles,
+  saveArtworkToPhotosInNativeApp,
   saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
   shareTextFileInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
-import { saveCachedFileToDevice } from "@/helpers/native-media-save.helpers";
+import {
+  saveCachedArtworkToPhotos,
+  saveCachedFileToDevice,
+} from "@/helpers/native-media-save.helpers";
 
 jest.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: jest.fn() },
@@ -29,6 +33,7 @@ jest.mock("@capacitor/filesystem", () => ({
 }));
 jest.mock("@capacitor/share", () => ({ Share: { share: jest.fn() } }));
 jest.mock("@/helpers/native-media-save.helpers", () => ({
+  saveCachedArtworkToPhotos: jest.fn(),
   saveCachedFileToDevice: jest.fn(),
 }));
 
@@ -327,6 +332,19 @@ describe("saveFetchedBlobToDeviceInNativeApp", () => {
       { directory: "CACHE", path: expectedPath() },
     ]);
   });
+});
+
+it("keeps artwork in the cache while Photos imports it and then deletes the temporary file", async () => {
+  const file = new File(["artwork"], "artwork.png", { type: "image/png" });
+  jest.mocked(saveCachedArtworkToPhotos).mockImplementation(async () => {
+    expect(deletedPaths()).toEqual([]);
+  });
+
+  await saveArtworkToPhotosInNativeApp(file, file.name);
+  expect(saveCachedArtworkToPhotos).toHaveBeenCalledWith("file://x");
+  expect(deletedPaths()).toEqual([
+    { directory: "CACHE", path: `share-temp/${now}-artwork.png` },
+  ]);
 });
 
 describe("downloadAndSaveToDeviceInNativeApp", () => {

@@ -7,6 +7,27 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
  * handing files to the share panel.
  */
 const MEDIA_SAVE_PLUGIN_NAME = "MediaSave";
+const ARTWORK_PHOTOS_PLUGIN_NAME = "ArtworkPhotos";
+
+type ArtworkPhotosPlugin = {
+  saveImage(options: { readonly path: string }): Promise<void>;
+};
+
+let artworkPhotosPlugin: ArtworkPhotosPlugin | undefined;
+
+export function canSaveArtworkToPhotos(): boolean {
+  return (
+    Capacitor.isNativePlatform() &&
+    Capacitor.isPluginAvailable(ARTWORK_PHOTOS_PLUGIN_NAME)
+  );
+}
+
+export function saveCachedArtworkToPhotos(uri: string): Promise<void> {
+  artworkPhotosPlugin ??= registerPlugin<ArtworkPhotosPlugin>(
+    ARTWORK_PHOTOS_PLUGIN_NAME
+  );
+  return artworkPhotosPlugin.saveImage({ path: uri });
+}
 
 /** Where the saved file landed. */
 export type MediaSaveCollection = "images" | "videos" | "downloads";
