@@ -8,8 +8,6 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { CompetitionProvider } from "@/contexts/CompetitionContext";
-import type { ApiCompetition } from "@/generated/models/ApiCompetition";
-import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
 import { competitionPresentationWave } from "@/helpers/competition-presentation.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
@@ -27,6 +25,7 @@ import {
 } from "@/lib/chain-waves/gateway";
 import ChainEntryEditedNote from "./ChainEntryEditedNote";
 import { EDIT_WORDS, editPrompt } from "./chainEntryEditWords";
+import { entryEditFormOf } from "./entryEditForm";
 import { useChainViewer } from "./useChainViewer";
 import { useEntryEditMinutes } from "./useEntryEditMinutes";
 
@@ -112,25 +111,6 @@ export default function ChainEntryEditPanel({
     </>
   );
 }
-
-/**
- * Which steps an edit takes: a Meme card entry's own steps, or the entry
- * form of the other competitions, both filled in with the entry as it
- * stands. None for a curation entry: its link is checked as a curation
- * link only by its own steps, which can't edit, so it isn't offered.
- */
-export const entryEditFormOf = (
-  competition: ApiCompetition
-): "memes" | "competition" | null => {
-  const capabilities = competition.capabilities;
-  if (capabilities.includes(ApiCompetitionCapability.MainStage)) {
-    return "memes";
-  }
-  if (capabilities.includes(ApiCompetitionCapability.Curation)) {
-    return null;
-  }
-  return "competition";
-};
 
 /**
  * The author's Edit action while the window lasts, with the minutes left:
