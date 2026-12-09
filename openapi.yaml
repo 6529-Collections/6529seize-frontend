@@ -17879,6 +17879,14 @@ paths:
         Returns NFTs a page at a time, ordered by contract address from last to
         first, then by token ID in `sort_direction`.
       operationId: getNfts
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nfts.handlers"
+          name: handleGetNfts
       parameters:
         - name: page_size
           in: query
@@ -17894,7 +17902,9 @@ paths:
             default: 101
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            Page number, starting at 1. An invalid or non-positive value gets
+            page 1.
           required: false
           schema:
             type: number
