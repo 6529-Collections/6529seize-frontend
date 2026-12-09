@@ -183,8 +183,12 @@ function useInSubmitGroup(
         );
         return true;
       } catch (error) {
-        // Only the 6529 Network's own answer says no.
-        return !(error instanceof ChainOperationError);
+        // Only the 6529 Network's answer that the author isn't in the
+        // group says no. An answer about another group or identity says
+        // nothing, and the writer reads the group again before signing.
+        return !(
+          error instanceof ChainOperationError && error.reason === "rejected"
+        );
       }
     },
     enabled: on,

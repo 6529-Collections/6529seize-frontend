@@ -314,6 +314,22 @@ describe("ChainEntryEditPanel", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps Edit when the group read answers about another group or identity", async () => {
+    signedInAuthor();
+    inSubmitGroup.mockRejectedValue(
+      new ChainOperationError(
+        "draft_mismatch",
+        "The 6529 Network answered about something else."
+      )
+    );
+    renderPanel(dropShowing("The first title"));
+    await waitFor(() => expect(inSubmitGroup).toHaveBeenCalled());
+    expect(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(EDIT_WORDS.notInGroup)).not.toBeInTheDocument();
+  });
+
   it("offers Edit once the group read says the author is in it", async () => {
     signedInAuthor();
     renderPanel(dropShowing("The first title"));
