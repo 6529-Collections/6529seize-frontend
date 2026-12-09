@@ -125,9 +125,12 @@ describe("fetchDropsByIds", () => {
       expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(1);
 
       publishProfileBlockChange();
+      const secondRequest = fetchDropByIdBatched("drop-a");
       finishFirstRead([beforeBlock]);
+      await jest.advanceTimersByTimeAsync(DROP_BATCH_WINDOW_MS);
 
       const current = await request;
+      await expect(secondRequest).resolves.toBe(current);
       expect(current).toBe(afterBlock);
       expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(2);
       expect(isDropFromCurrentBlockVersion(current)).toBe(true);

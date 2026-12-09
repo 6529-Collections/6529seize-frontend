@@ -280,18 +280,25 @@ interface CanonicalDropUpdateParams {
   readonly updateData: WaveDataStoreUpdater["updateData"];
 }
 
-const applyCanonicalDropUpdate = async ({
-  dropId,
-  existingDrop,
-  waveId,
-  type,
-  options,
-  queryClient,
-  updateData,
-}: CanonicalDropUpdateParams): Promise<void> => {
-  let apiDrop = options.canonicalDrop;
-  while (!apiDrop || !isDropFromCurrentBlockVersion(apiDrop)) {
-    apiDrop = await fetchDropByIdBatched(dropId);
+const applyCanonicalDropUpdate = async (
+  params: CanonicalDropUpdateParams
+): Promise<void> => {
+  const {
+    dropId,
+    existingDrop,
+    waveId,
+    type,
+    options,
+    queryClient,
+    updateData,
+  } = params;
+  const prefetched = options.canonicalDrop;
+  const apiDrop =
+    prefetched && isDropFromCurrentBlockVersion(prefetched)
+      ? prefetched
+      : await fetchDropByIdBatched(dropId);
+  if (!isDropFromCurrentBlockVersion(apiDrop)) {
+    return applyCanonicalDropUpdate(params);
   }
   const preferExistingPollVote = options.preferExistingPollVote;
   const reconciledApiDrop =

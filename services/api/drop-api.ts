@@ -178,12 +178,16 @@ const flushPendingDropRequests = async () => {
   const dropIds = [...currentRequests.keys()];
 
   try {
-    let blockVersion: number;
-    let results: DropFetchResult[];
-    do {
-      blockVersion = getProfileBlockVersion();
-      results = await fetchDropResultsByIds(dropIds);
-    } while (blockVersion !== getProfileBlockVersion());
+    const blockVersion = getProfileBlockVersion();
+    const results = await fetchDropResultsByIds(dropIds);
+    if (blockVersion !== getProfileBlockVersion()) {
+      for (const [dropId, requests] of currentRequests) {
+        const pending = pendingDropRequests.get(dropId) ?? [];
+        pendingDropRequests.set(dropId, [...pending, ...requests]);
+      }
+      scheduleDropBatchFlush();
+      return;
+    }
 
     for (const result of results) {
       const requests = currentRequests.get(result.dropId) ?? [];
@@ -201,7 +205,7 @@ const flushPendingDropRequests = async () => {
   }
 };
 
-const scheduleDropBatchFlush = () => {
+function scheduleDropBatchFlush(): void {
   if (isDropBatchScheduled) {
     return;
   }
@@ -210,7 +214,7 @@ const scheduleDropBatchFlush = () => {
   setTimeout(() => {
     void flushPendingDropRequests();
   }, DROP_BATCH_WINDOW_MS);
-};
+}
 
 export const fetchDropByIdBatched = (dropId: string): Promise<ApiDrop> =>
   new Promise((resolve, reject) => {

@@ -31,10 +31,7 @@ type DropRecord = Drop & Record<string, unknown>;
 
 const toDropRecord = (drop: Drop): DropRecord => drop as DropRecord;
 
-const collectDropChanges = (
-  original: Drop,
-  updated: Drop
-): DropChange[] => {
+const collectDropChanges = (original: Drop, updated: Drop): DropChange[] => {
   const keys = Array.from(
     new Set([...Object.keys(original), ...Object.keys(updated)])
   );
@@ -91,7 +88,8 @@ export function applyOptimisticDropUpdate({
 
   const original = cloneDrop(existingDrop);
   const draft = cloneDrop(existingDrop);
-  const updated = update(draft) ?? draft;
+  const replacement = update(draft);
+  const updated = typeof replacement === "undefined" ? draft : replacement;
   const changes = collectDropChanges(original, updated);
 
   if (changes.length === 0) {
