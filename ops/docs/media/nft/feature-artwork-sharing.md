@@ -40,6 +40,8 @@ The sidebar or header page-share control remains available separately; see
    On the web, it is `Share image` when file sharing is supported, with a
    supporting `Download image` link. Otherwise, it is `Download image`.
    In the native app, `Save or share image` opens the system share sheet.
+   On supported iOS builds, choose `Save to Photos` in that share sheet to save
+   the formatted PNG preview. iOS asks for Photos access on the first attempt.
    Android app versions that can save to the phone show `Share image` and a
    `Download image` button that saves the image to the phone's gallery; the
    result shows below the buttons.
