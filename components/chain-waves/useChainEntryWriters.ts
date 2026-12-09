@@ -58,6 +58,8 @@ export interface ChainEntryWriters {
    */
   readonly editEntry: (input: {
     readonly dropId: string;
+    /** The entry version the form was filled from. */
+    readonly openedOn: Hex;
     readonly request: ApiCreateDropRequest;
     readonly consent: (
       fields: EntryFields,
@@ -184,6 +186,11 @@ export function useChainEntrySubmit(
 export type ChainEntryEdit = (input: {
   /** The drop the entry is. */
   readonly dropId: string;
+  /**
+   * The entry version the form was filled from: nothing is signed once a
+   * later version replaced it.
+   */
+  readonly openedOn: Hex;
   /** The entry's new content, as a create-drop request. */
   readonly request: ApiCreateDropRequest;
   /** The terms the author accepted, for a wave without a competition. */
@@ -206,9 +213,10 @@ export function useChainEntryEdit(
   if (!writers) {
     return null;
   }
-  return ({ dropId, request, terms, inDesktop, onStage }) =>
+  return ({ dropId, openedOn, request, terms, inDesktop, onStage }) =>
     writers.editEntry({
       dropId,
+      openedOn,
       request,
       inDesktop,
       onStage,

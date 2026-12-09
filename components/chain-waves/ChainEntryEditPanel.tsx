@@ -23,6 +23,7 @@ import {
   type ChainDecision,
   type ChainEntry,
 } from "@/lib/chain-waves/gateway";
+import { ChainEntryEditOpenedOn } from "./ChainEntryEditOpenedOn";
 import ChainEntryEditedNote from "./ChainEntryEditedNote";
 import { EDIT_WORDS, editPrompt } from "./chainEntryEditWords";
 import { entryEditFormOf } from "./entryEditForm";
@@ -138,6 +139,9 @@ function ChainEntryEditAction({
     useCompetitionDrop(drop).competition_context?.data.competition ?? null;
   const form = competition ? entryEditFormOf(competition) : null;
   const [open, setOpen] = useState(false);
+  // The version the form is filled from: an edit signs nothing once a
+  // later one replaced it.
+  const [openedOn, setOpenedOn] = useState<Hex>(entry.entryId);
   const [refusal, setRefusal] = useState<string | null>(null);
   const minutesLeft = useEntryEditMinutes({
     ruleVersion,
@@ -180,6 +184,7 @@ function ChainEntryEditAction({
               return;
             }
             setRefusal(null);
+            setOpenedOn(entry.entryId);
             setOpen(true);
           }}
         >
@@ -192,19 +197,23 @@ function ChainEntryEditAction({
         </p>
       )}
       {open && form === "memes" && (
-        <MemesArtSubmissionModal
-          isOpen
-          wave={competitionPresentationWave(wave, competition)}
-          sourceDrop={drop}
-          editing
-          onClose={close}
-        />
+        <ChainEntryEditOpenedOn.Provider
+          value={{ dropId: drop.id, entryId: openedOn }}
+        >
+          <MemesArtSubmissionModal
+            isOpen
+            wave={competitionPresentationWave(wave, competition)}
+            sourceDrop={drop}
+            editing
+            onClose={close}
+          />
+        </ChainEntryEditOpenedOn.Provider>
       )}
       {open && form === "competition" && hub.data && (
         <CompetitionProvider value={{ wave, hub: hub.data, competition }}>
           <CompetitionEntryForm
             onClose={close}
-            edit={{ drop, minutesLeft, onEdited: close }}
+            edit={{ drop, openedOn, minutesLeft, onEdited: close }}
           />
         </CompetitionProvider>
       )}

@@ -381,6 +381,20 @@ const EDIT_WINDOW_OVER =
   "The 15 minutes to edit this entry are over, so it can't be edited any more.";
 const EDIT_DRAFT_TOO_LATE =
   "The gateway's draft would be valid after the 15 minutes to edit this entry. Nothing was signed.";
+const EDIT_STALE =
+  "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.";
+
+/**
+ * Throws, naming the chain's STALE_VERSION, unless `entry`, the latest
+ * version now, is the one the form was filled from: another edit since,
+ * from this tab or any other, would be undone by content built on the
+ * older one. Nothing is signed.
+ */
+function assertOpenedOn(entry: ChainEntry, openedOn: Hex): void {
+  if (lower(entry.entryId) !== lower(openedOn)) {
+    throw new ChainOperationError("rejected", EDIT_STALE, "STALE_VERSION");
+  }
+}
 
 /**
  * Throws a short message unless the author may still edit the entry now
@@ -453,13 +467,20 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
  * its first version's id across edits), with an expiresAt no
  * later than the edit window's end. Never a session key: the chain refuses
  * an edit from one. In 6529 Desktop, whose wallet doesn't sign an edit,
- * it stops before anything is read or signed.
+ * it stops before anything is read or signed. It signs nothing once a
+ * version other than `openedOn` is the latest, before the consent and
+ * again just before the draft.
  */
 export async function writeChainEntryEdit(
   config: Config,
   wallet: Hex,
   input: {
     readonly dropId: string;
+    /**
+     * The version the form was filled from: the latest when the author
+     * opened it.
+     */
+    readonly openedOn: Hex;
     readonly request: ApiCreateDropRequest;
     readonly consent: (
       fields: EntryFields,
@@ -483,6 +504,7 @@ export async function writeChainEntryEdit(
   }
   const author = await identityOfWallet(wallet, signal);
   const entry = await resolveLatestEntry(input.dropId, signal);
+  assertOpenedOn(entry, input.openedOn);
   assertEntryEditable(entry, author.principalId, Date.now());
   const decision = await getCheckedDecision(entry.decisionId, signal);
   assertDecisionOpen(decision);
@@ -513,8 +535,10 @@ export async function writeChainEntryEdit(
   const document = entryManifestDocument(manifest);
   await storeDoc(document.bytes, signal);
   // The latest version, and its version, are read just before the draft: an
-  // edit from another tab or device since moves them.
+  // edit from another tab or device since moves them, and then nothing is
+  // signed.
   const current = await resolveLatestEntry(input.dropId, signal);
+  assertOpenedOn(current, input.openedOn);
   assertEntryEditable(current, author.principalId, Date.now());
   const endMs = editExpiresAt(current.createdMs);
   if (endMs === null) {

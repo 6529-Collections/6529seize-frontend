@@ -719,7 +719,7 @@ describe("editing an entry on the 6529 Network", () => {
     render(
       <CompetitionEntryForm
         onClose={jest.fn()}
-        edit={{ drop: entry, minutesLeft, onEdited }}
+        edit={{ drop: entry, openedOn: "0xlatest", minutesLeft, onEdited }}
       />
     );
 
@@ -834,6 +834,8 @@ describe("editing an entry on the 6529 Network", () => {
     await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
     const input = mockChainEntryEdit.mock.calls[0][0];
     expect(input.dropId).toBe("0xentry");
+    // The version the form was filled from goes with the edit.
+    expect(input.openedOn).toBe("0xlatest");
     expect(input.request.title).toBe("New title");
     expect(input.request.parts[0].media).toEqual([keptMedia]);
     expect(input.request.parts[0].attachments).toEqual([

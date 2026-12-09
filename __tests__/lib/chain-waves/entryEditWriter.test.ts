@@ -115,9 +115,14 @@ const request = (): ApiCreateDropRequest => ({
   signature: null,
 });
 
-const edit = (dropId: Hex = E, extra: { inDesktop?: boolean } = {}) =>
+/** An edit from a form filled from `openedOn`, by default the drop's first version. */
+const edit = (
+  dropId: Hex = E,
+  extra: { inDesktop?: boolean; openedOn?: Hex } = {}
+) =>
   writeChainEntryEdit(config, WALLET, {
     dropId,
+    openedOn: dropId,
     request: request(),
     consent: jest.fn().mockResolvedValue(null),
     ...extra,
@@ -198,6 +203,7 @@ describe("writeChainEntryEdit", () => {
     ];
     await writeChainEntryEdit(config, WALLET, {
       dropId: E,
+      openedOn: E,
       request: { ...request(), parts: [{ content: "Hello", media }] },
       consent: jest.fn().mockResolvedValue(null),
     });
@@ -226,7 +232,8 @@ describe("writeChainEntryEdit", () => {
       },
       { [E]: E1, [E1]: E2 }
     );
-    const receipt = await edit(E);
+    // The form was filled from e'', the latest version.
+    const receipt = await edit(E, { openedOn: E2 });
     expect(getState).toHaveBeenCalledWith(`0x0617${E.slice(2)}`, undefined);
     expect(getState).toHaveBeenCalledWith(`0x0617${E1.slice(2)}`, undefined);
     expect(lastRequest().body.entryId).toBe(E2);
@@ -234,6 +241,50 @@ describe("writeChainEntryEdit", () => {
     // e'' carries e's first submission time: the window still counts from it.
     expect(lastRequest().expiresAt).toBe(WINDOW_END);
     expect(receipt.replacedEntryId).toBe(E2);
+  });
+
+  it("signs nothing when an edit made elsewhere replaced the version the form was filled from", async () => {
+    // The form was filled from e; another device's edit made e' since.
+    onChain(
+      {
+        [E]: entry(E, { status: "edited", version: 3 }),
+        [E1]: entry(E1, { version: 1 }),
+      },
+      { [E]: E1 }
+    );
+    const refusal = await refusalOf(edit(E, { openedOn: E }));
+    expect(refusal.resultName).toBe("STALE_VERSION");
+    expect(refusal.message).toBe(
+      "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version."
+    );
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("signs nothing when an edit made elsewhere lands while the author consents", async () => {
+    // e is the latest when the edit starts; another device's edit makes e'
+    // while this one is at its consent step.
+    const consent = jest.fn(async () => {
+      onChain(
+        {
+          [E]: entry(E, { status: "edited", version: 3 }),
+          [E1]: entry(E1, { version: 1 }),
+        },
+        { [E]: E1 }
+      );
+      return null;
+    });
+    const refusal = await refusalOf(
+      writeChainEntryEdit(config, WALLET, {
+        dropId: E,
+        openedOn: E,
+        request: request(),
+        consent,
+      })
+    );
+    expect(consent).toHaveBeenCalled();
+    expect(refusal.resultName).toBe("STALE_VERSION");
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("reads the version just before the draft: another edit since moves it", async () => {

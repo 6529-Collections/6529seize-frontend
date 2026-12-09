@@ -62,6 +62,7 @@ import {
   editPrompt,
 } from "@/components/chain-waves/chainEntryEditWords";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { Hex } from "viem";
 import type { CreateDropConfig } from "@/entities/IDrop";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
@@ -156,6 +157,11 @@ function isSameIdentity(
 export interface CompetitionEntryEdit {
   /** The drop the entry is, showing its latest version. */
   readonly drop: ApiDrop;
+  /**
+   * The entry version the drop showed when the form opened: the edit
+   * signs nothing once a later version replaced it.
+   */
+  readonly openedOn: Hex;
   /** Whole minutes of the edit window left. */
   readonly minutesLeft: number;
   /** Once a block holds the edit and 6529.io has likely listed it. */
@@ -450,6 +456,7 @@ export default function CompetitionEntryForm({
         const current = () => mounted.current && chainSendSeq.current === seq;
         const receipt = await editChainEntry({
           dropId: edit.drop.id,
+          openedOn: edit.openedOn,
           request: withKeptMedia(built, keptNow),
           terms: null,
           inDesktop,

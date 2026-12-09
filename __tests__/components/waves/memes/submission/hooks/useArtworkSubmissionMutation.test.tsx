@@ -1,4 +1,5 @@
 import { AuthContext } from "@/components/auth/Auth";
+import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import {
   useArtworkSubmissionMutation,
   type SubmittedArtwork,
@@ -114,7 +115,11 @@ const defaultCompetition = {
   wave_id: "wave-1",
   config_version: 3,
 } as ApiCompetition;
-const setupHook = (competition: ApiCompetition | null = defaultCompetition) => {
+const setupHook = (
+  competition: ApiCompetition | null = defaultCompetition,
+  // The entry version an entry's panel filled an edit form from.
+  openedOn: { readonly dropId: string; readonly entryId: `0x${string}` } | null = null
+) => {
   const requestAuth = jest.fn(async () => ({ success: true }));
   const setToast = jest.fn();
   const queryClient = new QueryClient({
@@ -123,7 +128,9 @@ const setupHook = (competition: ApiCompetition | null = defaultCompetition) => {
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={{ requestAuth, setToast } as any}>
-        {children}
+        <ChainEntryEditOpenedOn.Provider value={openedOn}>
+          {children}
+        </ChainEntryEditOpenedOn.Provider>
       </AuthContext.Provider>
     </QueryClientProvider>
   );
@@ -927,6 +934,9 @@ describe("editing an entry on the 6529 Network", () => {
     txId: "0xtx",
     replacedEntryId: "0xdrop",
   };
+  // The entry's panel opened the form on the drop's latest version.
+  const setupEdit = () =>
+    setupHook(defaultCompetition, { dropId: "0xdrop", entryId: "0xlatest" });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -944,7 +954,7 @@ describe("editing an entry on the 6529 Network", () => {
   });
 
   it("an edit of the title alone sends the media unchanged, with no new upload", async () => {
-    const { result } = setupHook();
+    const { result } = setupEdit();
     await act(async () => {
       await result.current.submitArtwork(
         {
@@ -968,6 +978,8 @@ describe("editing an entry on the 6529 Network", () => {
     expect(mockChainEntryEdit).toHaveBeenCalledTimes(1);
     const input = mockChainEntryEdit.mock.calls[0][0];
     expect(input.dropId).toBe("0xdrop");
+    // The version the form was filled from goes with the edit.
+    expect(input.openedOn).toBe("0xlatest");
     expect(input.request.title).toBe("A new title");
     expect(input.request.parts[0].media).toEqual([
       { url: "ipfs://bafy-kept", mime_type: "image/png" },
@@ -979,9 +991,26 @@ describe("editing an entry on the 6529 Network", () => {
     expect(result.current.submissionPhase).toBe("success");
   });
 
+  it("edits nothing from a form the entry's panel didn't open", async () => {
+    // No version the form was filled from.
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(result.current.submissionErrorCode).toBe(
+      "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
+  });
+
   it("keeps the wave-moved refusal for an entry brought over from 6529.io", async () => {
     mockEditRoute.mockResolvedValue("imported");
-    const { result } = setupHook();
+    const { result } = setupEdit();
     await act(async () => {
       await result.current.submitArtwork(
         { ...submissionData, editTarget },
@@ -998,7 +1027,7 @@ describe("editing an entry on the 6529 Network", () => {
 
   it("keeps the wave-moved refusal before rule version 16, reading nothing", async () => {
     mockChainEditsOn = false;
-    const { result } = setupHook();
+    const { result } = setupEdit();
     await act(async () => {
       await result.current.submitArtwork(
         { ...submissionData, editTarget },
@@ -1022,7 +1051,7 @@ describe("editing an entry on the 6529 Network", () => {
         "EDIT_WINDOW_CLOSED"
       )
     );
-    const { result } = setupHook();
+    const { result } = setupEdit();
     await act(async () => {
       await result.current.submitArtwork(
         { ...submissionData, editTarget },

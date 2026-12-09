@@ -29,7 +29,8 @@ import {
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
+import type { Hex } from "viem";
 import type { OperationalData } from "../types/OperationalData";
 import type { TraitsData } from "../types/TraitsData";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
@@ -48,6 +49,7 @@ import {
   getEditFailure,
   getSubmitFailure,
 } from "./artworkSubmissionFailures";
+import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
@@ -320,6 +322,7 @@ async function sendChainEntry({
 async function sendChainEdit({
   editChainEntry,
   dropId,
+  openedOn,
   data,
   signerAddress,
   inDesktop,
@@ -330,6 +333,8 @@ async function sendChainEdit({
 }: {
   readonly editChainEntry: ChainEntryEdit;
   readonly dropId: string;
+  /** The entry version the form was filled from. */
+  readonly openedOn: Hex;
   readonly data: ApiCreateDropRequest;
   readonly signerAddress: string;
   readonly inDesktop: boolean;
@@ -351,6 +356,7 @@ async function sendChainEdit({
   try {
     chainEntry = await editChainEntry({
       dropId,
+      openedOn,
       request: data,
       terms: null,
       inDesktop,
@@ -398,6 +404,7 @@ function useArtworkSubmissionPost(
   const submitCompetitionEntry = useCompetitionEntrySubmit(competition);
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
+  const openedOn = useContext(ChainEntryEditOpenedOn);
   const inDesktop = useIsDesktopBrowserWallet();
   const queryClient = useQueryClient();
   return useMutation<
@@ -433,7 +440,11 @@ function useArtworkSubmissionPost(
               signerAddress
             )
           : "imported";
-        if (route !== "chain" || !editChainEntry) {
+        // The version the entry's panel filled the form from: only that
+        // panel opens an edit on the 6529 Network.
+        const filledFrom =
+          openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
+        if (route !== "chain" || !editChainEntry || filledFrom === null) {
           // Shaped like the backend's refusal, so the form says it the same way.
           throw Object.assign(
             new Error(t(locale, "memes.entryEdit.error.waveMoved")),
@@ -445,6 +456,7 @@ function useArtworkSubmissionPost(
         return sendChainEdit({
           editChainEntry,
           dropId: editTarget.dropId,
+          openedOn: filledFrom,
           data,
           signerAddress,
           inDesktop,
