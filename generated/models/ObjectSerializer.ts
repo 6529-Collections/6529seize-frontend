@@ -492,6 +492,7 @@ export * from '../models/ApiDropSignedEventsBatch';
 export * from '../models/ApiDropSubscriptionActions';
 export * from '../models/ApiDropSubscriptionTargetAction';
 export * from '../models/ApiDropTraceItem';
+export * from '../models/ApiDropTraceItemIsDeleted';
 export * from '../models/ApiDropType';
 export * from '../models/ApiDropV2';
 export * from '../models/ApiDropV2ContextProfileContext';
@@ -1657,6 +1658,7 @@ import { ApiDropSignedEventsBatch } from '../models/ApiDropSignedEventsBatch';
 import { ApiDropSubscriptionActions } from '../models/ApiDropSubscriptionActions';
 import { ApiDropSubscriptionTargetAction } from '../models/ApiDropSubscriptionTargetAction';
 import { ApiDropTraceItem } from '../models/ApiDropTraceItem';
+import { ApiDropTraceItemIsDeletedClass } from '../models/ApiDropTraceItemIsDeleted';
 import { ApiDropType } from '../models/ApiDropType';
 import { ApiDropV2                                    } from '../models/ApiDropV2';
 import { ApiDropV2ContextProfileContext } from '../models/ApiDropV2ContextProfileContext';
@@ -3162,6 +3164,7 @@ let typeMap: {[index: string]: any} = {
     "ApiDropSignedEventsBatch": ApiDropSignedEventsBatch,
     "ApiDropSubscriptionActions": ApiDropSubscriptionActions,
     "ApiDropTraceItem": ApiDropTraceItem,
+    "ApiDropTraceItemIsDeleted": ApiDropTraceItemIsDeletedClass,
     "ApiDropV2": ApiDropV2,
     "ApiDropV2ContextProfileContext": ApiDropV2ContextProfileContext,
     "ApiDropV2Page": ApiDropV2Page,
