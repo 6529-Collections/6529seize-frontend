@@ -42382,13 +42382,13 @@ components:
           description: The TDH of all the identity's consolidated wallets together.
         tdh_rate:
           type: number
-          format: int64
+          format: double
         xtdh:
           type: number
           format: double
         xtdh_rate:
           type: number
-          format: int64
+          format: double
         consolidation_key:
           type: string
         display:
@@ -50181,13 +50181,13 @@ components:
           format: double
         tdh_rate:
           type: number
-          format: int64
+          format: double
         xtdh:
           type: number
           format: double
         xtdh_rate:
           type: number
-          format: int64
+          format: double
         level:
           type: number
           format: int64
