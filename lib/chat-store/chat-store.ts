@@ -49,6 +49,8 @@ import {
 export type MergePolicy =
   /** Incoming copies replace stored ones (live updates, pages). */
   | "standard"
+  /** Accepted live copies also advance the reaction version. */
+  | "realtime"
   /** Stored copies win; only unknown keys are added (server feed seeds). */
   | "preserve-existing";
 
@@ -101,6 +103,7 @@ const UNCHANGED: MergeResult = { changed: false, stale: 0, reconciled: 0 };
 
 interface WaveRecords {
   readonly records: Map<string, Drop>;
+  readonly reactionVersions: Map<string, number>;
   readonly entries: Map<string, OrderEntry>;
   readonly order: SortedIndex<OrderEntry>;
   readonly placeholderEntries: Map<string, PlaceholderEntry>;
@@ -118,6 +121,7 @@ interface MergeContext {
   readonly waveId: string;
   readonly wave: WaveRecords;
   readonly preserveExisting: boolean;
+  readonly realtime: boolean;
   changed: boolean;
   stale: number;
   reconciled: number;
@@ -125,6 +129,7 @@ interface MergeContext {
 
 const createWave = (): WaveRecords => ({
   records: new Map(),
+  reactionVersions: new Map(),
   entries: new Map(),
   order: new SortedIndex(compareOrderEntries),
   placeholderEntries: new Map(),
@@ -163,7 +168,7 @@ export class ChatStore {
   private readonly transitionObserver: TransitionObserver | null | undefined;
   /** Settled client IDs, oldest first. */
   private readonly settled = new Set<string>();
-  /** Source of wave versions; never repeats, even after a wave is deleted. */
+  /** Source of wave and reaction versions, even after a wave is deleted. */
   private clock = 0;
 
   constructor(options: ChatStoreOptions = {}) {
@@ -190,6 +195,10 @@ export class ChatStore {
 
   get(waveId: string, key: string): Drop | undefined {
     return this.waves.get(waveId)?.records.get(key);
+  }
+
+  reactionVersion(waveId: string, key: string): number | undefined {
+    return this.waves.get(waveId)?.reactionVersions.get(key);
   }
 
   hasWave(waveId: string): boolean {
@@ -247,6 +256,7 @@ export class ChatStore {
       waveId,
       wave,
       preserveExisting: policy === "preserve-existing",
+      realtime: policy === "realtime",
       changed: false,
       stale: 0,
       reconciled: 0,
@@ -591,6 +601,9 @@ export class ChatStore {
       context.stale++;
       return;
     }
+    if (context.realtime) {
+      wave.reactionVersions.set(key, ++this.clock);
+    }
     const reconciledDrop = reconcileDropMedia(drop, existing);
     // A copy with nothing new keeps the stored object, so rows showing it
     // stay memoized.
@@ -749,6 +762,7 @@ export class ChatStore {
       return false;
     }
     wave.records.delete(key);
+    wave.reactionVersions.delete(key);
     wave.pending.delete(key);
     if (wave.serials.get(record.serial_no) === key) {
       wave.serials.delete(record.serial_no);

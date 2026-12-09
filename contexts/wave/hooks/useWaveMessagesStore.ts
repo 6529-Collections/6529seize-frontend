@@ -303,6 +303,12 @@ function useWaveMessagesStore() {
     return waveMessagesRef.current[key];
   }, []);
 
+  const getReactionVersion = useCallback(
+    (waveId: string, dropId: string) =>
+      getChatStore().reactionVersion(waveId, dropId),
+    [getChatStore]
+  );
+
   const getCachedWaves = useCallback((): readonly WaveMessages[] => {
     const waves = Object.values(waveMessagesRef.current);
     const activeId = activeWaveIdRef.current;
@@ -387,7 +393,11 @@ function useWaveMessagesStore() {
       if (update.drops !== undefined) {
         const chatStore = getChatStore();
         settleAcceptedPendingDrop(chatStore, update);
-        chatStore.merge(update.key, update.drops, mergePolicy);
+        chatStore.merge(
+          update.key,
+          update.drops,
+          update.realtime ? "realtime" : mergePolicy
+        );
         // The store holds every drop the wave shows; without a store wave
         // (nothing merged yet, or every copy tombstoned) the wave keeps
         // what it has, as the old merge did for an empty batch.
@@ -765,6 +775,7 @@ function useWaveMessagesStore() {
 
   return {
     getData,
+    getReactionVersion,
     getCachedWaves,
     subscribe,
     unsubscribe,

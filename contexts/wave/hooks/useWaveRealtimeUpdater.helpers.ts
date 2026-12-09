@@ -308,6 +308,7 @@ const applyCanonicalDropUpdate = async ({
 
   updateData({
     key: waveId,
+    realtime: true,
     drops: [
       {
         ...reconciledApiDrop,

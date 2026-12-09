@@ -3,12 +3,11 @@ import { fetchDropsByIds } from "@/services/api/drop-api";
 import { subscribeToProfileBlockChanges } from "@/services/content-moderation/content-moderation-query";
 import pLimit from "p-limit";
 import { useEffect } from "react";
-import type { WaveMessages } from "./types";
 import type useWaveMessagesStore from "./useWaveMessagesStore";
 
 type WaveStore = Pick<
   ReturnType<typeof useWaveMessagesStore>,
-  "getCachedWaves" | "getData" | "updateData"
+  "getCachedWaves" | "getData" | "getReactionVersion" | "updateData"
 >;
 
 const MAX_CONCURRENT_WAVE_REFRESHES = 3;
@@ -16,16 +15,29 @@ const MAX_CONCURRENT_WAVE_REFRESHES = 3;
 export function useWaveReactionsOnBlockChange({
   getCachedWaves,
   getData,
+  getReactionVersion,
   updateData,
 }: WaveStore): void {
   useEffect(() => {
     let refreshVersion = 0;
     const limitRefresh = pLimit(MAX_CONCURRENT_WAVE_REFRESHES);
-    async function refreshWave(wave: WaveMessages, version: number) {
+    async function refreshWave(waveId: string, version: number) {
       if (version !== refreshVersion) return;
+      const wave = getData(waveId);
+      if (!wave) return;
       const previousReactions = new Map(
         wave.drops.flatMap((drop) =>
-          drop.type === DropSize.FULL ? [[drop.id, drop.reactions]] : []
+          drop.type === DropSize.FULL
+            ? [
+                [
+                  drop.id,
+                  {
+                    reactions: drop.reactions,
+                    version: getReactionVersion(waveId, drop.id),
+                  },
+                ] as const,
+              ]
+            : []
         )
       );
       if (!previousReactions.size) return;
@@ -35,26 +47,31 @@ export function useWaveReactionsOnBlockChange({
       const reactionsByDrop = new Map(
         drops.map(({ id, reactions }) => [id, reactions])
       );
-      const updates = getData(wave.id)?.drops.flatMap((drop) => {
+      const updates = getData(waveId)?.drops.flatMap((drop) => {
         if (drop.type !== DropSize.FULL) return [];
         const reactions = reactionsByDrop.get(drop.id);
-        // Keep a replacement snapshot, even if the new list has the same contents.
-        if (!reactions || previousReactions.get(drop.id) !== drop.reactions) {
+        const previous = previousReactions.get(drop.id);
+        if (
+          !reactions ||
+          !previous ||
+          previous.reactions !== drop.reactions ||
+          previous.version !== getReactionVersion(waveId, drop.id)
+        ) {
           return [];
         }
         return [{ ...drop, reactions }];
       });
       if (updates && updates.length > 0) {
-        updateData({ key: wave.id, drops: updates });
+        updateData({ key: waveId, drops: updates });
       }
     }
 
     async function refreshReactions(version: number): Promise<void> {
       await Promise.all(
-        getCachedWaves().map((wave) =>
+        getCachedWaves().map(({ id }) =>
           limitRefresh(async () => {
             try {
-              await refreshWave(wave, version);
+              await refreshWave(id, version);
             } catch (error) {
               console.error(
                 "Could not refresh Wave reactions after a block change.",
@@ -74,5 +91,5 @@ export function useWaveReactionsOnBlockChange({
       refreshVersion++;
       unsubscribe();
     };
-  }, [getCachedWaves, getData, updateData]);
+  }, [getCachedWaves, getData, getReactionVersion, updateData]);
 }

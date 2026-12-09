@@ -1,5 +1,9 @@
 import useWaveMessagesStore from "@/contexts/wave/hooks/useWaveMessagesStore";
 import { useWaveReactionsOnBlockChange } from "@/contexts/wave/hooks/useWaveReactionsOnBlockChange";
+import {
+  applyCanonicalDropUpdate,
+  ProcessIncomingDropType,
+} from "@/contexts/wave/hooks/useWaveRealtimeUpdater.helpers";
 import type { WaveMessages } from "@/contexts/wave/hooks/types";
 import { ApiDrop } from "@/generated/models/ApiDrop";
 import {
@@ -38,7 +42,8 @@ const createStore = () => {
   };
   return {
     getCachedWaves: jest.fn(() => [wave]),
-    getData: jest.fn(() => wave),
+    getData: jest.fn((_waveId: string) => wave),
+    getReactionVersion: jest.fn(() => undefined),
     updateData: jest.fn(),
   };
 };
@@ -100,11 +105,12 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
 
   it("refreshes another Wave while a slow read is still pending", async () => {
     const store = createStore();
-    const wave = store.getData();
-    store.getCachedWaves.mockReturnValue([
-      { ...wave, id: "unavailable-wave" },
-      wave,
-    ]);
+    const wave = store.getData("wave-1");
+    const unavailableWave = { ...wave, id: "unavailable-wave" };
+    store.getCachedWaves.mockReturnValue([unavailableWave, wave]);
+    store.getData.mockImplementation((waveId) =>
+      waveId === unavailableWave.id ? unavailableWave : wave
+    );
     const reactions = [{ reaction: ":+1:", profiles: [], count: 1 }];
     let rejectSlowRead: (error: Error) => void = () => undefined;
     jest
@@ -160,7 +166,7 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
       );
     });
 
-    const currentWave = store.getData();
+    const currentWave = store.getData("wave-1");
     store.getData.mockReturnValue({
       ...currentWave,
       drops: [{ ...original, reactions: [] }],
@@ -176,5 +182,56 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     });
 
     expect(store.updateData).not.toHaveBeenCalled();
+  });
+
+  it("keeps a live reaction update even when its reactions match the stored list", async () => {
+    let finishFetch: (drops: ApiDrop[]) => void = () => undefined;
+    jest.mocked(fetchDropsByIds).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishFetch = resolve;
+        })
+    );
+    const queryClient = new QueryClient();
+    const { result } = renderHook(() => {
+      const store = useWaveMessagesStore();
+      useWaveReactionsOnBlockChange(store);
+      return store;
+    });
+    const waveId = original.wave.id;
+    act(() => {
+      result.current.updateData({ key: waveId, drops: [original] });
+    });
+    await act(async () => {
+      await reconcileIdentityFollowingAfterBlockChange(queryClient, "alice");
+    });
+    expect(fetchDropsByIds).toHaveBeenCalledWith([original.id]);
+
+    const existingDrop = result.current.getData(waveId)?.drops[0];
+    if (existingDrop?.type !== DropSize.FULL) {
+      throw new Error("Expected a full drop in the Wave store");
+    }
+    await act(async () => {
+      await applyCanonicalDropUpdate({
+        dropId: existingDrop.id,
+        existingDrop,
+        waveId,
+        queryClient,
+        updateData: result.current.updateData,
+        type: ProcessIncomingDropType.DROP_REACTION_UPDATE,
+        options: {
+          canonicalDrop: {
+            ...originalApiDrop,
+            reactions: [...originalApiDrop.reactions],
+          },
+        },
+      });
+    });
+    expect(result.current.getData(waveId)?.drops[0]).toBe(existingDrop);
+
+    await act(async () => {
+      finishFetch([{ ...originalApiDrop, reactions: [] }]);
+    });
+    expect(result.current.getData(waveId)?.drops[0]).toBe(existingDrop);
   });
 });
