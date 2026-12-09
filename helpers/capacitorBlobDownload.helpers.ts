@@ -1,9 +1,11 @@
-import { Capacitor } from "@capacitor/core";
+import { requestAppToast } from "@/components/utils/toast/appToastRequest";
+import { getBrowserLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { FileInfo } from "@capacitor/filesystem";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import {
-  saveCachedArtworkToPhotos,
   saveCachedFileToDevice,
   type MediaSaveResult,
 } from "@/helpers/native-media-save.helpers";
@@ -29,6 +31,20 @@ const ANDROID_SHARED_FILE_RETENTION_MS = 2 * 60 * 1000;
 const MIN_EPOCH_MS = 1e12;
 
 let lastPathTimestamp = 0;
+const activeFileShares = new Set<string>();
+
+const MEDIA_SHARE_PLUGIN = "MediaShare";
+type MediaSharePlugin = {
+  shareFile(options: {
+    readonly path: string;
+    readonly title: string;
+    readonly saveTitle: string;
+    readonly accessDeniedMessage: string;
+    readonly saveFailedMessage: string;
+    readonly dismissTitle: string;
+  }): Promise<{ readonly savedToPhotos: boolean }>;
+};
+let mediaShare: MediaSharePlugin | undefined;
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -109,7 +125,11 @@ export async function removeStaleSharedFiles(): Promise<void> {
   await Promise.all(
     files
       .filter((file) => {
-        if (file.type !== "file" || !file.name) {
+        if (
+          file.type !== "file" ||
+          !file.name ||
+          activeFileShares.has(`${SHARE_CACHE_FOLDER}/${file.name}`)
+        ) {
           return false;
         }
         const age = sharedFileAgeMs(file, now);
@@ -134,6 +154,43 @@ async function prepareShareCacheFolder(): Promise<void> {
   await removeStaleSharedFiles();
 }
 
+async function shareCachedMedia(
+  path: string,
+  uri: string,
+  fileName: string,
+  dialogTitle: string
+): Promise<void> {
+  if (
+    Capacitor.getPlatform() !== "ios" ||
+    !Capacitor.isPluginAvailable(MEDIA_SHARE_PLUGIN)
+  ) {
+    await Share.share({ title: fileName, url: uri, dialogTitle });
+    return;
+  }
+
+  mediaShare ??= registerPlugin<MediaSharePlugin>(MEDIA_SHARE_PLUGIN);
+  const locale = getBrowserLocale();
+  activeFileShares.add(path);
+  try {
+    const { savedToPhotos } = await mediaShare.shareFile({
+      path: uri,
+      title: fileName,
+      saveTitle: t(locale, "media.saveToPhotos"),
+      accessDeniedMessage: t(locale, "media.photosAccessDenied"),
+      saveFailedMessage: t(locale, "media.photosSaveFailed"),
+      dismissTitle: t(locale, "media.photosDismiss"),
+    });
+    if (savedToPhotos) {
+      requestAppToast({
+        type: "success",
+        title: t(locale, "media.savedToPhotos"),
+      });
+    }
+  } finally {
+    activeFileShares.delete(path);
+  }
+}
+
 export async function shareFetchedBlobInNativeApp(
   blob: Blob,
   fileName: string,
@@ -153,11 +210,12 @@ export async function shareFetchedBlobInNativeApp(
       directory: Directory.Cache,
       path,
     });
-    await Share.share({
-      title: fileName,
-      url: uri,
-      dialogTitle: options?.dialogTitle ?? "Save file",
-    });
+    await shareCachedMedia(
+      path,
+      uri,
+      fileName,
+      options?.dialogTitle ?? "Save file"
+    );
   } finally {
     await releaseSharedFile(path);
   }
@@ -223,7 +281,7 @@ export async function downloadAndShareInNativeApp(
   const path = cachePathForSharedFile(fileName);
   try {
     const uri = await downloadToCache(url, path);
-    await Share.share({ title: fileName, url: uri, dialogTitle });
+    await shareCachedMedia(path, uri, fileName, dialogTitle);
   } finally {
     // Cancellation and failures must not leave large originals accumulating
     // in the app's cache.
@@ -231,12 +289,15 @@ export async function downloadAndShareInNativeApp(
   }
 }
 
-// The native save must finish importing the temporary file before it resolves.
-async function saveCachedBlob<Result>(
+/**
+ * Saves a fetched file to the device through the app's MediaSave plugin
+ * (see canSaveToDeviceInNativeApp). The plugin has finished copying when it
+ * resolves, so the temporary cache file is removed straight away.
+ */
+export async function saveFetchedBlobToDeviceInNativeApp(
   blob: Blob,
-  fileName: string,
-  save: (uri: string) => Promise<Result>
-): Promise<Result> {
+  fileName: string
+): Promise<MediaSaveResult> {
   const base64 = await blobToBase64(blob);
   await prepareShareCacheFolder();
   const path = cachePathForSharedFile(fileName);
@@ -247,26 +308,14 @@ async function saveCachedBlob<Result>(
       directory: Directory.Cache,
       recursive: true,
     });
-    return await save(uri);
+    return await saveCachedFileToDevice({
+      uri,
+      fileName,
+      mimeType: blob.type || undefined,
+    });
   } finally {
     await deleteCacheFileQuietly(path);
   }
-}
-
-export function saveFetchedBlobToDeviceInNativeApp(
-  blob: Blob,
-  fileName: string
-): Promise<MediaSaveResult> {
-  return saveCachedBlob(blob, fileName, (uri) =>
-    saveCachedFileToDevice({ uri, fileName, mimeType: blob.type || undefined })
-  );
-}
-
-export function saveArtworkToPhotosInNativeApp(
-  image: File,
-  fileName: string
-): Promise<void> {
-  return saveCachedBlob(image, fileName, saveCachedArtworkToPhotos);
 }
 
 /**

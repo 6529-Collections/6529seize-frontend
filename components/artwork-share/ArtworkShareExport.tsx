@@ -7,15 +7,10 @@ import type { NftSocialCardFormat } from "@/components/providers/metadata";
 import Button from "@/components/utils/button/Button";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import {
-  saveArtworkToPhotosInNativeApp,
   saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
-import {
-  canSaveArtworkToPhotos,
-  canSaveToDeviceInNativeApp,
-  isSaveToDeviceDenied,
-} from "@/helpers/native-media-save.helpers";
+import { canSaveToDeviceInNativeApp } from "@/helpers/native-media-save.helpers";
 import {
   getSaveToDeviceMessage,
   type SaveToDeviceOutcome,
@@ -42,29 +37,6 @@ const DIMENSIONS = {
   story: [1080, 1920],
 } as const;
 
-type ArtworkSaveOutcome =
-  | SaveToDeviceOutcome
-  | { readonly savedToPhotos: true };
-
-function getArtworkSaveMessage(
-  locale: SupportedLocale,
-  outcome: ArtworkSaveOutcome,
-  canSaveToPhotos: boolean
-): string {
-  if ("savedToPhotos" in outcome) {
-    return t(locale, "artworkShare.savedToPhotos");
-  }
-  if (canSaveToPhotos && "error" in outcome) {
-    return t(
-      locale,
-      isSaveToDeviceDenied(outcome.error)
-        ? "artworkShare.photosAccessDenied"
-        : "artworkShare.photosSaveFailed"
-    );
-  }
-  return getSaveToDeviceMessage(locale, outcome);
-}
-
 export default function ArtworkShareExport({
   artwork,
   format,
@@ -86,13 +58,12 @@ export default function ArtworkShareExport({
   const [isSharing, setIsSharing] = useState(false);
   const [failedFile, setFailedFile] = useState<File>();
   const isNative = Capacitor.isNativePlatform();
+  // This phone app saves the image to the device and shares it separately.
   const canSaveToDevice = isNative && canSaveToDeviceInNativeApp();
-  const canSaveToPhotos = isNative && canSaveArtworkToPhotos();
-  const hasDirectSave = canSaveToDevice || canSaveToPhotos;
   const [isSaving, setIsSaving] = useState(false);
   const [save, setSave] = useState<{
     readonly file: File;
-    readonly outcome: ArtworkSaveOutcome;
+    readonly outcome: SaveToDeviceOutcome;
   }>();
   const [width, height] = DIMENSIONS[format];
   const file = state.status === "ready" ? state.file : null;
@@ -114,7 +85,7 @@ export default function ArtworkShareExport({
         await shareFetchedBlobInNativeApp(file, filename, {
           dialogTitle: t(
             locale,
-            hasDirectSave
+            canSaveToDevice
               ? "artworkShare.shareImage"
               : "artworkShare.saveOrShare"
           ),
@@ -136,13 +107,8 @@ export default function ArtworkShareExport({
     setIsSaving(true);
     setSave(undefined);
     try {
-      if (canSaveToPhotos) {
-        await saveArtworkToPhotosInNativeApp(file, filename);
-        setSave({ file, outcome: { savedToPhotos: true } });
-      } else {
-        const result = await saveFetchedBlobToDeviceInNativeApp(file, filename);
-        setSave({ file, outcome: { result } });
-      }
+      const result = await saveFetchedBlobToDeviceInNativeApp(file, filename);
+      setSave({ file, outcome: { result } });
     } catch (error) {
       setSave({ file, outcome: { error } });
     } finally {
@@ -210,7 +176,7 @@ export default function ArtworkShareExport({
               <ShareIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />
               {t(
                 locale,
-                isNative && !hasDirectSave
+                isNative && !canSaveToDevice
                   ? "artworkShare.saveOrShare"
                   : "artworkShare.shareImage"
               )}
@@ -243,7 +209,7 @@ export default function ArtworkShareExport({
               </span>
             </a>
           )}
-          {canSaveToDevice && !canSaveToPhotos && state.status === "ready" && (
+          {canSaveToDevice && state.status === "ready" && (
             <button
               type="button"
               aria-label={t(locale, "artworkShare.download")}
@@ -260,30 +226,13 @@ export default function ArtworkShareExport({
             </button>
           )}
         </div>
-        {canSaveToPhotos && state.status === "ready" && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            fullWidth
-            loading={isSaving}
-            disabled={isSaving}
-            onClick={() => void saveImage()}
-          >
-            <ArrowDownTrayIcon
-              className="tw-size-4 tw-shrink-0"
-              aria-hidden="true"
-            />
-            {t(locale, "artworkShare.saveToPhotos")}
-          </Button>
-        )}
         {saveOutcome && (
           <output
             className={`tw-m-0 tw-block tw-text-sm ${
               "error" in saveOutcome ? "tw-text-error" : "tw-text-iron-300"
             }`}
           >
-            {getArtworkSaveMessage(locale, saveOutcome, canSaveToPhotos)}
+            {getSaveToDeviceMessage(locale, saveOutcome)}
           </output>
         )}
         {shareError && (

@@ -13,7 +13,6 @@ import { useArtworkExport } from "@/components/artwork-share/useArtworkExport";
 import { canUseSystemShare } from "@/components/header/share/header-share/shareUtils";
 import type { NftSocialCardFormat } from "@/components/providers/metadata";
 import {
-  saveArtworkToPhotosInNativeApp,
   saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
@@ -33,7 +32,6 @@ jest.mock("@/components/header/share/header-share/shareUtils", () => ({
 }));
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: jest.fn(),
-  saveArtworkToPhotosInNativeApp: jest.fn(),
   saveFetchedBlobToDeviceInNativeApp: jest.fn(),
 }));
 
@@ -62,10 +60,6 @@ function renderExport(format: NftSocialCardFormat = "portrait") {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest
-    .mocked(saveArtworkToPhotosInNativeApp)
-    .mockReset()
-    .mockResolvedValue(undefined);
   jest.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
   // App versions without the MediaSave plugin keep one share-panel action.
   jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(false);
@@ -141,13 +135,14 @@ it("uses the prepared PNG with the native save/share helper", async () => {
   expect(
     screen.queryByRole("link", { name: "Download image" })
   ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Save to Photos" })
+  ).not.toBeInTheDocument();
 });
 
 it("offers Share image and a device download in apps that save to the phone", async () => {
   jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
-  jest
-    .mocked(Capacitor.isPluginAvailable)
-    .mockImplementation((name) => name === "MediaSave");
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(true);
   nativeSave.mockResolvedValue({
     uri: "content://media/external/images/media/1",
     collection: "images",
@@ -173,9 +168,7 @@ it("offers Share image and a device download in apps that save to the phone", as
 
 it("says when saving to the phone failed", async () => {
   jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
-  jest
-    .mocked(Capacitor.isPluginAvailable)
-    .mockImplementation((name) => name === "MediaSave");
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(true);
   nativeSave.mockRejectedValue(new Error("IO"));
   renderExport();
 
@@ -394,39 +387,3 @@ it.each([false, true])(
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   }
 );
-
-it("offers Save to Photos and Share on compatible iOS builds", async () => {
-  jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
-  jest
-    .mocked(Capacitor.isPluginAvailable)
-    .mockImplementation((name) => name === "ArtworkPhotos");
-  renderExport();
-
-  await userEvent.click(screen.getByRole("button", { name: "Save to Photos" }));
-  expect(saveArtworkToPhotosInNativeApp).toHaveBeenCalledWith(file, file.name);
-  expect(await screen.findByText("Saved to Photos.")).toBeInTheDocument();
-  expect(nativeSave).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Share image" })).toBeEnabled();
-});
-
-it("explains denied Photos access and keeps sharing available", async () => {
-  jest.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
-  jest
-    .mocked(Capacitor.isPluginAvailable)
-    .mockImplementation((name) => name === "ArtworkPhotos");
-  jest
-    .mocked(saveArtworkToPhotosInNativeApp)
-    .mockRejectedValue({ code: "DENIED" });
-  renderExport();
-
-  await userEvent.click(screen.getByRole("button", { name: "Save to Photos" }));
-  expect(
-    await screen.findByText(
-      "Photos access is off. Allow access in Settings or use Share."
-    )
-  ).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Share image" }));
-  expect(nativeShare).toHaveBeenCalledWith(file, file.name, {
-    dialogTitle: "Share image",
-  });
-});

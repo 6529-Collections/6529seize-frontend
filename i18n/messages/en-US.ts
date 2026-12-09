@@ -5654,6 +5654,13 @@ export const EN_US_ROOT_MESSAGES = {
   "media.download": "Download",
   "media.downloading": "Downloading",
   "media.saveOrShareMedia": "Save or share media",
+  "media.saveToPhotos": "Save to Photos",
+  "media.savedToPhotos": "Saved to Photos.",
+  "media.photosAccessDenied":
+    "Allow Photos access in iOS Settings to save this file.",
+  "media.photosSaveFailed":
+    "Couldn’t save this file to Photos. Try again or use Save to Files.",
+  "media.photosDismiss": "OK",
   "media.close": "Close media",
   "media.cancelDownload": "Cancel download",
   "media.downloadComplete": "Download complete",
