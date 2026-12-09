@@ -45,6 +45,7 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * would call it done. So the card hands it over only when a fresh control
  * read doesn't list it as waiting; with no read, it keeps it.
  * `readControl` reads the asking identity's control read again at the head.
+ * A read from below the one the page has doesn't replace it.
  *
  * `keepHeight` keeps the height of the join's block from the join's own
  * in-block status, when this card sent it (signing, or Send again). With
@@ -63,20 +64,38 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * final. While its block isn't kept, or a block that isn't final refused
  * it, the card keeps it: the join can still go into another block. A join
  * whose time to go into another block passed, or that a final block
- * refused, stays on the card with its own line.
+ * refused, stays on the card with its own line. When the hand-off's reads
+ * overlap, only the latest one's answer counts, and no answer counts once
+ * the join was handed over.
  */
 export function useJoinHandOff(
   op: RelayOperation,
   onIncluded: ((txId: Hex, final: boolean) => void) | undefined
 ) {
   const queryClient = useQueryClient();
-  const [handedOff, setHandedOff] = useState(false);
+  const [handedOff, setHandedOffState] = useState(false);
+  // The same, for an answer that lands before the card renders again.
+  const handedOver = useRef(false);
+  const setHandedOff = (value: boolean) => {
+    handedOver.current = value;
+    setHandedOffState(value);
+  };
   const readControl = async (): Promise<ChainIdentityControl | null> => {
     const fresh = await chainGateway.getIdentityControl(op.principal as Hex);
-    queryClient.setQueryData(
-      [QueryKey.CHAIN_IDENTITY, "control", op.principal],
-      fresh
-    );
+    const key = [QueryKey.CHAIN_IDENTITY, "control", op.principal];
+    const shown = queryClient.getQueryData<ChainIdentityControl | null>(key);
+    const shownHeight = shown?.readHeight;
+    const freshHeight = fresh?.readHeight;
+    // A read from below the one the page has, slow to answer, doesn't
+    // replace it.
+    if (
+      typeof shownHeight === "number" &&
+      typeof freshHeight === "number" &&
+      shownHeight > freshHeight
+    ) {
+      return fresh;
+    }
+    queryClient.setQueryData(key, fresh);
     return fresh;
   };
   const joinHeight = useRef<number | null>(null);
@@ -91,6 +110,8 @@ export function useJoinHandOff(
   // The join's last own move, heard from the first hand-off on.
   const lastMove = useRef<JoinMove | null>(null);
   const [hearing, setHearing] = useState(false);
+  // Counts the hand-off's reads: only the latest one's answer acts.
+  const handOffReads = useRef(0);
   // A hand-off waiting for a read at or above that height, or for the
   // join's next move: whether the join's block was final.
   const [handOffWaits, setHandOffWaits] = useState<boolean | null>(null);
@@ -99,8 +120,15 @@ export function useJoinHandOff(
       return;
     }
     setHearing(true);
+    handOffReads.current += 1;
+    const read = handOffReads.current;
     void readControl().then(
       (fresh) => {
+        // A later read started, or the join was handed over already: this
+        // answer is late, and does nothing.
+        if (read !== handOffReads.current || handedOver.current) {
+          return;
+        }
         const move = lastMove.current;
         // Its time to go into another block passed, or a final block
         // refused it: the card's own lines say where it went.

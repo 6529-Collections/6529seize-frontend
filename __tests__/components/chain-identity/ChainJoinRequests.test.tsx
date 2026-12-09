@@ -1360,6 +1360,97 @@ describe("handing a join to the page once a block took it", () => {
       hearNothing();
     }
   });
+
+  it("keeps the newer read on the card when an older one answers after it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // Two of the hand-off's reads overlap, and the older answers last.
+      let answerOlder: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      let answerNewer: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerOlder = resolve;
+        })
+      );
+      await moveOn(15_000);
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerNewer = resolve;
+        })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      // The newer read, at 13, doesn't list the join: it is handed over.
+      await act(async () => answerNewer(controlRead({ readHeight: 13 })));
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      // The older read, at 12, still lists it as waiting.
+      const older = controlRead({
+        readHeight: 12,
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(heldJoin().tx_id)!,
+            proposer: IDENTITY_WALLET,
+          }),
+        ],
+      });
+      await act(async () => answerOlder(older));
+      await moveOn(1_000);
+      // The card still shows the newer read: no waiting line.
+      expect(
+        screen.queryByText(
+          /^This wallet joins tester_one on .+, after 00:00 UTC, unless a long-standing wallet of that identity cancels it\./
+        )
+      ).not.toBeInTheDocument();
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("hands the join over once, though an earlier read answers after the hand-over", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // A read that answers late, from below the join's block.
+      let answerLate: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerLate = resolve;
+        })
+      );
+      await moveOn(15_000);
+      // The next read, at 12, doesn't list the join: it is handed over.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      expect(controlReads()).toBe(reads + 2);
+      // The late answer, at 11, starts no more reads.
+      await act(async () => answerLate(controlRead({ readHeight: 11 })));
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+      expect(controlReads()).toBe(reads + 2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
