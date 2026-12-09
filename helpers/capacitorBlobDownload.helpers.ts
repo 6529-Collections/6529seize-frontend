@@ -1,4 +1,7 @@
-import { Capacitor } from "@capacitor/core";
+import { requestAppToast } from "@/components/utils/toast/appToastRequest";
+import { getBrowserLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { FileInfo } from "@capacitor/filesystem";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -28,6 +31,20 @@ const ANDROID_SHARED_FILE_RETENTION_MS = 2 * 60 * 1000;
 const MIN_EPOCH_MS = 1e12;
 
 let lastPathTimestamp = 0;
+const activeFileShares = new Set<string>();
+
+const MEDIA_SHARE_PLUGIN = "MediaShare";
+type MediaSharePlugin = {
+  shareFile(options: {
+    readonly path: string;
+    readonly title: string;
+    readonly saveTitle: string;
+    readonly accessDeniedMessage: string;
+    readonly saveFailedMessage: string;
+    readonly dismissTitle: string;
+  }): Promise<{ readonly savedToPhotos: boolean }>;
+};
+let mediaShare: MediaSharePlugin | undefined;
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -108,7 +125,11 @@ export async function removeStaleSharedFiles(): Promise<void> {
   await Promise.all(
     files
       .filter((file) => {
-        if (file.type !== "file" || !file.name) {
+        if (
+          file.type !== "file" ||
+          !file.name ||
+          activeFileShares.has(`${SHARE_CACHE_FOLDER}/${file.name}`)
+        ) {
           return false;
         }
         const age = sharedFileAgeMs(file, now);
@@ -133,6 +154,43 @@ async function prepareShareCacheFolder(): Promise<void> {
   await removeStaleSharedFiles();
 }
 
+async function shareCachedMedia(
+  path: string,
+  uri: string,
+  fileName: string,
+  dialogTitle: string
+): Promise<void> {
+  if (
+    Capacitor.getPlatform() !== "ios" ||
+    !Capacitor.isPluginAvailable(MEDIA_SHARE_PLUGIN)
+  ) {
+    await Share.share({ title: fileName, url: uri, dialogTitle });
+    return;
+  }
+
+  mediaShare ??= registerPlugin<MediaSharePlugin>(MEDIA_SHARE_PLUGIN);
+  const locale = getBrowserLocale();
+  activeFileShares.add(path);
+  try {
+    const { savedToPhotos } = await mediaShare.shareFile({
+      path: uri,
+      title: fileName,
+      saveTitle: t(locale, "media.saveToPhotos"),
+      accessDeniedMessage: t(locale, "media.photosAccessDenied"),
+      saveFailedMessage: t(locale, "media.photosSaveFailed"),
+      dismissTitle: t(locale, "media.photosDismiss"),
+    });
+    if (savedToPhotos) {
+      requestAppToast({
+        type: "success",
+        title: t(locale, "media.savedToPhotos"),
+      });
+    }
+  } finally {
+    activeFileShares.delete(path);
+  }
+}
+
 export async function shareFetchedBlobInNativeApp(
   blob: Blob,
   fileName: string,
@@ -152,11 +210,12 @@ export async function shareFetchedBlobInNativeApp(
       directory: Directory.Cache,
       path,
     });
-    await Share.share({
-      title: fileName,
-      url: uri,
-      dialogTitle: options?.dialogTitle ?? "Save file",
-    });
+    await shareCachedMedia(
+      path,
+      uri,
+      fileName,
+      options?.dialogTitle ?? "Save file"
+    );
   } finally {
     await releaseSharedFile(path);
   }
@@ -222,7 +281,7 @@ export async function downloadAndShareInNativeApp(
   const path = cachePathForSharedFile(fileName);
   try {
     const uri = await downloadToCache(url, path);
-    await Share.share({ title: fileName, url: uri, dialogTitle });
+    await shareCachedMedia(path, uri, fileName, dialogTitle);
   } finally {
     // Cancellation and failures must not leave large originals accumulating
     // in the app's cache.

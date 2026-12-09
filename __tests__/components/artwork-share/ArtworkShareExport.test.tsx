@@ -135,6 +135,9 @@ it("uses the prepared PNG with the native save/share helper", async () => {
   expect(
     screen.queryByRole("link", { name: "Download image" })
   ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Save to Photos" })
+  ).not.toBeInTheDocument();
 });
 
 it("offers Share image and a device download in apps that save to the phone", async () => {
