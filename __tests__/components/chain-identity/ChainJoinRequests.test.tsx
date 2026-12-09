@@ -1596,6 +1596,34 @@ describe("handing a join to the page once a block took it", () => {
         jest.useRealTimers();
       }
     });
+
+    it("offers no signing under the sign-in line for a join cancelled before it was signed", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        renderRequests();
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Review and sign" })
+        );
+        // Cancelled at the confirm step: nothing was signed.
+        fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        expect(
+          await screen.findByRole("button", { name: "Review and sign" })
+        ).toBeInTheDocument();
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, is refused.
+        relay["waiting"]!.mockRejectedValue(
+          new ChainRelayError(401, "Unauthorized")
+        );
+        await moveOn(30_000);
+        await expectLineOverCard(SIGN_IN);
+        expect(
+          screen.queryByRole("button", { name: "Review and sign" })
+        ).not.toBeInTheDocument();
+        expect(relay["sign"]).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   /**

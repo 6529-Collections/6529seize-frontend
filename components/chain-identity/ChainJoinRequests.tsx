@@ -192,6 +192,7 @@ function JoinRequestCard({
   config,
   walletState,
   rejoinWaitMs,
+  noticeShown,
   onChanged,
   onActive,
   onGone,
@@ -203,6 +204,11 @@ function JoinRequestCard({
   /** Null while it is read; undefined when it couldn't be (the chain decides). */
   readonly walletState: ChainWalletMembership | null | undefined;
   readonly rejoinWaitMs: number | null;
+  /**
+   * The sign-in or load-error line shows above the list: a join can't be
+   * signed then, so none is offered.
+   */
+  readonly noticeShown: boolean;
   readonly onChanged: () => void;
   /** Keeps the card on the page while its join is under way. */
   readonly onActive: (op: RelayOperation) => void;
@@ -502,7 +508,8 @@ function JoinRequestCard({
         </p>
       )}
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
-        {blocked === null &&
+        {!noticeShown &&
+          blocked === null &&
           !signed &&
           readiness !== null &&
           identity.isSuccess &&
@@ -723,7 +730,7 @@ export default function ChainJoinRequests({
 
   // The cards of joins this wallet started stay mounted under the line, so
   // each keeps where its join stands. A listed request can't be signed
-  // without the list, so only those show then.
+  // without the list, so only those show then, and none offers signing.
   const shown = notice === null ? mine : kept;
   if (shown.length === 0) {
     return null;
@@ -746,6 +753,7 @@ export default function ChainJoinRequests({
               config={config}
               walletState={walletState}
               rejoinWaitMs={rejoinWaitMs}
+              noticeShown={notice !== null}
               onActive={keep}
               onGone={(txId) =>
                 setKept((current) =>
