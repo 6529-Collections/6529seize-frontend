@@ -15,11 +15,11 @@ const serializeValue = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
-export const valuesEqual = (left: unknown, right: unknown): boolean => {
+const valuesEqual = (left: unknown, right: unknown): boolean => {
   return serializeValue(left) === serializeValue(right);
 };
 
-export const cloneValue = <T>(value: T): T => {
+const cloneValue = <T>(value: T): T => {
   if (value === undefined) {
     return value;
   }
@@ -29,9 +29,9 @@ export const cloneValue = <T>(value: T): T => {
 
 type DropRecord = Drop & Record<string, unknown>;
 
-export const toDropRecord = (drop: Drop): DropRecord => drop as DropRecord;
+const toDropRecord = (drop: Drop): DropRecord => drop as DropRecord;
 
-export const collectDropChanges = (
+const collectDropChanges = (
   original: Drop,
   updated: Drop
 ): DropChange[] => {
@@ -62,7 +62,7 @@ export const collectDropChanges = (
   return changes;
 };
 
-export const cloneDrop = (drop: Drop): Drop => cloneValue(drop);
+const cloneDrop = (drop: Drop): Drop => cloneValue(drop);
 
 function preserveUnchangedReactions(existing: Drop, updated: Drop): Drop {
   if (
