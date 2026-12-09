@@ -85,6 +85,7 @@ jest.mock("@capacitor/push-notifications", () => {
     PushNotifications: {
       removeAllListeners: jest.fn().mockResolvedValue(undefined),
       addListener: jest.fn(),
+      checkPermissions: jest.fn().mockResolvedValue({ receive: "granted" }),
       requestPermissions: jest.fn().mockResolvedValue({ receive: "granted" }),
       register: jest.fn().mockResolvedValue(undefined),
       getDeliveredNotifications: jest.fn().mockResolvedValue({
@@ -226,6 +227,43 @@ describe("NotificationsContext initialization", () => {
       },
       { timeout: 2000 }
     );
+  });
+
+  it("retries iOS registration when permission is restored in Settings", async () => {
+    mockIsIos = true;
+    mockIsActive = true;
+    const { PushNotifications } = require("@capacitor/push-notifications");
+    PushNotifications.requestPermissions.mockResolvedValueOnce({
+      receive: "denied",
+    });
+    PushNotifications.checkPermissions.mockResolvedValueOnce({
+      receive: "denied",
+    });
+    const { rerender } = renderHook(() => useNotificationsContext(), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(PushNotifications.requestPermissions).toHaveBeenCalledTimes(1)
+    );
+
+    mockIsActive = false;
+    rerender();
+    mockIsActive = true;
+    rerender();
+    await waitFor(() =>
+      expect(PushNotifications.checkPermissions).toHaveBeenCalledTimes(1)
+    );
+    expect(PushNotifications.register).not.toHaveBeenCalled();
+
+    mockIsActive = false;
+    rerender();
+    mockIsActive = true;
+    rerender();
+    await waitFor(
+      () => expect(PushNotifications.register).toHaveBeenCalledTimes(1),
+      { timeout: 2000 }
+    );
+    expect(PushNotifications.requestPermissions).toHaveBeenCalledTimes(2);
   });
 
   it("captures unrecoverable initialization errors", async () => {

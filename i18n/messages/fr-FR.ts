@@ -300,6 +300,13 @@ export const FR_FR_MESSAGES = {
   "media.download": "Télécharger",
   "media.downloading": "Téléchargement en cours",
   "media.saveOrShareMedia": "Enregistrer ou partager le média",
+  "media.saveToPhotos": "Enregistrer dans Photos",
+  "media.savedToPhotos": "Enregistré dans Photos.",
+  "media.photosAccessDenied":
+    "Autorisez l’accès à Photos dans les réglages iOS pour enregistrer ce fichier.",
+  "media.photosSaveFailed":
+    "Impossible d’enregistrer ce fichier dans Photos. Réessayez ou choisissez « Enregistrer dans Fichiers ».",
+  "media.photosDismiss": "OK",
   "saveToDevice.share": "Partager",
   "saveToDevice.shareNamed": "Partager {name}",
   "saveToDevice.shareMedia": "Partager le média",
