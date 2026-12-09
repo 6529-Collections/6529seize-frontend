@@ -439,7 +439,11 @@ function JoinRequestCard({
   // A join whose block wasn't kept can still go into a later one until its
   // time passes: it hasn't failed to go through. (`signed` is true then.)
   const goneShown =
-    gone && !(action.state.kind === "unkept" && !action.state.lapsed);
+    gone &&
+    !(
+      (action.state.kind === "unkept" && !action.state.lapsed) ||
+      heardNotKept
+    );
   const controlUnread = controlFailed
     ? t(locale, "chainIdentity.requests.controlUnread", {
         identity: names.mid,
