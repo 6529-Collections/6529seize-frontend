@@ -28,6 +28,11 @@ import { WAY_KEYS } from "./loopText";
 
 /** Signer rows the Held station lists before "and N more": phones, then wide screens. */
 const SIGNER_ROWS_NARROW = 3;
+/**
+ * The most height a work takes on a phone at every station after the
+ * opening, so a work keeps one size from station to station.
+ */
+const STATION_IMAGE_MAX = "34svh";
 const SIGNER_ROWS_WIDE = 9;
 
 export function OpeningVisual({ story }: Readonly<{ story: LoopStory }>) {
@@ -46,7 +51,7 @@ export function TokenVisual({ story }: Readonly<{ story: LoopStory }>) {
           story={story}
           className="lg:tw-flex-1"
           position="tw-object-center"
-          maxHeight="40svh"
+          maxHeight={STATION_IMAGE_MAX}
         />
         <dl className="tw-m-0">
           <Row label={t(locale, "museum.catalogue.home.loop.token.contract")}>
@@ -152,7 +157,7 @@ export function ChosenVisual({ story }: Readonly<{ story: LoopStory }>) {
       <LoopImage
         story={story}
         className="lg:tw-min-h-[6rem] lg:tw-flex-1"
-        maxHeight="34svh"
+        maxHeight={STATION_IMAGE_MAX}
       />
       {decision.voters === null || decision.voters === 0 ? null : (
         <Ballot voters={decision.voters} tally={decision.tally} />
@@ -250,10 +255,8 @@ function arrivalText(
   date: string
 ): string {
   const others =
-    story.transactions.filter(
-      (transaction) =>
-        transaction.step === "received" &&
-        transaction.date?.slice(0, 10) === day?.slice(0, 10)
+    story.arrivals.filter(
+      (arrival) => arrival.slice(0, 10) === day?.slice(0, 10)
     ).length - 1;
   if (others <= 0) {
     return t(locale, "museum.catalogue.home.loop.funds.received", { date });
@@ -334,7 +337,7 @@ export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {
       <LoopImage
         story={story}
         className="lg:tw-min-h-[5rem] lg:tw-flex-1"
-        maxHeight="30svh"
+        maxHeight={STATION_IMAGE_MAX}
       />
       <ol className="tw-m-0 tw-list-none tw-p-0">
         <li className="tw-flex tw-flex-col tw-justify-center tw-py-1">
@@ -481,14 +484,20 @@ export function HeldVisual({
   story: LoopStory;
   signers: SignersState;
 }>) {
+  // On wide screens the frame hugs the work and leaves the signers room
+  // below it; until they are read, the frame takes that room itself.
+  const read = signers.kind === "read";
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-gap-5">
-      <div className="tw-border tw-border-solid tw-border-iron-600 tw-p-3 sm:tw-p-5">
+      <div
+        className={`tw-border tw-border-solid tw-border-iron-600 tw-p-3 sm:tw-p-5 ${read ? "" : "lg:tw-flex lg:tw-min-h-0 lg:tw-flex-1 lg:tw-flex-col"}`}
+      >
         <LoopImage
           story={story}
-          sizing="always"
+          sizing={read ? "always" : "phones"}
+          className={read ? "" : "lg:tw-flex-1"}
           position="tw-object-center"
-          maxHeight="34svh"
+          maxHeight={STATION_IMAGE_MAX}
         />
       </div>
       <SignersBlock state={signers} holder={story.holder} />
@@ -503,7 +512,7 @@ export function KeptVisual({ story }: Readonly<{ story: LoopStory }>) {
       <LoopImage
         story={story}
         className="lg:tw-min-h-[5rem] lg:tw-flex-1"
-        maxHeight="30svh"
+        maxHeight={STATION_IMAGE_MAX}
       />
       <dl className="tw-m-0 tw-max-w-xl">
         <Row label={t(locale, "museum.catalogue.home.loop.record.version")}>
@@ -686,7 +695,7 @@ export function JoinVisual({
       <LoopImage
         story={story}
         className="lg:tw-min-h-[7rem] lg:tw-flex-1"
-        maxHeight="30svh"
+        maxHeight={STATION_IMAGE_MAX}
       />
       <div className="tw-flex tw-max-w-md tw-flex-col tw-gap-2">
         <Link

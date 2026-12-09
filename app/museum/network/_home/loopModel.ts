@@ -158,8 +158,13 @@ export interface LoopStory {
   readonly paid: LoopPaid;
   /** Payments and transfers, oldest first. */
   readonly transactions: readonly LoopTransaction[];
-  /** The transfer into the Museum's Safe, when the records give it. */
+  /**
+   * This work's transfer into the Museum's Safe: the one that names it, or
+   * the only one there is. Null when the records do not say which it is.
+   */
   readonly received: LoopTransaction | null;
+  /** The day of each of the acquisition's transfers into the Safe, this work's included. */
+  readonly arrivals: readonly string[];
   /** The donor's signed deed of gift, when there is one. */
   readonly deed: {
     readonly signer: string;
@@ -356,15 +361,33 @@ function paidAmount(acquisition: CatalogueAcquisition): string | null {
   return amounts.length === 1 ? (amounts[0] ?? null) : null;
 }
 
-/** Steps with a transaction that concern this work, or the whole acquisition. */
+/** True when a transfer into the Safe names this work. */
+function namesTransfer(
+  acquisition: CatalogueAcquisition,
+  work: CatalogueWork
+): boolean {
+  return acquisition.steps.some(
+    (step) =>
+      step.step === "received" &&
+      step.transactionHash !== null &&
+      step.work?.href === work.href
+  );
+}
+
+/**
+ * Steps with a transaction that concern this work, or the whole acquisition.
+ * Once a transfer names this work, the transfers that name none are not its.
+ */
 function transactionsFor(
   acquisition: CatalogueAcquisition,
   work: CatalogueWork
 ): LoopTransaction[] {
+  const named = namesTransfer(acquisition, work);
   return acquisition.steps.flatMap((step) => {
     if (step.transactionHash === null) return [];
     if (step.work !== null && step.work.href !== work.href) return [];
     if (step.step !== "paid" && step.step !== "received") return [];
+    if (named && step.step === "received" && step.work === null) return [];
     return [
       {
         step: step.step,
@@ -462,9 +485,19 @@ export function storyOf(
   const paid = paidOf(acquisition, work);
   if (chosen === null || paid === null) return null;
   const transactions = transactionsFor(acquisition, work);
+  const transfers = transactions.filter((step) => step.step === "received");
+  // Of several transfers that name no work, none is known to be this one's.
   const received =
-    [...transactions].reverse().find((step) => step.step === "received") ??
-    null;
+    namesTransfer(acquisition, work) || transfers.length === 1
+      ? (transfers.at(-1) ?? null)
+      : null;
+  const arrivals = acquisition.steps.flatMap((step) =>
+    step.step === "received" &&
+    step.transactionHash !== null &&
+    step.date !== null
+      ? [step.date]
+      : []
+  );
   // Only a deed of gift transfers title; a statement of a gift of funds does not.
   const statement =
     acquisition.statements.find(
@@ -492,6 +525,7 @@ export function storyOf(
     paid,
     transactions,
     received,
+    arrivals,
     deed:
       way === "gift" && statement !== null
         ? {

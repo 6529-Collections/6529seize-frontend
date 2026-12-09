@@ -54,6 +54,7 @@ function story(
     paid: { kind: "gift", donor: "punk6529" },
     transactions: [],
     received: null,
+    arrivals: [],
     deed: null,
     record: {
       subjectId: `0x${"e5".repeat(32)}`,
@@ -217,6 +218,61 @@ describe("HomeLoop", () => {
     );
     expect(paid).toBeGreaterThan(-1);
     expect(arrived).toBeGreaterThan(paid);
+  });
+
+  it("rounds a price on the face and gives it in full in Proof", () => {
+    renderLoop([
+      story("p1", "communityPurchase", {
+        paid: {
+          kind: "communityPurchase",
+          contributors: null,
+          priceWei: "458999999900000000",
+        },
+        transactions: [
+          {
+            step: "paid",
+            date: "2026-09-02T13:17:35Z",
+            hash: "0xaa",
+            amountWei: "458999999900000000",
+          },
+        ],
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    expect(headline()).toBe("Funds pooled by members bought it for 0.459 ETH.");
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    expect(screen.getByText("0.4589999999 ETH")).toBeInTheDocument();
+  });
+
+  it("gives a day's transfers that name no work one proof line", () => {
+    const day = "2026-11-29T09:00:35Z";
+    const transfer = (hash: string) => ({
+      step: "received" as const,
+      date: day,
+      hash,
+      amountWei: null,
+    });
+    renderLoop([
+      story("g1", "gift", {
+        transactions: [transfer("0x01"), transfer("0x02"), transfer("0x03")],
+        arrivals: [day, day, day],
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    expect(
+      screen.getByText("This work and 2 others arrived on 29 November 2026")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    expect(
+      screen.getByRole("link", {
+        name: "3 transfers that day, each listed on the acquisition's page",
+      })
+    ).toHaveAttribute("href", "/museum/network/acquisitions/g1#steps");
+    expect(screen.queryAllByText("Transfer into the Safe")).toHaveLength(1);
   });
 
   it("starts the tour at the first station when a way is chosen at the opening", () => {

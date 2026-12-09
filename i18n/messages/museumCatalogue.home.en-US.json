@@ -192,6 +192,7 @@
   "museum.catalogue.home.loop.proof.recordId": "Record ID of the decision",
   "museum.catalogue.home.loop.proof.payment": "Payment",
   "museum.catalogue.home.loop.proof.transfer": "Transfer into the Safe",
+  "museum.catalogue.home.loop.proof.transfers": "{count} transfers that day, each listed on the acquisition's page",
   "museum.catalogue.home.loop.proof.safe": "The Safe",
   "museum.catalogue.home.loop.proof.digest": "Content digest",
   "museum.catalogue.home.loop.proof.cid": "The record on IPFS",

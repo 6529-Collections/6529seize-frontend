@@ -34,9 +34,15 @@ export const LINE_BUTTON = `${LINE_BUTTON_BASE} tw-border-iron-700 tw-text-iron-
 export const ICON_BUTTON = `tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-none tw-border tw-border-solid tw-p-0 ${FOCUS}`;
 export const FADE_IN = "tw-animate-fadeIn motion-reduce:tw-animate-none";
 
-/** An amount in full, as "0.4589999999 ETH", the figure the acquisition's page gives. */
-export function etherText(wei: string | null): string | null {
-  const ether = weiToEther(wei, 18);
+/**
+ * An amount as "0.459 ETH": at most four decimals on a station's face. Proof
+ * gives it in full (18), the figure the acquisition's page gives.
+ */
+export function etherText(
+  wei: string | null,
+  maxFractionDigits = 4
+): string | null {
+  const ether = weiToEther(wei, maxFractionDigits);
   return ether === null
     ? null
     : t(locale, "museum.catalogue.home.ether", {
@@ -67,7 +73,9 @@ const SIZING_CLASS: Readonly<Record<Exclude<ImageSizing, "fill">, string>> = {
 export function LoopImage({
   story,
   className = "",
-  position = "tw-object-left-bottom",
+  // Centred on phones, where a work narrower than the screen would otherwise
+  // leave a strip on one side; at the stage's foot on wide screens.
+  position = "tw-object-center lg:tw-object-left-bottom",
   alt = true,
   sizing = "phones",
   maxHeight = "60svh",

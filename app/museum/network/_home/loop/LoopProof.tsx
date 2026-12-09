@@ -13,10 +13,12 @@ import {
 } from "@/components/museum/catalogue/explorer";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { publicEnv } from "@/config/env";
+import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import type { LoopRecordCheck, LoopStory } from "../loopModel";
 import {
+  etherText,
   LABEL,
   LINE_BUTTON,
   LINK,
@@ -248,9 +250,45 @@ function fundsProof(context: ProofContext): ProofLine[] {
   if (story.transactions.length === 0) {
     return workProof(context).filter((line) => line.key === "acquisition");
   }
-  return story.transactions.map((transaction) => {
+  const dayOf = (date: string | null) => date?.slice(0, 10) ?? "";
+  const transfersOn = new Map<string, number>();
+  for (const transaction of story.transactions) {
+    if (transaction.step !== "received") continue;
+    const day = dayOf(transaction.date);
+    transfersOn.set(day, (transfersOn.get(day) ?? 0) + 1);
+  }
+  const lines: ProofLine[] = [];
+  for (const transaction of story.transactions) {
     const date = museumDate(transaction.date);
-    return {
+    const day = dayOf(transaction.date);
+    const count =
+      transaction.step === "received" ? (transfersOn.get(day) ?? 1) : 1;
+    if (count > 1) {
+      // Several transfers on one day that name no work: the records do not
+      // say which is this work's, so one line points to the acquisition's
+      // page, which lists them all.
+      if (lines.some((line) => line.key === `transfers-${day}`)) continue;
+      lines.push({
+        key: `transfers-${day}`,
+        label: "museum.catalogue.home.loop.proof.transfer",
+        value: (
+          <>
+            {date === null ? null : <span className="tw-block">{date}</span>}
+            <ProofLink href={`${story.acquisition.href}#steps`}>
+              {t(locale, "museum.catalogue.home.loop.proof.transfers", {
+                count: formatInteger(locale, count),
+              })}
+            </ProofLink>
+          </>
+        ),
+      });
+      continue;
+    }
+    const amount =
+      transaction.step === "paid"
+        ? etherText(transaction.amountWei, 18)
+        : null;
+    lines.push({
       key: transaction.hash,
       label:
         transaction.step === "paid"
@@ -259,13 +297,17 @@ function fundsProof(context: ProofContext): ProofLine[] {
       value: (
         <>
           {date === null ? null : <span className="tw-block">{date}</span>}
+          {amount === null ? null : (
+            <span className="tw-block tw-tabular-nums">{amount}</span>
+          )}
           <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
             <Hash value={transaction.hash} />
           </ProofLink>
         </>
       ),
-    };
-  });
+    });
+  }
+  return lines;
 }
 
 function heldProof({ story, safe }: ProofContext): ProofLine[] {
