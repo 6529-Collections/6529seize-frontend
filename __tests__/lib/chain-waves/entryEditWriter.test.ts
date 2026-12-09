@@ -193,6 +193,35 @@ describe("writeChainEntryEdit", () => {
     });
   });
 
+  it("expires at a counted decision's next result time when that comes first, and signs nothing within a minute of it", async () => {
+    // Counted decisions refuse an edit from their result time on.
+    const counted = (nextResultTime: number) =>
+      gateway.getDecision.mockResolvedValue({
+        decisionId: DECISION,
+        waveId: WAVE,
+        configVersion: 3,
+        status: "published",
+        due: false,
+        kind: "rank",
+        nextResultTime,
+        config: {
+          participationStart: "0",
+          participationEnd: "0",
+          firstResult: "1",
+        },
+      } as never);
+    const resultAt = now + 300_000;
+    counted(resultAt);
+    await edit();
+    expect(lastRequest().expiresAt).toBe(resultAt);
+
+    run.mockClear();
+    counted(now + 60_000);
+    const refusal = await refusalOf(edit());
+    expect(refusal.resultName).toBe("RESULT_PENDING");
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("stores a manifest whose media are the request's as they stand", async () => {
     const media = [
       {

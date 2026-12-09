@@ -26,6 +26,8 @@ export interface ChainDecision {
   /** DecisionConfig by field name; 64-bit values as decimal strings. */
   readonly config: Readonly<Record<string, unknown>>;
   readonly due: boolean;
+  /** When a counted decision next counts its result (ms). */
+  readonly nextResultTime?: number;
 }
 
 export interface ChainEntry {

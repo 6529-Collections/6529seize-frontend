@@ -6,7 +6,12 @@ import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { freshDocNonce, storeDoc } from "./docs";
-import { editExpiresAt, isEditWindowOpen } from "./entryEdit";
+import {
+  editExpiresAt,
+  isEditWindowOpen,
+  isResultDueSoon,
+  resultDueAt,
+} from "./entryEdit";
 import {
   assertCanSubmit,
   assertDecisionOpen,
@@ -379,6 +384,8 @@ const EDIT_NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be edited.";
 const EDIT_WINDOW_OVER =
   "The 15 minutes to edit this entry are over, so it can't be edited any more.";
+const EDIT_RESULT_SOON =
+  "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
 // A draft the gateway made to stay valid past the 15 minutes.
 const EDIT_DRAFT_TOO_LATE =
   "Something went wrong preparing your edit. Nothing was signed. Try again.";
@@ -466,7 +473,9 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
  * document store. Then the connected wallet signs SUBMISSION_EDIT against
  * the latest version of the entry, read just before the draft (a drop keeps
  * its first version's id across edits), with an expiresAt no
- * later than the edit window's end. Never a session key: the chain refuses
+ * later than the edit window's end, nor than a counted decision's next
+ * result time, and nothing signed within a minute of that time. Never a
+ * session key: the chain refuses
  * an edit from one. In 6529 Desktop, whose wallet doesn't sign an edit,
  * it stops before anything is read or signed. It signs nothing once a
  * version other than `openedOn` is the latest, before the consent and
@@ -541,14 +550,26 @@ export async function writeChainEntryEdit(
   const current = await resolveLatestEntry(input.dropId, signal);
   assertOpenedOn(current, input.openedOn);
   assertEntryEditable(current, author.principalId, Date.now());
-  const endMs = editExpiresAt(current.createdMs);
-  if (endMs === null) {
+  const windowEndMs = editExpiresAt(current.createdMs);
+  if (windowEndMs === null) {
     throw new ChainOperationError(
       "rejected",
       EDIT_WINDOW_OVER,
       "EDIT_WINDOW_CLOSED"
     );
   }
+  // From a counted decision's result time the chain refuses an edit and
+  // takes its fee: none is signed this close to it, and none can go into
+  // a block from then.
+  if (isResultDueSoon(decision, Date.now())) {
+    throw new ChainOperationError(
+      "rejected",
+      EDIT_RESULT_SOON,
+      "RESULT_PENDING"
+    );
+  }
+  const dueAt = resultDueAt(decision);
+  const endMs = dueAt === null ? windowEndMs : Math.min(windowEndMs, dueAt);
   const receiptOf = (txId: Hex): ChainEntryEditReceipt => ({
     entryId: editedEntryId(txId),
     replacedEntryId: current.entryId,

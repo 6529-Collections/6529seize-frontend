@@ -67,6 +67,38 @@ export const editExpiresAt = (
 
 const lower = (value: string): string => value.toLowerCase();
 
+/**
+ * How close to a counted decision's result time no edit is offered or
+ * signed: the page's read of the decision can be a few seconds old and its
+ * clock a little off, and from that time on the chain refuses an edit
+ * (RESULT_PENDING) and still takes its fee.
+ */
+export const RESULT_MARGIN_MS = 60_000;
+
+/**
+ * When the decision next counts its result (ms): a ranked decision with a
+ * first result counts one (chain-exec `decisions::counted`). Null for one
+ * that counts none, or when the gateway gave no time.
+ */
+export function resultDueAt(decision: ChainDecision): number | null {
+  const first = decision.config["firstResult"];
+  const counted =
+    decision.kind === "rank" &&
+    (typeof first === "string" || typeof first === "number") &&
+    String(first) !== "0";
+  const next = decision.nextResultTime;
+  return counted && typeof next === "number" && next > 0 ? next : null;
+}
+
+/** Whether the decision counts its result within the margin of `nowMs`. */
+export const isResultDueSoon = (
+  decision: ChainDecision,
+  nowMs: number
+): boolean => {
+  const dueAt = resultDueAt(decision);
+  return dueAt !== null && nowMs >= dueAt - RESULT_MARGIN_MS;
+};
+
 /** What the Edit action reads before it shows. */
 export interface EntryEditGate {
   /** The chain's rule version, or null while it is unknown. */
@@ -82,8 +114,10 @@ export interface EntryEditGate {
  * The chain's name for why the signed-in identity may not edit the entry
  * now, in the order SUBMISSION_EDIT's handler checks, or null when it may:
  * from rule version 16, its own ACTIVE entry, in a PUBLISHED decision that
- * isn't counting a result and is taking entries, NATIVE and inside its
- * window. What the page couldn't read counts as a refusal.
+ * isn't counting a result, nor about to (RESULT_MARGIN_MS), and is taking
+ * entries, NATIVE and inside its window. What the page couldn't read
+ * counts as a refusal. The submit group (check 9) takes a read of its
+ * own: the Edit action reads it beside this, and the writer again.
  */
 export function editRefusalOf({
   ruleVersion,
@@ -111,7 +145,7 @@ export function editRefusalOf({
   if (decision.status !== "published") {
     return "DECISION_NOT_OPEN";
   }
-  if (decision.due) {
+  if (decision.due || isResultDueSoon(decision, nowMs)) {
     return "RESULT_PENDING";
   }
   if (!isTakingEntries(decision, nowMs)) {

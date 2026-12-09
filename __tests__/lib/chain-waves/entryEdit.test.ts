@@ -178,6 +178,42 @@ describe("editRefusalOf", () => {
       "EDIT_WINDOW_CLOSED"
     );
   });
+
+  it("offers no edit within a minute of a counted decision's result time", () => {
+    const now = CREATED_MS + 60_000;
+    const counted = (nextResultTime: number, config = { firstResult: "1" }) =>
+      decision({
+        kind: "rank",
+        nextResultTime,
+        config: { participationStart: "0", participationEnd: "0", ...config },
+      });
+    expect(
+      editRefusalOf(gate({ decision: counted(now + 59_999), nowMs: now }))
+    ).toBe("RESULT_PENDING");
+    expect(
+      editRefusalOf(gate({ decision: counted(now + 60_000), nowMs: now }))
+    ).toBe("RESULT_PENDING");
+    expect(
+      editRefusalOf(gate({ decision: counted(now + 60_001), nowMs: now }))
+    ).toBeNull();
+    // A decision that counts no result has no such time.
+    expect(
+      editRefusalOf(
+        gate({
+          decision: counted(now + 1_000, { firstResult: "0" }),
+          nowMs: now,
+        })
+      )
+    ).toBeNull();
+    expect(
+      editRefusalOf(
+        gate({
+          decision: decision({ kind: "approve", nextResultTime: now + 1_000 }),
+          nowMs: now,
+        })
+      )
+    ).toBeNull();
+  });
 });
 
 describe("an edit keeps the entry's media unless it is replaced", () => {
