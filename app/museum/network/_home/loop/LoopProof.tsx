@@ -16,7 +16,7 @@ import { publicEnv } from "@/config/env";
 import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
-import type { LoopRecordCheck, LoopStory } from "../loopModel";
+import type { LoopRecordCheck, LoopStory, LoopTransaction } from "../loopModel";
 import {
   etherText,
   LABEL,
@@ -244,68 +244,91 @@ function decisionProof({ story }: ProofContext): ProofLine[] {
   ];
 }
 
+/** The day of a date, "" when there is none. */
+function dayOf(date: string | null): string {
+  return date?.slice(0, 10) ?? "";
+}
+
+/** How many of the story's transfers into the Safe fall on each day. */
+function transfersByDay(story: LoopStory): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const transaction of story.transactions) {
+    if (transaction.step !== "received") continue;
+    const day = dayOf(transaction.date);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Several transfers on one day that name no work: the records do not say
+ * which is this work's, so one line points to the acquisition's page, which
+ * lists them all.
+ */
+function transfersLine(
+  story: LoopStory,
+  transaction: LoopTransaction,
+  count: number
+): ProofLine {
+  const date = museumDate(transaction.date);
+  return {
+    key: `transfers-${dayOf(transaction.date)}`,
+    label: "museum.catalogue.home.loop.proof.transfer",
+    value: (
+      <>
+        {date === null ? null : <span className="tw-block">{date}</span>}
+        <ProofLink href={`${story.acquisition.href}#steps`}>
+          {t(locale, "museum.catalogue.home.loop.proof.transfers", {
+            count: formatInteger(locale, count),
+          })}
+        </ProofLink>
+      </>
+    ),
+  };
+}
+
+/** A payment, with its amount in full, or a transfer into the Safe. */
+function transactionLine(transaction: LoopTransaction): ProofLine {
+  const date = museumDate(transaction.date);
+  const paid = transaction.step === "paid";
+  const amount = paid ? etherText(transaction.amountWei, 18) : null;
+  return {
+    key: transaction.hash,
+    label: paid
+      ? "museum.catalogue.home.loop.proof.payment"
+      : "museum.catalogue.home.loop.proof.transfer",
+    value: (
+      <>
+        {date === null ? null : <span className="tw-block">{date}</span>}
+        {amount === null ? null : (
+          <span className="tw-block tw-tabular-nums">{amount}</span>
+        )}
+        <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
+          <Hash value={transaction.hash} />
+        </ProofLink>
+      </>
+    ),
+  };
+}
+
 function fundsProof(context: ProofContext): ProofLine[] {
   const { story } = context;
   // With no transaction recorded, the acquisition's page holds the facts.
   if (story.transactions.length === 0) {
     return workProof(context).filter((line) => line.key === "acquisition");
   }
-  const dayOf = (date: string | null) => date?.slice(0, 10) ?? "";
-  const transfersOn = new Map<string, number>();
-  for (const transaction of story.transactions) {
-    if (transaction.step !== "received") continue;
-    const day = dayOf(transaction.date);
-    transfersOn.set(day, (transfersOn.get(day) ?? 0) + 1);
-  }
+  const transfersOn = transfersByDay(story);
   const lines: ProofLine[] = [];
   for (const transaction of story.transactions) {
-    const date = museumDate(transaction.date);
-    const day = dayOf(transaction.date);
     const count =
-      transaction.step === "received" ? (transfersOn.get(day) ?? 1) : 1;
-    if (count > 1) {
-      // Several transfers on one day that name no work: the records do not
-      // say which is this work's, so one line points to the acquisition's
-      // page, which lists them all.
-      if (lines.some((line) => line.key === `transfers-${day}`)) continue;
-      lines.push({
-        key: `transfers-${day}`,
-        label: "museum.catalogue.home.loop.proof.transfer",
-        value: (
-          <>
-            {date === null ? null : <span className="tw-block">{date}</span>}
-            <ProofLink href={`${story.acquisition.href}#steps`}>
-              {t(locale, "museum.catalogue.home.loop.proof.transfers", {
-                count: formatInteger(locale, count),
-              })}
-            </ProofLink>
-          </>
-        ),
-      });
-      continue;
-    }
-    const amount =
-      transaction.step === "paid"
-        ? etherText(transaction.amountWei, 18)
-        : null;
-    lines.push({
-      key: transaction.hash,
-      label:
-        transaction.step === "paid"
-          ? "museum.catalogue.home.loop.proof.payment"
-          : "museum.catalogue.home.loop.proof.transfer",
-      value: (
-        <>
-          {date === null ? null : <span className="tw-block">{date}</span>}
-          {amount === null ? null : (
-            <span className="tw-block tw-tabular-nums">{amount}</span>
-          )}
-          <ProofLink href={ethereumTransactionUrl(transaction.hash)}>
-            <Hash value={transaction.hash} />
-          </ProofLink>
-        </>
-      ),
-    });
+      transaction.step === "received"
+        ? (transfersOn.get(dayOf(transaction.date)) ?? 1)
+        : 1;
+    const line =
+      count > 1
+        ? transfersLine(story, transaction, count)
+        : transactionLine(transaction);
+    if (!lines.some((item) => item.key === line.key)) lines.push(line);
   }
   return lines;
 }
