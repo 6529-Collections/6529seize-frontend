@@ -15,7 +15,8 @@ import {
   type ChainEntry,
   type ChainPoll,
 } from "./gateway";
-import { resolveEntry, resolvePoll, resolveWave } from "./ids";
+import { resolveLatestEntry } from "./entryGateway";
+import { resolvePoll, resolveWave } from "./ids";
 import {
   pollBallotSet,
   pollSelection,
@@ -230,6 +231,9 @@ function assertVoteTakeable(
   ) {
     refuse("Voting is closed in this decision.");
   }
+  if (entry.status === "edited") {
+    refuse("This entry was edited. Vote on its latest version instead.");
+  }
   if (entry.status !== "active") {
     refuse("This entry no longer takes votes.");
   }
@@ -266,7 +270,7 @@ export async function writeChainVote(
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
-  const entry = await resolveEntry(input.dropId, signal);
+  const entry = await resolveLatestEntry(input.dropId, signal);
   const decision = await wavesGateway.getDecision(entry.decisionId, signal);
   if (!decision || lower(decision.decisionId) !== lower(entry.decisionId)) {
     throw new ChainOperationError(

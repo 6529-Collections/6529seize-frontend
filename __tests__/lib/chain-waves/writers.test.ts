@@ -1,4 +1,4 @@
-import { encodeAbiParameters, keccak256, stringToBytes } from "viem";
+import { encodeAbiParameters, keccak256, stringToBytes, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -22,7 +22,11 @@ import { followInBlock, followedInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn(), getTx: jest.fn() },
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    getTx: jest.fn(),
+    getState: jest.fn(),
+  },
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
   wavesGateway: {
@@ -107,6 +111,7 @@ const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
 const run = runOperation as jest.Mock;
 const sessionKey = usableSessionKey as jest.Mock;
 const getTx = chainGateway.getTx as jest.Mock;
+const getState = chainGateway.getState as jest.Mock;
 
 const lastRequest = () => run.mock.calls.at(-1)?.[0];
 const lastSigner = () => run.mock.calls.at(-1)?.[2];
@@ -308,6 +313,39 @@ describe("writeChainVote", () => {
     await writeChainVote(config, WALLET, { dropId: ENTRY, amount: 1n });
     expect(gateway.getEntry).toHaveBeenCalledWith(ENTRY, undefined);
     expect(lastRequest().body.priorVoteVersion).toBe("0");
+  });
+
+  it("votes for an edited entry's latest version, against the vote held there", async () => {
+    // 6529.io keeps the drop under e's id; an edit replaced e with e'.
+    const EDITED: Hex = `0x${"e7".repeat(32)}`;
+    gateway.getEntry.mockImplementation(
+      async (id) =>
+        ({
+          entryId: id,
+          decisionId: DECISION,
+          status: id === ENTRY ? "edited" : "active",
+        }) as never
+    );
+    getState.mockImplementation(async (key: string) => ({
+      key,
+      value: null,
+      valueFields: key === `0x0617${ENTRY.slice(2)}` ? { next: EDITED } : null,
+    }));
+    gateway.getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VOTER,
+      votes: [
+        { entryId: ENTRY, value: "100", updatedHeight: 40 },
+        { entryId: EDITED, value: "7", updatedHeight: 90 },
+      ],
+    } as never);
+    await writeChainVote(config, WALLET, { dropId: ENTRY, amount: 20n });
+    expect(gateway.getEntry).toHaveBeenLastCalledWith(EDITED, undefined);
+    expect(lastRequest().body).toMatchObject({
+      entryId: EDITED,
+      amount: "20",
+      priorVoteVersion: "90",
+    });
   });
 
   it("signs with the session key when its grant lists VOTE_SET", async () => {
