@@ -155,6 +155,14 @@ function refusalDetail(error: unknown): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/**
+ * An edit's refusal by name, in the words the chain's refusal in a block
+ * gets. A check this page makes before signing raises its refusal in
+ * these words too, unless its own say more.
+ */
+export const editRefusalWords = (name: string): string | undefined =>
+  BY_WRITE.edit[name];
+
 const refusalSentence = (
   error: unknown,
   write: ChainWavesWrite

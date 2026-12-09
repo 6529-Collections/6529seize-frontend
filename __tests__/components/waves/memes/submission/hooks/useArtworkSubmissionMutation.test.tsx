@@ -1069,11 +1069,12 @@ describe("editing an entry on the 6529 Network", () => {
   });
 
   it("before rule version 16, says the 6529 Network takes no edits yet, sending nothing", async () => {
-    // The route check reads the rule version: below 16 it refuses.
+    // The route check reads the rule version: below 16 it refuses, in the
+    // words of that refusal.
     mockEditRoute.mockRejectedValue(
       new ChainOperationError(
         "rejected",
-        "This entry can't be edited now.",
+        "The 6529 Network doesn't take entry edits yet. Try again once it does.",
         "UNKNOWN_VERSION"
       )
     );
@@ -1096,7 +1097,7 @@ describe("editing an entry on the 6529 Network", () => {
     mockEditRoute.mockRejectedValue(
       new ChainOperationError(
         "rejected",
-        "This entry can't be edited now.",
+        "The 15 minutes to edit this entry are over, so it can't be edited any more.",
         "EDIT_WINDOW_CLOSED"
       )
     );

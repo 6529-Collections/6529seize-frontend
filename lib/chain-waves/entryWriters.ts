@@ -386,7 +386,7 @@ const EDIT_WINDOW_OVER =
   "The 15 minutes to edit this entry are over, so it can't be edited any more.";
 const EDIT_NOT_TAKING =
   "This decision isn't taking entries right now, so its entries can't be edited.";
-const EDIT_RESULT_SOON =
+export const EDIT_RESULT_SOON =
   "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
 // A draft the gateway made to stay valid past the 15 minutes.
 const EDIT_DRAFT_TOO_LATE =

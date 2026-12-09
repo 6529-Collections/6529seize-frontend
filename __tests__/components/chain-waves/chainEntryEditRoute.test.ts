@@ -126,6 +126,40 @@ describe("chainEntryEditRoute", () => {
     expect(error).toMatchObject({
       reason: "rejected",
       resultName: "EDIT_WINDOW_CLOSED",
+      message:
+        "The 15 minutes to edit this entry are over, so it can't be edited any more.",
+    });
+  });
+
+  it("says a decision near its result time is about to count it, and one due is counting it", async () => {
+    onChain({ [E]: entry(E) });
+    const counted = (extra: Record<string, unknown>) =>
+      gateway.getDecision.mockResolvedValue({
+        decisionId: DECISION,
+        status: "published",
+        due: false,
+        kind: "rank",
+        nextResultTime: CREATED_MS + 90_000,
+        config: {
+          participationStart: "0",
+          participationEnd: "0",
+          firstResult: "1",
+        },
+        ...extra,
+      } as never);
+
+    counted({});
+    await expect(route(E)).rejects.toMatchObject({
+      resultName: "RESULT_PENDING",
+      message:
+        "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.",
+    });
+
+    counted({ due: true });
+    await expect(route(E)).rejects.toMatchObject({
+      resultName: "RESULT_PENDING",
+      message:
+        "This decision is counting its result. Try again in a few minutes.",
     });
   });
 });

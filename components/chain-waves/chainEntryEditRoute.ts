@@ -5,7 +5,9 @@ import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { editRefusalOf } from "@/lib/chain-waves/entryEdit";
 import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
+import { EDIT_RESULT_SOON } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import { editRefusalWords } from "./chainWavesErrorMessage";
 
 /**
  * Where an edit of a drop's entry goes in a wave that moved to the 6529
@@ -39,11 +41,13 @@ export async function chainEntryEditRoute(
     nowMs: Date.now(),
   });
   if (refusal !== null) {
-    throw new ChainOperationError(
-      "rejected",
-      "This entry can't be edited now.",
-      refusal
-    );
+    // Refused before anything is made or signed, in its own words. Near
+    // its result time a decision isn't counting yet: it is about to.
+    const words =
+      refusal === "RESULT_PENDING" && decision?.due !== true
+        ? EDIT_RESULT_SOON
+        : (editRefusalWords(refusal) ?? "This entry can't be edited now.");
+    throw new ChainOperationError("rejected", words, refusal);
   }
   return "chain";
 }
