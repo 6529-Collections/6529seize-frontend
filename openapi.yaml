@@ -5218,6 +5218,14 @@ paths:
         - CommunityMetrics
       summary: Get community metrics.
       operationId: getCommunityMetrics
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/community-metrics/community-metrics.handlers"
+          name: handleGetCommunityMetrics
       parameters:
         - name: interval
           in: query
@@ -5235,12 +5243,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCommunityMetrics"
+        "400":
+          description: "`interval` is missing, or is not `DAY` or `WEEK`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /community-metrics/series:
     get:
       tags:
         - CommunityMetrics
       summary: Get community metrics series.
       operationId: getCommunityMetricsSeries
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/community-metrics/community-metrics.handlers"
+          name: handleGetCommunityMetricsSeries
       parameters:
         - name: since
           in: query
@@ -5263,12 +5285,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCommunityMetricsSeries"
+        "400":
+          description: >-
+            `since` or `to` is missing or not an integer, `to` is less than one
+            day after `since`, the two are more than 365 days apart, or `to` is
+            in the future.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /community-metrics/mints:
     get:
       tags:
         - CommunityMetrics
       summary: Get community mint metrics.
       operationId: getCommunityMintMetrics
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache:
+          ttlSeconds: 900
+        handler:
+          import: "@/api/community-metrics/community-metrics.handlers"
+          name: handleGetCommunityMintMetrics
       parameters:
         - name: page_size
           in: query
@@ -5276,12 +5316,15 @@ paths:
           schema:
             type: number
             format: int64
+            minimum: 1
+            maximum: 2000
         - name: page
           in: query
           required: false
           schema:
             type: number
             format: int64
+            minimum: 1
         - name: sort_direction
           in: query
           required: false
@@ -5301,6 +5344,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMintMetricsPage"
+        "400":
+          description: "`page`, `page_size`, `sort_direction` or `sort` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}/content:
     get:
       tags:
@@ -8588,6 +8637,14 @@ paths:
         Expired delegations are excluded by default. A `block` query parameter
         sent by older clients is ignored.
       operationId: getDelegations
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/delegations/delegations.handlers"
+          name: handleGetDelegations
       parameters:
         - name: collection
           in: query
@@ -8610,13 +8667,17 @@ paths:
               format: int32
         - name: show_expired
           in: query
-          description: Include expired delegations when true.
+          description: >-
+            `true` includes expired delegations. Any other value, `false`
+            included, leaves them out.
           schema:
             type: boolean
             default: false
         - name: page
           in: query
-          description: Page number. The server clamps it to the supported range.
+          description: >-
+            Page number. Invalid values use 1, and the server clamps others to
+            the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8624,7 +8685,9 @@ paths:
             default: 1
         - name: page_size
           in: query
-          description: Rows per page. The server clamps it to the supported range.
+          description: >-
+            Rows per page. Invalid values use 50, and the server clamps others
+            to the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8646,6 +8709,14 @@ paths:
         Returns delegations where the wallet is the delegator or delegate,
         including expired rows, ordered by stored block value descending.
       operationId: getWalletDelegations
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/delegations/delegations.handlers"
+          name: handleGetWalletDelegations
       parameters:
         - name: wallet
           in: path
@@ -8655,7 +8726,9 @@ paths:
             type: string
         - name: page
           in: query
-          description: Page number. The server clamps it to the supported range.
+          description: >-
+            Page number. Invalid values use 1, and the server clamps others to
+            the supported range.
           schema:
             type: integer
             minimum: 1
@@ -8663,7 +8736,9 @@ paths:
             default: 1
         - name: page_size
           in: query
-          description: Rows per page. The server clamps it to the supported range.
+          description: >-
+            Rows per page. Invalid values use 50, and the server clamps others
+            to the supported range.
           schema:
             type: integer
             minimum: 1
@@ -15908,6 +15983,14 @@ paths:
         - Memes Mint Stats
       summary: Get paginated memes mint stats
       operationId: getMemesMintStats
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes-mint-stats/memes-mint-stats.handlers"
+          name: handleGetMemesMintStats
       parameters:
         - name: page_size
           in: query
@@ -15917,7 +16000,7 @@ paths:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
+            maximum: 2000
         - name: page
           in: query
           description: Default is 1
@@ -15942,12 +16025,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMemesMintStatsPage"
+        "400":
+          description: "`page`, `page_size` or `sort_direction` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /memes-mint-stats/total:
     get:
       tags:
         - Memes Mint Stats
       summary: Get total memes mint stats
       operationId: getMemesMintStatsTotal
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes-mint-stats/memes-mint-stats.handlers"
+          name: handleGetMemesMintStatsTotal
       responses:
         "200":
           description: successful operation
@@ -15961,6 +16058,14 @@ paths:
         - Memes Mint Stats
       summary: Get yearly aggregated memes mint stats
       operationId: getMemesMintStatsYearly
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes-mint-stats/memes-mint-stats.handlers"
+          name: handleGetMemesMintStatsYearly
       responses:
         "200":
           description: successful operation
@@ -15976,6 +16081,14 @@ paths:
         - Memes Mint Stats
       summary: Get memes mint stats for one meme id
       operationId: getMemesMintStatsById
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes-mint-stats/memes-mint-stats.handlers"
+          name: handleGetMemesMintStatsById
       parameters:
         - name: id
           in: path
@@ -15983,6 +16096,7 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
       responses:
         "200":
           description: successful operation
@@ -15990,6 +16104,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMemesMintStat"
+        "400":
+          description: "`id` is not a positive integer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Memes mint stats for id not found
   /minting-claims/{contract}/{card_id}/{merkle_root}/proofs/{address}:
@@ -23324,12 +23444,21 @@ paths:
         - TDH Editions
       summary: Get TDH editions for a wallet
       operationId: getTdhEditionsByWallet
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/tdh-editions/tdh-editions.handlers"
+          name: handleGetTdhEditionsByWallet
       parameters:
         - name: wallet
           in: path
           required: true
           schema:
             type: string
+            pattern: ^0x[a-fA-F0-9]{40}$
         - name: contract
           in: query
           required: false
@@ -23341,12 +23470,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23390,13 +23521,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
         "400":
-          description: Invalid wallet
+          description: Invalid wallet or query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /tdh-editions/consolidation/{consolidation_key}:
     get:
       tags:
         - TDH Editions
       summary: Get TDH editions by consolidation key
       operationId: getTdhEditionsByConsolidationKey
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/tdh-editions/tdh-editions.handlers"
+          name: handleGetTdhEditionsByConsolidationKey
       parameters:
         - name: consolidation_key
           in: path
@@ -23414,12 +23557,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23462,6 +23607,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Consolidation key not found
   /tdh-editions/identity/{identity}:
@@ -23470,6 +23621,14 @@ paths:
         - TDH Editions
       summary: Get TDH editions for an identity, wallet address, or ENS
       operationId: getTdhEditionsByIdentity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/tdh-editions/tdh-editions.handlers"
+          name: handleGetTdhEditionsByIdentity
       parameters:
         - name: identity
           in: path
@@ -23488,12 +23647,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: edition_id
           in: query
           required: false
           schema:
             type: integer
             format: int64
+            minimum: 0
         - name: sort
           in: query
           required: false
@@ -23536,6 +23697,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiTdhEditionsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Identity not found
   /transactions:
@@ -38357,6 +38524,9 @@ components:
         - deadline
         - recipients
       properties:
+        waiting_for_finalized_supply:
+          type: boolean
+          description: The indexed supply must include the verified manual Research receipt
         manual_transaction:
           $ref: "#/components/schemas/ApiDropForgeManualProgress"
         supply_evidence:
@@ -38649,6 +38819,12 @@ components:
             - CONFIRMED
             - REVERTED
             - NEEDS_REVIEW
+        confirmations:
+          type: integer
+          minimum: 0
+        required_confirmations:
+          type: integer
+          minimum: 1
         error:
           type: string
     ApiDropForgeManualRequest:
@@ -52468,8 +52644,8 @@ components:
           type: integer
           format: int64
         hodl_rate:
-          type: integer
-          format: int64
+          type: number
+          format: double
         days_held:
           type: integer
           format: int64

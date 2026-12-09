@@ -293,6 +293,13 @@ export const ES_ES_MESSAGES = {
   "media.download": "Descargar",
   "media.downloading": "Descargando",
   "media.saveOrShareMedia": "Guardar o compartir multimedia",
+  "media.saveToPhotos": "Guardar en Fotos",
+  "media.savedToPhotos": "Guardado en Fotos.",
+  "media.photosAccessDenied":
+    "Permite el acceso a Fotos en los ajustes de iOS para guardar este archivo.",
+  "media.photosSaveFailed":
+    "No se pudo guardar este archivo en Fotos. Inténtalo de nuevo o elige «Guardar en Archivos».",
+  "media.photosDismiss": "Aceptar",
   "saveToDevice.share": "Compartir",
   "saveToDevice.shareNamed": "Compartir {name}",
   "saveToDevice.shareMedia": "Compartir multimedia",
