@@ -18728,8 +18728,8 @@ paths:
         - name: page_size
           in: query
           description: >-
-            Rows per page. Missing or non-integer values use 50. There is no
-            upper limit.
+            Rows per page. Missing or non-integer values use 50, and values
+            below 1 use 1. There is no upper limit.
           required: false
           schema:
             type: number
@@ -18738,7 +18738,9 @@ paths:
             default: 50
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            Page number. Missing, non-integer or non-positive values use 1, and
+            values above 1000000 use 1000000.
           required: false
           schema:
             type: number
@@ -18746,13 +18748,13 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Orders the rows by `total_balance`. Default is DESC.
+          description: >-
+            Orders the rows by `total_balance`: `ASC` or `DESC`, in any letter
+            case. Default is DESC, which any other value also gets.
           required: false
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
+            pattern: ^([Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])$
       responses:
         "200":
           description: successful operation
