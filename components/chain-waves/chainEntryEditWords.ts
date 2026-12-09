@@ -1,0 +1,69 @@
+import type { SupportedLocale } from "@/i18n/locales";
+
+/**
+ * The words of an entry's edit on the 6529 Network, for the author and for
+ * the voters whose votes it reset. They follow the chain spec's own
+ * sentences ("What the app shows"), in plain words: an edit resets every
+ * vote on the entry, and the voters can use that credit again at once.
+ */
+
+const count = (locale: SupportedLocale, value: number): string =>
+  new Intl.NumberFormat(locale).format(value);
+
+/** "9 minutes left", "1 minute left". */
+export function editTimeLeft(locale: SupportedLocale, minutes: number): string {
+  return minutes === 1
+    ? "1 minute left"
+    : `${count(locale, minutes)} minutes left`;
+}
+
+/** What the author reads before editing, with the minutes the window has left. */
+export function editPrompt(locale: SupportedLocale, minutes: number): string {
+  return `Edit your entry? ${editTimeLeft(locale, minutes)}. Editing resets every vote on it, and the voters get their votes back.`;
+}
+
+/**
+ * What a voter reads on an entry an edit replaced, with their own number
+ * of votes on it; null with none. The credit is free from the edit's
+ * block: the sentence never says a vote was released, which only a later
+ * block does.
+ */
+export function editedVoterNote(
+  locale: SupportedLocale,
+  votes: number
+): string | null {
+  if (!Number.isFinite(votes) || votes <= 0) {
+    return null;
+  }
+  return votes === 1
+    ? "This entry was edited, so your 1 vote on it was reset. You can use it again."
+    : `This entry was edited, so your ${count(locale, votes)} votes on it were reset. You can use them again.`;
+}
+
+/** A media file's kind in plain words, from its type. */
+const mediaKind = (mimeType: string): string => {
+  if (mimeType.startsWith("image/")) return "image";
+  if (mimeType.startsWith("video/")) return "video";
+  if (mimeType.startsWith("audio/")) return "audio";
+  return "file";
+};
+
+export const EDIT_WORDS = {
+  action: "Edit",
+  title: "Edit your entry",
+  textField: "Text",
+  save: "Save edit",
+  closed:
+    "The 15 minutes to edit this entry are over, so it can't be edited any more.",
+  mediaKept:
+    "Your entry keeps its current media unless you replace it or add a new file below.",
+  mediaReplacing:
+    "Your current media will be removed. Add the new file below, or keep the current media.",
+  mediaLink: (mimeType: string) => `Current ${mediaKind(mimeType)}`,
+  filesKept: (files: number) =>
+    files === 1 ? "1 attached file stays" : `${files} attached files stay`,
+  replaceMedia: "Replace",
+  keepMedia: "Keep current media",
+  edited: "Edited",
+  editedNote: "Its author changed it in the 15 minutes after entering it.",
+} as const;

@@ -51,11 +51,20 @@ jest.mock("@/services/api/common-api", () => ({
     .getStructuredApiErrorStatus,
 }));
 const mockChainEntrySubmit = jest.fn();
+const mockChainEntryEdit = jest.fn();
 let mockChainEntriesActive = false;
+// Rule version 16 on the chain: entries there can be edited there.
+let mockChainEditsOn = false;
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   useChainEntrySubmit: () =>
     mockChainEntriesActive ? mockChainEntrySubmit : null,
+  useChainEntryEdit: () =>
+    mockChainEntriesActive && mockChainEditsOn ? mockChainEntryEdit : null,
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
+}));
+const mockEditRoute = jest.fn();
+jest.mock("@/components/chain-waves/chainEntryEditRoute", () => ({
+  chainEntryEditRoute: (...args: unknown[]) => mockEditRoute(...args),
 }));
 const mockHeldEntryIn = jest.fn((..._args: unknown[]): unknown => null);
 jest.mock("@/lib/chain-waves/heldWrites", () => ({
@@ -908,5 +917,123 @@ describe("editing an entry", () => {
       title: "Couldn't save your changes.",
       description: message,
     });
+  });
+});
+
+describe("editing an entry on the 6529 Network", () => {
+  const editTarget = { entryId: "entry-1", dropId: "0xdrop" };
+  const receipt = {
+    entryId: "0xedited",
+    txId: "0xtx",
+    replacedEntryId: "0xdrop",
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockChainEntriesActive = true;
+    mockChainEditsOn = true;
+    mockChainEntryEdit.mockReset().mockResolvedValue(receipt);
+    mockEditRoute.mockReset().mockResolvedValue("chain");
+    mockNativeEntry.mockReset();
+    mockHeldEntryIn.mockReset().mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    mockChainEntriesActive = false;
+    mockChainEditsOn = false;
+  });
+
+  it("an edit of the title alone sends the media unchanged, with no new upload", async () => {
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        {
+          ...submissionData,
+          // The entry's artwork as the edit form keeps it: no new file.
+          externalMedia: undefined,
+          existingMedia: { url: "ipfs://bafy-kept", mimeType: "image/png" },
+          traits: { ...submissionData.traits, title: "A new title" },
+          editTarget,
+        },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockEditRoute).toHaveBeenCalledWith(
+      expect.anything(),
+      "0xdrop",
+      "0xabc"
+    );
+    expect(mockChainEntryEdit).toHaveBeenCalledTimes(1);
+    const input = mockChainEntryEdit.mock.calls[0][0];
+    expect(input.dropId).toBe("0xdrop");
+    expect(input.request.title).toBe("A new title");
+    expect(input.request.parts[0].media).toEqual([
+      { url: "ipfs://bafy-kept", mime_type: "image/png" },
+    ]);
+    expect(multiPartUpload).not.toHaveBeenCalled();
+    expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
+    expect(mockCommonApiPost).not.toHaveBeenCalled();
+    expect(result.current.submissionPhase).toBe("success");
+  });
+
+  it("keeps the wave-moved refusal for an entry brought over from 6529.io", async () => {
+    mockEditRoute.mockResolvedValue("imported");
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(result.current.submissionErrorCode).toBe(
+      "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
+  });
+
+  it("keeps the wave-moved refusal before rule version 16, reading nothing", async () => {
+    mockChainEditsOn = false;
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockEditRoute).not.toHaveBeenCalled();
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(result.current.submissionErrorCode).toBe(
+      "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
+  });
+
+  it("says the chain's reason when its entry can't be edited now, sending nothing", async () => {
+    mockEditRoute.mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "This entry can't be edited now.",
+        "EDIT_WINDOW_CLOSED"
+      )
+    );
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(result.current.submissionError).toBe(
+      "The 15 minutes to edit this entry are over, so it can't be edited any more."
+    );
   });
 });

@@ -1,0 +1,233 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import type { Hex } from "viem";
+import CompetitionEntryForm from "@/components/competitions/CompetitionEntryForm";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import Button from "@/components/utils/button/Button";
+import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
+import { CompetitionProvider } from "@/contexts/CompetitionContext";
+import type { ApiCompetition } from "@/generated/models/ApiCompetition";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
+import { competitionPresentationWave } from "@/helpers/competition-presentation.helpers";
+import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { useCompetitionDrop } from "@/hooks/competitions/useCompetitionDrop";
+import { useCompetitionHub } from "@/hooks/competitions/useCompetitionQueries";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useWaveData } from "@/hooks/useWaveData";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
+import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
+import {
+  wavesGateway,
+  type ChainDecision,
+  type ChainEntry,
+} from "@/lib/chain-waves/gateway";
+import ChainEntryEditedNote from "./ChainEntryEditedNote";
+import { EDIT_WORDS, editPrompt } from "./chainEntryEditWords";
+import { useChainViewer } from "./useChainViewer";
+import { useEntryEditMinutes } from "./useEntryEditMinutes";
+
+export interface ChainEntryEditPanelProps {
+  readonly drop: ExtendedDrop;
+  /** The chain's rule version, 16 or later. */
+  readonly ruleVersion: number;
+  /** The signed-in identity wrote the drop, as 6529.io says. */
+  readonly isAuthor: boolean;
+}
+
+const READ_STALE_MS = 15_000;
+
+/**
+ * The entry's versions, its decision, and the signed-in identity's
+ * principal on the 6529 Network. Under [QueryKey.DROP], so a write that
+ * refreshes the drops refreshes them too.
+ */
+function useEntryOnChain(dropId: string) {
+  const viewerWallet = useChainViewer();
+  const versions = useQuery({
+    queryKey: [QueryKey.DROP, "chain-entry-versions", dropId],
+    queryFn: ({ signal }) => readEntryVersions(dropId, signal),
+    staleTime: READ_STALE_MS,
+    retry: false,
+  });
+  const decisionId = versions.data?.latest.decisionId ?? null;
+  const decision = useQuery({
+    queryKey: [QueryKey.DROP, "chain-decision", decisionId],
+    queryFn: ({ signal }) =>
+      wavesGateway.getDecision(decisionId as Hex, signal),
+    enabled: decisionId !== null,
+    staleTime: READ_STALE_MS,
+    retry: false,
+  });
+  const viewer = useQuery({
+    queryKey: [QueryKey.DROP, "chain-viewer", viewerWallet],
+    queryFn: ({ signal }) =>
+      chainGateway.getIdentityByWallet(viewerWallet as Hex, signal),
+    enabled: viewerWallet !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  return {
+    versions: versions.data ?? null,
+    decision: decision.data ?? null,
+    viewer: viewer.data?.principalId ?? null,
+  };
+}
+
+/**
+ * An entry on the 6529 Network: once edited, that it was, and to a voter
+ * whose votes an edit reset, how many; to its author, while the 15 minutes
+ * from its first submission last, the Edit action on its latest version.
+ */
+export default function ChainEntryEditPanel({
+  drop,
+  ruleVersion,
+  isAuthor,
+}: ChainEntryEditPanelProps) {
+  const { versions, decision, viewer } = useEntryOnChain(drop.id);
+  if (versions === null) {
+    return null;
+  }
+  return (
+    <>
+      {versions.edited.length > 0 && (
+        <ChainEntryEditedNote
+          decisionId={versions.latest.decisionId}
+          edited={versions.edited}
+          viewer={viewer}
+        />
+      )}
+      {isAuthor && (
+        <ChainEntryEditAction
+          drop={drop}
+          entry={versions.latest}
+          decision={decision}
+          viewer={viewer}
+          ruleVersion={ruleVersion}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * Which steps an edit takes: a Meme card entry's own steps, or the entry
+ * form of the other competitions, both filled in with the entry as it
+ * stands. None for a curation entry: its link is checked as a curation
+ * link only by its own steps, which can't edit, so it isn't offered.
+ */
+export const entryEditFormOf = (
+  competition: ApiCompetition
+): "memes" | "competition" | null => {
+  const capabilities = competition.capabilities;
+  if (capabilities.includes(ApiCompetitionCapability.MainStage)) {
+    return "memes";
+  }
+  if (capabilities.includes(ApiCompetitionCapability.Curation)) {
+    return null;
+  }
+  return "competition";
+};
+
+/**
+ * The author's Edit action while the window lasts, with the minutes left:
+ * it opens the steps the entry was made with, filled in with the entry as
+ * it stands. The new content takes a new entry's steps, then the wallet
+ * signs the edit. 6529.io shows the new version on this same drop once its
+ * block is final; until then the drop shows the entry as it was.
+ */
+function ChainEntryEditAction({
+  drop,
+  entry,
+  decision,
+  viewer,
+  ruleVersion,
+}: {
+  readonly drop: ExtendedDrop;
+  readonly entry: ChainEntry;
+  readonly decision: ChainDecision | null;
+  readonly viewer: Hex | null;
+  readonly ruleVersion: number;
+}) {
+  const locale = useBrowserLocale();
+  const inDesktop = useIsDesktopBrowserWallet();
+  const competition =
+    useCompetitionDrop(drop).competition_context?.data.competition ?? null;
+  const form = competition ? entryEditFormOf(competition) : null;
+  const [open, setOpen] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const minutesLeft = useEntryEditMinutes({
+    ruleVersion,
+    viewer,
+    entry,
+    decision,
+  });
+  const { data: wave } = useWaveData({
+    waveId: form !== null && (minutesLeft > 0 || open) ? drop.wave.id : null,
+  });
+  const hub = useCompetitionHub(drop.wave.id, open && form === "competition");
+  // An open form stays when the window closes: it says so itself.
+  if (
+    competition === null ||
+    form === null ||
+    !wave ||
+    (minutesLeft === 0 && !open)
+  ) {
+    return null;
+  }
+  const close = () => setOpen(false);
+  return (
+    <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
+      {minutesLeft > 0 && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {editPrompt(locale, minutesLeft)}
+        </p>
+      )}
+      {!open && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          className="tw-w-fit"
+          onClick={() => {
+            // 6529 Desktop's wallet doesn't sign an edit: say so at once,
+            // before anything is filled in.
+            if (inDesktop) {
+              setRefusal(EDIT_IN_DESKTOP);
+              return;
+            }
+            setRefusal(null);
+            setOpen(true);
+          }}
+        >
+          {EDIT_WORDS.action}
+        </Button>
+      )}
+      {refusal !== null && (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-red">
+          {refusal}
+        </p>
+      )}
+      {open && form === "memes" && (
+        <MemesArtSubmissionModal
+          isOpen
+          wave={competitionPresentationWave(wave, competition)}
+          sourceDrop={drop}
+          editing
+          onClose={close}
+        />
+      )}
+      {open && form === "competition" && hub.data && (
+        <CompetitionProvider value={{ wave, hub: hub.data, competition }}>
+          <CompetitionEntryForm
+            onClose={close}
+            edit={{ drop, minutesLeft, onEdited: close }}
+          />
+        </CompetitionProvider>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,51 @@
+"use client";
+
+import { useChainRuleVersionQuery } from "@/components/chain-identity/chainRuleVersion";
+import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
+import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
+import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
+import {
+  useChainWavesActive,
+  useWaveMovedToChain,
+} from "@/hooks/useWavesMovePhase";
+import { SUBMISSION_EDIT_RULE_VERSION } from "@/lib/chain-waves/entryEdit";
+import type { ChainEntryEditPanelProps } from "./ChainEntryEditPanel";
+
+// An entry's edit and its "Edited" record read the 6529 Network, so they
+// load only where they can apply: a moved wave's entry once the chain
+// takes edits, not with every wave page.
+const editPanel = createLazyComponentLoader<ChainEntryEditPanelProps>(
+  () => import("./ChainEntryEditPanel")
+);
+const LoadedEditPanel = editPanel.Loaded;
+
+/**
+ * Where an entry on the 6529 Network shows its Edit action (to its author,
+ * for 15 minutes from its first submission) and, once edited, that it was
+ * and the votes it reset for the viewer. Nothing before rule version 16,
+ * nor outside a wave that moved there.
+ */
+export function ChainEntryEditSlot({ drop }: { readonly drop: ExtendedDrop }) {
+  const active = useChainWavesActive();
+  const moved = useWaveMovedToChain(drop.wave);
+  const { isAuthor } = useDropInteractionRules(drop);
+  const enabled =
+    active && moved && isEntryDrop(drop) && !drop.id.startsWith("temp-");
+  const ruleVersion = useChainRuleVersionQuery(enabled);
+  const visible =
+    enabled &&
+    ruleVersion !== null &&
+    ruleVersion >= SUBMISSION_EDIT_RULE_VERSION;
+  const isReady = editPanel.useIsReady({ enabled: visible });
+  if (!visible || !isReady) {
+    return null;
+  }
+  return (
+    <LoadedEditPanel
+      drop={drop}
+      ruleVersion={ruleVersion}
+      isAuthor={isAuthor}
+    />
+  );
+}

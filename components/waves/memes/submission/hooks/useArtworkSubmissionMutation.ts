@@ -48,14 +48,20 @@ import {
   getEditFailure,
   getSubmitFailure,
 } from "./artworkSubmissionFailures";
+import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
+import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import {
   invalidateChainEntryQueries,
+  useChainEntryEdit,
   useChainEntrySubmit,
+  type ChainEntryEdit,
   type ChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
   ChainEntryPendingError,
+  EDIT_PENDING,
   type ChainEntryReceipt,
 } from "@/lib/chain-waves/entryWriters";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -306,6 +312,78 @@ async function sendChainEntry({
   };
 }
 
+/**
+ * Sends an edit of the artist's entry on the 6529 Network (rule version
+ * 16): the new content, made as a new entry's is, replaces the entry the
+ * drop is. Like an entry it needs no 6529.io sign-in.
+ */
+async function sendChainEdit({
+  editChainEntry,
+  dropId,
+  data,
+  signerAddress,
+  inDesktop,
+  callbacks,
+  locale,
+  updatePhase,
+  queryClient,
+}: {
+  readonly editChainEntry: ChainEntryEdit;
+  readonly dropId: string;
+  readonly data: ApiCreateDropRequest;
+  readonly signerAddress: string;
+  readonly inDesktop: boolean;
+  readonly callbacks: PhaseChangeCallbacks | undefined;
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+  readonly updatePhase: (
+    phase: SubmissionPhase,
+    callbacks?: PhaseChangeCallbacks
+  ) => void;
+  readonly queryClient: ReturnType<typeof useQueryClient>;
+}): Promise<ChainSubmittedArtwork> {
+  if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
+    throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
+  }
+  let chainEntry: ChainEntryReceipt;
+  let pending = false;
+  // Updated from onStage, so kept in an object TypeScript won't narrow.
+  const walletStage = { waiting: false };
+  try {
+    chainEntry = await editChainEntry({
+      dropId,
+      request: data,
+      terms: null,
+      inDesktop,
+      onStage: (stage) => {
+        walletStage.waiting = stage === "wallet";
+        updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
+      },
+    });
+  } catch (error) {
+    const signingFailure = toChainWalletSigningError(error, {
+      waitingForWallet: walletStage.waiting,
+      isKnownChainFailure: chainWriteFailure(locale, error, "", "edit") !== "",
+    });
+    if (signingFailure) throw signingFailure;
+    // Sent but in no block yet: it may still land, so it counts as sent
+    // and the form offers no retry.
+    if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
+      throw error;
+    }
+    chainEntry = error.receipt;
+    pending = true;
+  }
+  await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
+    () => undefined
+  );
+  return {
+    chainEntry,
+    title: data.title ?? null,
+    metadata: data.metadata,
+    pending,
+  };
+}
+
 function useArtworkSubmissionPost(
   competition: ApiCompetition | null,
   updatePhase: (
@@ -319,6 +397,8 @@ function useArtworkSubmissionPost(
   const locale = useBrowserLocale();
   const submitCompetitionEntry = useCompetitionEntrySubmit(competition);
   const submitChainEntry = useChainEntrySubmit(competition);
+  const editChainEntry = useChainEntryEdit(competition);
+  const inDesktop = useIsDesktopBrowserWallet();
   const queryClient = useQueryClient();
   return useMutation<
     SubmittedArtwork, // Response type
@@ -343,13 +423,36 @@ function useArtworkSubmissionPost(
       updatePhase("processing", callbacks);
 
       // An entry on the 6529 Network keeps its votes on chain: 6529.io takes
-      // no edit of it.
+      // no edit of it. One made there is edited there, from rule version 16;
+      // one brought over from 6529.io can't be edited at all.
       if (editTarget && submitChainEntry) {
-        // Shaped like the backend's refusal, so the form says it the same way.
-        throw Object.assign(
-          new Error(t(locale, "memes.entryEdit.error.waveMoved")),
-          { response: { body: { code: "COMPETITION_ENTRY_EDIT_WAVE_MOVED" } } }
-        );
+        const route = editChainEntry
+          ? await chainEntryEditRoute(
+              queryClient,
+              editTarget.dropId,
+              signerAddress
+            )
+          : "imported";
+        if (route !== "chain" || !editChainEntry) {
+          // Shaped like the backend's refusal, so the form says it the same way.
+          throw Object.assign(
+            new Error(t(locale, "memes.entryEdit.error.waveMoved")),
+            {
+              response: { body: { code: "COMPETITION_ENTRY_EDIT_WAVE_MOVED" } },
+            }
+          );
+        }
+        return sendChainEdit({
+          editChainEntry,
+          dropId: editTarget.dropId,
+          data,
+          signerAddress,
+          inDesktop,
+          callbacks,
+          locale,
+          updatePhase,
+          queryClient,
+        });
       }
 
       if (submitChainEntry) {
@@ -391,6 +494,20 @@ function useArtworkSubmissionPost(
     onSuccess: (artwork, variables) => {
       updatePhase("success", variables.callbacks);
 
+      if (variables.editTarget && isChainSubmittedArtwork(artwork)) {
+        // A block holds the edit; 6529.io lists the new version once that
+        // block is final, and shows the entry as it was until then.
+        setToast(
+          artwork.pending
+            ? { message: EDIT_PENDING, type: "warning" }
+            : {
+                title: inBlockWords(locale).done,
+                description: inBlockWords(locale).entryNote,
+                type: "success",
+              }
+        );
+        return;
+      }
       if (variables.editTarget) {
         setToast({
           message: t(locale, "memes.entryEdit.saved"),

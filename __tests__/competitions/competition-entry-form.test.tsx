@@ -85,12 +85,15 @@ jest.mock("@/contexts/CompetitionContext", () => ({
   }),
 }));
 const mockChainEntrySubmit = jest.fn();
+const mockChainEntryEdit = jest.fn();
 let mockChainEntriesActive = false;
 jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   useChainEntrySubmit: () =>
     mockChainEntriesActive ? mockChainEntrySubmit : null,
+  useChainEntryEdit: () => (mockChainEntriesActive ? mockChainEntryEdit : null),
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
+const mockDraftStart = jest.fn();
 const mockWhenIndexHasRead = jest.fn();
 const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
 jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
@@ -151,6 +154,11 @@ jest.mock("@/components/drops/create/DropEditor", () => {
         ref: React.Ref<unknown>
       ) => {
         mockDropEditorProps(props);
+        const draft = React.useContext(
+          require("@/components/drops/create/CreateDropDraftContext")
+            .CreateDropDraftContext
+        );
+        mockDraftStart(draft?.initialDrop ?? null);
         React.useImperativeHandle(ref, () => ({
           getDropSnapshot: () => mockSnapshot,
         }));
@@ -668,5 +676,133 @@ describe("on the 6529 Network", () => {
       fireEvent.click(button);
       expect(mockChainEntrySubmit).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("editing an entry on the 6529 Network", () => {
+  const keptMedia = {
+    url: "https://example.org/entry.png",
+    mime_type: "image/png",
+    media_upload_id: "upload-1",
+  };
+  const drop = {
+    id: "0xentry",
+    title: "Old title",
+    parts: [
+      {
+        part_id: 1,
+        content: "The entry's words",
+        media: [{ ...keptMedia, width: 10, height: 10 }],
+        attachments: [{ attachment_id: "file-1", file_name: "notes.pdf" }],
+        quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+      },
+    ],
+    referenced_nfts: [],
+    mentioned_users: [],
+    mentioned_waves: [],
+    metadata: [
+      { data_key: "note", data_value: "kept", resolved_profile: null },
+    ],
+    reply_to: undefined,
+    hide_link_preview: false,
+    is_additional_action_promised: null,
+  } as never;
+  const onEdited = jest.fn();
+  const renderEdit = (minutesLeft = 9) =>
+    render(
+      <CompetitionEntryForm
+        onClose={jest.fn()}
+        edit={{ drop, minutesLeft, onEdited }}
+      />
+    );
+
+  beforeEach(() => {
+    mockChainEntriesActive = true;
+    mockChainEntryEdit
+      .mockReset()
+      .mockResolvedValue({ entryId: "0xedited", txId: "0xtx" });
+    mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
+    mockHeldEntry.mockReset().mockReturnValue(null);
+    mockDraftStart.mockClear();
+    onEdited.mockClear();
+    jest.mocked(createCompetitionEntry).mockClear();
+  });
+
+  afterEach(() => {
+    mockChainEntriesActive = false;
+  });
+
+  it("fills in the entry and says the minutes left and what an edit does", () => {
+    renderEdit();
+    expect(
+      screen.getByRole("heading", { name: "Edit your entry" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Edit your entry? 9 minutes left. Editing resets every vote on it, and the voters get their votes back."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Entry title")).toHaveValue("Old title");
+    expect(mockDraftStart).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Old title",
+        parts: [
+          {
+            content: "The entry's words",
+            quoted_drop: { drop_id: "quoted", drop_part_id: 1 },
+            media: [],
+          },
+        ],
+        metadata: [{ data_key: "note", data_value: "kept" }],
+      })
+    );
+    expect(screen.getByRole("link", { name: "Current image" })).toHaveAttribute(
+      "href",
+      keptMedia.url
+    );
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+  });
+
+  it("an edit of the title alone keeps the media as they stand", async () => {
+    renderEdit();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const input = mockChainEntryEdit.mock.calls[0][0];
+    expect(input.dropId).toBe("0xentry");
+    expect(input.request.title).toBe("New title");
+    expect(input.request.parts[0].media).toEqual([keptMedia]);
+    expect(input.request.parts[0].attachments).toEqual([
+      { attachment_id: "file-1" },
+    ]);
+    expect(input.request.parts[0].quoted_drop).toEqual({
+      drop_id: "quoted",
+      drop_part_id: 1,
+    });
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+    // It stays on the same drop: 6529.io shows the new version there.
+    await waitFor(() => expect(onEdited).toHaveBeenCalled());
+  });
+
+  it("drops the current media once the author chooses Replace", async () => {
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].media).toEqual(
+      []
+    );
+  });
+
+  it("offers no save once the window is over", () => {
+    renderEdit(0);
+    expect(
+      screen.getByText(
+        "The 15 minutes to edit this entry are over, so it can't be edited any more."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save edit" })).toBeDisabled();
   });
 });
