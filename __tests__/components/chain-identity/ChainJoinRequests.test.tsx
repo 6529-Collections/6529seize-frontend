@@ -1481,6 +1481,118 @@ describe("handing a join to the page once a block took it", () => {
       hearNothing();
     }
   });
+
+  describe("a join the card holds, through a failed list read or sign-in", () => {
+    const SIGN_IN =
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request.";
+    const LOAD_ERROR =
+      "6529.io can't list the requests for this wallet right now.";
+
+    /** The line shows, and the card stays under it. */
+    async function expectLineOverCard(line: string) {
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      expect(
+        screen.getByText(/^tester_one asks to add this wallet\./)
+      ).toBeInTheDocument();
+    }
+
+    /** Nothing to sign again, and a read at 12 hands the join over once. */
+    async function expectHoldKept(onIncluded: jest.Mock) {
+      expect(
+        screen.queryByRole("button", { name: "Review and sign" })
+      ).not.toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    }
+
+    it("keeps the card while the list can't be read, with the line above it", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        const { onIncluded } = await signIntoBlock(
+          12,
+          controlRead({ readHeight: 11 })
+        );
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, fails.
+        relay["waiting"]!.mockRejectedValue(
+          Object.assign(new Error("Service unavailable"), { status: 503 })
+        );
+        await moveOn(30_000);
+        await expectLineOverCard(LOAD_ERROR);
+        // It answers again, without the join this wallet signed.
+        relay["waiting"]!.mockResolvedValue([]);
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await waitFor(() =>
+          expect(screen.queryByText(LOAD_ERROR)).not.toBeInTheDocument()
+        );
+        await expectHoldKept(onIncluded);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it.each([401, 403])(
+      "keeps the card while the list answers %i, with the sign-in line above it",
+      async (status) => {
+        jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+        try {
+          const { onIncluded } = await signIntoBlock(
+            12,
+            controlRead({ readHeight: 11 })
+          );
+          await moveOn(1_000);
+          // The list's next read, 30 seconds on, is refused.
+          relay["waiting"]!.mockRejectedValue(
+            new ChainRelayError(status, "Unauthorized")
+          );
+          await moveOn(30_000);
+          await expectLineOverCard(SIGN_IN);
+          // Signed in again, the list answers.
+          relay["waiting"]!.mockResolvedValue([]);
+          fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+          await waitFor(() =>
+            expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+          );
+          await expectHoldKept(onIncluded);
+        } finally {
+          jest.useRealTimers();
+        }
+      }
+    );
+
+    it("keeps the card once 6529.io's session has lapsed, with the sign-in line above it", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        const { onIncluded } = await signIntoBlock(
+          12,
+          controlRead({ readHeight: 11 })
+        );
+        await moveOn(1_000);
+        // The session's token goes. The list's next read, 30 seconds on,
+        // no longer lists the join this wallet signed, and the list finds
+        // the wallet signed out.
+        (getAuthJwt as jest.Mock).mockReturnValue(null);
+        relay["waiting"]!.mockResolvedValue([]);
+        await moveOn(30_000);
+        await expectLineOverCard(SIGN_IN);
+        (getAuthJwt as jest.Mock).mockReturnValue("jwt");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+        );
+        await expectHoldKept(onIncluded);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {

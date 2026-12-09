@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { useAuth } from "@/components/auth/authContext";
@@ -623,8 +623,11 @@ export default function ChainJoinRequests({
     onChanged();
   };
 
+  // Signed out, or the list can't be read: this line says so.
+  let notice: ReactNode = null;
+  const listStatus = (requests.error as { status?: unknown } | null)?.status;
   if (!signedIn) {
-    return (
+    notice = (
       <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.07] tw-px-4 tw-py-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "chainIdentity.requests.signIn")}
@@ -640,11 +643,8 @@ export default function ChainJoinRequests({
         </Button>
       </div>
     );
-  }
-
-  const listStatus = (requests.error as { status?: unknown } | null)?.status;
-  if (requests.isError && (listStatus === 401 || listStatus === 403)) {
-    return (
+  } else if (requests.isError && (listStatus === 401 || listStatus === 403)) {
+    notice = (
       <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.07] tw-px-4 tw-py-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {t(locale, "chainIdentity.requests.signIn")}
@@ -662,10 +662,8 @@ export default function ChainJoinRequests({
         </Button>
       </div>
     );
-  }
-
-  if (requests.isError) {
-    return (
+  } else if (requests.isError) {
+    notice = (
       <div
         role="alert"
         className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.07] tw-px-4 tw-py-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between"
@@ -685,36 +683,48 @@ export default function ChainJoinRequests({
     );
   }
 
-  if (mine.length === 0) {
+  // With no join this wallet started to sign, the line is all there is.
+  if (notice !== null && kept.length === 0) {
+    return notice;
+  }
+
+  // The cards of joins this wallet started stay mounted under the line, so
+  // each keeps where its join stands. A listed request can't be signed
+  // without the list, so only those show then.
+  const shown = notice === null ? mine : kept;
+  if (shown.length === 0) {
     return null;
   }
 
   return (
-    <ChainSection
-      id="chain-identity-requests"
-      heading={t(locale, "chainIdentity.requests.heading")}
-      body={t(locale, "chainIdentity.requests.body")}
-    >
-      <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
-        {mine.map((op) => (
-          <JoinRequestCard
-            key={op.tx_id}
-            op={op}
-            wallet={wallet}
-            config={config}
-            walletState={walletState}
-            rejoinWaitMs={rejoinWaitMs}
-            onActive={keep}
-            onGone={(txId) =>
-              setKept((current) =>
-                current.filter((item) => item.tx_id !== txId)
-              )
-            }
-            onChanged={changed}
-            onIncluded={onIncluded}
-          />
-        ))}
-      </ul>
-    </ChainSection>
+    <>
+      {notice}
+      <ChainSection
+        id="chain-identity-requests"
+        heading={t(locale, "chainIdentity.requests.heading")}
+        body={t(locale, "chainIdentity.requests.body")}
+      >
+        <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
+          {shown.map((op) => (
+            <JoinRequestCard
+              key={op.tx_id}
+              op={op}
+              wallet={wallet}
+              config={config}
+              walletState={walletState}
+              rejoinWaitMs={rejoinWaitMs}
+              onActive={keep}
+              onGone={(txId) =>
+                setKept((current) =>
+                  current.filter((item) => item.tx_id !== txId)
+                )
+              }
+              onChanged={changed}
+              onIncluded={onIncluded}
+            />
+          ))}
+        </ul>
+      </ChainSection>
+    </>
   );
 }
