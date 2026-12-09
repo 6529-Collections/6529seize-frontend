@@ -846,7 +846,8 @@ describe("editing an entry on the 6529 Network", () => {
       drop_part_id: 1,
     });
     expect(createCompetitionEntry).not.toHaveBeenCalled();
-    // It stays on the same drop: 6529.io shows the new version there.
+    // It stays on the same drop, which shows the new version once the
+    // backend writes the edit into the first drop.
     await waitFor(() => expect(onEdited).toHaveBeenCalled());
   });
 

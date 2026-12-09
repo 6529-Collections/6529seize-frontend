@@ -122,9 +122,10 @@ export default function ChainEntryEditPanel({
 /**
  * Whether the drop shows the entry's latest version, which an edit's form
  * is filled in from: "yes", "behind" while 6529.io still shows an older
- * one (it lists an edit once its block is final), "reading" while the
- * latest version's content is read, and "unread" when it couldn't be.
- * An entry never edited is the drop's own first version.
+ * one, "reading" while the latest version's content is read, and "unread"
+ * when it couldn't be. An edit shows on the entry's first drop once the
+ * backend writes the edit into the first drop, some time after its block
+ * is final. An entry never edited is the drop's own first version.
  */
 type DropShowsLatest = "yes" | "behind" | "reading" | "unread";
 
@@ -229,9 +230,10 @@ function useDropShowsLatest(
  * The author's Edit action while the window lasts, with the minutes left:
  * it opens the steps the entry was made with, filled in with the entry as
  * it stands. The new content takes a new entry's steps, then the wallet
- * signs the edit. 6529.io shows the new version on this same drop once its
- * block is final; until then the drop shows the entry as it was, and Edit
- * waits: a form filled in from it would undo the last edit.
+ * signs the edit. The new version shows on this same drop once the backend
+ * writes the edit into the first drop; until then the drop shows the entry
+ * as it was, and Edit waits: a form filled in from it would undo the last
+ * edit.
  */
 function ChainEntryEditAction({
   drop,

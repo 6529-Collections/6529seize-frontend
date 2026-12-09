@@ -165,7 +165,10 @@ export interface CompetitionEntryEdit {
   readonly openedOn: Hex;
   /** Whole minutes of the edit window left. */
   readonly minutesLeft: number;
-  /** Once a block holds the edit and 6529.io has likely listed it. */
+  /**
+   * Once a block holds the edit and 6529.io's index has likely read it.
+   * The drop shows it once the backend writes the edit into the first drop.
+   */
   readonly onEdited: () => void;
 }
 
@@ -467,8 +470,9 @@ export default function CompetitionEntryForm({
           inDesktop,
           onStage: setChainStage,
         });
-        // A block holds it; 6529.io shows the new version on this same drop
-        // once that block is final. Until then the entry shows as it was.
+        // A block holds it. The new version shows on this same drop once
+        // the backend writes the edit into the first drop, some time after
+        // that block is final. Until then the entry shows as it was.
         setToast({
           title: inBlockWords(locale).done,
           description: inBlockWords(locale).entryNote,

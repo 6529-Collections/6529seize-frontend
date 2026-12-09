@@ -7,10 +7,10 @@ import type { ChainEntry } from "./gateway";
 
 /**
  * An entry version's content as the 6529 Network keeps it, and whether a
- * drop on 6529.io shows it. 6529.io lists an edit on the same drop once
- * its block is final, so for a while after an edit the drop still shows
- * an older version: an edit filled in from it then would undo the last
- * one.
+ * drop on 6529.io shows it. An edit shows on the entry's first drop once
+ * the backend writes the edit into the first drop, some time after its
+ * block is final. Until then the drop still shows an older version: an
+ * edit filled in from it would undo the last one.
  */
 
 const UNREAD =

@@ -47,9 +47,10 @@ export interface InBlockRecord {
   /** A vote's amount, to show it until 6529.io's list has it. */
   readonly amount: number | null;
   /**
-   * A vote's entry version, lowercase: an edit replaces the version on
-   * the same drop, and a vote held on the one replaced isn't the latest
-   * version's. Absent on a record kept before this was.
+   * A vote's entry version, lowercase: an edit replaces the entry's
+   * version while the drop keeps the first version's id, so a vote held
+   * on the one replaced isn't the latest version's. Absent on a record
+   * kept before this was.
    */
   readonly entry?: string;
   /**

@@ -407,8 +407,9 @@ function useArtworkSubmissionPost(
       updatePhase("success", variables.callbacks);
 
       if (variables.editTarget && isChainSubmittedArtwork(artwork)) {
-        // A block holds the edit; 6529.io lists the new version once that
-        // block is final, and shows the entry as it was until then.
+        // A block holds the edit. The new version shows on the entry's drop
+        // once the backend writes the edit into the first drop, and the
+        // entry shows as it was until then.
         setToast(
           artwork.pending
             ? { message: EDIT_PENDING, type: "warning" }

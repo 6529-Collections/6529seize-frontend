@@ -67,7 +67,7 @@ export const EDIT_WORDS = {
   unavailable:
     "Editing entries isn't available right now. Nothing was signed. Try again later.",
   behind:
-    "Your last edit isn't on this page yet, so you can't edit again until it is. Reload the page in a minute.",
+    "Your last edit isn't on this page yet, so you can't edit again until it shows here. Reload the page to check.",
   unread:
     "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
   notInGroup:

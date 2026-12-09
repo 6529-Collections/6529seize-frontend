@@ -95,6 +95,13 @@ describe("the author's words", () => {
     expect(EDIT_WORDS.filesKept(2)).toBe("2 attached files stay");
   });
 
+  it("says why Edit waits after an edit without promising when it shows", () => {
+    expect(EDIT_WORDS.behind).toBe(
+      "Your last edit isn't on this page yet, so you can't edit again until it shows here. Reload the page to check."
+    );
+    expect(EDIT_WORDS.behind).not.toMatch(/minute|second|soon/i);
+  });
+
   it("uses no spec or profile words", () => {
     const all = JSON.stringify(EDIT_WORDS) + editPrompt("en-US", 5);
     expect(all).not.toMatch(/profile|manifest|0x/i);
