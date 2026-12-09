@@ -7,7 +7,6 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
  * handing files to the share panel.
  */
 const MEDIA_SAVE_PLUGIN_NAME = "MediaSave";
-
 /** Where the saved file landed. */
 export type MediaSaveCollection = "images" | "videos" | "downloads";
 

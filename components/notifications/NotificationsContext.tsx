@@ -106,6 +106,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
   const lastSuccessfulRegistrationAuthRef = useRef<string | null>(null);
   const inFlightRegistrationRef = useRef<Promise<void> | null>(null);
   const registrationRetryPendingRef = useRef(false);
+  const iosPermissionDeniedRef = useRef(false);
   const activeProfileProxyRef = useRef(activeProfileProxy);
   useEffect(() => {
     activeProfileProxyRef.current = activeProfileProxy;
@@ -593,6 +594,8 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
         );
 
         const permStatus = await requestPushNotificationPermissions(isIos);
+        iosPermissionDeniedRef.current =
+          isIos && permStatus.receive === "denied";
 
         if (permStatus.receive === "granted") {
           if (isIos) {
@@ -616,6 +619,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
     async (profile?: ApiIdentity) => {
       if (isCapacitor) {
         registrationRetryPendingRef.current = false;
+        iosPermissionDeniedRef.current = false;
         try {
           await initializePushNotifications(profile);
         } catch (error) {
@@ -731,6 +735,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
     initializeNotifications,
     profileRef: connectedProfileRef,
     retryPendingRef: registrationRetryPendingRef,
+    iosPermissionDeniedRef,
     inFlightRef: inFlightRegistrationRef,
     onError: captureReconciliationFailure,
   });
