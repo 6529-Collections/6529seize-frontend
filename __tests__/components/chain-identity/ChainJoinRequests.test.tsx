@@ -1491,6 +1491,45 @@ describe("handing a join to the page once a block took it", () => {
       hearNothing();
     }
   });
+
+  it("keeps a join signed again after a final refusal on the card when a read from before the signing answers late", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // The hand-off's next read is still out when a final block refuses
+      // the join.
+      let answerLate: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerLate = resolve;
+        })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      await move("failed");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Review and sign" })
+      );
+      await screen.findByRole("button", { name: "Sign with wallet" });
+      // That read answers at the refused block's height, without the join.
+      await act(async () => answerLate(controlRead({ readHeight: 12 })));
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("button", { name: "Sign with wallet" })
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
