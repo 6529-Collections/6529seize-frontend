@@ -48,6 +48,7 @@ export default function DropListItemContentMedia({
   showOriginalQualityToggle = false,
   preferHighQualityImage = false,
   autoAnimateGif = false,
+  preferGifPoster = false,
   imageLoadingLayout = "inline",
 }: {
   readonly media_mime_type: string;
@@ -68,6 +69,7 @@ export default function DropListItemContentMedia({
   readonly showOriginalQualityToggle?: boolean | undefined;
   readonly preferHighQualityImage?: boolean | undefined;
   readonly autoAnimateGif?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   readonly imageLoadingLayout?: GifPreviewLoadingLayout | undefined;
 }) {
   const dropContext = useOptionalDropContext();
@@ -113,6 +115,7 @@ export default function DropListItemContentMedia({
           showOriginalQualityToggle={showOriginalQualityToggle}
           preferHighQualityImage={preferHighQualityImage}
           autoAnimateGif={autoAnimateGif}
+          preferGifPoster={preferGifPoster}
           imageLoadingLayout={imageLoadingLayout}
         />
       );

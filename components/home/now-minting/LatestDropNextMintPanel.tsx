@@ -14,6 +14,7 @@ import {
 } from "@/components/meme-calendar/meme-calendar.helpers";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { ImageScale } from "@/helpers/image.helpers";
+import { isUploadedDropGif } from "@/helpers/gif-preview.helpers";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -105,6 +106,7 @@ export default function LatestDropNextMintPanel({
   const locale = requestedLocale ?? browserLocale;
   const media = drop.parts[0]?.media[0];
   const isImage = media?.mime_type.startsWith("image/") ?? false;
+  const useGifPoster = isImage && isUploadedDropGif(media?.url ?? "");
   const isHtml = media?.mime_type === "text/html";
   const htmlPreviewImageUrl =
     hasTouchScreen && isHtml
@@ -163,6 +165,7 @@ export default function LatestDropNextMintPanel({
             }
             fitImageToDetails={isImage}
             reserveImageFrame={isImage}
+            keepMobileImageFrame={useGifPoster}
           >
             {media ? (
               <DropListItemContentMedia
@@ -173,7 +176,10 @@ export default function LatestDropNextMintPanel({
                 videoAlign="center"
                 imageScale={ImageScale.AUTOx600}
                 disableAutoPlay={hasTouchScreen}
-                disableModal={hasTouchScreen}
+                disableModal={hasTouchScreen && !useGifPoster}
+                showOriginalQualityToggle={useGifPoster}
+                preferGifPoster={useGifPoster}
+                imageLoadingLayout={useGifPoster ? "frame" : undefined}
                 htmlIframeContainerClassName="tw-w-full"
                 htmlPreviewImageUrl={htmlPreviewImageUrl}
                 loadStrategy="eager"

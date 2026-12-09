@@ -140,6 +140,7 @@ function DropImageContent({
   handleError,
   preferHighQualityImage,
   allowOriginalGif,
+  preferGifPoster,
   onAnimatedPreviewUnavailable,
 }: {
   readonly src: string;
@@ -156,6 +157,7 @@ function DropImageContent({
   readonly handleError: () => void;
   readonly preferHighQualityImage: boolean;
   readonly allowOriginalGif: boolean;
+  readonly preferGifPoster: boolean;
   readonly onAnimatedPreviewUnavailable?: (() => void) | undefined;
 }) {
   const [aspectRatio, setAspectRatio] = useState<string | undefined>();
@@ -213,6 +215,7 @@ function DropImageContent({
       imageScale={imageScale}
       preferHighQuality={preferHighQualityImage}
       allowOriginalGif={allowOriginalGif}
+      preferGifPoster={preferGifPoster}
       onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
       alt={alt}
       fill
@@ -281,6 +284,7 @@ type DropListItemContentMediaImageProps = {
   readonly showOriginalQualityToggle?: boolean | undefined;
   readonly preferHighQualityImage?: boolean | undefined;
   readonly autoAnimateGif?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   readonly imageLoadingLayout?: GifPreviewLoadingLayout | undefined;
 };
 
@@ -317,6 +321,7 @@ function DropListItemContentMediaImageContent({
   showOriginalQualityToggle = false,
   preferHighQualityImage = false,
   autoAnimateGif = false,
+  preferGifPoster = false,
   imageLoadingLayout = "inline",
 }: DropListItemContentMediaImageProps & { readonly imageScale: ImageScale }) {
   const { imageAlt: alt, videoAlt } = getMediaAlt(altOverride);
@@ -564,6 +569,7 @@ function DropListItemContentMediaImageContent({
                   handleError={handleError}
                   preferHighQualityImage={preferHighQualityImage}
                   allowOriginalGif={!canToggleOriginal}
+                  preferGifPoster={preferGifPoster}
                   onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
                 />
               )}

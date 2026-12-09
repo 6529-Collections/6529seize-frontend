@@ -62,6 +62,9 @@ Use this page for visibility rules, state switches, and route targets.
      grace period after its scheduled end, or when no next winner is available.
    - `Next Drop` when the current mint is complete, its grace period has
      elapsed, and a next winner exists.
+     For GIFs uploaded to 6529, a placeholder fills the artwork frame until a
+     still image or a resized animation loads. The still remains visible if
+     the animation is unavailable. Use **View original** to load the full GIF.
 4. `Latest Drop` groups its details beside the artwork: title and artist;
    stats with `Edition Details` directly below; `Your allowance` when a wallet is
    connected; subscription awareness; then the countdown and mint action.
