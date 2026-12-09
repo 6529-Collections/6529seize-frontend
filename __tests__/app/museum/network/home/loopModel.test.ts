@@ -294,6 +294,32 @@ describe("storyOf", () => {
     });
   });
 
+  it("takes the deed of gift, not another signed statement, as the gift's deed", () => {
+    const signed = (instrument: string | null, signedOn: string) => ({
+      title: "A statement",
+      instrument,
+      message: "I, punk6529, ...",
+      signature: "0x01",
+      scheme: "eip191",
+      signer: SAFE,
+      signerNames: ["punk6529.eth"],
+      signedOn,
+      sources: [],
+    });
+    const deed = signed("deed_of_gift", "2026-11-29");
+    const funds = signed("signed_statement", "2026-11-30");
+    expect(
+      story(loopWork("w1"), {
+        statements: [funds, deed],
+      } as unknown as Partial<CatalogueAcquisition>)?.deed
+    ).toMatchObject({ signedOn: "2026-11-29", signerName: "punk6529.eth" });
+    expect(
+      story(loopWork("w1"), {
+        statements: [funds],
+      } as unknown as Partial<CatalogueAcquisition>)?.deed
+    ).toBeNull();
+  });
+
   it("passes over works that cannot travel every station", () => {
     expect(story(loopWork("w1", { status: "coming" }))).toBeNull();
     expect(story(loopWork("w1", { token: false }))).toBeNull();
@@ -399,28 +425,41 @@ describe("credit lines", () => {
     });
   });
 
-  it("names only the funders that have a page", () => {
+  it("names a funder known only by its account from the credit line", () => {
     const approval = decision("1400081", { type: "approval" });
-    const work = { ...loopWork("w1"), creditLine: null } as CatalogueWork;
-    const funded = acquisitionOf("a", "memeCardFunding", [work], [approval], {
+    const work = {
+      ...loopWork("w1"),
+      creditLine:
+        "Purchased with the proceeds of Meme Card #550, proposed by RegularDad, and a contribution from MadaCollects, 2026",
+    } as CatalogueWork;
+    const funded = acquisitionOf("a", "memeCardFunding", [work], [approval]);
+    const withAccount = {
+      ...funded,
       funding: {
-        memeCard: null,
-        priceWei: null,
+        contributors: null,
+        totalWei: "2513665000000000000",
+        priceWei: "3010000000000000000",
         funders: [
-          { label: "Collector", href: "/collector", amountWei: null },
-          { label: "0x1234…abcd", href: null, amountWei: "500000000000000000" },
+          {
+            label: "0x89900edbf6B88e99aD849Ea34d6e3dF969631380",
+            href: null,
+            amountWei: "500000000000000000",
+          },
         ],
+        fundedWei: "3013665000000000000",
+        memeCard: null,
       },
-    } as unknown as Partial<CatalogueAcquisition>);
+    } as CatalogueAcquisition;
     const story = storyOf(
-      catalogueOf([funded], [approval]),
-      funded,
+      catalogueOf([withAccount], [approval]),
+      withAccount,
       work,
       decisionsByHref([approval])
     );
     expect(story?.paid).toMatchObject({
       kind: "memeCardFunding",
-      funders: ["Collector"],
+      funders: ["MadaCollects"],
+      priceWei: "3010000000000000000",
     });
   });
 });

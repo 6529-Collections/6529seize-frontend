@@ -58,6 +58,9 @@ const OPENING_MS = 4000;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const VISITED_KEY = "museum.home.loop.played";
 const SIGNERS_TIMEOUT_MS = 20_000;
+/** A failed read of the signers is tried again this many times, after 10 s, then 20 s. */
+const SIGNERS_RETRIES = 2;
+const SIGNERS_RETRY_MS = 10_000;
 
 function draw(count: number, random: () => number = Math.random): number {
   return Math.min(Math.floor(random() * count), Math.max(count - 1, 0));
@@ -196,7 +199,6 @@ function StationVisual({
   station,
   story,
   signers,
-  onRetrySigners,
   switchedOff,
   aboutHref,
   waveHref,
@@ -206,7 +208,6 @@ function StationVisual({
   station: number;
   story: LoopStory;
   signers: SignersState;
-  onRetrySigners: () => void;
   switchedOff: boolean;
   aboutHref: string;
   waveHref: string;
@@ -223,9 +224,7 @@ function StationVisual({
     case 3:
       return <FundsVisual story={story} />;
     case 4:
-      return (
-        <HeldVisual story={story} signers={signers} onRetry={onRetrySigners} />
-      );
+      return <HeldVisual story={story} signers={signers} />;
     case 5:
       return <KeptVisual story={story} />;
     case 6:
@@ -310,22 +309,41 @@ export function HomeLoop({
     () => false
   );
 
-  const loadSigners = useCallback(() => {
-    setSigners({ kind: "reading" });
-    fetch(signersHref, { signal: AbortSignal.timeout(SIGNERS_TIMEOUT_MS) })
-      .then(async (response) => {
-        const body = (await response.json()) as {
-          status?: string;
-          report?: SignersReport;
-        };
-        setSigners(
-          response.ok && body.status === "ready" && body.report !== undefined
-            ? { kind: "read", report: body.report }
-            : { kind: "failed" }
-        );
-      })
-      .catch(() => setSigners({ kind: "failed" }));
-  }, [signersHref]);
+  /** Reads the Safe's signers; `attempt` counts the reads since the first failed. */
+  const readSigners = useCallback(
+    (attempt: number) => {
+      setSigners({ kind: "reading" });
+      fetch(signersHref, { signal: AbortSignal.timeout(SIGNERS_TIMEOUT_MS) })
+        .then(async (response) => {
+          const body = (await response.json()) as {
+            status?: string;
+            report?: SignersReport;
+          };
+          setSigners(
+            response.ok && body.status === "ready" && body.report !== undefined
+              ? { kind: "read", report: body.report }
+              : { kind: "failed", attempt }
+          );
+        })
+        .catch(() => setSigners({ kind: "failed", attempt }));
+    },
+    [signersHref]
+  );
+  const loadSigners = useCallback(() => readSigners(0), [readSigners]);
+
+  // A read that fails is tried again a little later, while the Held
+  // station shows the Safe that holds the work.
+  useEffect(() => {
+    if (signers.kind !== "failed" || signers.attempt >= SIGNERS_RETRIES) {
+      return undefined;
+    }
+    const next = signers.attempt + 1;
+    const timer = window.setTimeout(
+      () => readSigners(next),
+      SIGNERS_RETRY_MS * next
+    );
+    return () => window.clearTimeout(timer);
+  }, [signers, readSigners]);
 
   // The Safe's signers are read when the tour first comes into view, so
   // they are there by the Held station.
@@ -334,10 +352,16 @@ export function HomeLoop({
   // starts them under reduced motion too.
   const running = inView && visible;
 
-  /** Without a view report (an old browser), the signers are read on the way to the Held station. */
+  /**
+   * Without a view report (an old browser), the signers are read on the way
+   * to the Held station; a failed read is tried again on arriving there.
+   */
   const approach = useCallback(
     (target: number) => {
-      if (target >= 3 && signers.kind === "idle") loadSigners();
+      const due =
+        (target >= 3 && signers.kind === "idle") ||
+        (target === 4 && signers.kind === "failed");
+      if (due) loadSigners();
     },
     [loadSigners, signers.kind]
   );
@@ -491,7 +515,6 @@ export function HomeLoop({
       station={station}
       story={story}
       signers={signers}
-      onRetrySigners={loadSigners}
       switchedOff={switchedOff}
       aboutHref={aboutHref}
       waveHref={waveHref}
@@ -521,6 +544,31 @@ export function HomeLoop({
     </button>
   );
 
+  const nextLabel = t(
+    locale,
+    station >= STATIONS
+      ? "museum.catalogue.home.loop.restart"
+      : "museum.catalogue.home.loop.next"
+  );
+
+  // Play, named in words: in the header on wide screens, beside Proof on
+  // phones.
+  const playButton = (where: string) => (
+    <button
+      type="button"
+      data-loop-play=""
+      onClick={togglePlay}
+      className={`tw-min-h-11 tw-shrink-0 tw-cursor-pointer tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-px-1 tw-text-sm tw-font-medium tw-text-iron-200 hover:tw-text-white ${FOCUS} ${where}`}
+    >
+      {playing ? (
+        <PauseIcon aria-hidden="true" className="tw-size-5" />
+      ) : (
+        <PlayIcon aria-hidden="true" className="tw-size-5" />
+      )}
+      {playLabel}
+    </button>
+  );
+
   // Previous and Next: beside the counter on phones, where they never move,
   // and beside Proof on wide screens.
   const navButtons = (
@@ -530,6 +578,7 @@ export function HomeLoop({
         onClick={() => goTo(station - 1)}
         disabled={station === 0}
         aria-label={t(locale, "museum.catalogue.home.loop.previous")}
+        title={t(locale, "museum.catalogue.home.loop.previous")}
         className={`${ICON_BUTTON} tw-border-iron-700 tw-bg-transparent tw-text-iron-100 hover:tw-border-iron-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-40`}
       >
         <ChevronLeftIcon aria-hidden="true" className="tw-size-4" />
@@ -537,12 +586,8 @@ export function HomeLoop({
       <button
         type="button"
         onClick={() => goTo(station >= STATIONS ? 0 : station + 1)}
-        aria-label={t(
-          locale,
-          station >= STATIONS
-            ? "museum.catalogue.home.loop.restart"
-            : "museum.catalogue.home.loop.next"
-        )}
+        aria-label={nextLabel}
+        title={nextLabel}
         className={`${ICON_BUTTON} tw-border-iron-50 tw-bg-iron-50 tw-text-black hover:tw-bg-white`}
       >
         <ChevronRightIcon aria-hidden="true" className="tw-size-4" />
@@ -575,20 +620,7 @@ export function HomeLoop({
             <span className="tw-flex tw-items-center tw-gap-2 lg:tw-hidden">
               {navButtons}
             </span>
-            <button
-              type="button"
-              data-loop-play=""
-              onClick={togglePlay}
-              aria-label={playLabel}
-              title={playLabel}
-              className={`${ICON_BUTTON} tw-border-transparent tw-bg-transparent tw-text-iron-200 hover:tw-text-white`}
-            >
-              {playing ? (
-                <PauseIcon aria-hidden="true" className="tw-size-5" />
-              ) : (
-                <PlayIcon aria-hidden="true" className="tw-size-5" />
-              )}
-            </button>
+            {playButton("tw-hidden lg:tw-inline-flex")}
           </div>
         </div>
 
@@ -655,7 +687,10 @@ export function HomeLoop({
           aria-label={t(locale, "museum.catalogue.home.loop.mapLabel")}
           className="tw-hidden lg:tw-col-start-2 lg:tw-row-start-3 lg:tw-mt-6 lg:tw-flex lg:tw-items-center lg:tw-gap-6 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10"
         >
-          <LoopMap station={station} size={96} />
+          {/* The ring shows its station on hover. */}
+          <span title={counter} className="tw-flex tw-shrink-0">
+            <LoopMap station={station} size={96} />
+          </span>
           <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
             {Array.from({ length: STATIONS }, (_, index) => {
               const number = index + 1;
@@ -719,9 +754,7 @@ export function HomeLoop({
               />
             </button>
             <span className="tw-flex-1" />
-            <span className="lg:tw-hidden">
-              <LoopMap station={station} size={40} />
-            </span>
+            {playButton("tw-inline-flex lg:tw-hidden")}
             <span className="tw-hidden tw-items-center tw-gap-2 lg:tw-flex">
               {navButtons}
             </span>
