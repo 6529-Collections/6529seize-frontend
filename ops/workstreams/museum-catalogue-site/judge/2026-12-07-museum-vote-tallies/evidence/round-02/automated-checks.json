@@ -1,0 +1,329 @@
+{
+ "source": "https://staging.6529.io",
+ "captures": [
+  {
+   "version_check": {
+    "status": 200,
+    "expected": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+    "matches": true,
+    "body_head": "{\"announced_version\":null,\"stale\":false,\"version\":\"4e886d31f5640185eb94dbc5866743f48c6a3dac\"}"
+   }
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1336667",
+   "final_path": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1336667-default-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1336667",
+   "final_path": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "820x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1336667-default-820x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1336667",
+   "final_path": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1336667-default-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/943899",
+   "final_path": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-943899-default-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/943899",
+   "final_path": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "820x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-943899-default-820x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/943899",
+   "final_path": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-943899-default-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052714",
+   "final_path": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052714-default-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052714",
+   "final_path": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "820x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052714-default-820x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052714",
+   "final_path": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052714-default-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "final_path": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "final_path": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "820x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "final_path": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052437",
+   "final_path": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052437-default-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052437",
+   "final_path": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "820x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052437-default-820x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/1052437",
+   "final_path": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 92,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-1052437-default-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/943899",
+   "final_path": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "summary_focus_visible": true,
+   "opened_by_keyboard": true,
+   "label_after_open": "›\nShow fewer votes",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-943899-expanded-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/943899",
+   "final_path": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "summary_focus_visible": true,
+   "opened_by_keyboard": true,
+   "label_after_open": "›\nShow fewer votes",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-943899-expanded-390x844-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "final_path": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "summary_focus_visible": true,
+   "opened_by_keyboard": true,
+   "label_after_open": "›\nShow fewer votes",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 28,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+  },
+  {
+   "url": "https://staging.6529.io/museum/network/decisions/6529nm-ap-01-out-008",
+   "final_path": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "390x844",
+   "status": 200,
+   "version": "4e886d31f5640185eb94dbc5866743f48c6a3dac",
+   "summary_focus_visible": true,
+   "opened_by_keyboard": true,
+   "label_after_open": "›\nShow fewer votes",
+   "section": true,
+   "horizontal_overflow": false,
+   "vote_table_overflow": false,
+   "facts_block_px": 60,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "file": "decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+  }
+ ]
+}
