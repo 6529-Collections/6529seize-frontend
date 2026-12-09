@@ -6886,12 +6886,13 @@ paths:
           in: query
           required: true
           description: >-
-            Comma-separated entry UUIDs, at most 50. Invisible entries are
-            omitted.
+            Comma-separated entry UUIDs, at most 50, without repeats. Invisible
+            entries are omitted.
           schema:
             type: string
             minLength: 1
             maxLength: 1849
+            pattern: "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(,[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}){0,49}$"
         - name: include
           in: query
           required: false
@@ -25655,10 +25656,13 @@ paths:
       parameters:
         - name: view
           in: query
-          description: The list to return. `SEARCH` by default.
+          description: >-
+            The list to return: `SEARCH` (the default), `OVERVIEW`, `HOT` or
+            `FAVOURITES`, in any letter case.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiWavesV2ListType"
+            type: string
+            pattern: "^([Ss][Ee][Aa][Rr][Cc][Hh]|[Oo][Vv][Ee][Rr][Vv][Ii][Ee][Ww]|[Hh][Oo][Tt]|[Ff][Aa][Vv][Oo][Uu][Rr][Ii][Tt][Ee][Ss])$"
         - name: page
           in: query
           description: Default is 1
@@ -25722,10 +25726,12 @@ paths:
           description: >-
             OVERVIEW view only, and required there. `MOST_SUBSCRIBED` ranks
             waves by `subscribers_count`, `RECENTLY_DROPPED_TO` by their latest
-            drop, and `SCORED_RECENTLY_DROPPED_TO` by `wave_score`.
+            drop, and `SCORED_RECENTLY_DROPPED_TO` by `wave_score`. Any letter
+            case.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiWavesOverviewType"
+            type: string
+            pattern: "^([Mm][Oo][Ss][Tt]_[Ss][Uu][Bb][Ss][Cc][Rr][Ii][Bb][Ee][Dd]|[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo]|[Ss][Cc][Oo][Rr][Ee][Dd]_[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo])$"
         - name: only_waves_followed_by_authenticated_user
           in: query
           description: >-
@@ -25737,20 +25743,25 @@ paths:
             type: boolean
         - name: pinned
           in: query
-          description: OVERVIEW view only. Filter only PINNED or NOT_PINNED waves.
+          description: >-
+            OVERVIEW view only. Filter only PINNED or NOT_PINNED waves, in any
+            letter case. Empty means no filter.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiWavesPinFilter"
+            type: string
+            pattern: "^(|[Pp][Ii][Nn][Nn][Ee][Dd]|[Nn][Oo][Tt]_[Pp][Ii][Nn][Nn][Ee][Dd])$"
         - name: score_sort
           in: query
           description: >-
             Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Orders the
             waves within each visibility tier, highest first: `BALANCED` (the
             default) by `visibility_score`, `QUALITY` by `quality_score`,
-            `HOTNESS` by `hotness_score` and `REP` by `rep_sort_score`.
+            `HOTNESS` by `hotness_score` and `REP` by `rep_sort_score`. Any
+            letter case.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiWaveScoreSort"
+            type: string
+            pattern: "^([Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Qq][Uu][Aa][Ll][Ii][Tt][Yy]|[Hh][Oo][Tt][Nn][Ee][Ss][Ss]|[Rr][Ee][Pp])$"
         - name: min_visibility_score
           in: query
           description: >-
@@ -25799,10 +25810,13 @@ paths:
           in: query
           description: >-
             Only with `overview_type=SCORED_RECENTLY_DROPPED_TO`. Keeps the
-            waves of one visibility tier.
+            waves of one visibility tier: `TRUSTED_VISIBLE`,
+            `EXPLORATION_NEUTRAL`, `DEMOTED` or `SUPPRESSED`, in any letter
+            case.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiWaveVisibilityTier"
+            type: string
+            pattern: "^([Tt][Rr][Uu][Ss][Tt][Ee][Dd]_[Vv][Ii][Ss][Ii][Bb][Ll][Ee]|[Ee][Xx][Pp][Ll][Oo][Rr][Aa][Tt][Ii][Oo][Nn]_[Nn][Ee][Uu][Tt][Rr][Aa][Ll]|[Dd][Ee][Mm][Oo][Tt][Ee][Dd]|[Ss][Uu][Pp][Pp][Rr][Ee][Ss][Ss][Ee][Dd])$"
         - name: exclude_followed
           in: query
           description: >-
@@ -34308,6 +34322,11 @@ components:
         - archived_at
         - stays_on_site
       properties:
+        legacy_origin:
+          type: boolean
+          description: >-
+            True when the decision is its wave's original voting, carried over
+            from before a wave could hold separate decisions.
         stays_on_site:
           type: boolean
           description: >-
@@ -48200,6 +48219,8 @@ components:
         vote:
           type: number
           format: double
+          nullable: true
+          description: Null for an ALL_DROPS notification.
         vote_change:
           type: number
           format: double
@@ -48642,8 +48663,6 @@ components:
         - memelab_balance_rank
         - unique_memelab_rank
         - boosted_tdh_rank
-        - xtdh
-        - xtdh_rank
         - boosted_memes_tdh_rank
         - boosted_gradients_tdh_rank
         - boosted_nextgen_tdh_rank
@@ -48743,9 +48762,13 @@ components:
         xtdh:
           type: number
           format: double
+          description: >-
+            Not returned by this endpoint, which has never included xTDH.
         xtdh_rank:
           type: integer
           format: int64
+          description: >-
+            Not returned by this endpoint, which has never included xTDH.
     ApiOwnerBalanceMemes:
       type: object
       required:
@@ -54618,7 +54641,6 @@ components:
         - drops_count
         - latest_drop_timestamp
         - your_participation_drops_count
-        - your_latest_drop_timestamp
         - your_unread_drops_count
         - your_latest_read_timestamp
         - muted
@@ -54641,6 +54663,9 @@ components:
         your_latest_drop_timestamp:
           type: number
           format: int64
+          description: >-
+            When the caller last dropped in the wave. Absent for an anonymous
+            caller and for a caller with no drops in the wave.
         your_unread_drops_count:
           type: number
           format: int64

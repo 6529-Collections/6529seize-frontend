@@ -19,7 +19,10 @@ export class ApiWaveMetrics {
     'latest_drop_timestamp': number;
     'your_drops_count'?: number;
     'your_participation_drops_count': number;
-    'your_latest_drop_timestamp': number;
+    /**
+    * When the caller last dropped in the wave. Absent for an anonymous caller and for a caller with no drops in the wave.
+    */
+    'your_latest_drop_timestamp'?: number;
     'your_unread_drops_count': number;
     'first_unread_drop_serial_no'?: number;
     'your_latest_read_timestamp': number;
