@@ -150,7 +150,7 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
       finishFetch([
         {
           ...originalApiDrop,
-          reactions: [{ reaction: ":+1:", profiles: [], count: 1 }],
+          reactions: [{ reaction: ":+1:", profiles: [] }],
         },
       ]);
     });
