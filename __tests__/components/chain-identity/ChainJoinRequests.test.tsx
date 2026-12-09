@@ -1930,6 +1930,29 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("gives the chain's reason above the ended line once a final block refuses a join sent again, as after signing", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      await move("failed", "IDENTITY_FULL");
+      const ended = await screen.findByText(
+        "This request has ended. The wallet that asked can send a new one."
+      );
+      const reason = screen.getByText(
+        "The change didn't go through, and its fee was still charged. Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another."
+      );
+      expect(reason.compareDocumentPosition(ended)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
   it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
