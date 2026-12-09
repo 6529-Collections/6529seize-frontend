@@ -39,7 +39,7 @@ import { E2eeNetworkEvidence } from "./evidence";
  */
 
 export const STAGING_ORIGIN = "https://staging.6529.io";
-const STAGING_API_ORIGIN = "https://api.staging.6529.io";
+export const STAGING_API_ORIGIN = "https://api.staging.6529.io";
 export const ENCRYPTED_ROUTE = "/messages/encrypted";
 
 /** First visit: route chunks, the 1.7 MB MLS WebAssembly module, key setup. */
@@ -513,7 +513,7 @@ export interface StagingApiResponse {
  */
 export async function stagingApiRequest(
   session: StagingE2eeSession,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   endpoint: string,
   body?: object
 ): Promise<StagingApiResponse> {
