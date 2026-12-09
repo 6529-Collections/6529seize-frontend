@@ -4,15 +4,17 @@ import { fetchChainRuleVersion } from "@/components/chain-identity/chainRuleVers
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { editRefusalOf } from "@/lib/chain-waves/entryEdit";
+import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
-import { resolveEntry } from "@/lib/chain-waves/ids";
 
 /**
  * Where an edit of a drop's entry goes in a wave that moved to the 6529
  * Network: "chain" for a NATIVE entry the signed-in identity may edit now
  * (`editRefusalOf`), "imported" for an entry brought over from 6529.io,
  * which no edit can change. A native entry that can't be edited now throws
- * the chain's refusal, named, before anything is made or signed.
+ * the chain's refusal, named, before anything is made or signed. An edited
+ * entry's drop keeps its first version's id, so the latest version is the
+ * one checked.
  */
 export async function chainEntryEditRoute(
   client: QueryClient,
@@ -20,7 +22,7 @@ export async function chainEntryEditRoute(
   wallet: string,
   signal?: AbortSignal
 ): Promise<"chain" | "imported"> {
-  const entry = await resolveEntry(dropId, signal);
+  const entry = await resolveLatestEntry(dropId, signal);
   if (entry.origin !== "native") {
     return "imported";
   }
