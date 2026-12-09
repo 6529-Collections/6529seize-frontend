@@ -206,7 +206,7 @@ export default function MemeSubscriptionRow(
     props.readonly ||
     isSubmitting ||
     props.minting_today ||
-    (!subscribed && props.eligibilityCount < 1);
+    (!subscribed && requestLimit < 1);
   const finalWithMetadata = useMemo(() => {
     if (
       !props.first ||

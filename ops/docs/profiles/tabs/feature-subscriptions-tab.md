@@ -375,8 +375,9 @@ On the web and Android, the tab appears after the page loads.
     cards. It updates when holdings are refreshed and is pending until the
     first card's holdings are indexed
   - the quantity selector offers values from 1 through current eligibility.
-    During rollover, a higher card-specific estimate raises the limit for
-    that card. At zero eligibility, the selector is disabled
+    During rollover, a higher card-specific estimate raises the limit and
+    allows opt-in for that card. At a limit of zero, the quantity selector
+    and opt-in are disabled
   - untouched automatic rows in Automatic / All eligible mode follow eligibility
     increases and decreases when consolidated balances are refreshed
   - choosing a quantity saves a manual override for that card, including later

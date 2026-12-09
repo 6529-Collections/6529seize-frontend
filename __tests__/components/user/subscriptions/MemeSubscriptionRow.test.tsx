@@ -160,6 +160,42 @@ describe("MemeSubscriptionRow", () => {
     });
   });
 
+  it("allows opt-in when only the target card has a positive estimate", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ subscribed: true });
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: false,
+          subscribed_count: 1,
+          eligibility_count: 3,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={0}
+        readonly={false}
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />,
+      { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
+    );
+    expect(screen.getByText("Estimated x3")).toBeVisible();
+    const toggle = screen.getByRole("switch");
+    expect(toggle).toBeEnabled();
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(commonApiPost).toHaveBeenCalledWith({
+        endpoint: "subscriptions/test-key/subscription",
+        body: { contract: "0x123", token_id: 478, subscribed: true },
+      });
+      expect(toggle).toBeChecked();
+    });
+  });
+
   it.each([
     { subscribed: true, label: "Subscribed" },
     { subscribed: false, label: "Not subscribed" },
