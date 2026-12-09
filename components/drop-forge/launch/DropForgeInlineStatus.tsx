@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import {
   getSubscriptionPhaseName,
@@ -28,6 +31,7 @@ type Status = {
     | "waitingPhase"
     | "submitted"
     | "mined"
+    | "waitingFinalizedSupply"
     | "transactionVerified"
     | "reverted"
     | "needsReview"
@@ -41,6 +45,8 @@ type Status = {
   detail?: string | undefined;
   hash?: string | undefined;
   chainId?: number | undefined;
+  confirmations?: number | undefined;
+  requiredConfirmations?: number | undefined;
 };
 
 const normalize = (value?: string) => value?.toLowerCase().replace(/\s/g, "");
@@ -63,6 +69,7 @@ export function withLocalManualSubmission(
     PHASE1_AIRDROP: "Phase 1 Subscription Airdrops",
     PHASE2_AIRDROP: "Phase 2 Subscription Airdrops",
     PUBLIC_PHASE_AIRDROP: "Public Subscription Airdrops",
+    RESEARCH_AIRDROP: "Research airdrop",
   };
   const actions = launch.actions.map((action) => {
     if (
@@ -96,7 +103,7 @@ export function withLocalManualSubmission(
   return { ...launch, actions };
 }
 
-function manualStatus(
+export function getManualInlineStatus(
   action: ApiDropForgeAction,
   chainId: number
 ): Status | undefined {
@@ -113,6 +120,8 @@ function manualStatus(
     key: keys[manual.state],
     hash: manual.hash,
     detail: manual.error,
+    confirmations: manual.confirmations,
+    requiredConfirmations: manual.required_confirmations,
     chainId,
   };
 }
@@ -140,13 +149,22 @@ function getRowStatus(
   )
     return actions
       .filter((action) => action.state === State.Confirmed)
-      .map((action) => manualStatus(action, chainId))
+      .map((action) => getManualInlineStatus(action, chainId))
       .find((status) => status?.key === "transactionVerified");
+  const waitingForSupply = actions.find(
+    (action) => action.waiting_for_finalized_supply
+  );
+  if (waitingForSupply)
+    return {
+      key: "waitingFinalizedSupply",
+      hash: waitingForSupply.manual_transaction?.hash,
+      chainId,
+    };
   const manual = actions
     .filter(
       (action) => ![State.Confirmed, State.Skipped].includes(action.state)
     )
-    .map((action) => manualStatus(action, chainId))
+    .map((action) => getManualInlineStatus(action, chainId))
     .filter((status) => status !== undefined);
   const review = manual.find((status) =>
     ["reverted", "needsReview"].includes(status.key)
@@ -162,7 +180,7 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
-  const blocked = actions.find(isDropForgeActionBlocked);
+  const blocked = actions.find((action) => isDropForgeActionBlocked(action));
   if (blocked) {
     return { key: "blocked", detail: blocked.attempt_error ?? undefined };
   }
@@ -188,7 +206,7 @@ function getPhaseSetupStatus(
     proof?.state === ManualState.Confirmed ? proof : undefined;
   const configured = config.state === State.Confirmed;
   if (proof && proof.hash !== config.hash && !(configured && verifiedProof))
-    return manualStatus(config, chainId);
+    return getManualInlineStatus(config, chainId);
   if (configured)
     return {
       key: initial ? "initialized" : "phaseVerified",
@@ -278,13 +296,56 @@ export function getLaunchInlineStatuses(
   };
 }
 
+export function getLaunchResearchStatus(
+  launch: ApiDropForgeLaunch | null | undefined
+): Status | undefined {
+  const action = launch?.actions.find(
+    (candidate) => candidate.id === "research-airdrop"
+  );
+  return launch && action
+    ? getRowStatus([action], undefined, launch.chain_id)
+    : undefined;
+}
+
+export function getInlineStatusLabel(locale: SupportedLocale, status: Status) {
+  const { confirmations, requiredConfirmations } = status;
+  if (
+    status.key === "mined" &&
+    confirmations !== undefined &&
+    requiredConfirmations !== undefined &&
+    Number.isSafeInteger(confirmations) &&
+    Number.isSafeInteger(requiredConfirmations) &&
+    confirmations > 0 &&
+    confirmations < requiredConfirmations
+  ) {
+    const key =
+      selectPluralCategory(locale, requiredConfirmations) === "one"
+        ? "dropForge.inline.confirmationCount.one"
+        : "dropForge.inline.confirmationCount.other";
+    return t(locale, key, {
+      count: formatInteger(locale, confirmations),
+      total: formatInteger(locale, requiredConfirmations),
+    });
+  }
+  return t(locale, `dropForge.inline.${status.key}`, {
+    phase: status.phase ?? "",
+  });
+}
+
 export function DropForgeInlineStatus({
   status,
-}: Readonly<{ status: Status | undefined }>) {
+  heading,
+  isInitialization = false,
+}: Readonly<{
+  status: Status | undefined;
+  heading?: ReactNode;
+  isInitialization?: boolean;
+}>) {
   const locale = useBrowserLocale();
   if (!status)
     return (
       <div className="tw-contents">
+        {heading}
         <output aria-atomic="true" />
       </div>
     );
@@ -308,37 +369,56 @@ export function DropForgeInlineStatus({
     tone = "tw-bg-emerald-950 tw-text-emerald-200 tw-ring-emerald-600/40";
   if (needsAttention)
     tone = "tw-bg-amber-950 tw-text-amber-200 tw-ring-amber-500/40";
+  const adminPermissionError =
+    status.detail === "Operational signer lacks creator-admin permission";
+  const permissionLabel = isInitialization
+    ? "dropForge.inline.adminCanInitialize"
+    : "dropForge.inline.adminPermission";
+  const detail = adminPermissionError
+    ? t(locale, permissionLabel)
+    : status.detail;
+  const hasHeading = heading !== undefined && heading !== null;
   return (
-    <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
-      <output aria-atomic="true">
-        <DropForgeStatusPill
-          label={t(locale, `dropForge.inline.${status.key}`, {
-            phase: status.phase ?? "",
-          })}
-          className={tone}
-        />
-      </output>
-      {explorer && status.hash && /^0x[\da-f]{64}$/i.test(status.hash) && (
-        <a
-          href={`${explorer}/tx/${status.hash}`}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t(locale, "dropForge.transactionLink", {
-            hash: `${status.hash.slice(0, 10)}…${status.hash.slice(-6)}`,
-          })}
-          className="tw-text-sm tw-text-primary-300 hover:tw-underline"
-        >
-          {t(locale, "dropForge.transaction")}
-        </a>
-      )}
-      {status.detail && (
-        <details className="tw-text-sm tw-text-iron-300">
-          <summary className="tw-cursor-pointer">
-            {t(locale, "dropForge.transactionDetails")}
-          </summary>
-          <span className="tw-break-all">{status.detail}</span>
-        </details>
-      )}
+    <div
+      className={
+        hasHeading ? "tw-space-y-1.5" : "tw-inline-block tw-max-w-full"
+      }
+    >
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        {heading}
+        <output aria-atomic="true">
+          <DropForgeStatusPill
+            label={getInlineStatusLabel(locale, status)}
+            className={tone}
+          />
+        </output>
+        {explorer && status.hash && /^0x[\da-f]{64}$/i.test(status.hash) && (
+          <a
+            href={`${explorer}/tx/${status.hash}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t(locale, "dropForge.transactionLink", {
+              hash: `${status.hash.slice(0, 10)}…${status.hash.slice(-6)}`,
+            })}
+            className="tw-text-sm tw-text-primary-300 hover:tw-underline"
+          >
+            {t(locale, "dropForge.transaction")}
+          </a>
+        )}
+      </div>
+      {detail &&
+        (adminPermissionError || (hasHeading && detail.length <= 120) ? (
+          <p className="tw-mb-0 tw-text-sm tw-text-iron-300 [overflow-wrap:anywhere]">
+            {detail}
+          </p>
+        ) : (
+          <details className="tw-text-sm tw-text-iron-300">
+            <summary className="tw-w-fit tw-cursor-pointer tw-rounded-sm">
+              {t(locale, "dropForge.transactionDetails")}
+            </summary>
+            <span className="[overflow-wrap:anywhere]">{detail}</span>
+          </details>
+        ))}
     </div>
   );
 }
