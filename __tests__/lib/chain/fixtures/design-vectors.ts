@@ -100,6 +100,13 @@ export const P40_TYPES: Readonly<Record<string, { typeHash: Hex; bodyType: strin
     bodyType:
       "SubmissionCreateBody(bytes32 competitionId,uint32 expectedConfigVersion,bytes32 manifestHash,bytes contentCid)",
   },
+  SubmissionEdit: {
+    // P61 "Submission edits: rule version 16" (6529chain design/chain-spec.md
+    // at 8a2bc9f), under the header with tipPerRU.
+    typeHash: "0xb224e5cb3b463f16f27b65abde602c76d3e4953dbf2c1c2685be95f9757e4a65",
+    bodyType:
+      "SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)",
+  },
   VoteSet: {
     typeHash: "0x06c989bf0741d64a711743966e6219f885dee38f8b6dcba216d32d2ac9ecb688",
     bodyType:

@@ -34,8 +34,21 @@ export interface ChainEntry {
   readonly decisionId: Hex;
   readonly author: Hex;
   readonly version: number;
-  readonly status: "active" | "winner" | "withdrawn" | "disqualified";
+  /** "edited" from rule version 16: an edit replaced it (status 5). */
+  readonly status:
+    | "active"
+    | "winner"
+    | "withdrawn"
+    | "disqualified"
+    | "edited";
   readonly total: string;
+  /** "native" for one submitted on the chain, "legacy" for an imported one. */
+  readonly origin?: "native" | "legacy" | "unknown";
+  /**
+   * The block time of its first submission (ms), which an edit carries to
+   * the entry that replaces it. The edit window counts from it.
+   */
+  readonly createdMs?: number;
 }
 
 interface ChainVoterVotes {

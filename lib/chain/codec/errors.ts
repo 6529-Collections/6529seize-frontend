@@ -35,6 +35,11 @@ export const ChainResultCode = {
   FEE_MODE_NOT_ALLOWED: 0x0309,
   WORK_TOO_HIGH: 0x030a,
   STALE_VERSION: 0x1001,
+  /**
+   * P61 "Submission edits: rule version 16": SUBMISSION_EDIT at or after its
+   * entry's createdMs + 900,000 ms of block time.
+   */
+  EDIT_WINDOW_CLOSED: 0x261e,
 } as const;
 
 export type ChainResultCodeName = keyof typeof ChainResultCode;
