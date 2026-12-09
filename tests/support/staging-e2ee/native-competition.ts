@@ -52,7 +52,8 @@ function openRankDecision(title: string) {
       no_of_applications_allowed_per_participant: null,
       required_metadata: [],
       required_media: [],
-      signature_required: false,
+      // The app signs a new entry only when the decision asks for it.
+      signature_required: true,
       terms: null,
     },
     voting: {
