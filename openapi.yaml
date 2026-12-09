@@ -48452,10 +48452,9 @@ components:
         - animation
       properties:
         id:
-          oneOf:
-            - type: integer
-              format: int64
-            - type: string
+          description: >-
+            The token id. An integer for The Memes, gradients and Meme Lab, a
+            string for ReMemes, and absent for NextGen.
         image:
           type: string
           description: The URL of the NFT image

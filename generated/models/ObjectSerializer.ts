@@ -769,7 +769,6 @@ export * from '../models/ApiNftLinkData';
 export * from '../models/ApiNftLinkMediaPreview';
 export * from '../models/ApiNftLinkResponse';
 export * from '../models/ApiNftMedia';
-export * from '../models/ApiNftMediaId';
 export * from '../models/ApiNftOwner';
 export * from '../models/ApiNftOwnerPage';
 export * from '../models/ApiNftSearchResult';
@@ -1936,7 +1935,6 @@ import { ApiNftLinkData } from '../models/ApiNftLinkData';
 import { ApiNftLinkMediaPreview, ApiNftLinkMediaPreviewStatusEnum          } from '../models/ApiNftLinkMediaPreview';
 import { ApiNftLinkResponse } from '../models/ApiNftLinkResponse';
 import { ApiNftMedia } from '../models/ApiNftMedia';
-import { ApiNftMediaIdClass } from '../models/ApiNftMediaId';
 import { ApiNftOwner } from '../models/ApiNftOwner';
 import { ApiNftOwnerPage } from '../models/ApiNftOwnerPage';
 import { ApiNftSearchResult } from '../models/ApiNftSearchResult';
@@ -3427,7 +3425,6 @@ let typeMap: {[index: string]: any} = {
     "ApiNftLinkMediaPreview": ApiNftLinkMediaPreview,
     "ApiNftLinkResponse": ApiNftLinkResponse,
     "ApiNftMedia": ApiNftMedia,
-    "ApiNftMediaId": ApiNftMediaIdClass,
     "ApiNftOwner": ApiNftOwner,
     "ApiNftOwnerPage": ApiNftOwnerPage,
     "ApiNftSearchResult": ApiNftSearchResult,

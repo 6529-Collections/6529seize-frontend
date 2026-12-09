@@ -11,14 +11,16 @@
  * Do not edit the class manually.
  */
 
-import { ApiNftMediaId } from '../models/ApiNftMediaId';
 import { HttpFile } from '../http/http';
 
 /**
 * One media item from a collection. The fields depend on the collection. The Memes, gradients and Meme Lab rows carry every field and have a numeric `id`. ReMemes rows have a text `id` and no `animation_compact`. NextGen rows have no `id` and no `animation_compact`.
 */
 export class ApiNftMedia {
-    'id'?: ApiNftMediaId;
+    /**
+    * The token id. An integer for The Memes, gradients and Meme Lab, a string for ReMemes, and absent for NextGen.
+    */
+    'id'?: any | null;
     /**
     * The URL of the NFT image
     */
@@ -44,7 +46,7 @@ export class ApiNftMedia {
         {
             "name": "id",
             "baseName": "id",
-            "type": "ApiNftMediaId",
+            "type": "any",
             "format": ""
         },
         {
