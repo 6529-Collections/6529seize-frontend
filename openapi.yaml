@@ -47774,22 +47774,37 @@ components:
             - type: "null"
     ApiNftMedia:
       type: object
+      description: >-
+        One media item from a collection. The fields depend on the collection.
+        The Memes, gradients and Meme Lab rows carry every field and have a
+        numeric `id`. ReMemes rows have a text `id` and no `animation_compact`.
+        NextGen rows have no `id` and no `animation_compact`.
       required:
-        - id
         - image
         - image_compact
         - animation
-        - animation_compact
       properties:
         id:
-          type: string
-          description: The unique identifier for the NFT media
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
         image:
           type: string
           description: The URL of the NFT image
+        image_compact:
+          type: string
+          description: The URL of a smaller version of the image
         animation:
           type: string
-          description: The URL of the NFT animation, if available
+          nullable: true
+          description: The URL of the NFT animation, or null when there is none
+        animation_compact:
+          type: string
+          nullable: true
+          description: >-
+            The URL of a smaller version of the animation, or null when there
+            is none
     ApiNftOwner:
       type: object
       required:
