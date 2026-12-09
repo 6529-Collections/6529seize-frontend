@@ -220,7 +220,7 @@ describe("HomeLoop", () => {
     expect(arrived).toBeGreaterThan(paid);
   });
 
-  it("rounds a price on the face and gives it in full in Proof", () => {
+  it("says about for a price four decimals cannot give, and gives it in full in Proof", () => {
     renderLoop([
       story("p1", "communityPurchase", {
         paid: {
@@ -241,7 +241,15 @@ describe("HomeLoop", () => {
     for (let index = 0; index < 3; index += 1) {
       fireEvent.click(navButton("Next station"));
     }
-    expect(headline()).toBe("Funds pooled by members bought it for 0.459 ETH.");
+    // 0.4589999999 ETH: four decimals cannot give it, so the face says
+    // "about", the path of the funds leaves the figure out, and Proof has it.
+    expect(headline()).toBe(
+      "Funds pooled by members bought it for about 0.459 ETH."
+    );
+    expect(
+      screen.getByText("Paid to the seller on 2 September 2026")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0\.459 ETH paid/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Proof" }));
     expect(screen.getByText("0.4589999999 ETH")).toBeInTheDocument();
   });
@@ -269,10 +277,54 @@ describe("HomeLoop", () => {
     fireEvent.click(screen.getByRole("button", { name: "Proof" }));
     expect(
       screen.getByRole("link", {
-        name: "3 transfers that day, each listed on the acquisition's page",
+        name: "3 transfers that day, counted on the acquisition's page",
       })
     ).toHaveAttribute("href", "/museum/network/acquisitions/g1#steps");
     expect(screen.queryAllByText("Transfer into the Safe")).toHaveLength(1);
+  });
+
+  it("keeps a proof row for each transfer that names the work or has no date", () => {
+    const day = "2026-11-29T09:00:35Z";
+    const transfer = (hash: string, date: string | null) => ({
+      step: "received" as const,
+      date,
+      hash,
+      amountWei: null,
+    });
+    // Two transfers that name this work, as copies of an edition sent apart.
+    renderLoop([
+      story("g1", "gift", {
+        transactions: [transfer("0x01", day), transfer("0x02", day)],
+        received: transfer("0x02", day),
+        arrivals: [day, day],
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    expect(screen.queryAllByText("Transfer into the Safe")).toHaveLength(2);
+    expect(screen.queryByText(/transfers that day/u)).toBeNull();
+  });
+
+  it("gives undated transfers that name no work a row each", () => {
+    const transfer = (hash: string) => ({
+      step: "received" as const,
+      date: null,
+      hash,
+      amountWei: null,
+    });
+    renderLoop([
+      story("g1", "gift", {
+        transactions: [transfer("0x01"), transfer("0x02")],
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    expect(screen.queryAllByText("Transfer into the Safe")).toHaveLength(2);
+    expect(screen.queryByText(/transfers that day/u)).toBeNull();
   });
 
   it("starts the tour at the first station when a way is chosen at the opening", () => {

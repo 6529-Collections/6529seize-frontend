@@ -262,8 +262,8 @@ function transfersByDay(story: LoopStory): Map<string, number> {
 
 /**
  * Several transfers on one day that name no work: the records do not say
- * which is this work's, so one line points to the acquisition's page, which
- * lists them all.
+ * which is this work's, so one line gives their number and points to the
+ * acquisition's page, which counts them too.
  */
 function transfersLine(
   story: LoopStory,
@@ -319,10 +319,15 @@ function fundsProof(context: ProofContext): ProofLine[] {
   }
   const transfersOn = transfersByDay(story);
   const lines: ProofLine[] = [];
+  // Only transfers that name no work are gathered, and only those with a
+  // date: when one names this work, the story keeps that one (`received`),
+  // and each of several that name it has a row of its own.
+  const gather = story.received === null;
   for (const transaction of story.transactions) {
+    const day = dayOf(transaction.date);
     const count =
-      transaction.step === "received"
-        ? (transfersOn.get(dayOf(transaction.date)) ?? 1)
+      gather && transaction.step === "received" && day !== ""
+        ? (transfersOn.get(day) ?? 1)
         : 1;
     const line =
       count > 1
