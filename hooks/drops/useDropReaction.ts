@@ -8,7 +8,10 @@ import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
-import { enqueueDropReactionRequest } from "@/helpers/reactions/dropReactionRequestQueue";
+import {
+  beginDropReactionWrite,
+  enqueueDropReactionRequest,
+} from "@/helpers/reactions/dropReactionRequestQueue";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
@@ -602,6 +605,7 @@ export function useDropReaction(
 
       let succeeded = false;
 
+      const finishWrite = beginDropReactionWrite(dropId);
       try {
         await enqueueDropReactionRequest(dropId, async (signal) => {
           if (!owner.isCurrent()) return;
@@ -623,6 +627,8 @@ export function useDropReaction(
       } catch (error) {
         await handleFailure(error);
         return;
+      } finally {
+        finishWrite();
       }
 
       if (succeeded && owner.isMounted() && isCurrent()) {

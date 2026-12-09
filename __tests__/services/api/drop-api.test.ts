@@ -49,6 +49,27 @@ describe("fetchDropsByIds", () => {
     expect(result).toEqual([firstDrop, secondDrop]);
   });
 
+  it("preserves successful chunks when another chunk exhausts its retry", async () => {
+    const found = { id: "drop-0", reactions: [] };
+    const dropIds = Array.from({ length: 101 }, (_, index) => `drop-${index}`);
+    const { signal } = new AbortController();
+    fetchDropsV2ByIdsMock
+      .mockResolvedValueOnce([found])
+      .mockRejectedValueOnce(new Error("Unavailable"));
+
+    await expect(
+      fetchDropsByIds(dropIds, { signal, retryTransient: true })
+    ).resolves.toEqual([found]);
+    expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(2);
+    expect(fetchDropsV2ByIdsMock).toHaveBeenLastCalledWith({
+      dropIds: ["drop-100"],
+      includeFullMetadata: false,
+      includeTopRaters: false,
+      signal,
+      retryTransient: true,
+    });
+  });
+
   it("keeps fulfilled drops when another requested id is missing", async () => {
     const validDrop = { id: "valid-drop" } as ApiDrop;
     fetchDropsV2ByIdsMock.mockResolvedValueOnce([validDrop]);

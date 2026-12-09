@@ -1,3 +1,4 @@
+import { getPendingDropReactionWrite } from "@/helpers/reactions/dropReactionRequestQueue";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { fetchDropsByIds } from "@/services/api/drop-api";
 import pLimit from "p-limit";
@@ -12,32 +13,43 @@ export async function refreshWaveReactions(
     getReactionVersion,
     updateData,
   }: WaveReactionStore,
-  isCurrent: () => boolean
+  signal: AbortSignal
 ): Promise<void> {
-  if (!isCurrent()) return;
+  if (signal.aborted) return;
 
-  async function refreshWave(waveId: string) {
-    if (!isCurrent()) return;
-    const wave = getData(waveId);
-    if (!wave) return;
+  async function readReactions(waveId: string, onlyDropId?: string) {
+    const deferred = new Map<string, Promise<void>>();
     const previousReactions = new Map(
-      wave.drops.flatMap((drop) =>
-        drop.type === DropSize.FULL
-          ? [
-              [
-                drop.id,
-                {
-                  reactions: drop.reactions,
-                  version: getReactionVersion(waveId, drop.id),
-                },
-              ] as const,
-            ]
-          : []
-      )
+      getData(waveId)?.drops.flatMap((drop) => {
+        if (
+          drop.type !== DropSize.FULL ||
+          (onlyDropId && drop.id !== onlyDropId)
+        ) {
+          return [];
+        }
+        const pending = getPendingDropReactionWrite(drop.id);
+        if (pending) {
+          deferred.set(drop.id, pending);
+          return [];
+        }
+        return [
+          [
+            drop.id,
+            {
+              reactions: drop.reactions,
+              version: getReactionVersion(waveId, drop.id),
+            },
+          ] as const,
+        ];
+      })
     );
-    if (!previousReactions.size) return;
-    const drops = await fetchDropsByIds([...previousReactions.keys()]);
-    if (!isCurrent()) return;
+    if (!previousReactions.size) return deferred;
+
+    const drops = await fetchDropsByIds([...previousReactions.keys()], {
+      signal,
+      retryTransient: true,
+    });
+    if (signal.aborted) return deferred;
 
     const reactionsByDrop = new Map(
       drops.map(({ id, reactions }) => [id, reactions])
@@ -46,6 +58,11 @@ export async function refreshWaveReactions(
       if (drop.type !== DropSize.FULL) return [];
       const previous = previousReactions.get(drop.id);
       if (!previous) return [];
+      const pending = getPendingDropReactionWrite(drop.id);
+      if (pending) {
+        deferred.set(drop.id, pending);
+        return [];
+      }
       const reactions = reactionsByDrop.get(drop.id);
       if (
         !reactions ||
@@ -59,20 +76,36 @@ export async function refreshWaveReactions(
     if (updates && updates.length > 0) {
       updateData({ key: waveId, drops: updates });
     }
+    return deferred;
   }
 
-  await Promise.all(
-    getCachedWaves().map(({ id }) =>
-      limitRefresh(async () => {
-        try {
-          await refreshWave(id);
-        } catch (error) {
-          console.error(
-            "Could not refresh Wave reactions after a block change.",
-            error
-          );
-        }
-      })
-    )
-  );
+  async function refreshWave(
+    waveId: string,
+    onlyDropId?: string
+  ): Promise<void> {
+    try {
+      const deferred = await limitRefresh(() =>
+        signal.aborted ? undefined : readReactions(waveId, onlyDropId)
+      );
+      if (deferred === undefined || deferred.size === 0 || signal.aborted)
+        return;
+
+      // Pending writes settle outside the Wave read limit.
+      await Promise.all(
+        Array.from(deferred, async ([dropId, settled]) => {
+          await settled;
+          if (!signal.aborted) await refreshWave(waveId, dropId);
+        })
+      );
+    } catch (error) {
+      if (!signal.aborted) {
+        console.error(
+          "Could not refresh Wave reactions after a block change.",
+          error
+        );
+      }
+    }
+  }
+
+  await Promise.all(getCachedWaves().map(({ id }) => refreshWave(id)));
 }

@@ -14,14 +14,15 @@ export function useWaveReactionsOnBlockChange({
   updateData,
 }: WaveReactionStore): void {
   useEffect(() => {
-    let refreshVersion = 0;
+    let controller: AbortController | undefined;
     const store = { getCachedWaves, getData, getReactionVersion, updateData };
-    async function refresh(version: number): Promise<void> {
+    async function refresh(signal: AbortSignal): Promise<void> {
       try {
         const { refreshWaveReactions } =
           await import("./wave-reaction-refresh");
-        await refreshWaveReactions(store, () => version === refreshVersion);
+        await refreshWaveReactions(store, signal);
       } catch (error) {
+        if (signal.aborted) return;
         console.error(
           "Could not refresh Wave reactions after a block change.",
           error
@@ -30,11 +31,13 @@ export function useWaveReactionsOnBlockChange({
     }
 
     const unsubscribe = subscribeToProfileBlockChanges(() => {
-      void refresh(++refreshVersion);
+      controller?.abort();
+      controller = new AbortController();
+      void refresh(controller.signal);
     });
 
     return () => {
-      refreshVersion++;
+      controller?.abort();
       unsubscribe();
     };
   }, [getCachedWaves, getData, getReactionVersion, updateData]);

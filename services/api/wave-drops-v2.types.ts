@@ -109,6 +109,7 @@ export interface FetchWavePollsV2Props {
 export interface FetchDropsV2ByIdsProps {
   readonly dropIds: readonly string[];
   readonly signal?: AbortSignal | undefined;
+  readonly retryTransient?: boolean | undefined;
   readonly includeFullMetadata?: boolean | undefined;
   readonly includeTopRaters?: boolean | undefined;
 }

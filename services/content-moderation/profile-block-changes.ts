@@ -18,3 +18,14 @@ export function subscribeToProfileBlockChanges(
     profileBlockChangeListeners.delete(listener);
   };
 }
+
+export async function readWithCurrentProfileBlocks<T>(
+  read: () => Promise<T>,
+  signal?: AbortSignal
+): Promise<T> {
+  const blockVersion = getProfileBlockVersion();
+  const result = await read();
+  if (blockVersion === getProfileBlockVersion()) return result;
+  if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
+  return readWithCurrentProfileBlocks(read, signal);
+}

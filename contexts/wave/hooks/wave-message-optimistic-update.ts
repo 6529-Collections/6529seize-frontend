@@ -89,7 +89,8 @@ export function applyOptimisticDropUpdate({
   const original = cloneDrop(existingDrop);
   const draft = cloneDrop(existingDrop);
   const replacement = update(draft);
-  const updated = typeof replacement === "undefined" ? draft : replacement;
+  let updated = draft;
+  if (replacement !== undefined) updated = replacement;
   const changes = collectDropChanges(original, updated);
 
   if (changes.length === 0) {

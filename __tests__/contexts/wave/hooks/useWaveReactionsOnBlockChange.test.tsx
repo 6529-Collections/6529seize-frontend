@@ -5,6 +5,8 @@ import {
   ProcessIncomingDropType,
 } from "@/contexts/wave/hooks/useWaveRealtimeUpdater.helpers";
 import type { WaveMessages } from "@/contexts/wave/hooks/types";
+import { beginDropReactionWrite } from "@/helpers/reactions/dropReactionRequestQueue";
+import { publishProfileBlockChange } from "@/services/content-moderation/profile-block-changes";
 import { ApiDrop } from "@/generated/models/ApiDrop";
 import {
   convertApiDropToExtendedDrop,
@@ -33,6 +35,10 @@ const originalApiDrop = Object.assign(new ApiDrop(), {
   reactions: [{ reaction: ":+1:", profiles: [], count: 2 }],
 });
 const original = convertApiDropToExtendedDrop(originalApiDrop);
+const refreshOptions = {
+  signal: expect.any(AbortSignal),
+  retryTransient: true,
+};
 
 const createStore = () => {
   const wave: WaveMessages = {
@@ -108,7 +114,7 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
       );
     });
 
-    expect(fetchDropsByIds).toHaveBeenCalledWith(["drop-1"]);
+    expect(fetchDropsByIds).toHaveBeenCalledWith(["drop-1"], refreshOptions);
     expect(result.current.getData("wave-1")).toMatchObject({
       hasNextPage: true,
       latestFetchedSerialNo: 2,
@@ -160,6 +166,77 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     } finally {
       logError.mockRestore();
     }
+  });
+
+  it("releases all three Wave read slots when another block change supersedes them", async () => {
+    const store = createStore();
+    const wave = store.getData("wave-1");
+    store.getCachedWaves.mockReturnValue([
+      wave,
+      { ...wave, id: "wave-2" },
+      { ...wave, id: "wave-3" },
+    ]);
+    const activeSignals: AbortSignal[] = [];
+    const read = jest.mocked(fetchDropsByIds);
+    read.mockResolvedValue([{ ...originalApiDrop, reactions: [] }]);
+    for (let index = 0; index < 3; index++) {
+      read.mockImplementationOnce((_dropIds, options) => {
+        const signal = options?.signal;
+        if (!signal) throw new Error("Wave refresh did not pass its signal");
+        activeSignals.push(signal);
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason), {
+            once: true,
+          });
+        });
+      });
+    }
+    renderHook(() => useWaveReactionsOnBlockChange(store));
+
+    await act(async () => publishProfileBlockChange());
+    expect(read).toHaveBeenCalledTimes(3);
+    await act(async () => publishProfileBlockChange());
+
+    expect(activeSignals.every((signal) => signal.aborted)).toBe(true);
+    expect(read).toHaveBeenCalledTimes(6);
+    expect(store.updateData).toHaveBeenCalledTimes(3);
+  });
+
+  it("refreshes other drops immediately and waits for all writes to the pending drop", async () => {
+    const store = createStore();
+    const wave = store.getData("wave-1");
+    const otherApiDrop = { ...originalApiDrop, id: "other-drop", serial_no: 3 };
+    const other = convertApiDropToExtendedDrop(otherApiDrop);
+    store.getData.mockReturnValue({ ...wave, drops: [original, other] });
+
+    const viewerReactions = [{ reaction: ":wave:", profiles: [] }];
+    const read = jest.mocked(fetchDropsByIds);
+    read.mockResolvedValueOnce([{ ...otherApiDrop, reactions: [] }]);
+    read.mockResolvedValueOnce([
+      { ...originalApiDrop, reactions: viewerReactions },
+    ]);
+    const finishFirstWrite = beginDropReactionWrite(original.id);
+    const finishSecondWrite = beginDropReactionWrite(original.id);
+    renderHook(() => useWaveReactionsOnBlockChange(store));
+
+    try {
+      await act(async () => publishProfileBlockChange());
+      expect(read).toHaveBeenCalledWith([other.id], refreshOptions);
+      expect(store.updateData).toHaveBeenCalledWith({
+        key: wave.id,
+        drops: [{ ...other, reactions: [] }],
+      });
+      await act(async () => finishFirstWrite());
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      await act(async () => finishSecondWrite());
+    }
+
+    expect(read).toHaveBeenLastCalledWith([original.id], refreshOptions);
+    expect(store.updateData).toHaveBeenLastCalledWith({
+      key: wave.id,
+      drops: [{ ...original, reactions: viewerReactions }],
+    });
   });
 
   it("keeps a reaction update received while the block refresh is in flight", async () => {
@@ -223,7 +300,10 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
           "alice"
         );
       });
-      expect(fetchDropsByIds).toHaveBeenCalledWith([original.id]);
+      expect(fetchDropsByIds).toHaveBeenCalledWith(
+        [original.id],
+        refreshOptions
+      );
 
       act(() => {
         const optimistic = result.current.optimisticUpdateDrop({
@@ -268,7 +348,7 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     await act(async () => {
       await reconcileIdentityFollowingAfterBlockChange(queryClient, "alice");
     });
-    expect(fetchDropsByIds).toHaveBeenCalledWith([original.id]);
+    expect(fetchDropsByIds).toHaveBeenCalledWith([original.id], refreshOptions);
 
     const existingDrop = result.current.getData(waveId)?.drops[0];
     if (existingDrop?.type !== DropSize.FULL) {

@@ -17,6 +17,42 @@ export const isDropReactionRequestTimeout = (
 ): error is DropReactionRequestTimeoutError =>
   error instanceof DropReactionRequestTimeoutError;
 
+interface PendingReactionWrites {
+  count: number;
+  settled: Promise<void>;
+  resolve: () => void;
+}
+
+const pendingWritesByDrop = new Map<string, PendingReactionWrites>();
+
+export function beginDropReactionWrite(dropId: string): () => void {
+  let pending = pendingWritesByDrop.get(dropId);
+  if (!pending) {
+    let finish!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    pending = { count: 0, settled, resolve: finish };
+    pendingWritesByDrop.set(dropId, pending);
+  }
+
+  const writes = pending;
+  writes.count++;
+  return () => {
+    writes.count--;
+    if (writes.count === 0) {
+      pendingWritesByDrop.delete(dropId);
+      writes.resolve();
+    }
+  };
+}
+
+export function getPendingDropReactionWrite(
+  dropId: string
+): Promise<void> | undefined {
+  return pendingWritesByDrop.get(dropId)?.settled;
+}
+
 const requestTailByDrop = new Map<string, Promise<void>>();
 
 const invokeRequest = async (
