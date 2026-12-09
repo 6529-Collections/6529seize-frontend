@@ -48487,8 +48487,6 @@ components:
         - memelab_balance_rank
         - unique_memelab_rank
         - boosted_tdh_rank
-        - xtdh
-        - xtdh_rank
         - boosted_memes_tdh_rank
         - boosted_gradients_tdh_rank
         - boosted_nextgen_tdh_rank
@@ -48588,9 +48586,13 @@ components:
         xtdh:
           type: number
           format: double
+          description: >-
+            Not returned by this endpoint, which has never included xTDH.
         xtdh_rank:
           type: integer
           format: int64
+          description: >-
+            Not returned by this endpoint, which has never included xTDH.
     ApiOwnerBalanceMemes:
       type: object
       required:
