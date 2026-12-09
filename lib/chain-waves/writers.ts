@@ -111,10 +111,13 @@ interface HeldVote {
 }
 
 /**
- * The vote this browser followed into a block on the drop, signed by
- * `wallet` and not refused, when that block is newer than `headVersion`: a
- * head read from a node that hasn't taken that block yet misses it. The
- * transaction is read again first, so a block that wasn't kept, or a
+ * The vote this browser followed into a block on the drop's entry version
+ * `entryId`, signed by `wallet` and not refused, when that block is newer
+ * than `headVersion`: a vote on a version an edit replaced since is no
+ * vote on the latest one, and a record kept without its version counts
+ * for none. A head read from a node that hasn't taken that block yet
+ * misses it. The transaction is read again first, so a block that wasn't
+ * kept, or a
  * vote that went into another block, isn't taken for the chain's: only a
  * transaction a block holds with its result OK counts, at that block's
  * height. A vote of 0 removed the vote (chain-exec `decisions/vote.rs`),
@@ -123,6 +126,7 @@ interface HeldVote {
  */
 async function heldVote(
   dropId: string,
+  entryId: Hex,
   wallet: Hex,
   headVersion: number,
   signal: AbortSignal | undefined
@@ -138,6 +142,7 @@ async function heldVote(
       if (
         record.primaryType === "VoteSet" &&
         record.scope === dropId &&
+        record.entry === lower(entryId) &&
         record.wallet === lower(wallet) &&
         record.phase === "in_block" &&
         record.resultName === null &&
@@ -297,7 +302,13 @@ export async function writeChainVote(
   // check 11): a vote this browser saw a block take that the head read
   // missed is the one replaced.
   const headVersion = prior?.updatedHeight ?? 0;
-  const held = await heldVote(input.dropId, wallet, headVersion, signal);
+  const held = await heldVote(
+    input.dropId,
+    entry.entryId,
+    wallet,
+    headVersion,
+    signal
+  );
   const current = held?.amount ?? asBigInt(prior?.value) ?? 0n;
   // A vote equal to the current one changes nothing: the chain writes
   // nothing for it but still charges the fee, so nothing is sent.
@@ -330,8 +341,13 @@ export async function writeChainVote(
     stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee,
-    // The drop and the vote, to show it until 6529.io's list has it.
-    { scope: input.dropId, amount: Number(input.amount) }
+    // The drop and the vote, to show it until 6529.io's list has it, and
+    // the entry version it is on.
+    {
+      scope: input.dropId,
+      entry: entry.entryId,
+      amount: Number(input.amount),
+    }
   );
   return "sent";
 }

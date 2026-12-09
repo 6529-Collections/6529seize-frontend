@@ -47,6 +47,12 @@ export interface InBlockRecord {
   /** A vote's amount, to show it until 6529.io's list has it. */
   readonly amount: number | null;
   /**
+   * A vote's entry version, lowercase: an edit replaces the version on
+   * the same drop, and a vote held on the one replaced isn't the latest
+   * version's. Absent on a record kept before this was.
+   */
+  readonly entry?: string;
+  /**
    * How a notice names the write when its type alone doesn't say: null
    * for "Your change" (an identity change, or a REP or NIC rating, which
    * shares its type with wave REP). Absent: named by its type.
@@ -105,6 +111,8 @@ const isRefusedNotFinal = (status: ChainTxStatus): boolean =>
 export interface InBlockAbout {
   readonly scope?: string | null | undefined;
   readonly amount?: number | null | undefined;
+  /** A vote's entry version. */
+  readonly entry?: string | undefined;
   /** The wallet that signed it (the session key's wallet for a key). */
   readonly wallet?: string | null | undefined;
   /** How a notice names it, when its type alone doesn't say. */
@@ -153,6 +161,9 @@ export function inBlockRecordOf(
         ? about.amount
         : null,
     wallet: walletKey(about.wallet),
+    ...(typeof about.entry === "string"
+      ? { entry: about.entry.toLowerCase() }
+      : {}),
     ...(about.write === undefined ? {} : { write: about.write }),
     seenAt: nowMs,
     misses: 0,

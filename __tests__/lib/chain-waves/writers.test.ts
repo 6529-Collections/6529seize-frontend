@@ -196,6 +196,7 @@ describe("writeChainVote", () => {
         txId: `0x${"7e".repeat(32)}`,
         primaryType: "VoteSet",
         scope: DROP_UUID,
+        entry: DROP_ENTRY.toLowerCase(),
         wallet: WALLET.toLowerCase(),
         phase: "in_block",
         resultName: null,
@@ -206,6 +207,7 @@ describe("writeChainVote", () => {
       {
         primaryType: "VoteSet",
         scope: DROP_UUID,
+        entry: DROP_ENTRY.toLowerCase(),
         wallet: OTHER_WALLET.toLowerCase(),
         phase: "in_block",
         resultName: null,
@@ -215,6 +217,7 @@ describe("writeChainVote", () => {
       {
         primaryType: "VoteSet",
         scope: DROP_UUID,
+        entry: DROP_ENTRY.toLowerCase(),
         wallet: WALLET.toLowerCase(),
         phase: "in_block",
         resultName: "STALE_VERSION",
@@ -244,6 +247,7 @@ describe("writeChainVote", () => {
     txId: `0x${"7e".repeat(32)}`,
     primaryType: "VoteSet",
     scope: DROP_UUID,
+    entry: DROP_ENTRY.toLowerCase(),
     wallet: WALLET.toLowerCase(),
     phase: "in_block",
     resultName: null,
@@ -348,6 +352,55 @@ describe("writeChainVote", () => {
     });
   });
 
+  it("sends a repeat vote after an edit: a vote held on the version it replaced isn't the latest's", async () => {
+    // The drop is under e's id; this browser saw a block take a vote of
+    // 20 on e, and then an edit replaced e with e', resetting it.
+    const EDITED: Hex = `0x${"e7".repeat(32)}`;
+    gateway.getEntry.mockImplementation(
+      async (id) =>
+        ({
+          entryId: id,
+          decisionId: DECISION,
+          status: id === ENTRY ? "edited" : "active",
+        }) as never
+    );
+    getState.mockImplementation(async (key: string) => ({
+      key,
+      value: null,
+      valueFields: key === `0x0617${ENTRY.slice(2)}` ? { next: EDITED } : null,
+    }));
+    gateway.getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VOTER,
+      votes: [{ entryId: ENTRY, value: "20", updatedHeight: 40 }],
+    } as never);
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      {
+        txId: `0x${"7e".repeat(32)}`,
+        primaryType: "VoteSet",
+        scope: ENTRY,
+        entry: ENTRY.toLowerCase(),
+        wallet: WALLET.toLowerCase(),
+        phase: "in_block",
+        resultName: null,
+        amount: 20,
+        height: 95,
+      },
+    ]);
+    getTx.mockResolvedValue({ status: "in_block", height: 95 });
+
+    // The same 20 again, now on e'.
+    await expect(
+      writeChainVote(config, WALLET, { dropId: ENTRY, amount: 20n })
+    ).resolves.toBe("sent");
+    expect(lastRequest().body).toMatchObject({
+      entryId: EDITED,
+      amount: "20",
+      priorVoteVersion: "0",
+    });
+    expect(getTx).not.toHaveBeenCalled();
+  });
+
   it("signs with the session key when its grant lists VOTE_SET", async () => {
     sessionKey.mockResolvedValue({
       ...KEY,
@@ -394,7 +447,7 @@ describe("writeChainVote", () => {
       "VoteSet",
       1_796_410_000_000,
       { status: "in_block" },
-      { scope: DROP_UUID, amount: 3, wallet: WALLET }
+      { scope: DROP_UUID, entry: DROP_ENTRY, amount: 3, wallet: WALLET }
     );
   });
 
@@ -594,7 +647,7 @@ describe("a write a block took", () => {
       1_796_410_000_000,
       status,
       // The drop and the vote, to show it until 6529.io's list has it.
-      { scope: DROP_UUID, amount: 25, wallet: WALLET }
+      { scope: DROP_UUID, entry: DROP_ENTRY, amount: 25, wallet: WALLET }
     );
   });
 
@@ -622,7 +675,7 @@ describe("a write a block took", () => {
       "VoteSet",
       1_796_410_000_000,
       refused,
-      { scope: DROP_UUID, amount: 25, wallet: WALLET }
+      { scope: DROP_UUID, entry: DROP_ENTRY, amount: 25, wallet: WALLET }
     );
   });
 
