@@ -137,6 +137,54 @@ export function startStagingJourneySetup(
   }
 }
 
+/** A staging journey whose steps build on each other. */
+export interface SerialStagingJourney {
+  /** The time each step may take. */
+  readonly testTimeoutMs: number;
+  /** The time the set-up in `beforeAll` may take. */
+  readonly setupTimeoutMs: number;
+  /** The one project the journey runs on. */
+  readonly project: string;
+  /** For the skip reason on other projects. */
+  readonly journey: string;
+  /** For the missing access code error. */
+  readonly pack: string;
+  /** Why the journey is skipped, or null when the pack opted in. */
+  readonly optInProblem: string | null;
+}
+
+/** The parts of the spec's `test` object a serial staging journey uses. */
+interface SerialStagingJourneyTest extends StagingJourneyTest {
+  beforeAll(
+    inner: (
+      fixtures: { readonly browser: Browser },
+      testInfo: TestInfo
+    ) => Promise<void>
+  ): void;
+}
+
+/**
+ * The start of a staging journey whose steps build on each other. Call it
+ * first in the journey's describe block: the steps run in order in one
+ * worker (configureStagingJourney), and the `beforeAll` starts the set-up
+ * (startStagingJourneySetup) and then runs `setUp`.
+ */
+export function setUpStagingJourney(
+  journeyTest: SerialStagingJourneyTest,
+  journey: SerialStagingJourney,
+  setUp: (browser: Browser, testInfo: TestInfo) => Promise<void>
+): void {
+  configureStagingJourney(journeyTest, {
+    mode: "serial",
+    testTimeoutMs: journey.testTimeoutMs,
+    optInProblem: journey.optInProblem,
+  });
+  journeyTest.beforeAll(async ({ browser }, testInfo) => {
+    startStagingJourneySetup(testInfo, journey);
+    await setUp(browser, testInfo);
+  });
+}
+
 export interface StagingE2eeUser {
   readonly label: string;
   readonly key: ScriptedWalletKey;

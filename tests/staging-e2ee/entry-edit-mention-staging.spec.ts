@@ -14,13 +14,13 @@ import {
 import {
   attachSessionEvidence,
   closeSessions,
-  configureStagingJourney,
   createThrowawayUser,
   prepareProfileSession,
+  type SerialStagingJourney,
+  setUpStagingJourney,
   stagingApiError,
   stagingApiRequest,
   stagingJourneyOptInProblem,
-  startStagingJourneySetup,
   type StagingE2eeSession,
   SYNC_TIMEOUT_MS,
 } from "../support/staging-e2ee/session";
@@ -41,14 +41,17 @@ import {
  * are read from each person's own notifications.
  */
 
-const SETUP_TIMEOUT_MS = 15 * 60_000;
-const TEST_TIMEOUT_MS = 10 * 60_000;
-const DESKTOP_PROJECT = "web-desktop-chromium";
-
-const OPT_IN_PROBLEM = stagingJourneyOptInProblem(
-  "The staging entry edit mention journey",
-  process.env["PLAYWRIGHT_BASE_URL"]
-);
+const ENTRY_EDIT_JOURNEY: SerialStagingJourney = {
+  setupTimeoutMs: 15 * 60_000,
+  testTimeoutMs: 10 * 60_000,
+  project: "web-desktop-chromium",
+  journey: "The staging entry edit mention journey",
+  pack: "The staging entry edit mention journey",
+  optInProblem: stagingJourneyOptInProblem(
+    "The staging entry edit mention journey",
+    process.env["PLAYWRIGHT_BASE_URL"]
+  ),
+};
 
 /** The person as a mention: their handle and profile id. */
 function person(session: StagingE2eeSession) {
@@ -117,19 +120,7 @@ function requireWorld(): World {
 
 test.describe("Entry edit mention notices between real users on staging @large", () => {
   // The steps build on each other.
-  configureStagingJourney(test, {
-    mode: "serial",
-    testTimeoutMs: TEST_TIMEOUT_MS,
-    optInProblem: OPT_IN_PROBLEM,
-  });
-
-  test.beforeAll(async ({ browser }, testInfo) => {
-    startStagingJourneySetup(testInfo, {
-      setupTimeoutMs: SETUP_TIMEOUT_MS,
-      project: DESKTOP_PROJECT,
-      journey: "The staging entry edit mention journey",
-      pack: "The staging entry edit mention journey",
-    });
+  setUpStagingJourney(test, ENTRY_EDIT_JOURNEY, async (browser, testInfo) => {
     const runId = newRunId();
     // Each signs in again once the profile exists, as returning users do.
     const again = { signInAgainWithProfile: true };
