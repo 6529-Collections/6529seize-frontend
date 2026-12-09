@@ -303,6 +303,11 @@ function useWaveMessagesStore() {
     return waveMessagesRef.current[key];
   }, []);
 
+  const getCachedWaves = useCallback(
+    (): readonly WaveMessages[] => Object.values(waveMessagesRef.current),
+    []
+  );
+
   // Stable function to subscribe a listener for a specific key
   const subscribe = useCallback(
     (key: string, listener: Listener) => {
@@ -756,6 +761,7 @@ function useWaveMessagesStore() {
 
   return {
     getData,
+    getCachedWaves,
     subscribe,
     unsubscribe,
     trackActiveWave,

@@ -48,6 +48,7 @@ export const clearPersonalReportQueries = (
 const CONTENT_PRESENTATION_QUERY_ROOTS = [
   QueryKey.DROP,
   QueryKey.DROPS,
+  QueryKey.DROP_REACTIONS,
   QueryKey.DROPS_LEADERBOARD,
   QueryKey.PROFILE_DROPS,
   QueryKey.IDENTITY_NOTIFICATIONS,
@@ -105,10 +106,22 @@ export const invalidateContentModerationPresentation = async (
   );
 };
 
+const profileBlockChangeListeners = new Set<() => void>();
+
+export function subscribeToProfileBlockChanges(
+  listener: () => void
+): () => void {
+  profileBlockChangeListeners.add(listener);
+  return () => {
+    profileBlockChangeListeners.delete(listener);
+  };
+}
+
 export const reconcileIdentityFollowingAfterBlockChange = async (
   queryClient: QueryClient,
   profileHandle: string | null | undefined
 ): Promise<void> => {
+  profileBlockChangeListeners.forEach((listener) => listener());
   if (profileHandle) {
     // Preserve legacy eager clearing; viewer-scoped entries must only refetch.
     // This helper has no viewer identity and must not overwrite other accounts.
