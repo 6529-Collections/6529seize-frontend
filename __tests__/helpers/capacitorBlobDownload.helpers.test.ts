@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import {
   downloadAndSaveToDeviceInNativeApp,
   downloadAndShareInNativeApp,
@@ -336,12 +337,23 @@ describe("saveFetchedBlobToDeviceInNativeApp", () => {
 
 it("keeps artwork in the cache while Photos imports it and then deletes the temporary file", async () => {
   const file = new File(["artwork"], "artwork.png", { type: "image/png" });
-  jest.mocked(saveCachedArtworkToPhotos).mockImplementation(async () => {
-    expect(deletedPaths()).toEqual([]);
+  const importStarted = createDeferredPromise<void>();
+  const importFinished = createDeferredPromise<void>();
+  const nativeSave = jest.mocked(saveCachedArtworkToPhotos);
+  nativeSave.mockImplementationOnce(() => {
+    importStarted.resolve(undefined);
+    return importFinished.promise;
   });
 
-  await saveArtworkToPhotosInNativeApp(file, file.name);
-  expect(saveCachedArtworkToPhotos).toHaveBeenCalledWith("file://x");
+  const saving = saveArtworkToPhotosInNativeApp(file, file.name);
+  await Promise.race([importStarted.promise, saving]);
+  try {
+    expect(nativeSave).toHaveBeenCalledWith("file://x");
+    expect(deletedPaths()).toEqual([]);
+  } finally {
+    importFinished.resolve(undefined);
+    await saving;
+  }
   expect(deletedPaths()).toEqual([
     { directory: "CACHE", path: `share-temp/${now}-artwork.png` },
   ]);
