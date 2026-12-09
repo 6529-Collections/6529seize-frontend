@@ -72,7 +72,7 @@ describe("dropShowsEntry", () => {
     ).toBe(true);
   });
 
-  it("tells another title, words, media, quoted drop, file or metadata apart", () => {
+  it("tells another title, words, media, quoted drop or metadata apart", () => {
     expect(dropShowsEntry(drop({ title: "Old" }), fields)).toBe(false);
     expect(dropShowsEntry(drop({}, { content: "Old words" }), fields)).toBe(
       false
@@ -81,13 +81,51 @@ describe("dropShowsEntry", () => {
     expect(dropShowsEntry(drop({}, { quoted_drop: null }), fields)).toBe(
       false
     );
-    expect(dropShowsEntry(drop({}, { attachments: [] }), fields)).toBe(false);
     expect(
       dropShowsEntry(
         drop({ metadata: [{ data_key: "a", data_value: "1" }] }),
         fields
       )
     ).toBe(false);
+    expect(
+      dropShowsEntry(
+        drop({
+          metadata: [
+            { data_key: "a", data_value: "1" },
+            { data_key: "b", data_value: "3" },
+          ],
+        }),
+        fields
+      )
+    ).toBe(false);
+  });
+
+  // 6529.io lists an entry made on the 6529 Network through its create-drop
+  // validation, which trims the title and each metadata key and value, and
+  // lists no attached file for it.
+  it("matches a padded title as 6529.io stores it, trimmed", () => {
+    expect(
+      dropShowsEntry(drop(), { ...fields, title: "  Title \n" })
+    ).toBe(true);
+    expect(
+      dropShowsEntry(drop({ title: null }), { ...fields, title: "   " })
+    ).toBe(true);
+  });
+
+  it("matches padded metadata as 6529.io stores it, trimmed", () => {
+    expect(
+      dropShowsEntry(drop(), {
+        ...fields,
+        metadata: [
+          { data_key: " a", data_value: "1 " },
+          { data_key: "b\n", data_value: "\t2" },
+        ],
+      })
+    ).toBe(true);
+  });
+
+  it("matches an entry with an attached file on a drop that lists none", () => {
+    expect(dropShowsEntry(drop({}, { attachments: [] }), fields)).toBe(true);
   });
 });
 

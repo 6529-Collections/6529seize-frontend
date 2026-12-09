@@ -56,8 +56,16 @@ const asText = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null;
 
 /**
- * A part as an edit form fills it in and sends it back: its words, its
- * media, the drop it quotes and its attached files.
+ * A title or a metadata key or value as 6529.io stores an entry's: its
+ * create-drop validation trims it, and a title left empty is no title.
+ */
+const asStored = (value: unknown): string | null =>
+  asText(typeof value === "string" ? value.trim() : value);
+
+/**
+ * A part as 6529.io lists an entry's: its words, its media and the drop it
+ * quotes. Attached files are left out, since 6529.io lists none for an
+ * entry on the 6529 Network.
  */
 const partKey = (value: unknown): string => {
   const part = asRecord(value);
@@ -74,19 +82,16 @@ const partKey = (value: unknown): string => {
     quoted === null
       ? null
       : [asText(quoted["drop_id"]), quoted["drop_part_id"] ?? null],
-    asList(part["attachments"]).map((attachment) =>
-      asText(asRecord(attachment)["attachment_id"])
-    ),
   ]);
 };
 
-/** The metadata rows, in any order. */
+/** The metadata rows as 6529.io stores them, in any order. */
 const metadataKeys = (value: unknown): string[] =>
   asList(value)
     .map((row) =>
       JSON.stringify([
-        asText(asRecord(row)["data_key"]),
-        asText(asRecord(row)["data_value"]),
+        asStored(asRecord(row)["data_key"]),
+        asStored(asRecord(row)["data_value"]),
       ])
     )
     .sort((a, b) => (a < b ? -1 : Number(a > b)));
@@ -95,14 +100,14 @@ const sameList = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((item, index) => item === b[index]);
 
 /**
- * Whether the drop shows this content: the same title, the same parts
- * (words, media, quoted drop, attached files) in order, and the same
- * metadata rows. These are what an edit form fills in from the drop and
- * sends again; a drop that differs in any of them shows another version.
+ * Whether the drop shows this content, compared as 6529.io stores it: the
+ * same title, the same parts (words, media, quoted drop) in order, and the
+ * same metadata rows. These are what an edit form fills in from the drop;
+ * a drop that differs in any of them shows another version.
  */
 export function dropShowsEntry(drop: ApiDrop, fields: EntryFields): boolean {
   return (
-    asText(fields["title"]) === asText(drop.title) &&
+    asStored(fields["title"]) === asStored(drop.title) &&
     sameList(asList(fields["parts"]).map(partKey), drop.parts.map(partKey)) &&
     sameList(metadataKeys(fields["metadata"]), metadataKeys(drop.metadata))
   );
