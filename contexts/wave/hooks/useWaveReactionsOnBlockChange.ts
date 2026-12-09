@@ -49,11 +49,11 @@ export function useWaveReactionsOnBlockChange({
       );
       const updates = getData(waveId)?.drops.flatMap((drop) => {
         if (drop.type !== DropSize.FULL) return [];
-        const reactions = reactionsByDrop.get(drop.id);
         const previous = previousReactions.get(drop.id);
+        if (!previous) return [];
+        const reactions = reactionsByDrop.get(drop.id);
         if (
           !reactions ||
-          !previous ||
           previous.reactions !== drop.reactions ||
           previous.version !== getReactionVersion(waveId, drop.id)
         ) {
