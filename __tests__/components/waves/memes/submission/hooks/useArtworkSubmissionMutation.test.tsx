@@ -1025,7 +1025,8 @@ describe("editing an entry on the 6529 Network", () => {
     );
   });
 
-  it("keeps the wave-moved refusal before rule version 16, reading nothing", async () => {
+  it("keeps the wave-moved refusal while entries don't go to the 6529 Network, reading nothing", async () => {
+    // No chain edit writer: the 6529 Network takes no waves writes now.
     mockChainEditsOn = false;
     const { result } = setupEdit();
     await act(async () => {
@@ -1040,6 +1041,30 @@ describe("editing an entry on the 6529 Network", () => {
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
     expect(result.current.submissionErrorCode).toBe(
       "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
+  });
+
+  it("before rule version 16, says the 6529 Network takes no edits yet, sending nothing", async () => {
+    // The route check reads the rule version: below 16 it refuses.
+    mockEditRoute.mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "This entry can't be edited now.",
+        "UNKNOWN_VERSION"
+      )
+    );
+    const { result } = setupEdit();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(result.current.submissionError).toBe(
+      "The 6529 Network doesn't take entry edits yet. Try again once it does."
     );
   });
 
