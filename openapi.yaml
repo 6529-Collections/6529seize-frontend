@@ -21174,6 +21174,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/profiles/profile-activity-logs.handlers"
+          name: handleGetProfileActivityLogs
       parameters:
         - name: activity_scope
           in: query
@@ -21257,15 +21263,22 @@ paths:
         - name: page
           in: query
           required: false
-          description: Page number, starting at 1.
+          description: >-
+            Page number, starting at 1. Outside NIC mode a value is read up to
+            its first non-digit (`2abc` is page 2), and an invalid or
+            non-positive value gets page 1. NIC mode needs a whole number of at
+            least 1; anything else answers 400.
           schema:
             type: integer
         - name: page_size
           in: query
           required: false
           description: >-
-            Entries per page, 500 by default. A larger value gets pages of 500
-            entries. NIC mode defaults to 50 and accepts 1 to 500.
+            Entries per page. Outside NIC mode the default is 500, a larger value
+            gets pages of 500 entries, a value is read up to its first non-digit
+            (`20abc` is 20), and an invalid or non-positive value gets 50. NIC
+            mode defaults to 50 and accepts whole numbers from 1 to 500;
+            anything else answers 400.
           schema:
             type: integer
       responses:
@@ -21277,6 +21290,12 @@ paths:
                 $ref: "#/components/schemas/ApiProfileActivityLogPage"
         "400":
           description: Invalid NIC scope, page size, cursor or filter combination.
+        "404":
+          description: "`group_id` names no group."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profile-preferences:
     get:
       tags:
