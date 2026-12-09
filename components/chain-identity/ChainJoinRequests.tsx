@@ -259,6 +259,8 @@ function JoinRequestCard({
     (heardMove.phase === "failed" || isRefusedInBlock(heardMove))
       ? stateOf(heardMove)
       : null;
+  // The action's state as the card shows it.
+  const shownState = heardRefusal ?? action.state;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
@@ -454,12 +456,14 @@ function JoinRequestCard({
     lapsedJoin !== null ||
     gone;
   // A join whose block wasn't kept can still go into a later one until its
-  // time passes: it hasn't failed to go through. (`signed` is true then.)
+  // time passes (`signed` is true then), and so can one that a block not
+  // final refused: it hasn't failed to go through.
   const goneShown =
     gone &&
     !(
       (action.state.kind === "unkept" && !action.state.lapsed) ||
-      heardNotKept
+      heardNotKept ||
+      (shownState.kind === "failed" && isRefusedNotFinal(shownState.error))
     );
   const controlUnread = controlFailed
     ? t(locale, "chainIdentity.requests.controlUnread", {
@@ -566,7 +570,7 @@ function JoinRequestCard({
       </div>
       <ChainActionStatus
         state={shownBeforeHandOff(
-          heardRefusal ?? action.state,
+          shownState,
           handedOff || lapsedJoin !== null || goneShown
         )}
         note={

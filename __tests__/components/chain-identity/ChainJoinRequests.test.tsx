@@ -1953,6 +1953,90 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("doesn't say the join didn't go through while a block not final has refused it, though a later read no longer lists it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    const refusal =
+      "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another.";
+    try {
+      await signIntoBlock(12, controlRead({ readHeight: 11 }));
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // A block not final refused it: it may still go in.
+      await move("in_block", "IDENTITY_FULL");
+      expect(await screen.findByText(refusal)).toBeInTheDocument();
+      // The read 15 seconds on, at 12, lists the join as waiting, for a day
+      // a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // The read 30 seconds on, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await moveOn(15_000);
+      expect(
+        screen.queryByText("Joining tester_one didn't go through.")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(refusal)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("doesn't say a join sent again didn't go through while a block not final has refused it, though a later read no longer lists it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    const refusal =
+      "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another.";
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // A block not final refused it: it may still go in.
+      await move("in_block", "IDENTITY_FULL");
+      expect(await screen.findByText(refusal)).toBeInTheDocument();
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // The read 30 seconds after Send again, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await moveOn(15_000);
+      expect(
+        screen.queryByText("Joining tester_one didn't go through.")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(refusal)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
   it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
