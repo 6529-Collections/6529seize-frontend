@@ -1257,7 +1257,8 @@ describe("handing a join to the page once a block took it", () => {
   /**
    * Gives the join's moves to every subscriber, so the card's action and
    * its hand-off both hear them: `move` tells them the join's next phase,
-   * and `hearing` counts them.
+   * with the chain's reason when a block refused it, and `hearing` counts
+   * them.
    */
   function hearMoves() {
     const listeners = new Set<(record: InBlockRecord) => void>();
@@ -1269,7 +1270,10 @@ describe("handing a join to the page once a block took it", () => {
         };
       }
     );
-    const move = async (phase: InBlockPhase) => {
+    const move = async (
+      phase: InBlockPhase,
+      resultName: string | null = null
+    ) => {
       await act(async () => {
         for (const listener of [...listeners]) {
           listener({
@@ -1279,7 +1283,7 @@ describe("handing a join to the page once a block took it", () => {
             height: 12,
             block: null,
             phase,
-            resultName: null,
+            resultName,
             scope: null,
             amount: null,
             wallet: JOINING_WALLET.toLowerCase(),
@@ -1698,6 +1702,41 @@ describe("handing a join to the page once a block took it", () => {
       ).not.toBeInTheDocument();
       await moveOn(30_000);
       expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // A block not final refused it, so it may still go in: the read 15
+      // seconds on, at 12, hands nothing over.
+      await move("in_block", "IDENTITY_FULL");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A block took it after all: the read 30 seconds on, still at 12,
+      // hands it over, once.
+      await move("in_block");
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
       hearNothing();
