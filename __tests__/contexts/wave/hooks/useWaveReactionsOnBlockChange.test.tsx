@@ -66,12 +66,21 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     };
     act(() => {
       result.current.updateData({
+        key: "background-wave",
+        drops: [{ ...lightDrop, waveId: "background-wave" }],
+      });
+      result.current.updateData({
         key: "wave-1",
         drops: [original, lightDrop],
         latestFetchedSerialNo: 2,
         hasNextPage: true,
       });
+      result.current.trackActiveWave("wave-1");
     });
+    expect(result.current.getCachedWaves().map(({ id }) => id)).toEqual([
+      "wave-1",
+      "background-wave",
+    ]);
 
     await act(async () => {
       await reconcileIdentityFollowingAfterBlockChange(
@@ -89,7 +98,7 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     expect(result.current.getData("wave-1")?.drops).toHaveLength(2);
   });
 
-  it("refreshes the next Wave when the first Wave's read fails", async () => {
+  it("refreshes another Wave while a slow read is still pending", async () => {
     const store = createStore();
     const wave = store.getData();
     store.getCachedWaves.mockReturnValue([
@@ -97,9 +106,15 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
       wave,
     ]);
     const reactions = [{ reaction: ":+1:", profiles: [], count: 1 }];
+    let rejectSlowRead: (error: Error) => void = () => undefined;
     jest
       .mocked(fetchDropsByIds)
-      .mockRejectedValueOnce(new Error("Wave unavailable"))
+      .mockImplementationOnce(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            rejectSlowRead = reject;
+          })
+      )
       .mockResolvedValueOnce([{ ...originalApiDrop, reactions }]);
     const logError = jest
       .spyOn(console, "error")
@@ -117,6 +132,11 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
         key: "wave-1",
         drops: [{ ...original, reactions }],
       });
+      expect(logError).not.toHaveBeenCalled();
+      await act(async () => {
+        rejectSlowRead(new Error("Wave unavailable"));
+      });
+      expect(logError).toHaveBeenCalledTimes(1);
     } finally {
       logError.mockRestore();
     }
