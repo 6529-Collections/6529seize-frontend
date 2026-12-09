@@ -11,6 +11,7 @@ import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
 import type { LoopStory, LoopTally } from "../loopModel";
 import {
+  etherIsExact,
   etherText,
   FOCUS,
   LINE_BUTTON,
@@ -292,7 +293,13 @@ function fundsSteps(story: LoopStory): FundsStepItem[] {
     const date = museumDate(transaction.date);
     if (transaction.step === "paid") {
       items.push({
-        text: paidText(etherText(transaction.amountWei), date),
+        // A rounded amount is left to the headline, which says "about".
+        text: paidText(
+          etherIsExact(transaction.amountWei)
+            ? etherText(transaction.amountWei)
+            : null,
+          date
+        ),
         date: transaction.date,
         rank: 1,
       });
