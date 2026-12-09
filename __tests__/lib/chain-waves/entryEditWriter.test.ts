@@ -215,11 +215,17 @@ describe("writeChainEntryEdit", () => {
   });
 
   it("never signs with a session key, which the chain refuses for an edit", async () => {
+    // A key whose grant even lists the edit's operation: the wallet signs.
+    sessionKey.mockResolvedValue({
+      keyId: "0x01",
+      grantId: "0x02",
+      ops: [0x060c],
+    });
     await edit();
-    expect(sessionKey).not.toHaveBeenCalled();
     expect(sessionSigner).not.toHaveBeenCalled();
     expect(walletSigner).toHaveBeenCalledWith(config, WALLET);
     expect(run.mock.calls.at(-1)?.[2].keyType).toBe(1);
+    expect(sessionKey).not.toHaveBeenCalled();
   });
 
   it("a second edit from the same drop signs for the latest version, not the first", async () => {
