@@ -256,7 +256,7 @@ export default function CompetitionEntryForm({
     )
   );
   // An edit keeps the entry's media and attachments unless the author
-  // replaces them, by choice or by adding a new file.
+  // replaces them by choice. A new file replaces the media alone.
   const kept = edit ? keptEntryParts(edit.drop) : [];
   const hasKept = kept.some(
     (part) => part.media.length > 0 || part.attachments.length > 0
@@ -418,16 +418,19 @@ export default function CompetitionEntryForm({
       if (edit) {
         if (!editChainEntry) return;
         // The new content takes a new entry's steps. With no new file, the
-        // entry's media stay as they stand.
+        // entry's media stay as they stand; a new file takes the media's
+        // place, and the attached files stay.
         const built = withKeptEntryLinks(await buildDrop(), edit.drop);
         const hasNewMedia = built.parts.some((part) => part.media.length > 0);
+        const keptNow = hasNewMedia
+          ? kept.map((part) => ({ media: [], attachments: part.attachments }))
+          : kept;
         chainSendSeq.current += 1;
         const seq = chainSendSeq.current;
         const current = () => mounted.current && chainSendSeq.current === seq;
         const receipt = await editChainEntry({
           dropId: edit.drop.id,
-          request:
-            keepsMedia && !hasNewMedia ? withKeptMedia(built, kept) : built,
+          request: keepsMedia ? withKeptMedia(built, keptNow) : built,
           terms: null,
           inDesktop,
           onStage: setChainStage,

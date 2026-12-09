@@ -796,6 +796,30 @@ describe("editing an entry on the 6529 Network", () => {
     );
   });
 
+  it("a new file takes the media's place, and the attached files stay", async () => {
+    const newMedia = {
+      url: "https://example.org/new.png",
+      mime_type: "image/png",
+    };
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [
+        { content: "The entry's words", media: [newMedia], quoted_drop: null },
+      ],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([newMedia]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+    expect(part.quoted_drop).toEqual({ drop_id: "quoted", drop_part_id: 1 });
+  });
+
   it("offers no save once the window is over", () => {
     renderEdit(0);
     expect(
