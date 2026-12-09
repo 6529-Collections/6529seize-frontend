@@ -4511,6 +4511,8 @@ paths:
                 $ref: "#/components/schemas/ApiCollectPlan"
         "400":
           description: Invalid collecting request
+        "401":
+          description: Authentication required
         "403":
           description: Profile not authorized
         "404":
@@ -4551,8 +4553,6 @@ paths:
                 $ref: "#/components/schemas/ApiCollectPlan"
         "400":
           description: Invalid collecting request
-        "401":
-          description: Authentication required
         "403":
           description: Profile not authorized
         "404":
