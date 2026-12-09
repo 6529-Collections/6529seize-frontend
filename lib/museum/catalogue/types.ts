@@ -518,6 +518,15 @@ export interface CatalogueTally {
    * milliseconds, so a vote set late counts in part; null when none is recorded.
    */
   readonly timeLockMs: number | null;
+  /**
+   * An approval Wave's rule: it adopts a proposal when the vote, for less
+   * against, reaches `tdh` and holds it for `holdMs` milliseconds. Null for
+   * a ranking Wave, or when the record does not give both figures.
+   */
+  readonly threshold: {
+    readonly tdh: number;
+    readonly holdMs: number;
+  } | null;
   /** Largest counted vote first. */
   readonly votes: readonly CatalogueVote[];
   readonly proof: RecordProof;
