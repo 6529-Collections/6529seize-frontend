@@ -1,6 +1,7 @@
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentitySubscriptionActions } from "@/generated/models/ApiIdentitySubscriptionActions";
 import type { QueryClient } from "@tanstack/react-query";
+import { publishProfileBlockChange } from "./profile-block-changes";
 
 export const MODERATION_QUEUE_QUERY_KEY = [
   QueryKey.CONTENT_MODERATION_REPORTS,
@@ -106,22 +107,11 @@ export const invalidateContentModerationPresentation = async (
   );
 };
 
-const profileBlockChangeListeners = new Set<() => void>();
-
-export function subscribeToProfileBlockChanges(
-  listener: () => void
-): () => void {
-  profileBlockChangeListeners.add(listener);
-  return () => {
-    profileBlockChangeListeners.delete(listener);
-  };
-}
-
 export const reconcileIdentityFollowingAfterBlockChange = async (
   queryClient: QueryClient,
   profileHandle: string | null | undefined
 ): Promise<void> => {
-  profileBlockChangeListeners.forEach((listener) => listener());
+  publishProfileBlockChange();
   if (profileHandle) {
     // Preserve legacy eager clearing; viewer-scoped entries must only refetch.
     // This helper has no viewer identity and must not overwrite other accounts.

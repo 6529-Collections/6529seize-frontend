@@ -14,9 +14,11 @@ import { fetchDropsByIds } from "@/services/api/drop-api";
 import { reconcileIdentityFollowingAfterBlockChange } from "@/services/content-moderation/content-moderation-query";
 import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
+import { deserialize, serialize } from "node:v8";
 
 jest.mock("@/services/api/drop-api", () => ({
   fetchDropsByIds: jest.fn(),
+  isDropFromCurrentBlockVersion: jest.fn(() => true),
 }));
 
 const originalApiDrop = Object.assign(new ApiDrop(), {
@@ -26,6 +28,7 @@ const originalApiDrop = Object.assign(new ApiDrop(), {
   wave: { id: "wave-1" },
   author: { id: "author", handle: "author" },
   metadata: [],
+  boosts: 0,
   parts: [{ part_id: 1, content: "Comment", media: [], attachments: [] }],
   reactions: [{ reaction: ":+1:", profiles: [], count: 2 }],
 });
@@ -49,6 +52,17 @@ const createStore = () => {
 };
 
 describe("Wave reaction refresh after blocking or unblocking", () => {
+  const originalStructuredClone = globalThis.structuredClone;
+
+  beforeAll(() => {
+    globalThis.structuredClone ??= <T,>(value: T): T =>
+      deserialize(serialize(value)) as T;
+  });
+
+  afterAll(() => {
+    globalThis.structuredClone = originalStructuredClone;
+  });
+
   beforeEach(() => jest.clearAllMocks());
 
   it("refreshes resident drop reactions while preserving the loaded Wave history", async () => {
@@ -183,6 +197,55 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
 
     expect(store.updateData).not.toHaveBeenCalled();
   });
+
+  it.each([false, true])(
+    "applies a block refresh during an optimistic boost (rolled back: %s)",
+    async (rollBackBoost) => {
+      let finishFetch: (drops: ApiDrop[]) => void = () => undefined;
+      jest.mocked(fetchDropsByIds).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishFetch = resolve;
+          })
+      );
+      const { result } = renderHook(() => {
+        const store = useWaveMessagesStore();
+        useWaveReactionsOnBlockChange(store);
+        return store;
+      });
+      const waveId = original.wave.id;
+      act(() => {
+        result.current.updateData({ key: waveId, drops: [original] });
+      });
+      await act(async () => {
+        await reconcileIdentityFollowingAfterBlockChange(
+          new QueryClient(),
+          "alice"
+        );
+      });
+      expect(fetchDropsByIds).toHaveBeenCalledWith([original.id]);
+
+      act(() => {
+        const optimistic = result.current.optimisticUpdateDrop({
+          waveId,
+          dropId: original.id,
+          update: (drop) => {
+            if (drop.type === DropSize.FULL) drop.boosts = 1;
+          },
+        });
+        expect(optimistic).not.toBeNull();
+        if (rollBackBoost) optimistic?.rollback();
+      });
+
+      await act(async () => {
+        finishFetch([{ ...originalApiDrop, reactions: [] }]);
+      });
+      expect(result.current.getData(waveId)?.drops[0]).toMatchObject({
+        boosts: rollBackBoost ? 0 : 1,
+        reactions: [],
+      });
+    }
+  );
 
   it("keeps a live reaction update even when its reactions match the stored list", async () => {
     let finishFetch: (drops: ApiDrop[]) => void = () => undefined;

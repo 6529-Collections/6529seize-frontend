@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { fetchDropsV2ByIds } from "@/services/api/wave-drops-v2-api";
+import { getProfileBlockVersion } from "@/services/content-moderation/profile-block-changes";
 
 export const DROP_DETAIL_STALE_TIME_MS = 60 * 1000;
 export const DROP_BATCH_STALE_TIME_MS = 5 * 60 * 1000;
@@ -162,6 +163,13 @@ type PendingDropRequest = {
 let pendingDropRequests = new Map<string, PendingDropRequest[]>();
 let isDropBatchScheduled = false;
 
+const dropBlockVersions = new WeakMap<ApiDrop, number>();
+
+export function isDropFromCurrentBlockVersion(drop: ApiDrop): boolean {
+  const version = dropBlockVersions.get(drop);
+  return version === undefined || version === getProfileBlockVersion();
+}
+
 const flushPendingDropRequests = async () => {
   const currentRequests = pendingDropRequests;
   pendingDropRequests = new Map();
@@ -170,7 +178,12 @@ const flushPendingDropRequests = async () => {
   const dropIds = [...currentRequests.keys()];
 
   try {
-    const results = await fetchDropResultsByIds(dropIds);
+    let blockVersion: number;
+    let results: DropFetchResult[];
+    do {
+      blockVersion = getProfileBlockVersion();
+      results = await fetchDropResultsByIds(dropIds);
+    } while (blockVersion !== getProfileBlockVersion());
 
     for (const result of results) {
       const requests = currentRequests.get(result.dropId) ?? [];
@@ -178,6 +191,7 @@ const flushPendingDropRequests = async () => {
         requests.forEach((request) => request.reject(result.error));
         continue;
       }
+      dropBlockVersions.set(result.drop, blockVersion);
       requests.forEach((request) => request.resolve(result.drop));
     }
   } catch (error) {

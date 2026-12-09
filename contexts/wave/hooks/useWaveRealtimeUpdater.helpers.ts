@@ -9,7 +9,10 @@ import type { ApiDropPart } from "@/generated/models/ApiDropPart";
 import type { Drop, ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { ApiDropType } from "@/generated/models/ApiDropType";
-import { fetchDropByIdBatched } from "@/services/api/drop-api";
+import {
+  fetchDropByIdBatched,
+  isDropFromCurrentBlockVersion,
+} from "@/services/api/drop-api";
 
 import type { WaveDataStoreUpdater, WaveMessages } from "./types";
 import { WebSocketStatus } from "@/services/websocket/WebSocketTypes";
@@ -286,7 +289,10 @@ const applyCanonicalDropUpdate = async ({
   queryClient,
   updateData,
 }: CanonicalDropUpdateParams): Promise<void> => {
-  const apiDrop = options.canonicalDrop ?? (await fetchDropByIdBatched(dropId));
+  let apiDrop = options.canonicalDrop;
+  while (!apiDrop || !isDropFromCurrentBlockVersion(apiDrop)) {
+    apiDrop = await fetchDropByIdBatched(dropId);
+  }
   const preferExistingPollVote = options.preferExistingPollVote;
   const reconciledApiDrop =
     preferExistingPollVote === undefined
