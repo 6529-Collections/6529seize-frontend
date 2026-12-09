@@ -1,0 +1,125 @@
+import type { Hex } from "viem";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { docCid } from "@/lib/chain-waves/docs";
+import { dropShowsEntry, readEntryFields } from "@/lib/chain-waves/entryContent";
+import type { ChainEntry } from "@/lib/chain-waves/gateway";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: { getDoc: jest.fn() },
+}));
+
+const getDoc = chainGateway.getDoc as jest.Mock;
+
+const fields = {
+  title: "Title",
+  parts: [
+    {
+      content: "Words",
+      media: [{ url: "https://media.example/a.png", mime_type: "image/png" }],
+      quoted_drop: { drop_id: "drop-q", drop_part_id: 1 },
+      attachments: [{ attachment_id: "file-1" }],
+    },
+  ],
+  metadata: [
+    { data_key: "a", data_value: "1" },
+    { data_key: "b", data_value: "2" },
+  ],
+};
+
+/** The drop 6529.io shows for these fields, as its API writes them. */
+const drop = (overrides: Record<string, unknown> = {}, part = {}) =>
+  ({
+    title: "Title",
+    parts: [
+      {
+        part_id: 1,
+        content: "Words",
+        media: [{ url: "https://media.example/a.png", mime_type: "image/png" }],
+        quoted_drop: { drop_id: "drop-q", drop_part_id: 1, drop: {} },
+        attachments: [
+          { attachment_id: "file-1", file_name: "a.pdf", status: "ready" },
+        ],
+        ...part,
+      },
+    ],
+    metadata: [
+      { data_key: "b", data_value: "2" },
+      { data_key: "a", data_value: "1", resolved_profile: null },
+    ],
+    ...overrides,
+  }) as never;
+
+const bytesOf = (value: unknown) =>
+  new TextEncoder().encode(JSON.stringify(value));
+
+const entryWith = (contentCid?: Hex) =>
+  ({ entryId: `0x${"e1".repeat(32)}`, contentCid }) as unknown as ChainEntry;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe("dropShowsEntry", () => {
+  it("matches the drop showing the same fields, its metadata in any order", () => {
+    expect(dropShowsEntry(drop(), fields)).toBe(true);
+  });
+
+  it("takes no text and empty text alike", () => {
+    expect(
+      dropShowsEntry(drop({ title: null }), { ...fields, title: "" })
+    ).toBe(true);
+  });
+
+  it("tells another title, words, media, quoted drop, file or metadata apart", () => {
+    expect(dropShowsEntry(drop({ title: "Old" }), fields)).toBe(false);
+    expect(dropShowsEntry(drop({}, { content: "Old words" }), fields)).toBe(
+      false
+    );
+    expect(dropShowsEntry(drop({}, { media: [] }), fields)).toBe(false);
+    expect(dropShowsEntry(drop({}, { quoted_drop: null }), fields)).toBe(
+      false
+    );
+    expect(dropShowsEntry(drop({}, { attachments: [] }), fields)).toBe(false);
+    expect(
+      dropShowsEntry(
+        drop({ metadata: [{ data_key: "a", data_value: "1" }] }),
+        fields
+      )
+    ).toBe(false);
+  });
+});
+
+describe("readEntryFields", () => {
+  const manifest = { ...fields, v: 1, kind: "entry", nonce: "0x01" };
+
+  it("reads a version's fields from bytes that hash to its contentCid", async () => {
+    const bytes = bytesOf(manifest);
+    getDoc.mockResolvedValue(bytes);
+    const read = await readEntryFields(entryWith(docCid(bytes)));
+    expect(read).toEqual(fields);
+  });
+
+  it("refuses bytes that don't hash to the contentCid", async () => {
+    getDoc.mockResolvedValue(bytesOf({ ...manifest, title: "Other" }));
+    await expect(
+      readEntryFields(entryWith(docCid(bytesOf(manifest))))
+    ).rejects.toBeInstanceOf(ChainOperationError);
+  });
+
+  it("refuses a version with no contentCid, reading nothing", async () => {
+    await expect(readEntryFields(entryWith())).rejects.toBeInstanceOf(
+      ChainOperationError
+    );
+    expect(getDoc).not.toHaveBeenCalled();
+  });
+
+  it("refuses bytes that aren't an entry's manifest", async () => {
+    const bytes = bytesOf({ v: 1, kind: "profile" });
+    getDoc.mockResolvedValue(bytes);
+    await expect(readEntryFields(entryWith(docCid(bytes)))).rejects.toThrow(
+      "This entry's latest version couldn't be read from the 6529 Network."
+    );
+  });
+});

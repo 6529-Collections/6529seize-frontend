@@ -64,6 +64,10 @@ export const EDIT_WORDS = {
     files === 1 ? "1 attached file stays" : `${files} attached files stay`,
   replaceMedia: "Replace",
   keepMedia: "Keep current media",
+  behind:
+    "Your last edit isn't on this page yet, so you can't edit again until it is. Reload the page in a minute.",
+  unread:
+    "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
   edited: "Edited",
   editedNote: "Its author changed it in the 15 minutes after entering it.",
 } as const;

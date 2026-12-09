@@ -16,6 +16,7 @@ import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWa
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveData } from "@/hooks/useWaveData";
 import { chainGateway } from "@/lib/chain-identity/gateway";
+import { dropShowsEntry, readEntryFields } from "@/lib/chain-waves/entryContent";
 import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
 import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
@@ -104,6 +105,7 @@ export default function ChainEntryEditPanel({
         <ChainEntryEditAction
           drop={drop}
           entry={versions.latest}
+          edited={versions.edited.length > 0}
           decision={decision}
           viewer={viewer}
           ruleVersion={ruleVersion}
@@ -114,21 +116,66 @@ export default function ChainEntryEditPanel({
 }
 
 /**
+ * Whether the drop shows the entry's latest version, which an edit's form
+ * is filled in from: "yes", "behind" while 6529.io still shows an older
+ * one (it lists an edit once its block is final), "reading" while the
+ * latest version's content is read, and "unread" when it couldn't be.
+ * An entry never edited is the drop's own first version.
+ */
+type DropShowsLatest = "yes" | "behind" | "reading" | "unread";
+
+/** Why Edit waits, in its place. */
+const HELD_WORDS: Partial<Record<DropShowsLatest, string>> = {
+  behind: EDIT_WORDS.behind,
+  unread: EDIT_WORDS.unread,
+};
+
+function useDropShowsLatest(
+  drop: ExtendedDrop,
+  entry: ChainEntry,
+  edited: boolean,
+  enabled: boolean
+): DropShowsLatest {
+  const content = useQuery({
+    queryKey: [QueryKey.DROP, "chain-entry-content", entry.entryId],
+    queryFn: ({ signal }) => readEntryFields(entry, signal),
+    enabled: edited && enabled,
+    // A version's content never changes.
+    staleTime: Infinity,
+    retry: false,
+  });
+  if (!edited) {
+    return "yes";
+  }
+  if (content.isError) {
+    return "unread";
+  }
+  if (content.data === undefined) {
+    return "reading";
+  }
+  return dropShowsEntry(drop, content.data) ? "yes" : "behind";
+}
+
+/**
  * The author's Edit action while the window lasts, with the minutes left:
  * it opens the steps the entry was made with, filled in with the entry as
  * it stands. The new content takes a new entry's steps, then the wallet
  * signs the edit. 6529.io shows the new version on this same drop once its
- * block is final; until then the drop shows the entry as it was.
+ * block is final; until then the drop shows the entry as it was, and Edit
+ * waits: a form filled in from it would undo the last edit.
  */
 function ChainEntryEditAction({
   drop,
   entry,
+  edited,
   decision,
   viewer,
   ruleVersion,
 }: {
   readonly drop: ExtendedDrop;
   readonly entry: ChainEntry;
+  /** An edit replaced the drop's first version. */
+  readonly edited: boolean;
   readonly decision: ChainDecision | null;
   readonly viewer: Hex | null;
   readonly ruleVersion: number;
@@ -149,6 +196,12 @@ function ChainEntryEditAction({
     entry,
     decision,
   });
+  const showsLatest = useDropShowsLatest(
+    drop,
+    entry,
+    edited,
+    form !== null && minutesLeft > 0
+  );
   const { data: wave } = useWaveData({
     waveId: form !== null && (minutesLeft > 0 || open) ? drop.wave.id : null,
   });
@@ -163,14 +216,18 @@ function ChainEntryEditAction({
     return null;
   }
   const close = () => setOpen(false);
+  const held = HELD_WORDS[showsLatest] ?? null;
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
-      {minutesLeft > 0 && (
+      {minutesLeft > 0 && showsLatest === "yes" && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
           {editPrompt(locale, minutesLeft)}
         </p>
       )}
-      {!open && (
+      {!open && held !== null && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-300">{held}</p>
+      )}
+      {!open && showsLatest === "yes" && (
         <Button
           type="button"
           variant="secondary"

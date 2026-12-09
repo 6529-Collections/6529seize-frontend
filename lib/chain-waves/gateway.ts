@@ -49,6 +49,11 @@ export interface ChainEntry {
    * the entry that replaces it. The edit window counts from it.
    */
   readonly createdMs?: number;
+  /**
+   * Where the gateway's document store keeps its content (its manifest):
+   * a CID over the bytes, so they can be checked.
+   */
+  readonly contentCid?: Hex;
 }
 
 interface ChainVoterVotes {
