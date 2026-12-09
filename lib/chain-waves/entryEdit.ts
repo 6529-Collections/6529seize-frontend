@@ -260,8 +260,7 @@ export function withUntouchedWords(
   now: readonly string[]
 ): ApiCreateDropRequest {
   if (
-    start === null ||
-    start.length !== drop.parts.length ||
+    start?.length !== drop.parts.length ||
     now.length !== start.length ||
     request.parts.length !== start.length
   ) {
