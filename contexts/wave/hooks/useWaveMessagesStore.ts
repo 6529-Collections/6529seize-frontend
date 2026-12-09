@@ -8,13 +8,7 @@ import { DropSize, type Drop } from "@/helpers/waves/drop.helpers";
 import { ChatStore } from "@/lib/chat-store";
 import { PROFILE_SWITCHED_EVENT } from "@/services/auth/auth.utils";
 import type { WaveMessages, WaveMessagesUpdate } from "./types";
-import {
-  cloneDrop,
-  cloneValue,
-  collectDropChanges,
-  toDropRecord,
-  valuesEqual,
-} from "./wave-message-optimistic-update";
+import { applyOptimisticDropUpdate } from "./wave-message-optimistic-update";
 import {
   rememberEvictedWave,
   selectWavesToEvict,
@@ -52,6 +46,24 @@ function settleAcceptedPendingDrop(
   ) {
     chatStore.settlePendingSend(update.pendingDropId, acceptedDrop);
   }
+}
+
+function mergeStoredWaveDrops(
+  chatStore: ChatStore,
+  update: WaveMessagesUpdate,
+  drops: Drop[],
+  mergePolicy: WaveMessagesCommit["mergePolicy"],
+  existingDrops: Drop[]
+): Drop[] {
+  settleAcceptedPendingDrop(chatStore, update);
+  chatStore.merge(
+    update.key,
+    drops,
+    update.realtime ? "realtime" : mergePolicy
+  );
+  return chatStore.hasWave(update.key)
+    ? chatStore.getDrops(update.key)
+    : existingDrops;
 }
 
 function useWaveMessagesStore() {
@@ -303,6 +315,12 @@ function useWaveMessagesStore() {
     return waveMessagesRef.current[key];
   }, []);
 
+  const getReactionVersion = useCallback(
+    (waveId: string, dropId: string) =>
+      getChatStore().reactionVersion(waveId, dropId),
+    [getChatStore]
+  );
+
   const getCachedWaves = useCallback((): readonly WaveMessages[] => {
     const waves = Object.values(waveMessagesRef.current);
     const activeId = activeWaveIdRef.current;
@@ -385,15 +403,13 @@ function useWaveMessagesStore() {
         updatedWaveMessages.hasNextPage = update.hasNextPage;
       }
       if (update.drops !== undefined) {
-        const chatStore = getChatStore();
-        settleAcceptedPendingDrop(chatStore, update);
-        chatStore.merge(update.key, update.drops, mergePolicy);
-        // The store holds every drop the wave shows; without a store wave
-        // (nothing merged yet, or every copy tombstoned) the wave keeps
-        // what it has, as the old merge did for an empty batch.
-        updatedWaveMessages.drops = chatStore.hasWave(update.key)
-          ? chatStore.getDrops(update.key)
-          : updatedWaveMessages.drops;
+        updatedWaveMessages.drops = mergeStoredWaveDrops(
+          getChatStore(),
+          update,
+          update.drops,
+          mergePolicy,
+          updatedWaveMessages.drops
+        );
       }
 
       if (update.historyGaps !== undefined) {
@@ -608,83 +624,14 @@ function useWaveMessagesStore() {
       dropId: string;
       update: (draft: Drop) => Drop | void;
     }): { rollback: () => void } | null => {
-      const wave = waveMessagesRef.current[waveId];
-      if (!wave) {
-        return null;
-      }
-
-      const existingDrop = getChatStore().get(waveId, dropId);
-      if (!existingDrop) {
-        return null;
-      }
-
-      const original = cloneDrop(existingDrop);
-      const draft = cloneDrop(existingDrop);
-      const updated = update(draft) ?? draft;
-      const changes = collectDropChanges(original, updated);
-
-      if (changes.length === 0) {
-        return null;
-      }
-
-      updateData({
-        key: waveId,
-        drops: [updated],
+      return applyOptimisticDropUpdate({
+        getDrop: () =>
+          waveMessagesRef.current[waveId]
+            ? getChatStore().get(waveId, dropId)
+            : undefined,
+        putDrop: (drop) => updateData({ key: waveId, drops: [drop] }),
+        update,
       });
-
-      const rollback = () => {
-        const latestWave = waveMessagesRef.current[waveId];
-        if (!latestWave) {
-          return;
-        }
-
-        const latestDrop = getChatStore().get(waveId, dropId);
-        if (!latestDrop) {
-          return;
-        }
-
-        let nextDrop = cloneDrop(latestDrop);
-        const nextDropRecord = toDropRecord(nextDrop);
-        let shouldRollback = false;
-
-        for (const {
-          key,
-          originalHasKey,
-          optimisticHasKey,
-          originalValue,
-          optimisticValue,
-        } of changes) {
-          const currentHasKey = Object.hasOwn(nextDrop, key);
-          const currentValue = currentHasKey ? nextDropRecord[key] : undefined;
-
-          if (optimisticHasKey) {
-            if (!valuesEqual(currentValue, optimisticValue)) {
-              continue;
-            }
-          } else if (currentHasKey) {
-            continue;
-          }
-
-          if (originalHasKey) {
-            nextDropRecord[key] = cloneValue(originalValue);
-          } else {
-            delete nextDropRecord[key];
-          }
-
-          shouldRollback = true;
-        }
-
-        if (!shouldRollback) {
-          return;
-        }
-
-        updateData({
-          key: waveId,
-          drops: [nextDrop],
-        });
-      };
-
-      return { rollback };
     },
     [getChatStore, updateData]
   );
@@ -765,6 +712,7 @@ function useWaveMessagesStore() {
 
   return {
     getData,
+    getReactionVersion,
     getCachedWaves,
     subscribe,
     unsubscribe,

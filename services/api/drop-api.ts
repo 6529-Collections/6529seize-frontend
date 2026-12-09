@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { fetchDropsV2ByIds } from "@/services/api/wave-drops-v2-api";
+import { getProfileBlockVersion } from "@/services/content-moderation/profile-block-changes";
 
 export const DROP_DETAIL_STALE_TIME_MS = 60 * 1000;
 export const DROP_BATCH_STALE_TIME_MS = 5 * 60 * 1000;
@@ -74,8 +75,14 @@ type FulfilledDropFetchResult = Extract<
   { readonly status: "fulfilled" }
 >;
 
+type DropBatchOptions = {
+  readonly signal?: AbortSignal | undefined;
+  readonly retryTransient?: boolean | undefined;
+};
+
 const fetchDropResultsByIds = async (
-  dropIds: readonly string[]
+  dropIds: readonly string[],
+  options?: DropBatchOptions
 ): Promise<DropFetchResult[]> => {
   const uniqueDropIds = getUniqueDropIds(dropIds);
   if (uniqueDropIds.length === 0) {
@@ -89,6 +96,7 @@ const fetchDropResultsByIds = async (
         dropIds: chunk,
         includeFullMetadata: false,
         includeTopRaters: false,
+        ...options,
       })
     )
   );
@@ -132,9 +140,10 @@ const fetchDropResultsByIds = async (
 };
 
 export const fetchDropsByIds = async (
-  dropIds: readonly string[]
+  dropIds: readonly string[],
+  options?: DropBatchOptions
 ): Promise<ApiDrop[]> => {
-  const results = await fetchDropResultsByIds(dropIds);
+  const results = await fetchDropResultsByIds(dropIds, options);
   const drops = results
     .filter(
       (result): result is FulfilledDropFetchResult =>
@@ -162,6 +171,13 @@ type PendingDropRequest = {
 let pendingDropRequests = new Map<string, PendingDropRequest[]>();
 let isDropBatchScheduled = false;
 
+const dropBlockVersions = new WeakMap<ApiDrop, number>();
+
+export function isDropFromCurrentBlockVersion(drop: ApiDrop): boolean {
+  const version = dropBlockVersions.get(drop);
+  return version === undefined || version === getProfileBlockVersion();
+}
+
 const flushPendingDropRequests = async () => {
   const currentRequests = pendingDropRequests;
   pendingDropRequests = new Map();
@@ -170,7 +186,16 @@ const flushPendingDropRequests = async () => {
   const dropIds = [...currentRequests.keys()];
 
   try {
+    const blockVersion = getProfileBlockVersion();
     const results = await fetchDropResultsByIds(dropIds);
+    if (blockVersion !== getProfileBlockVersion()) {
+      for (const [dropId, requests] of currentRequests) {
+        const pending = pendingDropRequests.get(dropId) ?? [];
+        pendingDropRequests.set(dropId, [...pending, ...requests]);
+      }
+      scheduleDropBatchFlush();
+      return;
+    }
 
     for (const result of results) {
       const requests = currentRequests.get(result.dropId) ?? [];
@@ -178,6 +203,7 @@ const flushPendingDropRequests = async () => {
         requests.forEach((request) => request.reject(result.error));
         continue;
       }
+      dropBlockVersions.set(result.drop, blockVersion);
       requests.forEach((request) => request.resolve(result.drop));
     }
   } catch (error) {
@@ -187,7 +213,7 @@ const flushPendingDropRequests = async () => {
   }
 };
 
-const scheduleDropBatchFlush = () => {
+function scheduleDropBatchFlush(): void {
   if (isDropBatchScheduled) {
     return;
   }
@@ -196,7 +222,7 @@ const scheduleDropBatchFlush = () => {
   setTimeout(() => {
     void flushPendingDropRequests();
   }, DROP_BATCH_WINDOW_MS);
-};
+}
 
 export const fetchDropByIdBatched = (dropId: string): Promise<ApiDrop> =>
   new Promise((resolve, reject) => {

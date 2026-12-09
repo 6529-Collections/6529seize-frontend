@@ -3,7 +3,9 @@ import {
   DROP_BATCH_WINDOW_MS,
   fetchDropByIdBatched,
   fetchDropsByIds,
+  isDropFromCurrentBlockVersion,
 } from "@/services/api/drop-api";
+import { publishProfileBlockChange } from "@/services/content-moderation/profile-block-changes";
 import { fetchDropsV2ByIds } from "@/services/api/wave-drops-v2-api";
 
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
@@ -45,6 +47,27 @@ describe("fetchDropsByIds", () => {
     const result = await fetchDropsByIds(["drop-1", "reply-1"]);
 
     expect(result).toEqual([firstDrop, secondDrop]);
+  });
+
+  it("preserves successful chunks when another chunk exhausts its retry", async () => {
+    const found = { id: "drop-0", reactions: [] };
+    const dropIds = Array.from({ length: 101 }, (_, index) => `drop-${index}`);
+    const { signal } = new AbortController();
+    fetchDropsV2ByIdsMock
+      .mockResolvedValueOnce([found])
+      .mockRejectedValueOnce(new Error("Unavailable"));
+
+    await expect(
+      fetchDropsByIds(dropIds, { signal, retryTransient: true })
+    ).resolves.toEqual([found]);
+    expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(2);
+    expect(fetchDropsV2ByIdsMock).toHaveBeenLastCalledWith({
+      dropIds: ["drop-100"],
+      includeFullMetadata: false,
+      includeTopRaters: false,
+      signal,
+      retryTransient: true,
+    });
   });
 
   it("keeps fulfilled drops when another requested id is missing", async () => {
@@ -103,6 +126,37 @@ describe("fetchDropsByIds", () => {
       await expect(first).resolves.toEqual({ id: "drop-a" });
       await expect(second).resolves.toEqual({ id: "drop-b" });
       await expect(duplicate).resolves.toEqual({ id: "drop-a" });
+    });
+
+    it("refetches an in-flight batch when the block list changes", async () => {
+      jest.useFakeTimers();
+      const beforeBlock = { id: "drop-a", reactions: [{ reaction: ":+1:" }] };
+      const afterBlock = { id: "drop-a", reactions: [] };
+      let finishFirstRead = (_drops: (typeof beforeBlock)[]): void => undefined;
+      fetchDropsV2ByIdsMock
+        .mockImplementationOnce(
+          () =>
+            new Promise<(typeof beforeBlock)[]>((resolve) => {
+              finishFirstRead = resolve;
+            })
+        )
+        .mockResolvedValueOnce([afterBlock]);
+      const request = fetchDropByIdBatched("drop-a");
+      await jest.advanceTimersByTimeAsync(DROP_BATCH_WINDOW_MS);
+      expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(1);
+
+      publishProfileBlockChange();
+      const secondRequest = fetchDropByIdBatched("drop-a");
+      finishFirstRead([beforeBlock]);
+      await jest.advanceTimersByTimeAsync(DROP_BATCH_WINDOW_MS);
+
+      const current = await request;
+      await expect(secondRequest).resolves.toBe(current);
+      expect(current).toBe(afterBlock);
+      expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(2);
+      expect(isDropFromCurrentBlockVersion(current)).toBe(true);
+      publishProfileBlockChange();
+      expect(isDropFromCurrentBlockVersion(current)).toBe(false);
     });
 
     it("starts a new window for lookups made after a flush", async () => {

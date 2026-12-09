@@ -38,6 +38,7 @@ import {
   DEFAULT_WAVE_DROPS_RETRY_OPTIONS,
   getDropApprovalTiming,
   getDropEndpointId,
+  requestDropBatchV2,
   getNormalizedDropId,
   getDropType,
   getWinningContext,
@@ -47,6 +48,7 @@ import type {
   ApiDropV2View,
   ApiDropWithoutWaveV2View,
 } from "@/services/api/drop-v2-view.types";
+import { readWithCurrentProfileBlocks } from "@/services/content-moderation/profile-block-changes";
 import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
 import type { ApiWaveMinWithChatLinkSettings } from "@/helpers/waves/wave.helpers";
 import { fetchDropMetadataByIdV2 } from "./wave-drop-metadata-v2-api";
@@ -413,7 +415,16 @@ type WaveDropsFeedWithWaveSettings = Omit<ApiWaveDropsFeed, "wave"> & {
   wave: ApiWaveMinWithChatLinkSettings;
 };
 
-export async function fetchWaveDropsFeedV2({
+export async function fetchWaveDropsFeedV2(
+  props: FetchWaveDropsV2Props
+): Promise<WaveDropsFeedWithWaveSettings> {
+  return readWithCurrentProfileBlocks(
+    () => fetchWaveDropsFeedPageV2(props),
+    props.signal
+  );
+}
+
+async function fetchWaveDropsFeedPageV2({
   waveId,
   limit,
   serialNoLimit,
@@ -663,6 +674,7 @@ export async function fetchDropPollOptionVotersV2({
 export async function fetchDropsV2ByIds({
   dropIds,
   signal,
+  retryTransient = false,
   includeFullMetadata = false,
   includeTopRaters = false,
 }: FetchDropsV2ByIdsProps): Promise<ApiDrop[]> {
@@ -670,15 +682,7 @@ export async function fetchDropsV2ByIds({
     return [];
   }
 
-  const response = await commonApiFetch<ApiDropV2PageWithoutCount>({
-    endpoint: "v2/drops",
-    params: {
-      ids: dropIds.map(getNormalizedDropId).join(","),
-      page_size: dropIds.length.toString(),
-    },
-    signal,
-  });
-
+  const response = await requestDropBatchV2(dropIds, signal, retryTransient);
   return hydrateDropsWithEmbeddedWavesV2({
     drops: response.data,
     signal,
