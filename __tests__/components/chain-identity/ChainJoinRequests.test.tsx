@@ -1760,7 +1760,8 @@ describe("handing a join to the page once a block took it", () => {
         })
       );
       await moveOn(15_000);
-      // The read 30 seconds on, at 13, lists the join as waiting.
+      // The read 30 seconds on, at 13, lists the join as waiting, for a day
+      // a week on: this test runs on today's clock.
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({
           readHeight: 13,
@@ -1768,6 +1769,7 @@ describe("handing a join to the page once a block took it", () => {
             waitingChange({
               changeId: joinChangeId(heldJoin().tx_id)!,
               proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
             }),
           ],
         })
