@@ -293,7 +293,7 @@ export interface HeldVoteRecord {
 export function resetVoteCredit(
   records: readonly HeldVoteRecord[],
   replaced: readonly string[]
-): number {
+): bigint {
   const ids = new Set(replaced.map((id) => id.toLowerCase()));
   let total = 0n;
   for (const record of records) {
@@ -307,5 +307,6 @@ export function resetVoteCredit(
       // A record the gateway gave without a whole number counts nothing.
     }
   }
-  return Number(total);
+  // Exact: a sum above 2^53 is no float.
+  return total;
 }

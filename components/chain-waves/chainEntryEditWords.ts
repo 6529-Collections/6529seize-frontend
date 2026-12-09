@@ -7,7 +7,7 @@ import type { SupportedLocale } from "@/i18n/locales";
  * vote on the entry, and the voters can use that credit again at once.
  */
 
-const count = (locale: SupportedLocale, value: number): string =>
+const count = (locale: SupportedLocale, value: number | bigint): string =>
   new Intl.NumberFormat(locale).format(value);
 
 /** "9 minutes left", "1 minute left". */
@@ -26,16 +26,16 @@ export function editPrompt(locale: SupportedLocale, minutes: number): string {
  * What a voter reads on an entry an edit replaced, with their own number
  * of votes on it; null with none. The credit is free from the edit's
  * block: the sentence never says a vote was released, which only a later
- * block does.
+ * block does. The number is whole and exact, however large.
  */
 export function editedVoterNote(
   locale: SupportedLocale,
-  votes: number
+  votes: bigint
 ): string | null {
-  if (!Number.isFinite(votes) || votes <= 0) {
+  if (votes <= 0n) {
     return null;
   }
-  return votes === 1
+  return votes === 1n
     ? "This entry was edited, so your 1 vote on it was reset. You can use it again."
     : `This entry was edited, so your ${count(locale, votes)} votes on it were reset. You can use them again.`;
 }
