@@ -47,7 +47,7 @@ import { chainErrorMessage, chainFailureText } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
 import JoinCardLines from "./JoinCardLines";
 import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
-import { shownBeforeHandOff, useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, stateOf, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 import { useJoinDayReads } from "./useJoinDayReads";
 import { useJoinHandOff } from "./useJoinHandOff";
@@ -229,6 +229,7 @@ function JoinRequestCard({
     keepHeight,
     joinEnd,
     blockNotKept,
+    heard,
   } = useJoinHandOff(op, onIncluded);
   const action = useChainAction(
     (_draft, final) => {
@@ -249,6 +250,13 @@ function JoinRequestCard({
   // Or that its block wasn't kept, until a block takes it or it ends, as
   // after signing.
   const heardNotKept = resent && blockNotKept && heardEnd === null;
+  // And its last move. A refusal in a block not final shows as the action
+  // shows it after signing.
+  const heardMove = resent ? heard : null;
+  const heardRefusal =
+    heardMove?.phase === "in_block" && heardMove.resultName !== null
+      ? stateOf(heardMove)
+      : null;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
@@ -468,16 +476,18 @@ function JoinRequestCard({
       controlUnread ??
       startBlockedText(locale, start, names));
   // After Send again, where the join went replaces what Send again gave:
-  // the ended line, the line for a join whose time passed, or the action's
-  // line for a block not kept. Once a block takes it, what Send again gave
-  // shows again.
+  // the ended line, the line for a join whose time passed, the action's
+  // line for a block not kept or for a final block, or a refusal. Once a
+  // block takes it, what Send again gave shows again.
   let resendShown = resendText;
-  if (heardEnd === "failed") {
+  if (heardEnd === "failed" || heardRefusal !== null) {
     resendShown = null;
   } else if (heardEnd === "lapsed") {
     resendShown = t(locale, "chainIdentity.action.notKeptLapsed");
   } else if (heardNotKept) {
     resendShown = inBlockWords(locale).stageWaiting;
+  } else if (heardMove?.phase === "final") {
+    resendShown = t(locale, "chainIdentity.action.done");
   }
 
   return (
@@ -554,7 +564,7 @@ function JoinRequestCard({
       </div>
       <ChainActionStatus
         state={shownBeforeHandOff(
-          action.state,
+          heardRefusal ?? action.state,
           handedOff || lapsedJoin !== null || goneShown
         )}
         note={

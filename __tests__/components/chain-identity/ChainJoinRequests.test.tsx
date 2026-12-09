@@ -1862,6 +1862,74 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("says a join sent again is done once its block is final, while a read lists it waiting", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      // Its block is final.
+      await move("final");
+      expect(await screen.findByText("Done.")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("shows a refusal in a block not final after Send again, as after signing, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept, and then a block not final refused it.
+      await move("waiting");
+      expect(
+        await screen.findByText("Waiting for a block.")
+      ).toBeInTheDocument();
+      await move("in_block", "IDENTITY_FULL");
+      expect(
+        await screen.findByText(
+          "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
   it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();

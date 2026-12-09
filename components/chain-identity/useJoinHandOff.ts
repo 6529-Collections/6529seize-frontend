@@ -74,8 +74,10 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * the card's action hears that end. After Send again the action follows
  * nothing, so `joinEnd` gives the card that end for its line, and
  * `blockNotKept` says the join's block wasn't kept, until a block takes
- * it. When the hand-off's reads overlap, only the latest one's answer
- * counts, and no answer counts once the join was handed over.
+ * it: a block that refuses it doesn't. `heard` is the last move heard, so
+ * the card can show the action's own line for a final block or a refusal.
+ * When the hand-off's reads overlap, only the latest one's answer counts,
+ * and no answer counts once the join was handed over.
  */
 export function useJoinHandOff(
   op: RelayOperation,
@@ -118,6 +120,8 @@ export function useJoinHandOff(
   };
   // The join's last own move, heard from the first hand-off on.
   const lastMove = useRef<JoinMove | null>(null);
+  // The same move as the watch gave it, for the card's line.
+  const [heard, setHeard] = useState<InBlockRecord | null>(null);
   // How the join ended, once a move said: its time passed, or a final
   // block refused it.
   const [joinEnd, setJoinEnd] = useState<"lapsed" | "failed" | null>(null);
@@ -213,12 +217,14 @@ export function useJoinHandOff(
         }
         const move = joinMoveOf(record);
         lastMove.current = move;
+        setHeard(record);
         if (record.phase === "lapsed" || record.phase === "failed") {
           setJoinEnd(record.phase);
         }
         if (record.phase === "waiting") {
           setBlockNotKept(true);
-        } else if (record.phase === "in_block" || record.phase === "final") {
+        } else if (move === "taken" || move === "final") {
+          // A block took it. One that refused it didn't.
           setBlockNotKept(false);
         }
         if (move === "ended") {
@@ -240,5 +246,6 @@ export function useJoinHandOff(
     keepHeight,
     joinEnd,
     blockNotKept,
+    heard,
   } as const;
 }
