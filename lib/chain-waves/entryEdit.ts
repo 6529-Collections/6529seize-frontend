@@ -226,6 +226,58 @@ export function withKeptEntryLinks(
   };
 }
 
+/**
+ * The words of each part as the form's editor first shows the entry,
+ * before the author types: null until the editor shows every part, with
+ * words in each part that has them. The editor writes words back as its
+ * own markdown, which can differ from the entry's in bytes (spacing,
+ * escapes, line breaks) but not in what they say.
+ */
+export function editorStartWordsOf(
+  parts: readonly { readonly content?: string | null | undefined }[],
+  drop: ApiDrop
+): readonly string[] | null {
+  if (
+    parts.length !== drop.parts.length ||
+    drop.parts.some((part, index) => !!part.content && !parts[index]?.content)
+  ) {
+    return null;
+  }
+  return parts.map((part) => part.content ?? "");
+}
+
+/**
+ * The edit's request with the entry's own words, byte for byte, in each
+ * part whose words the author left as they were: `start` is the editor's
+ * words before the author typed (editorStartWordsOf), `now` the same at
+ * Save. A part the author changed keeps the editor's words. With no start,
+ * or parts added or taken away, the request stands as the editor wrote it.
+ */
+export function withUntouchedWords(
+  request: ApiCreateDropRequest,
+  drop: ApiDrop,
+  start: readonly string[] | null,
+  now: readonly string[]
+): ApiCreateDropRequest {
+  if (
+    start === null ||
+    start.length !== drop.parts.length ||
+    now.length !== start.length ||
+    request.parts.length !== start.length
+  ) {
+    return request;
+  }
+  return {
+    ...request,
+    parts: request.parts.map((part, index) => {
+      const entryPart = drop.parts[index];
+      return entryPart !== undefined && now[index] === start[index]
+        ? { ...part, content: entryPart.content }
+        : part;
+    }),
+  };
+}
+
 /** One of the viewer's Vote records in a decision, as the chain holds it. */
 export interface HeldVoteRecord {
   readonly entryId: string;

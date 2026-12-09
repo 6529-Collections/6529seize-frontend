@@ -37,6 +37,8 @@ const mockSnapshot = {
   signer_address: "old-signer",
   is_safe_signature: true,
 };
+// What the editor holds now, when a test sets it apart from mockSnapshot.
+let mockEditorSnapshot: typeof mockSnapshot | null = null;
 const mockSaveReceipt = jest.fn();
 const mockDropEditorProps = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -160,11 +162,15 @@ jest.mock("@/components/drops/create/DropEditor", () => {
         );
         mockDraftStart(draft?.initialDrop ?? null);
         React.useImperativeHandle(ref, () => ({
-          getDropSnapshot: () => mockSnapshot,
+          getDropSnapshot: () => mockEditorSnapshot ?? mockSnapshot,
         }));
         React.useEffect(() => {
           props.onCanSubmitChange(true);
         }, [props.onCanSubmitChange]);
+        // As the editor does once it shows its start, and on each change.
+        React.useEffect(() => {
+          draft?.onChange();
+        });
         return null;
       }
     ),
@@ -685,7 +691,7 @@ describe("editing an entry on the 6529 Network", () => {
     mime_type: "image/png",
     media_upload_id: "upload-1",
   };
-  const drop = {
+  const entryDrop = {
     id: "0xentry",
     title: "Old title",
     parts: [
@@ -706,17 +712,19 @@ describe("editing an entry on the 6529 Network", () => {
     reply_to: undefined,
     hide_link_preview: false,
     is_additional_action_promised: null,
-  } as never;
+  };
+  const drop = entryDrop as never;
   const onEdited = jest.fn();
-  const renderEdit = (minutesLeft = 9) =>
+  const renderEdit = (minutesLeft = 9, entry: never = drop) =>
     render(
       <CompetitionEntryForm
         onClose={jest.fn()}
-        edit={{ drop, minutesLeft, onEdited }}
+        edit={{ drop: entry, minutesLeft, onEdited }}
       />
     );
 
   beforeEach(() => {
+    mockEditorSnapshot = null;
     mockChainEntriesActive = true;
     mockChainEntryEdit
       .mockReset()
@@ -730,6 +738,60 @@ describe("editing an entry on the 6529 Network", () => {
 
   afterEach(() => {
     mockChainEntriesActive = false;
+    mockEditorSnapshot = null;
+  });
+
+  // The editor writes words back as its own markdown: here it drops the
+  // two spaces that end the entry's first line.
+  const entryWords = "A line  \nnext";
+  const editorWords = "A line\nnext";
+  const wordsDrop = {
+    ...entryDrop,
+    parts: [{ ...entryDrop.parts[0], content: entryWords }],
+  } as never;
+  const editorShows = (content: string) => {
+    mockEditorSnapshot = {
+      ...mockSnapshot,
+      parts: [{ content, media: [], quoted_drop: null }],
+    };
+  };
+  // The request the editor's words make at Save.
+  const editorSends = (content: string) => {
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [{ content, media: [], quoted_drop: null }],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+  };
+
+  it("an edit of the title alone sends the entry's words byte for byte", async () => {
+    editorShows(editorWords);
+    editorSends(editorWords);
+    renderEdit(9, wordsDrop);
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const request = mockChainEntryEdit.mock.calls[0][0].request;
+    expect(request.title).toBe("New title");
+    expect(request.parts[0].content).toBe(entryWords);
+  });
+
+  it("words the author changed go out as the editor wrote them", async () => {
+    editorShows(editorWords);
+    renderEdit(9, wordsDrop);
+    // The author changes the words once the editor shows them.
+    editorShows("A new line");
+    editorSends("A new line");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "A new line"
+    );
   });
 
   it("fills in the entry and says the minutes left and what an edit does", () => {

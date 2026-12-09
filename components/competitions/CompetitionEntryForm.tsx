@@ -65,9 +65,11 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { CreateDropConfig } from "@/entities/IDrop";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
+  editorStartWordsOf,
   keptEntryParts,
   withKeptEntryLinks,
   withKeptMedia,
+  withUntouchedWords,
 } from "@/lib/chain-waves/entryEdit";
 import {
   createCompetitionEntry,
@@ -294,6 +296,16 @@ export default function CompetitionEntryForm({
       mounted.current = false;
     };
   }, []);
+  // An edit's words as the editor first shows them, before the author
+  // types: a part still reading so at Save keeps the entry's own words.
+  const editorStartWords = useRef<readonly string[] | null>(null);
+  const captureEditorStart = () => {
+    if (!edit || editorStartWords.current !== null) return;
+    const shown = editor.current?.getDropSnapshot();
+    if (shown) {
+      editorStartWords.current = editorStartWordsOf(shown.parts, edit.drop);
+    }
+  };
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
     fingerprint: string;
@@ -420,7 +432,13 @@ export default function CompetitionEntryForm({
         // The new content takes a new entry's steps. The entry's attached
         // files always stay. Its media stay too, unless the author picks
         // Replace or adds a new file, which takes the media's place.
-        const built = withKeptEntryLinks(await buildDrop(), edit.drop);
+        // Words the author left as they were go out as the entry has them.
+        const built = withUntouchedWords(
+          withKeptEntryLinks(await buildDrop(), edit.drop),
+          edit.drop,
+          editorStartWords.current,
+          snapshot.parts.map((part) => part.content ?? "")
+        );
         const hasNewMedia = built.parts.some((part) => part.media.length > 0);
         const keepsMediaNow = !replaceMedia && !hasNewMedia;
         const keptNow = kept.map((part) => ({
@@ -660,7 +678,7 @@ export default function CompetitionEntryForm({
           editorStart
             ? {
                 initialDrop: editorStart,
-                onChange: () => undefined,
+                onChange: captureEditorStart,
                 label: EDIT_WORDS.textField,
                 errorId,
                 invalid: false,
