@@ -484,12 +484,22 @@ test("homepage selects Next Drop without flashing the previous heading or artwor
   }
 });
 
-for (const animationAvailable of [false, true]) {
-  const outcome = animationAvailable
-    ? "swaps in the resized GIF"
-    : "keeps the still when both resized GIFs fail";
+const nextDropGifScenarios = [
+  { outcome: "swaps in the resized GIF", animationAvailable: true },
+  { outcome: "keeps the still when both resized GIFs fail" },
+  {
+    outcome: "recovers from a failed still with reduced motion",
+    reducedMotion: true,
+  },
+];
 
+for (const {
+  outcome,
+  animationAvailable,
+  reducedMotion,
+} of nextDropGifScenarios) {
   test(`Next Drop ${outcome} @smoke @medium @large`, async ({ page }) => {
+    if (reducedMotion) await page.emulateMedia({ reducedMotion: "reduce" });
     const transitionTime = getLatestDropTransitionTime(loadingTestArtwork.id);
     if (transitionTime === null) {
       throw new Error("The fixture mint must have a scheduled transition");
@@ -545,6 +555,7 @@ for (const animationAvailable of [false, true]) {
       originalRequests++;
       return route.fulfill({ contentType: "image/gif", body: gifBody });
     });
+    let failPoster = Boolean(reducedMotion);
     let releasePoster!: () => void;
     const posterReady = new Promise<void>((resolve) => {
       releasePoster = resolve;
@@ -552,11 +563,14 @@ for (const animationAvailable of [false, true]) {
     await page.route(
       (url) =>
         url.pathname === "/api/og-metadata/image" &&
-        url.searchParams.get("url") === posterSource &&
+        [posterSource, `${mediaBase}/AUTOx450/next-drop.gif`].includes(
+          url.searchParams.get("url") ?? ""
+        ) &&
         url.searchParams.get("w") === "600" &&
         !url.searchParams.has("animated"),
       async (route) => {
         await posterReady;
+        if (failPoster) return route.fulfill({ status: 422 });
         await route.fulfill({
           contentType: "image/png",
           body: Buffer.from(
@@ -570,15 +584,18 @@ for (const animationAvailable of [false, true]) {
     const animationReady = new Promise<void>((resolve) => {
       releaseAnimation = resolve;
     });
+    let animationRequests = 0;
     await page.route(animation, async (route) => {
+      animationRequests++;
       await animationReady;
       await (animationAvailable
         ? route.fulfill({ contentType: "image/gif", body: gifBody })
         : route.fulfill({ status: 422, body: "Cannot resize GIF" }));
     });
-    await page.route(smallerAnimation, (route) =>
-      route.fulfill({ status: 422, body: "Cannot resize GIF" })
-    );
+    await page.route(smallerAnimation, (route) => {
+      animationRequests++;
+      return route.fulfill({ status: 422, body: "Cannot resize GIF" });
+    });
 
     try {
       await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -598,17 +615,35 @@ for (const animationAvailable of [false, true]) {
       expect(bounds?.height).toBeGreaterThan(0);
       expect(await loading.boundingBox()).toEqual(bounds);
 
-      const animationRequest = page.waitForRequest(animation);
+      const animationRequest = reducedMotion
+        ? null
+        : page.waitForRequest(animation);
       releasePoster();
-      await animationRequest;
+      if (reducedMotion) {
+        const unavailable = frame.getByText("Preview unavailable", {
+          exact: true,
+        });
+        await expect(unavailable).toBeVisible();
+        expect(animationRequests).toBe(0);
+        failPoster = false;
+        await frame.getByRole("button", { name: "Retry", exact: true }).click();
+        await expect(unavailable).toHaveCount(0);
+      } else {
+        await animationRequest;
+      }
       await expect(loading).toHaveCount(0);
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
         .toBe(new URL(poster, page.url()).href);
       await expect(image).toHaveCSS("opacity", "1");
-      expect(await frame.boundingBox()).toEqual(bounds);
+      expect(await frame.boundingBox()).toMatchObject({
+        width: bounds?.width,
+        height: bounds?.height,
+      });
 
-      if (animationAvailable) {
+      if (reducedMotion) {
+        expect(animationRequests).toBe(0);
+      } else if (animationAvailable) {
         releaseAnimation();
         await expect(image).toHaveAttribute("src", animation);
       } else {

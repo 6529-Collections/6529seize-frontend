@@ -247,6 +247,44 @@ it("tries both animated sizes and the original upload before showing a still", (
   );
 });
 
+it.each([true, false])(
+  "reports the first visible GIF rendition once even when animation success is %s",
+  (animationAvailable) => {
+    const onLoad = jest.fn();
+    const onError = jest.fn();
+    const onAnimatedPreviewUnavailable = jest.fn();
+    render(
+      <DropImagePreview
+        originalSrc={original.replace("file.jpg", "artwork.gif")}
+        imageScale={ImageScale.AUTOx600}
+        alt="Artwork"
+        fill
+        preferGifPoster
+        onLoad={onLoad}
+        onError={onError}
+        onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
+      />
+    );
+
+    const poster = screen.getByAltText("Artwork");
+    fireEvent.load(poster);
+    expect(onAnimatedPreviewUnavailable).not.toHaveBeenCalled();
+    const animation = screen.getByAltText("");
+    if (animationAvailable) {
+      fireEvent.load(animation);
+      expect(screen.getByAltText("Artwork")).toBe(animation);
+      expect(onAnimatedPreviewUnavailable).not.toHaveBeenCalled();
+    } else {
+      fireEvent.error(animation);
+      fireEvent.error(animation);
+      expect(screen.getByAltText("Artwork")).toBe(poster);
+      expect(onAnimatedPreviewUnavailable).toHaveBeenCalledTimes(1);
+    }
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  }
+);
+
 it("keeps non-upload GIFs on bounded preview URLs", () => {
   const gif = original.replace("/drops/", "/images/").replace(".jpg", ".gif");
   expect(getDropImagePreviewSources(gif, ImageScale.AUTOx450)).toEqual([

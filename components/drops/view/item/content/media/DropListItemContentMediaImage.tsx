@@ -337,7 +337,7 @@ function DropListItemContentMediaImageContent({
     showOriginalQualityToggle && quality.canViewOriginal;
   const isGif = isGifImageUrl(src);
   const onAnimatedPreviewUnavailable = getAutomaticGifFallback(
-    autoAnimateGif,
+    autoAnimateGif && !preferGifPoster,
     canToggleOriginal,
     isGif,
     quality.requestAutomatically
@@ -583,6 +583,14 @@ function DropListItemContentMediaImageContent({
             )}
           {shouldLoadImage && showGifLoading && isGif && (
             <GifPreviewLoadingIndicator layout={imageLoadingLayout} />
+          )}
+          {preferGifPoster && unavailable && !quality.showingOriginal && (
+            <span
+              role="status"
+              className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400"
+            >
+              {t(DEFAULT_LOCALE, "drop.media.previewUnavailable")}
+            </span>
           )}
           {unavailable &&
             !quality.showingOriginal &&

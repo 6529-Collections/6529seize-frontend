@@ -179,7 +179,6 @@ export default function LatestDropNextMintPanel({
                 disableModal={hasTouchScreen && !useGifPoster}
                 showOriginalQualityToggle={useGifPoster}
                 preferGifPoster={useGifPoster}
-                imageLoadingLayout={useGifPoster ? "frame" : undefined}
                 htmlIframeContainerClassName="tw-w-full"
                 htmlPreviewImageUrl={htmlPreviewImageUrl}
                 loadStrategy="eager"

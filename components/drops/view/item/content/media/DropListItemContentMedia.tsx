@@ -116,7 +116,7 @@ export default function DropListItemContentMedia({
           preferHighQualityImage={preferHighQualityImage}
           autoAnimateGif={autoAnimateGif}
           preferGifPoster={preferGifPoster}
-          imageLoadingLayout={imageLoadingLayout}
+          imageLoadingLayout={preferGifPoster ? "frame" : imageLoadingLayout}
         />
       );
     case MediaType.VIDEO:

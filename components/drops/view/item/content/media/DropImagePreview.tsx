@@ -302,6 +302,7 @@ const GifPosterPreview = forwardRef<
           fallback={null}
           allowOriginalGif={false}
           gifRendition="poster"
+          onAnimatedPreviewUnavailable={undefined}
           onLoad={(event) => {
             setPosterStatus("ready");
             props.onLoad?.(event);
@@ -326,7 +327,7 @@ const GifPosterPreview = forwardRef<
           gifRendition="animation"
           onLoad={(event) => {
             setAnimationReady(true);
-            props.onLoad?.(event);
+            if (posterStatus === "failed") props.onLoad?.(event);
           }}
           onError={() => {
             if (posterStatus === "failed") props.onError?.();
