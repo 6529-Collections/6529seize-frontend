@@ -49,8 +49,10 @@ export interface MechanismPath {
   readonly selectionOnly: boolean;
   /** The route is drawn to the Collection: an untravelled path, or one with works there. */
   readonly reachesCollection: boolean;
-  /** Its acquisitions that rest on a vote of the 6529 Network. */
+  /** Its acquisitions the 6529 Network voted on, each by itself. */
   readonly votedAcquisitions: number;
+  /** Its acquisitions the 6529 Network approved only in advance. */
+  readonly advanceAcquisitions: number;
 }
 
 interface HomeMechanismProps {
@@ -143,21 +145,59 @@ function revealPanel(panel: { readonly current: HTMLElement | null }) {
   });
 }
 
-/** How many of the path's acquisitions the 6529 Network voted on; null for none. */
+/** The line for acquisitions of one kind: all voted on, or all approved in advance. */
+function oneKindSummary(
+  kind: "voted" | "advance",
+  count: number,
+  total: number
+): string {
+  const voted = kind === "voted";
+  if (total === 1) {
+    return voted
+      ? t(locale, "museum.catalogue.home.votedAcquisitionOne")
+      : t(locale, "museum.catalogue.home.approvedAcquisitionOne");
+  }
+  const totalText = formatInteger(locale, total);
+  if (count >= total) {
+    return voted
+      ? t(locale, "museum.catalogue.home.votedAcquisitionsAll", {
+          total: totalText,
+        })
+      : t(locale, "museum.catalogue.home.approvedAcquisitionsAll", {
+          total: totalText,
+        });
+  }
+  const shown = formatInteger(locale, count);
+  return voted
+    ? t(locale, "museum.catalogue.home.votedAcquisitions", {
+        voted: shown,
+        total: totalText,
+      })
+    : t(locale, "museum.catalogue.home.approvedAcquisitions", {
+        advance: shown,
+        total: totalText,
+      });
+}
+
+/**
+ * How many of the path's acquisitions the 6529 Network voted on, and how
+ * many more it approved in advance; null for none.
+ */
 function votedSummary(path: MechanismPath): string | null {
   const total = path.acquisitionSlugs.length;
   const voted = path.votedAcquisitions;
-  if (voted <= 0 || total === 0) return null;
-  if (total === 1) return t(locale, "museum.catalogue.home.votedAcquisitionOne");
-  if (voted >= total) {
-    return t(locale, "museum.catalogue.home.votedAcquisitionsAll", {
+  const advance = path.advanceAcquisitions;
+  if (total === 0 || voted + advance <= 0) return null;
+  if (voted > 0 && advance > 0) {
+    return t(locale, "museum.catalogue.home.votedAcquisitionsAdvance", {
+      voted: formatInteger(locale, voted),
       total: formatInteger(locale, total),
+      advance: formatInteger(locale, advance),
     });
   }
-  return t(locale, "museum.catalogue.home.votedAcquisitions", {
-    voted: formatInteger(locale, voted),
-    total: formatInteger(locale, total),
-  });
+  return voted > 0
+    ? oneKindSummary("voted", voted, total)
+    : oneKindSummary("advance", advance, total);
 }
 
 /** The path's count of voted acquisitions, under its definition. */

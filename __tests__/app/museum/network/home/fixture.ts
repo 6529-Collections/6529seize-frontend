@@ -124,6 +124,8 @@ export function acquisition(
   works: readonly CatalogueWork[],
   options: {
     readonly decisions?: readonly CatalogueDecision[];
+    /** How the 6529 Network decided on it, as the catalogue reads its works' path lines. */
+    readonly networkApproval?: CatalogueAcquisition["networkApproval"];
     readonly funding?: Partial<Funding> | null;
     readonly status?: CatalogueStatus | null;
   } = {}
@@ -139,6 +141,7 @@ export function acquisition(
       label: decision.title,
       href: decision.href,
     })),
+    networkApproval: options.networkApproval ?? null,
     funding:
       options.funding === undefined || options.funding === null
         ? null
@@ -162,6 +165,7 @@ export function decision(
     readonly date?: string | null;
     readonly outcome?: DecisionOutcome | null;
     readonly voters?: number | null;
+    readonly decidedBy?: CatalogueDecision["decidedBy"];
   } = {}
 ): CatalogueDecision {
   return {
@@ -169,6 +173,7 @@ export function decision(
     href: `/museum/network/decisions/${id}`,
     title: options.title ?? `Decision ${id}`,
     type: "giftAcceptance",
+    decidedBy: options.decidedBy,
     outcome: options.outcome ?? "adopted",
     date: options.date ?? null,
     voters: options.voters ?? null,

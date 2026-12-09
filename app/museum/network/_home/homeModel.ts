@@ -341,23 +341,37 @@ export function moreWorksHref(
   return largest === undefined ? museumRoutes.acquisitions : largest.href;
 }
 
+interface VotedCounts {
+  /**
+   * Acquisitions with an adopted 6529 Network vote on the acquisition
+   * itself or one of its works (`networkApproval` `voted`).
+   */
+  readonly voted: number;
+  /**
+   * Acquisitions an adopted Network governance decision approved in
+   * advance, where a work's line shows no vote on it at all, adopted, open
+   * or rejected (`networkApproval` `advance`).
+   */
+  readonly advance: number;
+}
+
 /**
- * How many of the acquisitions rest on a vote of the 6529 Network that was
- * adopted: a vote for the acquisition itself, or one that approved it in
- * advance. An open or rejected vote does not count.
+ * How many of the acquisitions the 6529 Network voted on, and how many more
+ * it approved in advance, as each acquisition's `networkApproval` gives it:
+ * the same tests its works' path lines read. One both voted on and approved
+ * in advance counts as voted on, as those lines read it. An open or rejected
+ * vote counts as neither, as does a Network decision of any other kind.
  */
-export function votedAcquisitionCount(
-  acquisitions: readonly CatalogueAcquisition[],
-  decisions: ReadonlyMap<string, CatalogueDecision>
-): number {
-  return acquisitions.filter((acquisition) =>
-    acquisition.decisions.some((link) => {
-      const decision = decisions.get(link.href);
-      return (
-        decision?.decidedBy === "network" && decision.outcome === "adopted"
-      );
-    })
-  ).length;
+export function votedAcquisitionCounts(
+  acquisitions: readonly CatalogueAcquisition[]
+): VotedCounts {
+  let voted = 0;
+  let advance = 0;
+  for (const acquisition of acquisitions) {
+    if (acquisition.networkApproval === "voted") voted += 1;
+    else if (acquisition.networkApproval === "advance") advance += 1;
+  }
+  return { voted, advance };
 }
 
 const WEI_PER_ETHER = 10n ** 18n;

@@ -45,7 +45,7 @@ import {
   moreWorksHref,
   orderArtists,
   pathThumbnails,
-  votedAcquisitionCount,
+  votedAcquisitionCounts,
   workStage,
   type HomeCountKey,
 } from "./homeModel";
@@ -509,6 +509,7 @@ function mechanismData(catalogue: Catalogue): {
     const anyInCollection = group.works.some(
       (work) => workStage(work) === "collection"
     );
+    const voted = votedAcquisitionCounts(group.acquisitions);
     return {
       path: group.path,
       acquisitionSlugs: group.acquisitions.map(
@@ -522,7 +523,8 @@ function mechanismData(catalogue: Catalogue): {
       ),
       selectionOnly: isSelectionOnly(group.acquisitions),
       reachesCollection: group.acquisitions.length === 0 || anyInCollection,
-      votedAcquisitions: votedAcquisitionCount(group.acquisitions, decisions),
+      votedAcquisitions: voted.voted,
+      advanceAcquisitions: voted.advance,
       works: shown.flatMap((work) =>
         work.image === null
           ? []
