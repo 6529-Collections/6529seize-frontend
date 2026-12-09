@@ -24,6 +24,16 @@ interface PendingReactionWrites {
 }
 
 const pendingWritesByDrop = new Map<string, PendingReactionWrites>();
+const writeListeners = new Set<(dropId: string) => void>();
+
+export function subscribeToDropReactionWrites(
+  listener: (dropId: string) => void
+): () => void {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
+}
 
 export function beginDropReactionWrite(dropId: string): () => void {
   let pending = pendingWritesByDrop.get(dropId);
@@ -38,6 +48,7 @@ export function beginDropReactionWrite(dropId: string): () => void {
 
   const writes = pending;
   writes.count++;
+  writeListeners.forEach((listener) => listener(dropId));
   return () => {
     writes.count--;
     if (writes.count === 0) {

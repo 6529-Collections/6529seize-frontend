@@ -1,4 +1,7 @@
-import { getPendingDropReactionWrite } from "@/helpers/reactions/dropReactionRequestQueue";
+import {
+  getPendingDropReactionWrite,
+  subscribeToDropReactionWrites,
+} from "@/helpers/reactions/dropReactionRequestQueue";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { fetchDropsByIds } from "@/services/api/drop-api";
 import pLimit from "p-limit";
@@ -18,7 +21,7 @@ export async function refreshWaveReactions(
   if (signal.aborted) return;
 
   async function readReactions(waveId: string, onlyDropId?: string) {
-    const deferred = new Map<string, Promise<void>>();
+    const deferred = new Map<string, Promise<void> | undefined>();
     const previousReactions = new Map(
       getData(waveId)?.drops.flatMap((drop) => {
         if (
@@ -45,10 +48,19 @@ export async function refreshWaveReactions(
     );
     if (!previousReactions.size) return deferred;
 
-    const drops = await fetchDropsByIds([...previousReactions.keys()], {
-      signal,
-      retryTransient: true,
+    const writesDuringRead = new Set<string>();
+    const stopWatchingWrites = subscribeToDropReactionWrites((dropId) => {
+      if (previousReactions.has(dropId)) writesDuringRead.add(dropId);
     });
+    let drops;
+    try {
+      drops = await fetchDropsByIds([...previousReactions.keys()], {
+        signal,
+        retryTransient: true,
+      });
+    } finally {
+      stopWatchingWrites();
+    }
     if (signal.aborted) return deferred;
 
     const reactionsByDrop = new Map(
@@ -59,7 +71,7 @@ export async function refreshWaveReactions(
       const previous = previousReactions.get(drop.id);
       if (!previous) return [];
       const pending = getPendingDropReactionWrite(drop.id);
-      if (pending) {
+      if (pending || writesDuringRead.has(drop.id)) {
         deferred.set(drop.id, pending);
         return [];
       }

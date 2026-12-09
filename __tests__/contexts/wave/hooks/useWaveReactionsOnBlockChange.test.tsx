@@ -239,6 +239,58 @@ describe("Wave reaction refresh after blocking or unblocking", () => {
     });
   });
 
+  it("refetches the affected drop when an emoji write finishes during the read", async () => {
+    const store = createStore();
+    const wave = store.getData("wave-1");
+    const otherApiDrop = { ...originalApiDrop, id: "other-drop", serial_no: 3 };
+    const other = convertApiDropToExtendedDrop(otherApiDrop);
+    store.getData.mockReturnValue({ ...wave, drops: [original, other] });
+
+    let finishRead: (drops: ApiDrop[]) => void = () => undefined;
+    const viewerReactions = [{ reaction: ":wave:", profiles: [] }];
+    const read = jest.mocked(fetchDropsByIds);
+    read
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRead = resolve;
+          })
+      )
+      .mockResolvedValueOnce([
+        { ...originalApiDrop, reactions: viewerReactions },
+      ]);
+    renderHook(() => useWaveReactionsOnBlockChange(store));
+
+    await act(async () => publishProfileBlockChange());
+    expect(read).toHaveBeenCalledWith([original.id, other.id], refreshOptions);
+
+    const finishWrite = beginDropReactionWrite(original.id);
+    const optimistic = {
+      ...original,
+      reactions: [...original.reactions, ...viewerReactions],
+    };
+    store.getData.mockReturnValue({ ...wave, drops: [optimistic, other] });
+    finishWrite();
+
+    await act(async () => {
+      finishRead([
+        { ...originalApiDrop, reactions: [] },
+        { ...otherApiDrop, reactions: [] },
+      ]);
+    });
+
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenLastCalledWith([original.id], refreshOptions);
+    expect(store.updateData).toHaveBeenNthCalledWith(1, {
+      key: wave.id,
+      drops: [{ ...other, reactions: [] }],
+    });
+    expect(store.updateData).toHaveBeenNthCalledWith(2, {
+      key: wave.id,
+      drops: [{ ...optimistic, reactions: viewerReactions }],
+    });
+  });
+
   it("keeps a reaction update received while the block refresh is in flight", async () => {
     const store = createStore();
     let finishFetch: (drops: ApiDrop[]) => void = () => undefined;
