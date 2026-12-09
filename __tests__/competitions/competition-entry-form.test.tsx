@@ -913,6 +913,17 @@ describe("editing an entry on the 6529 Network", () => {
     expect(part.quoted_drop).toEqual({ drop_id: "quoted", drop_part_id: 1 });
   });
 
+  it("says so at Save while entries don't go to the 6529 Network, sending nothing", async () => {
+    mockChainEntriesActive = false;
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Editing entries isn't available right now. Nothing was signed. Try again later."
+    );
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
   it("offers no save once the window is over", () => {
     renderEdit(0);
     expect(

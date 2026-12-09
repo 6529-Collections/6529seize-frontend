@@ -64,6 +64,8 @@ export const EDIT_WORDS = {
     files === 1 ? "1 attached file stays" : `${files} attached files stay`,
   replaceMedia: "Replace",
   keepMedia: "Keep current media",
+  unavailable:
+    "Editing entries isn't available right now. Nothing was signed. Try again later.",
   behind:
     "Your last edit isn't on this page yet, so you can't edit again until it is. Reload the page in a minute.",
   unread:

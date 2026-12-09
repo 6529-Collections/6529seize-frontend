@@ -62,6 +62,7 @@ import {
   editPrompt,
 } from "@/components/chain-waves/chainEntryEditWords";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { Hex } from "viem";
 import type { CreateDropConfig } from "@/entities/IDrop";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
@@ -431,10 +432,14 @@ export default function CompetitionEntryForm({
       };
     };
     try {
+      // While entries don't go to the 6529 Network no edit can go out:
+      // Save says so rather than doing nothing.
+      if (edit && !editChainEntry) {
+        throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
+      }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
-      if (edit) {
-        if (!editChainEntry) return;
+      if (edit && editChainEntry) {
         // The new content takes a new entry's steps. The entry's attached
         // files always stay. Its media stay too, unless the author picks
         // Replace or adds a new file, which takes the media's place.
