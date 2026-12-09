@@ -23480,6 +23480,12 @@ paths:
         - Subscriptions
       summary: Get outgoing subscriptions for authenticated user.
       operationId: getOutgoingSubscriptions
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identity-subscriptions/identity-subscriptions.handlers"
+          name: handleGetOutgoingSubscriptions
       parameters:
         - name: target_type
           in: path
@@ -23513,15 +23519,36 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiOutgoingIdentitySubscriptionsPage"
+                $ref: "#/components/schemas/ApiOutgoingIdentitySubscriptionsPage"
+        "400":
+          description: "`target_type`, `page` or `page_size` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: The signed-in wallet has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identity-subscriptions/incoming/{target_type}/{target_id}:
     get:
       tags:
         - Subscriptions
       summary: Get identities subscribed to target.
       operationId: getIncomingSubscriptionsForTarget
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/identity-subscriptions/identity-subscriptions.handlers"
+          name: handleGetIncomingSubscriptionsForTarget
       parameters:
         - name: target_type
           in: path
@@ -23560,9 +23587,19 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+                $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+        "400":
+          description: "`target_type`, `page` or `page_size` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No identity, wave or drop has this `target_id`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /recent_tdh_history/{consolidation_key}:
     get:
       tags:
