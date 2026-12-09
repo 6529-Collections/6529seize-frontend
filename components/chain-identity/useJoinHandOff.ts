@@ -45,7 +45,9 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * would call it done. So the card hands it over only when a fresh control
  * read doesn't list it as waiting; with no read, it keeps it.
  * `readControl` reads the asking identity's control read again at the head.
- * A read from below the one the page has doesn't replace it.
+ * A hand-off read from below the one the page has doesn't replace it. The
+ * card's own control query isn't checked this way: each of its reads
+ * replaces the last.
  *
  * `keepHeight` keeps the height of the join's block from the join's own
  * in-block status, when this card sent it (signing, or Send again). With
@@ -57,18 +59,22 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * also hands it over as before when a block that wasn't final refused the
  * join and a later block took it. When the join's first block wasn't kept
  * and a later block took it, the card still checks reads against the first
- * block's height. Neither of these two cases is worse than before.
+ * block's height. Neither the refusal case nor the first-block case is
+ * worse than before.
  *
  * From the first hand-off until the card goes, the card follows the join's
  * own moves. Once the join's block is final, the card hands it over as
  * final. While its block isn't kept, or a block that isn't final refused
- * it, the card keeps it: the join can still go into another block. A join
- * whose time to go into another block passed, or that a final block
- * refused, stays on the card with its own line. After signing, the card's
- * action hears that end. After Send again the action follows nothing, so
- * `joinEnd` gives the card that end for its line. When the hand-off's reads
- * overlap, only the latest one's answer counts, and no answer counts once
- * the join was handed over.
+ * it, the card keeps it: the join can still go into another block. If the
+ * in-block watch stops following the join then, with no end heard, the card
+ * reads every 15 seconds until it goes. After signing, the card's action
+ * then asks for a reload. After Send again, the card keeps what Send again
+ * gave. A join whose time to go into another block passed, or that a final
+ * block refused, stays on the card with its own line. After signing, the
+ * card's action hears that end. After Send again the action follows
+ * nothing, so `joinEnd` gives the card that end for its line. When the
+ * hand-off's reads overlap, only the latest one's answer counts, and no
+ * answer counts once the join was handed over.
  */
 export function useJoinHandOff(
   op: RelayOperation,
