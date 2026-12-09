@@ -129,7 +129,10 @@ export class ApiMemesExtendedData {
     'thumbnail': string;
     'image': string | null;
     'animation': string | null;
-    'metadata': any;
+    /**
+    * The token metadata as JSON text.
+    */
+    'metadata': string;
     'tdh': number;
     'tdh__raw': number;
     'tdh_rank': number;
@@ -156,10 +159,6 @@ export class ApiMemesExtendedData {
     'mint_date': Date | null;
     'boosted_tdh': number;
     'artist_seize_handle': string | null;
-    /**
-    * 1 when the distribution records hold this card (same contract and token ID), otherwise 0. An integer, not a boolean.
-    */
-    'has_distribution': number;
     'highest_offer': number;
     'highest_offer_from': string | null;
 
@@ -429,7 +428,7 @@ export class ApiMemesExtendedData {
         {
             "name": "metadata",
             "baseName": "metadata",
-            "type": "any",
+            "type": "string",
             "format": ""
         },
         {
@@ -532,12 +531,6 @@ export class ApiMemesExtendedData {
             "name": "artist_seize_handle",
             "baseName": "artist_seize_handle",
             "type": "string",
-            "format": ""
-        },
-        {
-            "name": "has_distribution",
-            "baseName": "has_distribution",
-            "type": "number",
             "format": ""
         },
         {
