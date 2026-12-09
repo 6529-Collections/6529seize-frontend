@@ -107,7 +107,7 @@ describe("SUBMISSION_EDIT's typed data, pinned to the spec", () => {
 });
 
 describe("SUBMISSION_EDIT's field rules (step 6, in field order)", () => {
-  const ctx = { principal: VOTER, headerNotBefore: 1_764_000_000_000 };
+  const ctx = { principal: VOTER, headerNotBefore: 1_764_000_000_000n };
   const ZERO: Hex = `0x${"00".repeat(32)}`;
   const refusal = (body: Record<string, unknown>) => {
     const error = checkBodyRules(

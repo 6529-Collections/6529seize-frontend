@@ -19,7 +19,10 @@ import { DECISION, ENTRY, VOTER } from "./wavesDraftFixture";
 const CREATED_MS = 1_796_400_000_000;
 const OTHER: Hex = `0x${"22".repeat(32)}`;
 
-const entry = (overrides: Partial<ChainEntry> = {}): ChainEntry =>
+// A field set to undefined stands for one the gateway left out.
+const entry = (
+  overrides: { [K in keyof ChainEntry]?: ChainEntry[K] | undefined } = {}
+): ChainEntry =>
   ({
     entryId: ENTRY,
     decisionId: DECISION,

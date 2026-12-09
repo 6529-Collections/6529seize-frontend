@@ -282,7 +282,7 @@ describe("an entry edit's refusals", () => {
       refused("EDIT_WINDOW_CLOSED"),
       "vote"
     );
-    expect(general).not.toContain(WINDOW);
+    expect(general ?? "").not.toContain(WINDOW);
     // Refused before anything was sent: no fee is mentioned.
     expect(
       chainWavesErrorMessage(
