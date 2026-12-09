@@ -104,9 +104,9 @@ describe("dropShowsEntry", () => {
   // validation, which trims the title and each metadata key and value, and
   // lists no attached file for it.
   it("matches a padded title as 6529.io stores it, trimmed", () => {
-    expect(
-      dropShowsEntry(drop(), { ...fields, title: "  Title \n" })
-    ).toBe(true);
+    expect(dropShowsEntry(drop(), { ...fields, title: "  Title \n" })).toBe(
+      true
+    );
     expect(
       dropShowsEntry(drop({ title: null }), { ...fields, title: "   " })
     ).toBe(true);
