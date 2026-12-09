@@ -222,6 +222,7 @@ function JoinRequestCard({
     handOff,
     keepHeight,
     joinEnd,
+    blockNotKept,
   } = useJoinHandOff(op, onIncluded);
   const action = useChainAction(
     (_draft, final) => {
@@ -239,6 +240,8 @@ function JoinRequestCard({
   // After Send again the action follows nothing: only the hand-off hears
   // that the join's time passed, or that a final block refused it.
   const heardEnd = resent ? joinEnd : null;
+  // Or that its block wasn't kept, until a block takes it.
+  const heardNotKept = resent && blockNotKept;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
@@ -454,12 +457,16 @@ function JoinRequestCard({
       controlUnread ??
       startBlockedText(locale, start, names));
   // After Send again, where the join went replaces what Send again gave:
-  // the ended line, or the line for a join whose time passed.
+  // the ended line, the line for a join whose time passed, or the action's
+  // line for a block not kept. Once a block takes it, what Send again gave
+  // shows again.
   let resendShown = resendText;
   if (heardEnd === "failed") {
     resendShown = null;
   } else if (heardEnd === "lapsed") {
     resendShown = t(locale, "chainIdentity.action.notKeptLapsed");
+  } else if (heardNotKept) {
+    resendShown = inBlockWords(locale).stageWaiting;
   }
 
   return (

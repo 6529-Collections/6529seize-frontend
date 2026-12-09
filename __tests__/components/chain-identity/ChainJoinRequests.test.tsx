@@ -1708,6 +1708,46 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("says a join sent again waits for a block once its block isn't kept, and hands it over once a block takes it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept: it can still go into another.
+      await move("waiting");
+      expect(
+        await screen.findByText("Waiting for a block.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A block took it: what Send again gave shows again, and the read 15
+      // seconds after Send again, at 12, hands it over, once.
+      await move("in_block");
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
   it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();

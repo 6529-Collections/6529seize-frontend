@@ -68,13 +68,14 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * it, the card keeps it: the join can still go into another block. If the
  * in-block watch stops following the join then, with no end heard, the card
  * reads every 15 seconds until it goes. After signing, the card's action
- * then asks for a reload. After Send again, the card keeps what Send again
- * gave. A join whose time to go into another block passed, or that a final
- * block refused, stays on the card with its own line. After signing, the
- * card's action hears that end. After Send again the action follows
- * nothing, so `joinEnd` gives the card that end for its line. When the
- * hand-off's reads overlap, only the latest one's answer counts, and no
- * answer counts once the join was handed over.
+ * then asks for a reload. After Send again, the card keeps the line it
+ * shows then. A join whose time to go into another block passed, or that a
+ * final block refused, stays on the card with its own line. After signing,
+ * the card's action hears that end. After Send again the action follows
+ * nothing, so `joinEnd` gives the card that end for its line, and
+ * `blockNotKept` says the join's block wasn't kept, until a block takes
+ * it. When the hand-off's reads overlap, only the latest one's answer
+ * counts, and no answer counts once the join was handed over.
  */
 export function useJoinHandOff(
   op: RelayOperation,
@@ -120,6 +121,8 @@ export function useJoinHandOff(
   // How the join ended, once a move said: its time passed, or a final
   // block refused it.
   const [joinEnd, setJoinEnd] = useState<"lapsed" | "failed" | null>(null);
+  // The join's block wasn't kept, and no block has taken it since.
+  const [blockNotKept, setBlockNotKept] = useState(false);
   const [hearing, setHearing] = useState(false);
   // Counts the hand-off's reads: only the latest one's answer acts.
   const handOffReads = useRef(0);
@@ -213,6 +216,11 @@ export function useJoinHandOff(
         if (record.phase === "lapsed" || record.phase === "failed") {
           setJoinEnd(record.phase);
         }
+        if (record.phase === "waiting") {
+          setBlockNotKept(true);
+        } else if (record.phase === "in_block" || record.phase === "final") {
+          setBlockNotKept(false);
+        }
         if (move === "ended") {
           setHandOffWaits(null);
         }
@@ -231,5 +239,6 @@ export function useJoinHandOff(
     handOff,
     keepHeight,
     joinEnd,
+    blockNotKept,
   } as const;
 }
