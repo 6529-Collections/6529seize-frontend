@@ -276,6 +276,33 @@ describe("an entry edit's refusals", () => {
     );
   });
 
+  it("keeps the words of an edit this page refused before signing, which say nothing was signed", () => {
+    const stale =
+      "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.";
+    const soon =
+      "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", stale, "STALE_VERSION"),
+        "edit"
+      )
+    ).toBe(stale);
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", soon, "RESULT_PENDING"),
+        "edit"
+      )
+    ).toBe(soon);
+    // The chain's refusal in a block keeps its own words and the fee.
+    expect(
+      chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
+    ).toBe(
+      `${CHARGED} This decision is counting its result. Try again in a few minutes.`
+    );
+  });
+
   it("says the window is over in its own words, never the general sentence", () => {
     const general = chainWavesErrorMessage(
       "en-US",

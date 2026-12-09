@@ -163,6 +163,16 @@ const refusalSentence = (
   if (name === null) {
     return undefined;
   }
+  // An edit this page refused before anything was signed comes with its
+  // own words, which say what it was and that nothing was signed. The
+  // words below are for the chain's refusal of an edit in a block.
+  if (
+    write === "edit" &&
+    error instanceof ChainOperationError &&
+    error.reason === "rejected"
+  ) {
+    return error.message;
+  }
   if (name === "STALE_VERSION" && write === "vote") {
     const detail = refusalDetail(error);
     if (
