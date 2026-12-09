@@ -129,7 +129,10 @@ export class ApiMemesExtendedData {
     'thumbnail': string;
     'image': string | null;
     'animation': string | null;
-    'metadata': any;
+    /**
+    * The token metadata as JSON text.
+    */
+    'metadata': string;
     'tdh': number;
     'tdh__raw': number;
     'tdh_rank': number;
@@ -156,7 +159,6 @@ export class ApiMemesExtendedData {
     'mint_date': Date | null;
     'boosted_tdh': number;
     'artist_seize_handle': string | null;
-    'has_distribution': boolean;
     'highest_offer': number;
     'highest_offer_from': string | null;
 
@@ -426,7 +428,7 @@ export class ApiMemesExtendedData {
         {
             "name": "metadata",
             "baseName": "metadata",
-            "type": "any",
+            "type": "string",
             "format": ""
         },
         {
@@ -529,12 +531,6 @@ export class ApiMemesExtendedData {
             "name": "artist_seize_handle",
             "baseName": "artist_seize_handle",
             "type": "string",
-            "format": ""
-        },
-        {
-            "name": "has_distribution",
-            "baseName": "has_distribution",
-            "type": "boolean",
             "format": ""
         },
         {

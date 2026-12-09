@@ -689,6 +689,7 @@ export * from '../models/ApiMemeLabMedia';
 export * from '../models/ApiMemeLabPage';
 export * from '../models/ApiMemeLabStats';
 export * from '../models/ApiMemesExtendedData';
+export * from '../models/ApiMemesExtendedDataNft';
 export * from '../models/ApiMemesExtendedDataPage';
 export * from '../models/ApiMemesLatest';
 export * from '../models/ApiMemesLite';
@@ -1855,7 +1856,8 @@ import { ApiMemeLabMarketData } from '../models/ApiMemeLabMarketData';
 import { ApiMemeLabMedia } from '../models/ApiMemeLabMedia';
 import { ApiMemeLabPage } from '../models/ApiMemeLabPage';
 import { ApiMemeLabStats } from '../models/ApiMemeLabStats';
-import { ApiMemesExtendedData                                   , ApiMemesExtendedDataTokenTypeEnum                               } from '../models/ApiMemesExtendedData';
+import { ApiMemesExtendedData                                   , ApiMemesExtendedDataTokenTypeEnum                              } from '../models/ApiMemesExtendedData';
+import { ApiMemesExtendedDataNft      , ApiMemesExtendedDataNftTokenTypeEnum                              } from '../models/ApiMemesExtendedDataNft';
 import { ApiMemesExtendedDataPage } from '../models/ApiMemesExtendedDataPage';
 import { ApiMemesLatest } from '../models/ApiMemesLatest';
 import { ApiMemesLite } from '../models/ApiMemesLite';
@@ -2570,6 +2572,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiMemeCollaborationResponseRequestActionEnum",
     "ApiMemeLabTokenTypeEnum",
     "ApiMemesExtendedDataTokenTypeEnum",
+    "ApiMemesExtendedDataNftTokenTypeEnum",
     "ApiModeratedProfileStatus",
     "ApiModerationAction",
     "ApiModerationCheckSubjectTypeEnum",
@@ -3348,6 +3351,7 @@ let typeMap: {[index: string]: any} = {
     "ApiMemeLabPage": ApiMemeLabPage,
     "ApiMemeLabStats": ApiMemeLabStats,
     "ApiMemesExtendedData": ApiMemesExtendedData,
+    "ApiMemesExtendedDataNft": ApiMemesExtendedDataNft,
     "ApiMemesExtendedDataPage": ApiMemesExtendedDataPage,
     "ApiMemesLatest": ApiMemesLatest,
     "ApiMemesLite": ApiMemesLite,
