@@ -1593,6 +1593,116 @@ describe("handing a join to the page once a block took it", () => {
       }
     });
   });
+
+  /**
+   * Signs the join while 6529.io can't reach the network, so signing gives
+   * no block. Send again puts it in a block at 12, and every control read
+   * from then answers at 11. Returns once the hand-off has asked for its
+   * read.
+   */
+  async function sendAgainIntoBlock() {
+    relay["sign"]!.mockResolvedValue({
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    });
+    relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const onIncluded = jest.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+          onIncluded={onIncluded}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    const sendAgain = await screen.findByRole("button", {
+      name: "Send again",
+    });
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 11 })
+    );
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockResolvedValueOnce({
+      status: "in_block",
+      final: false,
+      height: 12,
+    });
+    const reads = controlReads() + 1;
+    fireEvent.click(sendAgain);
+    await waitFor(() => expect(controlReads()).toBe(reads));
+    return onIncluded;
+  }
+
+  it("says the request has ended once a final block refuses a join sent again, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      // Only the hand-off hears the join: the action follows nothing.
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      await move("failed");
+      expect(
+        await screen.findByText(
+          "This request has ended. The wallet that asked can send a new one."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("says the block wasn't kept once a join sent again can't go into another, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      await move("lapsed");
+      expect(
+        await screen.findByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {

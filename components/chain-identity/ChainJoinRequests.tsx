@@ -215,8 +215,14 @@ function JoinRequestCard({
   const { activeProfileProxy } = useAuth();
   // The card goes once the join is handed to the page, which shows where
   // it stands from then.
-  const { handedOff, setHandedOff, readControl, handOff, keepHeight } =
-    useJoinHandOff(op, onIncluded);
+  const {
+    handedOff,
+    setHandedOff,
+    readControl,
+    handOff,
+    keepHeight,
+    joinEnd,
+  } = useJoinHandOff(op, onIncluded);
   const action = useChainAction(
     (_draft, final) => {
       handOff(final);
@@ -230,15 +236,20 @@ function JoinRequestCard({
   const [resendText, setResendText] = useState<string | null>(null);
   // Send again put the join in: it is signed, whatever the reads say yet.
   const [resent, setResent] = useState(false);
+  // After Send again the action follows nothing: only the hand-off hears
+  // that the join's time passed, or that a final block refused it.
+  const heardEnd = resent ? joinEnd : null;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
   const [endedByRelay, setEnded] = useState(false);
-  // Nor once a final block kept a refusal followed from a block not final.
+  // Nor once a final block refused it, or kept a refusal followed from a
+  // block not final.
   const failedError =
     action.state.kind === "failed" ? action.state.error : null;
   const ended =
     endedByRelay ||
+    heardEnd === "failed" ||
     (failedError instanceof ChainOperationError &&
       failedError.reason === "failed" &&
       !isRefusedNotFinal(failedError));
@@ -275,7 +286,9 @@ function JoinRequestCard({
     waitingChange,
     walletState,
     nowMs,
-    actionLapsed: action.state.kind === "unkept" && action.state.lapsed,
+    actionLapsed:
+      (action.state.kind === "unkept" && action.state.lapsed) ||
+      heardEnd === "lapsed",
     onIncluded,
     onChanged,
   });
@@ -440,6 +453,14 @@ function JoinRequestCard({
       }) ??
       controlUnread ??
       startBlockedText(locale, start, names));
+  // After Send again, where the join went replaces what Send again gave:
+  // the ended line, or the line for a join whose time passed.
+  let resendShown = resendText;
+  if (heardEnd === "failed") {
+    resendShown = null;
+  } else if (heardEnd === "lapsed") {
+    resendShown = t(locale, "chainIdentity.action.notKeptLapsed");
+  }
 
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
@@ -498,6 +519,7 @@ function JoinRequestCard({
         )}
         {!unsent &&
           !ended &&
+          heardEnd === null &&
           action.state.kind !== "done" &&
           action.state.kind !== "unkept" &&
           action.state.kind !== "unfollowed" && (
@@ -543,7 +565,7 @@ function JoinRequestCard({
         waitingChange={waitingShown}
         lapsedJoin={lapsedJoin}
         gone={goneShown}
-        resendText={resendText}
+        resendText={resendShown}
       />
       {declineError && (
         <p role="alert" className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-error">

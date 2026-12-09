@@ -64,7 +64,9 @@ function joinMoveOf(record: InBlockRecord): JoinMove {
  * final. While its block isn't kept, or a block that isn't final refused
  * it, the card keeps it: the join can still go into another block. A join
  * whose time to go into another block passed, or that a final block
- * refused, stays on the card with its own line. When the hand-off's reads
+ * refused, stays on the card with its own line. After signing, the card's
+ * action hears that end. After Send again the action follows nothing, so
+ * `joinEnd` gives the card that end for its line. When the hand-off's reads
  * overlap, only the latest one's answer counts, and no answer counts once
  * the join was handed over.
  */
@@ -109,6 +111,9 @@ export function useJoinHandOff(
   };
   // The join's last own move, heard from the first hand-off on.
   const lastMove = useRef<JoinMove | null>(null);
+  // How the join ended, once a move said: its time passed, or a final
+  // block refused it.
+  const [joinEnd, setJoinEnd] = useState<"lapsed" | "failed" | null>(null);
   const [hearing, setHearing] = useState(false);
   // Counts the hand-off's reads: only the latest one's answer acts.
   const handOffReads = useRef(0);
@@ -199,6 +204,9 @@ export function useJoinHandOff(
         }
         const move = joinMoveOf(record);
         lastMove.current = move;
+        if (record.phase === "lapsed" || record.phase === "failed") {
+          setJoinEnd(record.phase);
+        }
         if (move === "ended") {
           setHandOffWaits(null);
         }
@@ -210,5 +218,12 @@ export function useJoinHandOff(
       stop?.();
     };
   }, [hearing, op.tx_id]);
-  return { handedOff, setHandedOff, readControl, handOff, keepHeight } as const;
+  return {
+    handedOff,
+    setHandedOff,
+    readControl,
+    handOff,
+    keepHeight,
+    joinEnd,
+  } as const;
 }
