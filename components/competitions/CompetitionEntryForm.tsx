@@ -255,8 +255,8 @@ export default function CompetitionEntryForm({
       ])
     )
   );
-  // An edit keeps the entry's media and attachments unless the author
-  // replaces them by choice. A new file replaces the media alone.
+  // An edit keeps the entry's attached files, and its media unless the
+  // author picks Replace or adds a new file.
   const kept = edit ? keptEntryParts(edit.drop) : [];
   const hasKept = kept.some(
     (part) => part.media.length > 0 || part.attachments.length > 0
@@ -417,20 +417,22 @@ export default function CompetitionEntryForm({
       if (!(await requestAuth()).success) return;
       if (edit) {
         if (!editChainEntry) return;
-        // The new content takes a new entry's steps. With no new file, the
-        // entry's media stay as they stand; a new file takes the media's
-        // place, and the attached files stay.
+        // The new content takes a new entry's steps. The entry's attached
+        // files always stay. Its media stay too, unless the author picks
+        // Replace or adds a new file, which takes the media's place.
         const built = withKeptEntryLinks(await buildDrop(), edit.drop);
         const hasNewMedia = built.parts.some((part) => part.media.length > 0);
-        const keptNow = hasNewMedia
-          ? kept.map((part) => ({ media: [], attachments: part.attachments }))
-          : kept;
+        const keepsMediaNow = !replaceMedia && !hasNewMedia;
+        const keptNow = kept.map((part) => ({
+          media: keepsMediaNow ? part.media : [],
+          attachments: part.attachments,
+        }));
         chainSendSeq.current += 1;
         const seq = chainSendSeq.current;
         const current = () => mounted.current && chainSendSeq.current === seq;
         const receipt = await editChainEntry({
           dropId: edit.drop.id,
-          request: keepsMedia ? withKeptMedia(built, keptNow) : built,
+          request: withKeptMedia(built, keptNow),
           terms: null,
           inDesktop,
           onStage: setChainStage,
@@ -845,8 +847,9 @@ export default function CompetitionEntryForm({
 }
 
 /**
- * What an edit keeps: the entry's current media and files, with a plain
- * choice to replace them. A new file added below replaces them too.
+ * What an edit keeps: the entry's current media, with a plain choice to
+ * replace them (a new file added below replaces them too), and its
+ * attached files, which stay either way.
  */
 function KeptMediaChoice({
   kept,
@@ -863,14 +866,17 @@ function KeptMediaChoice({
 }) {
   const media = kept.flatMap((part) => part.media);
   const files = kept.reduce((sum, part) => sum + part.attachments.length, 0);
+  const shownMedia = replacing ? [] : media;
   return (
     <div className="tw-space-y-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-3">
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {replacing ? EDIT_WORDS.mediaReplacing : EDIT_WORDS.mediaKept}
-      </p>
-      {!replacing && (
+      {media.length > 0 && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {replacing ? EDIT_WORDS.mediaReplacing : EDIT_WORDS.mediaKept}
+        </p>
+      )}
+      {(shownMedia.length > 0 || files > 0) && (
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
-          {media.map((item) => (
+          {shownMedia.map((item) => (
             <li key={item.url}>
               <a
                 href={item.url}
@@ -889,14 +895,16 @@ function KeptMediaChoice({
           )}
         </ul>
       )}
-      <button
-        type="button"
-        className={COMPETITION_BUTTON}
-        disabled={disabled}
-        onClick={replacing ? onKeep : onReplace}
-      >
-        {replacing ? EDIT_WORDS.keepMedia : EDIT_WORDS.replaceMedia}
-      </button>
+      {media.length > 0 && (
+        <button
+          type="button"
+          className={COMPETITION_BUTTON}
+          disabled={disabled}
+          onClick={replacing ? onKeep : onReplace}
+        >
+          {replacing ? EDIT_WORDS.keepMedia : EDIT_WORDS.replaceMedia}
+        </button>
+      )}
     </div>
   );
 }

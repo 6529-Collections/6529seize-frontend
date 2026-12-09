@@ -786,14 +786,43 @@ describe("editing an entry on the 6529 Network", () => {
     await waitFor(() => expect(onEdited).toHaveBeenCalled());
   });
 
-  it("drops the current media once the author chooses Replace", async () => {
+  it("Replace drops the current media and keeps the attached files", async () => {
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    // The screen still says the attached file stays.
+    expect(screen.getByText("1 attached file stays")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Current image" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
+  });
+
+  it("Replace and a new file: the new file is the media, and the attached files stay", async () => {
+    const newMedia = {
+      url: "https://example.org/new.png",
+      mime_type: "image/png",
+    };
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: null,
+      parts: [
+        { content: "The entry's words", media: [newMedia], quoted_drop: null },
+      ],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
     renderEdit();
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
     fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
     await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
-    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].media).toEqual(
-      []
-    );
+    const part = mockChainEntryEdit.mock.calls[0][0].request.parts[0];
+    expect(part.media).toEqual([newMedia]);
+    expect(part.attachments).toEqual([{ attachment_id: "file-1" }]);
   });
 
   it("a new file takes the media's place, and the attached files stay", async () => {
