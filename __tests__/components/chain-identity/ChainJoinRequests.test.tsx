@@ -1451,6 +1451,36 @@ describe("handing a join to the page once a block took it", () => {
       jest.useRealTimers();
     }
   });
+
+  it("ends the request once a final block refuses the join the card holds, and offers no signing again", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      // The read is from below the join's block: the card holds it.
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A final block refused it.
+      await move("failed");
+      expect(
+        await screen.findByText(
+          "This request has ended. The wallet that asked can send a new one."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Review and sign" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
