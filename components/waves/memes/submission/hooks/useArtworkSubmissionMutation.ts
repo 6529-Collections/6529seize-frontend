@@ -29,7 +29,7 @@ import {
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Hex } from "viem";
 import type { OperationalData } from "../types/OperationalData";
 import type { TraitsData } from "../types/TraitsData";
@@ -42,22 +42,17 @@ import {
   PROPOSAL_FRAME_METADATA_KEY,
   type ProposalFrameMetadata,
 } from "@/lib/proposal-card/metadata";
-import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
 import {
   ACTIVE_WALLET_CHANGED_ERROR,
   chainEntryFailure,
   getEditFailure,
   getSubmitFailure,
 } from "./artworkSubmissionFailures";
-import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
-import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import {
   invalidateChainEntryQueries,
   useChainEntryEdit,
   useChainEntrySubmit,
-  type ChainEntryEdit,
   type ChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
@@ -70,19 +65,14 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { followedInBlock, resumeInBlock } from "@/lib/chain-waves/inBlockWatch";
+import {
+  sendChainEdit,
+  useChainEditCheck,
+  waveMovedRefusal,
+  type ChainSubmittedArtwork,
+} from "./chainArtworkEdit";
 
-/**
- * An artwork the 6529 Network took as an entry. 6529.io lists it once its
- * index reads it from the chain, so there is no 6529.io drop yet.
- */
-export interface ChainSubmittedArtwork {
-  readonly chainEntry: ChainEntryReceipt;
-  readonly title: string | null;
-  readonly metadata: ApiDropMetadata[];
-  /** Sent, but in no block when the wait ended: it may still land. */
-  readonly pending: boolean;
-}
-
+export type { ChainSubmittedArtwork } from "./chainArtworkEdit";
 export type SubmittedArtwork = ApiDrop | ChainSubmittedArtwork;
 
 export const isChainSubmittedArtwork = (
@@ -314,82 +304,6 @@ async function sendChainEntry({
   };
 }
 
-/**
- * Sends an edit of the artist's entry on the 6529 Network (rule version
- * 16): the new content, made as a new entry's is, replaces the entry the
- * drop is. Like an entry it needs no 6529.io sign-in.
- */
-async function sendChainEdit({
-  editChainEntry,
-  dropId,
-  openedOn,
-  data,
-  signerAddress,
-  inDesktop,
-  callbacks,
-  locale,
-  updatePhase,
-  queryClient,
-}: {
-  readonly editChainEntry: ChainEntryEdit;
-  readonly dropId: string;
-  /** The entry version the form was filled from. */
-  readonly openedOn: Hex;
-  readonly data: ApiCreateDropRequest;
-  readonly signerAddress: string;
-  readonly inDesktop: boolean;
-  readonly callbacks: PhaseChangeCallbacks | undefined;
-  readonly locale: ReturnType<typeof useBrowserLocale>;
-  readonly updatePhase: (
-    phase: SubmissionPhase,
-    callbacks?: PhaseChangeCallbacks
-  ) => void;
-  readonly queryClient: ReturnType<typeof useQueryClient>;
-}): Promise<ChainSubmittedArtwork> {
-  if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
-    throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
-  }
-  let chainEntry: ChainEntryReceipt;
-  let pending = false;
-  // Updated from onStage, so kept in an object TypeScript won't narrow.
-  const walletStage = { waiting: false };
-  try {
-    chainEntry = await editChainEntry({
-      dropId,
-      openedOn,
-      request: data,
-      terms: null,
-      inDesktop,
-      onStage: (stage) => {
-        walletStage.waiting = stage === "wallet";
-        updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
-      },
-    });
-  } catch (error) {
-    const signingFailure = toChainWalletSigningError(error, {
-      waitingForWallet: walletStage.waiting,
-      isKnownChainFailure: chainWriteFailure(locale, error, "", "edit") !== "",
-    });
-    if (signingFailure) throw signingFailure;
-    // Sent but in no block yet: it may still land, so it counts as sent
-    // and the form offers no retry.
-    if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
-      throw error;
-    }
-    chainEntry = error.receipt;
-    pending = true;
-  }
-  await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
-    () => undefined
-  );
-  return {
-    chainEntry,
-    title: data.title ?? null,
-    metadata: data.metadata,
-    pending,
-  };
-}
-
 function useArtworkSubmissionPost(
   competition: ApiCompetition | null,
   updatePhase: (
@@ -404,7 +318,7 @@ function useArtworkSubmissionPost(
   const submitCompetitionEntry = useCompetitionEntrySubmit(competition);
   const submitChainEntry = useChainEntrySubmit(competition);
   const editChainEntry = useChainEntryEdit(competition);
-  const openedOn = useContext(ChainEntryEditOpenedOn);
+  const chainEditCheck = useChainEditCheck(competition);
   const inDesktop = useIsDesktopBrowserWallet();
   const queryClient = useQueryClient();
   return useMutation<
@@ -417,6 +331,8 @@ function useArtworkSubmissionPost(
       signerAddress: string;
       identityChangedMessage: string;
       editTarget?: CompetitionEntryEditTarget | undefined;
+      /** The route check's version, when it ran before an upload. */
+      chainEditFrom?: Hex | undefined;
     }
   >({
     mutationFn: async ({
@@ -425,33 +341,17 @@ function useArtworkSubmissionPost(
       expectedAuthStateFingerprint,
       signerAddress,
       editTarget,
+      chainEditFrom,
     }) => {
       // Update phase to processing
       updatePhase("processing", callbacks);
 
-      // An entry on the 6529 Network keeps its votes on chain: 6529.io takes
-      // no edit of it. One made there is edited there, from rule version 16;
-      // one brought over from 6529.io can't be edited at all.
+      // An entry on the 6529 Network is edited there (useChainEditCheck).
       if (editTarget && submitChainEntry) {
-        const route = editChainEntry
-          ? await chainEntryEditRoute(
-              queryClient,
-              editTarget.dropId,
-              signerAddress
-            )
-          : "imported";
-        // The version the entry's panel filled the form from: only that
-        // panel opens an edit on the 6529 Network.
         const filledFrom =
-          openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
-        if (route !== "chain" || !editChainEntry || filledFrom === null) {
-          // Shaped like the backend's refusal, so the form says it the same way.
-          throw Object.assign(
-            new Error(t(locale, "memes.entryEdit.error.waveMoved")),
-            {
-              response: { body: { code: "COMPETITION_ENTRY_EDIT_WAVE_MOVED" } },
-            }
-          );
+          chainEditFrom ?? (await chainEditCheck(editTarget, signerAddress));
+        if (!editChainEntry || filledFrom === null) {
+          throw waveMovedRefusal(locale);
         }
         return sendChainEdit({
           editChainEntry,
@@ -802,6 +702,7 @@ export function useArtworkSubmissionMutation(
   });
 
   const submissionMutation = useArtworkSubmissionPost(competition, updatePhase);
+  const chainEditCheck = useChainEditCheck(competition);
 
   /**
    * Submit the artwork with media upload
@@ -835,6 +736,22 @@ export function useArtworkSubmissionMutation(
       // Create callbacks object
       const callbacks = { onPhaseChange: options?.onPhaseChange };
 
+      // An edit's route is checked before any upload, so a refused edit
+      // leaves no file behind. Its refusal reads as a failed save does.
+      const editTarget = data.editTarget;
+      const chainEditFrom = editTarget
+        ? await chainEditCheck(editTarget, signerAddress).catch(
+            (error: unknown) => {
+              setToast({
+                type: "error",
+                title: t(locale, "memes.entryEdit.saveFailedTitle"),
+                description: getEditFailure(locale, error).message,
+              });
+              throw error;
+            }
+          )
+        : null;
+
       const { transformedRequest, signingAuthStateFingerprint } =
         await prepareArtworkRequest({
           data,
@@ -859,6 +776,7 @@ export function useArtworkSubmissionMutation(
         signerAddress,
         identityChangedMessage: options.identityChangedMessage,
         editTarget: data.editTarget,
+        chainEditFrom: chainEditFrom ?? undefined,
       });
 
       // Call success callback if provided
