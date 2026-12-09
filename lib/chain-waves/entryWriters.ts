@@ -35,7 +35,7 @@ import {
   submissionEdit,
   submissionWithdraw,
 } from "./entryOps";
-import type { ChainEntry } from "./gateway";
+import type { ChainDecision, ChainEntry } from "./gateway";
 import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 import {
@@ -384,6 +384,8 @@ const EDIT_NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be edited.";
 const EDIT_WINDOW_OVER =
   "The 15 minutes to edit this entry are over, so it can't be edited any more.";
+const EDIT_NOT_TAKING =
+  "This decision isn't taking entries right now, so its entries can't be edited.";
 const EDIT_RESULT_SOON =
   "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
 // A draft the gateway made to stay valid past the 15 minutes.
@@ -401,6 +403,34 @@ const EDIT_STALE =
 function assertOpenedOn(entry: ChainEntry, openedOn: Hex): void {
   if (lower(entry.entryId) !== lower(openedOn)) {
     throw new ChainOperationError("rejected", EDIT_STALE, "STALE_VERSION");
+  }
+}
+
+/**
+ * Throws unless the decision takes entries now. Checked before the
+ * consent, and again just before the draft, since its period can end
+ * while the author consents. Nothing is signed.
+ */
+function assertTakingEdits(decision: ChainDecision, nowMs: number): void {
+  if (!isTakingEntries(decision, nowMs)) {
+    throw new ChainOperationError("rejected", EDIT_NOT_TAKING);
+  }
+}
+
+/**
+ * Throws, naming the chain's RESULT_PENDING, within a minute of a counted
+ * decision's next result time: from that time the chain refuses an edit
+ * and still takes its fee. Checked before the consent, so the author
+ * consents to nothing that won't be sent, and again just before the
+ * draft. Nothing is signed.
+ */
+function assertNoResultSoon(decision: ChainDecision, nowMs: number): void {
+  if (isResultDueSoon(decision, nowMs)) {
+    throw new ChainOperationError(
+      "rejected",
+      EDIT_RESULT_SOON,
+      "RESULT_PENDING"
+    );
   }
 }
 
@@ -518,12 +548,8 @@ export async function writeChainEntryEdit(
   assertEntryEditable(entry, author.principalId, Date.now());
   const decision = await getCheckedDecision(entry.decisionId, signal);
   assertDecisionOpen(decision);
-  if (!isTakingEntries(decision, Date.now())) {
-    throw new ChainOperationError(
-      "rejected",
-      "This decision isn't taking entries right now, so its entries can't be edited."
-    );
-  }
+  assertTakingEdits(decision, Date.now());
+  assertNoResultSoon(decision, Date.now());
   // An edit is a new submission: the author must still be in the group
   // that may enter. It counts no entry limit, since no count moves.
   await assertInSubmitGroup(decision, author.principalId, signal);
@@ -558,16 +584,12 @@ export async function writeChainEntryEdit(
       "EDIT_WINDOW_CLOSED"
     );
   }
-  // From a counted decision's result time the chain refuses an edit and
-  // takes its fee: none is signed this close to it, and none can go into
-  // a block from then.
-  if (isResultDueSoon(decision, Date.now())) {
-    throw new ChainOperationError(
-      "rejected",
-      EDIT_RESULT_SOON,
-      "RESULT_PENDING"
-    );
-  }
+  // The decision's period can end, and its result time come near, while
+  // the author consents. From a counted decision's result time the chain
+  // refuses an edit and takes its fee: none is signed this close to it,
+  // and none can go into a block from then.
+  assertTakingEdits(decision, Date.now());
+  assertNoResultSoon(decision, Date.now());
   const dueAt = resultDueAt(decision);
   const endMs = dueAt === null ? windowEndMs : Math.min(windowEndMs, dueAt);
   const receiptOf = (txId: Hex): ChainEntryEditReceipt => ({

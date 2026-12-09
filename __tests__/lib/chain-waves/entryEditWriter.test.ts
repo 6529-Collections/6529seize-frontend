@@ -222,6 +222,68 @@ describe("writeChainEntryEdit", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("asks for no consent to an edit within a minute of a counted decision's result time", async () => {
+    gateway.getDecision.mockResolvedValue({
+      decisionId: DECISION,
+      waveId: WAVE,
+      configVersion: 3,
+      status: "published",
+      due: false,
+      kind: "rank",
+      nextResultTime: now + 30_000,
+      config: {
+        participationStart: "0",
+        participationEnd: "0",
+        firstResult: "1",
+      },
+    } as never);
+    const consent = jest.fn().mockResolvedValue(null);
+    const refusal = await refusalOf(
+      writeChainEntryEdit(config, WALLET, {
+        dropId: E,
+        openedOn: E,
+        request: request(),
+        consent,
+      })
+    );
+    expect(refusal.resultName).toBe("RESULT_PENDING");
+    expect(consent).not.toHaveBeenCalled();
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("signs nothing when the decision stops taking entries while the author consents", async () => {
+    gateway.getDecision.mockResolvedValue({
+      decisionId: DECISION,
+      waveId: WAVE,
+      configVersion: 3,
+      status: "published",
+      due: false,
+      config: {
+        participationStart: "0",
+        participationEnd: String(now + 10_000),
+      },
+    } as never);
+    // The period ends while the author is at the consent step.
+    const consent = jest.fn(async () => {
+      now += 20_000;
+      return null;
+    });
+    const refusal = await refusalOf(
+      writeChainEntryEdit(config, WALLET, {
+        dropId: E,
+        openedOn: E,
+        request: request(),
+        consent,
+      })
+    );
+    expect(consent).toHaveBeenCalled();
+    expect(refusal.message).toBe(
+      "This decision isn't taking entries right now, so its entries can't be edited."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("stores a manifest whose media are the request's as they stand", async () => {
     const media = [
       {
