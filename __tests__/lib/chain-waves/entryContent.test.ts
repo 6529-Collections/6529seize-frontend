@@ -105,7 +105,9 @@ describe("readEntryFields", () => {
     getDoc.mockResolvedValue(bytesOf({ ...manifest, title: "Other" }));
     await expect(
       readEntryFields(entryWith(docCid(bytesOf(manifest))))
-    ).rejects.toBeInstanceOf(ChainOperationError);
+    ).rejects.toThrow(
+      "This entry's latest version couldn't be read from the 6529 Network."
+    );
   });
 
   it("refuses a version with no contentCid, reading nothing", async () => {

@@ -379,8 +379,9 @@ const EDIT_NOT_ACTIVE =
   "This entry is no longer in the running, so it can't be edited.";
 const EDIT_WINDOW_OVER =
   "The 15 minutes to edit this entry are over, so it can't be edited any more.";
+// A draft the gateway made to stay valid past the 15 minutes.
 const EDIT_DRAFT_TOO_LATE =
-  "The gateway's draft would be valid after the 15 minutes to edit this entry. Nothing was signed.";
+  "Something went wrong preparing your edit. Nothing was signed. Try again.";
 const EDIT_STALE =
   "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.";
 

@@ -312,6 +312,9 @@ describe("writeChainEntryEdit", () => {
     });
     const late = await refusalOf(signer.sign(draft(WINDOW_END + 1)));
     expect(late.reason).toBe("draft_mismatch");
+    expect(late.message).toBe(
+      "Something went wrong preparing your edit. Nothing was signed. Try again."
+    );
     await refusalOf(signer.sign(draft(null)));
     expect(inner).not.toHaveBeenCalled();
     await signer.sign(draft(WINDOW_END));

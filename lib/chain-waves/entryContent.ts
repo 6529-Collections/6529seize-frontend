@@ -15,8 +15,6 @@ import type { ChainEntry } from "./gateway";
 
 const UNREAD =
   "This entry's latest version couldn't be read from the 6529 Network.";
-const OTHER_CONTENT =
-  "The 6529 Network gateway answered with other content than this entry's. Nothing was signed.";
 
 const lower = (value: string): string => value.toLowerCase();
 
@@ -35,7 +33,8 @@ export async function readEntryFields(
   }
   const bytes = await chainGateway.getDoc(cid, signal);
   if (lower(docCid(bytes)) !== lower(cid)) {
-    throw new ChainOperationError("draft_mismatch", OTHER_CONTENT);
+    // Other content than the version's: read as unreadable.
+    throw new ChainOperationError("draft_mismatch", UNREAD);
   }
   const fields = entryFieldsOfStoredManifest(bytes);
   if (fields === null) {
