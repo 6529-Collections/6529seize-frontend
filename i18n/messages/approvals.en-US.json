@@ -30,7 +30,7 @@
   "approvals.limits.title": "What the contract can and cannot do",
   "approvals.limits.records": "It only writes down approvals. It cannot take or send funds, and it never asks for access to your tokens.",
   "approvals.limits.caller": "Nobody can approve for your Safe except your Safe. Every record is filed under the address that made it.",
-  "approvals.limits.whoever": "Whoever can make your Safe act can approve anything for it: enough of its owners, or a module they added. An approval does not expire on its own.",
+  "approvals.limits.whoever": "Whoever can make your Safe act can approve anything for it: enough of its owners, a module they added, or whoever set the Safe up. An approval does not expire on its own.",
   "approvals.limits.scope": "An approval covers one action on one 6529 network: the main network or a test network. It cannot be reused for another action or on another network.",
   "approvals.limits.control": "Nobody controls it. It has no owner and no admin, and once it is deployed it can never be changed.",
   "approvals.limits.permanent": "A record cannot be erased or changed, by anyone. Check what an approval says before the Safe signs it.",

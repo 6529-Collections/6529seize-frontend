@@ -198,7 +198,7 @@ describe("ApprovalsPage", () => {
           .map((limit) => limit.textContent);
         expect(limits).toHaveLength(6);
         expect(limits[2]).toBe(
-          "Whoever can make your Safe act can approve anything for it: enough of its owners, or a module they added. An approval does not expire on its own."
+          "Whoever can make your Safe act can approve anything for it: enough of its owners, a module they added, or whoever set the Safe up. An approval does not expire on its own."
         );
         expect(limits[5]).toBe(
           "A record cannot be erased or changed, by anyone. Check what an approval says before the Safe signs it."
