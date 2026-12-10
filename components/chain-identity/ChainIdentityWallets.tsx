@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -56,11 +56,6 @@ import { useChainClock } from "./useChainClock";
 import { useChainSigner } from "./useChainSigner";
 import { utcDayText, waitDaysText } from "./controlWords";
 
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-};
-
 const sameWallet = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase();
 
@@ -98,8 +93,8 @@ function addWalletHint(
   }
   if (readiness?.kind === "waiting") {
     return t(locale, "chainIdentity.wallets.readyWaiting", {
-      left: formatDate(locale, readiness.leftMs, DATE_TIME),
-      until: formatDate(locale, readiness.untilMs, DATE_TIME),
+      left: formatUtcDateTime(locale, readiness.leftMs),
+      until: formatUtcDateTime(locale, readiness.untilMs),
     });
   }
   if (readiness?.kind === "free") {
@@ -156,7 +151,7 @@ function leaveNote(
     input.rejoinWaitMs === null
       ? t(locale, "chainIdentity.wallets.leaveNoteNoWait")
       : t(locale, "chainIdentity.wallets.leaveNote", {
-          date: formatDate(locale, input.nowMs + input.rejoinWaitMs, DATE_TIME),
+          date: formatUtcDateTime(locale, input.nowMs + input.rejoinWaitMs),
         });
   return `${effect} ${t(locale, "chainIdentity.wallets.leaveAfter")}`;
 }

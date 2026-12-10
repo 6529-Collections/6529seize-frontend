@@ -13,7 +13,7 @@ import Button from "@/components/utils/button/Button";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
-import { formatDate, formatInteger } from "@/i18n/format";
+import { formatInteger, formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -208,10 +208,10 @@ export default function ChainIdentityPage() {
           {freezeAtMs === null
             ? t(locale, "chainIdentity.notOpenNoDate")
             : t(locale, "chainIdentity.notOpen", {
-                date: formatDate(locale, getIdentitySwitchOnMs(freezeAtMs), {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
+                date: formatUtcDateTime(
+                  locale,
+                  getIdentitySwitchOnMs(freezeAtMs)
+                ),
               })}
         </p>
       </main>
