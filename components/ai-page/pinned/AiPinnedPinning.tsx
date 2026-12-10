@@ -57,7 +57,7 @@ function Step({
         <span>{text}</span>
         {children}
         {commands.map(({ label, code }) => (
-          <AiCodeBlock key={code} label={label} what={what ?? ""} code={code} />
+          <AiCodeBlock key={code} label={label} what={what} code={code} />
         ))}
       </div>
     </li>
@@ -108,8 +108,11 @@ export default function AiPinnedPinning({
           text={k("ai.pinned.pin.path")}
           what={k("ai.pinned.pin.pathWhat")}
           commands={[
-            { label: unix, code: "export IPFS_PATH=/mnt/models/ipfs" },
-            { label: windows, code: String.raw`$env:IPFS_PATH = "D:\ipfs"` },
+            { label: unix, code: 'export IPFS_PATH="$HOME/ipfs-models"' },
+            {
+              label: windows,
+              code: String.raw`$env:IPFS_PATH = "$HOME\ipfs-models"`,
+            },
           ]}
         />
         <Step

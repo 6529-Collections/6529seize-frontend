@@ -102,8 +102,10 @@ issues in their own lead.
   entries 6529 AI can serve, conditional licenses, and the size on the
   origin. Under them, "Where the list comes from" names the 6529-ai
   commit the data comes from. It says the registry index lists every
-  entry, and that the page doesn't give the index's CID: the index also
-  lists the models whose CIDs the site doesn't offer.
+  entry, and a 6529 AI deploy config names it (`[registry] index` in
+  6529-ai's `deploy/aws/registry-cpu.toml`). It also says that the page
+  doesn't give the index's CID: the index also lists the models whose
+  CIDs the site doesn't offer.
 - **Pin them yourself**, on the same page, asks people who only want a
   download to use Hugging Face, and asks for pinners. With IPFS on,
   6529 AI asks IPFS peers for a model before its other sources
@@ -111,14 +113,16 @@ issues in their own lead.
   source. The section says the whole list downloads its full size and
   that Kubo uploads what it holds. The steps use Kubo:
   1. Install it.
-  2. Optionally set `IPFS_PATH` to a folder on another disk, with a
-     command for macOS or Linux and one for Windows PowerShell. The page
-     says to set it in every terminal that runs `ipfs`, and again after
-     a restart.
+  2. Optionally set `IPFS_PATH`, with a command for macOS or Linux and
+     one for Windows PowerShell. Both name a folder called `ipfs-models`
+     in the home folder, and the page says to change it to a folder on
+     the disk with the space. It says to set it in every terminal that
+     runs `ipfs`, and again after a restart.
   3. Run `ipfs init --profile server` (plain `ipfs init` on a home
      computer).
   4. Run `ipfs daemon`.
-  5. Copy the folder and manifest CIDs of every entry whose license is
+  5. In a second terminal, since the first runs Kubo, copy the folder
+     and manifest CIDs of every entry whose license is
      permissive and applies everywhere. The step gives their whole
      folders' size. Save them as `cids.txt`: `pbpaste` on a Mac,
      `Get-Clipboard` in PowerShell, or a text editor on Linux.
@@ -135,11 +139,15 @@ issues in their own lead.
   row opens to the model, its format, both CIDs in full, its source, its
   license and conditions, and its files with each file's role and CID.
   Under the table, the folders on the origin that no entry lists. No
-  IPFS host or gateway is named or linked, and no CID that reaches a
-  model the site doesn't offer is shown.
+  IPFS host or gateway is named or linked. No CID that only the models
+  the site doesn't offer hold is shown: not their folders, manifests or
+  own files, nor the registry index. A file they share with an open
+  entry, such as the Qwen2.5-VL 7B text encoder that HunyuanVideo-1.5
+  shares with two Apache-2.0 models, shows in those models' rows.
 - A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,
-  answered per request. A permissive entry's come with the page and its
-  files load by GET when the row first opens. A conditional entry's CIDs
+  answered per request. An open entry's CIDs (its license is permissive
+  and applies everywhere) come with the page, and its files load by GET
+  when the row first opens. A conditional entry's CIDs
   aren't in the page at all, neither its HTML nor its inline data: the
   row's "I accept the license" button sends a POST with
   `{"accept": true}`, and the answer is not cached. The acceptance lasts

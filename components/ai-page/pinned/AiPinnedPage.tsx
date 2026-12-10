@@ -84,9 +84,10 @@ function territoryWords(excluded: readonly string[]): string | null {
 }
 
 /**
- * One entry as the client table gets it. A conditional entry's CIDs stay
- * on the server: the files route sends them after the visitor accepts the
- * license, so they aren't in the page's props or its inline data.
+ * One entry as the client table gets it. Only an open entry (permissive,
+ * applying everywhere) carries its CIDs. A conditional entry's stay on the
+ * server until the visitor accepts the license, and a territory-limited
+ * entry's aren't offered at all, so neither is in the props or inline data.
  * @api Exported for the page's tests.
  */
 export function aiPinnedRow(entry: AiPinnedEntry): AiPinnedRow {
@@ -266,8 +267,8 @@ function Stat({
 /**
  * /ai/models/pinned: every model 6529 has pinned on its IPFS origin for
  * 6529 AI, from a snapshot of the public 6529-ai repository: the counts,
- * the registry index's CID, then the entries in a table that opens to
- * each one's files, and the folders the registry leaves out.
+ * where the list comes from, the entries in a table that opens to each
+ * one's files, how to pin them, and the folders the registry leaves out.
  */
 export default function AiPinnedPage() {
   const snapshot = getAiPinnedSnapshot();

@@ -87,14 +87,23 @@ describe("/ai/models/pinned", () => {
   );
   const limited = snapshot.entries.filter((entry) => entry.license.territories);
   const cidsOf = (entry: AiPinnedEntry) => [entry.filesCid, entry.manifestCid];
-  // Every CID that reaches a territory-limited model: its folder, its
-  // manifest, each of its files, and the registry index, which lists them.
+  const allCidsOf = (entry: AiPinnedEntry) => [
+    ...cidsOf(entry),
+    ...FILES[entry.name]!.map((row) => row[3]),
+  ];
+  // CIDs that other entries also hold are theirs to show. Today that is
+  // one file, the Qwen2.5-VL 7B text encoder that HunyuanVideo-1.5 shares
+  // with two Apache-2.0 models.
+  const heldByOthers = new Set(
+    snapshot.entries
+      .filter((entry) => !entry.license.territories)
+      .flatMap(allCidsOf)
+  );
+  // The CIDs only the territory-limited models hold (their folders,
+  // manifests and files), and the registry index, which lists them.
   const reachesLimited = new Set([
     snapshot.source.indexCid,
-    ...limited.flatMap((entry) => [
-      ...cidsOf(entry),
-      ...FILES[entry.name]!.map((row) => row[3]),
-    ]),
+    ...limited.flatMap(allCidsOf).filter((cid) => !heldByOthers.has(cid)),
   ]);
   const carried = (text: string) =>
     [...reachesLimited].filter((cid) => text.includes(cid));
@@ -189,6 +198,21 @@ describe("/ai/models/pinned", () => {
     for (const entry of permissive) {
       expect(payload).toContain(entry.manifestCid);
     }
+  });
+
+  it("answers no other entry with a CID only the territory-limited models hold", async () => {
+    const answered: string[] = [];
+    for (const entry of snapshot.entries) {
+      if (entry.license.territories) continue;
+      const response =
+        entry.license.class === "permissive"
+          ? await getFiles(entry.name)
+          : await postFiles(entry.name, JSON.stringify({ accept: true }));
+      expect(response.status).toBe(200);
+      answered.push(JSON.stringify(await response.json()));
+    }
+    expect(answered).toHaveLength(snapshot.entries.length - limited.length);
+    expect(carried(answered.join("\n"))).toEqual([]);
   });
 
   it("renders every entry and no CID that reaches a territory-limited model", () => {

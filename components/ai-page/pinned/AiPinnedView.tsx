@@ -35,8 +35,9 @@ export type AiPinnedRow = {
    * CIDs aren't offered on this site. */
   readonly territories: string | null;
   readonly size: string;
-  /** Null for an entry under a conditional license: its CIDs come from
-   * the files route after the visitor accepts the license. */
+  /** Null unless the entry is open (permissive, applying everywhere). A
+   * conditional entry's come from the files route after the visitor
+   * accepts the license; a territory-limited entry's aren't offered. */
   readonly filesCid: string | null;
   readonly manifestCid: string | null;
   /** Why 6529 AI doesn't serve it yet, or null. */
