@@ -391,6 +391,7 @@ export function sharedConfig(
       // Router reads them, to hard-navigate from a pages route to an app
       // route. This app has no pages/ directory, so the filter is dead
       // weight, and it grows with each route.
+      // Turn it back on if a pages/ directory is ever added.
       clientRouterFilter: false,
     },
   };
