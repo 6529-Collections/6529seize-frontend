@@ -1212,6 +1212,7 @@ const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
   curation: "Curation",
   collected: "Collected",
   xtdh: "xTDH",
+  proxyTdh: "Proxy TDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
   "badges.beta": "Beta",

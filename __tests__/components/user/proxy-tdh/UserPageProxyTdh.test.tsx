@@ -1,0 +1,263 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import type { Hex } from "viem";
+import UserPageProxyTdh from "@/components/user/proxy-tdh/UserPageProxyTdh";
+import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import type { PtdhGrant, PtdhScope } from "@/lib/chain-ptdh/gateway";
+import { readProxyTdh, type ProxyTdhLists } from "@/lib/chain-ptdh/reads";
+
+let mockConnected: Record<string, unknown> | null = null;
+
+jest.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ connectedProfile: mockConnected }),
+}));
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/lib/chain-ptdh/reads", () => ({
+  readProxyTdh: jest.fn(),
+}));
+
+const read = readProxyTdh as jest.Mock;
+
+const ALICE: Hex = `0x${"0a".repeat(32)}`;
+const BOB: Hex = `0x${"0b".repeat(32)}`;
+const CAROL: Hex = `0x${"0c".repeat(32)}`;
+const WALLET: Hex = `0x1234${"00".repeat(16)}abcd`;
+const DAY_MS = 86_400_000;
+const JAN_9_2027 = Date.UTC(2027, 0, 9) / DAY_MS;
+
+const PROFILE = {
+  handle: "alice",
+  primary_wallet: WALLET,
+  consolidation_key: "alice-key",
+  wallets: [{ wallet: WALLET, display: "alice.eth", tdh: 0 }],
+} as unknown as ApiIdentity;
+
+function scope(families: Partial<PtdhScope["families"]>): PtdhScope {
+  return {
+    scopeId: `0x${"00".repeat(32)}`,
+    flags: 8,
+    unlimited: false,
+    nic: false,
+    repAnyCategory: false,
+    repCategories: [],
+    waveRepAnyWave: false,
+    waveRepWaves: [],
+    allDecisions: true,
+    waves: [],
+    decisions: [],
+    families: {
+      rep: false,
+      nic: false,
+      waveRep: false,
+      decisions: false,
+      ...families,
+    },
+  };
+}
+
+let nextId = 1;
+function grant(overrides: Partial<PtdhGrant>): PtdhGrant {
+  const id = nextId++;
+  return {
+    grantId: `0x${id.toString(16).padStart(64, "0")}`,
+    index: id,
+    grantor: ALICE,
+    grantee: { kind: "identity", principalId: BOB, wallet: null },
+    status: "active",
+    amount: "12000",
+    held: "0",
+    used: { rep: "0", nic: "0", waveRep: "0" },
+    endDay: JAN_9_2027,
+    settleDay: 0,
+    cutDay: 0,
+    votesEnded: false,
+    scope: scope({ decisions: true }),
+    ...overrides,
+  };
+}
+
+function lists(overrides: Partial<ProxyTdhLists> = {}): ProxyTdhLists {
+  return {
+    principalId: ALICE,
+    gave: [],
+    holds: [],
+    handles: { [BOB]: "bob" },
+    ...overrides,
+  };
+}
+
+function renderTab() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const Wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return render(<UserPageProxyTdh profile={PROFILE} />, { wrapper: Wrapper });
+}
+
+beforeEach(() => {
+  read.mockReset();
+  mockConnected = null;
+});
+
+describe("UserPageProxyTdh", () => {
+  it("says what proxy TDH is, and reads the identity's handle and wallets", async () => {
+    read.mockResolvedValue(lists());
+    renderTab();
+    expect(
+      screen.getByText(
+        "Proxy TDH lets other identities use your TDH for you. It lasts until a date the giver sets, and either side can end it sooner."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading proxy TDH from the 6529 Network…"
+    );
+    expect(await screen.findByText("Proxy TDH alice gave")).toBeInTheDocument();
+    expect(read).toHaveBeenCalledWith(
+      { handle: "alice", wallets: [WALLET] },
+      expect.anything()
+    );
+  });
+
+  it("names the lists for another identity, with their empty words", async () => {
+    read.mockResolvedValue(lists());
+    renderTab();
+    expect(
+      await screen.findByText("alice hasn't given any proxy TDH.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH alice holds")).toBeInTheDocument();
+    expect(
+      screen.getByText("No one has given alice proxy TDH.")
+    ).toBeInTheDocument();
+  });
+
+  it("speaks to the viewer on their own identity", async () => {
+    mockConnected = { handle: "Alice", consolidation_key: "other-key" };
+    read.mockResolvedValue(lists());
+    renderTab();
+    expect(await screen.findByText("Proxy TDH you gave")).toBeInTheDocument();
+    expect(
+      screen.getByText("You haven't given any proxy TDH.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH you hold")).toBeInTheDocument();
+    expect(
+      screen.getByText("No one has given you proxy TDH.")
+    ).toBeInTheDocument();
+  });
+
+  it("says when the identity has none on the 6529 Network", async () => {
+    read.mockResolvedValue(lists({ principalId: null }));
+    renderTab();
+    expect(
+      await screen.findByText(
+        "alice has no identity on the 6529 Network yet, so there is no proxy TDH to show."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Proxy TDH alice gave")).not.toBeInTheDocument();
+  });
+
+  it("shows a failed read with a retry, never as an empty list", async () => {
+    read.mockRejectedValueOnce(new Error("down"));
+    read.mockResolvedValueOnce(lists());
+    renderTab();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't read proxy TDH from the 6529 Network."
+    );
+    expect(
+      screen.queryByText("alice hasn't given any proxy TDH.")
+    ).not.toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("alice hasn't given any proxy TDH.")
+    ).toBeInTheDocument();
+  });
+
+  it("lists a grant with its amount, holder, scope, end date and status", async () => {
+    mockConnected = { handle: "alice", consolidation_key: "alice-key" };
+    read.mockResolvedValue(lists({ gave: [grant({ status: "pending" })] }));
+    renderTab();
+    const gave = await screen.findByTestId("proxy-tdh-gave");
+    expect(within(gave).getByText("12,000 TDH")).toBeInTheDocument();
+    expect(within(gave).getByRole("link", { name: "bob" })).toHaveAttribute(
+      "href",
+      "/bob"
+    );
+    expect(
+      within(gave).getByText("For votes in every wave decision")
+    ).toBeInTheDocument();
+    expect(within(gave).getByText(/^Until 9 Jan 2027/)).toBeInTheDocument();
+    expect(within(gave).getByTestId("proxy-tdh-status")).toHaveTextContent(
+      "Starts after the next daily TDH update"
+    );
+  });
+
+  it("names a holder wallet and a giver with no handle", async () => {
+    read.mockResolvedValue(
+      lists({
+        holds: [
+          grant({
+            grantor: CAROL,
+            grantee: { kind: "wallet", principalId: null, wallet: WALLET },
+          }),
+        ],
+      })
+    );
+    renderTab();
+    const holds = await screen.findByTestId("proxy-tdh-holds");
+    expect(
+      within(holds).getByText(
+        "from identity 0x0c0c…0c0c, held by wallet 0x1234…abcd"
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("keeps ended grants behind Show ended, with the giver's vote words", async () => {
+    mockConnected = { handle: "alice", consolidation_key: "alice-key" };
+    read.mockResolvedValue(
+      lists({
+        gave: [
+          grant({ status: "ended" }),
+          grant({ status: "ended", votesEnded: true }),
+        ],
+      })
+    );
+    renderTab();
+    const gave = await screen.findByTestId("proxy-tdh-gave");
+    expect(
+      within(gave).getByText("None of it is active now.")
+    ).toBeInTheDocument();
+    expect(
+      within(gave).queryByTestId("proxy-tdh-status")
+    ).not.toBeInTheDocument();
+    const toggle = within(gave).getByRole("button", { name: "Show ended (2)" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.setup().click(toggle);
+    const statuses = within(gave).getAllByTestId("proxy-tdh-status");
+    expect(statuses.map((status) => status.textContent)).toEqual([
+      "Ended. Your votes count again after the next daily TDH update",
+      "Ended",
+    ]);
+    expect(
+      within(gave).getByRole("button", { name: "Hide ended" })
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("never tells another identity's visitor about their votes", async () => {
+    read.mockResolvedValue(lists({ gave: [grant({ status: "ended" })] }));
+    renderTab();
+    const gave = await screen.findByTestId("proxy-tdh-gave");
+    await userEvent
+      .setup()
+      .click(within(gave).getByRole("button", { name: "Show ended (1)" }));
+    expect(within(gave).getByTestId("proxy-tdh-status")).toHaveTextContent(
+      /^Ended$/
+    );
+  });
+});

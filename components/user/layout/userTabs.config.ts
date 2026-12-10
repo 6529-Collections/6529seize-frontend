@@ -47,6 +47,11 @@ const TAB_DEFINITIONS = [
     badgeKey: "user.profile.tabs.badges.beta",
   },
   {
+    id: "proxy-tdh",
+    titleKey: "user.profile.tabs.proxyTdh",
+    route: "proxy-tdh",
+  },
+  {
     id: "subscriptions",
     titleKey: "user.profile.tabs.subscriptions",
     route: "subscriptions",
