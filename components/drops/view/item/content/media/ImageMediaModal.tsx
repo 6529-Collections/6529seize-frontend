@@ -201,6 +201,7 @@ export function ImageMediaModal({
   gallery,
   originalQuality,
   preferHighQualityPreview = false,
+  preferGifPoster = false,
   onAnimatedPreviewUnavailable,
   videoAlt,
 }: {
@@ -216,6 +217,7 @@ export function ImageMediaModal({
   readonly fullscreenTargetAvailable?: boolean | undefined;
   readonly originalQuality?: OriginalImageQuality | undefined;
   readonly preferHighQualityPreview?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   readonly onAnimatedPreviewUnavailable?: (() => void) | undefined;
   // A caller's description names the expanded Giphy video.
   readonly videoAlt?: string | undefined;
@@ -239,7 +241,7 @@ export function ImageMediaModal({
   const isGif = isGifImageUrl(src);
   const requestGifOriginal =
     onAnimatedPreviewUnavailable ??
-    (!originalQuality && isUploadedDropGif(src)
+    (!preferGifPoster && !originalQuality && isUploadedDropGif(src)
       ? quality.requestAutomatically
       : undefined);
   const loadingOriginalLabel = t(
@@ -421,6 +423,7 @@ export function ImageMediaModal({
                             originalSrc={src}
                             imageScale={ImageScale.AUTOx1080}
                             preferHighQuality={preferHighQualityPreview}
+                            preferGifPoster={preferGifPoster}
                             allowOriginalGif={false}
                             onAnimatedPreviewUnavailable={requestGifOriginal}
                             alt={t(DEFAULT_LOCALE, "drop.media.previewAlt")}
