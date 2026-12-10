@@ -7,7 +7,7 @@ import {
   MAX_DROP_STORM_UTF16_UNITS,
 } from "@/helpers/waves/drop-content-limits";
 import { IDENTITY_SUBMISSION_METADATA_KEY } from "@/helpers/waves/identity-submission-metadata";
-import type { keptEntryParts } from "@/lib/chain-waves/entryEdit";
+import { type keptEntryParts, wordsSent } from "@/lib/chain-waves/entryEdit";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
 import type { Hex } from "viem";
 import { COMPETITION_BUTTON } from "./CompetitionState";
@@ -76,13 +76,22 @@ export function editorStartOf(
 }
 
 /**
- * Whether an edit's words keep a drop's size limits, as the editor checks
- * a new entry's: each part's, and the drop's in all. The entry's kept
- * media stand in only for the words or file a new entry needs, never for
- * these limits.
+ * Whether the words an edit sends keep a drop's size limits, as the editor
+ * checks a new entry's: each part's, and the drop's in all. A part the
+ * author left as it was sends the entry's own words, not the editor's
+ * (wordsSent). The entry's kept media stand in only for the words or file
+ * a new entry needs, never for these limits.
  */
-export function editWithinDropLimits(snapshot: CreateDropConfig): boolean {
-  const words = snapshot.parts.map((part) => part.content ?? "");
+export function editWithinDropLimits(
+  snapshot: CreateDropConfig,
+  drop: ApiDrop,
+  start: readonly string[] | null | undefined
+): boolean {
+  const words = wordsSent(
+    drop,
+    start ?? null,
+    snapshot.parts.map((part) => part.content ?? "")
+  );
   const total = words.reduce((sum, content) => sum + content.length, 0);
   return (
     words.every(isDropPartWithinLimits) && total <= MAX_DROP_STORM_UTF16_UNITS

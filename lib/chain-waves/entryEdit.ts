@@ -349,22 +349,50 @@ export function withUntouchedWords(
   start: readonly string[] | null,
   now: readonly string[]
 ): ApiCreateDropRequest {
-  if (
-    start?.length !== drop.parts.length ||
-    now.length !== start.length ||
-    request.parts.length !== start.length
-  ) {
+  const kept = entryWordsKept(drop, start, now);
+  if (kept === null || kept.length !== request.parts.length) {
     return request;
   }
   return {
     ...request,
     parts: request.parts.map((part, index) => {
-      const entryWords = drop.parts[index]?.content;
-      return !!entryWords?.trim() && now[index] === start[index]
-        ? { ...part, content: entryWords }
-        : part;
+      const entryWords = kept[index] ?? null;
+      return entryWords === null ? part : { ...part, content: entryWords };
     }),
   };
+}
+
+/**
+ * The words an edit sends in each part, as withUntouchedWords puts them
+ * in its request: the entry's own in a part the author left as it was,
+ * the editor's in the rest. A drop's size limits hold for these.
+ */
+export function wordsSent(
+  drop: ApiDrop,
+  start: readonly string[] | null,
+  now: readonly string[]
+): readonly string[] {
+  const kept = entryWordsKept(drop, start, now);
+  return now.map((words, index) => kept?.[index] ?? words);
+}
+
+/**
+ * For each part, the entry's own words if the author left the part as it
+ * was and the entry has words in it, else null; null in all when the
+ * start is unknown or parts were added or taken away.
+ */
+function entryWordsKept(
+  drop: ApiDrop,
+  start: readonly string[] | null,
+  now: readonly string[]
+): readonly (string | null)[] | null {
+  if (start?.length !== drop.parts.length || now.length !== start.length) {
+    return null;
+  }
+  return now.map((words, index) => {
+    const entryWords = drop.parts[index]?.content;
+    return !!entryWords?.trim() && words === start[index] ? entryWords : null;
+  });
 }
 
 /** One of the viewer's Vote records in a decision, as the chain holds it. */

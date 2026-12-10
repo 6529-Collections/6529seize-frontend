@@ -351,17 +351,19 @@ export default function CompetitionEntryForm({
       if (edit && !editChainEntry) {
         throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
       }
-      // Kept media never let the words past a drop's size limits.
-      if (edit && !editWithinDropLimits(snapshot)) {
+      // Kept media never let the words that go out past a drop's size limits.
+      if (
+        edit &&
+        !editWithinDropLimits(snapshot, edit.drop, editorStartWords.current)
+      ) {
         throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
       }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
       if (edit && editChainEntry) {
-        // The new content takes a new entry's steps. The entry's attached
-        // files always stay. Its media stay too, unless the author picks
-        // Replace or adds a new file, which takes the media's place.
-        // Words the author left as they were go out as the entry has them.
+        // The new content takes a new entry's steps. Attached files stay, and
+        // the media too, unless Replace or a new file takes their place. Words
+        // the author left as they were go out as the entry has them.
         const built = withUntouchedWords(
           withKeptEntryLinks(await buildDrop(), edit.drop),
           edit.drop,

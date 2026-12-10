@@ -12,6 +12,7 @@ import {
   keptEntryParts,
   withKeptMedia,
   withUntouchedWords,
+  wordsSent,
   type EntryEditGate,
 } from "@/lib/chain-waves/entryEdit";
 import type { ChainDecision, ChainEntry } from "@/lib/chain-waves/gateway";
@@ -435,5 +436,26 @@ describe("words an edit left as they were", () => {
       "Author's words",
       "More words",
     ]);
+    // The size limits are checked on the same words.
+    expect(wordsSent(drop, words, words)).toEqual([
+      "Entry words  ",
+      "Author's words",
+      "More words",
+    ]);
+  });
+
+  it("checks a drop's size limits on the entry's own words in a part the author left as it was", () => {
+    const drop = {
+      parts: [{ part_id: 1, content: "Entry words  " }],
+    } as unknown as ApiDrop;
+    expect(wordsSent(drop, ["Entry words"], ["Entry words"])).toEqual([
+      "Entry words  ",
+    ]);
+    // A part the author changed sends the editor's words.
+    expect(wordsSent(drop, ["Entry words"], ["New words"])).toEqual([
+      "New words",
+    ]);
+    // With no start the request stands as the editor wrote it.
+    expect(wordsSent(drop, null, ["Entry words"])).toEqual(["Entry words"]);
   });
 });

@@ -56,11 +56,12 @@ jest.mock("@tanstack/react-query", () => ({
   }),
 }));
 const mockSetToast = jest.fn();
+const mockRequestAuth = jest.fn(async () => ({ success: true }));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     connectedProfile: { id: "author" },
     activeProfileProxy: null,
-    requestAuth: async () => ({ success: true }),
+    requestAuth: mockRequestAuth,
     setToast: mockSetToast,
   }),
 }));
@@ -1050,16 +1051,61 @@ describe("editing an entry on the 6529 Network", () => {
   });
 
   it("signs nothing for words past a drop's size limits, though the entry keeps its media, and says the text is too long", async () => {
-    // 22,000 characters of three bytes each: 66,000 bytes, past a part's
-    // 65,535.
-    editorShows("€".repeat(22_000));
+    editorShows("The entry's words");
     renderEdit();
+    // The author types 22,000 characters of three bytes each: 66,000
+    // bytes, past a part's 65,535.
+    editorShows("€".repeat(22_000));
     fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your entry's text is too long. Shorten it and save again. Nothing was signed."
     );
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
     expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
+  // An entry with these words in its one part.
+  const entryWith = (content: string) =>
+    ({
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], content }],
+    }) as never;
+
+  it("an edit of the title alone is checked on the entry's own words, which go out, though the editor's are past a drop's size limits", async () => {
+    // The editor writes words back as its own markdown: here it escapes
+    // each star, so its words are past a part's 25,000 characters, while
+    // the entry's own are within them.
+    const ownWords = "*".repeat(20_000);
+    editorShows("\\*".repeat(20_000));
+    renderEdit(9, entryWith(ownWords));
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      ownWords
+    );
+  });
+
+  it("an edit of the title alone is refused before any sign-in or upload when the entry's own words, which go out, are past a drop's size limits", async () => {
+    // The editor drops the two spaces that end each of the entry's lines,
+    // so its words are within a part's 25,000 characters, while the
+    // entry's own are past them.
+    editorShows("A line\n".repeat(3_000));
+    renderEdit(9, entryWith("A line  \n".repeat(3_000)));
+    mockRequestAuth.mockClear();
+    jest.mocked(getCreateWaveDropRequest).mockClear();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "New title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your entry's text is too long. Shorten it and save again. Nothing was signed."
+    );
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+    expect(getCreateWaveDropRequest).not.toHaveBeenCalled();
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
   });
 
   it("offers no save once the window is over", () => {
