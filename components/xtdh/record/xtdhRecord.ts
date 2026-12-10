@@ -222,7 +222,7 @@ export async function fetchXtdhRecord(
 }
 
 export const XTDH_RECORD_NOTE =
-  "Grant status, dates, rates and token counts are as of when this file was made. Every other figure is 6529.io's from its last daily xTDH run before then, which counts up to 00:00 UTC. Numbers are rounded to 6 decimals.";
+  "Each grant's status, dates, rate and token count are as of when this file was made. Every other figure is 6529.io's from its last daily xTDH run before then, which counts up to 00:00 UTC. Numbers are rounded to 6 decimals.";
 
 export const XTDH_RECORD_COLUMNS = [
   "section",
@@ -248,6 +248,28 @@ type Row = Partial<Record<Column, string>>;
  * garbles names outside ASCII.
  */
 export const UTF8_BOM = "\uFEFF";
+
+/** Excel holds at most this many characters in one cell. */
+const EXCEL_CELL_LIMIT = 32_767;
+
+/**
+ * The note, then any gap lines, in one cell. Only past Excel's cell limit do
+ * the gap lines go on in the next cells of the same row.
+ */
+function noteCells(gaps: readonly string[]): string[] {
+  const cells: string[] = [];
+  let cell = XTDH_RECORD_NOTE;
+  for (const gap of gaps) {
+    if (cell.length + 1 + gap.length > EXCEL_CELL_LIMIT) {
+      cells.push(cell);
+      cell = gap;
+    } else {
+      cell = `${cell} ${gap}`;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
 
 /** A number rounded to six decimals. */
 function numberCell(value: number): string {
@@ -300,7 +322,7 @@ export function buildXtdhRecordCsv({
       primaryAddress,
       `made ${utcTime(madeAt.getTime())}`,
     ]),
-    line(["note", [XTDH_RECORD_NOTE, ...source.gaps].join(" ")]),
+    line(["note", ...noteCells(source.gaps)]),
     line([...XTDH_RECORD_COLUMNS]),
     tableLine(total("balance", stats.xtdh_rate, stats.xtdh)),
     tableLine(total("generated", stats.generation_rate, stats.generated_total)),

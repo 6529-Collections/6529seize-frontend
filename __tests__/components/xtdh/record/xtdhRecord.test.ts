@@ -165,6 +165,24 @@ describe("buildXtdhRecordCsv", () => {
     ]);
   });
 
+  it("starts a new note cell only past Excel's 32,767-character cell limit", () => {
+    const gaps = Array.from(
+      { length: 600 },
+      (_, index) =>
+        `6529.io listed 0 of the ${index + 1} tokens with xTDH it counted in C${index}.`
+    );
+    const lines = csvLines({ ...emptySource, gaps });
+    // The note is quoted for its commas. The gap lines have none.
+    const row = /^note,"([^"]*)",([^,"]*)$/.exec(lines[1] ?? "");
+    expect(row).not.toBeNull();
+    const [first, second] = [row?.[1] ?? "", row?.[2] ?? ""];
+    expect(first.length).toBeLessThanOrEqual(32_767);
+    expect(first.length + 1 + second.length).toBeGreaterThan(32_767);
+    expect(second.length).toBeLessThanOrEqual(32_767);
+    expect(`${first} ${second}`).toBe([XTDH_RECORD_NOTE, ...gaps].join(" "));
+    expect(lines[2]).toBe(XTDH_RECORD_COLUMNS.join(","));
+  });
+
   it.each([
     ["=", "=A1", "'=A1"],
     ["+", "+A1", "'+A1"],
