@@ -12,6 +12,9 @@ It only reads; nothing is signed on this tab.
 
 - Route: `/{user}/proxy-tdh`
 - Tab label: `Proxy TDH`, after `xTDH`.
+- The tab shows only in builds with a chain gateway
+  (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`). Without one, its route falls back to the
+  first visible tab.
 - The network page [Proxy TDH](../../network/feature-proxy-tdh.md) explains
   what proxy TDH is.
 

@@ -1,3 +1,4 @@
+import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import { getUserProfileTabsMessage } from "./user-tabs.messages";
 
 export type UserPageVisibilityContext = {
@@ -50,6 +51,8 @@ const TAB_DEFINITIONS = [
     id: "proxy-tdh",
     titleKey: "user.profile.tabs.proxyTdh",
     route: "proxy-tdh",
+    // Read from the 6529 Network, so only where this build has a gateway.
+    isVisible: () => getChainGatewayUrl() !== null,
   },
   {
     id: "subscriptions",
