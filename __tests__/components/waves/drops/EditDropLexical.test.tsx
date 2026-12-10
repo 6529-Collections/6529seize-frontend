@@ -148,6 +148,16 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
   default: () => useDeviceInfoMock(),
 }));
+// The emoji catalogs, not loaded: the editor imports every code as an emoji.
+const mockEmojiCatalogs = {
+  emojiMap: [],
+  emojiData: null,
+  findCustomEmoji: () => null,
+  findNativeEmoji: () => null,
+};
+jest.mock("@/contexts/EmojiContext", () => ({
+  useEmoji: () => mockEmojiCatalogs,
+}));
 jest.mock(
   "@/components/drops/create/lexical/plugins/mentions/MentionsPlugin",
   () => {
