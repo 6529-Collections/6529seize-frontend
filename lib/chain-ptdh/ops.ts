@@ -28,10 +28,10 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * 6529 Network would refuse its body: a list past its limit, a malformed
  * id, a holder or a grant named twice, an amount out of range, or a body
  * that breaks step 6 (`checkBodyRules`). A grant is also refused when a holder
- * is the giver's own identity or the wallet that signs, which the chain
- * refuses only after it has charged the fee. The chain refuses the giver's
- * other wallets too: the form must refuse those, after a read of the giver's
- * wallets, as the node's page does.
+ * is the giver's own identity, the wallet that signs or another of the
+ * giver's wallets, which the chain refuses only after it has charged the
+ * fee. The caller reads the giver's wallets from the 6529 Network for the
+ * grant (`giverWallets`), as the node's page does.
  * An id repeated in a scope is dropped instead, as the node's page does. The
  * end day must be 2 to 366 days after the TDH day in force; that depends on
  * the day, so the caller checks it, and here it is only a uint32 above 0.
@@ -89,6 +89,12 @@ export interface PtdhGrantInput {
   readonly grantees: readonly PtdhParty[];
   /** One amount for every holder, or one for each in the holders' order. */
   readonly amounts: readonly bigint[];
+  /**
+   * The giver identity's wallets, as read from the 6529 Network for this
+   * grant. A wallet holder among them is refused: the chain refuses it
+   * (0x280D) only after it has charged the fee.
+   */
+  readonly giverWallets: readonly string[];
 }
 
 const refused = (
@@ -207,15 +213,23 @@ const SELF_HOLDER =
 
 /**
  * 1 to maxGranteesPerTx holders, or to 18 once any is a wallet, each well
- * formed, named once, and neither the giver's identity nor the wallet that
- * signs (0x280D at the handler). The caps hold for one plain wallet
- * signature; see MAX_HOLDERS_WITH_WALLETS.
+ * formed, named once, and neither the giver's identity nor one of its
+ * wallets, the one that signs included (0x280D at the handler). The caps
+ * hold for one plain wallet signature; see MAX_HOLDERS_WITH_WALLETS.
  */
 function granteeBodies(
   parties: readonly PtdhParty[],
-  giver: { readonly principal: Hex; readonly wallet: Hex | null }
+  giver: {
+    readonly principal: Hex;
+    readonly wallets: readonly (string | null)[];
+  }
 ): PtdhGrantee[] {
-  const ownWallet = giver.wallet === null ? null : addressKeyId(giver.wallet);
+  const ownWallets = new Set(
+    giver.wallets
+      .map(walletOf)
+      .filter((wallet): wallet is Hex => wallet !== null)
+      .map(addressKeyId)
+  );
   const withWallet = parties.some((party) => party.kind === "wallet");
   const most = withWallet
     ? Math.min(MAX_HOLDERS_WITH_WALLETS, PTDH_PARAMS.MAX_GRANTEES_PER_TX)
@@ -240,7 +254,7 @@ function granteeBodies(
     const own =
       grantee.kind === PTDH_GRANTEE_KIND.IDENTITY
         ? grantee.id === giver.principal
-        : grantee.id === ownWallet;
+        : ownWallets.has(grantee.id);
     if (own) {
       throw refused(`Holder ${holder}: ${SELF_HOLDER}`, { holder });
     }
@@ -294,7 +308,7 @@ export function ptdhGrantRequest(
   }
   const grantees = granteeBodies(input.grantees, {
     principal,
-    wallet: walletOf(actor.signer.address),
+    wallets: [actor.signer.address, ...input.giverWallets],
   });
   const amounts = amountValues(input.amounts, grantees.length);
   const body: PtdhGrantBody = { scope, endDay, grantees, amounts };

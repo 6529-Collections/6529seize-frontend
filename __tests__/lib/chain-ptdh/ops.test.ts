@@ -85,6 +85,8 @@ const holderWallet = (address: string): PtdhParty => ({
 const WAVE_A: Hex = `0x${"a1".repeat(32)}`;
 const WAVE_B: Hex = `0x${"0b".repeat(32)}`;
 const HOLDER_WALLET = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
+/** Another wallet of the giver's, beside the one that signs. */
+const GIVER_OTHER_WALLET = "0x00000000000000000000000000000000000000Ce";
 
 const grantInput = (patch: Partial<PtdhGrantInput> = {}): PtdhGrantInput => ({
   scope: {
@@ -97,6 +99,7 @@ const grantInput = (patch: Partial<PtdhGrantInput> = {}): PtdhGrantInput => ({
   endDay: 20_800,
   grantees: [identity("2b"), holderWallet(HOLDER_WALLET)],
   amounts: [5_000n, 7n],
+  giverWallets: [WALLET, GIVER_OTHER_WALLET],
   ...patch,
 });
 
@@ -439,10 +442,31 @@ describe("ptdhGrantRequest", () => {
           grantInput({
             grantees: [holderWallet(HOLDER_WALLET.toLowerCase())],
             amounts: [1n],
+            // Refused even when the read didn't list it.
+            giverWallets: [],
           })
         ),
       "Holder 1: you can't give proxy TDH to your own identity or its wallets.",
       { holder: "1" },
+    ],
+    [
+      "another of the giver's wallets as a holder, in any case",
+      () =>
+        ptdhGrantRequest(
+          giver,
+          grantInput({
+            grantees: [
+              identity("2b"),
+              holderWallet(HOLDER_WALLET),
+              holderWallet(
+                GIVER_OTHER_WALLET.toUpperCase().replace("0X", "0x")
+              ),
+            ],
+            amounts: [1n],
+          })
+        ),
+      "Holder 3: you can't give proxy TDH to your own identity or its wallets.",
+      { holder: "3" },
     ],
     [
       "end day 0",
