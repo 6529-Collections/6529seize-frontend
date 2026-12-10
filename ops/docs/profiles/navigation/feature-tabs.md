@@ -25,9 +25,10 @@ Profile tab routes live under `/{user}`.
 - `/{user}/brain`: Brain
 - `/{user}/collected`: Collected
 - `/{user}/xtdh`: xTDH (Beta label in the tab UI)
+- `/{user}/proxy`: Proxy (proxy TDH, then your older proxies)
 - `/{user}/subscriptions`: Subscriptions
-- `/{user}/proxy`: Proxy
-- `/{user}/proxy-tdh`: Proxy TDH
+
+`/{user}/proxy-tdh` redirects to `/{user}/proxy`.
 
 ## Route Resolution (Supported Routes)
 
@@ -136,5 +137,5 @@ Profile tab routes live under `/{user}`.
 - [Profile xTDH Tab](../tabs/feature-xtdh-tab.md)
 - [Profile Subscriptions Tab](../tabs/feature-subscriptions-tab.md)
 - [Profile Proxy Tab](../tabs/feature-proxy-tab.md)
-- [Profile Proxy TDH Tab](../tabs/feature-proxy-tdh-tab.md)
+- [Proxy TDH in the Proxy Tab](../tabs/feature-proxy-tdh-tab.md)
 - [Profile Troubleshooting](../troubleshooting/troubleshooting-routes-and-tabs.md)

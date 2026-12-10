@@ -17,8 +17,8 @@ const lower = (value: string | null | undefined): string | null =>
   value ? value.toLowerCase() : null;
 
 /**
- * The identity page's Proxy TDH tab: the proxy TDH this identity gave and
- * holds on the 6529 Network, read from the chain gateway.
+ * The proxy TDH section of the identity page's Proxy tab: the proxy TDH this
+ * identity gave and holds on the 6529 Network, read from the chain gateway.
  */
 export default function UserPageProxyTdh({
   profile,

@@ -32,8 +32,8 @@ short sections.
 - When it ends: on its end date, a UTC day from 2 to 366 days ahead, or
   sooner if either side ends it. When a proxy for votes ends, the giver's
   votes count again after the next daily TDH update.
-- Where to see it: the Proxy TDH tab on each identity page.
+- Where to see it: first in the Proxy tab on each identity page.
 
 ## Related
 
-- [Profile Proxy TDH Tab](../profiles/tabs/feature-proxy-tdh-tab.md)
+- [Proxy TDH in the Proxy Tab](../profiles/tabs/feature-proxy-tdh-tab.md)

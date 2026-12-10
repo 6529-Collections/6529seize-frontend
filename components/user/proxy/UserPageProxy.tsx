@@ -7,6 +7,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import { groupProfileProxies } from "@/helpers/profile-proxy.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
+import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
 import { commonApiFetch } from "@/services/api/common-api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
@@ -63,14 +64,29 @@ export default function UserPageProxy({
     placeholderData: keepPreviousData,
   });
 
+  // Proxy TDH replaces the REP and NIC actions, so the list keeps the other
+  // actions only, and a proxy with none of those left drops out.
+  const olderProxies = useMemo(
+    () =>
+      (profileProxies ?? [])
+        .map((proxy) => ({
+          ...proxy,
+          actions: proxy.actions.filter(
+            (action) => !isRatingProxyAction(action.action_type)
+          ),
+        }))
+        .filter((proxy) => proxy.actions.length > 0),
+    [profileProxies]
+  );
+
   const profileProxiesFiltered = useMemo(
     () =>
       groupProfileProxies({
-        profileProxies: profileProxies ?? [],
+        profileProxies: olderProxies,
         onlyActive: !isSelf,
         profileId: profile?.id ?? null,
       }),
-    [profileProxies, isSelf, profile?.id]
+    [olderProxies, isSelf, profile?.id]
   );
 
   const components: Record<ProxyMode, JSX.Element> = {

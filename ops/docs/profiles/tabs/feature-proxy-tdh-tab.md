@@ -1,20 +1,21 @@
-# Profile Proxy TDH Tab
+# Proxy TDH in the Proxy Tab
 
 Parent: [Profiles Tabs](README.md)
 
 ## Overview
 
-The `Proxy TDH` tab at `/{user}/proxy-tdh` lists the proxy TDH an identity
-gave and the proxy TDH it holds on the 6529 Network. Every visitor sees it.
-It only reads; nothing is signed on this tab.
+The first section of the `Proxy` tab at `/{user}/proxy` lists the proxy TDH an
+identity gave and the proxy TDH it holds on the 6529 Network. Every visitor
+sees it. It only reads; nothing is signed here. On your own identity, the
+[older proxies](feature-proxy-tab.md) follow it.
 
 ## Location in the Site
 
-- Route: `/{user}/proxy-tdh`
-- Tab label: `Proxy TDH`, after `xTDH`.
-- The tab shows only in builds with a chain gateway
-  (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`). Without one, its route falls back to the
-  first visible tab.
+- Route: `/{user}/proxy`. The old route `/{user}/proxy-tdh` redirects there.
+- Tab label: `Proxy`, after `xTDH`.
+- The section shows only in builds with a chain gateway
+  (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`). Without one, the `Proxy` tab shows only
+  on your own identity, with your older proxies alone.
 - The network page [Proxy TDH](../../network/feature-proxy-tdh.md) explains
   what proxy TDH is.
 

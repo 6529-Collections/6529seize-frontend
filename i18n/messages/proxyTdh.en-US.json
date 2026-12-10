@@ -55,7 +55,7 @@
   "proxyTdh.network.endsHeading": "When it ends",
   "proxyTdh.network.endsBody": "It ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes ends, the giver's votes count again after the next daily TDH update.",
   "proxyTdh.network.seeHeading": "Where to see it",
-  "proxyTdh.network.seeBody": "Each identity page has a Proxy TDH tab. It lists the proxy TDH that identity gave and the proxy TDH it holds.",
+  "proxyTdh.network.seeBody": "Each identity page shows it first in its Proxy tab: the proxy TDH that identity gave and the proxy TDH it holds.",
   "proxyTdh.network.diagram.alt": "Your TDH goes as proxy TDH, with an amount and an end date, to another identity that votes with it for you. Either of you can end it.",
   "proxyTdh.network.diagram.you": "You",
   "proxyTdh.network.diagram.yourTdh": "Your TDH",

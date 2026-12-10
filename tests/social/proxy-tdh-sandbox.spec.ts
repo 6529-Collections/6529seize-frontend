@@ -133,9 +133,10 @@ async function answerGateway(page: Page, state: { failGave: boolean }) {
 }
 
 /**
- * The identity page's Proxy TDH tab in a build with a chain gateway, read
- * from answers given here: what the signed-in identity gave and holds, the
- * ended proxy behind its toggle, and a failed read with Try again. Then
+ * The proxy TDH section of the identity page's Proxy tab, reached through
+ * the old /{user}/proxy-tdh route, in a build with a chain gateway. It reads
+ * answers given here: what the signed-in identity gave and holds, the ended
+ * proxy behind its toggle, and a failed read with Try again. Then
  * /network/proxy-tdh with its picture first.
  */
 test.describe("Proxy TDH @auth @local-only", () => {
@@ -159,7 +160,9 @@ test.describe("Proxy TDH @auth @local-only", () => {
     page,
   }) => {
     await answerGateway(page, { failGave: false });
+    // The old Proxy TDH route opens the identity's one Proxy tab.
     await page.goto("/playwright/proxy-tdh");
+    await expect(page).toHaveURL(/\/playwright\/proxy$/);
 
     const tab = page.getByTestId("proxy-tdh-tab");
     await expect(
@@ -169,7 +172,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     const gave = tab.getByTestId("proxy-tdh-gave");
     await expect(gave.getByRole("listitem")).toHaveCount(1);
     const live = gave.getByRole("listitem").first();
-    await expect(live.getByText("12,000 TDH", { exact: true })).toBeVisible();
+    await expect(live.getByText(/^12,000 TDH to simo$/)).toBeVisible();
     await expect(live.getByRole("link", { name: "simo" })).toHaveAttribute(
       "href",
       "/simo"
@@ -210,12 +213,14 @@ test.describe("Proxy TDH @auth @local-only", () => {
   }) => {
     const state = { failGave: true };
     await answerGateway(page, state);
-    await page.goto("/playwright/proxy-tdh");
+    await page.goto("/playwright/proxy");
 
     const tab = page.getByTestId("proxy-tdh-tab");
+    // The browser retries a failed 5xx read three times, about 7 s in all,
+    // before the tab says so.
     await expect(
       tab.getByText("Couldn't read proxy TDH from the 6529 Network.")
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30_000 });
     await expect(tab.getByTestId("proxy-tdh-gave")).toHaveCount(0);
 
     state.failGave = false;

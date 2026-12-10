@@ -2269,7 +2269,7 @@
         "xtdh"
       ],
       "facts": [
-        "Profile tabs split profile content into sections such as Identity, Curation, Collected, Subscriptions, Proxy, Brain, xTDH and Proxy TDH.",
+        "An identity's page has tabs such as Identity, Curation, Collected, Subscriptions, Proxy, Brain and xTDH.",
         "The default Identity tab opens at /{user}; legacy /{user}/identity redirects there.",
         "Selecting a profile tab immediately highlights it and hides the previous content. The loading placeholder appears only if the switch takes longer than 100 ms; ready content appears immediately. The header and banner remain in place, vertical scroll is preserved within the destination's available height, and the latest tab selection wins. Leaving Collected exits transfer mode and clears transfer selections.",
         "Profile tab links retain address and locale. The xTDH tab opens with tab=granted; other tab-specific filters do not carry between main profile tabs.",
@@ -2281,7 +2281,7 @@
         "/{user}/curations",
         "/{user}/collected",
         "/{user}/brain",
-        "/{user}/proxy-tdh"
+        "/{user}/proxy"
       ],
       "tags": ["profiles", "navigation"],
       "source_refs": ["ops/docs/profiles/navigation/feature-tabs.md"]
@@ -2425,7 +2425,8 @@
         "proxy credits",
         "allocate rep proxy",
         "allocate nic proxy",
-        "acting as proxy"
+        "acting as proxy",
+        "older proxies"
       ],
       "keywords": [
         "profile",
@@ -2440,7 +2441,7 @@
         "nic"
       ],
       "facts": [
-        "The Profile Proxy tab exposes profile proxy relationships and actions.",
+        "The Proxy tab at /{user}/proxy shows proxy TDH first. On your own identity, Older proxies follows it: the proxies made on 6529.io before proxy TDH. Proxy TDH replaces their REP and NIC actions, so that list shows only the other actions, and a proxy left with none drops out. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "When proxy action creation is available, choose an action type in Assign Proxy to configure credit or an end time. The configuration is inline on desktop and opens as a bottom sheet below 1024px. Cancel, swipe down, or tap outside the sheet to return to the action choices. The sheet stays open while saving.",
         "On a phone or tablet, the end-time unit opens Time Mode inside the same Assign Proxy sheet. Selecting a unit updates Expires At and returns to the form. The back arrow keeps the current unit, and swiping down closes the sheet.",
         "Received proxies are profiles that let you act for them. Granted proxies are profiles you let act for you. Each relationship links the grantor and receiver above its action blocks. Action statuses read grantor to receiver with an arrow.",
@@ -2449,7 +2450,7 @@
         "All, Received, and Granted filters remain visible as tabs on phone, tablet, and desktop. Arrow keys switch tabs; Home and End select the first and last tab.",
         "Proxy features help a profile allow another account to perform supported actions without handing over the primary wallet.",
         "To act as a received proxy, open your account menu and select the profile under Proxy Profile. If the wallet is disconnected, reconnect the wallet belonging to your signed-in profile; the selected proxy resumes and asks for a sign-in signature. On an unsupported network, switch to a supported network and select the profile again. Your current session and selection stay in place until sign-in succeeds. Canceling or a failed sign-in shows an error. Select your own profile under Proxy Profile to return to the primary profile, which also requires signing in.",
-        "Current proxy action creation supports Allocate Rep and Allocate NIC actions with a granted Credit amount and read-only Spent total.",
+        "Proxy action creation offered only Allocate Rep and Allocate NIC, with a granted Credit amount and read-only Spent total. Since identity editing paused for the move to the 6529 Network, Assign Proxy and Add A Proxy don't show.",
         "Proxy action availability and profile rating behavior depend on whether the active proxy has the relevant Allocate Rep or Allocate NIC permission.",
         "Proxy and delegation are related concepts but live in separate product areas."
       ],
@@ -12403,11 +12404,11 @@
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
         "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes ends, the giver's votes count again after the next daily TDH update.",
-        "Proxy TDH lives on the 6529 Network. Each identity page has a Proxy TDH tab at /{user}/proxy-tdh."
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
       ],
       "canonical_path": "/network/proxy-tdh",
       "related_paths": [
-        "/{user}/proxy-tdh"
+        "/{user}/proxy"
       ],
       "tags": [
         "network",
@@ -12422,7 +12423,7 @@
     {
       "id": "profiles.proxy-tdh-tab",
       "kind": "route",
-      "title": "Proxy TDH tab",
+      "title": "Proxy TDH in the Proxy tab",
       "aliases": [
         "proxy tdh tab",
         "my proxy tdh",
@@ -12440,14 +12441,14 @@
         "ended"
       ],
       "facts": [
-        "The Proxy TDH tab at /{user}/proxy-tdh lists the proxy TDH an identity gave and the proxy TDH it holds on the 6529 Network. Every visitor sees it, and nothing is signed on it.",
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity gave and the proxy TDH it holds on the 6529 Network. Every visitor sees it, and nothing is signed there. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "On your own identity the lists are Proxy TDH you gave and Proxy TDH you hold. On another identity they are Proxy TDH <name> gave and Proxy TDH <name> holds.",
         "Each row shows the amount in whole TDH, who holds it or gave it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you gave says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
         "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
       ],
-      "canonical_path": "/{user}/proxy-tdh",
+      "canonical_path": "/{user}/proxy",
       "related_paths": [
         "/network/proxy-tdh"
       ],
@@ -12456,7 +12457,8 @@
         "proxy-tdh"
       ],
       "source_refs": [
-        "app/[user]/(profile)/proxy-tdh/page.tsx",
+        "app/[user]/(profile)/proxy/page.tsx",
+        "components/user/proxy/UserPageProxyTab.tsx",
         "ops/docs/profiles/tabs/feature-proxy-tdh-tab.md"
       ]
     }

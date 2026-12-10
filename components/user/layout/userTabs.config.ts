@@ -48,11 +48,13 @@ const TAB_DEFINITIONS = [
     badgeKey: "user.profile.tabs.badges.beta",
   },
   {
-    id: "proxy-tdh",
-    titleKey: "user.profile.tabs.proxyTdh",
-    route: "proxy-tdh",
-    // Read from the 6529 Network, so only where this build has a gateway.
-    isVisible: () => getChainGatewayUrl() !== null,
+    id: "proxy",
+    titleKey: "user.profile.tabs.proxy",
+    route: "proxy",
+    // Proxy TDH, read from the 6529 Network where this build has a gateway,
+    // for every visitor; the older proxies only on your own identity.
+    isVisible: ({ isOwnProfile }: UserPageVisibilityContext) =>
+      isOwnProfile || getChainGatewayUrl() !== null,
   },
   {
     id: "subscriptions",
@@ -60,12 +62,6 @@ const TAB_DEFINITIONS = [
     route: "subscriptions",
     isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
       !hideSubscriptions,
-  },
-  {
-    id: "proxy",
-    titleKey: "user.profile.tabs.proxy",
-    route: "proxy",
-    isVisible: ({ isOwnProfile }: UserPageVisibilityContext) => isOwnProfile,
   },
 ] as const satisfies readonly UserPageTabDefinition[];
 
