@@ -57,6 +57,7 @@ const drop: ApiDropWithoutWave = {
   rank: 1,
   author: {
     id: "author-id",
+    chain_id: null,
     handle: "leaderboard-author",
     pfp: null,
     banner1_color: null,

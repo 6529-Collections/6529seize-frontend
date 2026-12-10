@@ -50,6 +50,7 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
   it("preserves the anonymous author marker when adapting V2 drop identities", () => {
     const profile = mapIdentityOverviewToProfileMin({
       id: "anonymous-entry-profile",
+      chain_id: null,
       handle: "Anonymous",
       primary_address: "",
       level: 0,

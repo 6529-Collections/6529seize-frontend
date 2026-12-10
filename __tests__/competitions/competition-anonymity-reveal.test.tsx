@@ -124,6 +124,7 @@ jest.mock("@/components/waves/drops/DropAuthorBadges", () => ({
 
 const author = (entryId: string, revealed = false): ApiProfileMin => ({
   id: revealed ? "real-author" : `anonymous-${entryId}`,
+  chain_id: null,
   handle: revealed ? "Alice" : "Anonymous",
   ...(revealed ? {} : { is_anonymous: true }),
   primary_address: "",

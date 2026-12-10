@@ -126,6 +126,7 @@ export const getOptimisticDrop = (
     } as ApiWaveMinWithChatLinkSettings,
     author: {
       id: connectedProfile.id,
+      chain_id: connectedProfile.chain_id,
       handle: connectedProfile.handle,
       active_main_stage_submission_ids:
         connectedProfile.active_main_stage_submission_ids,

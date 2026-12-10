@@ -26,6 +26,7 @@ function createWinnerDrop(
     parts_count: 1,
     author: {
       id: "author-1",
+      chain_id: null,
       primary_address: "0xauthor",
       level: 1,
       classification: ApiProfileClassification.Pseudonym,

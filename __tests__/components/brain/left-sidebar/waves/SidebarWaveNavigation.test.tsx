@@ -31,6 +31,7 @@ const wave = mapApiWaveOverviewToSidebarWave({
   created_at: 123,
   creator: {
     id: "darren",
+    chain_id: null,
     handle: "DarrenSRS",
     pfp: null,
     banner1_color: null,

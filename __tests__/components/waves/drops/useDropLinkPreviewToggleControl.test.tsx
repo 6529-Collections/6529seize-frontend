@@ -78,6 +78,7 @@ function createDrop(hideLinkPreview = false): ApiDrop {
     },
     author: {
       id: "profile-1",
+      chain_id: null,
       handle: "alice",
       pfp: null,
       banner1_color: null,

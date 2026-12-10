@@ -147,6 +147,7 @@ export const buildPreviewDrop = ({
     ) as ApiWaveMin,
     author: {
       id: connectedProfile?.id ?? "preview-user",
+      chain_id: connectedProfile?.chain_id ?? null,
       handle: connectedProfile?.handle ?? "preview-user",
       pfp: connectedProfile?.pfp ?? null,
       banner1_color: getBannerColorValue(connectedProfile?.banner1),
