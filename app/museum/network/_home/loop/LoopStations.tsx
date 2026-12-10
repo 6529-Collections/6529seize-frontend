@@ -9,7 +9,7 @@ import { formatInteger, formatList } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
-import type { LoopStory, LoopTally } from "../loopModel";
+import { othersArrived, type LoopStory, type LoopTally } from "../loopModel";
 import {
   etherIsExact,
   etherText,
@@ -255,11 +255,8 @@ function arrivalText(
   day: string | null,
   date: string
 ): string {
-  const others =
-    story.arrivals.filter(
-      (arrival) => arrival.slice(0, 10) === day?.slice(0, 10)
-    ).length - 1;
-  if (others <= 0) {
+  const others = othersArrived(story, day);
+  if (others === 0) {
     return t(locale, "museum.catalogue.home.loop.funds.received", { date });
   }
   return others === 1

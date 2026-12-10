@@ -14,6 +14,7 @@ import {
 import type {
   AcquisitionPath,
   CatalogueAcquisition,
+  CatalogueLink,
   CatalogueWork,
   Funding,
   PathStep,
@@ -214,6 +215,22 @@ export function groupedSteps(steps: readonly PathStep[]): StepGroup[] {
     }
   }
   return [...groups.values()];
+}
+
+/**
+ * The links of a group of steps: each step's record (the selection that
+ * authorized a work) named for its work, else the work itself. A step that
+ * names several works, or none, gives no link; the group's count still
+ * counts it.
+ */
+export function groupLinks(group: StepGroup): CatalogueLink[] {
+  return group.steps.flatMap((step) => {
+    if (step.work === null)
+      return step.evidence === null ? [] : [step.evidence];
+    return [
+      { label: step.work.label, href: step.evidence?.href ?? step.work.href },
+    ];
+  });
 }
 
 /** The payments recorded among the steps: their count, total and, when all match, each amount, in wei. */

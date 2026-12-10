@@ -283,6 +283,33 @@ describe("HomeLoop", () => {
     expect(screen.queryAllByText("Transfer into the Safe")).toHaveLength(1);
   });
 
+  it("gives a work moved with others its own arrival and its transfer in Proof", () => {
+    // A work of a 160-work gift, named only in a receipt about several works.
+    const day = "2026-11-29T10:17:11Z";
+    const own = {
+      step: "received" as const,
+      date: day,
+      hash: `0x${"d7".repeat(32)}`,
+      amountWei: null,
+    };
+    renderLoop([
+      story("g149", "gift", {
+        transactions: [own],
+        received: own,
+        arrivals: Array.from({ length: 160 }, () => day),
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    expect(
+      screen.getByText("This work and 159 others arrived on 29 November 2026")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    expect(screen.getByText("Transfer into the Safe")).toBeInTheDocument();
+    expect(screen.queryByText(/transfers that day/u)).toBeNull();
+  });
+
   it("keeps a proof row for each transfer that names the work or has no date", () => {
     const day = "2026-11-29T09:00:35Z";
     const transfer = (hash: string, date: string | null) => ({
