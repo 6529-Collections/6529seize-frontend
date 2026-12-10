@@ -38,7 +38,8 @@ this way today, which agrees with the Safe statements on
 2. Follow the four-step flow under the summary: the owners agree, the Safe
    records its approval on Ethereum, the 6529 Network reads the record, and the
    action happens. Steps 3 and 4 carry the label `Not live yet`, and the line
-   under the flow says the same.
+   under the flow says the same. That line also says that steps 1 and 2 work
+   only on Sepolia, an Ethereum test network, for now.
 3. Read the sections below the flow in order, or stop after `Where it stands`.
 4. To ask a question or comment, follow the link to the Ministry of
    Validation wave in `Questions and feedback`.
@@ -123,7 +124,9 @@ this way today, which agrees with the Safe statements on
   version 2 of the contract, the code at the address the page shows. That
   branch must also hold `STUDY.md`, `REVIEWING.md`, `TESTING.md` and
   `SECURITY.md`, written for version 2. The page links to those four files on
-  `main`.
+  `main`. `docs/security/reviews.md` on `main` must also list the review of
+  version 2, because the page then says that the reviews are public and that
+  this version was reviewed once.
 - `__tests__/app/network/approvals.test.tsx` pins the value to `null`. Change
   that test in the same commit that sets the URL.
 - The copy is in `en-US`. Other locales read the same copy; see the

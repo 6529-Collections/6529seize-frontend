@@ -11,7 +11,9 @@
  * of the contract, the code at the address this page shows, with `STUDY.md`,
  * `REVIEWING.md`, `TESTING.md` and `SECURITY.md` written for that version. The
  * page links to those four files on `main`, and to the issue tracker of the
- * repository.
+ * repository. `docs/security/reviews.md` on `main` must also list the review of
+ * version 2: with the URL set, the page says that the reviews are public and
+ * that this version was reviewed once.
  *
  * A test pins this value to `null`. Change that test in the same commit that
  * sets the URL.

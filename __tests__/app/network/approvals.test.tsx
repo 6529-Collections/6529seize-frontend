@@ -154,7 +154,7 @@ describe("ApprovalsPage", () => {
 
         expect(
           screen.getByText(
-            "Steps 3 and 4 are not live yet. The 6529 Network does not read approvals today."
+            "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not read approvals today."
           )
         ).toBeInTheDocument();
 

@@ -11,7 +11,7 @@
   "approvals.flow.read.body": "Validators read it once Ethereum has made it final, about 22 minutes later.",
   "approvals.flow.act.title": "The action happens",
   "approvals.flow.act.body": "The 6529 Network treats the record as the Safe's signature on that one action.",
-  "approvals.flow.notLive": "Steps 3 and 4 are not live yet. The 6529 Network does not read approvals today.",
+  "approvals.flow.notLive": "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not read approvals today.",
   "approvals.flow.notLiveLabel": "Not live yet",
   "approvals.why.title": "Why it is needed",
   "approvals.why.key": "On the 6529 Network you act by signing with a key. A Safe has no key of its own. It is a wallet run by a contract on Ethereum. It acts when enough of its owners sign, and it can belong to one person or to many.",
