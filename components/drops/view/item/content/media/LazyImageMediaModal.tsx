@@ -5,8 +5,9 @@ import { t } from "@/i18n/messages";
 import { type ComponentProps, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import useKeyPressEvent from "react-use/lib/useKeyPressEvent";
+import type { ImageMediaModal as ViewerComponent } from "./ImageMediaModal";
 
-type Viewer = typeof import("./ImageMediaModal").ImageMediaModal;
+type Viewer = typeof ViewerComponent;
 let loadedViewer: Viewer | undefined;
 
 function ViewerLoadNotice({
