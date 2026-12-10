@@ -45,10 +45,12 @@ and honours `stale-while-revalidate`:
   redirects to `/access` and `/restricted`, the user-agent based `/my-stream`
   redirect, the legacy `/?wave=` redirect, the redirect to `/error`, the plain
   404 and 503 answers, and the malformed wave id rewrite. They do not rely on
-  the default TTL of 0. The fixed path redirects in `proxy.ts` carry no
-  `Cache-Control`, so they are not stored either. Error responses use an
-  error-caching minimum of 0, so a transient 5xx or 404 is never held at the
-  edge.
+  the default TTL of 0. The xTDH grants file links,
+  `/open-data/xtdh-grants.csv` and `/open-data/xtdh-grants/{day}.csv`, carry
+  the same header, because their redirect moves each day. The fixed path
+  redirects in `proxy.ts` carry no `Cache-Control`, so they are not stored
+  either. Error responses use an error-caching minimum of 0, so a transient
+  5xx or 404 is never held at the edge.
 
 | Path                            | Cache key                                                                                                                                            | Notes                                                                                                                    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

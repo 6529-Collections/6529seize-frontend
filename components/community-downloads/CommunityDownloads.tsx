@@ -3,6 +3,13 @@
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
+  XTDH_GRANTS_FILE_DAYS,
+  XTDH_GRANTS_NEWEST_PATH,
+  xtdhGrantsDayLabel,
+  xtdhGrantsDayPath,
+} from "@/lib/open-data/xtdhGrantsFile";
+import {
+  ArrowDownTrayIcon,
   BellIcon,
   ChartBarIcon,
   CpuChipIcon,
@@ -33,6 +40,54 @@ function DownloadCard({ href, title, icon }: DownloadCardProps) {
         {title}
       </span>
     </Link>
+  );
+}
+
+// Plain <a> links that open in a new tab, like the other Open Data file
+// links: each one redirects to a CSV on the media host, so next/link would
+// have no page to prefetch.
+function XtdhGrantsCard() {
+  return (
+    <section
+      aria-labelledby="xtdh-grants-title"
+      className="tw-flex tw-w-full tw-flex-col tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-gradient-to-br tw-from-iron-950 tw-to-iron-900/50 tw-px-6 tw-py-4 tw-shadow-sm tw-shadow-black/20 sm:tw-mx-auto sm:tw-max-w-2xl"
+    >
+      <h2 id="xtdh-grants-title" className="tw-m-0 tw-text-lg">
+        <a
+          href={XTDH_GRANTS_NEWEST_PATH}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tw-flex tw-items-center tw-gap-4 tw-font-semibold tw-text-white tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-text-iron-100"
+        >
+          <span className="tw-flex tw-h-10 tw-w-10 tw-shrink-0 tw-items-center tw-justify-center">
+            <ArrowDownTrayIcon
+              aria-hidden="true"
+              className="tw-h-full tw-w-full"
+            />
+          </span>
+          xTDH grants
+        </a>
+      </h2>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        From 11 to 14 December 2026, a CSV file of every xTDH grant comes out
+        each day after 01:30 UTC. The title link always leads to the newest
+        file.
+      </p>
+      <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
+        {XTDH_GRANTS_FILE_DAYS.map((day) => (
+          <li key={day}>
+            <a
+              href={xtdhGrantsDayPath(day)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tw-text-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-text-primary-300"
+            >
+              {xtdhGrantsDayLabel(day)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -83,6 +138,7 @@ export default function CommunityDownloads() {
         <h1>Open Data</h1>
       </div>
       <div className="tw-flex tw-flex-col tw-gap-4">
+        <XtdhGrantsCard />
         {items.map((item) => (
           <DownloadCard
             key={item.href}
