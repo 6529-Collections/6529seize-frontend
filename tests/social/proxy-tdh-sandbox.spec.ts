@@ -1,6 +1,10 @@
 import type { Page, Route } from "@playwright/test";
+import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
-import { useLocalSandboxMutationGuard } from "../support/localSandbox";
+import {
+  getSandboxApiOrigin,
+  useLocalSandboxMutationGuard,
+} from "../support/localSandbox";
 
 /** The sandbox build's chain gateway: nothing listens; the spec answers. */
 const GATEWAY = "http://localhost:4398";
@@ -98,6 +102,86 @@ const HOLDS = [
 const answer = (route: Route, data: unknown) =>
   route.fulfill({ headers: CORS, json: { data } });
 
+/** The sandbox API's signed-in identity, and two others for older proxies. */
+const OWNER = {
+  id: "00000000-0000-4000-8000-000000000531",
+  handle: "playwright",
+  pfp: null,
+};
+const MAKER = {
+  id: "older-proxy-maker",
+  handle: "older_proxy_maker",
+  pfp: null,
+};
+const RATER = {
+  id: "older-proxy-rater",
+  handle: "older_proxy_rater",
+  pfp: null,
+};
+const OLDER_START = Date.UTC(2026, 10, 1);
+
+const olderProxy = (
+  id: string,
+  created_by: typeof OWNER,
+  granted_to: typeof OWNER,
+  types: ApiProfileProxyActionType[]
+) => ({
+  id,
+  created_by,
+  granted_to,
+  created_at: OLDER_START,
+  actions: types.map((action_type) => ({
+    id: `${id}-${action_type}`,
+    proxy_id: id,
+    action_type,
+    credit_amount: null,
+    credit_spent: null,
+    start_time: OLDER_START,
+    end_time: null,
+    created_at: OLDER_START,
+    accepted_at: OLDER_START,
+    rejected_at: null,
+    revoked_at: null,
+    is_active: true,
+  })),
+});
+
+/** A proxy with wave actions and ratings, which keeps its wave actions. */
+const MIXED = olderProxy("mixed", OWNER, MAKER, [
+  ApiProfileProxyActionType.AllocateRep,
+  ApiProfileProxyActionType.CreateDropToWave,
+  ApiProfileProxyActionType.AllocateCic,
+  ApiProfileProxyActionType.ReadWave,
+]);
+/** A proxy with only REP and NIC, which proxy TDH replaces in full. */
+const RATINGS_ONLY = olderProxy("ratings-only", RATER, OWNER, [
+  ApiProfileProxyActionType.AllocateRep,
+  ApiProfileProxyActionType.AllocateCic,
+]);
+
+/**
+ * Answers the older proxies read with `proxies`, once `release` is called,
+ * so a test can see the section while the read is open.
+ */
+async function answerOlderProxies(
+  page: Page,
+  baseURL: string | undefined,
+  proxies: unknown[]
+): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `${getSandboxApiOrigin(baseURL)}/api/profiles/*/proxies/`,
+    async (route) => {
+      await held;
+      await route.fulfill({ json: proxies });
+    }
+  );
+  return release;
+}
+
 /** Answers the gateway reads the tab makes; `failGave` fails the giver's list. */
 async function answerGateway(page: Page, state: { failGave: boolean }) {
   // Anything else the page asks the gateway: not found.
@@ -136,7 +220,9 @@ async function answerGateway(page: Page, state: { failGave: boolean }) {
  * The proxy TDH section of the identity page's Proxy tab, reached through
  * the old /{user}/proxy-tdh route, in a build with a chain gateway. It reads
  * answers given here: what the signed-in identity gave and holds, the ended
- * proxy behind its toggle, and a failed read with Try again. Then
+ * proxy behind its toggle, and a failed read with Try again. The build runs
+ * past the identity freeze, so Older proxies below it keeps only the actions
+ * proxy TDH doesn't replace, and hides once none are left. Then
  * /network/proxy-tdh with its picture first.
  */
 test.describe("Proxy TDH @auth @local-only", () => {
@@ -228,6 +314,70 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       tab.getByTestId("proxy-tdh-gave").getByRole("listitem")
     ).toHaveCount(1);
+  });
+
+  test("from the identity freeze, keeps only the older proxy actions proxy TDH doesn't replace", async ({
+    page,
+    baseURL,
+  }) => {
+    await answerGateway(page, { failGave: false });
+    const release = await answerOlderProxies(page, baseURL, [
+      MIXED,
+      RATINGS_ONLY,
+    ]);
+    await page.goto("/playwright/proxy");
+    await expect(
+      page
+        .getByTestId("proxy-tdh-tab")
+        .getByRole("heading", { name: "Proxy TDH you gave", exact: true })
+    ).toBeVisible();
+    const older = page.getByTestId("older-proxies");
+    await expect(
+      older.getByRole("heading", { name: "Older proxies", exact: true })
+    ).toBeVisible();
+    release();
+
+    const rows = page
+      .getByTestId("older-proxies")
+      .locator("[data-proxy-action-row]");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText("Create Drop To Wave");
+    await expect(rows.nth(1)).toContainText("Read Wave");
+    await expect(older.getByText("Allocate Rep", { exact: true })).toHaveCount(
+      0
+    );
+    await expect(older.getByText("Allocate NIC", { exact: true })).toHaveCount(
+      0
+    );
+    // The proxy with only REP and NIC is gone, with its maker.
+    await expect(older.getByText(RATER.handle)).toHaveCount(0);
+    await expect(older.getByText(MAKER.handle).first()).toBeVisible();
+    // Assign Proxy makes REP and NIC proxies, so the freeze closes it.
+    await expect(
+      page.getByRole("button", { name: "Assign Proxy", exact: true })
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("from the identity freeze, hides Older proxies under proxy TDH once none are left", async ({
+    page,
+    baseURL,
+  }) => {
+    await answerGateway(page, { failGave: false });
+    const release = await answerOlderProxies(page, baseURL, [RATINGS_ONLY]);
+    await page.goto("/playwright/proxy");
+    const older = page.getByTestId("older-proxies");
+    // The section shows while its read is open...
+    await expect(older).toBeVisible();
+    release();
+    // ...and hides once the read has left nothing, under proxy TDH.
+    await expect(older).toHaveCount(0);
+    await expect(page.getByTestId("older-proxies-none")).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId("proxy-tdh-tab")
+        .getByRole("heading", { name: "Proxy TDH you gave", exact: true })
+    ).toBeVisible();
   });
 
   test("explains proxy TDH on /network/proxy-tdh, picture first", async ({

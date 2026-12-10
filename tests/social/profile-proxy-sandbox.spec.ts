@@ -44,8 +44,9 @@ function action(
 }
 
 // The sandbox build sets no identity freeze, so REP and NIC rows and their
-// credit editors still show here, as they do before the freeze. Jest covers
-// the list from the freeze, which drops them (UserPageProxy.test.tsx).
+// credit editors still show here, as they do before the freeze. The list
+// from the freeze, which drops them, is covered by UserPageProxy.test.tsx
+// and by proxy-tdh-sandbox.spec.ts, whose pack builds past the freeze.
 const PROXIES = [
   {
     id: "received",
