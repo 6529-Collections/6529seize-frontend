@@ -84,6 +84,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
 import {
   editorStartOf,
+  editWithinDropLimits,
   KeptMediaChoice,
   nomineeOf,
   type CompetitionEntryEdit,
@@ -348,6 +349,10 @@ export default function CompetitionEntryForm({
       // Save says so rather than doing nothing.
       if (edit && !editChainEntry) {
         throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
+      }
+      // Kept media never let the words past a drop's size limits.
+      if (edit && !editWithinDropLimits(snapshot)) {
+        throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
       }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;

@@ -1000,6 +1000,19 @@ describe("editing an entry on the 6529 Network", () => {
     expect(createCompetitionEntry).not.toHaveBeenCalled();
   });
 
+  it("signs nothing for words past a drop's size limits, though the entry keeps its media, and says the text is too long", async () => {
+    // 22,000 characters of three bytes each: 66,000 bytes, past a part's
+    // 65,535.
+    editorShows("€".repeat(22_000));
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your entry's text is too long. Shorten it and save again. Nothing was signed."
+    );
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
   it("offers no save once the window is over", () => {
     renderEdit(0);
     expect(

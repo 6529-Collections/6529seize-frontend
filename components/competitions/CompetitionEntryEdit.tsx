@@ -2,6 +2,10 @@ import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
 import type { SelectableIdentityOption } from "@/components/utils/input/profile-search/getSelectableIdentity";
 import type { CreateDropConfig } from "@/entities/IDrop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import {
+  isDropPartWithinLimits,
+  MAX_DROP_STORM_UTF16_UNITS,
+} from "@/helpers/waves/drop-content-limits";
 import { IDENTITY_SUBMISSION_METADATA_KEY } from "@/helpers/waves/identity-submission-metadata";
 import type { keptEntryParts } from "@/lib/chain-waves/entryEdit";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
@@ -69,6 +73,20 @@ export function editorStartOf(
     metadata: keptMetadata,
     signature: null,
   };
+}
+
+/**
+ * Whether an edit's words keep a drop's size limits, as the editor checks
+ * a new entry's: each part's, and the drop's in all. The entry's kept
+ * media stand in only for the words or file a new entry needs, never for
+ * these limits.
+ */
+export function editWithinDropLimits(snapshot: CreateDropConfig): boolean {
+  const words = snapshot.parts.map((part) => part.content ?? "");
+  const total = words.reduce((sum, content) => sum + content.length, 0);
+  return (
+    words.every(isDropPartWithinLimits) && total <= MAX_DROP_STORM_UTF16_UNITS
+  );
 }
 
 /** The nominee an entry names in its metadata, as the identity search shows one. */

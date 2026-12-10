@@ -72,6 +72,8 @@ export const EDIT_WORDS = {
     "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
   networkUnread:
     "The 6529 Network couldn't be read just now. Nothing was signed. Try again.",
+  tooLong:
+    "Your entry's text is too long. Shorten it and save again. Nothing was signed.",
   notInGroup:
     "You aren't in the group that can enter this decision, so you can't edit this entry.",
   fromEntry:
