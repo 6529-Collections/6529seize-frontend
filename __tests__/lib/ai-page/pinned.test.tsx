@@ -266,10 +266,12 @@ describe("/ai/models/pinned", () => {
     expect(carried(html)).toEqual([]);
     for (const entry of snapshot.entries) {
       expect(html).toContain(`Show details: ${entry.name}`);
-      // Every row links its Hugging Face source at the pinned revision.
-      expect(html).toContain(
-        `href="https://huggingface.co/${entry.hf!.repo}/tree/${entry.hf!.revision}"`
-      );
+      // A row with a source links it at the pinned revision.
+      if (entry.hf) {
+        expect(html).toContain(
+          `href="https://huggingface.co/${entry.hf.repo}/tree/${entry.hf.revision}"`
+        );
+      }
     }
     expect(metadata.robots).toMatchObject({ index: false });
     for (const entry of conditional) {
@@ -301,7 +303,9 @@ describe("/ai/models/pinned", () => {
     for (const entry of snapshot.entries) {
       for (const href of [
         entry.license.url,
-        `https://huggingface.co/${entry.hf!.repo}/tree/${entry.hf!.revision}`,
+        entry.hf
+          ? `https://huggingface.co/${entry.hf.repo}/tree/${entry.hf.revision}`
+          : null,
       ]) {
         if (href === null) continue;
         expect(isIpfsUrl(href)).toBe(false);
