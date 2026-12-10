@@ -3,7 +3,9 @@ import {
   createFallbackWaveMin,
   mapApiWaveOverviewToApiWaveMin,
   mapIdentityOverviewToProfileMin,
+  mapMentionedWaves,
 } from "@/services/api/drop-v2-mappers";
+import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { waveMoveSignal } from "@/lib/waves-move/scope";
 
@@ -43,6 +45,20 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
         .chain_id
     ).toBe(chainId);
     expect(createFallbackWaveMin("wave-1").chain_id).toBeNull();
+  });
+
+  it("does not give a mentioned wave the containing wave's chain id", () => {
+    const containingWave = mapApiWaveOverviewToApiWaveMin(
+      createWaveOverview({ chain_id: `0x${"ab".repeat(32)}` })
+    );
+    const drop = {
+      mentioned_waves: [{ id: "wave-2", name: "Wave 2", in_content: "Wave 2" }],
+    } as unknown as ApiDropV2;
+
+    const [mentioned] = mapMentionedWaves(drop, containingWave);
+
+    expect(mentioned?.wave?.id).toBe("wave-2");
+    expect(mentioned?.wave?.chain_id).toBeNull();
   });
 
   it("gives an overview cached before chain ids a null chain id", () => {

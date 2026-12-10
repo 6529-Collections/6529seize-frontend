@@ -214,6 +214,8 @@ export const mapMentionedWaves = (
     wave: {
       ...fallbackWave,
       id: wave.id,
+      // The mention carries no chain id, and the spread one is the containing wave's.
+      chain_id: null,
       name: wave.name ?? wave.in_content,
       picture: wave.pfp ?? null,
     },
