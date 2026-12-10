@@ -115,14 +115,24 @@ describe("AiPinnedView's license gate", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("links only the hosts it may from every opened row, and no limited model's CID", async () => {
-    render(<AiPinnedView {...props} />);
+  it("links only the hosts it may from opened rows, and no limited model's CID", async () => {
+    // One opened row of each kind: each distinct license link, every
+    // territory-limited row and a conditional one. The test of the page
+    // checks every license and Hugging Face URL in the data.
+    const seen = new Set<string | null>();
+    const sample = props.rows.filter((row) => {
+      if (row.territories || row.name === first.name) return true;
+      if (seen.has(row.licenseUrl)) return false;
+      seen.add(row.licenseUrl);
+      return true;
+    });
+    render(<AiPinnedView {...props} rows={sample} />);
     for (const button of screen.getAllByRole("button", {
       name: /^Show details: /,
     })) {
       fireEvent.click(button);
     }
-    const open = props.rows.filter((row) => row.filesCid).length;
+    const open = sample.filter((row) => row.filesCid).length;
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(open));
     await waitFor(() =>
       expect(document.body.textContent).not.toContain("Loading")
