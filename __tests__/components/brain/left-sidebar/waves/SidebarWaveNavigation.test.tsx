@@ -27,6 +27,7 @@ jest.mock("@/components/waves/WavePicture", () => ({
 }));
 const wave = mapApiWaveOverviewToSidebarWave({
   id: "rare",
+  chain_id: null,
   name: "Rare Pepe acquisition",
   created_at: 123,
   creator: {

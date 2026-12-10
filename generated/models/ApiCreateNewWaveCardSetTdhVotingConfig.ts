@@ -28,7 +28,7 @@ export class ApiCreateNewWaveCardSetTdhVotingConfig {
     'credit_category': string | null;
     'credit_nfts': Array<ApiWaveCreditNft>;
     /**
-    * Only relevant when credit_type=REP
+    * Only relevant when credit_type=REP. In a request, also takes the chain id (0x + 64 hex digits) of the identity.
     */
     'creditor_id': string | null;
     /**

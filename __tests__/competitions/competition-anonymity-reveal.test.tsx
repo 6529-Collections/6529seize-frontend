@@ -156,6 +156,7 @@ const drop = (entryId: string, revealed = false, waveId = "wave"): ApiDrop => ({
   author: author(entryId, revealed),
   wave: {
     id: waveId,
+    chain_id: null,
     name: "Anonymous art",
     picture: null,
     description_drop_id: "description",

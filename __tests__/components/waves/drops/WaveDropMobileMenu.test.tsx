@@ -145,6 +145,7 @@ const dropFixture = {
   rank: null,
   wave: {
     id: "w",
+    chain_id: null,
     name: "Test wave",
     picture: null,
     description_drop_id: "description-drop",
