@@ -15,7 +15,7 @@ import { HttpFile } from '../http/http';
 
 export class ApiDropMentionedUser {
     /**
-    * The mentioned identity\'s profile ID.
+    * The mentioned identity\'s profile ID. In a request, also takes the chain id (0x + 64 hex digits) of the identity.
     */
     'mentioned_profile_id': string;
     /**

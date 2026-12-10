@@ -14,6 +14,9 @@
 import { HttpFile } from '../http/http';
 
 export class ApiReplyToDrop {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of a drop entered in a competition.
+    */
     'drop_id': string;
     'drop_part_id': number;
 

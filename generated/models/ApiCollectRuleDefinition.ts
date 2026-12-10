@@ -15,6 +15,9 @@ import { ApiCollectRuleTarget } from '../models/ApiCollectRuleTarget';
 import { HttpFile } from '../http/http';
 
 export class ApiCollectRuleDefinition {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'profile_id': string;
     'funding_wallet': string;
     'recipient': string;
