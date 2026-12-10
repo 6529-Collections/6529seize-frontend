@@ -22,10 +22,8 @@ import React, { useCallback, useRef, useState } from "react";
 import { useContainedImageBoundsStyle } from "./containedImageBounds";
 import { ImagePreviewLoading } from "./ImagePreviewLoading";
 import { InlineMediaActions } from "./MediaActionToolbar";
-import {
-  ImageMediaModal,
-  requestCenteredImageFullscreen,
-} from "./ImageMediaModal";
+import { LazyImageMediaModal } from "./LazyImageMediaModal";
+import { requestCenteredImageFullscreen } from "./requestCenteredImageFullscreen";
 import type { MediaLoadStrategy } from "./mediaLoadStrategy";
 import { useMediaActions } from "./useMediaActions";
 import Image from "next/image";
@@ -666,7 +664,7 @@ function DropListItemContentMediaImageContent({
         </div>
       </div>
       {!disableModal && isModalOpen && (
-        <ImageMediaModal
+        <LazyImageMediaModal
           src={src}
           imageRef={modalImageRef}
           onClose={() => handleCloseModal()}

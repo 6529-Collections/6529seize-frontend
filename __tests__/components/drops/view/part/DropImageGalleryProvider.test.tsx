@@ -95,23 +95,23 @@ describe("DropImageGalleryProvider", () => {
     expect(useCapacitor).not.toHaveBeenCalled();
   });
 
-  it("calls useCapacitor after an image opens", () => {
+  it("calls useCapacitor after an image opens", async () => {
     renderGallery();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
+    await screen.findByAltText("Expanded image preview");
 
     expect(useCapacitor).toHaveBeenCalled();
   });
 
-  it("switches images with next and previous buttons", () => {
+  it("switches images with next and previous buttons", async () => {
     renderGallery();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      "body.png" + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", "body.png" + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "1 / 2"
     );
@@ -147,6 +147,7 @@ describe("DropImageGalleryProvider", () => {
     renderGallery();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
+    await screen.findByAltText("Expanded image preview");
     await user.keyboard("{ArrowRight}");
 
     expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
@@ -162,10 +163,11 @@ describe("DropImageGalleryProvider", () => {
     );
   });
 
-  it("hides gallery controls for one image", () => {
+  it("hides gallery controls for one image", async () => {
     renderGallery({ items: [galleryItems[0]!] });
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
+    await screen.findByAltText("Expanded image preview");
 
     expect(
       screen.queryByRole("button", { name: "Previous image" })
@@ -183,6 +185,7 @@ describe("DropImageGalleryProvider", () => {
     renderGallery();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
+    await screen.findByAltText("Expanded image preview");
     await user.keyboard("{Escape}");
 
     expect(
@@ -190,25 +193,26 @@ describe("DropImageGalleryProvider", () => {
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
-    fireEvent.click(screen.getByTestId("modal-backdrop"));
+    fireEvent.click(await screen.findByTestId("modal-backdrop"));
 
     expect(
       screen.queryByAltText("Expanded image preview")
     ).not.toBeInTheDocument();
   });
 
-  it("hides fullscreen in Capacitor", () => {
+  it("hides fullscreen in Capacitor", async () => {
     (useCapacitor as jest.Mock).mockReturnValue({ isCapacitor: true });
     renderGallery();
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
+    await screen.findByAltText("Expanded image preview");
 
     expect(
       screen.queryByRole("button", { name: "Full screen" })
     ).not.toBeInTheDocument();
   });
 
-  it("opens duplicate image URLs by the clicked item id", () => {
+  it("opens duplicate image URLs by the clicked item id", async () => {
     const duplicateItems: DropImageGalleryItem[] = [
       {
         id: "duplicate-1",
@@ -229,16 +233,15 @@ describe("DropImageGalleryProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      "duplicate.png" + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", "duplicate.png" + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "2 / 2"
     );
   });
 
-  it("plays a Giphy GIF from MP4, fullscreens the video and moves on to images", () => {
+  it("plays a Giphy GIF from MP4, fullscreens the video and moves on to images", async () => {
     const requestFullscreen = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(HTMLVideoElement.prototype, "requestFullscreen", {
       configurable: true,
@@ -257,7 +260,7 @@ describe("DropImageGalleryProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
 
-    const video = screen.getByLabelText("Expanded GIF animation", {
+    const video = await screen.findByLabelText("Expanded GIF animation", {
       selector: "video",
     });
     expect(video).toHaveAttribute(
@@ -288,7 +291,7 @@ describe("DropImageGalleryProvider", () => {
     );
   });
 
-  it("tries a failed Giphy video again after moving away and back", () => {
+  it("tries a failed Giphy video again after moving away and back", async () => {
     renderGallery({
       items: [
         {
@@ -301,7 +304,9 @@ describe("DropImageGalleryProvider", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Open body" }));
     fireEvent.error(
-      screen.getByLabelText("Expanded GIF animation", { selector: "video" })
+      await screen.findByLabelText("Expanded GIF animation", {
+        selector: "video",
+      })
     );
     expect(
       screen.queryByLabelText("Expanded GIF animation", { selector: "video" })

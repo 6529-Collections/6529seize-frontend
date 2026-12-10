@@ -18,10 +18,8 @@ import {
 } from "@/components/drops/view/item/content/media/GiphyVideoPreview";
 import { isGifImageUrl } from "@/helpers/gif-preview.helpers";
 import Button from "@/components/utils/button/Button";
-import {
-  ImageMediaModal,
-  requestCenteredImageFullscreen,
-} from "@/components/drops/view/item/content/media/ImageMediaModal";
+import { LazyImageMediaModal } from "@/components/drops/view/item/content/media/LazyImageMediaModal";
+import { requestCenteredImageFullscreen } from "@/components/drops/view/item/content/media/requestCenteredImageFullscreen";
 import { InlineMediaActions } from "@/components/drops/view/item/content/media/MediaActionToolbar";
 import { useContainedImageBoundsStyle } from "@/components/drops/view/item/content/media/containedImageBounds";
 import { useMediaActions } from "@/components/drops/view/item/content/media/useMediaActions";
@@ -599,7 +597,7 @@ function WaveDropPartContentMediaImageContent({
       </div>
 
       {imageViewState.isModalOpen && (
-        <ImageMediaModal
+        <LazyImageMediaModal
           src={src}
           imageRef={modalImageRef}
           onClose={handleCloseModal}

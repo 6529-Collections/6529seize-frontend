@@ -69,7 +69,7 @@ describe("DropListItemContentMediaImage", () => {
     ["gif", "Original GIF animation"],
   ])(
     "offers inline HD for %s artwork and shares its choice with the popup",
-    (extension, originalAlt) => {
+    async (extension, originalAlt) => {
       const src = `https://d3lqz0a4bldqgf.cloudfront.net/drops/author/art.${extension}`;
       const { container } = render(
         <DropListItemContentMediaImage
@@ -104,9 +104,12 @@ describe("DropListItemContentMediaImage", () => {
       fireEvent.click(
         inline.getByRole("button", { name: "Open image preview" })
       );
-      const popupToggle = screen
-        .getAllByRole("button", { name: "View optimized" })
-        .at(-1)!;
+      const dialog = await screen.findByRole("dialog", {
+        name: "Expanded image preview",
+      });
+      const popupToggle = within(dialog).getByRole("button", {
+        name: "View optimized",
+      });
       expect(popupToggle).toHaveAttribute("aria-pressed", "true");
       expect(within(popupToggle.parentElement!).getAllByRole("button")[0]).toBe(
         popupToggle
@@ -246,7 +249,7 @@ describe("DropListItemContentMediaImage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps GIF quality controls in the popup and omits the inline preview badge", () => {
+  it("keeps GIF quality controls in the popup and omits the inline preview badge", async () => {
     render(<DropListItemContentMediaImage src="https://example.com/art.gif" />);
     fireEvent.load(screen.getByAltText("Drop media"));
     expect(screen.queryByText("GIF preview")).not.toBeInTheDocument();
@@ -255,16 +258,16 @@ describe("DropListItemContentMediaImage", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
     expect(
-      screen.getByRole("button", { name: "View original" })
+      await screen.findByRole("button", { name: "View original" })
     ).toBeInTheDocument();
   });
 
-  it("opens and closes the modal", () => {
+  it("opens and closes the modal", async () => {
     render(<DropListItemContentMediaImage src="img" maxRetries={1} />);
     const img = screen.getByAltText("Drop media");
     fireEvent.load(img);
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
-    const modalImage = screen.getByAltText("Expanded image preview");
+    const modalImage = await screen.findByAltText("Expanded image preview");
     expect(modalImage).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("modal-backdrop"));
     expect(
@@ -272,26 +275,26 @@ describe("DropListItemContentMediaImage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("closes the modal when the backdrop is clicked", () => {
+  it("closes the modal when the backdrop is clicked", async () => {
     render(<DropListItemContentMediaImage src="img" maxRetries={1} />);
     const img = screen.getByAltText("Drop media");
     fireEvent.load(img);
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
 
-    fireEvent.click(screen.getByTestId("modal-backdrop"));
+    fireEvent.click(await screen.findByTestId("modal-backdrop"));
 
     expect(
       screen.queryByAltText("Expanded image preview")
     ).not.toBeInTheDocument();
   });
 
-  it("closes the modal when the expanded image letterbox area is clicked", () => {
+  it("closes the modal when the expanded image letterbox area is clicked", async () => {
     render(<DropListItemContentMediaImage src="img" maxRetries={1} />);
     const img = screen.getByAltText("Drop media");
     fireEvent.load(img);
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
 
-    const modalImage = screen.getByAltText("Expanded image preview");
+    const modalImage = await screen.findByAltText("Expanded image preview");
     Object.defineProperty(modalImage, "naturalWidth", {
       configurable: true,
       value: 100,
@@ -319,13 +322,13 @@ describe("DropListItemContentMediaImage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("closes the modal when the rendered image area is clicked", () => {
+  it("closes the modal when the rendered image area is clicked", async () => {
     render(<DropListItemContentMediaImage src="img" maxRetries={1} />);
     const img = screen.getByAltText("Drop media");
     fireEvent.load(img);
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
 
-    const modalImage = screen.getByAltText("Expanded image preview");
+    const modalImage = await screen.findByAltText("Expanded image preview");
     Object.defineProperty(modalImage, "naturalWidth", {
       configurable: true,
       value: 100,
@@ -390,7 +393,7 @@ describe("DropListItemContentMediaImage", () => {
     ).toBeInTheDocument();
   });
 
-  it("exposes media actions from the modal after tapping on touch devices", () => {
+  it("exposes media actions from the modal after tapping on touch devices", async () => {
     (useDeviceInfo as jest.Mock).mockReturnValue({ hasTouchScreen: true });
 
     render(<DropListItemContentMediaImage src="img" maxRetries={1} />);
@@ -398,7 +401,9 @@ describe("DropListItemContentMediaImage", () => {
     fireEvent.load(screen.getByAltText("Drop media"));
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
 
-    expect(screen.getByAltText("Expanded image preview")).toBeInTheDocument();
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Download media" }).length
     ).toBeGreaterThanOrEqual(1);

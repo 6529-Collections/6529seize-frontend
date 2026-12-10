@@ -72,7 +72,7 @@ const baseProps = {
 };
 
 describe("DropPartContent image gallery", () => {
-  it("opens a body image and navigates to an uploaded image", () => {
+  it("opens a body image and navigates to an uploaded image", async () => {
     render(
       <DropPartContent
         {...baseProps}
@@ -90,10 +90,9 @@ describe("DropPartContent image gallery", () => {
 
     fireEvent.click(bodyImageButton);
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      "/body.png" + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", "/body.png" + "?preview");
 
     fireEvent.click(screen.getByRole("button", { name: "Next image" }));
 
@@ -103,7 +102,7 @@ describe("DropPartContent image gallery", () => {
     );
   });
 
-  it("opens an uploaded image at its gallery position", () => {
+  it("opens an uploaded image at its gallery position", async () => {
     render(
       <DropPartContent
         {...baseProps}
@@ -121,10 +120,9 @@ describe("DropPartContent image gallery", () => {
 
     fireEvent.click(uploadedImageButton);
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      "upload.png" + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", "upload.png" + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "2 / 2"
     );

@@ -162,13 +162,15 @@ describe("WaveDropPartContentMediaImage", () => {
     expect(imageWrapper?.getAttribute("style")).toContain("max-height: 16rem");
   });
 
-  it("opens and closes the image modal", () => {
+  it("opens and closes the image modal", async () => {
     render(
       <WaveDropPartContentMediaImage src="https://example.com/path/image.png" />
     );
 
     fireEvent.click(screen.getByRole("button", { name: /open drop media/i }));
-    expect(screen.getByAltText("Expanded image preview")).toBeInTheDocument();
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("modal-backdrop"));
     expect(
       screen.queryByAltText("Expanded image preview")
