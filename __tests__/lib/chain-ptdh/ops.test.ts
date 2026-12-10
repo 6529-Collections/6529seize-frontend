@@ -239,7 +239,7 @@ describe("ptdhGrantRequest", () => {
       scope?.repWaves[0],
       scope?.waves[0],
       scope?.decisions[0],
-    ] as Hex[];
+    ] as [Hex, Hex, Hex, Hex];
     const upper = (id: Hex) => `0x${id.slice(2).toUpperCase()}` as Hex;
     const op = ptdhGrantRequest(
       giver,

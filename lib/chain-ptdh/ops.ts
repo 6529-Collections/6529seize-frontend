@@ -29,11 +29,12 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * id, a holder or a grant named twice, an amount out of range, or a body
  * that breaks step 6 (`checkBodyRules`). A grant is also refused when a holder
  * is the giver's own identity or the wallet that signs, which the chain
- * refuses only after it has charged the fee. The giver's other wallets need a
- * read of who owns them, so the form checks those. An id repeated in a scope
- * is dropped instead, as the node's page does. The end day must be 2 to 366
- * days after the TDH day in force; that depends on the day, so the caller
- * checks it, and here it is only a uint32 above 0.
+ * refuses only after it has charged the fee. The chain refuses the giver's
+ * other wallets too: the form must refuse those, after a read of the giver's
+ * wallets, as the node's page does.
+ * An id repeated in a scope is dropped instead, as the node's page does. The
+ * end day must be 2 to 366 days after the TDH day in force; that depends on
+ * the day, so the caller checks it, and here it is only a uint32 above 0.
  */
 
 const UINT32_MAX = 0xffff_ffff;
@@ -53,10 +54,12 @@ const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
  * wallet, a grant names at most 18, as the node's page allows
  * (MAX_GRANTEES_WITH_WALLETS).
  *
- * These caps are exact only for one wallet signature (keyType 1) with fee
- * mode 3, no sponsor and no wallet rules. Co-signers, wallet rules or a
- * sponsor take work too and leave room for fewer holders. A form that signs
- * that way must size the grant by its signers, as the node's page does.
+ * These caps hold for one wallet signature (keyType 1) with fee mode 3, no
+ * sponsor and no wallet rules. There they are at or under the room the node's
+ * page allows, where 19 identities and 1 wallet still fit, so they never let
+ * through a grant that is too big. Co-signers, wallet rules or a sponsor take
+ * work too and leave room for fewer holders. A form that signs that way must
+ * size the grant by its signers, as the node's page does.
  */
 const MAX_HOLDERS_WITH_WALLETS = 18;
 
