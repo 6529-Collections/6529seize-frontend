@@ -64,7 +64,8 @@ export function createLazyComponentLoader<P extends object>(
   const fetchComponent = async (): Promise<ComponentType<P>> => {
     const loadedModule = await importComponent();
     loaded = loadedModule.default;
-    for (const onLoad of [...loadListeners]) onLoad();
+    // A Set's iterator skips a listener that is removed during the loop.
+    for (const onLoad of loadListeners) onLoad();
     return loadedModule.default;
   };
 
@@ -131,13 +132,16 @@ export function createLazyComponentLoader<P extends object>(
     // The module-level cache is read on every render, so an instance that
     // mounted before the chunk arrived (for example through an early preload)
     // still renders it synchronously the moment it is needed. React reads the
-    // cache again after it commits and subscribes, so a module that arrives
-    // between a render and its effects is rendered too. Nothing else would
-    // show it under a parent that memoizes the instance.
+    // cache again after the commit that mounts an instance or changes
+    // `enabled`, so a module that arrives between that render and its effects
+    // is rendered too. Nothing else would show it under a parent that
+    // memoizes the instance. A module that arrives later renders the enabled
+    // instances only.
     return useSyncExternalStore(
       enabled ? subscribeToLoad : subscribeToNothing,
       isLoaded,
-      // The server render and hydration read the same cache.
+      // Server rendering and hydration read the cache of their own process,
+      // as every other render does.
       isLoaded
     );
   };
