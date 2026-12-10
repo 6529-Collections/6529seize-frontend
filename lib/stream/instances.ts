@@ -205,8 +205,8 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
   r12: {
     name: "r12",
     record: r12Record,
-    // The 6529-stream commit that added the record (branch claude/sepolia-r12).
-    recordCommit: "276759f04c630e50ed77aea3aeffb5b0cb41d1ff",
+    // The 6529-stream main commit that added the record (PR 176).
+    recordCommit: "8aea15321d080b431456e74aa4d682dfa1f4ec17",
     startBlock: r12StartBlock,
     sourceCommit: r12SourceCommit,
     curatedCreationOpen: true,
