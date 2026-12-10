@@ -39,6 +39,7 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import type { CreateDropConfig } from "@/entities/IDrop";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
@@ -214,15 +215,15 @@ export default function CompetitionEntryForm({
       mounted.current = false;
     };
   }, []);
-  // An edit's words as the editor first shows them, before the author
-  // types: a part still reading so at Save keeps the entry's own words.
-  const editorStartWords = useRef<readonly string[] | null>(null);
-  const captureEditorStart = () => {
-    if (!edit || editorStartWords.current !== null) return;
-    const shown = editor.current?.getDropSnapshot();
-    if (shown) {
-      editorStartWords.current = editorStartWordsOf(shown.parts, edit.drop);
-    }
+  // An edit's words as the editor shows them once it has the entry, before
+  // any input: a part still reading so at Save keeps the entry's own words.
+  // Undefined until the editor reports them, which it does once.
+  const editorStartWords = useRef<readonly string[] | null | undefined>(
+    undefined
+  );
+  const recordEditorStart = (shown: CreateDropConfig) => {
+    if (!edit || editorStartWords.current !== undefined) return;
+    editorStartWords.current = editorStartWordsOf(shown.parts, edit.drop);
   };
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
@@ -364,7 +365,7 @@ export default function CompetitionEntryForm({
         const built = withUntouchedWords(
           withKeptEntryLinks(await buildDrop(), edit.drop),
           edit.drop,
-          editorStartWords.current,
+          editorStartWords.current ?? null,
           snapshot.parts.map((part) => part.content ?? "")
         );
         const hasNewMedia = built.parts.some((part) => part.media.length > 0);
@@ -608,7 +609,8 @@ export default function CompetitionEntryForm({
           editorStart
             ? {
                 initialDrop: editorStart,
-                onChange: captureEditorStart,
+                onChange: () => undefined,
+                onReady: recordEditorStart,
                 label: EDIT_WORDS.textField,
                 errorId,
                 invalid: false,

@@ -39,6 +39,10 @@ const mockSnapshot = {
 };
 // What the editor holds now, when a test sets it apart from mockSnapshot.
 let mockEditorSnapshot: typeof mockSnapshot | null = null;
+// An editor that reports no change by itself: the test reports each one
+// through the draft context the editor last rendered with.
+let mockQuietEditor = false;
+let mockLatestDraft: { readonly onChange: () => void } | null = null;
 const mockSaveReceipt = jest.fn();
 const mockDropEditorProps = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -161,15 +165,23 @@ jest.mock("@/components/drops/create/DropEditor", () => {
             .CreateDropDraftContext
         );
         mockDraftStart(draft?.initialDrop ?? null);
+        mockLatestDraft = draft;
         React.useImperativeHandle(ref, () => ({
           getDropSnapshot: () => mockEditorSnapshot ?? mockSnapshot,
         }));
         React.useEffect(() => {
           props.onCanSubmitChange(true);
         }, [props.onCanSubmitChange]);
-        // As the editor does once it shows its start, and on each change.
+        // As the editor does once it shows its start, before any input.
+        const reported = React.useRef(false);
+        React.useLayoutEffect(() => {
+          if (reported.current) return;
+          reported.current = true;
+          draft?.onReady?.(mockEditorSnapshot ?? mockSnapshot);
+        });
+        // As the editor does on each change.
         React.useEffect(() => {
-          draft?.onChange();
+          if (!mockQuietEditor) draft?.onChange();
         });
         return null;
       }
@@ -762,6 +774,8 @@ describe("editing an entry on the 6529 Network", () => {
   afterEach(() => {
     mockChainEntriesActive = false;
     mockEditorSnapshot = null;
+    mockQuietEditor = false;
+    mockLatestDraft = null;
   });
 
   // The editor writes words back as its own markdown: here it drops the
@@ -849,6 +863,41 @@ describe("editing an entry on the 6529 Network", () => {
     await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
     expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
       "A new line"
+    );
+  });
+
+  // One paste is the editor's first and only change report.
+  const editorChangesTo = (content: string) => {
+    editorShows(content);
+    act(() => mockLatestDraft?.onChange());
+    editorSends(content);
+  };
+
+  it("words pasted in one go are sent, though the editor reported no change before the paste", async () => {
+    mockQuietEditor = true;
+    editorShows(editorWords);
+    renderEdit(9, wordsDrop);
+    editorChangesTo("Pasted words");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "Pasted words"
+    );
+  });
+
+  it("a caption pasted into an entry that had only an image is sent", async () => {
+    mockQuietEditor = true;
+    // An editor without words holds no part yet.
+    mockEditorSnapshot = { ...mockSnapshot, parts: [] };
+    renderEdit(9, {
+      ...entryDrop,
+      parts: [{ ...entryDrop.parts[0], content: null }],
+    } as never);
+    editorChangesTo("A caption");
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.parts[0].content).toBe(
+      "A caption"
     );
   });
 
