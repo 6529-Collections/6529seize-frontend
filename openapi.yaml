@@ -11312,8 +11312,9 @@ paths:
         any drop media and the only way for images: get a URL for each part from
         POST /drop-media/multipart-upload/part, then finish with POST
         /drop-media/multipart-upload/completion. An image's response also has
-        media_upload_id. Each upload counts against the profile's rolling daily
-        upload budget. content_type must be one of the defined MIME types.
+        media_upload_id. The response's first_part_upload_url replaces the part
+        request for part 1. Each upload counts against the profile's rolling
+        daily upload budget. content_type must be one of the defined MIME types.
         Optional `purpose` (default `chat`): chat images are published with
         identifying metadata removed and every chat upload gets a neutral public
         file name; `decision_entry` uploads keep the original bytes and file
@@ -11375,8 +11376,11 @@ paths:
         returned. Video, audio and GLB media is at media_url at once, with
         media_status ready. An image is published at media_url only after the
         API processes it, removing a `chat` image's identifying metadata and
-        keeping a `decision_entry` image's bytes: media_status is processing
-        until GET /drop-media/uploads/{media_upload_id} reports ready or failed.
+        keeping a `decision_entry` image's bytes. The response waits up to 3
+        seconds for that: media_status is then ready, or failed with
+        media_error, as GET /drop-media/uploads/{media_upload_id} reports them.
+        If processing takes longer, media_status is processing until that
+        endpoint reports ready or failed.
       operationId: completeDropMultipartUpload
       requestBody:
         required: true
@@ -11406,7 +11410,10 @@ paths:
         Requires authentication, and only the uploader may read it. Returns the
         media URL and its status. An image is processing until the API has
         published it at media_url, with a `chat` image's identifying metadata
-        removed, then ready; failed comes with media_error.
+        removed, then ready; failed comes with media_error. While a completed
+        image is processing, the response waits up to 3 seconds for it to be
+        ready or failed, so ask again as soon as a response says processing;
+        an upload not yet completed is answered at once.
       operationId: getDropMediaUploadStatus
       parameters:
         - name: media_upload_id
@@ -11476,7 +11483,12 @@ paths:
       tags:
         - Drops
       summary: Complete the multipart upload
-      description: Requires the user to be authenticated
+      description: >-
+        Requires the user to be authenticated. Wave pictures are images: like
+        POST /drop-media/multipart-upload/completion, the response waits up to
+        3 seconds for the picture to be processed, then says ready, failed or
+        processing; follow processing with GET
+        /drop-media/uploads/{media_upload_id}.
       operationId: completeWaveMultipartUpload
       requestBody:
         required: true
@@ -52461,6 +52473,14 @@ components:
           nullable: true
         media_status:
           $ref: "#/components/schemas/ApiDropMediaStatus"
+        first_part_upload_url:
+          type: string
+          description: >-
+            URL that takes part 1 of the file in a PUT for one hour: the URL
+            the part endpoint returns for part_no 1, so a client can skip that
+            request. Ask the part endpoint for every other part, and for part 1
+            again if a PUT to this URL fails. Absent where an endpoint does not
+            provide it.
     ApiSubmissionDropContext:
       type: object
       required:
