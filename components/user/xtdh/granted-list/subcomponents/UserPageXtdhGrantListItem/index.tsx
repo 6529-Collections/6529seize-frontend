@@ -66,6 +66,8 @@ export function UserPageXtdhGrantListItem({
   const [activeModal, setActiveModal] = useState<"STOP" | "REVOKE" | null>(
     null
   );
+  // When the row mounted, so render stays pure.
+  const [mountedAt] = useState(() => Date.now());
 
   function handleGrantMutationSuccess(message: string): void {
     setToast({
@@ -133,7 +135,7 @@ export function UserPageXtdhGrantListItem({
       status === ApiXTdhGrantStatus.Granted);
   // Stop ends a grant now, and the API takes only an end date earlier than
   // the current one. A grant whose end date has passed offers only Revoke.
-  const hasEnded = grant.valid_to !== null && grant.valid_to <= Date.now();
+  const hasEnded = grant.valid_to !== null && grant.valid_to <= mountedAt;
   const actions = canManage ? (
     <GrantOwnerActions
       canStop={!hasEnded}
