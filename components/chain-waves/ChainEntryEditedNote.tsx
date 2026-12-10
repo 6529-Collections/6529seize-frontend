@@ -56,6 +56,12 @@ export default function ChainEntryEditedNote({
     // What each vote was last read again for, by transaction: its phase
     // and its block.
     const readFor = new Map<string, string>();
+    // Cancel first: the invalidate would reuse a read still pending with
+    // no data, which may answer for the head before the vote.
+    const readAgain = async () => {
+      await queryClient.cancelQueries({ queryKey: votesKey });
+      await queryClient.invalidateQueries({ queryKey: votesKey });
+    };
     const readAgainFor = (record: InBlockRecord) => {
       if (record.primaryType !== "VoteSet") {
         return;
@@ -71,7 +77,7 @@ export default function ChainEntryEditedNote({
         record.resultName !== null
       ) {
         if (readFor.delete(txId)) {
-          void queryClient.invalidateQueries({ queryKey: votesKey });
+          void readAgain();
         }
         return;
       }
@@ -84,7 +90,7 @@ export default function ChainEntryEditedNote({
         return;
       }
       readFor.set(txId, key);
-      void queryClient.invalidateQueries({ queryKey: votesKey });
+      void readAgain();
     };
     const hear = async () => {
       const watch = await import("@/lib/chain-waves/inBlockWatch");

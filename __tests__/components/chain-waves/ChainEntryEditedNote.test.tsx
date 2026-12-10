@@ -441,4 +441,33 @@ describe("the Edited record", () => {
     expect(mockListeners.size).toBe(0);
     expect(mockChangeListeners.size).toBe(0);
   });
+
+  it("reads the reset votes again when a vote first shows in a block before the first read returns", async () => {
+    const SIXTY_RESET =
+      "This entry was edited, so your 60 votes on it were reset. You can use them again.";
+    votesOn("60");
+    // The first read is still out when the vote's first block comes.
+    let answerFirst: (votes: unknown) => void = () => undefined;
+    const firstRead = new Promise((resolve) => {
+      answerFirst = resolve;
+    });
+    getVoterVotes.mockReturnValueOnce(firstRead);
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
+    hearChange([moved("VoteSet", "in_block")]);
+    // That read went out before the block: the note reads again.
+    await waitFor(() => expect(getVoterVotes).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(SIXTY_RESET)).toBeInTheDocument();
+    // The first read returns late, with the number from before the vote.
+    answerFirst({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [{ entryId: E, value: "100", updatedHeight: 10 }],
+    });
+    await settle();
+    expect(screen.queryByText(HUNDRED_RESET)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(SIXTY_RESET);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
