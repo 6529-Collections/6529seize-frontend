@@ -606,10 +606,27 @@ const above = (id: Hex, previous: Hex): boolean => id.toLowerCase() > previous.t
  * id not above the one before it in its list (0x010D, that item).
  */
 function grantScopeRules(scope: GrantScope, field: number): ChainCodecError | null {
-  const { flags } = scope;
-  const has = (bit: number) => (flags & bit) !== 0;
   const lists = [scope.categories, scope.repWaves, scope.waves, scope.decisions];
   const count = lists.reduce((sum, ids) => sum + ids.length, 0);
+  const flagsProblem = scopeFlagsRules(scope, count, field);
+  if (flagsProblem !== null) {
+    return flagsProblem;
+  }
+  const most = PTDH_PARAMS.MAX_SCOPE_ITEMS;
+  if (count > most) {
+    return failure(ChainResultCode.FIELD_BOUND, "above maxScopeItems", field, most + 1);
+  }
+  return scopeItemRules(lists, field);
+}
+
+/**
+ * A scope's flags against its lists, `count` items in all: a reserved bit
+ * (0x010A); UNLIMITED with anything else, a flag with the list it covers,
+ * or nothing at all (0x010D).
+ */
+function scopeFlagsRules(scope: GrantScope, count: number, field: number): ChainCodecError | null {
+  const { flags } = scope;
+  const has = (bit: number) => (flags & bit) !== 0;
   if ((flags & SCOPE_RESERVED_BITS) !== 0) {
     return failure(ChainResultCode.BAD_ENUM, "reserved scope flag", field);
   }
@@ -621,10 +638,15 @@ function grantScopeRules(scope: GrantScope, field: number): ChainCodecError | nu
   if (overlap || (flags === 0 && count === 0)) {
     return failure(ChainResultCode.FIELD_RULE, "scope flags and lists", field);
   }
-  const most = PTDH_PARAMS.MAX_SCOPE_ITEMS;
-  if (count > most) {
-    return failure(ChainResultCode.FIELD_BOUND, "above maxScopeItems", field, most + 1);
-  }
+  return null;
+}
+
+/**
+ * Each item of a scope's four lists, in one count from 1: a zero id, a
+ * category of all ones, or an id not above the one before it in its list
+ * (0x010D, that item).
+ */
+function scopeItemRules(lists: readonly GrantScope["categories"][], field: number): ChainCodecError | null {
   let item = 0;
   for (const [index, ids] of lists.entries()) {
     for (const [k, id] of ids.entries()) {

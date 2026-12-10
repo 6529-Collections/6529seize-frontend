@@ -182,11 +182,11 @@ export const ptdhGateway = {
 
   /** What an identity or a wallet gave and holds in all. */
   holder: async (id: Hex, signal?: AbortSignal): Promise<PtdhHolder> => {
-    const summary = await chainGatewayGet<PtdhHolder>(
+    const summary = await chainGatewayGet<PtdhHolder | null>(
       `/v1/ptdh/holders/${lower(id)}`,
       { signal, query: HEAD }
     );
-    if (!summary || !partyIs(summary.holder, id)) {
+    if (summary === null || !partyIs(summary.holder, id)) {
       throw new PtdhAnswerError(
         "The 6529 Network answered for another identity or wallet."
       );
