@@ -668,6 +668,7 @@ function DropListItemContentMediaImageContent({
           src={src}
           imageRef={modalImageRef}
           onClose={() => handleCloseModal()}
+          onCancelPending={() => setIsModalOpen(false)}
           onOpen={openMedia}
           openLabel={openLabel}
           onDownload={downloadMedia}

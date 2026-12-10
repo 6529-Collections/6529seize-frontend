@@ -14,13 +14,40 @@ let loadedViewer: Viewer | undefined;
 function ViewerLoadNotice({
   failed,
   onClose,
+  onCancelPending,
 }: {
   readonly failed: boolean;
   readonly onClose: () => void;
+  readonly onCancelPending: () => void;
 }) {
   const noticeRef = useRef<HTMLDivElement>(null);
   useAndroidBackLayer(true, noticeRef, onClose);
   useKeyPressEvent("Escape", onClose);
+
+  useEffect(() => {
+    if (failed) return;
+
+    const cancelOnOutsideInteraction = (event: Event) => {
+      const notice = noticeRef.current;
+      if (
+        notice &&
+        event.target instanceof Node &&
+        !notice.contains(event.target)
+      ) {
+        onCancelPending();
+      }
+    };
+    const events = ["pointerdown", "click", "focusin"] as const;
+    for (const event of events) {
+      document.addEventListener(event, cancelOnOutsideInteraction, true);
+    }
+
+    return () => {
+      for (const event of events) {
+        document.removeEventListener(event, cancelOnOutsideInteraction, true);
+      }
+    };
+  }, [failed, onCancelPending]);
 
   return createPortal(
     <div
@@ -50,7 +77,12 @@ function ViewerLoadNotice({
   );
 }
 
-export function LazyImageMediaModal(props: ComponentProps<Viewer>) {
+export function LazyImageMediaModal({
+  onCancelPending,
+  ...props
+}: ComponentProps<Viewer> & {
+  readonly onCancelPending?: () => void;
+}) {
   const [viewer, setViewer] = useState<Viewer | "loading" | "failed">(
     () => loadedViewer ?? "loading"
   );
@@ -76,7 +108,11 @@ export function LazyImageMediaModal(props: ComponentProps<Viewer>) {
 
   if (typeof viewer === "string") {
     return (
-      <ViewerLoadNotice failed={viewer === "failed"} onClose={props.onClose} />
+      <ViewerLoadNotice
+        failed={viewer === "failed"}
+        onClose={props.onClose}
+        onCancelPending={onCancelPending ?? props.onClose}
+      />
     );
   }
 
