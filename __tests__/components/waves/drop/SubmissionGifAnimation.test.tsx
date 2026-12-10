@@ -303,7 +303,7 @@ it("keeps a successful animated submission preview without fetching the original
   expect(screen.queryByAltText("Original GIF animation")).toBeNull();
 });
 
-it("automatically animates the submission after both animated previews fail and shares HD with its popup", () => {
+it("automatically animates the submission after both animated previews fail and shares HD with its popup", async () => {
   const { container } = render(<MemesDropArtworkHero artworkMedia={artwork} />);
   const preview = rejectAnimatedPreviews();
   fireEvent.load(preview);
@@ -324,15 +324,18 @@ it("automatically animates the submission after both animated previews fail and 
     screen.getByRole("button", { name: "View optimized" })
   ).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Expanded image preview",
+  });
   expect(
     screen.getAllByRole("button", { name: "View optimized" })
   ).toHaveLength(2);
-  const popupToggle = screen
-    .getAllByRole("button", { name: "View optimized" })
-    .at(-1)!;
+  const popupToggle = within(dialog).getByRole("button", {
+    name: "View optimized",
+  });
   fireEvent.click(popupToggle);
   // Opening or loading the popup must not undo the viewer's optimized choice.
-  const popupPreview = screen.getByAltText("Expanded image preview");
+  const popupPreview = await screen.findByAltText("Expanded image preview");
   fireEvent.error(popupPreview);
   fireEvent.error(popupPreview);
   fireEvent.load(popupPreview);
@@ -343,7 +346,7 @@ it("automatically animates the submission after both animated previews fail and 
   expect(preview).toBeVisible();
 });
 
-it("keeps the legacy preview on original failure without automatic retry and lets HD retry", () => {
+it("keeps the legacy preview on original failure without automatic retry and lets HD retry", async () => {
   render(<MemesDropArtworkHero artworkMedia={artwork} />);
   const preview = rejectAnimatedPreviews();
   fireEvent.load(preview);
@@ -355,7 +358,7 @@ it("keeps the legacy preview on original failure without automatic retry and let
   fireEvent.load(preview);
   expect(screen.queryByAltText("Original GIF animation")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
-  const popupPreview = screen.getByAltText("Expanded image preview");
+  const popupPreview = await screen.findByAltText("Expanded image preview");
   fireEvent.error(popupPreview);
   fireEvent.error(popupPreview);
   fireEvent.load(popupPreview);
@@ -408,7 +411,7 @@ it("respects a manual optimized choice before animation fallbacks finish", () =>
   expect(screen.queryByAltText("Original GIF animation")).toBeNull();
 });
 
-it("does not automatically load non-upload GIF originals in ordinary drop images", () => {
+it("does not automatically load non-upload GIF originals in ordinary drop images", async () => {
   const url = src.replace("/drops/", "/images/");
   render(<DropListItemContentMediaImage src={url} />);
   const preview = screen.getByAltText("Drop media");
@@ -420,7 +423,7 @@ it("does not automatically load non-upload GIF originals in ordinary drop images
   fireEvent.load(preview);
   expect(screen.queryByAltText("Original GIF animation")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
-  const popupPreview = screen.getByAltText("Expanded image preview");
+  const popupPreview = await screen.findByAltText("Expanded image preview");
   for (let attempt = 0; attempt < 4; attempt++) fireEvent.error(popupPreview);
   expect(screen.queryByAltText("Original GIF animation")).toBeNull();
 });

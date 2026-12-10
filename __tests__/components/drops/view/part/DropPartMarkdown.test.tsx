@@ -822,7 +822,7 @@ describe("DropPartMarkdown", () => {
     expect(screen.queryByRole("img", { name: "Drop media" })).toBeNull();
   });
 
-  it("opens duplicate body markdown image URLs at the clicked item", () => {
+  it("opens duplicate body markdown image URLs at the clicked item", async () => {
     const duplicateSrc = "https://cdn.example.com/same.jpg";
     const partContent = `![first](${duplicateSrc})\n![second](${duplicateSrc})`;
     const galleryItems = buildDropImageGalleryItems({
@@ -848,16 +848,15 @@ describe("DropPartMarkdown", () => {
 
     fireEvent.click(openButtons[1]!);
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      duplicateSrc + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", duplicateSrc + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "2 / 2"
     );
   });
 
-  it("opens angle-bracket image URLs from the full body gallery", () => {
+  it("opens angle-bracket image URLs from the full body gallery", async () => {
     const angleBracketSrc = "https://cdn.example.com/angle.jpg";
     const markdownSrc = "https://cdn.example.com/second.jpg";
     const partContent = `<${angleBracketSrc}>\n![second](${markdownSrc})`;
@@ -884,16 +883,15 @@ describe("DropPartMarkdown", () => {
       })
     );
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      angleBracketSrc + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", angleBracketSrc + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "1 / 2"
     );
   });
 
-  it("keeps direct image markdown links as links", () => {
+  it("keeps direct image markdown links as links", async () => {
     const linkSrc = "https://cdn.example.com/linked.jpg";
     const markdownSrc = "https://cdn.example.com/second.jpg";
     const partContent = `[${linkSrc}](${linkSrc})\n![second](${markdownSrc})`;
@@ -928,14 +926,13 @@ describe("DropPartMarkdown", () => {
       })
     );
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      markdownSrc + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", markdownSrc + "?preview");
     expect(screen.queryByTestId("image-gallery-counter")).toBeNull();
   });
 
-  it("opens reference-style markdown images from the full body gallery", () => {
+  it("opens reference-style markdown images from the full body gallery", async () => {
     const referenceSrc = "https://cdn.example.com/reference.jpg";
     const markdownSrc = "https://cdn.example.com/second.jpg";
     const partContent = [
@@ -967,10 +964,9 @@ describe("DropPartMarkdown", () => {
       })
     );
 
-    expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
-      "src",
-      referenceSrc + "?preview"
-    );
+    expect(
+      await screen.findByAltText("Expanded image preview")
+    ).toHaveAttribute("src", referenceSrc + "?preview");
     expect(screen.getByTestId("image-gallery-counter")).toHaveTextContent(
       "1 / 2"
     );

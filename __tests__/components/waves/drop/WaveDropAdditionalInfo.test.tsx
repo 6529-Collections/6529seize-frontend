@@ -476,7 +476,9 @@ describe("WaveDropAdditionalInfo", () => {
           name: /^Open (preview image|additional media \d+)$/,
         })[index]!
       );
-      const image = screen.getByRole("img", { name: "Expanded image preview" });
+      const image = await screen.findByRole("img", {
+        name: "Expanded image preview",
+      });
       expect(image.getAttribute("src")).toContain(encodeURIComponent(url));
       const modal = screen.getByRole("button", {
         name: "Close media",
