@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -28,7 +28,10 @@ export default function ChainEntryEditedNote({
 }) {
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
-  const votesKey = [QueryKey.DROP, "chain-voter-votes", decisionId, viewer];
+  const votesKey = useMemo(
+    () => [QueryKey.DROP, "chain-voter-votes", decisionId, viewer],
+    [decisionId, viewer]
+  );
   const votes = useQuery({
     queryKey: votesKey,
     queryFn: ({ signal }) =>
@@ -46,9 +49,8 @@ export default function ChainEntryEditedNote({
     const live = { open: true };
     let stop: (() => void) | undefined;
     const hear = async () => {
-      const { subscribeInBlock } = await import(
-        "@/lib/chain-waves/inBlockWatch"
-      );
+      const { subscribeInBlock } =
+        await import("@/lib/chain-waves/inBlockWatch");
       if (!live.open) {
         return;
       }
@@ -68,7 +70,7 @@ export default function ChainEntryEditedNote({
       live.open = false;
       stop?.();
     };
-  }, [queryClient, decisionId, viewer]);
+  }, [queryClient, votesKey, viewer]);
   const voterNote = editedVoterNote(
     locale,
     resetVoteCredit(votes.data?.votes ?? [], edited)

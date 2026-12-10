@@ -600,8 +600,9 @@ const CreateDropWrapper = forwardRef<
       if (!onCanSubmitChange) {
         return;
       }
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent, react-you-might-not-need-an-effect/no-pass-data-to-parent -- parents enable their own submit button from canSubmit; this call only moved below the limit check that canSubmit now uses.
       onCanSubmitChange(canSubmit);
-    }, [canSubmit]);
+    }, [canSubmit, onCanSubmitChange]);
 
     // The editor's start goes only to an embedder that asks for it, built
     // from the state the editor reports rather than this render's state.
