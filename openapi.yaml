@@ -42601,7 +42601,7 @@ components:
           type: string
           nullable: true
           pattern: ^0x[0-9a-f]{64}$
-          description: The object's id on the 6529 chain; null while it is not on the chain.
+          description: The object's id on the 6529 chain; null while it is not on the chain, and always null for a hidden group (is_hidden), whose id is withheld too.
         name:
           type: string
         author:
