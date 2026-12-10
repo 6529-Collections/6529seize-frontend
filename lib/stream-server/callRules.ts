@@ -321,7 +321,7 @@ function addressesIn(parameter: AbiParameter, value: unknown, out: { name: strin
   }
 }
 
-export type IsStreamTarget = (address: unknown) => Promise<boolean>;
+type IsStreamTarget = (address: unknown) => Promise<boolean>;
 
 /**
  * Why this calldata may not run on a target with these ABIs, or null when it
