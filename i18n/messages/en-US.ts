@@ -2881,76 +2881,6 @@ const USER_RATE_MESSAGES = objectMessages("user.rate", {
   submit: "Rate",
 } as const);
 
-const ABOUT_TECH_MESSAGES = objectMessages("about.tech", {
-  "metadata.title": "Tech",
-  "metadata.description": "About",
-  "index.eyebrow": "About / Tech",
-  "index.title": "Tech Updates",
-  "index.intro":
-    "This is a current casual area for longer 6529 tech updates: repo work, bot notes, release context, and build reports that are too large for a single wave drop.",
-  "index.longUpdates":
-    "Long updates, repo analysis, bot context, and links back into the wave conversation.",
-  "index.liveActivity":
-    "{followTheRepo} is the dev team's live chat. Anyone can read it, and its subwaves carry the deploy and GitHub PR feeds. This page is the linkable longer-form shelf beside it.",
-  "index.followTheRepo": "Follow The Repo",
-  "index.activeTechnicalNotes": "Active Technical Notes",
-  "index.authChanges": "Auth changes",
-  "index.walletAuthenticationTitle": "Wallet authentication upgrade",
-  "index.walletAuthenticationDescription":
-    "What is changing with the new secure session, why users may be asked to upgrade, and what to expect during rollout.",
-  "index.reportsEyebrow": "Index",
-  "index.reportsTitle": "Reports",
-  "index.openLatestReport": "Open latest report",
-  "index.prsCovered": "PRs Covered",
-  "notes.walletAuthentication.ariaLabel":
-    "Wallet authentication upgrade: what is changing with the new secure session",
-  "report.total": "Total",
-  "report.repos": "Repos",
-  "report.daily": "Daily",
-  "report.prCount": "{count} PRs",
-  "report.repoSummary": "{focus}. {count} PRs, {stateSummary}.",
-  "report.liveActivity":
-    "For live updates, see {followTheRepo}, the dev team's live chat. Anyone can read it, and its subwaves carry the deploy and GitHub PR feeds.",
-  "report.tocDescription":
-    "This report is split by repository. Use this index to jump directly to the area you want, or read through from the frontend app work into backend, Stream contracts, Safe app hardening, and review bot updates.",
-  "walletAuth.metadata.title": "Wallet Authentication Update",
-  "walletAuth.metadata.description":
-    "A simple explanation of the new 6529 wallet authentication session.",
-  "walletAuth.backToTech": "Back to Tech",
-  "walletAuth.eyebrow": "Wallet Authentication",
-  "walletAuth.title": "Wallet Authentication Update",
-  "walletAuth.lead":
-    "6529 is moving wallet sign-in to a newer secure session. Most people only need to sign once when they are prompted.",
-  "walletAuth.whatIsChanging.title": "What is changing",
-  "walletAuth.whatIsChanging.identity":
-    "Your wallet is still your identity. The update changes the browser session that 6529 creates after you sign in.",
-  "walletAuth.whatIsChanging.session":
-    "The new session is easier to refresh, easier to revoke, and better for sharing a connection with your own devices.",
-  "walletAuth.whatToDo.title": "What you need to do",
-  "walletAuth.whatToDo.upgrade":
-    "If you see the {prompt} prompt, connect the same wallet and sign the message.",
-  "walletAuth.whatToDo.prompt": "Upgrade Authentication",
-  "walletAuth.whatToDo.noGas":
-    "The signature does not cost gas and does not send a transaction.",
-  "walletAuth.whatToDo.reminder":
-    "If you choose {action}, you can still upgrade from your profile menu.",
-  "walletAuth.whatToDo.reminderAction": "Remind me later",
-  "walletAuth.whyNow.title": "Why you may see this prompt",
-  "walletAuth.whyNow.deadline":
-    "Some older sessions can keep working until the upgrade deadline. During that time, 6529 may remind you to upgrade before the older session expires.",
-  "walletAuth.whyNow.features":
-    "Some newer features, including mobile connection sharing, need the new session before they can work.",
-  "walletAuth.same.title": "What stays the same",
-  "walletAuth.same.profile": "Your wallet address and profile do not change.",
-  "walletAuth.same.assets": "You do not need to move tokens or assets.",
-  "walletAuth.same.desktop":
-    "The 6529 Desktop app continues using the existing connection flow during this rollout.",
-  "walletAuth.builders.title": "Building with the API",
-  "walletAuth.builders.body":
-    "External clients should use the session-v2 API authentication guide instead of the user upgrade notes on this page.",
-  "walletAuth.builders.link": "Open API authentication guide",
-} as const);
-
 const REVIEWBOT_USAGE_MESSAGES = objectMessages("reviewbotUsage", {
   "header.eyebrow": "Open Data",
   "header.title": "6529bot Usage",
@@ -3050,31 +2980,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   "selected.one": "{count} identity selected",
   "selected.other": "{count} identities selected",
   title: "Filter by identity",
-} as const);
-
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  actions: "Grant actions",
-  stopAction: "Stop Grant",
-  revokeAction: "Revoke Grant",
-  "lastGrant.label": "Last grant",
-  statusTabsLabel: "Select tab",
-} as const);
-
-const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
-  generating: "Generating",
-  inbound: "Inbound",
-  outbound: "Outbound",
-  net: "Net",
-  perDay: "/day",
-  grantedRate: "Granted rate",
-  grantedRateLabel: "Granted Rate",
 } as const);
 
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
@@ -3750,9 +3655,6 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
-  ...XTDH_STATS_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
@@ -5800,7 +5702,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...displayTimeZoneMessages,
   ...shareDropsImageMessages,
   ...worldTimeZonesMessages,
-  ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,
   ...REP_CATEGORY_MESSAGES,

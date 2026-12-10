@@ -3,6 +3,7 @@
 import { describeLastXtdhGrantRun } from "@/components/user/xtdh/utils/xtdhGrantLastRun";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh";
 
 /**
  * "Last grant": the final daily xTDH run (00:00 UTC) that can add xTDH for a

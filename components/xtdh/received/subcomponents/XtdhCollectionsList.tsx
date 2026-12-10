@@ -3,6 +3,7 @@ import type { ApiXTdhCollectionsPage } from "@/generated/models/ApiXTdhCollectio
 import { EmptyState } from "@/components/common/EmptyState";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh";
 import {
   InlineRetry,
   ListError,

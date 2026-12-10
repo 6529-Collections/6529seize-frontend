@@ -8,6 +8,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh";
 
 export function GrantOwnerActions({
   canStop,

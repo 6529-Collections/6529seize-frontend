@@ -2,6 +2,7 @@ import { formatStatFloor } from "@/helpers/Helpers";
 import { XtdhProgressBar } from "@/components/xtdh/stats/subcomponents/XtdhProgressBar";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh";
 
 interface UserXtdhStatsProps {
   readonly generationRate: number;

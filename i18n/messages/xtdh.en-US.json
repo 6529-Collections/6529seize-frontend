@@ -1,0 +1,17 @@
+{
+  "xtdh.collections.loading": "Loading collections",
+  "xtdh.collections.search.emptyDescription": "Try another collection name or clear the search to see all collections.",
+  "xtdh.collections.search.emptyTitle": "No collections found for “{query}”",
+  "xtdh.grant.actions": "Grant actions",
+  "xtdh.grant.stopAction": "Stop Grant",
+  "xtdh.grant.revokeAction": "Revoke Grant",
+  "xtdh.grant.lastGrant.label": "Last grant",
+  "xtdh.grant.statusTabsLabel": "Select tab",
+  "xtdh.stats.generating": "Generating",
+  "xtdh.stats.inbound": "Inbound",
+  "xtdh.stats.outbound": "Outbound",
+  "xtdh.stats.net": "Net",
+  "xtdh.stats.perDay": "/day",
+  "xtdh.stats.grantedRate": "Granted rate",
+  "xtdh.stats.grantedRateLabel": "Granted Rate"
+}

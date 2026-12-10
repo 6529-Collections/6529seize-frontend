@@ -1,4 +1,5 @@
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
+import { ABOUT_TECH_MESSAGES } from "@/i18n/namespaces/about-tech";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
 import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-wallet-network";
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
@@ -28,6 +29,7 @@ import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
+import { XTDH_MESSAGES } from "@/i18n/namespaces/xtdh";
 import { XTDH_ENDING_MESSAGES } from "@/i18n/namespaces/xtdh-ending";
 
 /**
@@ -43,6 +45,7 @@ import { XTDH_ENDING_MESSAGES } from "@/i18n/namespaces/xtdh-ending";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...ABOUT_TECH_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ARTWORK_DOCUMENTATION_MESSAGES,
   ...BOT_GRANT_MESSAGES,
@@ -72,6 +75,7 @@ export const EN_US_MESSAGES = {
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
+  ...XTDH_MESSAGES,
   ...XTDH_ENDING_MESSAGES,
 } as const;
 
