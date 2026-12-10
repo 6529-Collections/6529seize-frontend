@@ -40,6 +40,7 @@ import {
   SIGNED_IN,
   signedInAs,
 } from "../../lib/chain-identity/signedInFixture";
+import { withHostTimeZone } from "../../utils/timeZoneHarness";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 // What 6529.io shows as signed in, and the wallet's current account. The
@@ -449,11 +450,20 @@ describe("a card left open past the day its waiting join applies", () => {
   /**
    * Signs the join; a block takes it, and the asking identity's control
    * read at height 12 lists it as waiting, to apply from 15 December,
-   * 00:00 UTC.
+   * 00:00 UTC. `sendAgain`: 6529.io can't reach the network at first, and
+   * Send again puts the join in.
    */
-  async function signWaitingJoin() {
+  async function signWaitingJoin({ sendAgain = false } = {}) {
     relay["waiting"]!.mockResolvedValue([op]);
-    relay["sign"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
+    relay["sign"]!.mockResolvedValue(
+      sendAgain
+        ? {
+            ...op,
+            last_error: "The 6529 Network could not be reached: timeout",
+          }
+        : { ...op, status: "SUBMITTED" }
+    );
+    relay["retry"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
     gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
     const onIncluded = jest.fn();
     const onChanged = jest.fn();
@@ -492,6 +502,11 @@ describe("a card left open past the day its waiting join applies", () => {
       height: 12,
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
+    if (sendAgain) {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Send again" })
+      );
+    }
     expect(await screen.findByText(WAITING_LINE)).toBeInTheDocument();
     expectNoSecondSigning();
     return { onIncluded, onChanged, client };
@@ -537,6 +552,80 @@ describe("a card left open past the day its waiting join applies", () => {
       expectNoDone();
     }));
 
+  const LAPSED_LINE =
+    "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026.";
+
+  /** Signs the join; past its day, a read lists it lapsed with `reasonCode`. */
+  async function lapsedWith(reasonCode: number) {
+    await signWaitingJoin();
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ lapsed: [lapsedChange({ changeId, reasonCode })] })
+    );
+    await pastItsDay();
+    return screen.findByText(LAPSED_LINE);
+  }
+
+  it.each([
+    [
+      1,
+      "tester_one was no longer active by then. There's nothing for this wallet to do.",
+    ],
+    [
+      2,
+      "tester_one had signing rules by then. If it asks again, this wallet can sign the new request.",
+    ],
+    [
+      3,
+      "The wallet that asked was no longer one of tester_one's wallets by then. If another wallet of tester_one asks again, this wallet can sign the new request.",
+    ],
+    [
+      4,
+      "This wallet was already in an identity by then. There's nothing for this wallet to do.",
+    ],
+    [
+      5,
+      "This wallet had left another identity too recently to join this one. After its wait ends, it can sign a new request from tester_one.",
+    ],
+    [
+      6,
+      "tester_one already had as many wallets as it can hold. If it removes one and asks again, this wallet can sign the new request.",
+    ],
+  ])(
+    "says from this wallet's side why its join didn't apply (code %i), and what it can do next",
+    (reasonCode, reason) =>
+      onFakeTimers(async () => {
+        const line = await lapsedWith(reasonCode);
+        expect(line.parentElement?.textContent).toBe(
+          `${LAPSED_LINE} ${reason}`
+        );
+      })
+  );
+
+  // 7 to 9 are a removal's and a first policy's codes. 10, wallet rules,
+  // can be the asking wallet's or this wallet's own, so no one next step
+  // fits. 99 isn't a code known here.
+  it.each([7, 8, 9, 10, 99])(
+    "says only that the join didn't apply for code %i",
+    (reasonCode) =>
+      onFakeTimers(async () => {
+        const line = await lapsedWith(reasonCode);
+        expect(line.parentElement?.textContent).toBe(LAPSED_LINE);
+      })
+  );
+
+  it("says until when the request is open in UTC, wherever the browser is", () =>
+    onFakeTimers(() =>
+      withHostTimeZone("America/Los_Angeles", async () => {
+        relay["waiting"]!.mockResolvedValue([op]);
+        renderRequests();
+        expect(
+          await screen.findByText(
+            "tester_one asks to add this wallet. Signed by 0x000000…0000aa. Open until Dec 9, 2026, 12:00 PM UTC."
+          )
+        ).toBeInTheDocument();
+      })
+    ));
+
   it("reads again past the day, and hands the join to the page once a read has this wallet in the identity", () =>
     onFakeTimers(async () => {
       const { onIncluded, onChanged } = await signWaitingJoin();
@@ -566,6 +655,69 @@ describe("a card left open past the day its waiting join applies", () => {
       expectNoSecondSigning();
     }));
 
+  it("says the join didn't go through without what Send again gave beside it", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin({ sendAgain: true });
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  /** The asking wallet's own 2 changes waiting, the most it can have. */
+  const askerAtLimit = [
+    waitingChange({
+      changeId: `0x${"c6".repeat(32)}`,
+      proposer: IDENTITY_WALLET,
+    }),
+    waitingChange({
+      changeId: `0x${"c7".repeat(32)}`,
+      proposer: IDENTITY_WALLET,
+    }),
+  ];
+  const ASKER_LIMIT =
+    "The wallet of tester_one that asked already has 2 changes waiting, the most one wallet can have, so this join can't go through now.";
+
+  it("gives no reason against signing beside the line that says the join didn't apply", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          pending: askerAtLimit,
+          lapsed: [lapsedChange({ changeId, reasonCode: 2 })],
+          readHeight: 13,
+        })
+      );
+      await pastItsDay();
+      expect(
+        await screen.findByText(
+          "Joining tester_one didn't apply at 00:00 UTC on December 15, 2026."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(ASKER_LIMIT)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
+  it("gives no reason against signing beside the line that says the join didn't go through", () =>
+    onFakeTimers(async () => {
+      await signWaitingJoin();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ pending: askerAtLimit, readHeight: 13 })
+      );
+      await pastItsDay();
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(ASKER_LIMIT)).not.toBeInTheDocument();
+      expectNoSecondSigning();
+    }));
+
   it("offers no second signing, and no expired line, while the join waits past the request's expiry", () =>
     onFakeTimers(async () => {
       await signWaitingJoin();
@@ -581,7 +733,9 @@ describe("a card left open past the day its waiting join applies", () => {
     onFakeTimers(async () => {
       const { onIncluded } = await signWaitingJoin();
       // A long-standing wallet cancelled it: no record is left.
-      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
       await pastItsDay();
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
       expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
@@ -605,6 +759,7 @@ describe("a card left open past the day its waiting join applies", () => {
               dueMs: Date.UTC(2026, 11, 22, 9),
             }),
           ],
+          readHeight: 13,
         })
       );
       await pastItsDay();
@@ -629,9 +784,11 @@ describe("a card left open past the day its waiting join applies", () => {
           queryKey: [QueryKey.CHAIN_IDENTITY],
         });
       });
-      await waitFor(() =>
-        expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument()
-      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
+      });
+      // The line from the read that listed it waiting stays meanwhile.
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
       const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
       await act(async () => {
@@ -640,6 +797,7 @@ describe("a card left open past the day its waiting join applies", () => {
       expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
         controlReads
       );
+      expect(screen.getByText(WAITING_LINE)).toBeInTheDocument();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
       // A read at height 13, with nothing for the join.
       gateway["getIdentityControl"]!.mockResolvedValue(
@@ -649,9 +807,44 @@ describe("a card left open past the day its waiting join applies", () => {
         await jest.advanceTimersByTimeAsync(15_000);
       });
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expect(screen.queryByText(WAITING_LINE)).not.toBeInTheDocument();
       expect(screen.queryByText(/didn't apply/)).not.toBeInTheDocument();
       expectNoSecondSigning();
       expectNoDone();
+      expect(onIncluded).not.toHaveBeenCalled();
+    }));
+
+  it("reads again a control read that doesn't say its height, and says the join didn't go through only from a read that does", () =>
+    onFakeTimers(async () => {
+      const { onIncluded, client } = await signWaitingJoin();
+      // The page reads again, and the node doesn't say where it read.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await act(async () => {
+        await client.invalidateQueries({
+          queryKey: [QueryKey.CHAIN_IDENTITY],
+        });
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
+      });
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(gateway["getIdentityControl"]!.mock.calls.length).toBeGreaterThan(
+        controlReads
+      );
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      // A read at height 12, with nothing for the join.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+      expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
+      expectNoSecondSigning();
       expect(onIncluded).not.toHaveBeenCalled();
     }));
 
@@ -721,7 +914,27 @@ describe("a card left open past the day its waiting join applies", () => {
     onFakeTimers(async () => {
       const { onIncluded, move } = await notKeptThenNotListed();
       expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      // The read the card makes once the join's time has passed is held.
+      let answer: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      const controlReads = gateway["getIdentityControl"]!.mock.calls.length;
       await move("lapsed");
+      await waitFor(() =>
+        expect(
+          gateway["getIdentityControl"]!.mock.calls.length
+        ).toBeGreaterThan(controlReads)
+      );
+      // The read from before can't say the join went nowhere.
+      expect(screen.queryByText(GONE_LINE)).not.toBeInTheDocument();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1_000);
+        answer(controlRead({ readHeight: 12 }));
+      });
       expect(await screen.findByText(GONE_LINE)).toBeInTheDocument();
       expect(
         screen.queryByText(
@@ -866,6 +1079,1194 @@ it("keeps a join a fresh read after its block lists as waiting, though the card'
     )
   ).toBeInTheDocument();
   expect(onIncluded).not.toHaveBeenCalled();
+});
+
+describe("handing a join to the page once a block took it", () => {
+  const controlReads = () => gateway["getIdentityControl"]!.mock.calls.length;
+
+  /**
+   * Signs the join, with the asking identity's control rule deciding. A
+   * block at `height` takes it (`undefined`: its status gives no height),
+   * and every control read from then answers `read`. Returns once the
+   * hand-off has asked for its read, with the count of reads by then.
+   */
+  async function signIntoBlock(
+    height: number | undefined,
+    read: ReturnType<typeof controlRead>
+  ) {
+    relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const onIncluded = jest.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+          onIncluded={onIncluded}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    const signButton = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    gateway["getIdentityControl"]!.mockResolvedValue(read);
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockResolvedValueOnce(
+      height === undefined
+        ? { status: "in_block", final: false }
+        : { status: "in_block", final: false, height }
+    );
+    const reads = controlReads() + 1;
+    fireEvent.click(signButton);
+    await waitFor(() => expect(controlReads()).toBe(reads));
+    return { onIncluded, reads };
+  }
+
+  /** Lets what is due answer, and moves the clock on by `ms`. */
+  const moveOn = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+
+  it("keeps the join while a read is from below its block or doesn't say its height, reads again every 15 seconds, and hands it over from a read at that height", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // A read from before the join's block can't say whether it waits.
+      expect(onIncluded).not.toHaveBeenCalled();
+      // Nor can a read that doesn't say its height.
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      // Then it reads no more.
+      await moveOn(30_000);
+      expect(controlReads()).toBe(reads + 2);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("hands the join to the page from a read at its block's height that doesn't list it as waiting", async () => {
+    const { onIncluded } = await signIntoBlock(
+      12,
+      controlRead({ readHeight: 12 })
+    );
+    await waitFor(() =>
+      expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+    );
+  });
+
+  it("hands the join over as before when its block's status gives no height", async () => {
+    const { onIncluded } = await signIntoBlock(undefined, controlRead());
+    await waitFor(() =>
+      expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+    );
+  });
+
+  it("keeps a join sent again while a read is from below the block Send again gave, and hands it over from a read at that height", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      // 6529.io can't reach the network on signing, so signing gives no
+      // block. Send again puts the join in a block at height 12.
+      relay["sign"]!.mockResolvedValue({
+        ...heldJoin(),
+        last_error: "The 6529 Network could not be reached: timeout",
+      });
+      relay["retry"]!.mockResolvedValue({
+        ...heldJoin(),
+        status: "SUBMITTED",
+      });
+      gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+      const onIncluded = jest.fn();
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <ChainJoinRequests
+            wallet={JOINING_WALLET}
+            config={{} as Config}
+            rejoinWaitMs={86_400_000}
+            onChanged={jest.fn()}
+            onIncluded={onIncluded}
+          />
+        </QueryClientProvider>
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Review and sign" })
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      );
+      const sendAgain = await screen.findByRole("button", {
+        name: "Send again",
+      });
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 11 })
+      );
+      // Set just before the click, so it can't reach a later test.
+      (awaitFinal as jest.Mock).mockResolvedValueOnce({
+        status: "in_block",
+        final: false,
+        height: 12,
+      });
+      const reads = controlReads() + 1;
+      fireEvent.click(sendAgain);
+      await waitFor(() => expect(controlReads()).toBe(reads));
+      await moveOn(1_000);
+      // A read from before the block Send again gave can't say whether the
+      // join waits: the card keeps it.
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  /**
+   * Gives the join's moves to every subscriber, so the card's action and
+   * its hand-off both hear them: `move` tells them the join's next phase,
+   * with the chain's reason when a block refused it, and `hearing` counts
+   * them.
+   */
+  function hearMoves() {
+    const listeners = new Set<(record: InBlockRecord) => void>();
+    (subscribeInBlock as jest.Mock).mockImplementation(
+      (listener: (record: InBlockRecord) => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      }
+    );
+    const move = async (
+      phase: InBlockPhase,
+      resultName: string | null = null
+    ) => {
+      await act(async () => {
+        for (const listener of [...listeners]) {
+          listener({
+            txId: heldJoin().tx_id,
+            primaryType: "IdentityJoin",
+            expiresAt: heldJoin().expires_at,
+            height: 12,
+            block: null,
+            phase,
+            resultName,
+            scope: null,
+            amount: null,
+            wallet: JOINING_WALLET.toLowerCase(),
+            seenAt: Date.now(),
+            misses: 0,
+            lapses: 0,
+          });
+        }
+      });
+    };
+    return { move, hearing: () => listeners.size };
+  }
+
+  /** Back to the module mock's own: nothing is heard. */
+  const hearNothing = () =>
+    (subscribeInBlock as jest.Mock).mockImplementation(() => () => undefined);
+
+  it("hands the join over as final once its block is final while the card holds it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      // The card's action and its hand-off both hear the join.
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      await move("final");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, true)
+      );
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("keeps the join while its block isn't kept, and hands nothing over once its time to go into another block has passed", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // Its block wasn't kept, and it can still go into another: a read at
+      // that block's height that doesn't list it hands nothing over.
+      await move("waiting");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // Its time to go into another block passed: the hold ends. The card
+      // reads once more itself, for its own lines, and then no more.
+      await move("lapsed");
+      await moveOn(1_000);
+      const settled = controlReads();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      expect(controlReads()).toBe(settled);
+      // The card stays on the page.
+      expect(
+        screen.getByText(/^tester_one asks to add this wallet\./)
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("keeps the newer read on the card when an older one answers after it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // Two of the hand-off's reads overlap, and the older answers last.
+      let answerOlder: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      let answerNewer: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerOlder = resolve;
+        })
+      );
+      await moveOn(15_000);
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerNewer = resolve;
+        })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      // The newer read, at 13, doesn't list the join: it is handed over.
+      await act(async () => answerNewer(controlRead({ readHeight: 13 })));
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      // The older read, at 12, still lists it as waiting.
+      const older = controlRead({
+        readHeight: 12,
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(heldJoin().tx_id)!,
+            proposer: IDENTITY_WALLET,
+          }),
+        ],
+      });
+      await act(async () => answerOlder(older));
+      await moveOn(1_000);
+      // The card still shows the newer read: no waiting line.
+      expect(
+        screen.queryByText(
+          /^This wallet joins tester_one on .+, after 00:00 UTC, unless a long-standing wallet of that identity cancels it\./
+        )
+      ).not.toBeInTheDocument();
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("hands the join over once, though an earlier read answers after the hand-over", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // A read that answers late, from below the join's block.
+      let answerLate: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerLate = resolve;
+        })
+      );
+      await moveOn(15_000);
+      // The next read, at 12, doesn't list the join: it is handed over.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      expect(controlReads()).toBe(reads + 2);
+      // The late answer, at 11, starts no more reads.
+      await act(async () => answerLate(controlRead({ readHeight: 11 })));
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+      expect(controlReads()).toBe(reads + 2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("ends the request once a final block refuses the join the card holds, and offers no signing again", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      // The read is from below the join's block: the card holds it.
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A final block refused it.
+      await move("failed");
+      const ended = await screen.findByText(
+        "This request has ended. The wallet that asked can send a new one."
+      );
+      // In the joining wallet's words, above the ended line.
+      const reason = screen.getByText(
+        "The join didn't go through, and tester_one paid the fee for it. The 6529 Network didn't say why."
+      );
+      expect(reason.compareDocumentPosition(ended)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      expect(
+        screen.queryByRole("button", { name: "Review and sign" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  describe("a join the card holds, through a failed list read or sign-in", () => {
+    const SIGN_IN =
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request.";
+    const LOAD_ERROR =
+      "6529.io can't list the requests for this wallet right now.";
+
+    /** The line shows, and the card stays under it. */
+    async function expectLineOverCard(line: string) {
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      expect(
+        screen.getByText(/^tester_one asks to add this wallet\./)
+      ).toBeInTheDocument();
+    }
+
+    /** Nothing to sign again, and a read at 12 hands the join over once. */
+    async function expectHoldKept(onIncluded: jest.Mock) {
+      expect(
+        screen.queryByRole("button", { name: "Review and sign" })
+      ).not.toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    }
+
+    it("keeps the card while the list can't be read, with the line above it", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        const { onIncluded } = await signIntoBlock(
+          12,
+          controlRead({ readHeight: 11 })
+        );
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, fails.
+        relay["waiting"]!.mockRejectedValue(
+          Object.assign(new Error("Service unavailable"), { status: 503 })
+        );
+        await moveOn(30_000);
+        await expectLineOverCard(LOAD_ERROR);
+        // It answers again, without the join this wallet signed.
+        relay["waiting"]!.mockResolvedValue([]);
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await waitFor(() =>
+          expect(screen.queryByText(LOAD_ERROR)).not.toBeInTheDocument()
+        );
+        await expectHoldKept(onIncluded);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it.each([401, 403])(
+      "keeps the card while the list answers %i, with the sign-in line above it",
+      async (status) => {
+        jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+        try {
+          const { onIncluded } = await signIntoBlock(
+            12,
+            controlRead({ readHeight: 11 })
+          );
+          await moveOn(1_000);
+          // The list's next read, 30 seconds on, is refused.
+          relay["waiting"]!.mockRejectedValue(
+            new ChainRelayError(status, "Unauthorized")
+          );
+          await moveOn(30_000);
+          await expectLineOverCard(SIGN_IN);
+          // Signed in again, the list answers.
+          relay["waiting"]!.mockResolvedValue([]);
+          fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+          await waitFor(() =>
+            expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+          );
+          await expectHoldKept(onIncluded);
+        } finally {
+          jest.useRealTimers();
+        }
+      }
+    );
+
+    it("keeps the card once 6529.io's session has lapsed, with the sign-in line above it", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        const { onIncluded } = await signIntoBlock(
+          12,
+          controlRead({ readHeight: 11 })
+        );
+        await moveOn(1_000);
+        // The session's token goes. The list's next read, 30 seconds on,
+        // no longer lists the join this wallet signed, and the list finds
+        // the wallet signed out.
+        (getAuthJwt as jest.Mock).mockReturnValue(null);
+        relay["waiting"]!.mockResolvedValue([]);
+        await moveOn(30_000);
+        await expectLineOverCard(SIGN_IN);
+        (getAuthJwt as jest.Mock).mockReturnValue("jwt");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+        );
+        await expectHoldKept(onIncluded);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("offers no signing under the sign-in line for a join cancelled before it was signed", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        renderRequests();
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Review and sign" })
+        );
+        // Cancelled at the confirm step: nothing was signed.
+        fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        expect(
+          await screen.findByRole("button", { name: "Review and sign" })
+        ).toBeInTheDocument();
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, is refused.
+        relay["waiting"]!.mockRejectedValue(
+          new ChainRelayError(401, "Unauthorized")
+        );
+        await moveOn(30_000);
+        await expectLineOverCard(SIGN_IN);
+        expect(
+          screen.queryByRole("button", { name: "Review and sign" })
+        ).not.toBeInTheDocument();
+        expect(relay["sign"]).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("offers no signing from an open review under the sign-in line, and shows the review again once the list answers", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        renderRequests();
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Review and sign" })
+        );
+        expect(
+          await screen.findByRole("button", { name: "Sign with wallet" })
+        ).toBeInTheDocument();
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, is refused.
+        relay["waiting"]!.mockRejectedValue(
+          new ChainRelayError(401, "Unauthorized")
+        );
+        await moveOn(30_000);
+        // The sign-in line shows once that read has reached the card.
+        await expectLineOverCard(SIGN_IN);
+        expect(
+          screen.queryByRole("button", { name: "Sign with wallet" })
+        ).not.toBeInTheDocument();
+        expect(mockSign).not.toHaveBeenCalled();
+        expect(relay["sign"]).not.toHaveBeenCalled();
+        // Signed in again, the list answers with the request.
+        relay["waiting"]!.mockResolvedValue([heldJoin()]);
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+        );
+        // The same review shows again.
+        expect(
+          await screen.findByRole("button", { name: "Sign with wallet" })
+        ).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  /**
+   * Signs the join while 6529.io can't reach the network, so signing gives
+   * no block. Send again puts it in a block at 12, and every control read
+   * from then answers at 11. Returns once the hand-off has asked for its
+   * read.
+   */
+  async function sendAgainIntoBlock() {
+    relay["sign"]!.mockResolvedValue({
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    });
+    relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const onIncluded = jest.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+          onIncluded={onIncluded}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    const sendAgain = await screen.findByRole("button", {
+      name: "Send again",
+    });
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 11 })
+    );
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockResolvedValueOnce({
+      status: "in_block",
+      final: false,
+      height: 12,
+    });
+    const reads = controlReads() + 1;
+    fireEvent.click(sendAgain);
+    await waitFor(() => expect(controlReads()).toBe(reads));
+    return onIncluded;
+  }
+
+  it("says the request has ended once a final block refuses a join sent again, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      // Only the hand-off hears the join: the action follows nothing.
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      await move("failed");
+      expect(
+        await screen.findByText(
+          "This request has ended. The wallet that asked can send a new one."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("says the block wasn't kept once a join sent again can't go into another, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      await move("lapsed");
+      expect(
+        await screen.findByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Decline" })
+      ).not.toBeInTheDocument();
+      await moveOn(30_000);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("says a join sent again waits for a block once its block isn't kept, and hands it over once a block takes it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept: it can still go into another.
+      await move("waiting");
+      expect(
+        await screen.findByText("Waiting for a block.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A block took it: what Send again gave shows again, and the read 15
+      // seconds after Send again, at 12, hands it over, once.
+      await move("in_block");
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("doesn't say a join sent again didn't go through while its block isn't kept, though a later read no longer lists it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept: it can still go into another.
+      await move("waiting");
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // The read 30 seconds after Send again, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await moveOn(15_000);
+      expect(
+        screen.queryByText("Joining tester_one didn't go through.")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Waiting for a block.")).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("says a join sent again didn't go through once its time to go into another block passed after its block wasn't kept", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept: it can still go into another.
+      await move("waiting");
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // Its time to go into another block passed. The read the card makes
+      // then, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await move("lapsed");
+      expect(
+        await screen.findByText("Joining tester_one didn't go through.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The block it was in wasn't kept. Reload the page to see whether the change went in before you try again."
+        )
+      ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("says a join sent again is done once its block is final, while a read lists it waiting", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const onIncluded = await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      expect(
+        screen.getByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      // Its block is final.
+      await move("final");
+      expect(await screen.findByText("Done.")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("shows a refusal in a block not final after Send again, as after signing, in place of what Send again gave", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // Its block wasn't kept, and then a block not final refused it.
+      await move("waiting");
+      expect(
+        await screen.findByText("Waiting for a block.")
+      ).toBeInTheDocument();
+      await move("in_block", "IDENTITY_FULL");
+      expect(
+        await screen.findByText(
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+      // A block took it after all: what Send again gave shows again.
+      await move("in_block");
+      expect(
+        await screen.findByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
+        )
+      ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("gives the reason in the joining wallet's words above the ended line once a final block refuses a join sent again, as after signing", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      await move("failed", "IDENTITY_FULL");
+      const ended = await screen.findByText(
+        "This request has ended. The wallet that asked can send a new one."
+      );
+      const reason = screen.getByText(
+        "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 Network allows."
+      );
+      expect(reason.compareDocumentPosition(ended)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("doesn't say the join didn't go through while a block not final has refused it, though a later read no longer lists it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    const refusal =
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
+    try {
+      await signIntoBlock(12, controlRead({ readHeight: 11 }));
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // A block not final refused it: it may still go in.
+      await move("in_block", "IDENTITY_FULL");
+      expect(await screen.findByText(refusal)).toBeInTheDocument();
+      // The read 15 seconds on, at 12, lists the join as waiting, for a day
+      // a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // Once the read at 12 reaches the card, its waiting line shows.
+      expect(await screen.findByText(waitingLine)).toBeInTheDocument();
+      // The read 30 seconds on, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await moveOn(15_000);
+      // Once the read at 13 reaches the card, the waiting line goes.
+      await waitFor(() =>
+        expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+      );
+      expect(
+        screen.queryByText("Joining tester_one didn't go through.")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(refusal)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("doesn't say the join didn't go through while signing's own answer is a refusal in a block not final, though a later read no longer lists it", async () => {
+    relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    const signButton = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockRejectedValueOnce(
+      new ChainOperationError(
+        "failed",
+        "refused",
+        "IDENTITY_FULL",
+        {},
+        {
+          status: { status: "failed", final: false, height: 12 },
+        }
+      )
+    );
+    fireEvent.click(signButton);
+    const refusal =
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    // The card's control query reads again, at 12, and lists the join as
+    // waiting, for a day a week on.
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        readHeight: 12,
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(heldJoin().tx_id)!,
+            proposer: IDENTITY_WALLET,
+            dueMs: Date.now() + 7 * 86_400_000,
+          }),
+        ],
+      })
+    );
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
+      });
+    });
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
+    // Once the read at 12 reaches the card, its waiting line shows.
+    expect(await screen.findByText(waitingLine)).toBeInTheDocument();
+    // It reads again, at 13, and no longer lists it.
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 13 })
+    );
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
+      });
+    });
+    // Once the read at 13 reaches the card, the waiting line goes.
+    await waitFor(() =>
+      expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+    );
+    expect(
+      screen.queryByText("Joining tester_one didn't go through.")
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(refusal)).toBeInTheDocument();
+  });
+
+  it("doesn't say a join sent again didn't go through while a block not final has refused it, though a later read no longer lists it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    const refusal =
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
+    try {
+      await sendAgainIntoBlock();
+      await waitFor(() => expect(hearing()).toBe(1));
+      await moveOn(1_000);
+      // A block not final refused it: it may still go in.
+      await move("in_block", "IDENTITY_FULL");
+      expect(await screen.findByText(refusal)).toBeInTheDocument();
+      // The read 15 seconds after Send again, at 12, lists the join as
+      // waiting, for a day a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 12,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      // Once the read at 12 reaches the card, its waiting line shows.
+      expect(await screen.findByText(waitingLine)).toBeInTheDocument();
+      // The read 30 seconds after Send again, at 13, no longer lists it.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 13 })
+      );
+      await moveOn(15_000);
+      // Once the read at 13 reaches the card, the waiting line goes.
+      await waitFor(() =>
+        expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+      );
+      expect(
+        screen.queryByText("Joining tester_one didn't go through.")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(refusal)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("keeps the join while a block not final has refused it, and hands it over from the next read once a block takes it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    const { move, hearing } = hearMoves();
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await waitFor(() => expect(hearing()).toBe(2));
+      await moveOn(1_000);
+      // A block not final refused it, so it may still go in: the read 15
+      // seconds on, at 12, hands nothing over.
+      await move("in_block", "IDENTITY_FULL");
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ readHeight: 12 })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 1);
+      expect(onIncluded).not.toHaveBeenCalled();
+      // A block took it after all: the read 30 seconds on, still at 12,
+      // hands it over, once.
+      await move("in_block");
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      await waitFor(() =>
+        expect(onIncluded).toHaveBeenCalledWith(heldJoin().tx_id, false)
+      );
+      await moveOn(30_000);
+      expect(onIncluded).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      hearNothing();
+    }
+  });
+
+  it("reads no more once a read lists the join waiting, though an earlier read answers after it", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      const { onIncluded, reads } = await signIntoBlock(
+        12,
+        controlRead({ readHeight: 11 })
+      );
+      await moveOn(1_000);
+      // The read 15 seconds on is slow: the next one answers first.
+      let answerOlder: (read: ReturnType<typeof controlRead>) => void = () =>
+        undefined;
+      gateway["getIdentityControl"]!.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerOlder = resolve;
+        })
+      );
+      await moveOn(15_000);
+      // The read 30 seconds on, at 13, lists the join as waiting, for a day
+      // a week on: this test runs on today's clock.
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({
+          readHeight: 13,
+          pending: [
+            waitingChange({
+              changeId: joinChangeId(heldJoin().tx_id)!,
+              proposer: IDENTITY_WALLET,
+              dueMs: Date.now() + 7 * 86_400_000,
+            }),
+          ],
+        })
+      );
+      await moveOn(15_000);
+      expect(controlReads()).toBe(reads + 2);
+      // The slow read answers last, from below the join's block: it starts
+      // no more reads.
+      await act(async () => answerOlder(controlRead({ readHeight: 11 })));
+      await moveOn(30_000);
+      expect(controlReads()).toBe(reads + 2);
+      expect(onIncluded).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 it("signs nothing when a fresh read before signing finds the asking wallet at its limit", async () => {
@@ -1232,6 +2633,29 @@ it("keeps the card after signing, though the relay stops listing it, and sends a
     "included"
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("offers no second signing once a join sent again is in, before a read lists it", async () => {
+  relay["sign"]!.mockImplementation(async () => {
+    relay["waiting"]!.mockResolvedValue([]);
+    return {
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    };
+  });
+  relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+  expect(await screen.findByText("Done.")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review and sign" })
+  ).not.toBeInTheDocument();
 });
 
 it("says a join sent again is done, final in a few minutes, while its block isn't final", async () => {

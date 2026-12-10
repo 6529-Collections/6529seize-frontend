@@ -60,31 +60,45 @@ export async function settleRelayed(
   } catch (error) {
     // The chain ran the join and it failed: say it from this wallet's side.
     if (error instanceof ChainOperationError && error.reason === "failed") {
-      const reason = joinerReason(locale, error.resultName, names);
-      if (isRefusedNotFinal(error)) {
-        // A block the node says isn't final: the refusal may not stand, and
-        // who paid what isn't certain until it is. The request stays, and
-        // the refusal is followed until its block is final (its status
-        // goes with the words).
-        throw new ChainOperationError(
-          "stated",
-          t(locale, "chainIdentity.requests.refusedBecause", { reason }),
-          null,
-          {},
-          error.context
-        );
+      if (!isRefusedNotFinal(error)) {
+        onEnded();
       }
-      onEnded();
-      throw new ChainOperationError(
-        "stated",
-        t(locale, "chainIdentity.requests.failedInBlock", {
-          identity: names.mid,
-          reason,
-        })
-      );
+      throw joinerRefusal(locale, error, names);
     }
     throw error;
   }
+}
+
+/**
+ * A block's refusal of the join (`error`, reason "failed"), from the
+ * joining wallet's side.
+ */
+export function joinerRefusal(
+  locale: SupportedLocale,
+  error: ChainOperationError,
+  names: IdentityNames
+): ChainOperationError {
+  const reason = joinerReason(locale, error.resultName, names);
+  if (isRefusedNotFinal(error)) {
+    // A block the node says isn't final: the refusal may not stand, and
+    // who paid what isn't certain until it is. The request stays, and the
+    // refusal is followed until its block is final (its status goes with
+    // the words).
+    return new ChainOperationError(
+      "stated",
+      t(locale, "chainIdentity.requests.refusedBecause", { reason }),
+      null,
+      {},
+      error.context
+    );
+  }
+  return new ChainOperationError(
+    "stated",
+    t(locale, "chainIdentity.requests.failedInBlock", {
+      identity: names.mid,
+      reason,
+    })
+  );
 }
 
 /** Why a join failed, as the joining wallet would put it. */
