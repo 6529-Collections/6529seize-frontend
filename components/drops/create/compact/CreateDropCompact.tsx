@@ -39,6 +39,9 @@ interface CreateDropCompactProps {
   readonly onViewChange: (newV: CreateDropViewType) => void;
   readonly onEditorState: (editorState: EditorState | null) => void;
   readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+  readonly onInitialEditorState?:
+    | ((editorState: EditorState) => void)
+    | undefined;
   readonly onMentionedUser: (
     newUser: Omit<MentionedUser, "current_handle">
   ) => void;
@@ -73,6 +76,7 @@ const CreateDropCompact = forwardRef<
       onViewChange,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onMentionedUser,
       onMentionedWave,
       onReferencedNft,
@@ -138,6 +142,7 @@ const CreateDropCompact = forwardRef<
                 missingMetadata={missingMetadata}
                 onEditorState={onEditorState}
                 onUploadEditorStateChange={onUploadEditorStateChange}
+                onInitialEditorState={onInitialEditorState}
                 onMentionedUser={onMentionedUser}
                 onMentionedWave={onMentionedWave}
                 onReferencedNft={onReferencedNft}
