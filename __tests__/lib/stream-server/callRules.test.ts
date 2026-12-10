@@ -214,12 +214,25 @@ describe("refuseCalldata", () => {
       expect([...(STREAM_WRITES.get(abi) ?? [])].sort()).toEqual([...names].sort());
       for (const name of names) {
         for (const data of encoded(abi, name)) {
-          await expect(refuseCalldata([abi], data, false, isTarget)).resolves.toBeNull();
-          await expect(refuseCalldata([abi], data, true, isTarget)).resolves.toBe("A multicall may only read.");
+          // Sent from the address the sample arguments deliver to.
+          await expect(refuseCalldata([abi], data, false, isTarget, STREAM)).resolves.toBeNull();
+          await expect(refuseCalldata([abi], data, true, isTarget, STREAM)).resolves.toBe("A multicall may only read.");
         }
       }
     }
     expect(STREAM_WRITES.size).toBe(PAGE_WRITES.length);
+  });
+
+  it("simulates claimDelivery only to the call's own from", async () => {
+    const claimDelivery = (to: string) =>
+      encodeFunctionData({ abi: englishAuctionAbi, functionName: "claimDelivery", args: [1n, to as Hex] });
+    const refused = "The relay simulates claimDelivery only to the call's own from.";
+    await expect(refuseCalldata([englishAuctionAbi], claimDelivery(ACCOUNT), false, isTarget, ACCOUNT)).resolves.toBeNull();
+    await expect(
+      refuseCalldata([englishAuctionAbi], claimDelivery(ACCOUNT), false, isTarget, ACCOUNT.toUpperCase().replace("0X", "0x"))
+    ).resolves.toBeNull();
+    await expect(refuseCalldata([englishAuctionAbi], claimDelivery(STRANGER), false, isTarget, ACCOUNT)).resolves.toBe(refused);
+    await expect(refuseCalldata([englishAuctionAbi], claimDelivery(ACCOUNT), false, isTarget)).resolves.toBe(refused);
   });
 
   it("refuses transfers, forwards and execute everywhere", async () => {

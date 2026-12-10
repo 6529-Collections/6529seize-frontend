@@ -238,7 +238,7 @@ async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
   if (typeof call === "string") return call;
   if (!(await isStreamTarget(call.to))) return "The call does not target a 6529 Stream contract.";
   if (call.to?.toLowerCase() !== MULTICALL3.toLowerCase()) {
-    return refuseCalldata(abisAt(call.to ?? ""), call.data, false, isStreamContract);
+    return refuseCalldata(abisAt(call.to ?? ""), call.data, false, isStreamContract, call.from);
   }
   const calls = multicallCalls(call.data);
   if (!calls) return "Multicall3 is relayed only for aggregate3 reads.";

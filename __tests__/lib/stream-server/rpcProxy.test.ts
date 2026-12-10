@@ -12,6 +12,7 @@ const OPEN_GATE = "0x6666666666666666666666666666666666666666";
 const ACCOUNTS = "0x8888888888888888888888888888888888888888";
 const VAULT = "0x9999999999999999999999999999999999999999";
 const MANAGER = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const AUCTION = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 // The instance's governing multisig: named in the SDK's description, but not one of its contracts.
 const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -46,6 +47,7 @@ jest.mock("@/lib/stream/instances", () => ({
         accounts: ACCOUNTS,
         feeVault: VAULT,
         accessManager: MANAGER,
+        englishAuction: AUCTION,
       },
     },
   ],
@@ -391,6 +393,14 @@ describe("refuseStreamRpcRequest: what a call runs", () => {
       "The call is not a function of its 6529 Stream contract."
     );
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM }]))).resolves.toBe("A call must name a function.");
+  });
+
+  it("simulates claimDelivery only to the call's own from", async () => {
+    const claimDelivery = (to: string) => calldata(englishAuctionAbi, "claimDelivery", [1n, to as Hex]);
+    const refused = "The relay simulates claimDelivery only to the call's own from.";
+    await expect(call(AUCTION, claimDelivery(ACCOUNT), ACCOUNT)).resolves.toBeNull();
+    await expect(call(AUCTION, claimDelivery(STRANGER), ACCOUNT)).resolves.toBe(refused);
+    await expect(call(AUCTION, claimDelivery(ACCOUNT))).resolves.toBe(refused);
   });
 
   it("refuses token transfers, whose receiver callback would run the caller's contract", async () => {

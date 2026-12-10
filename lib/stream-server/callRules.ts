@@ -63,8 +63,9 @@ import {
  *   storage keys or payment targets and stay free.
  *
  * Residual: a simulated page write can still deliver to a contract the caller
- * names; its compute is capped by gas and its volume by the per-client rate
- * limit.
+ * names, with its compute capped by gas and its volume by the per-client rate
+ * limit. Those writes drop the receiver's data; the one that returns it
+ * (claimDelivery) delivers only to the call's own from.
  */
 
 /** Each deployment record name's ABI; names without an ABI (renderer, dependency registry, entropy module, governance configurator) take no calls. */
@@ -166,6 +167,18 @@ const REFUSED_FUNCTIONS: ReadonlySet<string> = new Set([
 function isRefusedEverywhere(name: string): boolean {
   return REFUSED_FUNCTIONS.has(name) || name.startsWith("forward");
 }
+
+/**
+ * Page writes that hand a token to an address and pass its receiver's revert
+ * data back, by the argument that names that address. The address must be the
+ * call's own `from`, so a caller cannot simulate delivery to a contract of its
+ * choosing and read the answer. EnglishAuction.claimDelivery calls the token's
+ * safeTransferFrom to `to` (6529-stream src/sales/EnglishAuction.sol:424-438
+ * at aa6fa59b, the r11 source commit).
+ */
+const DELIVERS_TO_CALLER: ReadonlyMap<Abi, ReadonlyMap<string, string>> = new Map([
+  [englishAuctionAbi as Abi, new Map([["claimDelivery", "to"]])],
+]);
 
 /** Contract arguments that may be the zero address: an asset or currency of zero is ETH. */
 const ZERO_MEANS_ETH: ReadonlySet<string> = new Set(["asset", "currency"]);
@@ -276,13 +289,14 @@ export type IsStreamTarget = (address: unknown) => Promise<boolean>;
 
 /**
  * Why this calldata may not run on a target with these ABIs, or null when it
- * may. `inMulticall` allows reads only.
+ * may. `inMulticall` allows reads only; `from` is the call's own sender.
  */
 export async function refuseCalldata(
   abis: readonly Abi[],
   data: string | undefined,
   inMulticall: boolean,
-  isStreamTarget: IsStreamTarget
+  isStreamTarget: IsStreamTarget,
+  from?: string
 ): Promise<string | null> {
   if (abis.length === 0) return "That 6529 Stream contract takes no calls through the relay.";
   if (typeof data !== "string") return "A call must name a function.";
@@ -294,6 +308,14 @@ export async function refuseCalldata(
   if (!reads) {
     if (inMulticall) return "A multicall may only read.";
     if (!STREAM_WRITES.get(abi)?.has(item.name)) return `The relay does not simulate ${item.name}.`;
+    const receiver = DELIVERS_TO_CALLER.get(abi)?.get(item.name);
+    if (receiver !== undefined) {
+      const index = item.inputs.findIndex((input) => input.name === receiver);
+      const to = args[index];
+      if (typeof from !== "string" || typeof to !== "string" || to.toLowerCase() !== from.toLowerCase()) {
+        return `The relay simulates ${item.name} only to the call's own from.`;
+      }
+    }
   }
   const found: { name: string; address: unknown }[] = [];
   item.inputs.forEach((input, index) => addressesIn(input, args[index], found));
