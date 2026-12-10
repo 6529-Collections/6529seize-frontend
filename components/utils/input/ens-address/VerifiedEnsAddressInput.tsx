@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { getAddress, isAddress } from "viem";
 import EnsAddressInput from "@/components/utils/input/ens-address/EnsAddressInput";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -9,7 +9,9 @@ import { t } from "@/i18n/messages";
 type VerifiedEnsAddressInputProps = Omit<
   ComponentProps<typeof EnsAddressInput>,
   "requireEnsResolution"
->;
+> & {
+  renderField?: (input: ReactNode) => ReactNode;
+};
 
 /**
  * An address input for payouts and distributions. An ENS name is resolved
@@ -25,6 +27,9 @@ export default function VerifiedEnsAddressInput(
     onValueChange,
     onLoadingChange,
     onError,
+    recipientOnly = false,
+    renderField,
+    ...inputProps
   } = props;
   const locale = useBrowserLocale();
   const noteId = useId();
@@ -33,42 +38,57 @@ export default function VerifiedEnsAddressInput(
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  let note: string | null = null;
+  let note: ReactNode = null;
   if (!isLoading && isAddress(address, { strict: false })) {
-    note = t(locale, "ensAddressInput.addressUsed", {
-      address: getAddress(address),
-    });
+    const checksummed = getAddress(address);
+    if (!recipientOnly) {
+      note = t(locale, "ensAddressInput.addressUsed", { address: checksummed });
+    } else if (inputValue.trim().toLowerCase() !== checksummed.toLowerCase()) {
+      note = (
+        <>
+          {t(locale, "ensAddressInput.resolvesTo")}{" "}
+          <span className="tw-block tw-font-mono tw-text-iron-200">
+            {checksummed}
+          </span>
+        </>
+      );
+    }
   } else if (!isLoading && !hasError && !address && inputValue.trim()) {
     note = t(locale, "ensAddressInput.noAddressUsed");
   }
 
+  const input = (
+    <EnsAddressInput
+      {...inputProps}
+      requireEnsResolution
+      recipientOnly={recipientOnly}
+      ariaDescribedBy={
+        note === null
+          ? ariaDescribedBy
+          : [ariaDescribedBy, noteId].filter(Boolean).join(" ")
+      }
+      onAddressChange={(next) => {
+        setAddress(next);
+        onAddressChange(next);
+      }}
+      onValueChange={(next) => {
+        setInputValue(next);
+        onValueChange?.(next);
+      }}
+      onLoadingChange={(next) => {
+        setIsLoading(next);
+        onLoadingChange?.(next);
+      }}
+      onError={(next) => {
+        setHasError(next);
+        onError?.(next);
+      }}
+    />
+  );
+
   return (
     <>
-      <EnsAddressInput
-        {...props}
-        requireEnsResolution
-        ariaDescribedBy={
-          note === null
-            ? ariaDescribedBy
-            : [ariaDescribedBy, noteId].filter(Boolean).join(" ")
-        }
-        onAddressChange={(next) => {
-          setAddress(next);
-          onAddressChange(next);
-        }}
-        onValueChange={(next) => {
-          setInputValue(next);
-          onValueChange?.(next);
-        }}
-        onLoadingChange={(next) => {
-          setIsLoading(next);
-          onLoadingChange?.(next);
-        }}
-        onError={(next) => {
-          setHasError(next);
-          onError?.(next);
-        }}
-      />
+      {renderField ? renderField(input) : input}
       {note === null ? null : (
         <p
           id={noteId}

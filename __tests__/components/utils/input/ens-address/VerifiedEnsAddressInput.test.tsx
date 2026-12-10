@@ -94,6 +94,40 @@ describe("VerifiedEnsAddressInput", () => {
       screen.getByRole("textbox", { name: "Payout" })
     ).toHaveAccessibleDescription(`Address used: ${artistChecksummed}`);
   });
+
+  it("shows a plain recipient once and describes the resolved address for an ENS name", () => {
+    const onAddress = jest.fn();
+    render(
+      <VerifiedEnsAddressInput
+        ariaLabel="Payout"
+        value={artist}
+        recipientOnly
+        renderField={(input) => (
+          <div data-testid="recipient-field">{input}</div>
+        )}
+        onAddressChange={onAddress}
+      />
+    );
+    const input = screen.getByRole("textbox", { name: "Payout" });
+    expect(input).toHaveValue(artistChecksummed);
+    expect(screen.queryByText(/Address used|Resolves to/)).toBeNull();
+
+    type(`artist.eth - ${pasted}`);
+
+    expect(input).toHaveValue("artist.eth");
+    expect(onAddress).toHaveBeenLastCalledWith(artist);
+    expect(onAddress).not.toHaveBeenCalledWith(pasted);
+    expect(input).toHaveAccessibleDescription(
+      `Resolves to ${artistChecksummed}`
+    );
+    expect(screen.getByTestId("recipient-field")).not.toContainElement(
+      screen.getByText(artistChecksummed)
+    );
+
+    type(pasted);
+    expect(onAddress).toHaveBeenLastCalledWith(pasted);
+    expect(screen.queryByText(/Address used|Resolves to/)).toBeNull();
+  });
 });
 
 describe("submission payout inputs", () => {

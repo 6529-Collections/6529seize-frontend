@@ -179,7 +179,8 @@ function DropForgePayArtistAmountField({
           step="0.0001"
           value={payArtistAmountEth}
           onChange={(e) => onPayArtistAmountChange(e.target.value)}
-          placeholder="Enter ETH Amount"
+          aria-label="Pay Artist (ETH)"
+          placeholder="0.00"
           className={PAY_ARTIST_INPUT_CLASS_NAME}
         />
       )}
@@ -206,27 +207,34 @@ function DropForgePayArtistAddressField({
   isMintStatPending: boolean;
   displayState: PayArtistDisplayState;
 }>) {
+  const renderField = (field: React.ReactNode) => (
+    <DropForgeFieldBox
+      label="Payment Address"
+      className={displayState.addressClassName}
+      labelClassName={displayState.addressLabelClassName}
+      contentClassName={displayState.mintStatLoadingClassName}
+    >
+      {field}
+    </DropForgeFieldBox>
+  );
   return (
     <div className="tw-flex tw-flex-col tw-gap-1.5">
-      <DropForgeFieldBox
-        label="Payment Address"
-        className={displayState.addressClassName}
-        labelClassName={displayState.addressLabelClassName}
-        contentClassName={displayState.mintStatLoadingClassName}
-      >
-        {isMintStatPending ? (
-          MINT_STAT_LOADING_LABEL
-        ) : (
-          <VerifiedEnsAddressInput
-            value={payArtistAddressInput}
-            placeholder="0x... or ENS"
-            onAddressChange={onPayArtistResolvedAddressChange}
-            onLoadingChange={onPayArtistAddressLoadingChange}
-            onError={onPayArtistAddressEnsErrorChange}
-            className={PAY_ARTIST_INPUT_CLASS_NAME}
-          />
-        )}
-      </DropForgeFieldBox>
+      {isMintStatPending ? (
+        renderField(MINT_STAT_LOADING_LABEL)
+      ) : (
+        <VerifiedEnsAddressInput
+          value={payArtistAddressInput}
+          ariaLabel="Payment Address"
+          ariaInvalid={Boolean(payArtistAddressError)}
+          placeholder="0x... or ENS"
+          recipientOnly
+          renderField={renderField}
+          onAddressChange={onPayArtistResolvedAddressChange}
+          onLoadingChange={onPayArtistAddressLoadingChange}
+          onError={onPayArtistAddressEnsErrorChange}
+          className={PAY_ARTIST_INPUT_CLASS_NAME}
+        />
+      )}
       {payArtistAddressLoading ? (
         <span className="tw-px-1 tw-text-xs tw-text-iron-400">
           Resolving ENS…

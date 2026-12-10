@@ -41,6 +41,8 @@
   "dropForge.automationBlocked": "Auto Launch blocked",
   "dropForge.automationArmed": "Scheduled",
   "dropForge.opening.progress": "Phase 0 setup · {confirmed} of {total} confirmed",
+  "dropForge.opening.count": "{confirmed} of {total} complete",
+  "dropForge.opening.blockedCount": "Blocked · {confirmed} of {total} complete",
   "dropForge.opening.complete": "Phase 0 setup complete",
   "dropForge.opening.mintOpens": "Phase 0 setup complete · Mint opens at {time}",
   "dropForge.nextAutomationAction": "Next automatic action · {time}",

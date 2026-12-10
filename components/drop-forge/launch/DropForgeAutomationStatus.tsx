@@ -1,9 +1,6 @@
 "use client";
 import DropForgeActionGroups from "./DropForgeActionGroups";
-import {
-  ApiDropForgeActionKindEnum as ActionKind,
-  ApiDropForgeActionStateEnum as ActionState,
-} from "@/generated/models/ApiDropForgeAction";
+import { ApiDropForgeActionStateEnum as ActionState } from "@/generated/models/ApiDropForgeAction";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
 import { ApiDropForgeManualRequestActionEnum as ManualAction } from "@/generated/models/ApiDropForgeManualRequest";
@@ -31,7 +28,9 @@ import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordio
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import Button from "@/components/utils/button/Button";
 import {
+  getDropForgeActionGroup,
   getDropForgeActionRetryAt,
+  getOpeningProgress,
   isDropForgeActionBlocked,
 } from "./drop-forge-action-status";
 import {
@@ -69,27 +68,6 @@ function automationStatusKey(
   return "dropForge.automationArmed";
 }
 
-function getOpeningProgress(launch: ApiDropForgeLaunch) {
-  const steps = new Map<string, boolean>();
-  for (const action of launch.actions) {
-    if (
-      action.phase !== 0 ||
-      ![ActionKind.Initialize, ActionKind.Airdrop].includes(action.kind)
-    )
-      continue;
-    const key = action.label ?? action.id;
-    const done =
-      action.state === ActionState.Confirmed ||
-      (action.kind === ActionKind.Airdrop &&
-        action.state === ActionState.Skipped);
-    steps.set(key, (steps.get(key) ?? true) && done);
-  }
-  return {
-    total: steps.size,
-    confirmed: Array.from(steps.values()).filter(Boolean).length,
-  };
-}
-
 const neutralTone =
   "tw-w-fit tw-bg-iron-700/30 tw-text-iron-200 tw-ring-iron-500/40";
 const blockedTone =
@@ -103,7 +81,7 @@ function automationHeading(
   now: number
 ): { label: string; tone: string } {
   const phase = launch.phases[0];
-  const opening = getOpeningProgress(launch);
+  const opening = getOpeningProgress(launch.actions);
   if (
     !phase ||
     now >= phase.end * 1000 ||
@@ -201,7 +179,14 @@ export default function DropForgeAutomationStatus({
     launch.state === LaunchState.Paused || launch.state === LaunchState.Blocked;
   const showPauseControl = !launch.manual_pending && (active || resume);
   const blockedActions = launch.actions.filter(isDropForgeActionBlocked);
-  const displayedError = error ?? launch.error;
+  const displayedErrors = new Set(
+    [
+      error ?? launch.error,
+      ...blockedActions
+        .filter((action) => getDropForgeActionGroup(action) === "phase-0")
+        .map((action) => action.attempt_error),
+    ].filter((message): message is string => Boolean(message))
+  );
   const retryTimes = launch.actions
     .map((action) => getDropForgeActionRetryAt(action, now))
     .filter((time) => time !== undefined);
@@ -318,11 +303,11 @@ export default function DropForgeAutomationStatus({
           </output>
         }
       >
-        {displayedError && (
-          <p role="alert" className="tw-text-sm tw-text-error">
-            {displayedError}
+        {Array.from(displayedErrors, (message) => (
+          <p key={message} role="alert" className="tw-text-sm tw-text-error">
+            {message}
           </p>
-        )}
+        ))}
         {retryAt === undefined && next && (
           <output
             className="tw-block tw-text-sm tw-text-iron-300"
@@ -343,10 +328,10 @@ export default function DropForgeAutomationStatus({
               {t(locale, "dropForge.walletRetryManual")}
             </p>
           )}
+        {controls}
         <DropForgeActionGroups
           launch={launch}
           now={now}
-          controls={controls}
           payArtistEnabled={settings.data?.pay_artist_enabled}
           onChange={() => query.refetch()}
         />

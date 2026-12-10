@@ -58,11 +58,12 @@ The launch surface combines:
      progress or, once setup is complete, the mint opening time until mint
      opens. Paused and blocked launches show their current status, and pending
      manual work takes priority. The header shows a retry time while a future
-     retry is scheduled. Expand the panel for the Phase 0 checklist, later
-     phase disclosures, automation controls, or to record the hash
-     of an already-sent manual transaction. If an airdrop needs review because
-     its category is ambiguous, record the same hash with the correct airdrop
-     category.
+     retry is scheduled. Expand the panel to see blockers, automation
+     controls, and the status of each phase. Phase 0 setup starts collapsed
+     and shows how many steps are complete. Expand a phase to see its
+     checklist and each action's transaction link. Use the panel to record
+     the hash of an already-sent manual transaction. If the airdrop category
+     needs review, record the same hash with the correct category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -269,9 +270,11 @@ plan; Launch exposes progress and transaction recovery controls.
   configured `MEMES_DEPLOYER` payment receiver, and metadata-only updates preserve
   the claim's current receiver. `Pay Artist` sends ETH directly from the signing
   wallet's own balance, in addition to gas; it does not withdraw mint revenue.
-  Its payment address input shows the address that will be paid in full,
-  checksummed. In a pasted `name - 0x...` value, an ENS name is resolved again
-  and the pasted address is ignored; any other label leaves no address.
+  The Payment Address field shows a wallet address in full, with its checksum.
+  When you enter an ENS name, the wallet address appears under **Resolves to**.
+  Drop Forge resolves the ENS name in a pasted `name - 0x...` value and
+  ignores the pasted address. A label that does not resolve leaves the
+  recipient empty.
 - Launch uses the craft claim as its content source; unpublished craft metadata
   blocks launch initialization.
 - Tracked completion toggles are launch workflow metadata; they do not
