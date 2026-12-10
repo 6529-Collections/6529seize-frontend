@@ -221,20 +221,28 @@ describe("the ledger of how the works came", () => {
     ).toBe("2 payments");
   });
 
-  it("counts every transfer of a day and links only those that name one work", () => {
+  it("counts every transfer of a day, and links them only when each names one work", () => {
     const link = (id: string) => ({
       label: id,
       href: `/museum/network/works/${id}`,
     });
-    // One transaction moved three works; another moved one.
-    const [received] = groupedSteps([
+    // One transaction moved three works; another moved one. Linking only the
+    // second would read as the day's whole list, so the count stands alone.
+    const [mixed] = groupedSteps([
       step("received", "2026-11-29T10:17:11Z", {
         works: [link("w1"), link("w2"), link("w3")],
       }),
       step("received", "2026-11-29T10:20:00Z", { work: link("w4") }),
     ]);
-    expect(stepGroupCount(locale, received!)).toBe("2 transfers to the Museum");
-    expect(groupLinks(received!)).toEqual([link("w4")]);
+    expect(stepGroupCount(locale, mixed!)).toBe("2 transfers to the Museum");
+    expect(groupLinks(mixed!)).toEqual([]);
+    // Each transfer of the day names its one work: every one is linked.
+    const [single] = groupedSteps([
+      step("received", "2026-08-12T09:00:00Z", { work: link("w5") }),
+      step("received", "2026-08-12T09:05:00Z", { work: link("w6") }),
+    ]);
+    expect(stepGroupCount(locale, single!)).toBe("2 transfers to the Museum");
+    expect(groupLinks(single!)).toEqual([link("w5"), link("w6")]);
   });
 
   it("gives a payment's amount in full, as the Funding section does", () => {
