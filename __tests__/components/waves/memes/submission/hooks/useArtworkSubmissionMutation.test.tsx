@@ -118,7 +118,10 @@ const defaultCompetition = {
 const setupHook = (
   competition: ApiCompetition | null = defaultCompetition,
   // The entry version an entry's panel filled an edit form from.
-  openedOn: { readonly dropId: string; readonly entryId: `0x${string}` } | null = null
+  openedOn: {
+    readonly dropId: string;
+    readonly entryId: `0x${string}`;
+  } | null = null
 ) => {
   const requestAuth = jest.fn(async () => ({ success: true }));
   const setToast = jest.fn();
