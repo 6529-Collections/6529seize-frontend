@@ -937,7 +937,7 @@
         "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
         "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "Until 17 December 2026, all produced xTDH goes to someone and none disappears. On 17 December 6529.io removes every xTDH balance.",
+        "Until 17 December 2026, all produced xTDH goes to someone and none disappears. On 17 December, 6529.io removes every xTDH balance.",
         "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
         "Profile xTDH information is available under /{user}/xtdh when visible."
       ],

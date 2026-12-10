@@ -3197,7 +3197,7 @@
         "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
         "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "Until 17 December 2026, all produced xTDH goes to someone and none disappears. On 17 December 6529.io removes every xTDH balance.",
+        "Until 17 December 2026, all produced xTDH goes to someone and none disappears. On 17 December, 6529.io removes every xTDH balance.",
         "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
         "Profile xTDH information is available under /{user}/xtdh when visible."
       ],
@@ -7329,7 +7329,7 @@
         "Profile xTDH lives at /{user}/xtdh.",
         "The tab has received and granted views where available.",
         "The tab's label is xTDH. A notice at the top says xTDH ends on Thursday 17 December 2026, that new grants have stopped and that a grantor can still stop or revoke a grant they made.",
-        "In owner mode, Stop Grant and Revoke Grant appear on Pending and Granted grants. There is no Grant button or grant form, and Outbound is a plain stat.",
+        "In owner mode, Stop Grant and Revoke Grant appear on Pending and Granted grants, except that a grant whose end date has passed has no Stop Grant. There is no Grant button or grant form, and Outbound is a plain stat.",
         "Granted and Received use text buttons without a background, with compact text below medium widths and larger text on desktop. Granted status filters use rounded pills on all screen sizes."
       ],
       "canonical_path": "/{user}/xtdh",
