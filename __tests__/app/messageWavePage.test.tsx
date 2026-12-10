@@ -105,6 +105,30 @@ describe("Message wave page", () => {
     expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
   });
 
+  it("redirects a DM's chain id to its own id before seeding", async () => {
+    const chainId =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+    (redirect as jest.Mock).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    (fetchWaveContext as jest.Mock).mockResolvedValue({
+      wave: { id: "dm-123" },
+      headers: { "x-safe-server-context": "present" },
+    });
+    (isApiWaveDirectMessage as jest.Mock).mockReturnValue(true);
+
+    await expect(
+      MessageWavePage({
+        params: Promise.resolve({ wave: chainId }),
+        searchParams: Promise.resolve({ drop: "drop-1" }),
+      } as any)
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(fetchWaveContext).toHaveBeenCalledWith(chainId);
+    expect(redirect).toHaveBeenCalledWith("/messages/dm-123?drop=drop-1");
+    expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+  });
+
   it("renders message content for DM waves", async () => {
     (fetchWaveContext as jest.Mock).mockResolvedValue({
       wave: { id: "dm-123" },

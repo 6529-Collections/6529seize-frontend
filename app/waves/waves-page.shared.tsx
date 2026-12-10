@@ -31,7 +31,7 @@ import { isPublicNonDirectMessageWave } from "@/helpers/waves/wave.helpers";
 import { DEFAULT_LOCALE, normalizeLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
-  getWaveRouteWithSearchParams,
+  getWaveRedirectRoute,
   type RouteSearchParams,
 } from "@/helpers/navigation.helpers";
 import JsonLdScript from "@/lib/structured-data/json-ld";
@@ -259,18 +259,15 @@ export async function renderWavesPageContent({
   const queryClient = new QueryClient();
 
   if (context.waveId && context.wave) {
-    const isDirectMessage = isApiWaveDirectMessage(context.wave);
-    if (
-      (routeContext === "waves" && isDirectMessage) ||
-      (routeContext === "messages" && !isDirectMessage)
-    ) {
-      redirect(
-        getWaveRouteWithSearchParams({
-          waveId: context.waveId,
-          searchParams,
-          isDirectMessage,
-        })
-      );
+    const redirectRoute = getWaveRedirectRoute({
+      requestedWaveId: context.waveId,
+      waveId: context.wave.id,
+      isDirectMessage: isApiWaveDirectMessage(context.wave),
+      routeContext,
+      searchParams,
+    });
+    if (redirectRoute) {
+      redirect(redirectRoute);
     }
 
     queryClient.setQueryData(getWaveQueryKey(context.waveId), context.wave);
@@ -396,7 +393,12 @@ export async function buildWavesMetadata(
   }
 
   const isIndexableWave = isPublicNonDirectMessageWave(wave);
-  const canonicalPath = buildWaveStructuredDataPath({ waveId, searchParams });
+  // A link can name the wave by its chain id; the page redirects it to the
+  // wave's own id, which is the canonical URL.
+  const canonicalPath = buildWaveStructuredDataPath({
+    waveId: wave.id,
+    searchParams,
+  });
   const metadataOptions = {
     canonicalPath,
     robots: { index: isIndexableWave, follow: true },
@@ -439,7 +441,7 @@ export async function buildWavesMetadata(
     getLargeSocialCardMetadata({
       title: t(DEFAULT_LOCALE, "waves.pageMetadata.title", { waveName }),
       description,
-      ogImage: `/api/og-metadata/waves/${encodeURIComponent(waveId)}`,
+      ogImage: `/api/og-metadata/waves/${encodeURIComponent(wave.id)}`,
       ogImageAlt: t(DEFAULT_LOCALE, "waves.pageMetadata.ogImageAlt", {
         waveName,
       }),

@@ -380,17 +380,17 @@ describe("E2E pack manifest", () => {
       (pack) => pack.environments[0] === "production"
     );
 
-    expect(staging).toHaveLength(21);
+    expect(staging).toHaveLength(22);
     expect(
       staging.filter((pack) => pack.triggers.includes("post-deploy"))
-    ).toHaveLength(20);
-    expect(production).toHaveLength(19);
+    ).toHaveLength(21);
+    expect(production).toHaveLength(20);
     expect(
       production.filter((pack) => pack.triggers.includes("cron"))
     ).toHaveLength(12);
     expect(
       production.filter((pack) => pack.triggers.includes("post-deploy"))
-    ).toHaveLength(18);
+    ).toHaveLength(19);
 
     for (const environmentPacks of [staging, production]) {
       const specs = environmentPacks

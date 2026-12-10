@@ -137,6 +137,86 @@ describe("renderWavesPageContent route family redirects", () => {
     expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
   });
 
+  describe("chain id URLs", () => {
+    const CHAIN_ID =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+
+    it.each([
+      {
+        routeContext: "waves" as const,
+        isDirectMessage: false,
+        destination: "/waves/regular-wave?drop=drop-1&serialNo=42",
+      },
+      {
+        routeContext: "messages" as const,
+        isDirectMessage: true,
+        destination: "/messages/dm-wave?drop=drop-1&serialNo=42",
+      },
+      // A DM's chain id on /waves goes straight to /messages.
+      {
+        routeContext: "waves" as const,
+        isDirectMessage: true,
+        destination: "/messages/dm-wave?drop=drop-1&serialNo=42",
+      },
+    ])(
+      "redirects $routeContext/<chain id> to $destination before seeding",
+      async ({ routeContext, isDirectMessage, destination }) => {
+        (commonApiFetch as jest.Mock).mockResolvedValue(
+          makeWave(isDirectMessage)
+        );
+
+        await expect(
+          renderWavesPageContent({
+            waveId: CHAIN_ID,
+            searchParams: { drop: "drop-1", serialNo: "42" },
+            routeContext,
+          })
+        ).rejects.toThrow("NEXT_REDIRECT");
+
+        expect(commonApiFetch).toHaveBeenCalledWith(
+          expect.objectContaining({ endpoint: `waves/${CHAIN_ID}` })
+        );
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).toHaveBeenCalledWith(destination);
+        expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+        expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
+      }
+    );
+
+    it("renders a native wave, whose id is its chain id, in place", async () => {
+      (commonApiFetch as jest.Mock).mockResolvedValue({
+        ...makeWave(false),
+        id: CHAIN_ID,
+      });
+
+      render(
+        await renderWavesPageContent({
+          waveId: CHAIN_ID,
+          searchParams: {},
+          routeContext: "waves",
+        })
+      );
+
+      expect(redirect).not.toHaveBeenCalled();
+      expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(CHAIN_ID);
+    });
+
+    it("renders as before when the API does not know the chain id", async () => {
+      (commonApiFetch as jest.Mock).mockRejectedValue(new Error("404"));
+
+      render(
+        await renderWavesPageContent({
+          waveId: CHAIN_ID,
+          searchParams: {},
+          routeContext: "waves",
+        })
+      );
+
+      expect(redirect).not.toHaveBeenCalled();
+      expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+    });
+  });
+
   it("passes a server-rendered anonymous slot to public Wave detail routes", async () => {
     (commonApiFetch as jest.Mock).mockResolvedValue(makeWave(false));
     mockFetchPublicWaveFeed.mockResolvedValue({

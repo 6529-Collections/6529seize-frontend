@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { getAppMetadata } from "@/components/providers/metadata";
-import { getWaveRouteWithSearchParams } from "@/helpers/navigation.helpers";
+import { getWaveRedirectRoute } from "@/helpers/navigation.helpers";
 import { getWaveQueryKey } from "@/services/api/wave-query";
 import {
   fetchWaveContext,
@@ -40,14 +40,17 @@ export default async function MessageWavePage({
   const [{ wave }, resolvedParams] = await Promise.all([params, searchParams]);
   const context = await fetchWaveContext(wave);
 
-  if (context.wave && !isApiWaveDirectMessage(context.wave)) {
-    redirect(
-      getWaveRouteWithSearchParams({
-        waveId: wave,
-        searchParams: resolvedParams,
-        isDirectMessage: false,
-      })
-    );
+  if (context.wave) {
+    const redirectRoute = getWaveRedirectRoute({
+      requestedWaveId: wave,
+      waveId: context.wave.id,
+      isDirectMessage: isApiWaveDirectMessage(context.wave),
+      routeContext: "messages",
+      searchParams: resolvedParams,
+    });
+    if (redirectRoute) {
+      redirect(redirectRoute);
+    }
   }
 
   const queryClient = new QueryClient();

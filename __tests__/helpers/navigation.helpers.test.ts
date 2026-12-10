@@ -9,12 +9,14 @@ import {
   getWaveHomeRoute,
   getWaveIdFromPathname,
   getWaveRoute,
+  getWaveRedirectRoute,
   getWaveRouteWithSearchParams,
   hidesMobileBottomNavigation,
   isEncryptedMessagesPathname,
   mainSegment,
   sameMainPath,
   usesReverseMobileBottomNavigationScroll,
+  withRouteSearchParams,
 } from "@/helpers/navigation.helpers";
 
 describe("navigation.helpers", () => {
@@ -179,6 +181,100 @@ describe("navigation.helpers", () => {
 
       expect(result).toBe("/messages/dm-123?tag=one&tag=two");
     });
+  });
+
+  describe("withRouteSearchParams", () => {
+    it("appends every param except the omitted keys", () => {
+      expect(
+        withRouteSearchParams(
+          "/waves/w/decisions",
+          { drop: "d1", tab: ["a", "b"], skip: "x", gone: undefined },
+          ["skip"]
+        )
+      ).toBe("/waves/w/decisions?drop=d1&tab=a&tab=b");
+    });
+
+    it("returns the bare path without params", () => {
+      expect(withRouteSearchParams("/waves/w", {})).toBe("/waves/w");
+    });
+  });
+
+  describe("getWaveRedirectRoute", () => {
+    const CHAIN_ID =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+    const WAVE_ID = "842962c6-1996-4e1e-816b-033c6b562205";
+
+    it.each([
+      { routeContext: "waves" as const, isDirectMessage: false },
+      { routeContext: "messages" as const, isDirectMessage: true },
+    ])(
+      "stays on the $routeContext route under the wave's own id",
+      ({ routeContext, isDirectMessage }) => {
+        expect(
+          getWaveRedirectRoute({
+            requestedWaveId: WAVE_ID,
+            waveId: WAVE_ID,
+            isDirectMessage,
+            routeContext,
+            searchParams: { drop: "d1" },
+          })
+        ).toBeNull();
+      }
+    );
+
+    it("sends a chain id to the wave's own id and keeps the query", () => {
+      expect(
+        getWaveRedirectRoute({
+          requestedWaveId: CHAIN_ID,
+          waveId: WAVE_ID,
+          isDirectMessage: false,
+          routeContext: "waves",
+          searchParams: { drop: "d1", serialNo: "4" },
+        })
+      ).toBe(`/waves/${WAVE_ID}?drop=d1&serialNo=4`);
+    });
+
+    it("sends a DM's chain id on /waves to /messages in one step", () => {
+      expect(
+        getWaveRedirectRoute({
+          requestedWaveId: CHAIN_ID,
+          waveId: WAVE_ID,
+          isDirectMessage: true,
+          routeContext: "waves",
+          searchParams: {},
+        })
+      ).toBe(`/messages/${WAVE_ID}`);
+    });
+
+    it("keeps a native wave, whose id is its chain id, in place", () => {
+      expect(
+        getWaveRedirectRoute({
+          requestedWaveId: CHAIN_ID,
+          waveId: CHAIN_ID,
+          isDirectMessage: false,
+          routeContext: "waves",
+          searchParams: {},
+        })
+      ).toBeNull();
+    });
+
+    it.each([
+      { routeContext: "waves" as const, isDirectMessage: true },
+      { routeContext: "messages" as const, isDirectMessage: false },
+    ])(
+      "moves a wave opened on the wrong $routeContext route",
+      ({ routeContext, isDirectMessage }) => {
+        expect(
+          getWaveRedirectRoute({
+            requestedWaveId: WAVE_ID,
+            waveId: WAVE_ID,
+            isDirectMessage,
+            routeContext,
+            searchParams: { wave: "legacy", drop: "d1" },
+          })
+        ).toBe(`/${isDirectMessage ? "messages" : "waves"}/${WAVE_ID}?drop=d1`);
+      }
+    );
   });
 
   describe("getWaveIdFromPathname", () => {
