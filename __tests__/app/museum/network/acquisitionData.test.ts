@@ -181,6 +181,27 @@ describe("the ledger of how the works came", () => {
     ).toEqual([]);
   });
 
+  it("counts a payment that names several works as paying for each", () => {
+    const works = ["a", "b", "c"].map((id) => work(id));
+    const link = (id: string) => ({
+      label: `Work ${id}`,
+      href: `/museum/network/works/${id}`,
+    });
+    // One payment names works a and b, so neither is listed as unpaid.
+    const shared = [
+      ...steps.slice(0, 4),
+      step("paid", "2026-09-16T23:54:47Z", {
+        works: [link("a"), link("b")],
+        amountWei: HALF_ETH,
+      }),
+    ];
+    expect(
+      unpaidWorks(
+        acquisition("Call", { path: "openCall", steps: shared, works })
+      ).map((item) => item.id)
+    ).toEqual(["c"]);
+  });
+
   it("follows the payment records: a newly recorded payment clears its work", () => {
     const works = ["a", "b", "c"].map((id) => work(id));
     const settled = [...steps, paid("c", "2026-12-10T10:00:00Z")];
@@ -243,6 +264,45 @@ describe("the ledger of how the works came", () => {
     ]);
     expect(stepGroupCount(locale, single!)).toBe("2 transfers to the Museum");
     expect(groupLinks(single!)).toEqual([link("w5"), link("w6")]);
+  });
+
+  it("links each selection's record under its work, and a step's record when it names no single work", () => {
+    const [voted, selections] = groupedSteps(steps);
+    // A selection of one work links its decision, named for the work.
+    expect(groupLinks(selections!)).toEqual(
+      ["a", "b", "c"].map((id) => ({
+        label: `Work ${id}`,
+        href: `/museum/network/decisions/${id}`,
+      }))
+    );
+    // A vote with no record has no link.
+    expect(groupLinks(voted!)).toEqual([]);
+    // A vote, acceptance or accession links its decision.
+    const decision = (id: string) => ({
+      label: `Decision ${id}`,
+      href: `/museum/network/decisions/${id}`,
+    });
+    const [accessions] = groupedSteps([
+      step("accessioned", "2026-08-02T10:00:00Z", { evidence: decision("x") }),
+      step("accessioned", "2026-08-02T11:00:00Z", { evidence: decision("y") }),
+    ]);
+    expect(groupLinks(accessions!)).toEqual([decision("x"), decision("y")]);
+    // A selection that names several works has no single work, but its
+    // record is its link, so the day keeps every link.
+    const [mixed] = groupedSteps([
+      selected("a"),
+      step("authorized", "2026-07-09T12:00:00Z", {
+        evidence: decision("d"),
+        works: [
+          { label: "Work d", href: "/museum/network/works/d" },
+          { label: "Work e", href: "/museum/network/works/e" },
+        ],
+      }),
+    ]);
+    expect(groupLinks(mixed!)).toEqual([
+      { label: "Work a", href: "/museum/network/decisions/a" },
+      decision("d"),
+    ]);
   });
 
   it("gives a payment's amount in full, as the Funding section does", () => {
