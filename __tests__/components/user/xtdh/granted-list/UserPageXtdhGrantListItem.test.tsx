@@ -144,6 +144,34 @@ describe("UserPageXtdhGrantListItem", () => {
   });
 
   it.each([
+    { state: "a running grant", endsInDays: 3, offersStop: true },
+    {
+      state: "a grant whose end date has passed",
+      endsInDays: -3,
+      offersStop: false,
+    },
+  ])("offers Stop on $state: $offersStop", ({ endsInDays, offersStop }) => {
+    const day = 24 * 60 * 60 * 1000;
+    const grant = createGrant({
+      status: ApiXTdhGrantStatus.Granted,
+      valid_from: Date.now() - 10 * day,
+      valid_to: Date.now() + endsInDays * day,
+    });
+    renderWithProviders(
+      <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
+    );
+
+    // Stop sends now as the end date, which the API refuses once the grant's
+    // own end date has passed. Revoke stays.
+    expect(screen.queryByRole("button", { name: "Stop Grant" }) !== null).toBe(
+      offersStop
+    );
+    expect(
+      screen.getByRole("button", { name: "Revoke Grant" })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
     { state: "a pending grant that has not started", valid_from: null },
     { state: "a running grant", valid_from: 1_700_000_000_000 },
   ])(

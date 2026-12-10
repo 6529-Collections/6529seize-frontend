@@ -190,8 +190,9 @@ export default function XTDHMainPage() {
               You can&apos;t give away xTDH which is already pinned to your
               identity. Grants give away future xTDH earnings, all of them or
               part. New grants have stopped. A grant you made keeps giving until
-              you stop or revoke it, or until xTDH ends on 17 December. To work
-              out the total you are giving away:
+              you stop or revoke it, until its own end date, or until xTDH ends
+              on 17 December, whichever comes first. To work out the total you
+              are giving away:
             </p>
             <ol className={ORDERED_LIST_CLASSES}>
               <li>

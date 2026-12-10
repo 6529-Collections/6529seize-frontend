@@ -116,8 +116,12 @@ export function UserPageXtdhGrantListItem({
     isSelf &&
     (status === ApiXTdhGrantStatus.Pending ||
       status === ApiXTdhGrantStatus.Granted);
+  // Stop ends a grant now, and the API takes only an end date earlier than
+  // the current one. A grant whose end date has passed offers only Revoke.
+  const hasEnded = grant.valid_to !== null && grant.valid_to <= Date.now();
   const actions = canManage ? (
     <GrantOwnerActions
+      canStop={!hasEnded}
       isStopping={stopGrant.isPending}
       isRevoking={revokeGrant.isPending}
       onStop={() => setActiveModal("STOP")}

@@ -102,7 +102,9 @@ Actions:
 
 - `Stop Grant`
   - confirmation modal confirms immediate stop,
-  - sets grant `valid_to` to now.
+  - sets grant `valid_to` to now,
+  - not offered on a grant whose end date has passed, since now is not
+    earlier than that end.
 - `Revoke Grant`
   - confirmation modal confirms rewind behavior,
   - sets grant `valid_to` to grant start (treated as never existing); a

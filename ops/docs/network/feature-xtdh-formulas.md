@@ -31,7 +31,7 @@ received from grants, granted out, and added to your total.
    grants have stopped.
 7. Daily rate and total formulas plus a worked example.
 8. Conservation rule: until 17 December, all produced xTDH goes to someone.
-   On 17 December 6529.io removes every balance.
+   On 17 December, 6529.io removes every balance.
 
 ## Key Formulas Shown
 
