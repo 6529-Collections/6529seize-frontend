@@ -77,18 +77,20 @@ describe("HomePageContent", () => {
       render(<HomePageContent initialDrop={null} />);
 
       const intro = screen.queryByText("Newcomer intro");
+      const steps = screen.queryByText("How to start");
       if (expected) {
         expect(intro).toBeInTheDocument();
-        expect(await screen.findByText("How to start")).toBeInTheDocument();
+        expect(steps).toBeInTheDocument();
       } else {
         expect(intro).not.toBeInTheDocument();
-        expect(screen.queryByText("How to start")).not.toBeInTheDocument();
+        expect(steps).not.toBeInTheDocument();
       }
       // Latest drop follows the hero directly for visitors and members alike.
       expect(screen.getByText("Latest drop").previousElementSibling).toBe(
         screen.getByText("Hero")
       );
       expect(screen.getByText("Explore waves")).toBeInTheDocument();
+      expect(await screen.findByText("Next mint")).toBeInTheDocument();
       expect(screen.queryByText("Boosted drops")).not.toBeInTheDocument();
       expect(screen.getByText("Latest drop")).toBeInTheDocument();
     }
@@ -102,7 +104,7 @@ it("fetches mint status once for Latest Drop without coupling the static hero", 
     hasValidWalletAuth: false,
   } as ReturnType<typeof useSeizeConnectContext>);
   render(<HomePageContent initialDrop={null} />);
-  await screen.findByText("How to start");
+  await screen.findByText("Next mint");
   expect(useNowMintingStatus).toHaveBeenCalledTimes(1);
   const status = jest.mocked(useNowMintingStatus).mock.results[0]?.value;
   expect(jest.mocked(HeroHeader).mock.calls[0]?.[0]).not.toHaveProperty(
