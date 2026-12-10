@@ -7,7 +7,7 @@ import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -33,11 +33,6 @@ import {
 } from "./chainIdentityUi";
 import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
-
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-};
 
 /**
  * From this rule version the chain refuses a handle at create: the identity
@@ -228,8 +223,8 @@ export default function ChainIdentityCreate({
       {waiting && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
           {t(locale, "chainIdentity.create.waiting", {
-            left: formatDate(locale, waiting.leftMs, DATE_TIME),
-            until: formatDate(locale, waiting.untilMs, DATE_TIME),
+            left: formatUtcDateTime(locale, waiting.leftMs),
+            until: formatUtcDateTime(locale, waiting.untilMs),
           })}
         </p>
       )}

@@ -31,16 +31,22 @@ const DUE_POLLS = 40;
  * that lists it lapsed gives `lapsedJoin`, kept once shown. `gone`: a read
  * listed it waiting, and a later one, from at or past that read's height,
  * lists it neither waiting nor lapsed, without this wallet in the identity.
- * A read from before that height is read again every 15 seconds.
+ * A read from before that height, or one that doesn't say its height, is
+ * read again every 15 seconds, and `waitingShown` stays the change the last
+ * read that listed it gave. `waited`: a read listed it waiting. Once the
+ * action's time to go into another block has passed (`actionLapsed`), the
+ * control read is read again, and `gone` waits for a read made after that.
  */
 export function useJoinDayReads({
   txId,
   principal,
   wallet,
   control,
+  controlReadAt,
   waitingChange,
   walletState,
   nowMs,
+  actionLapsed,
   onIncluded,
   onChanged,
 }: {
@@ -48,14 +54,20 @@ export function useJoinDayReads({
   readonly principal: Hex | null;
   readonly wallet: Hex;
   readonly control: ChainIdentityControl | null | undefined;
+  /** When the control read's data was last updated (ms). */
+  readonly controlReadAt: number;
   readonly waitingChange: ChainControlChange | null;
   readonly walletState: ChainWalletMembership | null | undefined;
   readonly nowMs: number;
+  /** The action's block wasn't kept, and its time to go into another passed. */
+  readonly actionLapsed: boolean;
   readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
   readonly onChanged: () => void;
 }): {
   readonly lapsedJoin: ChainLapsedControlChange | null;
   readonly gone: boolean;
+  readonly waited: boolean;
+  readonly waitingShown: ChainControlChange | null;
 } {
   const queryClient = useQueryClient();
   const cameDue =
@@ -117,6 +129,10 @@ export function useJoinDayReads({
   if (waitingChange !== null && !waited) {
     setWaited(true);
   }
+  const [lastWaiting, setLastWaiting] = useState(waitingChange);
+  if (waitingChange !== null && waitingChange !== lastWaiting) {
+    setLastWaiting(waitingChange);
+  }
   // The highest read that listed it waiting.
   const readHeight = control?.readHeight ?? null;
   const [waitHeight, setWaitHeight] = useState<number | null>(null);
@@ -134,14 +150,13 @@ export function useJoinDayReads({
     control !== null &&
     control !== undefined &&
     findChange(control.pending, changeId) === null;
-  // A read from before that one can't say where the join went, so it is
-  // read again, as the identity's card does with a read from before a
-  // join's block.
+  // A read from before that one can't say where the join went, nor can a
+  // read that doesn't say where it read, so it is read again, as the
+  // identity's card does with a read from before a join's block.
   const readLags =
     unlisted &&
     waitHeight !== null &&
-    readHeight !== null &&
-    readHeight < waitHeight;
+    (readHeight === null || readHeight < waitHeight);
   useEffect(() => {
     if (!readLags) {
       return;
@@ -155,6 +170,31 @@ export function useJoinDayReads({
     );
     return () => clearInterval(timer);
   }, [readLags, queryClient, principal]);
-  const gone = waited && unlisted && !readLags;
-  return { lapsedJoin: lapsedJoin ?? lapsedNow, gone };
+  // Its time to go into another block passed: the join may have gone into
+  // a later one the card wasn't told of, so only a read made after that
+  // can say it went nowhere.
+  const [lapsedReadAt, setLapsedReadAt] = useState<number | null>(null);
+  if (actionLapsed && lapsedReadAt === null) {
+    setLapsedReadAt(controlReadAt);
+  }
+  if (!actionLapsed && lapsedReadAt !== null) {
+    setLapsedReadAt(null);
+  }
+  useEffect(() => {
+    if (!actionLapsed) {
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: [QueryKey.CHAIN_IDENTITY, "control", principal],
+    });
+  }, [actionLapsed, queryClient, principal]);
+  const readSinceLapse =
+    !actionLapsed || (lapsedReadAt !== null && controlReadAt > lapsedReadAt);
+  const gone = waited && unlisted && !readLags && readSinceLapse;
+  return {
+    lapsedJoin: lapsedJoin ?? lapsedNow,
+    gone,
+    waited,
+    waitingShown: waitingChange ?? (readLags ? lastWaiting : null),
+  };
 }
