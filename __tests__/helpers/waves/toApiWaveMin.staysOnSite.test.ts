@@ -70,6 +70,10 @@ describe("toApiWaveMin and the move to the 6529 Network", () => {
     expect(toApiWaveMin(wave({ chain_id: null })).chain_id).toBeNull();
   });
 
+  it("gives a wave cached before chain ids a null chain id", () => {
+    expect(toApiWaveMin(wave({})).chain_id).toBeNull();
+  });
+
   it("adds nothing when the API doesn't send it", () => {
     expect(toApiWaveMin(wave({}))).not.toHaveProperty("stays_on_site");
   });

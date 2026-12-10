@@ -94,7 +94,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
   withStaysOnSite(
     {
       id: wave.id,
-      chain_id: wave.chain_id,
+      chain_id: wave.chain_id ?? null,
       name: wave.name,
       picture: wave.pfp ?? null,
       description_drop_id: "",

@@ -93,6 +93,7 @@ export const getOptimisticDrop = (
       : {}),
     wave: {
       id: wave.id,
+      chain_id: wave.chain_id ?? null,
       name: wave.name,
       pinned: wave.pinned,
       picture: wave.picture ?? "",

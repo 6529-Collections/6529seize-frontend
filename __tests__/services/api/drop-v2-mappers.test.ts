@@ -45,6 +45,15 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
     expect(createFallbackWaveMin("wave-1").chain_id).toBeNull();
   });
 
+  it("gives an overview cached before chain ids a null chain id", () => {
+    const { chain_id: _chainId, ...overview } = createWaveOverview({
+      chain_id: `0x${"ab".repeat(32)}`,
+    });
+    expect(
+      mapApiWaveOverviewToApiWaveMin(overview as ApiWaveOverview).chain_id
+    ).toBeNull();
+  });
+
   it("preserves the API move signal and leaves it unspecified for fallback waves", () => {
     const overview = createWaveOverview();
     const movingWave = { ...overview, stays_on_site: false };

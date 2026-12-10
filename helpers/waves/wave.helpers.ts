@@ -75,7 +75,7 @@ export const isPublicNonDirectMessageWave = (
 export const toApiWaveMin = (wave: ApiWave): ApiWaveMin => {
   const waveMin: Omit<ApiWaveMinWithChatLinkSettings, "stays_on_site"> = {
     id: wave.id,
-    chain_id: wave.chain_id,
+    chain_id: wave.chain_id ?? null,
     name: wave.name,
     picture: wave.picture,
     description_drop_id: wave.description_drop.id,
