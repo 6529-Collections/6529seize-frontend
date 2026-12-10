@@ -34690,7 +34690,6 @@ components:
       additionalProperties: false
       required:
         - id
-        - chain_id
         - wave_id
         - type
         - title
@@ -34712,6 +34711,7 @@ components:
         - cancelled_at
         - archived_at
         - stays_on_site
+        - chain_id
       properties:
         legacy_origin:
           type: boolean
@@ -35260,7 +35260,6 @@ components:
       additionalProperties: false
       required:
         - id
-        - chain_id
         - wave_id
         - competition_id
         - drop_id
@@ -35271,6 +35270,7 @@ components:
         - rank
         - won_at
         - decision_id
+        - chain_id
       properties:
         meme_card_id:
           type: integer
@@ -35478,11 +35478,11 @@ components:
         - competition_id
         - entry_id
         - drop_id
-        - chain_id
         - rating
         - real_time_rating
         - rank
         - submitted_at
+        - chain_id
       properties:
         competition_id:
           type: string
@@ -38586,7 +38586,6 @@ components:
       type: object
       required:
         - id
-        - chain_id
         - serial_no
         - drop_type
         - wave
@@ -38614,6 +38613,7 @@ components:
         - boosts
         - is_additional_action_promised
         - hide_link_preview
+        - chain_id
       properties:
         submission_artist:
           type: string
@@ -40170,7 +40170,6 @@ components:
       type: object
       required:
         - id
-        - chain_id
         - serial_no
         - is_signed
         - parts_count
@@ -40179,6 +40178,7 @@ components:
         - boosts
         - drop_type
         - hide_link_preview
+        - chain_id
       properties:
         competition_entry:
           description: >-
@@ -40485,7 +40485,6 @@ components:
       type: object
       required:
         - id
-        - chain_id
         - serial_no
         - drop_type
         - author
@@ -40512,6 +40511,7 @@ components:
         - boosts
         - is_additional_action_promised
         - hide_link_preview
+        - chain_id
       properties:
         submission_artist:
           type: string
