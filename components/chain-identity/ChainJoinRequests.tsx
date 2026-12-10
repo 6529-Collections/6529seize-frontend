@@ -47,8 +47,13 @@ import ChainActionStatus from "./ChainActionStatus";
 import { chainErrorMessage, chainFailureText } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
 import JoinCardLines from "./JoinCardLines";
-import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
 import {
+  type IdentityNames,
+  joinerRefusal,
+  settleRelayed,
+} from "./joinRelayOutcome";
+import {
+  type ChainActionState,
   mayStillGoIn,
   shownBeforeHandOff,
   stateOf,
@@ -256,16 +261,14 @@ function JoinRequestCard({
   // Or that its block wasn't kept, until a block takes it or it ends, as
   // after signing.
   const heardNotKept = resent && blockNotKept && heardEnd === null;
-  // And its last move. A refusal shows as the action shows it after
-  // signing, with the chain's reason: a final block's above the ended line.
+  // And its last move. A refusal shows as one does after signing, in the
+  // joining wallet's words: a final block's above the ended line.
   const heardMove = resent ? heard : null;
   const heardRefusal =
     heardMove !== null &&
     (heardMove.phase === "failed" || isRefusedInBlock(heardMove))
       ? stateOf(heardMove)
       : null;
-  // The action's state as the card shows it.
-  const shownState = heardRefusal ?? action.state;
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   // The relay refused it for good: this request can't be signed again.
@@ -338,6 +341,20 @@ function JoinRequestCard({
     ? Number(checkedDraft.envelope.header["expiresAt"])
     : op.expires_at;
   const names = identityNames(locale, op.principal, identity.data?.handle);
+  // The action's state as the card shows it. A block's refusal heard as a
+  // move, after signing or after Send again, is put in the joining
+  // wallet's words, as when 6529.io sends the join. The action's own state
+  // stays as it is.
+  const heardOrAction = heardRefusal ?? action.state;
+  const shownState: ChainActionState =
+    heardOrAction.kind === "failed" &&
+    heardOrAction.error instanceof ChainOperationError &&
+    heardOrAction.error.reason === "failed"
+      ? {
+          kind: "failed",
+          error: joinerRefusal(locale, heardOrAction.error, names),
+        }
+      : heardOrAction;
 
   const sign = () => {
     onActive(op);

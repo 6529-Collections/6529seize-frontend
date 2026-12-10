@@ -1470,11 +1470,16 @@ describe("handing a join to the page once a block took it", () => {
       expect(onIncluded).not.toHaveBeenCalled();
       // A final block refused it.
       await move("failed");
-      expect(
-        await screen.findByText(
-          "This request has ended. The wallet that asked can send a new one."
-        )
-      ).toBeInTheDocument();
+      const ended = await screen.findByText(
+        "This request has ended. The wallet that asked can send a new one."
+      );
+      // In the joining wallet's words, above the ended line.
+      const reason = screen.getByText(
+        "The join didn't go through, and tester_one paid the fee for it. The 6529 Network didn't say why."
+      );
+      expect(reason.compareDocumentPosition(ended)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
       expect(
         screen.queryByRole("button", { name: "Review and sign" })
       ).not.toBeInTheDocument();
@@ -1915,7 +1920,7 @@ describe("handing a join to the page once a block took it", () => {
       await move("in_block", "IDENTITY_FULL");
       expect(
         await screen.findByText(
-          "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another."
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
         )
       ).toBeInTheDocument();
       expect(
@@ -1930,7 +1935,7 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
-  it("gives the chain's reason above the ended line once a final block refuses a join sent again, as after signing", async () => {
+  it("gives the reason in the joining wallet's words above the ended line once a final block refuses a join sent again, as after signing", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
     try {
@@ -1942,7 +1947,7 @@ describe("handing a join to the page once a block took it", () => {
         "This request has ended. The wallet that asked can send a new one."
       );
       const reason = screen.getByText(
-        "The change didn't go through, and its fee was still charged. Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another."
+        "The join didn't go through, and tester_one paid the fee for it. tester_one has as many wallets as the 6529 Network allows."
       );
       expect(reason.compareDocumentPosition(ended)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -1957,7 +1962,7 @@ describe("handing a join to the page once a block took it", () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
     const refusal =
-      "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another.";
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
     try {
       await signIntoBlock(12, controlRead({ readHeight: 11 }));
       await waitFor(() => expect(hearing()).toBe(2));
@@ -2071,7 +2076,7 @@ describe("handing a join to the page once a block took it", () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
     const refusal =
-      "Your identity has as many wallets as the 6529 Network allows. One of its wallets has to leave before you can add another.";
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
     try {
       await sendAgainIntoBlock();
       await waitFor(() => expect(hearing()).toBe(1));
