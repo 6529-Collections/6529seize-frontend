@@ -1,3 +1,4 @@
+import { useId } from "react";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -6,8 +7,11 @@ import {
 import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/VerifiedEnsAddressInput";
 import type { ApiMemesMintStat } from "@/generated/models/ApiMemesMintStat";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 
-const MINT_STAT_LOADING_LABEL = "loading...";
 const PAY_ARTIST_INPUT_CLASS_NAME =
   "tw-block tw-h-auto tw-w-full !tw-rounded-none !tw-border-0 !tw-bg-transparent !tw-p-0 !tw-text-base !tw-font-normal !tw-leading-6 !tw-text-white !tw-shadow-none [color-scheme:dark] placeholder:!tw-text-iron-500 focus:!tw-border-0 focus:!tw-bg-transparent focus:!tw-text-white focus:!tw-shadow-none focus:!tw-outline-none focus:!tw-ring-0 focus-visible:!tw-rounded-sm focus-visible:!tw-ring-2 focus-visible:!tw-ring-primary-400";
 
@@ -97,11 +101,13 @@ function DropForgePayArtistDesignatedPayeeNote({
 function DropForgePayArtistSalesField({
   label,
   isMintStatPending,
+  loadingLabel,
   mintStatLoadingClassName,
   children,
 }: Readonly<{
   label: string;
   isMintStatPending: boolean;
+  loadingLabel: string;
   mintStatLoadingClassName: string;
   children: React.ReactNode;
 }>) {
@@ -110,7 +116,7 @@ function DropForgePayArtistSalesField({
       label={label}
       contentClassName={mintStatLoadingClassName}
     >
-      {isMintStatPending ? MINT_STAT_LOADING_LABEL : children}
+      {isMintStatPending ? loadingLabel : children}
     </DropForgeFieldBox>
   );
 }
@@ -118,10 +124,12 @@ function DropForgePayArtistSalesField({
 function DropForgePayArtistSalesRow({
   mintStat,
   isMintStatPending,
+  loadingLabel,
   mintStatLoadingClassName,
 }: Readonly<{
   mintStat: ApiMemesMintStat | null;
   isMintStatPending: boolean;
+  loadingLabel: string;
   mintStatLoadingClassName: string;
 }>) {
   return (
@@ -129,6 +137,7 @@ function DropForgePayArtistSalesRow({
       <DropForgePayArtistSalesField
         label="Total Sales (Subscriptions / Mints)"
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
         {getPayArtistSalesLabel(mintStat)}
@@ -136,6 +145,7 @@ function DropForgePayArtistSalesRow({
       <DropForgePayArtistSalesField
         label="Proceeds (ETH)"
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
         {formatMintStatEth(mintStat?.proceeds_eth)}
@@ -143,6 +153,7 @@ function DropForgePayArtistSalesRow({
       <DropForgePayArtistSalesField
         label="Artist Split (ETH)"
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
         {formatMintStatEth(mintStat?.artist_split_eth)}
@@ -152,25 +163,30 @@ function DropForgePayArtistSalesRow({
 }
 
 function DropForgePayArtistAmountField({
+  locale,
+  loadingLabel,
   payArtistAmountEth,
   onPayArtistAmountChange,
   isMintStatPending,
   displayState,
 }: Readonly<{
+  locale: SupportedLocale;
+  loadingLabel: string;
   payArtistAmountEth: string;
   onPayArtistAmountChange: (value: string) => void;
   isMintStatPending: boolean;
   displayState: PayArtistDisplayState;
 }>) {
+  const label = t(locale, "dropForge.payArtist.amountLabel");
   return (
     <DropForgeFieldBox
-      label="Pay Artist (ETH)"
+      label={label}
       className={displayState.amountClassName}
       labelClassName={displayState.amountLabelClassName}
       contentClassName={displayState.mintStatLoadingClassName}
     >
       {isMintStatPending ? (
-        MINT_STAT_LOADING_LABEL
+        loadingLabel
       ) : (
         <input
           type="number"
@@ -179,7 +195,8 @@ function DropForgePayArtistAmountField({
           step="0.0001"
           value={payArtistAmountEth}
           onChange={(e) => onPayArtistAmountChange(e.target.value)}
-          placeholder="Enter ETH Amount"
+          aria-label={label}
+          placeholder="0.00"
           className={PAY_ARTIST_INPUT_CLASS_NAME}
         />
       )}
@@ -188,6 +205,8 @@ function DropForgePayArtistAmountField({
 }
 
 function DropForgePayArtistAddressField({
+  locale,
+  loadingLabel,
   payArtistAddressInput,
   payArtistAddressLoading,
   payArtistAddressError,
@@ -197,6 +216,8 @@ function DropForgePayArtistAddressField({
   isMintStatPending,
   displayState,
 }: Readonly<{
+  locale: SupportedLocale;
+  loadingLabel: string;
   payArtistAddressInput: string;
   payArtistAddressLoading: boolean;
   payArtistAddressError: string | null;
@@ -206,37 +227,51 @@ function DropForgePayArtistAddressField({
   isMintStatPending: boolean;
   displayState: PayArtistDisplayState;
 }>) {
+  const label = t(locale, "dropForge.payArtist.addressLabel");
+  const statusId = useId();
+  const status =
+    payArtistAddressError ??
+    (payArtistAddressLoading
+      ? t(locale, "dropForge.payArtist.resolvingAddress")
+      : null);
+  const statusTone = payArtistAddressError
+    ? "tw-text-rose-300"
+    : "tw-text-iron-400";
+  const renderField = (field: React.ReactNode) => (
+    <DropForgeFieldBox
+      label={label}
+      className={displayState.addressClassName}
+      labelClassName={displayState.addressLabelClassName}
+      contentClassName={displayState.mintStatLoadingClassName}
+    >
+      {field}
+    </DropForgeFieldBox>
+  );
   return (
     <div className="tw-flex tw-flex-col tw-gap-1.5">
-      <DropForgeFieldBox
-        label="Payment Address"
-        className={displayState.addressClassName}
-        labelClassName={displayState.addressLabelClassName}
-        contentClassName={displayState.mintStatLoadingClassName}
+      {isMintStatPending ? (
+        renderField(loadingLabel)
+      ) : (
+        <VerifiedEnsAddressInput
+          value={payArtistAddressInput}
+          ariaLabel={label}
+          ariaDescribedBy={status ? statusId : undefined}
+          ariaInvalid={Boolean(payArtistAddressError)}
+          placeholder={t(locale, "dropForge.payArtist.addressPlaceholder")}
+          recipientOnly
+          renderField={renderField}
+          onAddressChange={onPayArtistResolvedAddressChange}
+          onLoadingChange={onPayArtistAddressLoadingChange}
+          onError={onPayArtistAddressEnsErrorChange}
+          className={PAY_ARTIST_INPUT_CLASS_NAME}
+        />
+      )}
+      <output
+        id={statusId}
+        className={status ? `tw-px-1 tw-text-xs ${statusTone}` : "tw-sr-only"}
       >
-        {isMintStatPending ? (
-          MINT_STAT_LOADING_LABEL
-        ) : (
-          <VerifiedEnsAddressInput
-            value={payArtistAddressInput}
-            placeholder="0x... or ENS"
-            onAddressChange={onPayArtistResolvedAddressChange}
-            onLoadingChange={onPayArtistAddressLoadingChange}
-            onError={onPayArtistAddressEnsErrorChange}
-            className={PAY_ARTIST_INPUT_CLASS_NAME}
-          />
-        )}
-      </DropForgeFieldBox>
-      {payArtistAddressLoading ? (
-        <span className="tw-px-1 tw-text-xs tw-text-iron-400">
-          Resolving ENS…
-        </span>
-      ) : null}
-      {payArtistAddressError ? (
-        <span className="tw-px-1 tw-text-xs tw-text-rose-300">
-          {payArtistAddressError}
-        </span>
-      ) : null}
+        {status}
+      </output>
     </div>
   );
 }
@@ -306,6 +341,8 @@ export function DropForgePayArtistSection({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
+  const loadingLabel = t(locale, "dropForge.payArtist.loadingMintStats");
   const isCompleted = payArtistAction?.completed ?? false;
   const isActionToggleDisabled =
     payArtistWritePending || mintingClaimActionPending !== null;
@@ -343,17 +380,22 @@ export function DropForgePayArtistSection({
       <DropForgePayArtistSalesRow
         mintStat={mintStat}
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       />
 
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,0.6fr)_minmax(0,2.4fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgePayArtistAmountField
+          locale={locale}
+          loadingLabel={loadingLabel}
           payArtistAmountEth={payArtistAmountEth}
           onPayArtistAmountChange={onPayArtistAmountChange}
           isMintStatPending={isMintStatPending}
           displayState={displayState}
         />
         <DropForgePayArtistAddressField
+          locale={locale}
+          loadingLabel={loadingLabel}
           payArtistAddressInput={payArtistAddressInput}
           payArtistAddressLoading={payArtistAddressLoading}
           payArtistAddressError={payArtistAddressError}
