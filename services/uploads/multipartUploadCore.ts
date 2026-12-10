@@ -30,8 +30,15 @@ const PART_SIZE = 5 * 1024 * 1024;
 const CONCURRENCY = 5;
 const RETRIES = 3;
 const MIN_TIMEOUT = 1000;
-const MEDIA_READY_POLL_DELAY_MS = 1500;
-const MEDIA_READY_POLL_ATTEMPTS = 80;
+/**
+ * The least time between the starts of two status reads. The API holds a
+ * read of a processing image for up to 3 seconds and answers as soon as it is
+ * ready, so the next read starts at once; an API that answers at once is
+ * asked at most once a second.
+ */
+const MEDIA_READY_POLL_MIN_INTERVAL_MS = 1000;
+/** How long to wait for an image to be processed, whether or not reads hold. */
+const MEDIA_READY_TIMEOUT_MS = 120_000;
 
 interface MultipartUploadEndpoints {
   start: string;
@@ -109,6 +116,7 @@ async function uploadMultipartParts({
   key,
   contentType,
   partEndpoint,
+  firstPartUploadUrl,
   onProgress,
   signal,
 }: {
@@ -117,11 +125,44 @@ async function uploadMultipartParts({
   readonly key: string;
   readonly contentType: string;
   readonly partEndpoint: string;
+  /**
+   * Part 1's URL from the start response, where the API gives one. Only the
+   * first try of part 1 uses it; a retry asks the part endpoint, as every
+   * other part does.
+   */
+  readonly firstPartUploadUrl?: string | undefined;
   readonly onProgress?: ((bytesUploaded: number) => void) | undefined;
   readonly signal?: AbortSignal | undefined;
 }): Promise<Array<{ eTag: string; partNumber: number }>> {
   const totalParts = Math.ceil(file.size / PART_SIZE);
   const limit = pLimit(CONCURRENCY);
+  let unusedFirstPartUploadUrl = firstPartUploadUrl;
+
+  const getPartUploadUrl = async (partNumber: number): Promise<string> => {
+    if (partNumber === 1 && unusedFirstPartUploadUrl) {
+      const url = unusedFirstPartUploadUrl;
+      unusedFirstPartUploadUrl = undefined;
+      return url;
+    }
+    const partResp = await commonApiPost<
+      ApiUploadPartOfMultipartUploadRequest,
+      ApiUploadPartOfMultipartUploadResponse
+    >({
+      endpoint: partEndpoint,
+      body: {
+        upload_id: uploadId,
+        key,
+        part_no: partNumber,
+      },
+      ...(signal ? { signal } : {}),
+    });
+
+    const { upload_url } = partResp;
+    if (!upload_url) {
+      throw new Error("No upload_url returned for part " + partNumber);
+    }
+    return upload_url;
+  };
 
   const partPromises: Array<Promise<{ eTag: string; partNumber: number }>> = [];
   const partProgress = new Map<number, number>();
@@ -146,23 +187,7 @@ async function uploadMultipartParts({
       partProgress.set(partNumber, 0);
 
       try {
-        const partResp = await commonApiPost<
-          ApiUploadPartOfMultipartUploadRequest,
-          ApiUploadPartOfMultipartUploadResponse
-        >({
-          endpoint: partEndpoint,
-          body: {
-            upload_id: uploadId,
-            key,
-            part_no: partNumber,
-          },
-          ...(signal ? { signal } : {}),
-        });
-
-        const { upload_url } = partResp;
-        if (!upload_url) {
-          throw new Error("No upload_url returned for part " + partNumber);
-        }
+        const upload_url = await getPartUploadUrl(partNumber);
 
         const s3Resp = await axios.put(upload_url, blobPart, {
           headers: {
@@ -276,11 +301,11 @@ async function waitForMediaReady(
     return completionData;
   }
 
+  const deadline = Date.now() + MEDIA_READY_TIMEOUT_MS;
   let lastPollError: unknown;
-  for (let attempt = 0; attempt < MEDIA_READY_POLL_ATTEMPTS; attempt++) {
-    await sleep(MEDIA_READY_POLL_DELAY_MS, signal);
-
-    let status: ApiCompleteMultipartUploadResponse;
+  while (Date.now() < deadline) {
+    const pollStartedAt = Date.now();
+    let status: ApiCompleteMultipartUploadResponse | undefined;
     try {
       status = await commonApiFetch<ApiCompleteMultipartUploadResponse>({
         endpoint: `drop-media/uploads/${encodeURIComponent(
@@ -293,14 +318,20 @@ async function waitForMediaReady(
         throw error;
       }
       lastPollError = error;
-      continue;
     }
 
-    if (status.media_status === ApiDropMediaStatus.Ready) {
+    if (status?.media_status === ApiDropMediaStatus.Ready) {
       return status;
     }
+    if (status) {
+      assertImageProcessingDidNotFail(status, locale);
+    }
 
-    assertImageProcessingDidNotFail(status, locale);
+    const pauseMs =
+      MEDIA_READY_POLL_MIN_INTERVAL_MS - (Date.now() - pollStartedAt);
+    if (pauseMs > 0) {
+      await sleep(pauseMs, signal);
+    }
   }
 
   if (lastPollError instanceof Error) {
@@ -361,6 +392,7 @@ export async function multipartUploadCore({
       key,
       contentType,
       partEndpoint: endpoints.part,
+      firstPartUploadUrl: startData.first_part_upload_url,
       onProgress,
       signal,
     });
