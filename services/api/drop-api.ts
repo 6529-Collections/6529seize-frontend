@@ -77,12 +77,26 @@ type FulfilledDropFetchResult = Extract<
 
 type DropBatchOptions = {
   readonly signal?: AbortSignal | undefined;
-  readonly retryTransient?: boolean | undefined;
+  readonly fetchChunk?: (
+    dropIds: readonly string[],
+    signal?: AbortSignal
+  ) => Promise<ApiDrop[]>;
 };
+
+const fetchDropChunkByIds = (
+  dropIds: readonly string[],
+  signal?: AbortSignal
+): Promise<ApiDrop[]> =>
+  fetchDropsV2ByIds({
+    dropIds,
+    signal,
+    includeFullMetadata: false,
+    includeTopRaters: false,
+  });
 
 const fetchDropResultsByIds = async (
   dropIds: readonly string[],
-  options?: DropBatchOptions
+  { signal, fetchChunk = fetchDropChunkByIds }: DropBatchOptions = {}
 ): Promise<DropFetchResult[]> => {
   const uniqueDropIds = getUniqueDropIds(dropIds);
   if (uniqueDropIds.length === 0) {
@@ -91,14 +105,7 @@ const fetchDropResultsByIds = async (
 
   const chunks = chunkDropIds(uniqueDropIds);
   const chunkResults = await Promise.allSettled(
-    chunks.map((chunk) =>
-      fetchDropsV2ByIds({
-        dropIds: chunk,
-        includeFullMetadata: false,
-        includeTopRaters: false,
-        ...options,
-      })
-    )
+    chunks.map((chunk) => fetchChunk(chunk, signal))
   );
 
   const results: DropFetchResult[] = [];

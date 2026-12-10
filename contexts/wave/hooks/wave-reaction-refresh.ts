@@ -4,6 +4,7 @@ import {
 } from "@/helpers/reactions/dropReactionRequestQueue";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { fetchDropsByIds } from "@/services/api/drop-api";
+import { fetchWaveReactionBatch } from "@/services/api/wave-drop-batch-retry";
 import pLimit from "p-limit";
 import type { WaveReactionStore } from "./useWaveReactionsOnBlockChange";
 
@@ -56,7 +57,7 @@ export async function refreshWaveReactions(
     try {
       drops = await fetchDropsByIds([...previousReactions.keys()], {
         signal,
-        retryTransient: true,
+        fetchChunk: fetchWaveReactionBatch,
       });
     } finally {
       stopWatchingWrites();

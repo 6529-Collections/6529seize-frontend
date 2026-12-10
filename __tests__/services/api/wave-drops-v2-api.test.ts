@@ -1,3 +1,4 @@
+import { fetchWaveReactionBatch } from "@/services/api/wave-drop-batch-retry";
 import { fetchDropReplyWindowV2 } from "@/services/api/drop-reply-window-api";
 import { fetchGlobalDropsSearchV2 } from "@/services/api/global-drops-search-api";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
@@ -1317,11 +1318,7 @@ describe("fetchDropsV2ByIds", () => {
       )
       .mockResolvedValueOnce({ data: [{ ...drop, wave }] });
 
-    const result = await fetchDropsV2ByIds({
-      dropIds: [drop.id],
-      retryTransient: true,
-      signal,
-    });
+    const result = await fetchWaveReactionBatch([drop.id], signal);
 
     expect(commonApiFetchMock).toHaveBeenCalledTimes(2);
     expect(commonApiFetchMock).toHaveBeenLastCalledWith(
@@ -1339,11 +1336,7 @@ describe("fetchDropsV2ByIds", () => {
     });
 
     await expect(
-      fetchDropsV2ByIds({
-        dropIds: ["drop-1"],
-        retryTransient: true,
-        signal: controller.signal,
-      })
+      fetchWaveReactionBatch(["drop-1"], controller.signal)
     ).rejects.toBe(error);
     expect(commonApiFetchMock).toHaveBeenCalledTimes(1);
   });

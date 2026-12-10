@@ -674,7 +674,7 @@ export async function fetchDropPollOptionVotersV2({
 export async function fetchDropsV2ByIds({
   dropIds,
   signal,
-  retryTransient = false,
+  errorMode,
   includeFullMetadata = false,
   includeTopRaters = false,
 }: FetchDropsV2ByIdsProps): Promise<ApiDrop[]> {
@@ -682,7 +682,7 @@ export async function fetchDropsV2ByIds({
     return [];
   }
 
-  const response = await requestDropBatchV2(dropIds, signal, retryTransient);
+  const response = await requestDropBatchV2(dropIds, signal, errorMode);
   return hydrateDropsWithEmbeddedWavesV2({
     drops: response.data,
     signal,

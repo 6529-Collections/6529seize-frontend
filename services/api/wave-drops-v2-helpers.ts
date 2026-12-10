@@ -1,8 +1,5 @@
 import type { ApiDropV2PageWithoutCount } from "@/generated/models/ApiDropV2PageWithoutCount";
-import {
-  commonApiFetch,
-  getStructuredApiErrorStatus,
-} from "@/services/api/common-api";
+import { commonApiFetch } from "@/services/api/common-api";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -92,42 +89,18 @@ export const getDropApprovalTiming = (drop: ApiDropV2): DropApprovalTiming => {
     : {};
 };
 
-function isTransientDropBatchError(error: unknown): boolean {
-  const status = getStructuredApiErrorStatus(error);
-  if (status !== undefined) return status >= 500 && status < 600;
-
-  return (
-    error instanceof TypeError ||
-    (error instanceof Error && error.message.startsWith("Network "))
-  );
-}
-
-export async function requestDropBatchV2(
+export function requestDropBatchV2(
   dropIds: readonly string[],
   signal: AbortSignal | undefined,
-  retryTransient: boolean
+  errorMode: "structured" | undefined
 ): Promise<ApiDropV2PageWithoutCount> {
-  const fetchBatch = () =>
-    commonApiFetch<ApiDropV2PageWithoutCount>({
-      endpoint: "v2/drops",
-      params: {
-        ids: dropIds.map(getNormalizedDropId).join(","),
-        page_size: dropIds.length.toString(),
-      },
-      signal,
-      ...(retryTransient ? { errorMode: "structured" } : {}),
-    });
-
-  try {
-    return await fetchBatch();
-  } catch (error) {
-    if (
-      retryTransient &&
-      !signal?.aborted &&
-      isTransientDropBatchError(error)
-    ) {
-      return fetchBatch();
-    }
-    throw error;
-  }
+  return commonApiFetch<ApiDropV2PageWithoutCount>({
+    endpoint: "v2/drops",
+    params: {
+      ids: dropIds.map(getNormalizedDropId).join(","),
+      page_size: dropIds.length.toString(),
+    },
+    signal,
+    errorMode,
+  });
 }

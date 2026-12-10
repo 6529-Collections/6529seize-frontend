@@ -37,7 +37,7 @@ const originalApiDrop = Object.assign(new ApiDrop(), {
 const original = convertApiDropToExtendedDrop(originalApiDrop);
 const refreshOptions = {
   signal: expect.any(AbortSignal),
-  retryTransient: true,
+  fetchChunk: expect.any(Function),
 };
 
 const createStore = () => {
