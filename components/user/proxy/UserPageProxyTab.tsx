@@ -20,10 +20,13 @@ export default function UserPageProxyTab({
 }) {
   const { connectedProfile } = useAuth();
   const isOwn = isOwnIdentity(connectedProfile, profile);
+  const showsProxyTdh = getChainGatewayUrl() !== null;
   return (
     <div className="tw-space-y-12">
-      {getChainGatewayUrl() !== null && <UserPageProxyTdh profile={profile} />}
-      {isOwn && <UserPageProxy profile={profile} />}
+      {showsProxyTdh && <UserPageProxyTdh profile={profile} />}
+      {isOwn && (
+        <UserPageProxy profile={profile} hideWhenEmpty={showsProxyTdh} />
+      )}
     </div>
   );
 }

@@ -27,13 +27,17 @@ export enum ProxyMode {
 
 /**
  * The older proxies made on 6529.io, on your own identity's Proxy tab.
- * From the identity freeze, REP and NIC actions leave the list, and the
- * section hides once it has read none.
+ * From the identity freeze, REP and NIC actions leave the list. With no
+ * older proxies left from the freeze, the section hides where proxy TDH
+ * shows above it (`hideWhenEmpty`), and otherwise says there are no
+ * proxies, so the section never leaves the tab blank.
  */
 export default function UserPageProxy({
   profile: initialProfile,
+  hideWhenEmpty,
 }: {
   readonly profile: ApiIdentity;
+  readonly hideWhenEmpty: boolean;
 }) {
   const locale = useBrowserLocale();
   const identityEditingPaused = useIdentityEditingPaused();
@@ -64,6 +68,8 @@ export default function UserPageProxy({
     [connectedProfile?.id, profile?.id, activeProfileProxy?.id]
   );
 
+  // The read waits for a handle, so an identity with no handle has none.
+  const canRead = !!profile?.handle;
   const { data: profileProxies, isFetching } = useQuery<ApiProfileProxy[]>({
     queryKey: [
       QueryKey.PROFILE_PROFILE_PROXIES,
@@ -73,7 +79,7 @@ export default function UserPageProxy({
       await commonApiFetch<ApiProfileProxy[]>({
         endpoint: `profiles/${profile?.query}/proxies/`,
       }),
-    enabled: !!profile?.handle,
+    enabled: canRead,
     placeholderData: keepPreviousData,
   });
 
@@ -117,11 +123,12 @@ export default function UserPageProxy({
   };
 
   const readNone =
-    profileProxies !== undefined &&
-    !isFetching &&
+    (!canRead || (profileProxies !== undefined && !isFetching)) &&
     profileProxiesFiltered.received.length === 0 &&
     profileProxiesFiltered.granted.length === 0;
-  if (identityEditingPaused && mode === ProxyMode.LIST && readNone) {
+  const showsNone =
+    identityEditingPaused && mode === ProxyMode.LIST && readNone;
+  if (showsNone && hideWhenEmpty) {
     return null;
   }
 
@@ -136,12 +143,23 @@ export default function UserPageProxy({
       >
         {t(locale, "user.proxy.older.heading")}
       </h2>
-      <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-        {t(locale, "user.proxy.older.intro")}
-      </p>
-      <div className="tailwind-scope">
-        <CommonChangeAnimation>{components[mode]}</CommonChangeAnimation>
-      </div>
+      {showsNone ? (
+        <p
+          data-testid="older-proxies-none"
+          className="tw-mb-0 tw-mt-1.5 tw-text-sm tw-leading-6 tw-text-iron-300"
+        >
+          {t(locale, "user.proxy.older.none")}
+        </p>
+      ) : (
+        <>
+          <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+            {t(locale, "user.proxy.older.intro")}
+          </p>
+          <div className="tailwind-scope">
+            <CommonChangeAnimation>{components[mode]}</CommonChangeAnimation>
+          </div>
+        </>
+      )}
     </section>
   );
 }

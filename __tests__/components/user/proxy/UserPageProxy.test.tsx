@@ -28,10 +28,10 @@ jest.mock("@/components/user/proxy/create/ProxyCreate", () => (props: any) => (
   </div>
 ));
 
+const ALICE = { id: "1", handle: "alice", query: "alice" };
+const mockIdentity: { profile: Record<string, unknown> } = { profile: ALICE };
 jest.mock("@/hooks/useIdentity", () => ({
-  useIdentity: () => ({
-    profile: { id: "1", handle: "alice", query: "alice" },
-  }),
+  useIdentity: () => mockIdentity,
 }));
 
 jest.mock("@/hooks/useIdentityMovePhase", () => ({
@@ -71,10 +71,13 @@ const RATINGS_ONLY = proxy("ratings-only", [
 const answer = (data: unknown[] | undefined, isFetching = false) =>
   (useQuery as jest.Mock).mockReturnValue({ data, isFetching });
 
-const renderOlder = () =>
+const renderOlder = ({ hideWhenEmpty = true } = {}) =>
   render(
     <AuthContext.Provider value={auth}>
-      <UserPageProxy profile={{ id: "1", handle: "alice" } as any} />
+      <UserPageProxy
+        profile={mockIdentity.profile as any}
+        hideWhenEmpty={hideWhenEmpty}
+      />
     </AuthContext.Provider>
   );
 
@@ -85,6 +88,7 @@ describe("UserPageProxy", () => {
   beforeEach(() => {
     paused.mockReturnValue(false);
     answer([]);
+    mockIdentity.profile = ALICE;
   });
 
   it("switches modes under the Older proxies heading", () => {
@@ -123,12 +127,40 @@ describe("UserPageProxy", () => {
     ]);
   });
 
-  it("from the freeze, hides the section once it has read none", () => {
+  it("from the freeze, hides the section once it has read none, where proxy TDH shows above it", () => {
     paused.mockReturnValue(true);
     answer([RATINGS_ONLY]);
-    const { container } = renderOlder();
+    const { container } = renderOlder({ hideWhenEmpty: true });
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("from the freeze, says there are no proxies where no proxy TDH shows, so the tab isn't blank", () => {
+    paused.mockReturnValue(true);
+    answer([RATINGS_ONLY]);
+    renderOlder({ hideWhenEmpty: false });
+    expect(
+      screen.getByRole("heading", { name: "Older proxies" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("older-proxies-none")).toHaveTextContent(
+      "No proxies."
+    );
+    expect(screen.queryByTestId("list")).toBeNull();
+  });
+
+  it.each([true, false])(
+    "from the freeze, counts an identity with no handle as none read (proxy TDH above: %s)",
+    (hideWhenEmpty) => {
+      paused.mockReturnValue(true);
+      mockIdentity.profile = { id: "1", handle: null, query: "0xa1" };
+      answer(undefined);
+      const { container } = renderOlder({ hideWhenEmpty });
+      if (hideWhenEmpty) {
+        expect(container).toBeEmptyDOMElement();
+      } else {
+        expect(screen.getByTestId("older-proxies-none")).toBeInTheDocument();
+      }
+    }
+  );
 
   it("keeps the section while it reads", () => {
     paused.mockReturnValue(true);
@@ -137,9 +169,13 @@ describe("UserPageProxy", () => {
     expect(screen.getByTestId("older-proxies")).toBeInTheDocument();
   });
 
-  it("before the freeze, keeps an empty section, so Assign Proxy stays", () => {
-    answer([]);
-    renderOlder();
-    expect(screen.getByTestId("older-proxies")).toBeInTheDocument();
-  });
+  it.each([true, false])(
+    "before the freeze, keeps an empty section, so Assign Proxy stays (proxy TDH above: %s)",
+    (hideWhenEmpty) => {
+      answer([]);
+      renderOlder({ hideWhenEmpty });
+      expect(screen.getByTestId("list")).toBeInTheDocument();
+      expect(screen.queryByTestId("older-proxies-none")).toBeNull();
+    }
+  );
 });

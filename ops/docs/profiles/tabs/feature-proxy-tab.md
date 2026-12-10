@@ -8,8 +8,10 @@ first. On your own identity, `Older proxies` follows it: the proxies made on
 `Granted proxies`.
 
 From the identity freeze, proxy TDH replaces their REP and NIC actions. The
-list then shows only the other actions, a proxy left with none drops out, and
-`Older proxies` hides once it has read none. The account menu's
+list then shows only the other actions, and a proxy left with none drops out.
+With no older proxies left, `Older proxies` hides where proxy TDH shows above
+it, and otherwise says `No proxies.`, so the section never leaves the tab
+blank. An identity with no handle has none to show. The account menu's
 `Proxy Profile` list drops a received proxy with only REP and NIC actions,
 unless you are using it. `Assign Proxy`, `Add A Proxy`, credit rows and
 credit editing below apply only before the freeze, since `Allocate Rep` and
@@ -39,8 +41,8 @@ Use this page to:
 ## Visibility and Access Rules
 
 - In builds with a chain gateway, every visitor sees the `Proxy` tab with its
-  proxy TDH section. `Older proxies` shows only when the opened profile
-  matches your connected handle or one of your connected wallets.
+  proxy TDH section. `Older proxies` shows only on your own identity:
+  the same handle or consolidation key as your signed-in identity.
 - Without a chain gateway, the `Proxy` tab is visible only on your own
   identity.
 - `/{user}/proxy-tdh` redirects to `/{user}/proxy`.

@@ -10,9 +10,17 @@ jest.mock("@/lib/chain-identity/config", () => ({
 jest.mock("@/components/user/proxy-tdh/UserPageProxyTdh", () => () => (
   <div data-testid="proxy-tdh">proxy TDH</div>
 ));
-jest.mock("@/components/user/proxy/UserPageProxy", () => () => (
-  <div data-testid="older-proxies">older proxies</div>
-));
+jest.mock(
+  "@/components/user/proxy/UserPageProxy",
+  () => (props: { hideWhenEmpty: boolean }) => (
+    <div
+      data-testid="older-proxies"
+      data-hide-when-empty={String(props.hideWhenEmpty)}
+    >
+      older proxies
+    </div>
+  )
+);
 
 const PROFILE = {
   id: "1",
@@ -39,6 +47,8 @@ describe("the Proxy tab", () => {
     expect(
       tdh.compareDocumentPosition(older) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+    // Proxy TDH fills the tab, so an empty older section can hide.
+    expect(older).toHaveAttribute("data-hide-when-empty", "true");
   });
 
   it("counts an identity with the same consolidation key as your own", () => {
@@ -69,6 +79,10 @@ describe("the Proxy tab", () => {
     signedInAs({ handle: "alice", consolidation_key: "0xa1-0xa2" });
     render(<UserPageProxyTab profile={PROFILE} />);
     expect(screen.queryByTestId("proxy-tdh")).toBeNull();
-    expect(screen.getByTestId("older-proxies")).toBeInTheDocument();
+    // Nothing sits above it, so it must never hide and leave the tab blank.
+    expect(screen.getByTestId("older-proxies")).toHaveAttribute(
+      "data-hide-when-empty",
+      "false"
+    );
   });
 });
