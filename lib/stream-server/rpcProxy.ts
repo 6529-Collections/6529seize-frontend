@@ -74,24 +74,22 @@ function idOf(value: unknown): RpcId {
   return typeof value === "string" || typeof value === "number" ? value : null;
 }
 
-/** Every address that appears anywhere in an instance's description, lower-cased. */
-function addressesIn(value: unknown, into: Set<string>): void {
-  if (typeof value === "string") {
-    if (isAddress(value, { strict: false })) into.add(value.toLowerCase());
-  } else if (Array.isArray(value)) {
-    for (const item of value) addressesIn(item, into);
-  } else if (typeof value === "object" && value !== null) {
-    for (const item of Object.values(value)) addressesIn(item, into);
-  }
-}
-
 let knownTargets: ReadonlySet<string> | null = null;
 
-/** The instances' own contracts (and Multicall3), read once from lib/stream/instances. */
+/**
+ * The instances' own contracts and Multicall3, read once from lib/stream/instances:
+ * each instance's `addresses` (the deployment's contracts, from the Stream
+ * module to the open gate) and nothing else. The governing multisig is not a
+ * target: a Safe's simulateAndRevert would run any code it is given.
+ */
 function instanceTargets(): ReadonlySet<string> {
   if (!knownTargets) {
     const set = new Set<string>([MULTICALL3.toLowerCase()]);
-    for (const instance of allStreamInstances()) addressesIn(instance.sdk, set);
+    for (const instance of allStreamInstances()) {
+      for (const address of Object.values(instance.addresses)) {
+        if (typeof address === "string" && isAddress(address, { strict: false })) set.add(address.toLowerCase());
+      }
+    }
     knownTargets = set;
   }
   return knownTargets;
@@ -137,15 +135,15 @@ async function isStreamTarget(address: unknown): Promise<boolean> {
 
 /**
  * The targets inside a Multicall3 aggregate3 call; every one must itself be a
- * Stream target. Any other Multicall3 function (getEthBalance, aggregate,
- * tryAggregate and the rest) is refused.
+ * Stream target. Viem's multicall3Abi decodes only aggregate3, getEthBalance
+ * and getCurrentBlockTimestamp; the last two carry no call list, and any other
+ * selector does not decode, so both are refused.
  */
 function multicallTargets(data: unknown): readonly Address[] | null {
   if (typeof data !== "string" || !data.startsWith("0x")) return null;
   try {
     const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
-    if (decoded.functionName !== "aggregate3") return null;
-    const calls = decoded.args[0];
+    const calls: unknown = decoded.args?.[0];
     if (!Array.isArray(calls)) return null;
     return calls.map((call) => (call as { target: Address }).target);
   } catch {
@@ -153,17 +151,62 @@ function multicallTargets(data: unknown): readonly Address[] | null {
   }
 }
 
+/** The fields of an eth_call object that are checked and relayed; every other field is dropped. */
+interface CheckedCall {
+  readonly to?: string;
+  readonly data?: string;
+  readonly from?: string;
+  readonly value?: string;
+  readonly gas?: string;
+}
+
+const HEX_DATA = /^0x(?:[0-9a-fA-F]{2})*$/;
+const HEX_QUANTITY = /^0x[0-9a-fA-F]{1,64}$/;
+
+function isHexQuantity(value: unknown): boolean {
+  return value === undefined || (typeof value === "string" && HEX_QUANTITY.test(value));
+}
+
+/**
+ * The call object that goes upstream, rebuilt from the fields checked here, or
+ * why it is refused. `input` is accepted only as the same bytes as `data`, or
+ * in its place: an RPC given both runs `input`, so a different `input` would
+ * run calldata nobody checked.
+ */
+function checkedCall(raw: unknown): CheckedCall | string {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return "A call needs { to, data }.";
+  const { to, data, input, from, value, gas } = raw as Readonly<Record<string, unknown>>;
+  if (input !== undefined && data !== undefined) {
+    const same = typeof input === "string" && typeof data === "string" && input.toLowerCase() === data.toLowerCase();
+    if (!same) return "A call's input must be the same as its data.";
+  }
+  const calldata = data ?? input;
+  if (calldata !== undefined && (typeof calldata !== "string" || !HEX_DATA.test(calldata))) {
+    return "A call's data must be hex bytes.";
+  }
+  if (from !== undefined && (typeof from !== "string" || !isAddress(from, { strict: false }))) {
+    return "A call's from must be an address.";
+  }
+  if (!isHexQuantity(value) || !isHexQuantity(gas)) return "A call's value and gas must be hex quantities.";
+  const checked: { to?: string; data?: string; from?: string; value?: string; gas?: string } = {};
+  if (typeof to === "string") checked.to = to;
+  if (typeof calldata === "string") checked.data = calldata;
+  if (typeof from === "string") checked.from = from;
+  if (typeof value === "string") checked.value = value;
+  if (typeof gas === "string") checked.gas = gas;
+  return checked;
+}
+
 async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
   // [call, block tag] only: a third parameter (a state override) could replace a
   // Stream contract's code with the caller's own and run it on our RPC.
   if (params.length > 2) return "A call takes only { to, data } and a block tag; state overrides are refused.";
   if (params.length === 2 && typeof params[1] !== "string") return "A call's block must be a tag or a block number.";
-  const raw: unknown = params[0];
-  if (typeof raw !== "object" || raw === null) return "A call needs { to, data }.";
-  const call = raw as { readonly to?: unknown; readonly data?: unknown; readonly input?: unknown };
+  const call = checkedCall(params[0]);
+  if (typeof call === "string") return call;
   if (!(await isStreamTarget(call.to))) return "The call does not target a 6529 Stream contract.";
-  if (typeof call.to === "string" && call.to.toLowerCase() === MULTICALL3.toLowerCase()) {
-    const targets = multicallTargets(call.data ?? call.input);
+  if (call.to?.toLowerCase() === MULTICALL3.toLowerCase()) {
+    const targets = multicallTargets(call.data);
     if (!targets) return "Multicall3 is relayed only for aggregate3 reads.";
     for (const target of targets) {
       // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
@@ -353,6 +396,14 @@ function errorOf(error: unknown): { readonly code: number; readonly message: str
   return { code: typeof code === "number" ? code : -32603, message: withoutUrls(text).slice(0, 300) };
 }
 
+/** The parameters sent upstream: an eth_call goes as the call object rebuilt from its checked fields. */
+function relayedParams(request: StreamRpcRequest): readonly unknown[] {
+  if (request.method !== "eth_call") return request.params;
+  const call = checkedCall(request.params[0]);
+  if (typeof call === "string") throw new TypeError(call);
+  return [call, ...request.params.slice(1)];
+}
+
 export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Record<string, unknown>> {
   const receiptKey =
     request.method === "eth_getTransactionReceipt" && typeof request.params[0] === "string"
@@ -364,7 +415,7 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
   try {
     const result: unknown = await getStreamServerClient().request({
       method: request.method,
-      params: request.params,
+      params: relayedParams(request),
     } as never);
     if (JSON.stringify(result ?? null).length > MAX_RESPONSE_BYTES) {
       return { jsonrpc: "2.0", id: request.id, error: { code: -32603, message: "The answer is too large to relay." } };

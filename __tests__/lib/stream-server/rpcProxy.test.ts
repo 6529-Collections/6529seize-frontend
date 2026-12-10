@@ -7,6 +7,8 @@ const STREAM = "0x1111111111111111111111111111111111111111";
 const REGISTRY = "0x2222222222222222222222222222222222222222";
 const LISTED_TOKEN = "0x3333333333333333333333333333333333333333";
 const STRANGER = "0x4444444444444444444444444444444444444444";
+// The instance's governing multisig: named in the SDK's description, but not one of its contracts.
+const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
 const START_BLOCK = 1_000_000n;
 const HEAD_BLOCK = 1_200_000n;
@@ -31,7 +33,8 @@ jest.mock("@/lib/stream/instances", () => ({
   allStreamInstances: () => [
     {
       startBlock: START_BLOCK,
-      sdk: { addresses: { stream: STREAM, independentRegistry: REGISTRY }, network: { owner: STREAM } },
+      sdk: { addresses: { stream: STREAM, independentRegistry: REGISTRY }, network: OWNER },
+      addresses: { stream: STREAM, independentRegistry: REGISTRY },
     },
   ],
 }));
@@ -193,6 +196,48 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     );
   });
 
+  it("refuses a call to the governing multisig, which is not one of the instance's contracts", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: OWNER, data: "0x" }]))).resolves.toBe(
+      "The call does not target a 6529 Stream contract."
+    );
+  });
+
+  it("refuses an input that differs from data, so unchecked calldata never runs", async () => {
+    const checked = multicallTo([STREAM]);
+    const unchecked = multicallTo([STRANGER]);
+    await expect(
+      refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: checked, input: unchecked }]))
+    ).resolves.toBe("A call's input must be the same as its data.");
+    await expect(
+      refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", input: 7 }]))
+    ).resolves.toBe("A call's input must be the same as its data.");
+  });
+
+  it("checks input when it is sent alone, or as the same bytes as data", async () => {
+    await expect(
+      refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, input: multicallTo([STRANGER]) }]))
+    ).resolves.toBe("A call inside the multicall does not target a 6529 Stream contract.");
+    const same = multicallTo([STREAM]);
+    await expect(
+      refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: same, input: same.toUpperCase().replace("0X", "0x") }]))
+    ).resolves.toBeNull();
+  });
+
+  it("refuses call fields that are not well-formed", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x1" }]))).resolves.toBe(
+      "A call's data must be hex bytes."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", from: "me" }]))).resolves.toBe(
+      "A call's from must be an address."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", value: 5 }]))).resolves.toBe(
+      "A call's value and gas must be hex quantities."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", gas: "lots" }]))).resolves.toBe(
+      "A call's value and gas must be hex quantities."
+    );
+  });
+
   it("refuses a call without a target", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", []))).resolves.toBe("A call needs { to, data }.");
     await expect(refuseStreamRpcRequest(request("eth_call", [{ data: "0x" }]))).resolves.toBe(
@@ -326,6 +371,27 @@ describe("forwardStreamRpc", () => {
   it("relays the answer", async () => {
     mockRequest.mockResolvedValueOnce("0x10");
     await expect(forwardStreamRpc(request("eth_blockNumber", []))).resolves.toEqual({ jsonrpc: "2.0", id: 1, result: "0x10" });
+  });
+
+  it("sends an eth_call upstream as a call object rebuilt from its checked fields only", async () => {
+    mockRequest.mockResolvedValueOnce("0x");
+    const from = "0x6666666666666666666666666666666666666666";
+    await forwardStreamRpc(
+      request("eth_call", [
+        { to: STREAM, data: "0xabcd", input: "0xabcd", from, value: "0x1", gas: "0x5208", nonce: "0x9", accessList: [] },
+        "latest",
+      ])
+    );
+    expect(mockRequest).toHaveBeenCalledWith({
+      method: "eth_call",
+      params: [{ to: STREAM, data: "0xabcd", from, value: "0x1", gas: "0x5208" }, "latest"],
+    });
+  });
+
+  it("sends a call given only input upstream as data", async () => {
+    mockRequest.mockResolvedValueOnce("0x");
+    await forwardStreamRpc(request("eth_call", [{ to: STREAM, input: "0xabcd" }]));
+    expect(mockRequest).toHaveBeenCalledWith({ method: "eth_call", params: [{ to: STREAM, data: "0xabcd" }] });
   });
 
   it("passes the RPC's own reason and revert data back", async () => {
