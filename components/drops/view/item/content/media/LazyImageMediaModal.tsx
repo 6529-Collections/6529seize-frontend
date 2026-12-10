@@ -1,8 +1,9 @@
 "use client";
 
+import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { type ComponentProps, useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useKeyPressEvent from "react-use/lib/useKeyPressEvent";
 import type { ImageMediaModal as ViewerComponent } from "./ImageMediaModal";
@@ -17,10 +18,15 @@ function ViewerLoadNotice({
   readonly failed: boolean;
   readonly onClose: () => void;
 }) {
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useAndroidBackLayer(true, noticeRef, onClose);
   useKeyPressEvent("Escape", onClose);
 
   return createPortal(
-    <div className="tailwind-scope tw-pointer-events-none tw-fixed tw-inset-x-4 tw-bottom-6 tw-z-[1100] tw-flex tw-justify-center">
+    <div
+      ref={noticeRef}
+      className="tailwind-scope tw-pointer-events-none tw-fixed tw-inset-x-4 tw-bottom-6 tw-z-[1100] tw-flex tw-justify-center"
+    >
       <div className="tw-pointer-events-auto tw-flex tw-items-center tw-gap-3 tw-rounded-lg tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-text-iron-100 tw-shadow-lg">
         <p role={failed ? "alert" : "status"} className="tw-m-0">
           {t(

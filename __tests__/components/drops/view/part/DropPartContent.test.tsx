@@ -100,7 +100,7 @@ it("omits media container when none", () => {
   expect(container.querySelectorAll('[data-testid="media"]').length).toBe(0);
 });
 
-it("opens duplicate uploaded image URLs at the clicked item", () => {
+it("opens duplicate uploaded image URLs at the clicked item", async () => {
   render(
     <DropPartContent
       {...baseProps}
@@ -114,7 +114,7 @@ it("opens duplicate uploaded image URLs at the clicked item", () => {
   const mediaButtons = screen.getAllByTestId("media");
   fireEvent.click(mediaButtons[1]!);
 
-  expect(screen.getByAltText("Expanded image preview")).toHaveAttribute(
+  expect(await screen.findByAltText("Expanded image preview")).toHaveAttribute(
     "src",
     "duplicate.png" + "?preview"
   );

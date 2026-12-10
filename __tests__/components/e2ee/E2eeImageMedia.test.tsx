@@ -81,7 +81,9 @@ it("uses the ordinary popup and toolbar without sending decrypted images to an o
   });
   act(() => trigger.focus());
   fireEvent.click(trigger);
-  const dialog = screen.getByRole("dialog", { name: "Expanded image preview" });
+  const dialog = await screen.findByRole("dialog", {
+    name: "Expanded image preview",
+  });
   expect(within(dialog).getByRole("img")).toHaveAttribute("src", props.url);
   expect(within(dialog).getByRole("img")).toHaveAttribute(
     "data-unoptimized",

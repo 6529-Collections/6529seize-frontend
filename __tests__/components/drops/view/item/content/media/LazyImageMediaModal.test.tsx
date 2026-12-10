@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { Capacitor } from "@capacitor/core";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { LazyImageMediaModal } from "@/components/drops/view/item/content/media/LazyImageMediaModal";
+import { dismissAndroidBackLayer } from "@/services/capacitor/android-back-layers";
 
 let mockRejectViewerLoad = true;
 
@@ -36,21 +38,46 @@ function MediaPreview() {
   );
 }
 
-it("reports loading and leaves the original preview usable if the viewer import fails", async () => {
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+it("keeps the original preview usable after dismissal and an import failure", async () => {
+  jest.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+  jest.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   render(<MediaPreview />);
   const trigger = screen.getByRole("button", { name: "Open image preview" });
   fireEvent.click(trigger);
 
   expect(screen.getByRole("status")).toHaveTextContent("Loading image");
+  act(() => {
+    expect(dismissAndroidBackLayer()).toBe(true);
+  });
+  expect(screen.queryByRole("status")).toBeNull();
+
+  fireEvent.click(trigger);
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Preview unavailable"
   );
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(trigger).toBeVisible();
 
-  fireEvent.click(screen.getByRole("button", { name: "Close media" }));
+  act(() => {
+    expect(dismissAndroidBackLayer()).toBe(true);
+  });
   expect(screen.queryByRole("alert")).toBeNull();
+
   mockRejectViewerLoad = false;
+  fireEvent.click(trigger);
+  expect(screen.getByRole("status")).toBeVisible();
+  fireEvent.keyDown(globalThis.window, { key: "Escape" });
+  await act(async () => {
+    await import("@/components/drops/view/item/content/media/ImageMediaModal");
+  });
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(dismissAndroidBackLayer()).toBe(false);
+
   fireEvent.click(trigger);
   expect(
     await screen.findByRole("dialog", { name: "Expanded image preview" })
