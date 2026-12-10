@@ -106,7 +106,9 @@ env:
   # Collections entry, and Sepolia in the wallet chain list (owner decision,
   # 2026-12-06). Sepolia reads use the public gateways while STREAM_RPC_URL is
   # unset. Turn it off by removing this line and redeploying; restore the
-  # placeholder help record for /stream in ops/help/help-index.json too.
+  # placeholder help record for /stream in ops/help/help-index.json, run
+  # help-index:sync, and update the stream.collection check in
+  # __tests__/scripts/sync-help-index.test.ts too.
   STREAM_ENABLED: "true"
   NEXTGEN_CHAIN_ID: "1"
   MOBILE_APP_SCHEME: "mobile6529"

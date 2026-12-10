@@ -1217,12 +1217,12 @@
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
         "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
-        "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch, can go to the network.",
-        "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works, have their own section on the /stream home, and are listed on /stream/works.",
+        "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch and one it can change, can go to the network.",
+        "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works. Recent Independent sales have their own section on the /stream home, and every Independent work is listed on /stream/works.",
         "Bidding needs a wallet on Sepolia. When the wallet is on another network, the page shows a Switch to Sepolia button and sends nothing.",
         "In the iOS app, Stream pages show works and results without bid or raise actions.",
         "/stream/about explains how sales work. /stream/developers lists the contracts and links the Sepolia test tools under /stream/developers/tools.",
-        "NFTs > 6529 Stream in the sidebar opens /stream. 6529 Stream is also in the dropdown on the page title of The Memes, 6529 Gradient, NextGen, Meme Lab and ReMemes. Old /reviews/6529-stream links redirect to /stream."
+        "NFTs > 6529 Stream in the sidebar opens /stream. On screens narrower than 1200 px (1280 px on ReMemes), 6529 Stream is also in the dropdown on the page title of The Memes, 6529 Gradient, NextGen, Meme Lab and ReMemes. Old /reviews/6529-stream links redirect to /stream."
       ],
       "canonical_path": "/stream",
       "tags": ["stream", "nfts"],
@@ -1245,7 +1245,18 @@
         "i18n/namespaces/stream-sepolia.ts",
         "components/collections-dropdown/CollectionsDropdown.tsx",
         "hooks/useSidebarSections.ts",
-        "config/nextConfig.ts"
+        "config/nextConfig.ts",
+        "lib/stream/showcase.ts",
+        "lib/stream/state.ts",
+        "components/stream/StreamEditionsView.tsx",
+        "components/stream-sepolia/RefundBanner.tsx",
+        "components/stream-sepolia/MyActivity.tsx",
+        "app/(stream-sepolia)/stream/developers/tools/me/page.tsx",
+        "components/the-memes/TheMemes.tsx",
+        "components/6529Gradient/6529Gradient.tsx",
+        "components/nextGen/collections/NextGenNavigationHeader.tsx",
+        "components/memelab/MemeLab.tsx",
+        "components/rememes/Rememes.tsx"
       ]
     },
     {

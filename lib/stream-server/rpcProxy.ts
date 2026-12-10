@@ -5,6 +5,7 @@ import {
   isAddress,
   multicall3Abi,
   zeroAddress,
+  type Abi,
   type Address,
   type Hex,
 } from "viem";
@@ -13,6 +14,7 @@ import { getStreamRpcUrl } from "@/config/streamRpcEnv";
 import { independentRegistryAbi } from "@/lib/stream/abis";
 import { allStreamInstances } from "@/lib/stream/instances";
 
+import { abisForRecordName, LISTED_TOKEN_ABIS, refuseCalldata } from "./callRules";
 import { getStreamServerClient } from "./client";
 
 /**
@@ -54,6 +56,15 @@ export const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 /** The widest log scan, in blocks; the pages scan in windows of 45,000. */
 export const MAX_LOG_RANGE = 50_000n;
 
+/**
+ * The gas every relayed eth_call runs with, at most (a multicall counts as one
+ * call). The heaviest page write on Sepolia r11 is a ContentStore writeChunk
+ * at 38,356,636 gas (tx 0x7a7b5cf9…96d7, measured 2026-12-10); an Independent
+ * deploy is next at 23,025,286. This bounds what any call, including a
+ * receiver's callback, can compute.
+ */
+export const STREAM_CALL_GAS_CAP = 40_000_000n;
+
 const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 
 type RpcId = string | number | null;
@@ -74,7 +85,7 @@ function idOf(value: unknown): RpcId {
   return typeof value === "string" || typeof value === "number" ? value : null;
 }
 
-let knownTargets: ReadonlySet<string> | null = null;
+let knownTargets: ReadonlyMap<string, readonly Abi[]> | null = null;
 
 /**
  * The instances' own contracts and Multicall3, read once from lib/stream/instances:
@@ -82,17 +93,26 @@ let knownTargets: ReadonlySet<string> | null = null;
  * module to the open gate) and nothing else. The governing multisig is not a
  * target: a Safe's simulateAndRevert would run any code it is given.
  */
-function instanceTargets(): ReadonlySet<string> {
+function instanceTargets(): ReadonlyMap<string, readonly Abi[]> {
   if (!knownTargets) {
-    const set = new Set<string>([MULTICALL3.toLowerCase()]);
+    const map = new Map<string, Abi[]>([[MULTICALL3.toLowerCase(), []]]);
     for (const instance of allStreamInstances()) {
-      for (const address of Object.values(instance.addresses)) {
-        if (typeof address === "string" && isAddress(address, { strict: false })) set.add(address.toLowerCase());
+      for (const [name, address] of Object.entries(instance.addresses)) {
+        if (typeof address !== "string" || !isAddress(address, { strict: false })) continue;
+        const abis = map.get(address.toLowerCase()) ?? [];
+        const abi = abisForRecordName(name);
+        if (abi && !abis.includes(abi)) abis.push(abi);
+        map.set(address.toLowerCase(), abis);
       }
     }
-    knownTargets = set;
+    knownTargets = map;
   }
   return knownTargets;
+}
+
+/** The ABIs a Stream target's calldata is checked against: its record name's, or a listed token's. */
+function abisAt(address: string): readonly Abi[] {
+  return instanceTargets().get(address.toLowerCase()) ?? LISTED_TOKEN_ABIS;
 }
 
 /** Tokens an instance's Independent registry lists, remembered for ten minutes. */
@@ -133,19 +153,28 @@ async function isStreamTarget(address: unknown): Promise<boolean> {
   return listedByRegistry(target);
 }
 
+/** A Stream contract a call's argument may name: a Stream target other than Multicall3. */
+async function isStreamContract(address: unknown): Promise<boolean> {
+  if (typeof address === "string" && address.toLowerCase() === MULTICALL3.toLowerCase()) return false;
+  return isStreamTarget(address);
+}
+
 /**
- * The targets inside a Multicall3 aggregate3 call; every one must itself be a
- * Stream target. Viem's multicall3Abi decodes only aggregate3, getEthBalance
+ * The calls inside a Multicall3 aggregate3 call; every one must itself be a
+ * Stream read. Viem's multicall3Abi decodes only aggregate3, getEthBalance
  * and getCurrentBlockTimestamp; the last two carry no call list, and any other
  * selector does not decode, so both are refused.
  */
-function multicallTargets(data: unknown): readonly Address[] | null {
+function multicallCalls(data: unknown): readonly { readonly target: unknown; readonly callData: unknown }[] | null {
   if (typeof data !== "string" || !data.startsWith("0x")) return null;
   try {
     const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
     const calls: unknown = decoded.args?.[0];
     if (!Array.isArray(calls)) return null;
-    return calls.map((call) => (call as { target: Address }).target);
+    return calls.map((call) => {
+      const { target, callData } = call as { readonly target?: unknown; readonly callData?: unknown };
+      return { target, callData };
+    });
   } catch {
     return null;
   }
@@ -193,7 +222,9 @@ function checkedCall(raw: unknown): CheckedCall | string {
   if (typeof calldata === "string") checked.data = calldata;
   if (typeof from === "string") checked.from = from;
   if (typeof value === "string") checked.value = value;
-  if (typeof gas === "string") checked.gas = gas;
+  // Every call goes up with a gas limit, the caller's own if lower than the cap.
+  const capped = typeof gas === "string" && BigInt(gas) < STREAM_CALL_GAS_CAP ? BigInt(gas) : STREAM_CALL_GAS_CAP;
+  checked.gas = `0x${capped.toString(16)}`;
   return checked;
 }
 
@@ -201,21 +232,43 @@ async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
   // [call, block tag] only: a third parameter (a state override) could replace a
   // Stream contract's code with the caller's own and run it on our RPC.
   if (params.length > 2) return "A call takes only { to, data } and a block tag; state overrides are refused.";
-  if (params.length === 2 && typeof params[1] !== "string") return "A call's block must be a tag or a block number.";
+  const blockRefusal = await refuseCallBlock(params[1]);
+  if (blockRefusal) return blockRefusal;
   const call = checkedCall(params[0]);
   if (typeof call === "string") return call;
   if (!(await isStreamTarget(call.to))) return "The call does not target a 6529 Stream contract.";
-  if (call.to?.toLowerCase() === MULTICALL3.toLowerCase()) {
-    const targets = multicallTargets(call.data);
-    if (!targets) return "Multicall3 is relayed only for aggregate3 reads.";
-    for (const target of targets) {
-      // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
-      if (typeof target === "string" && target.toLowerCase() === MULTICALL3.toLowerCase()) {
-        return "A multicall may not call Multicall3 again.";
-      }
-      if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
-    }
+  if (call.to?.toLowerCase() !== MULTICALL3.toLowerCase()) {
+    return refuseCalldata(abisAt(call.to ?? ""), call.data, false, isStreamContract);
   }
+  const calls = multicallCalls(call.data);
+  if (!calls) return "Multicall3 is relayed only for aggregate3 reads.";
+  for (const { target, callData } of calls) {
+    // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
+    if (typeof target === "string" && target.toLowerCase() === MULTICALL3.toLowerCase()) {
+      return "A multicall may not call Multicall3 again.";
+    }
+    if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
+    const refusal = await refuseCalldata(abisAt(target as string), callData as string | undefined, true, isStreamContract);
+    if (refusal) return `Inside the multicall: ${refusal}`;
+  }
+  return null;
+}
+
+/**
+ * A call's block: "latest" (or none), or a block number from the instances'
+ * first block to just past the head, the rule a block read follows ahead.
+ * "earliest", "pending", other tags and EIP-1898 objects (a block hash) are
+ * refused. The pages read "latest", and re-simulate a sent transaction at its
+ * receipt's block.
+ */
+async function refuseCallBlock(block: unknown): Promise<Refusal> {
+  if (block === undefined || block === "latest") return null;
+  if (typeof block !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(block)) {
+    return "A call's block must be \"latest\" or a block number.";
+  }
+  const number = BigInt(block);
+  if (number < earliestStartBlock()) return "A call cannot read before the instances' first block.";
+  if (number > (await headBlock()) + BLOCK_WINDOW_AHEAD) return "A call's block is too far past the head.";
   return null;
 }
 
@@ -430,8 +483,10 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
     // browser decodes them as it would from any RPC.
     const failure = errorOf(error);
     const raw = (error as { cause?: { data?: unknown } }).cause?.data ?? (error as { data?: unknown }).data;
-    // Only revert data (a hex string) is relayed; text, objects and arrays could carry the URL.
-    const data = typeof raw === "string" && /^0x[0-9a-fA-F]*$/.test(raw) ? raw : undefined;
+    // Only revert data (a hex string, within the answer cap) is relayed; text,
+    // objects and arrays could carry the URL.
+    const data =
+      typeof raw === "string" && raw.length <= MAX_RESPONSE_BYTES && /^0x[0-9a-fA-F]*$/.test(raw) ? raw : undefined;
     return { jsonrpc: "2.0", id: request.id, error: data === undefined ? failure : { ...failure, data } };
   }
 }

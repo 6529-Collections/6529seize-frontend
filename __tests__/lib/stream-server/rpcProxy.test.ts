@@ -7,6 +7,11 @@ const STREAM = "0x1111111111111111111111111111111111111111";
 const REGISTRY = "0x2222222222222222222222222222222222222222";
 const LISTED_TOKEN = "0x3333333333333333333333333333333333333333";
 const STRANGER = "0x4444444444444444444444444444444444444444";
+// The test-only open gate: the instance's `addresses` carry it, the SDK's do not.
+const OPEN_GATE = "0x6666666666666666666666666666666666666666";
+const ACCOUNTS = "0x8888888888888888888888888888888888888888";
+const VAULT = "0x9999999999999999999999999999999999999999";
+const MANAGER = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 // The instance's governing multisig: named in the SDK's description, but not one of its contracts.
 const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -34,12 +39,29 @@ jest.mock("@/lib/stream/instances", () => ({
     {
       startBlock: START_BLOCK,
       sdk: { addresses: { stream: STREAM, independentRegistry: REGISTRY }, network: OWNER },
-      addresses: { stream: STREAM, independentRegistry: REGISTRY },
+      addresses: {
+        stream: STREAM,
+        independentRegistry: REGISTRY,
+        openGate: OPEN_GATE,
+        accounts: ACCOUNTS,
+        feeVault: VAULT,
+        accessManager: MANAGER,
+      },
     },
   ],
 }));
 
-import { encodeFunctionData, multicall3Abi, zeroAddress } from "viem";
+import {
+  accessManagerAbi,
+  accountsAbi,
+  englishAuctionAbi,
+  governedVaultAbi,
+  independentStreamRegistryAbi,
+  sepoliaOpenGateAbi,
+  stream6529Abi,
+  streamEditions6529Abi,
+} from "@6529-collections/stream-sdk/abis";
+import { encodeFunctionData, multicall3Abi, zeroAddress, type Abi, type Hex } from "viem";
 
 import {
   forwardStreamRpc,
@@ -49,11 +71,19 @@ import {
   parseStreamRpcRequest,
   readStreamRpcBody,
   refuseStreamRpcRequest,
+  STREAM_CALL_GAS_CAP,
   STREAM_RPC_METHODS,
   type StreamRpcRequest,
 } from "@/lib/stream-server/rpcProxy";
 
 const hex = (value: bigint) => `0x${value.toString(16)}`;
+
+// A read every Stream token answers: ownerOf(1).
+const READ = encodeFunctionData({ abi: stream6529Abi, functionName: "ownerOf", args: [1n] });
+
+function calldata(abi: Abi, functionName: string, args: readonly unknown[] = []): Hex {
+  return encodeFunctionData({ abi, functionName, args } as never);
+}
 
 function request(method: string, params: unknown[]): StreamRpcRequest {
   return { id: 1, method, params };
@@ -63,7 +93,7 @@ function multicallTo(targets: readonly string[]): string {
   return encodeFunctionData({
     abi: multicall3Abi,
     functionName: "aggregate3",
-    args: [targets.map((target) => ({ target: target as `0x${string}`, allowFailure: false, callData: "0x" as const }))],
+    args: [targets.map((target) => ({ target: target as `0x${string}`, allowFailure: false, callData: READ }))],
   });
 }
 
@@ -173,31 +203,58 @@ describe("readStreamRpcBody", () => {
 
 describe("refuseStreamRpcRequest: contract calls", () => {
   it("relays a call to an instance contract", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, "latest"]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ }, "latest"]))).resolves.toBeNull();
   });
 
   it("relays a call to a token the Independent registry lists", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: LISTED_TOKEN, data: "0x" }]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: LISTED_TOKEN, data: READ }]))).resolves.toBeNull();
   });
 
   it("refuses a call to any other contract", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STRANGER, data: "0x" }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STRANGER, data: READ }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
     );
   });
 
   it("refuses a state override or any parameter after the block tag", async () => {
     const override = { [STREAM]: { code: "0x6000" } };
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, "latest", override]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ }, "latest", override]))).resolves.toBe(
       "A call takes only { to, data } and a block tag; state overrides are refused."
     );
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, override]))).resolves.toBe(
-      "A call's block must be a tag or a block number."
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ }, override]))).resolves.toBe(
+      `A call's block must be "latest" or a block number.`
     );
   });
 
+  it("relays a call to the open gate, which only the instance's own addresses name", async () => {
+    const gateRead = calldata(sepoliaOpenGateAbi, "SEPOLIA_CHAIN_ID");
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: OPEN_GATE, data: gateRead }]))).resolves.toBeNull();
+  });
+
+  it("relays a call at the latest block, or a block from the first block to just past the head", async () => {
+    for (const block of [undefined, "latest", hex(START_BLOCK), hex(HEAD_BLOCK), hex(HEAD_BLOCK + 16n)]) {
+      const params = block === undefined ? [{ to: STREAM, data: READ }] : [{ to: STREAM, data: READ }, block];
+      await expect(refuseStreamRpcRequest(request("eth_call", params))).resolves.toBeNull();
+    }
+  });
+
+  it("refuses a call before the first block, far past the head, by hash or with another tag", async () => {
+    const call = { to: STREAM, data: READ };
+    await expect(refuseStreamRpcRequest(request("eth_call", [call, hex(START_BLOCK - 1n)]))).resolves.toBe(
+      "A call cannot read before the instances' first block."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [call, hex(HEAD_BLOCK + 17n)]))).resolves.toBe(
+      "A call's block is too far past the head."
+    );
+    for (const block of ["earliest", "pending", "safe", "finalized", "0x", "12", `0x${"a".repeat(64)}`, { blockHash: `0x${"a".repeat(64)}` }, { blockNumber: hex(HEAD_BLOCK) }, null, 1]) {
+      await expect(refuseStreamRpcRequest(request("eth_call", [call, block]))).resolves.toBe(
+        `A call's block must be "latest" or a block number.`
+      );
+    }
+  });
+
   it("refuses a call to the governing multisig, which is not one of the instance's contracts", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: OWNER, data: "0x" }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: OWNER, data: READ }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
     );
   });
@@ -209,7 +266,7 @@ describe("refuseStreamRpcRequest: contract calls", () => {
       refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: checked, input: unchecked }]))
     ).resolves.toBe("A call's input must be the same as its data.");
     await expect(
-      refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", input: 7 }]))
+      refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ, input: 7 }]))
     ).resolves.toBe("A call's input must be the same as its data.");
   });
 
@@ -227,20 +284,20 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x1" }]))).resolves.toBe(
       "A call's data must be hex bytes."
     );
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", from: "me" }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ, from: "me" }]))).resolves.toBe(
       "A call's from must be an address."
     );
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", value: 5 }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ, value: 5 }]))).resolves.toBe(
       "A call's value and gas must be hex quantities."
     );
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x", gas: "lots" }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: READ, gas: "lots" }]))).resolves.toBe(
       "A call's value and gas must be hex quantities."
     );
   });
 
   it("refuses a call without a target", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", []))).resolves.toBe("A call needs { to, data }.");
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ data: "0x" }]))).resolves.toBe(
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ data: READ }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
     );
   });
@@ -298,6 +355,105 @@ describe("refuseStreamRpcRequest: contract calls", () => {
   it("refuses a Multicall3 call it cannot decode", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: "0xdeadbeef" }]))).resolves.toBe(
       "Multicall3 is relayed only for aggregate3 reads."
+    );
+  });
+});
+
+describe("refuseStreamRpcRequest: what a call runs", () => {
+  const call = (to: string, data: Hex, from?: string) =>
+    refuseStreamRpcRequest(request("eth_call", [from ? { to, data, from } : { to, data }, "latest"]));
+  const ACCOUNT = "0x7777777777777777777777777777777777777777";
+
+  it("relays the reads and the simulated writes the pages send", async () => {
+    const reads: readonly [string, Hex][] = [
+      [STREAM, calldata(stream6529Abi, "ownerOf", [1n])],
+      [STREAM, calldata(stream6529Abi, "tokenURI", [1n])],
+      [LISTED_TOKEN, READ],
+      [REGISTRY, calldata(independentStreamRegistryAbi, "templateOf", [ACCOUNT])],
+      [OPEN_GATE, calldata(sepoliaOpenGateAbi, "SEPOLIA_CHAIN_ID")],
+    ];
+    for (const [to, data] of reads) await expect(call(to, data)).resolves.toBeNull();
+    await expect(call(MULTICALL3, multicallTo([STREAM, LISTED_TOKEN]) as Hex)).resolves.toBeNull();
+    // A simulated write the pages send: the curated flow's createCollection on the open gate.
+    const create = calldata(sepoliaOpenGateAbi, "createCollection", ["Test", `0x${"00".repeat(32)}`]);
+    await expect(call(OPEN_GATE, create, ACCOUNT)).resolves.toBeNull();
+    // A write the pages never send.
+    await expect(call(STREAM, calldata(stream6529Abi, "approve", [ACCOUNT, 1n]), ACCOUNT)).resolves.toBe(
+      "The relay does not simulate approve."
+    );
+  });
+
+  it("refuses calldata that is not a function of the target's ABI", async () => {
+    await expect(call(STREAM, "0x")).resolves.toBe("The call is not a function of its 6529 Stream contract.");
+    await expect(call(STREAM, "0xdeadbeef")).resolves.toBe("The call is not a function of its 6529 Stream contract.");
+    // A real function, but of another contract's ABI.
+    await expect(call(STREAM, calldata(englishAuctionAbi, "bid", [1n, ACCOUNT]))).resolves.toBe(
+      "The call is not a function of its 6529 Stream contract."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM }]))).resolves.toBe("A call must name a function.");
+  });
+
+  it("refuses token transfers, whose receiver callback would run the caller's contract", async () => {
+    const transfer1155 = calldata(streamEditions6529Abi, "safeTransferFrom", [ACCOUNT, STRANGER, 0n, 0n, "0x1234"]);
+    // The editions ABI's transfer, sent to a contract read by that ABI: the listed token takes the editions ABI too.
+    await expect(call(LISTED_TOKEN, transfer1155, ACCOUNT)).resolves.toBe("The relay does not run safeTransferFrom.");
+    const transfer721 = encodeFunctionData({
+      abi: stream6529Abi,
+      functionName: "safeTransferFrom",
+      args: [ACCOUNT, STRANGER, 1n, "0x1234"],
+    });
+    await expect(call(STREAM, transfer721, ACCOUNT)).resolves.toBe("The relay does not run safeTransferFrom.");
+    // Inside a multicall, nothing but reads runs.
+    const wrapped = encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [[{ target: STREAM as `0x${string}`, allowFailure: true, callData: transfer721 }]],
+    });
+    await expect(call(MULTICALL3, wrapped)).resolves.toBe("Inside the multicall: The relay does not run safeTransferFrom.");
+  });
+
+  it("refuses execute and forward, whatever their arguments", async () => {
+    await expect(call(MANAGER, calldata(accessManagerAbi, "execute", [STREAM, READ]))).resolves.toBe(
+      "The relay does not run execute."
+    );
+    for (const asset of [STRANGER, zeroAddress]) {
+      await expect(call(VAULT, calldata(governedVaultAbi, "forward", [asset, 1n]), ACCOUNT)).resolves.toBe(
+        "The relay does not run forward."
+      );
+    }
+  });
+
+  it("refuses a read whose contract argument is not a Stream contract, and keeps account arguments free", async () => {
+    const isArtist = (token: string, account: string) => calldata(accountsAbi, "isArtist", [token, 1n, account]);
+    // Accounts.isArtist calls `token`; `account` is a storage key.
+    await expect(call(ACCOUNTS, isArtist(STREAM, STRANGER))).resolves.toBeNull();
+    await expect(call(ACCOUNTS, isArtist(LISTED_TOKEN, ACCOUNT))).resolves.toBeNull();
+    // Zero stands for ETH only as an asset or currency; a zero token is refused.
+    await expect(call(ACCOUNTS, isArtist(zeroAddress, ACCOUNT))).resolves.toBe(
+      "The call's token argument must be a 6529 Stream contract."
+    );
+    await expect(call(ACCOUNTS, isArtist(STRANGER, ACCOUNT))).resolves.toBe(
+      "The call's token argument must be a 6529 Stream contract."
+    );
+    // Multicall3 is a call target, never a contract argument.
+    await expect(call(ACCOUNTS, isArtist(MULTICALL3, ACCOUNT))).resolves.toBe(
+      "The call's token argument must be a 6529 Stream contract."
+    );
+    // The same rule inside a multicall.
+    const wrapped = encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [[{ target: ACCOUNTS as `0x${string}`, allowFailure: true, callData: isArtist(STRANGER, ACCOUNT) }]],
+    });
+    await expect(call(MULTICALL3, wrapped)).resolves.toBe(
+      "Inside the multicall: The call's token argument must be a 6529 Stream contract."
+    );
+  });
+
+  it("refuses every call to an instance contract the relay has no ABI for", async () => {
+    const { refuseCalldata } = await import("@/lib/stream-server/callRules");
+    await expect(refuseCalldata([], READ, false, async () => true)).resolves.toBe(
+      "That 6529 Stream contract takes no calls through the relay."
     );
   });
 });
@@ -391,7 +547,29 @@ describe("forwardStreamRpc", () => {
   it("sends a call given only input upstream as data", async () => {
     mockRequest.mockResolvedValueOnce("0x");
     await forwardStreamRpc(request("eth_call", [{ to: STREAM, input: "0xabcd" }]));
-    expect(mockRequest).toHaveBeenCalledWith({ method: "eth_call", params: [{ to: STREAM, data: "0xabcd" }] });
+    expect(mockRequest).toHaveBeenCalledWith({
+      method: "eth_call",
+      params: [{ to: STREAM, data: "0xabcd", gas: `0x${STREAM_CALL_GAS_CAP.toString(16)}` }],
+    });
+  });
+
+  it("sends every eth_call with the gas cap, or the caller's gas when lower", async () => {
+    const cap = `0x${STREAM_CALL_GAS_CAP.toString(16)}`;
+    for (const [gas, sent] of [
+      [undefined, cap],
+      [`0x${(STREAM_CALL_GAS_CAP + 1n).toString(16)}`, cap],
+      [`0x${"f".repeat(64)}`, cap],
+      ["0x5208", "0x5208"],
+    ] as const) {
+      mockRequest.mockResolvedValueOnce("0x");
+      await forwardStreamRpc(request("eth_call", [gas === undefined ? { to: STREAM, data: READ } : { to: STREAM, data: READ, gas }, "latest"]));
+      expect(mockRequest).toHaveBeenLastCalledWith({ method: "eth_call", params: [{ to: STREAM, data: READ, gas: sent }, "latest"] });
+    }
+    // A multicall is one call: the cap covers all of it.
+    mockRequest.mockResolvedValueOnce("0x");
+    const batch = multicallTo([STREAM, LISTED_TOKEN]);
+    await forwardStreamRpc(request("eth_call", [{ to: MULTICALL3, data: batch }, "latest"]));
+    expect(mockRequest).toHaveBeenLastCalledWith({ method: "eth_call", params: [{ to: MULTICALL3, data: batch, gas: cap }, "latest"] });
   });
 
   it("passes the RPC's own reason and revert data back", async () => {
@@ -454,6 +632,16 @@ describe("forwardStreamRpc", () => {
   it("keeps hex revert data as it is", async () => {
     mockRequest.mockRejectedValueOnce(Object.assign(new Error("x"), { code: 3, details: "execution reverted", data: "0xdeadbeef" }));
     await expect(forwardStreamRpc(request("eth_call", [{ to: STREAM }]))).resolves.toMatchObject({ error: { data: "0xdeadbeef" } });
+  });
+
+  it("drops revert data over the answer cap and keeps the reason", async () => {
+    const huge = `0x${"ab".repeat(MAX_RESPONSE_BYTES / 2)}`;
+    mockRequest.mockRejectedValueOnce(Object.assign(new Error("x"), { code: 3, details: "execution reverted", data: huge }));
+    await expect(forwardStreamRpc(request("eth_call", [{ to: STREAM }]))).resolves.toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: 3, message: "execution reverted" },
+    });
   });
 
   it("does not relay an answer over the size cap", async () => {
