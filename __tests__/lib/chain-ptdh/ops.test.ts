@@ -194,6 +194,42 @@ describe("ptdhGrantRequest", () => {
     expect(op.request.body["grantees"]).toHaveLength(20);
   });
 
+  it("takes 18 holders once one is a wallet", () => {
+    const grantees = [
+      ...Array.from({ length: 17 }, (_, k) => identity((k + 16).toString(16))),
+      holderWallet(HOLDER_WALLET),
+    ];
+    const op = ptdhGrantRequest(giver, grantInput({ grantees, amounts: [1n] }));
+    expect(op.request.body["grantees"]).toHaveLength(18);
+  });
+
+  it("drops an id repeated in a scope and sorts each list, as the node's page does", () => {
+    const op = ptdhGrantRequest(
+      giver,
+      grantInput({
+        scope: {
+          ...grantInput().scope,
+          waves: [
+            WAVE_A,
+            WAVE_B,
+            WAVE_A,
+            WAVE_B.toUpperCase().replace("0X", "0x") as Hex,
+          ],
+        },
+      })
+    );
+    const scope = op.request.body["scope"] as { waves: Hex[] };
+    expect(scope.waves).toEqual([WAVE_B, WAVE_A]);
+    expect(op).toEqual(
+      ptdhGrantRequest(
+        giver,
+        grantInput({
+          scope: { ...grantInput().scope, waves: [WAVE_B, WAVE_A] },
+        })
+      )
+    );
+  });
+
   it.each([
     [
       "no identity",
@@ -229,6 +265,24 @@ describe("ptdhGrantRequest", () => {
         ),
       "A grant names 1 to 20 holders.",
       { most: "20" },
+    ],
+    [
+      "19 holders when one is a wallet",
+      () =>
+        ptdhGrantRequest(
+          giver,
+          grantInput({
+            grantees: [
+              ...Array.from({ length: 18 }, (_, k) =>
+                identity((k + 16).toString(16))
+              ),
+              holderWallet(HOLDER_WALLET),
+            ],
+            amounts: [1n],
+          })
+        ),
+      "A grant names at most 18 holders when one is a wallet.",
+      { most: "18" },
     ],
     [
       "more amounts than holders",
@@ -369,18 +423,6 @@ describe("ptdhGrantRequest", () => {
         ),
       "The 6529 Network doesn't take what this grant covers.",
       { field: "1", item: "0" },
-    ],
-    [
-      "a wave twice in a scope",
-      () =>
-        ptdhGrantRequest(
-          giver,
-          grantInput({
-            scope: { ...grantInput().scope, waves: [WAVE_A, WAVE_A] },
-          })
-        ),
-      "The 6529 Network doesn't take what this grant covers.",
-      { field: "1", item: "2" },
     ],
   ])("refuses %s", (_name, run, message, values) => {
     expect(refusal(run)).toEqual({ reason: "rejected", message, values });

@@ -27,7 +27,8 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * Each request is refused here, before a wallet is asked to sign, when the
  * 6529 Network would refuse its body: a list past its limit, a malformed
  * id, a holder or a grant named twice, an amount out of range, or a body
- * that breaks step 6 (`checkBodyRules`). The end day must be 2 to 366 days
+ * that breaks step 6 (`checkBodyRules`). An id repeated in a scope is
+ * dropped instead, as the node's page does. The end day must be 2 to 366 days
  * after the TDH day in force; that depends on the day, so the caller checks
  * it, and here it is only a uint32 above 0.
  */
@@ -42,6 +43,14 @@ const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
 const SCOPE_TAG = "6529.PtdhScope.v1";
 
 const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
+
+/**
+ * A wallet holder costs more work than an identity: 18 wallets fit under
+ * maxTxWork's floor of 5,870,000 and 20 don't. So once any holder is a
+ * wallet, a grant names at most 18, as the node's page allows
+ * (MAX_GRANTEES_WITH_WALLETS).
+ */
+const MAX_HOLDERS_WITH_WALLETS = 18;
 
 /**
  * Who makes the change: the identity it is for, and the key that signs. The
@@ -139,7 +148,10 @@ function checkStep6(
   );
 }
 
-/** A scope's lists in lowercase and ascending, as the chain takes them. */
+/**
+ * A scope's lists in lowercase, each id once and ascending, as the chain
+ * takes them. A repeat is dropped, as the node's page does, not refused.
+ */
 function scopeBody(scope: GrantScope): GrantScope {
   const { flags } = scope;
   if (!Number.isInteger(flags) || flags < 0 || flags > 0xff) {
@@ -150,7 +162,7 @@ function scopeBody(scope: GrantScope): GrantScope {
     if (!out.every((id) => WORD.test(id))) {
       throw refused(SCOPE_REFUSED);
     }
-    return out.sort(byBytes);
+    return [...new Set(out)].sort(byBytes);
   };
   return {
     flags,
@@ -172,13 +184,22 @@ function granteeOf(party: PtdhParty): PtdhGrantee | null {
     : { kind: PTDH_GRANTEE_KIND.WALLET, id: addressKeyId(wallet) };
 }
 
-/** 1 to maxGranteesPerTx holders, each well formed and named once. */
+/**
+ * 1 to maxGranteesPerTx holders, or to 18 once any is a wallet, each well
+ * formed and named once.
+ */
 function granteeBodies(parties: readonly PtdhParty[]): PtdhGrantee[] {
-  const most = PTDH_PARAMS.MAX_GRANTEES_PER_TX;
+  const withWallet = parties.some((party) => party.kind === "wallet");
+  const most = withWallet
+    ? Math.min(MAX_HOLDERS_WITH_WALLETS, PTDH_PARAMS.MAX_GRANTEES_PER_TX)
+    : PTDH_PARAMS.MAX_GRANTEES_PER_TX;
   if (parties.length === 0 || parties.length > most) {
-    throw refused(`A grant names 1 to ${most} holders.`, {
-      most: String(most),
-    });
+    throw refused(
+      withWallet
+        ? `A grant names at most ${most} holders when one is a wallet.`
+        : `A grant names 1 to ${most} holders.`,
+      { most: String(most) }
+    );
   }
   const named = new Set<string>();
   return parties.map((party, index) => {
