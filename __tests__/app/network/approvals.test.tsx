@@ -255,6 +255,12 @@ describe("ApprovalsPage", () => {
           name: "The contract on Sepolia",
         });
         expect(table).toHaveClass("tw-table-fixed", "tw-w-full");
+        // Without these two, the site's empty row pseudo-elements become two
+        // more columns and squeeze the values.
+        expect(table).toHaveClass(
+          "[&_:is(thead,tbody,tr)::before]:tw-content-none",
+          "[&_:is(thead,tbody,tr)::after]:tw-content-none"
+        );
         for (const value of [ADDRESS, CODE_HASH]) {
           const code = within(table).getByText(value);
           expect(code.tagName).toBe("CODE");

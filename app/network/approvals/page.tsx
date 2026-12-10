@@ -58,6 +58,10 @@ const HEX =
   "tw-min-w-0 tw-break-all tw-font-mono tw-text-[13px] tw-leading-6 tw-text-iron-100";
 const TABLE_HEADER =
   "tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 tw-text-left tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400";
+// The site's styles give table rows empty ::before and ::after boxes. A table
+// with a fixed layout counts each as a column, so they are switched off here.
+const TABLE =
+  "tw-m-0 tw-w-full tw-table-fixed tw-border-collapse tw-border-0 [&_:is(thead,tbody,tr)::before]:tw-content-none [&_:is(thead,tbody,tr)::after]:tw-content-none";
 const TABLE_CELL =
   "tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 tw-align-top tw-text-sm tw-leading-6 tw-text-iron-300";
 
@@ -200,7 +204,7 @@ function ContractTable() {
   return (
     <div className={`${TDH_PANEL} tw-mt-6 tw-overflow-hidden`}>
       {/* A fixed layout keeps the table inside its column on a narrow screen. */}
-      <table className="tw-m-0 tw-w-full tw-table-fixed tw-border-collapse tw-border-0">
+      <table className={TABLE}>
         <caption className="tw-caption-top tw-px-4 tw-py-3 tw-text-left tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-100">
           {t(LOCALE, "approvals.facts.table.caption")}
         </caption>
