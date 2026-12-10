@@ -127,6 +127,47 @@ describe("dropShowsEntry", () => {
   it("matches an entry with an attached file on a drop that lists none", () => {
     expect(dropShowsEntry(drop({}, { attachments: [] }), fields)).toBe(true);
   });
+
+  // 6529.io stores a referenced NFT's contract in lowercase and its token
+  // and name as given, drops a repeat of all three, and keeps no order.
+  const CONTRACT = `0x${"ab".repeat(20)}`;
+  const nft = (token: unknown, name = "Card") => ({
+    contract: CONTRACT,
+    token,
+    name,
+  });
+  const withNfts = (referenced_nfts: unknown[]) => ({
+    ...fields,
+    referenced_nfts,
+  });
+
+  it("tells a drop that differs only in one referenced NFT apart", () => {
+    const shown = drop({ referenced_nfts: [nft("1"), nft("2")] });
+    expect(dropShowsEntry(shown, withNfts([nft("1"), nft("3")]))).toBe(false);
+    expect(dropShowsEntry(shown, withNfts([nft("1"), nft("2", "card")]))).toBe(
+      false
+    );
+    expect(dropShowsEntry(shown, withNfts([nft("1")]))).toBe(false);
+    expect(dropShowsEntry(shown, withNfts([nft("1"), nft("02")]))).toBe(false);
+    // A token that isn't text never shows on a drop.
+    expect(dropShowsEntry(shown, withNfts([nft("1"), nft(2)]))).toBe(false);
+  });
+
+  it("matches the same referenced NFTs in another order, a contract in another case, and a repeat", () => {
+    const shown = drop({ referenced_nfts: [nft("1"), nft("2")] });
+    expect(
+      dropShowsEntry(
+        shown,
+        withNfts([
+          nft("2"),
+          { ...nft("1"), contract: `0x${"AB".repeat(20)}` },
+          nft("2"),
+        ])
+      )
+    ).toBe(true);
+    // A drop that lists none, with the field left out.
+    expect(dropShowsEntry(drop(), withNfts([]))).toBe(true);
+  });
 });
 
 describe("readEntryFields", () => {

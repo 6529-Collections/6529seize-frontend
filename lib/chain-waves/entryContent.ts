@@ -96,19 +96,42 @@ const metadataKeys = (value: unknown): string[] =>
     )
     .sort((a, b) => (a < b ? -1 : Number(a > b)));
 
+/**
+ * The NFTs referred to, as 6529.io stores an entry's, in any order: the
+ * contract in lowercase, the token and the name exactly as given, and a
+ * repeat of all three dropped. No list is an empty one. An item it would
+ * refuse to store keeps its own form, so no drop matches it.
+ */
+const nftKeys = (value: unknown): string[] =>
+  [
+    ...new Set(
+      asList(value).map((item) => {
+        const nft = asRecord(item);
+        const contract = nft["contract"];
+        return JSON.stringify([
+          typeof contract === "string" ? lower(contract) : contract,
+          nft["token"],
+          nft["name"],
+        ]);
+      })
+    ),
+  ].sort((a, b) => (a < b ? -1 : Number(a > b)));
+
 const sameList = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((item, index) => item === b[index]);
 
 /**
  * Whether the drop shows this content, compared as 6529.io stores it: the
- * same title, the same parts (words, media, quoted drop) in order, and the
- * same metadata rows. These are what an edit form fills in from the drop;
- * a drop that differs in any of them shows another version.
+ * same title, the same parts (words, media, quoted drop) in order, the
+ * same metadata rows and the same referenced NFTs. These are what an edit
+ * form fills in from the drop; a drop that differs in any of them shows
+ * another version.
  */
 export function dropShowsEntry(drop: ApiDrop, fields: EntryFields): boolean {
   return (
     asStored(fields["title"]) === asStored(drop.title) &&
     sameList(asList(fields["parts"]).map(partKey), drop.parts.map(partKey)) &&
-    sameList(metadataKeys(fields["metadata"]), metadataKeys(drop.metadata))
+    sameList(metadataKeys(fields["metadata"]), metadataKeys(drop.metadata)) &&
+    sameList(nftKeys(fields["referenced_nfts"]), nftKeys(drop.referenced_nfts))
   );
 }
