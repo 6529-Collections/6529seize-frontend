@@ -57487,6 +57487,20 @@ components:
         subscribed_count:
           type: integer
           format: int64
+        eligibility_count:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: >-
+            Card eligibility shown by the upcoming subscriptions forecast during
+            rollover. Null means no opening card has complete mint and ownership
+            data yet.
+        eligibility_is_estimate:
+          type: boolean
+          description: >-
+            Whether eligibility_count projects current-season sets from the
+            cards indexed so far.
     PhaseAirdrop:
       type: object
       required:
@@ -57656,6 +57670,30 @@ components:
         subscription_eligibility_count:
           type: integer
           format: int64
+        eligibility_rollover:
+          $ref: "#/components/schemas/ApiSubscriptionEligibilityRollover"
+    ApiSubscriptionEligibilityRollover:
+      type: object
+      description: >-
+        Eligibility context while one of the first three cards of a season is
+        next.
+      required:
+        - next_card_position
+        - current_season_eligibility
+      properties:
+        next_card_position:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Position of the next card in the season.
+        current_season_eligibility:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: >-
+            Estimated eligibility for card 4 onward. Null means no opening card
+            has complete mint and ownership data yet.
     SubscriptionLog:
       type: object
       required:

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/subscription-rollover";
 import {
   getDropdownTriggerClasses,
   getEmbeddedDropdownClasses,
@@ -141,6 +142,22 @@ export default function MemeSubscriptionRow(
   const id = `subscription-${props.subscription.token_id}`;
   const isCompact = props.variant === "compact";
   const locale = useBrowserLocale();
+  const forecastEligibility = props.subscription.eligibility_count;
+  const hasForecast = !isCompact && forecastEligibility !== undefined;
+  const showRequestedQuantity =
+    hasForecast && props.subscription.eligibility_is_estimate;
+  const requestLimit = showRequestedQuantity
+    ? Math.max(props.eligibilityCount, forecastEligibility ?? 0)
+    : props.eligibilityCount;
+  const forecastMessage = props.subscription.eligibility_is_estimate
+    ? "subscriptions.upcoming.estimatedEligibility"
+    : "subscriptions.settings.eligibilityBadge";
+  const forecastLabel =
+    typeof forecastEligibility === "number"
+      ? t(locale, forecastMessage, {
+          count: formatInteger(locale, forecastEligibility),
+        })
+      : "—";
   const allocationDetailsId = useId();
   const dateTooltipId = useId();
   const [showAllocationDetails, setShowAllocationDetails] = useState(false);
@@ -158,9 +175,15 @@ export default function MemeSubscriptionRow(
   );
 
   const [selectedCount, setSelectedCount] = useState<number>(subscribedCount);
+  const displayedCount = Math.max(
+    0,
+    showRequestedQuantity
+      ? selectedCount
+      : Math.min(selectedCount, props.eligibilityCount)
+  );
   const countOptions = useMemo(
-    () => Array.from({ length: props.eligibilityCount }, (_, i) => i + 1),
-    [props.eligibilityCount]
+    () => Array.from({ length: requestLimit }, (_, i) => i + 1),
+    [requestLimit]
   );
 
   useEffect(() => {
@@ -184,7 +207,7 @@ export default function MemeSubscriptionRow(
     props.readonly ||
     isSubmitting ||
     props.minting_today ||
-    (!subscribed && props.eligibilityCount < 1);
+    (!subscribed && requestLimit < 1);
   const finalWithMetadata = useMemo(() => {
     if (
       !props.first ||
@@ -349,22 +372,26 @@ export default function MemeSubscriptionRow(
           })}
           className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
         >
+          {showRequestedQuantity && (
+            <span className="tw-text-iron-400">
+              {t(locale, "subscriptions.upcoming.requestedQuantity")}{" "}
+            </span>
+          )}
           <span className="tw-font-normal tw-text-iron-100">
-            {formatInteger(
-              locale,
-              Math.max(0, Math.min(selectedCount, props.eligibilityCount))
-            )}
+            {formatInteger(locale, displayedCount)}
           </span>{" "}
-          <span className="tw-text-iron-500">
-            / {formatInteger(locale, props.eligibilityCount)}
-          </span>
+          {!hasForecast && (
+            <span className="tw-text-iron-500">
+              / {formatInteger(locale, props.eligibilityCount)}
+            </span>
+          )}
         </span>
       );
     }
 
     const isCountSelectDisabled =
-      props.eligibilityCount < 1 ||
-      (disableWhenSingleOption && props.eligibilityCount <= 1) ||
+      requestLimit < 1 ||
+      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1) ||
       props.readonly ||
       isSubmitting ||
       props.minting_today;
@@ -373,6 +400,11 @@ export default function MemeSubscriptionRow(
       <span
         className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountSelectDisabled ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
       >
+        {showRequestedQuantity && (
+          <span className="tw-pl-2 tw-text-meta tw-text-iron-400">
+            {t(locale, "subscriptions.upcoming.requestedQuantity")}
+          </span>
+        )}
         <span className="tw-relative tw-inline-flex tw-items-center">
           <select
             className={
@@ -380,14 +412,21 @@ export default function MemeSubscriptionRow(
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
                 : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
             }
-            value={Math.max(0, Math.min(selectedCount, props.eligibilityCount))}
+            value={displayedCount}
             disabled={isCountSelectDisabled}
             onChange={(e) => {
               handleCountChange(e.target.value).catch(() => undefined);
             }}
-            aria-label={`Select subscription quantity for ${props.title}`}
+            aria-label={
+              showRequestedQuantity
+                ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
+                    title: props.title,
+                    token: formatInteger(locale, props.subscription.token_id),
+                  })
+                : `Select subscription quantity for ${props.title}`
+            }
           >
-            {props.eligibilityCount < 1 && (
+            {requestLimit < 1 && (
               <option value={0} className="tw-bg-iron-900 tw-text-iron-100">
                 0
               </option>
@@ -401,6 +440,11 @@ export default function MemeSubscriptionRow(
                 {formatInteger(locale, num)}
               </option>
             ))}
+            {displayedCount > requestLimit && (
+              <option value={displayedCount} disabled>
+                {formatInteger(locale, displayedCount)}
+              </option>
+            )}
           </select>
           <ChevronDownIcon
             className={`tw-pointer-events-none tw-absolute tw-right-0.5 tw-size-4 ${
@@ -409,11 +453,13 @@ export default function MemeSubscriptionRow(
             aria-hidden="true"
           />
         </span>
-        <span
-          className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
-        >
-          / {formatInteger(locale, props.eligibilityCount)}
-        </span>
+        {!hasForecast && (
+          <span
+            className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
+          >
+            / {formatInteger(locale, props.eligibilityCount)}
+          </span>
+        )}
       </span>
     );
   };
@@ -626,6 +672,20 @@ export default function MemeSubscriptionRow(
               {props.title} #
               {formatInteger(locale, props.subscription.token_id)}
             </Link>
+            {hasForecast && (
+              <span className="tw-text-meta tw-font-normal tw-text-iron-400">
+                {forecastEligibility === null ? (
+                  <>
+                    <span aria-hidden="true">{forecastLabel}</span>
+                    <span className="tw-sr-only">
+                      {t(locale, "subscriptions.upcoming.eligibilityPending")}
+                    </span>
+                  </>
+                ) : (
+                  forecastLabel
+                )}
+              </span>
+            )}
           </span>
           <div
             className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${props.readonly ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]" : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end"}`}

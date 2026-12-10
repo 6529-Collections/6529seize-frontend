@@ -322,8 +322,14 @@ On the web and Android, the tab appears after the page loads.
   names are Automatic subscription mode and All eligible editions. The
   authentication, save payloads, success/error feedback and refresh behavior
   remain unchanged. A failed or rejected update retains the saved value.
-  `Edition Preference` also shows `Eligibility xN` and its original owner-only
-  explanation in the info icon beside the selected edition (hover, focus or tap). The selected edition and Eligibility share a line when space permits. Automatic is emerald with a dot; Manual and both edition values are neutral. The date and Eligibility wrap naturally when space is limited.
+  `Edition Preference` shows `Eligibility xN` when card 4 or a later card is
+  next. During the season opening it shows the remaining cards 1–3 using
+  previous-season sets, alongside the estimate for card 4 onward. A dash
+  marks the estimate while this season's first card and its holdings are
+  still being indexed. The owner explanation remains in the info icon
+  beside the selected edition (hover, focus or tap). The selected edition and
+  eligibility share a line when space permits. Automatic is emerald with a
+  dot. Manual and both edition values are neutral.
 - `Top up`:
   - sends ETH to the configured subscriptions address on the configured chain
   - uses exact backend-provided ETH for recommended and minimum options,
@@ -360,18 +366,26 @@ On the web and Android, the tab appears after the page loads.
     profile; a phase-less finalized record remains pending, and no message
     appears for unsubscribed rows, unpublished distribution, or failed lookups
   - phase and publication details refresh once per minute while the tab is visible
-  - subscribed rows show selected quantity / current eligibility, such as `2 / 2`
-  - subscribed rows keep the numeric quantity selector with every value from 1
-    through current eligibility when eligibility is positive; at zero eligibility,
-    it shows a single `0` option and is disabled without changing the saved request
+  - subscribed rows without a separate eligibility badge show selected
+    quantity / current eligibility, such as `2 / 2`. During the season
+    opening, cards 1–3 show the previous-season eligibility beside the card
+    title and just the quantity in the selector. Later cards show a
+    current-season estimate beside the title and label the quantity `Requested`
+  - the estimate uses complete sets of the current season's released, indexed
+    cards. It updates when holdings are refreshed and is pending until the
+    first card's holdings are indexed
+  - the quantity selector offers values from 1 through current eligibility.
+    During rollover, a higher card-specific estimate raises the limit and
+    allows opt-in for that card. At a limit of zero, the quantity selector
+    and opt-in are disabled
   - untouched automatic rows in Automatic / All eligible mode follow eligibility
     increases and decreases when consolidated balances are refreshed
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
-  - a saved manual quantity above eligibility is displayed at the eligibility
-    limit without changing the saved request: manual 11 displays `10 / 10` at
-    eligibility 10, then `11 / 12` after eligibility recovers to 12 and data is
-    refreshed
+  - rows without a separate eligibility badge display a saved quantity of 11
+    as `10 / 10` at eligibility 10 and `11 / 12` after eligibility recovers
+    to 12 and data refreshes. An estimated row displays the full saved request
+    even when new edits have a lower limit
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:

@@ -48,6 +48,155 @@ describe("MemeSubscriptionRow", () => {
   });
 
   it.each([
+    [10, false, "Eligibility x10"],
+    [null, true, "Eligibility pending"],
+    [5, true, "Estimated x5"],
+  ] as const)(
+    "displays the forecast for this row independently of the saved request",
+    (count, estimate, label) => {
+      renderWithAuth(
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 478,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 10,
+            eligibility_count: count,
+            eligibility_is_estimate: estimate,
+          }}
+          eligibilityCount={10}
+          readonly={false}
+          refresh={jest.fn()}
+          first={false}
+          date={null}
+        />
+      );
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("combobox")).toHaveValue("10");
+      if (estimate) {
+        expect(screen.getByText("Requested", { exact: true })).toBeVisible();
+      }
+      expect(
+        screen.queryByText("/ 10", { exact: true })
+      ).not.toBeInTheDocument();
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it("labels the saved request for visitors next to a different forecast", () => {
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 10,
+          eligibility_count: 5,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={10}
+        readonly
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />
+    );
+    expect(
+      screen.getByRole("group", { name: /subscription quantity/i })
+    ).toHaveTextContent("Requested 10");
+    expect(screen.getByText("Estimated x5")).toBeVisible();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("keeps a larger saved request visible and lets the owner select the higher estimate", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ count: 11 });
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: true,
+          subscribed_count: 12,
+          eligibility_count: 11,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={10}
+        readonly={false}
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />,
+      { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
+    );
+    expect(screen.getByText("Estimated x11")).toBeVisible();
+    const quantity = screen.getByRole("combobox", {
+      name: /requested quantity/i,
+    });
+    expect(quantity).toHaveValue("12");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(12);
+    expect(options[10]).toHaveTextContent("11");
+    expect(options[10]).toBeEnabled();
+    expect(options[11]).toHaveTextContent("12");
+    expect(options[11]).toBeDisabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
+    fireEvent.change(quantity, { target: { value: "11" } });
+    await waitFor(() => {
+      expect(commonApiPost).toHaveBeenCalledWith({
+        endpoint: "subscriptions/test-key/subscription-count",
+        body: { contract: "0x123", token_id: 478, count: 11 },
+      });
+      expect(quantity).toBeEnabled();
+      expect(quantity).toHaveValue("11");
+    });
+  });
+
+  it("allows opt-in when only the target card has a positive estimate", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ subscribed: true });
+    renderWithAuth(
+      <MemeSubscriptionRow
+        profileKey="test-key"
+        title="The Memes"
+        subscription={{
+          token_id: 478,
+          contract: "0x123",
+          consolidation_key: "test-key",
+          subscribed: false,
+          subscribed_count: 1,
+          eligibility_count: 3,
+          eligibility_is_estimate: true,
+        }}
+        eligibilityCount={0}
+        readonly={false}
+        refresh={jest.fn()}
+        first={false}
+        date={null}
+      />,
+      { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
+    );
+    expect(screen.getByText("Estimated x3")).toBeVisible();
+    const toggle = screen.getByRole("switch");
+    expect(toggle).toBeEnabled();
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(commonApiPost).toHaveBeenCalledWith({
+        endpoint: "subscriptions/test-key/subscription",
+        body: { contract: "0x123", token_id: 478, subscribed: true },
+      });
+      expect(toggle).toBeChecked();
+    });
+  });
+
+  it.each([
     { subscribed: true, label: "Subscribed" },
     { subscribed: false, label: "Not subscribed" },
   ])(
