@@ -35,6 +35,8 @@ owned by:
   status filtering, owner grant actions, and grant creation flow.
 - [Profile xTDH Received View](feature-xtdh-received-view.md): received
   collection/token/contributor drill-down and grant-details entry.
+- [Profile Proxy TDH Tab](feature-proxy-tdh-tab.md): the proxy TDH an
+  identity gave and holds on the 6529 Network, at `/{user}/proxy-tdh`.
 - [Profile Subscriptions Tab](feature-subscriptions-tab.md): subscription
   balance/settings/top-up/upcoming/history at `/{user}/subscriptions`.
 - [Profile Proxy Tab](feature-proxy-tab.md): proxy creation plus received/
