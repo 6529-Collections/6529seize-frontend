@@ -80,25 +80,29 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
 
 - The ending notice shows the line and button only with a signed-in identity,
   on the identity xTDH tab, `/xtdh` and `/network/xtdh`. The record is always
-  the signed-in identity's own, whichever profile the page shows.
+  the signed-in identity's own, whichever identity the page shows.
 - The browser builds a CSV from the public xTDH reads: the identity's stats,
   every page of its grants (all statuses), its collections, and every page of
   the tokens it holds in each collection. Where 6529.io lists fewer grants or
-  tokens than it counts, the browser reads the list again in other orders,
-  and a `note` row names any rows still missing. A collection list longer
-  than one page is also read in other orders.
+  tokens than it counts, the browser reads the list again in other orders.
+  For tokens it checks both counts: tokens with xTDH and tokens with an xTDH
+  rate. The collection list has no count, so a list longer than one page is
+  read in the other orders too, and the file says it can't show that list is
+  complete. The note in row 2 names any rows still missing.
 - The web saves `xtdh-record-<identity>-<YYYY-MM-DD>.csv`. The native app
-  opens the share sheet with the same file.
+  opens the share sheet with the same file. Closing the share sheet shows
+  no error. The file starts with a UTF-8 byte order mark, so Excel on
+  Windows reads names outside ASCII right.
 - While it builds, the button reads `Preparing your record…`. On failure a
   toast says `Couldn't make your xTDH record. Try again.` and nothing saves.
 - File layout:
   - Row 1: `xTDH record`, the handle (or primary address), the primary
-    address, and `made <UTC time> UTC`.
-  - Row 2: a `note`: grant status and dates are as of the time in row 1;
-    xTDH amounts and rates are from the last daily xTDH run, which
-    counts up to 00:00 UTC.
-  - Then a `note` row for each list with rows still missing, and the column
-    row: `section`, `item`, `collection`, `contract`,
+    address, and `made <UTC time>`, such as `made 2026-12-11T14:05:09Z`.
+  - Row 2: a `note`. Grant status, dates and rates are as of the time in
+    row 1. Every other figure is from the last daily xTDH run, which counts
+    up to 00:00 UTC. Numbers are rounded to 6 decimals. The same note names
+    any rows still missing.
+  - Row 3: the columns: `section`, `item`, `collection`, `contract`,
     `token`, `grant_id`, `status`, `tokens_in_grant`, `rate_per_day`, `xtdh`,
     `created_utc`, `start_utc`, `end_utc`.
   - `total` rows: `balance`, `generated`, `given`, `received`, each with a
@@ -108,7 +112,9 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
     `no end`.
   - `received` rows: one per token the identity held at the last daily run
     with xTDH on it or coming to it. They carry no grantor and no date.
-- Text cells that a spreadsheet would read as a formula start with `'`.
+- Cells follow the app's CSV rule. Text that starts with `=`, `+`, `-`,
+  `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet reads
+  it as text. A cell with a comma, quote or line break is quoted.
 
 ## User Journey
 

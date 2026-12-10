@@ -6,15 +6,27 @@ import type { AuthContextType } from "@/components/auth/authTypes";
 import XtdhRecordDownload from "@/components/xtdh/record/XtdhRecordDownload";
 import {
   fetchXtdhRecord,
+  UTF8_BOM,
   type XtdhRecordSource,
 } from "@/components/xtdh/record/xtdhRecord";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiXTdhStats } from "@/generated/models/ApiXTdhStats";
+import { shareTextFileInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+
+const mockCapacitor = { isCapacitor: false };
 
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
-  default: () => ({ isCapacitor: false }),
+  default: () => mockCapacitor,
 }));
+
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  shareTextFileInNativeApp: jest.fn(),
+}));
+
+const mockedShare = shareTextFileInNativeApp as jest.MockedFunction<
+  typeof shareTextFileInNativeApp
+>;
 
 jest.mock("@/components/xtdh/record/xtdhRecord", () => ({
   ...jest.requireActual("@/components/xtdh/record/xtdhRecord"),
@@ -58,11 +70,12 @@ function renderAs(
   return { setToast };
 }
 
-function readBlob(blob: Blob): Promise<string> {
+/** The blob's bytes; a text read would drop the UTF-8 mark. */
+function readBlobBytes(blob: Blob): Promise<Uint8Array> {
   return new Promise((resolve) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.readAsText(blob);
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.readAsArrayBuffer(blob);
   });
 }
 
@@ -96,6 +109,8 @@ describe("XtdhRecordDownload", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     mockedFetchXtdhRecord.mockReset();
+    mockedShare.mockReset();
+    mockCapacitor.isCapacitor = false;
   });
 
   it("shows nothing without a signed-in identity", () => {
@@ -124,11 +139,81 @@ describe("XtdhRecordDownload", () => {
     expect(mockedFetchXtdhRecord).toHaveBeenCalledWith("alice");
     expect(downloads[0]).toMatch(/^xtdh-record-alice-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(blobs[0]?.type).toBe("text/csv;charset=utf-8");
-    const csv = await readBlob(blobs[0]!);
+    const bytes = await readBlobBytes(blobs[0]!);
+    // The UTF-8 mark, so Excel on Windows reads the names right.
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = new TextDecoder().decode(bytes.slice(3));
     expect(csv).toMatch(
-      /^xTDH record,alice,0xabc,made \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z UTC\r\n/
+      /^xTDH record,alice,0xabc,made \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\r\n/
     );
     expect(csv).toContain("\r\ntotal,balance,,,,,,,1,10,,,\r\n");
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith("blob:record");
+    expect(mockedShare).not.toHaveBeenCalled();
+  });
+
+  it("opens the share sheet with the CSV in the app", async () => {
+    mockCapacitor.isCapacitor = true;
+    mockedFetchXtdhRecord.mockResolvedValue(source);
+    mockedShare.mockResolvedValue();
+    const user = userEvent.setup();
+    const { setToast } = renderAs({ handle: "alice", primary_wallet: "0xabc" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Download my xTDH record" })
+    );
+
+    await waitFor(() => expect(mockedShare).toHaveBeenCalledTimes(1));
+    const [content, fileName, options] = mockedShare.mock.calls[0]!;
+    expect(content.startsWith(`${UTF8_BOM}xTDH record,alice,0xabc,made `)).toBe(
+      true
+    );
+    expect(fileName).toMatch(/^xtdh-record-alice-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(options).toEqual({
+      title: fileName,
+      text: "Download my xTDH record",
+      dialogTitle: "Download my xTDH record",
+    });
+    expect(downloads).toHaveLength(0);
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("says nothing when the share sheet is closed", async () => {
+    mockCapacitor.isCapacitor = true;
+    mockedFetchXtdhRecord.mockResolvedValue(source);
+    mockedShare.mockRejectedValue(new Error("Share canceled"));
+    const user = userEvent.setup();
+    const { setToast } = renderAs({ handle: "alice", primary_wallet: "0xabc" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Download my xTDH record" })
+    );
+
+    await waitFor(() => expect(mockedShare).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Download my xTDH record" })
+      ).toBeEnabled()
+    );
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("says so when the share sheet fails", async () => {
+    mockCapacitor.isCapacitor = true;
+    mockedFetchXtdhRecord.mockResolvedValue(source);
+    mockedShare.mockRejectedValue(new Error("No space left"));
+    const user = userEvent.setup();
+    const { setToast } = renderAs({ handle: "alice", primary_wallet: "0xabc" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Download my xTDH record" })
+    );
+
+    await waitFor(() =>
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        message: "Couldn't make your xTDH record. Try again.",
+      })
+    );
   });
 
   it("uses the primary address when the identity has no handle", async () => {

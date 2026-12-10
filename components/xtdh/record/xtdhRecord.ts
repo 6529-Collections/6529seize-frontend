@@ -6,6 +6,7 @@ import { ApiXTdhGrantTargetTokenMode } from "@/generated/models/ApiXTdhGrantTarg
 import type { ApiXTdhStats } from "@/generated/models/ApiXTdhStats";
 import type { ApiXTdhToken } from "@/generated/models/ApiXTdhToken";
 import type { ApiXTdhTokensPage } from "@/generated/models/ApiXTdhTokensPage";
+import { toCsvCell } from "@/helpers/csv-export.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 
 /**
@@ -18,7 +19,10 @@ export interface XtdhRecordSource {
   readonly grants: readonly ApiXTdhGrant[];
   readonly collections: readonly ApiXTdhCollection[];
   readonly tokens: readonly ApiXTdhToken[];
-  /** Lines saying where 6529.io listed fewer rows than it counted. */
+  /**
+   * Lines saying where 6529.io listed fewer rows than it counted, or where a
+   * list has no count to check against.
+   */
   readonly gaps: readonly string[];
 }
 
@@ -104,8 +108,9 @@ async function fetchGrants(
 async function fetchCollections(
   identity: string,
   fetchJson: FetchJson
-): Promise<ApiXTdhCollection[]> {
+): Promise<{ collections: ApiXTdhCollection[]; gap: string | null }> {
   const byContract = new Map<string, ApiXTdhCollection>();
+  let firstReadPages = 0;
   for (const [sort, order] of TOKEN_ORDERS) {
     let pages = 0;
     const rows = await allPages((page) => {
@@ -124,24 +129,33 @@ async function fetchCollections(
     for (const row of rows) {
       byContract.set(row.contract.toLowerCase(), row);
     }
+    firstReadPages ||= pages;
     // One page has no page edge for equal values to move across. The list
     // gives no count, so a longer one is also read in the other orders.
     if (pages === 1) {
       break;
     }
   }
-  return [...byContract.values()];
+  // With no count, a list longer than one page can't be shown complete.
+  const gap =
+    firstReadPages > 1
+      ? `6529.io gives no count of the collections, so this file can't show that it lists all ${byContract.size} of them.`
+      : null;
+  return { collections: [...byContract.values()], gap };
 }
 
 async function fetchCollectionTokens(
   identity: string,
   collection: ApiXTdhCollection,
   fetchJson: FetchJson
-): Promise<{ tokens: ApiXTdhToken[]; gap: string | null }> {
+): Promise<{ tokens: ApiXTdhToken[]; gaps: string[] }> {
   const byToken = new Map<number, ApiXTdhToken>();
-  // The collection counts its tokens with xTDH on them.
+  // The collection counts its tokens with xTDH on them (total_token_count)
+  // and its tokens with an xTDH rate (active_token_count).
   const withXtdh = () =>
     [...byToken.values()].filter((token) => token.xtdh > 0).length;
+  const withRate = () =>
+    [...byToken.values()].filter((token) => token.xtdh_rate > 0).length;
   for (const [sort, order] of TOKEN_ORDERS) {
     const rows = await allPages((page) =>
       fetchJson<ApiXTdhTokensPage>({
@@ -159,18 +173,27 @@ async function fetchCollectionTokens(
     for (const row of rows) {
       byToken.set(row.token, row);
     }
-    if (withXtdh() >= collection.total_token_count) {
+    if (
+      withXtdh() >= collection.total_token_count &&
+      withRate() >= collection.active_token_count
+    ) {
       break;
     }
   }
   const tokens = [...byToken.values()].sort((a, b) => a.token - b.token);
-  const listed = withXtdh();
   const name = collection.collection_name ?? collection.contract;
-  const gap =
-    listed < collection.total_token_count
-      ? `6529.io listed ${listed} of the ${collection.total_token_count} tokens with xTDH it counted in ${name}.`
-      : null;
-  return { tokens, gap };
+  const gaps: string[] = [];
+  if (withXtdh() < collection.total_token_count) {
+    gaps.push(
+      `6529.io listed ${withXtdh()} of the ${collection.total_token_count} tokens with xTDH it counted in ${name}.`
+    );
+  }
+  if (withRate() < collection.active_token_count) {
+    gaps.push(
+      `6529.io listed ${withRate()} of the ${collection.active_token_count} tokens with an xTDH rate it counted in ${name}.`
+    );
+  }
+  return { tokens, gaps };
 }
 
 /** Reads one identity's record. `identity` is its handle or a wallet. */
@@ -178,27 +201,28 @@ export async function fetchXtdhRecord(
   identity: string,
   fetchJson: FetchJson = commonApiFetch
 ): Promise<XtdhRecordSource> {
-  const [stats, grants, collections] = await Promise.all([
+  const [stats, grants, collectionList] = await Promise.all([
     fetchJson<ApiXTdhStats>({
       endpoint: `xtdh/stats/${encodeURIComponent(identity)}`,
     }),
     fetchGrants(identity, fetchJson),
     fetchCollections(identity, fetchJson),
   ]);
+  const { collections } = collectionList;
   const tokens: ApiXTdhToken[] = [];
-  const gaps: string[] = grants.gap ? [grants.gap] : [];
+  const gaps = [grants.gap, collectionList.gap].filter(
+    (gap): gap is string => gap !== null
+  );
   for (const collection of collections) {
     const result = await fetchCollectionTokens(identity, collection, fetchJson);
     tokens.push(...result.tokens);
-    if (result.gap) {
-      gaps.push(result.gap);
-    }
+    gaps.push(...result.gaps);
   }
   return { stats, grants: grants.grants, collections, tokens, gaps };
 }
 
 export const XTDH_RECORD_NOTE =
-  "Grant status and dates are as of when this file was made. xTDH amounts and rates are 6529.io's figures from its last daily xTDH run before then, which counts up to 00:00 UTC.";
+  "Grant status, dates and rates are as of when this file was made. Every other figure is 6529.io's from its last daily xTDH run before then, which counts up to 00:00 UTC. Numbers are rounded to 6 decimals.";
 
 export const XTDH_RECORD_COLUMNS = [
   "section",
@@ -219,13 +243,13 @@ export const XTDH_RECORD_COLUMNS = [
 type Column = (typeof XTDH_RECORD_COLUMNS)[number];
 type Row = Partial<Record<Column, string>>;
 
-/** A text cell; one that a spreadsheet would read as a formula is quoted. */
-function textCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
+/**
+ * Excel on Windows reads a CSV without this mark in the ANSI code page, which
+ * garbles names outside ASCII.
+ */
+export const UTF8_BOM = "﻿";
 
-/** A number without float noise past six decimals. */
+/** A number rounded to six decimals. */
 function numberCell(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(6))) : "";
 }
@@ -235,8 +259,9 @@ function utcTime(millis: number): string {
   return new Date(millis).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+/** Every cell goes through the app's one CSV cell rule. */
 function line(cells: readonly string[]): string {
-  return cells.join(",");
+  return cells.map(toCsvCell).join(",");
 }
 
 function tableLine(row: Row): string {
@@ -267,15 +292,15 @@ export function buildXtdhRecordCsv({
     rate_per_day: numberCell(ratePerDay),
     xtdh: numberCell(xtdh),
   });
+  // The columns stay on row 3: any gap lines join the note on row 2.
   const lines = [
     line([
       "xTDH record",
-      textCell(identityName),
-      textCell(primaryAddress),
-      `made ${utcTime(madeAt.getTime())} UTC`,
+      identityName,
+      primaryAddress,
+      `made ${utcTime(madeAt.getTime())}`,
     ]),
-    line(["note", textCell(XTDH_RECORD_NOTE)]),
-    ...source.gaps.map((gap) => line(["note", textCell(gap)])),
+    line(["note", [XTDH_RECORD_NOTE, ...source.gaps].join(" ")]),
     line([...XTDH_RECORD_COLUMNS]),
     tableLine(total("balance", stats.xtdh_rate, stats.xtdh)),
     tableLine(total("generated", stats.generation_rate, stats.generated_total)),
@@ -285,10 +310,10 @@ export function buildXtdhRecordCsv({
       tableLine({
         section: "given",
         item: "grant",
-        collection: textCell(grant.target_collection_name ?? ""),
-        contract: textCell(grant.target_contract),
-        grant_id: textCell(grant.id),
-        status: textCell(grant.status),
+        collection: grant.target_collection_name ?? "",
+        contract: grant.target_contract,
+        grant_id: grant.id,
+        status: grant.status,
         tokens_in_grant:
           grant.target_token_mode === ApiXTdhGrantTargetTokenMode.All
             ? "all"
@@ -306,15 +331,15 @@ export function buildXtdhRecordCsv({
         tableLine({
           section: "received",
           item: "token",
-          collection: textCell(names.get(token.contract.toLowerCase()) ?? ""),
-          contract: textCell(token.contract),
+          collection: names.get(token.contract.toLowerCase()) ?? "",
+          contract: token.contract,
           token: String(token.token),
           rate_per_day: numberCell(token.xtdh_rate),
           xtdh: numberCell(token.xtdh),
         })
       ),
   ];
-  return `${lines.join("\r\n")}\r\n`;
+  return `${UTF8_BOM}${lines.join("\r\n")}\r\n`;
 }
 
 /** Such as xtdh-record-alice-2026-12-11.csv. */

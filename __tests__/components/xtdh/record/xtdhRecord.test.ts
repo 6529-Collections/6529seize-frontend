@@ -1,6 +1,7 @@
 import {
   buildXtdhRecordCsv,
   fetchXtdhRecord,
+  UTF8_BOM,
   XTDH_RECORD_COLUMNS,
   XTDH_RECORD_NOTE,
   xtdhRecordFileName,
@@ -88,6 +89,26 @@ function collection(
   };
 }
 
+const emptySource: XtdhRecordSource = {
+  stats,
+  grants: [],
+  collections: [],
+  tokens: [],
+  gaps: [],
+};
+
+/** The CSV's lines, after checking it starts with the UTF-8 mark. */
+function csvLines(source: XtdhRecordSource): string[] {
+  const csv = buildXtdhRecordCsv({
+    identityName: "alice",
+    primaryAddress: "0xabc",
+    madeAt: MADE_AT,
+    source,
+  });
+  expect(csv.startsWith(UTF8_BOM)).toBe(true);
+  return csv.slice(UTF8_BOM.length).split("\r\n");
+}
+
 describe("buildXtdhRecordCsv", () => {
   it("writes the header, the note, totals, grants given and tokens held", () => {
     const source: XtdhRecordSource = {
@@ -115,15 +136,8 @@ describe("buildXtdhRecordCsv", () => {
       gaps: [],
     };
 
-    const csv = buildXtdhRecordCsv({
-      identityName: "alice",
-      primaryAddress: "0xabc",
-      madeAt: MADE_AT,
-      source,
-    });
-
-    expect(csv.split("\r\n")).toEqual([
-      "xTDH record,alice,0xabc,made 2026-12-11T14:05:09Z UTC",
+    expect(csvLines(source)).toEqual([
+      "xTDH record,alice,0xabc,made 2026-12-11T14:05:09Z",
       `note,"${XTDH_RECORD_NOTE}"`,
       XTDH_RECORD_COLUMNS.join(","),
       "total,balance,,,,,,,10.25,1234.5,,,",
@@ -137,24 +151,46 @@ describe("buildXtdhRecordCsv", () => {
     ]);
   });
 
-  it("lists every gap 6529.io left as a note before the columns", () => {
-    const csv = buildXtdhRecordCsv({
-      identityName: "alice",
-      primaryAddress: "0xabc",
-      madeAt: MADE_AT,
-      source: {
-        stats,
-        grants: [],
-        collections: [],
-        tokens: [],
-        gaps: ["6529.io listed 1 of the 2 grants it counted."],
-      },
+  it("adds every gap 6529.io left to the note, so the columns stay on row 3", () => {
+    const lines = csvLines({
+      ...emptySource,
+      gaps: [
+        "6529.io listed 1 of the 2 grants it counted.",
+        "6529.io listed 3 of the 4 tokens with xTDH it counted in C.",
+      ],
     });
-    expect(csv.split("\r\n").slice(1, 4)).toEqual([
-      `note,"${XTDH_RECORD_NOTE}"`,
-      "note,6529.io listed 1 of the 2 grants it counted.",
+    expect(lines.slice(1, 3)).toEqual([
+      `note,"${XTDH_RECORD_NOTE} 6529.io listed 1 of the 2 grants it counted. 6529.io listed 3 of the 4 tokens with xTDH it counted in C."`,
       XTDH_RECORD_COLUMNS.join(","),
     ]);
+  });
+
+  it.each([
+    ["=", "=A1", "'=A1"],
+    ["+", "+A1", "'+A1"],
+    ["-", "-A1", "'-A1"],
+    ["@", "@SUM(A1)", "'@SUM(A1)"],
+    ["a tab", "\tA1", "'\tA1"],
+    ["a carriage return", "\rA1", '"\'\rA1"'],
+  ])("writes a name that starts with %s as text", (_start, name, cell) => {
+    const lines = csvLines({
+      ...emptySource,
+      grants: [grant({ target_collection_name: name })],
+    });
+    expect(lines[7]).toBe(
+      `given,grant,${cell},0xaaa,,g1,GRANTED,all,5,50,2026-12-01T00:00:00Z,2026-12-01T00:00:00Z,no end`
+    );
+  });
+
+  it("quotes a name with a line break, and keeps it in one row", () => {
+    const lines = csvLines({
+      ...emptySource,
+      grants: [grant({ target_collection_name: "Line one\nLine two" })],
+    });
+    expect(lines[7]).toBe(
+      'given,grant,"Line one\nLine two",0xaaa,,g1,GRANTED,all,5,50,2026-12-01T00:00:00Z,2026-12-01T00:00:00Z,no end'
+    );
+    expect(lines).toHaveLength(9);
   });
 });
 
@@ -293,6 +329,61 @@ describe("fetchXtdhRecord", () => {
     expect(record.collections.map((c) => c.contract)).toEqual([
       "0xaaa",
       "0xbbb",
+    ]);
+    // The list has no count, so the file says it can't show it is complete.
+    expect(record.gaps).toEqual([
+      "6529.io gives no count of the collections, so this file can't show that it lists all 2 of them.",
+    ]);
+  });
+
+  it("reads tokens again until it has every token with xTDH and every token with a rate", async () => {
+    const { fetchJson } = api({
+      stats: () => stats,
+      "xtdh/grants": () => ({ data: [], count: 0, page: 1, next: false }),
+      // One token with xTDH, and two with a rate: token 2 has no xTDH yet.
+      "xtdh/collections": () => ({
+        data: [{ ...collection("0xccc", "C", 1), active_token_count: 2 }],
+        page: 1,
+        next: false,
+      }),
+      // xTDH descending ends at token 1; token 2 shows only in other orders.
+      "xtdh/tokens": ({ params }) => ({
+        data:
+          params!.order === "DESC" && params!.sort === "xtdh"
+            ? [token("0xccc", 1, 5)]
+            : [token("0xccc", 1, 5), { ...token("0xccc", 2, 0), xtdh_rate: 1 }],
+        page: 1,
+        next: false,
+      }),
+    });
+
+    const record = await fetchXtdhRecord("alice", fetchJson);
+
+    expect(record.tokens.map((t) => t.token)).toEqual([1, 2]);
+    expect(record.gaps).toEqual([]);
+  });
+
+  it("notes the tokens 6529.io counted but never listed", async () => {
+    const { fetchJson } = api({
+      stats: () => stats,
+      "xtdh/grants": () => ({ data: [], count: 0, page: 1, next: false }),
+      "xtdh/collections": () => ({
+        data: [{ ...collection("0xccc", "C", 2), active_token_count: 3 }],
+        page: 1,
+        next: false,
+      }),
+      "xtdh/tokens": () => ({
+        data: [token("0xccc", 1, 5)],
+        page: 1,
+        next: false,
+      }),
+    });
+
+    const record = await fetchXtdhRecord("alice", fetchJson);
+
+    expect(record.gaps).toEqual([
+      "6529.io listed 1 of the 2 tokens with xTDH it counted in C.",
+      "6529.io listed 1 of the 3 tokens with an xTDH rate it counted in C.",
     ]);
   });
 });

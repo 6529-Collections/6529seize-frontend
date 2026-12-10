@@ -8,6 +8,7 @@ import { shareTextFileInNativeApp } from "@/helpers/capacitorBlobDownload.helper
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import { isShareCancelError } from "@/utils/error";
 
 import {
   buildXtdhRecordCsv,
@@ -63,11 +64,19 @@ export default function XtdhRecordDownload() {
       });
       const fileName = xtdhRecordFileName(identity, madeAt);
       if (isCapacitor) {
-        await shareTextFileInNativeApp(content, fileName, {
-          title: fileName,
-          text: t(locale, "xtdh.ending.downloadAction"),
-          dialogTitle: t(locale, "xtdh.ending.downloadAction"),
-        });
+        try {
+          await shareTextFileInNativeApp(content, fileName, {
+            title: fileName,
+            text: t(locale, "xtdh.ending.downloadAction"),
+            dialogTitle: t(locale, "xtdh.ending.downloadAction"),
+          });
+        } catch (error) {
+          // Closing the share sheet is not a failure: the record was made.
+          if (isShareCancelError(error)) {
+            return;
+          }
+          throw error;
+        }
       } else {
         saveInBrowser(fileName, content);
       }
