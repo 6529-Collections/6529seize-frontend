@@ -18,6 +18,16 @@ const DEPLOYER = "0xcccccccccccccccccccccccccccccccccccccccc";
 const FRESH_TOKEN = "0xdddddddddddddddddddddddddddddddddddddddd";
 /** Listed once, now delisted. */
 const DELISTED_TOKEN = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+const EDITIONS_DEPLOYER = "0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0";
+/** The registry's directory and work facts. */
+const DIRECTORY = "0x1313131313131313131313131313131313131313";
+const FACTS = "0x1414141414141414141414141414141414141414";
+/** Made by DEPLOYER with another directory, or with other facts: register would refuse both. */
+const FOREIGN_DIRECTORY_TOKEN = "0x1515151515151515151515151515151515151515";
+const FOREIGN_FACTS_TOKEN = "0x1616161616161616161616161616161616161616";
+/** Made by EDITIONS_DEPLOYER: one paired with the listed 1/1, one with a stranger. */
+const FRESH_EDITIONS = "0x1717171717171717171717171717171717171717";
+const UNPAIRED_EDITIONS = "0x1818181818181818181818181818181818181818";
 // The instance's governing multisig: named in the SDK's description, but not one of its contracts.
 const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -54,6 +64,7 @@ jest.mock("@/lib/stream/instances", () => ({
         accessManager: MANAGER,
         englishAuction: AUCTION,
         independent721Deployer: DEPLOYER,
+        independentEditionsDeployer: EDITIONS_DEPLOYER,
       },
     },
   ],
@@ -118,7 +129,8 @@ function multicallTo(targets: readonly string[]): string {
  * The registry's and the deployer's answers as the chain returns them: the
  * return value ABI-encoded, then decoded by the ABI the caller passed, as
  * viem's readContract does. LISTED_TOKEN is listed (ACTIVE), DELISTED_TOKEN was
- * (DELISTED), FRESH_TOKEN was made by DEPLOYER; every other address has an
+ * (DELISTED); FRESH_TOKEN and the FOREIGN_ tokens were made by DEPLOYER, the
+ * two editions tokens by EDITIONS_DEPLOYER. Every other address has an
  * all-zero listing (status NONE) and was made by no deployer.
  */
 function chainAnswer({
@@ -130,17 +142,35 @@ function chainAnswer({
   address: string;
   abi: Abi;
   functionName: string;
-  args: [string];
+  args?: [string];
 }): Promise<unknown> {
-  const token = args[0].toLowerCase();
+  const at = address.toLowerCase();
+  const token = (args?.[0] ?? "").toLowerCase();
+  const freshTokens: Readonly<Record<string, { directory: string; facts?: string; stream?: string }>> = {
+    [FRESH_TOKEN]: { directory: DIRECTORY, facts: FACTS },
+    [FOREIGN_DIRECTORY_TOKEN]: { directory: STRANGER, facts: FACTS },
+    [FOREIGN_FACTS_TOKEN]: { directory: DIRECTORY, facts: STRANGER },
+    [FRESH_EDITIONS]: { directory: DIRECTORY, stream: LISTED_TOKEN },
+    [UNPAIRED_EDITIONS]: { directory: DIRECTORY, stream: STRANGER },
+  };
   let result: unknown;
-  if (address.toLowerCase() === REGISTRY && functionName === "listingOf") {
+  if (at === REGISTRY && functionName === "directory") {
+    result = DIRECTORY;
+  } else if (at === REGISTRY && functionName === "facts") {
+    result = FACTS;
+  } else if (at in freshTokens && ["directory", "facts", "stream"].includes(functionName)) {
+    const value = freshTokens[at]?.[functionName as "directory" | "facts" | "stream"];
+    if (!value) return Promise.reject(new Error(`no ${functionName} on ${address}`));
+    result = value;
+  } else if (at === REGISTRY && functionName === "listingOf") {
     const status = token === LISTED_TOKEN ? 1 : token === DELISTED_TOKEN ? 2 : 0;
     result = status === 0
       ? { artistId: 0n, status: 0, form: 0, feeShare: 0, deployer: zeroAddress, partner: zeroAddress }
       : { artistId: 7n, status, form: 0, feeShare: 5_000, deployer: DEPLOYER, partner: zeroAddress };
-  } else if (address.toLowerCase() === DEPLOYER && functionName === "deployed") {
-    result = token === FRESH_TOKEN;
+  } else if (at === DEPLOYER && functionName === "deployed") {
+    result = [FRESH_TOKEN, FOREIGN_DIRECTORY_TOKEN, FOREIGN_FACTS_TOKEN].includes(token);
+  } else if (at === EDITIONS_DEPLOYER && functionName === "deployed") {
+    result = [FRESH_EDITIONS, UNPAIRED_EDITIONS].includes(token);
   } else {
     return Promise.reject(new Error(`unexpected read ${functionName} at ${address}`));
   }
@@ -275,6 +305,22 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     );
     // The deployer is a Stream contract, so a register naming it may run.
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: DEPLOYER, data: calldata(independentStreamDeployerAbi, "deployed", [FRESH_TOKEN]) }]))).resolves.toBeNull();
+  });
+
+  it("relays a freshly deployed token only when it passes register's checks", async () => {
+    const reads = (to: string) => refuseStreamRpcRequest(request("eth_call", [{ to, data: READ }]));
+    const refused = "The call does not target a 6529 Stream contract.";
+    // FRESH_TOKEN (above) has the registry's directory and facts.
+    await expect(reads(FRESH_EDITIONS)).resolves.toBeNull();
+    await expect(reads(FOREIGN_DIRECTORY_TOKEN)).resolves.toBe(refused);
+    await expect(reads(FOREIGN_FACTS_TOKEN)).resolves.toBe(refused);
+    await expect(reads(UNPAIRED_EDITIONS)).resolves.toBe(refused);
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: FOREIGN_DIRECTORY_TOKEN, functionName: "directory" })
+    );
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: REGISTRY, functionName: "listingOf", args: [STRANGER] })
+    );
   });
 
   it("refuses a contract when its registry or deployer read fails", async () => {

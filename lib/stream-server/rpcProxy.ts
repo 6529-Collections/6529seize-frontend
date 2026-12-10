@@ -4,6 +4,7 @@ import {
   decodeFunctionData,
   isAddress,
   multicall3Abi,
+  parseAbi,
   type Abi,
   type Address,
   type Hex,
@@ -118,13 +119,19 @@ function abisAt(address: string): readonly Abi[] {
  * Independent Stream tokens: a token is one when an instance's Independent
  * registry has a listing for it (listingOf(token).status is not NONE, which
  * also covers a delisted token whose history the pages still read), or when
- * one of the instance's Independent deployers made it (deployed(token)), so the
- * create run can read and register a token it has just deployed.
+ * one of the instance's Independent deployers made it (deployed(token)) and it
+ * passes the checks register makes before it lists a token, so the create run
+ * can read and register a token it has just deployed. The deployers are
+ * permissionless, so deployed() alone would admit a token built with a
+ * caller-chosen directory, whose code its reads then run.
  *
  * Sources, 6529-stream at aa6fa59b (the r11 source commit):
  * IIndependentStreamRegistry.sol Status { NONE, ACTIVE, DELISTED } and the
  * Listing struct; IndependentStreamRegistry.sol:525-530 listingOf;
- * IndependentStreamDeployer.sol:24 `deployed`, set only by deploy (line 68).
+ * IndependentStreamDeployer.sol:24 `deployed`, set by anyone's deploy (lines
+ * 50-70); register's checks at IndependentStreamRegistry.sol:303 (the token's
+ * directory() is the registry's) and 309-315 (a 1/1's facts() is the
+ * registry's; an editions contract's stream() is a listed, active 1/1).
  *
  * Answers are remembered: a yes for ten minutes, a no for fifteen seconds, so
  * a token deployed a moment ago is found on the next call.
@@ -134,7 +141,48 @@ const LISTED_TTL_MS = 10 * 60_000;
 const UNLISTED_TTL_MS = 15_000;
 const MAX_TOKEN_ANSWERS = 2_000;
 const LISTING_NONE = 0;
+const LISTING_ACTIVE = 1;
+const FORM_ERC721 = 0;
 const INDEPENDENT_DEPLOYER_NAMES = ["independent721Deployer", "independentEditionsDeployer"] as const;
+/** The token views register reads (IIndependentStreamMembership.directory, IStream.facts, IEditions.stream). */
+const freshTokenAbi = parseAbi([
+  "function directory() view returns (address)",
+  "function facts() view returns (address)",
+  "function stream() view returns (address)",
+]);
+
+/**
+ * Whether a token a Stream deployer made passes register's own checks: its
+ * directory is the registry's, and a 1/1's facts are the registry's or an
+ * editions contract's 1/1 is listed and active.
+ */
+async function passesRegisterChecks(
+  registry: Address,
+  deployerName: (typeof INDEPENDENT_DEPLOYER_NAMES)[number],
+  token: Address
+): Promise<boolean> {
+  const client = getStreamServerClient();
+  const [directory, tokenDirectory] = await Promise.all([
+    client.readContract({ address: registry, abi: independentRegistryAbi, functionName: "directory" }),
+    client.readContract({ address: token, abi: freshTokenAbi, functionName: "directory" }),
+  ]);
+  if (directory.toLowerCase() !== tokenDirectory.toLowerCase()) return false;
+  if (deployerName === "independent721Deployer") {
+    const [facts, tokenFacts] = await Promise.all([
+      client.readContract({ address: registry, abi: independentRegistryAbi, functionName: "facts" }),
+      client.readContract({ address: token, abi: freshTokenAbi, functionName: "facts" }),
+    ]);
+    return facts.toLowerCase() === tokenFacts.toLowerCase();
+  }
+  const partner = await client.readContract({ address: token, abi: freshTokenAbi, functionName: "stream" });
+  const listing = await client.readContract({
+    address: registry,
+    abi: independentRegistryAbi,
+    functionName: "listingOf",
+    args: [partner],
+  });
+  return listing.status === LISTING_ACTIVE && listing.form === FORM_ERC721;
+}
 
 async function listedInInstance(
   instance: ReturnType<typeof allStreamInstances>[number],
@@ -153,9 +201,11 @@ async function listedInInstance(
   for (const name of INDEPENDENT_DEPLOYER_NAMES) {
     // An older instance's record may lack a deployer.
     const deployer: unknown = instance.addresses[name];
-    if (typeof deployer !== "string" || !isAddress(deployer, { strict: false })) continue;
+    if (!registry || typeof deployer !== "string" || !isAddress(deployer, { strict: false })) continue;
     reads.push(
-      client.readContract({ address: deployer, abi: independentDeployerAbi, functionName: "deployed", args: [target] })
+      client
+        .readContract({ address: deployer, abi: independentDeployerAbi, functionName: "deployed", args: [target] })
+        .then((deployed) => deployed && passesRegisterChecks(registry, name, target))
     );
   }
   // A failed read counts as no: the token is refused, never let through.
