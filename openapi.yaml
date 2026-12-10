@@ -1923,6 +1923,7 @@ paths:
           in: query
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: profile_version
           in: query
           schema:
@@ -4131,6 +4132,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -5096,7 +5098,9 @@ paths:
       parameters:
         - name: identityKey
           in: path
-          description: Profile handle, wallet address, or ENS name
+          description: >-
+            Profile handle, wallet address, or ENS name. Also takes the chain id
+            (0x + 64 hex digits) of the identity.
           required: true
           schema:
             type: string
@@ -5220,7 +5224,9 @@ paths:
             $ref: "#/components/schemas/ApiCommunityMembersSortOption"
         - name: group_id
           in: query
-          description: Only members of this group.
+          description: >-
+            Only members of this group. Also takes the chain id (0x + 64 hex
+            digits) of the group.
           required: false
           schema:
             type: string
@@ -5402,18 +5408,23 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
         - {}
@@ -5547,12 +5558,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -5604,12 +5618,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
           required: false
@@ -5688,12 +5705,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
           required: false
@@ -5798,18 +5818,23 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: query
           required: false
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -5873,18 +5898,23 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -5954,12 +5984,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: action
           in: path
           required: true
@@ -6111,6 +6144,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       security:
         - bearerAuth: []
         - {}
@@ -6144,6 +6178,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -6230,6 +6265,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: lifecycle
           in: query
           description: >-
@@ -6324,12 +6360,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -6413,12 +6452,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
       responses:
         "200":
           description: Competition resource without internal routing state
@@ -6454,12 +6496,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -6511,12 +6556,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
       x-6529-router:
@@ -6601,12 +6649,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: status
           in: query
           description: >-
@@ -6622,7 +6673,9 @@ paths:
               $ref: "#/components/schemas/ApiCompetitionEntryStatus"
         - name: submitter
           in: query
-          description: Keeps the entries of one identity, by its ID (`submitter.id`).
+          description: >-
+            Keeps the entries of one identity, by its ID (`submitter.id`). Also
+            takes the chain id (0x + 64 hex digits) of the identity.
           required: false
           schema:
             type: string
@@ -6710,6 +6763,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -6752,6 +6806,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: Visible competition hub
@@ -6795,12 +6850,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
           required: false
@@ -6864,6 +6922,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: drop_id
           in: path
           required: true
@@ -6871,6 +6930,9 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: Native competition context, or null fields for a legacy or chat drop
@@ -6916,23 +6978,28 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_ids
           in: query
           required: true
           description: >-
             Comma-separated entry UUIDs, at most 50, without repeats. Invisible
-            entries are omitted.
+            entries are omitted. Each also takes the chain id (0x + 64 hex
+            digits) of the entry.
           schema:
             type: string
             minLength: 1
-            maxLength: 1849
-            pattern: "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(,[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}){0,49}$"
+            maxLength: 3349
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})(?:,(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})){0,49}$
         - name: include
           in: query
           required: false
@@ -6989,18 +7056,23 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the entry.
       responses:
         "200":
           description: Competition entry with entry-relative winner context
@@ -7048,18 +7120,23 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the entry.
         - name: direction
           in: query
           description: Default is ASC.
@@ -7135,12 +7212,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: is_additional_action_promised
           in: query
           required: false
@@ -7275,19 +7355,25 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: query
-          description: Keeps the votes on one entry.
+          description: >-
+            Keeps the votes on one entry. Also takes the chain id (0x + 64 hex
+            digits) of the entry.
           required: false
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
         - name: sort
           in: query
           description: Default is votes.
@@ -7370,12 +7456,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
           description: Default is ASC.
@@ -7449,12 +7538,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
           description: Default is DESC.
@@ -7535,12 +7627,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
           required: false
@@ -7607,12 +7702,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: outcome_id
           in: path
           required: true
@@ -7691,12 +7789,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: offset
           in: query
           description: The number of changes to skip. Default is 0.
@@ -7760,12 +7861,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: competition_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
+          description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
           required: false
@@ -8033,6 +8137,7 @@ paths:
           required: false
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: subject_id
           in: query
           required: false
@@ -8299,6 +8404,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       x-6529-router:
         enabled: true
         auth: required
@@ -8352,6 +8458,7 @@ paths:
         required: true
         schema:
           type: string
+        description: Also takes the chain id (0x + 64 hex digits) of the identity.
     put:
       tags:
         - Content Moderation
@@ -8387,6 +8494,9 @@ paths:
         required: true
         schema:
           type: string
+        description: >-
+          Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+          competition.
     put:
       tags:
         - Content Moderation
@@ -8429,6 +8539,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -8610,6 +8723,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: Withdrawn report and current drop moderation state
@@ -8639,6 +8755,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -8663,6 +8782,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: Current public profile moderation status
@@ -8696,6 +8816,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -10104,6 +10225,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: Public accepted artists and viewer-scoped invitations.
@@ -10139,6 +10263,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10169,6 +10296,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - in: path
           name: invitation_id
           required: true
@@ -10228,7 +10358,9 @@ paths:
             type: boolean
         - name: wave_id
           in: query
-          description: Drops in wave with given ID
+          description: >-
+            Drops in wave with given ID. Also takes the chain id (0x + 64 hex
+            digits) of the wave.
           required: false
           schema:
             type: string
@@ -10271,19 +10403,25 @@ paths:
             maximum: 20
         - name: author
           in: query
-          description: Drops by author
+          description: >-
+            Drops by author. Also takes the chain id (0x + 64 hex digits) of the
+            identity.
           required: false
           schema:
             type: string
         - name: group_id
           in: query
-          description: Drops by authors that fall into supplied group
+          description: >-
+            Drops by authors that fall into supplied group. Also takes the chain
+            id (0x + 64 hex digits) of the group.
           required: false
           schema:
             type: string
         - name: wave_id
           in: query
-          description: Drops in wave with given ID
+          description: >-
+            Drops in wave with given ID. Also takes the chain id (0x + 64 hex
+            digits) of the wave.
           required: false
           schema:
             type: string
@@ -10330,7 +10468,9 @@ paths:
             $ref: "#/components/schemas/ApiDropType"
         - name: ids
           in: query
-          description: Comma-separated list of drop IDs to fetch
+          description: >-
+            Comma-separated list of drop IDs to fetch. Also takes the chain id
+            (0x + 64 hex digits) of a drop entered in a competition.
           required: false
           schema:
             type: string
@@ -10416,7 +10556,9 @@ paths:
       parameters:
         - name: wave_id
           in: query
-          description: Drops in wave with given ID
+          description: >-
+            Drops in wave with given ID. Also takes the chain id (0x + 64 hex
+            digits) of the wave.
           required: true
           schema:
             type: string
@@ -10474,6 +10616,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "201":
           description: successful operation
@@ -10492,6 +10637,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "201":
           description: successful operation
@@ -10510,6 +10658,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -10533,6 +10684,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -10559,6 +10713,9 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       x-6529-router:
         enabled: true
         auth: required
@@ -10573,7 +10730,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDropBookmarksStatus"
         "400":
-          description: "Invalid `drop_id`, or an unknown query parameter."
+          description: Invalid `drop_id`, or an unknown query parameter.
           content:
             application/json:
               schema:
@@ -10595,7 +10752,9 @@ paths:
       parameters:
         - name: wave_id
           in: query
-          description: Filter by wave
+          description: >-
+            Filter by wave. Also takes the chain id (0x + 64 hex digits) of the
+            wave.
           required: false
           schema:
             type: string
@@ -10639,6 +10798,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10683,6 +10845,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: false
         content:
@@ -10725,6 +10890,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10754,6 +10922,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -10776,6 +10947,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10796,6 +10970,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10817,6 +10994,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10850,6 +11030,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -10909,7 +11092,9 @@ paths:
         - name: drop_ids
           in: query
           required: true
-          description: Comma separated drop ids, 1 to 50.
+          description: >-
+            Comma separated drop ids, 1 to 50. Also takes the chain id (0x + 64
+            hex digits) of a drop entered in a competition.
           schema:
             type: string
       responses:
@@ -10954,6 +11139,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -10975,6 +11163,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -11001,6 +11192,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -11031,6 +11225,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -11109,6 +11306,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -11144,6 +11344,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: false
         content:
@@ -11531,19 +11734,25 @@ paths:
       parameters:
         - name: author
           in: query
-          description: Drops by author
+          description: >-
+            Drops by author. Also takes the chain id (0x + 64 hex digits) of the
+            identity.
           required: false
           schema:
             type: string
         - name: booster
           in: query
-          description: Drops boosted by given identity
+          description: >-
+            Drops boosted by given identity. Also takes the chain id (0x + 64
+            hex digits) of the identity.
           required: false
           schema:
             type: string
         - name: wave_id
           in: query
-          description: Drops by wave
+          description: >-
+            Drops by wave. Also takes the chain id (0x + 64 hex digits) of the
+            wave.
           required: false
           schema:
             type: string
@@ -11665,7 +11874,9 @@ paths:
       parameters:
         - name: parent_drop_id
           in: query
-          description: Return replies under this parent drop.
+          description: >-
+            Return replies under this parent drop. Also takes the chain id (0x +
+            64 hex digits) of a drop entered in a competition.
           required: false
           schema:
             type: string
@@ -11677,7 +11888,9 @@ paths:
             type: string
         - name: ids
           in: query
-          description: Comma-separated list of drop IDs to fetch.
+          description: >-
+            Comma-separated list of drop IDs to fetch. Also takes the chain id
+            (0x + 64 hex digits) of a drop entered in a competition.
           required: false
           schema:
             type: string
@@ -11726,6 +11939,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -11762,6 +11978,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: Current allocation summary, when available.
@@ -11793,6 +12012,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: limit
           in: query
           required: false
@@ -11856,6 +12078,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -11888,6 +12113,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: part_no
           in: path
           required: true
@@ -11927,6 +12155,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -11959,6 +12190,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -11991,6 +12225,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: page_size
           in: query
           required: false
@@ -12046,6 +12283,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       responses:
         "200":
           description: successful operation
@@ -12077,6 +12317,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: offset
           in: query
           required: false
@@ -12134,6 +12377,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: option_no
           in: path
           required: true
@@ -12189,6 +12435,9 @@ paths:
           required: true
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
       requestBody:
         required: true
         content:
@@ -12238,6 +12487,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: cursor
           in: query
           description: >-
@@ -12993,6 +13243,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: ciphersuite
           in: query
           required: false
@@ -14579,7 +14830,9 @@ paths:
           schema:
             type: string
         - name: author_identity
-          description: Group author identity
+          description: >-
+            Group author identity. Also takes the chain id (0x + 64 hex digits)
+            of the identity.
           in: query
           required: false
           schema:
@@ -14716,7 +14969,9 @@ paths:
         - name: group_id
           in: path
           required: true
-          description: ID of the saved group.
+          description: >-
+            ID of the saved group. Also takes the chain id (0x + 64 hex digits)
+            of the group.
           schema:
             type: string
       responses:
@@ -14750,6 +15005,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the group.
       requestBody:
         required: true
         content:
@@ -14781,6 +15037,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the group.
         - name: identity_group_id
           in: path
           required: true
@@ -14822,7 +15079,8 @@ paths:
         - name: wave_id
           description: >-
             Only identities that can read this wave. A wave you can't read
-            returns HTTP 404.
+            returns HTTP 404. Also takes the chain id (0x + 64 hex digits) of
+            the wave.
           in: query
           required: false
           schema:
@@ -14839,7 +15097,8 @@ paths:
         - name: group_id
           description: >-
             Only members of this group. You must be signed in and belong to the
-            group yourself, or the request returns HTTP 403.
+            group yourself, or the request returns HTTP 403. Also takes the
+            chain id (0x + 64 hex digits) of the group.
           in: query
           required: false
           schema:
@@ -14899,7 +15158,7 @@ paths:
           required: true
           description: >-
             A handle, ENS name, wallet address or identity `id`, in any letter
-            case.
+            case. Also takes the chain id (0x + 64 hex digits) of the identity.
           schema:
             type: string
       responses:
@@ -14946,6 +15205,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -14966,6 +15226,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -14992,6 +15253,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -15027,6 +15289,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: Current preference
@@ -15063,6 +15326,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: Current preference
@@ -15099,6 +15363,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: Current preference
@@ -15126,6 +15391,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -15150,6 +15416,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -15176,6 +15443,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -15205,7 +15473,9 @@ paths:
         - name: id
           in: path
           required: true
-          description: A handle, ENS name, wallet address or identity `id`.
+          description: >-
+            A handle, ENS name, wallet address or identity `id`. Also takes the
+            chain id (0x + 64 hex digits) of the identity.
           schema:
             type: string
       responses:
@@ -18258,6 +18528,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: false
         content:
@@ -18283,6 +18554,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -18301,6 +18573,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: false
         content:
@@ -18325,6 +18598,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -18475,7 +18749,9 @@ paths:
         - name: identity
           in: path
           required: true
-          description: Profile id, handle, wallet address, or ENS name
+          description: >-
+            Profile id, handle, wallet address, or ENS name. Also takes the
+            chain id (0x + 64 hex digits) of the identity.
           schema:
             type: string
       responses:
@@ -18506,7 +18782,7 @@ paths:
         - name: id
           in: path
           required: true
-          description: Wave id
+          description: Wave id. Also takes the chain id (0x + 64 hex digits) of the wave.
           schema:
             type: string
       responses:
@@ -18537,7 +18813,9 @@ paths:
         - name: drop
           in: path
           required: true
-          description: Drop UUID or numeric drop serial number
+          description: >-
+            Drop UUID or numeric drop serial number. Also takes the chain id (0x
+            + 64 hex digits) of a drop entered in a competition.
           schema:
             type: string
       responses:
@@ -18647,7 +18925,7 @@ paths:
             400.
           schema:
             type: string
-            pattern: '\d{8}'
+            pattern: \d{8}
             example: "20240101"
       responses:
         "200":
@@ -18720,7 +18998,7 @@ paths:
             400.
           schema:
             type: string
-            pattern: '\d{8}'
+            pattern: \d{8}
             example: "20240101"
       responses:
         "200":
@@ -19136,6 +19414,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -19608,6 +19887,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -19640,6 +19920,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: package_id
           in: path
           required: true
@@ -19660,7 +19941,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiProfileCmsPackage"
         "400":
-          description: "Invalid `profile_id`, `package_id` or `version`."
+          description: Invalid `profile_id`, `package_id` or `version`.
           content:
             application/json:
               schema:
@@ -20257,6 +20538,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -20278,13 +20560,17 @@ paths:
         - name: identity
           in: path
           required: true
-          description: Target profile identity
+          description: >-
+            Target profile identity. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           schema:
             type: string
         - name: raterIdentity
           in: path
           required: true
-          description: Rater profile identity
+          description: >-
+            Rater profile identity. Also takes the chain id (0x + 64 hex digits)
+            of the identity.
           schema:
             type: string
       responses:
@@ -20307,6 +20593,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: >-
@@ -20334,6 +20621,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -20368,6 +20656,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: statement_id
           in: path
           required: true
@@ -20393,6 +20682,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: statement_id
           in: path
           required: true
@@ -20419,6 +20709,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: given
           in: query
           required: false
@@ -20474,6 +20765,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: direction
           in: query
           required: false
@@ -20513,6 +20805,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: direction
           in: query
           required: false
@@ -20554,6 +20847,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -20576,11 +20870,13 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: from_identity
           in: query
           required: false
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: category
           in: query
           required: false
@@ -20607,6 +20903,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: given
           in: query
           required: false
@@ -20665,7 +20962,9 @@ paths:
         - name: identity
           in: path
           required: true
-          description: Recipient profile identity
+          description: >-
+            Recipient profile identity. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           schema:
             type: string
         - name: rater
@@ -20673,7 +20972,8 @@ paths:
           required: false
           description: >-
             One rater identity. If absent, empty, or unknown, the rater's
-            contribution and allowance fields are null.
+            contribution and allowance fields are null. Also takes the chain id
+            (0x + 64 hex digits) of the identity.
           schema:
             type: string
       responses:
@@ -20707,6 +21007,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: direction
           in: query
           required: false
@@ -20746,6 +21047,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: direction
           in: query
           required: false
@@ -20792,6 +21094,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: category
           in: path
           required: true
@@ -21403,7 +21706,8 @@ paths:
           description: >-
             Only actions this identity took, for itself or as a proxy: a handle,
             ENS name, wallet address or identity `id`. NIC mode needs exactly
-            one of `profile` and `target`.
+            one of `profile` and `target`. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           schema:
             type: string
         - name: target
@@ -21411,7 +21715,8 @@ paths:
           required: false
           description: >-
             Only actions done to this identity, such as ratings it received: a
-            handle, ENS name, wallet address or identity `id`.
+            handle, ENS name, wallet address or identity `id`. Also takes the
+            chain id (0x + 64 hex digits) of the identity.
           schema:
             type: string
         - name: include_incoming
@@ -21449,7 +21754,8 @@ paths:
           required: false
           description: >-
             Only actions of members of this group. Not with
-            `activity_scope=NIC`.
+            `activity_scope=NIC`. Also takes the chain id (0x + 64 hex digits)
+            of the group.
           schema:
             type: string
         - name: order
@@ -21472,10 +21778,10 @@ paths:
           in: query
           required: false
           description: >-
-            Entries per page. Outside NIC mode the default is 500, a larger value
-            gets pages of 500 entries, a value is read up to its first non-digit
-            (`20abc` is 20), and an invalid or non-positive value gets 50. NIC
-            mode defaults to 50 and accepts whole numbers from 1 to 500;
+            Entries per page. Outside NIC mode the default is 500, a larger
+            value gets pages of 500 entries, a value is read up to its first
+            non-digit (`20abc` is 20), and an invalid or non-positive value gets
+            50. NIC mode defaults to 50 and accepts whole numbers from 1 to 500;
             anything else answers 400.
           schema:
             type: integer
@@ -21589,7 +21895,9 @@ paths:
         - name: identity
           in: path
           required: true
-          description: Profile identity or wallet
+          description: >-
+            Profile identity or wallet. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           schema:
             type: string
         - name: collection
@@ -21688,6 +21996,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -21708,6 +22017,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       requestBody:
         required: true
         content:
@@ -21738,6 +22048,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -21862,6 +22173,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -21885,6 +22197,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -21908,6 +22221,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -22326,11 +22640,13 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: rater_representative
           in: query
           required: false
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -23552,6 +23868,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the target.
         - name: page_size
           in: query
           required: false
@@ -23833,7 +24150,9 @@ paths:
           required: true
           schema:
             type: string
-          description: Profile handle, wallet address, ENS name, or consolidation key
+          description: >-
+            Profile handle, wallet address, ENS name, or consolidation key. Also
+            takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -24121,7 +24440,9 @@ paths:
           required: true
           schema:
             type: string
-          description: Identity handle, profile id, wallet address, or ENS name
+          description: >-
+            Identity handle, profile id, wallet address, or ENS name. Also takes
+            the chain id (0x + 64 hex digits) of the identity.
         - name: contract
           in: query
           required: false
@@ -24376,6 +24697,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -24400,11 +24722,13 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: from_identity
           in: query
           description: >-
             If omitted, the authenticated profile is used. Anonymous requests
-            without from_identity return 0.
+            without from_identity return 0. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           required: false
           schema:
             type: string
@@ -24434,6 +24758,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page
           in: query
           required: false
@@ -24489,6 +24814,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page
           in: query
           required: false
@@ -24529,7 +24855,9 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The wave's ID.
+          description: >-
+            The wave's ID. Also takes the chain id (0x + 64 hex digits) of the
+            wave.
           required: true
           schema:
             type: string
@@ -24577,6 +24905,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: category
           in: path
           required: true
@@ -24619,6 +24948,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: sort_direction
           in: query
           required: false
@@ -24666,6 +24996,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: outcomeIndex
           in: path
           required: true
@@ -24720,6 +25051,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: sort_direction
           in: query
           required: false
@@ -24783,7 +25115,7 @@ paths:
       operationId: updateWaveDecisionPause
       parameters:
         - name: id
-          description: wave id
+          description: wave id. Also takes the chain id (0x + 64 hex digits) of the wave.
           in: path
           required: true
           schema:
@@ -24815,7 +25147,7 @@ paths:
       operationId: deleteWaveDecisionPause
       parameters:
         - name: waveId
-          description: wave id
+          description: wave id. Also takes the chain id (0x + 64 hex digits) of the wave.
           in: path
           required: true
           schema:
@@ -24850,6 +25182,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: term
           in: query
           required: true
@@ -24981,7 +25314,9 @@ paths:
       parameters:
         - name: identityKey
           in: path
-          description: Profile id, wallet, ENS, or handle to resolve
+          description: >-
+            Profile id, wallet, ENS, or handle to resolve. Also takes the chain
+            id (0x + 64 hex digits) of the identity.
           required: true
           schema:
             type: string
@@ -25058,7 +25393,9 @@ paths:
             type: string
         - name: author
           in: query
-          description: Search by author identity
+          description: >-
+            Search by author identity. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           required: false
           schema:
             type: string
@@ -25080,7 +25417,9 @@ paths:
             format: int64
         - name: group_id
           in: query
-          description: Waves by authors that fall into supplied group
+          description: >-
+            Waves by authors that fall into supplied group. Also takes the chain
+            id (0x + 64 hex digits) of the group.
           required: false
           schema:
             type: string
@@ -25210,6 +25549,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -25230,6 +25570,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "201":
           description: successful operation
@@ -25249,6 +25590,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -25288,6 +25630,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page
           in: query
           description: Default is 1
@@ -25341,11 +25684,15 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: drop_id
           in: query
           required: false
           schema:
             type: string
+          description: >-
+            Also takes the chain id (0x + 64 hex digits) of a drop entered in a
+            competition.
         - name: limit
           in: query
           required: false
@@ -25426,6 +25773,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: Frozen purge scope; no messages have been deleted
@@ -25465,6 +25813,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: purge_token
           in: query
           required: false
@@ -25501,6 +25850,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: skip
           in: query
           required: false
@@ -25541,6 +25891,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: limit
           in: query
           description: Maximum number of previews, ordered by unskipped then skipped drops.
@@ -25588,6 +25939,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -25619,6 +25971,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "201":
           description: successful operation
@@ -25638,6 +25991,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -25658,6 +26012,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -25677,6 +26032,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -25699,6 +26055,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page_size
           in: query
           description: Default is 50
@@ -25808,6 +26165,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -25828,6 +26186,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -25857,6 +26216,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: curation_id
           in: path
           required: true
@@ -25900,6 +26260,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: curationId
           in: path
           required: true
@@ -25929,6 +26290,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: curationId
           in: path
           required: true
@@ -25946,7 +26308,9 @@ paths:
       parameters:
         - name: id
           in: path
-          description: Filter by wave ID
+          description: >-
+            Filter by wave ID. Also takes the chain id (0x + 64 hex digits) of
+            the wave.
           required: true
           schema:
             type: string
@@ -25958,7 +26322,9 @@ paths:
             type: string
         - name: drop_id
           in: query
-          description: Filter by drop ID
+          description: >-
+            Filter by drop ID. Also takes the chain id (0x + 64 hex digits) of a
+            drop entered in a competition.
           required: false
           schema:
             type: string
@@ -26010,9 +26376,12 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: drop_id
           in: query
-          description: If set then you"ll get stats for specific drop
+          description: >-
+            If set then you"ll get stats for specific drop. Also takes the chain
+            id (0x + 64 hex digits) of a drop entered in a competition.
           required: false
           schema:
             type: string
@@ -26070,6 +26439,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -26096,6 +26466,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -26172,7 +26543,8 @@ paths:
           required: false
           schema:
             type: string
-            pattern: "^([Ss][Ee][Aa][Rr][Cc][Hh]|[Oo][Vv][Ee][Rr][Vv][Ii][Ee][Ww]|[Hh][Oo][Tt]|[Ff][Aa][Vv][Oo][Uu][Rr][Ii][Tt][Ee][Ss])$"
+            pattern: >-
+              ^([Ss][Ee][Aa][Rr][Cc][Hh]|[Oo][Vv][Ee][Rr][Vv][Ii][Ee][Ww]|[Hh][Oo][Tt]|[Ff][Aa][Vv][Oo][Uu][Rr][Ii][Tt][Ee][Ss])$
         - name: page
           in: query
           description: Default is 1
@@ -26205,7 +26577,9 @@ paths:
             type: string
         - name: author
           in: query
-          description: SEARCH view only. Search by author identity.
+          description: >-
+            SEARCH view only. Search by author identity. Also takes the chain id
+            (0x + 64 hex digits) of the identity.
           required: false
           schema:
             type: string
@@ -26219,7 +26593,9 @@ paths:
             minimum: 1
         - name: group_id
           in: query
-          description: SEARCH view only. Waves by authors that fall into supplied group.
+          description: >-
+            SEARCH view only. Waves by authors that fall into supplied group.
+            Also takes the chain id (0x + 64 hex digits) of the group.
           required: false
           schema:
             type: string
@@ -26241,7 +26617,8 @@ paths:
           required: false
           schema:
             type: string
-            pattern: "^([Mm][Oo][Ss][Tt]_[Ss][Uu][Bb][Ss][Cc][Rr][Ii][Bb][Ee][Dd]|[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo]|[Ss][Cc][Oo][Rr][Ee][Dd]_[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo])$"
+            pattern: >-
+              ^([Mm][Oo][Ss][Tt]_[Ss][Uu][Bb][Ss][Cc][Rr][Ii][Bb][Ee][Dd]|[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo]|[Ss][Cc][Oo][Rr][Ee][Dd]_[Rr][Ee][Cc][Ee][Nn][Tt][Ll][Yy]_[Dd][Rr][Oo][Pp][Pp][Ee][Dd]_[Tt][Oo])$
         - name: only_waves_followed_by_authenticated_user
           in: query
           description: >-
@@ -26259,7 +26636,8 @@ paths:
           required: false
           schema:
             type: string
-            pattern: "^(|[Pp][Ii][Nn][Nn][Ee][Dd]|[Nn][Oo][Tt]_[Pp][Ii][Nn][Nn][Ee][Dd])$"
+            pattern: >-
+              ^(|[Pp][Ii][Nn][Nn][Ee][Dd]|[Nn][Oo][Tt]_[Pp][Ii][Nn][Nn][Ee][Dd])$
         - name: score_sort
           in: query
           description: >-
@@ -26271,7 +26649,8 @@ paths:
           required: false
           schema:
             type: string
-            pattern: "^([Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Qq][Uu][Aa][Ll][Ii][Tt][Yy]|[Hh][Oo][Tt][Nn][Ee][Ss][Ss]|[Rr][Ee][Pp])$"
+            pattern: >-
+              ^([Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Qq][Uu][Aa][Ll][Ii][Tt][Yy]|[Hh][Oo][Tt][Nn][Ee][Ss][Ss]|[Rr][Ee][Pp])$
         - name: min_visibility_score
           in: query
           description: >-
@@ -26326,7 +26705,8 @@ paths:
           required: false
           schema:
             type: string
-            pattern: "^([Tt][Rr][Uu][Ss][Tt][Ee][Dd]_[Vv][Ii][Ss][Ii][Bb][Ll][Ee]|[Ee][Xx][Pp][Ll][Oo][Rr][Aa][Tt][Ii][Oo][Nn]_[Nn][Ee][Uu][Tt][Rr][Aa][Ll]|[Dd][Ee][Mm][Oo][Tt][Ee][Dd]|[Ss][Uu][Pp][Pp][Rr][Ee][Ss][Ss][Ee][Dd])$"
+            pattern: >-
+              ^([Tt][Rr][Uu][Ss][Tt][Ee][Dd]_[Vv][Ii][Ss][Ii][Bb][Ll][Ee]|[Ee][Xx][Pp][Ll][Oo][Rr][Aa][Tt][Ii][Oo][Nn]_[Nn][Ee][Uu][Tt][Rr][Aa][Ll]|[Dd][Ee][Mm][Oo][Tt][Ee][Dd]|[Ss][Uu][Pp][Pp][Rr][Ee][Ss][Ss][Ee][Dd])$
         - name: exclude_followed
           in: query
           description: >-
@@ -26340,7 +26720,9 @@ paths:
             type: boolean
         - name: identity
           in: query
-          description: FAVOURITES view only. Profile id, wallet, ENS, or handle to resolve.
+          description: >-
+            FAVOURITES view only. Profile id, wallet, ENS, or handle to resolve.
+            Also takes the chain id (0x + 64 hex digits) of the identity.
           required: false
           schema:
             type: string
@@ -26588,7 +26970,9 @@ paths:
       parameters:
         - name: identity
           in: path
-          description: Profile id, wallet, ENS, or handle to resolve.
+          description: >-
+            Profile id, wallet, ENS, or handle to resolve. Also takes the chain
+            id (0x + 64 hex digits) of the identity.
           required: true
           schema:
             type: string
@@ -26645,6 +27029,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: successful operation
@@ -26673,6 +27058,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       requestBody:
         required: true
         content:
@@ -26710,6 +27096,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: metadata_id
           in: path
           required: true
@@ -26752,6 +27139,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: author_id
           in: query
           required: true
@@ -26759,6 +27147,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: drop_type
           in: query
           required: true
@@ -26821,6 +27210,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: limit
           in: query
           required: false
@@ -26895,6 +27285,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page
           in: query
           required: false
@@ -26967,6 +27358,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: curation_id
           in: path
           required: true
@@ -27019,6 +27411,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: sort_direction
           in: query
           required: false
@@ -27091,6 +27484,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: page_size
           in: query
           description: Default is 50
@@ -27241,6 +27635,7 @@ paths:
           required: false
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the group.
         - name: limit
           in: query
           required: false
@@ -27288,6 +27683,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
       responses:
         "200":
           description: Current all mention audience
@@ -27326,6 +27722,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: handle
           in: query
           required: true
@@ -27377,6 +27774,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: term
           in: query
           required: false
@@ -27391,6 +27789,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
         - name: after
           in: query
           description: Inclusive lower created-at timestamp in milliseconds
@@ -27459,6 +27858,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the wave.
         - name: handle
           in: query
           description: >-
@@ -27516,6 +27916,7 @@ paths:
           required: true
           schema:
             type: string
+          description: Also takes the chain id (0x + 64 hex digits) of the identity.
       responses:
         "200":
           description: successful operation
@@ -27753,7 +28154,9 @@ paths:
       parameters:
         - name: identity
           in: query
-          description: Filter by receiving identity
+          description: >-
+            Filter by receiving identity. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           required: false
           schema:
             type: string
@@ -27812,7 +28215,9 @@ paths:
       parameters:
         - name: identity
           in: query
-          description: Filter by receiving identity
+          description: >-
+            Filter by receiving identity. Also takes the chain id (0x + 64 hex
+            digits) of the identity.
           required: false
           schema:
             type: string
@@ -29507,6 +29912,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         profile_version:
           type: integer
         program_id:
@@ -29546,6 +29954,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         profile_version:
           type: integer
           format: int64
@@ -29553,6 +29964,9 @@ components:
           type: string
         source_drop_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of a drop
+            entered in a competition.
         start_mode:
           type: string
           enum:
@@ -29669,6 +30083,9 @@ components:
       properties:
         subject_profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         capabilities:
           $ref: "#/components/schemas/ApiArtworkDocumentationCapabilities"
       required:
@@ -30307,6 +30724,9 @@ components:
       properties:
         drop_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of a drop
+            entered in a competition.
       required:
         - drop_id
       additionalProperties: false
@@ -30455,6 +30875,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         profile_version:
           type: integer
           format: int64
@@ -32300,6 +32723,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         kind:
           $ref: "#/components/schemas/ApiCollectKind"
         catalog_version:
@@ -32752,6 +33178,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         recipient:
           type: string
           pattern: ^0x(?!0{40}$)[0-9a-fA-F]{40}$
@@ -33202,6 +33631,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
@@ -33794,6 +34226,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         funding_wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
@@ -34269,6 +34704,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         family:
           $ref: "#/components/schemas/ApiCollectPlanningFamily"
         plan_id:
@@ -34310,6 +34748,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         horizon_days:
           type: integer
           enum:
@@ -34473,6 +34914,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         recipient:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
@@ -36015,7 +36459,10 @@ components:
             competition_id, competition_entry_id, drop_id, config_version,
             payload_hash, nonce, issued_at and expires_at. Sign the exact UTF-8
             message with personal_sign. Lifetime at most five minutes; nonce
-            UUID is atomically single-use.
+            UUID is atomically single-use. wave_id, competition_id,
+            competition_entry_id and drop_id are 6529.io ids, and payload_hash
+            covers the body with 6529.io ids, even when the request names them
+            by chain id.
         signature:
           type: string
           maxLength: 20000
@@ -37318,6 +37765,9 @@ components:
       properties:
         wave_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            wave.
         reply_to:
           $ref: "#/components/schemas/ApiReplyToDrop"
         drop_type:
@@ -37335,7 +37785,8 @@ components:
           maxItems: 5
           description: >-
             Profile IDs invited to collaborate. Included in the signed payload.
-            An empty array opts into managed artist credits.
+            An empty array opts into managed artist credits. In a request, also
+            takes the chain id (0x + 64 hex digits) of the identity.
           items:
             type: string
         hide_link_preview:
@@ -37498,7 +37949,8 @@ components:
           minLength: 1
           description: >-
             The linked wave. It must exist and be one the author can read, or
-            the drop returns 404.
+            the drop returns 404. In a request, also takes the chain id (0x + 64
+            hex digits) of the wave.
     ApiCreateNewProfileProxy:
       type: object
       required:
@@ -37506,6 +37958,9 @@ components:
       properties:
         target_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
     ApiCreateNewProfileProxyAllocateCicAction:
       type: object
       required:
@@ -37631,7 +38086,9 @@ components:
           example: https://example.com/picture.jpg
           nullable: true
         parent_wave_id:
-          description: Optional top-level parent wave id when creating a subwave.
+          description: >-
+            Optional top-level parent wave id when creating a subwave. In a
+            request, also takes the chain id (0x + 64 hex digits) of the wave.
           type: string
           nullable: true
         description_drop:
@@ -37759,7 +38216,9 @@ components:
         - group_id
       properties:
         group_id:
-          description: If null, everyone is included
+          description: >-
+            If null, everyone is included. In a request, also takes the chain id
+            (0x + 64 hex digits) of the group.
           type: string
           nullable: true
     ApiCreateNewWaveStandardVotingConfig:
@@ -37816,7 +38275,9 @@ components:
                 $ref: "#/components/schemas/ApiWaveCreditNft"
               minItems: 1
         creditor_id:
-          description: Only relevant when credit_type=REP
+          description: >-
+            Only relevant when credit_type=REP. In a request, also takes the
+            chain id (0x + 64 hex digits) of the identity.
           type: string
           nullable: true
         signature_required:
@@ -38056,7 +38517,8 @@ components:
             payload hash is SHA256 of single-line recursively key-sorted JSON of
             the original request, excluding signature and signature_message,
             with terms_of_service added from the wave's current participation
-            terms when present.
+            terms when present. Chain ids in the request are replaced with
+            6529.io ids before the signature is checked: sign the 6529.io ids.
           type: string
           nullable: true
         signature_message:
@@ -38119,6 +38581,9 @@ components:
         parent_wave_id:
           type: string
           nullable: true
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            wave.
     ApiCreateWaveMetadataRequest:
       type: object
       required:
@@ -38514,6 +38979,12 @@ components:
         a message starting with "Invalid device signature:", and the write is
         not performed. The event format is interim, as its domain salt says, and
         can change.
+
+
+        The event and the signed body carry 6529.io ids (the wave id, refs, and
+        the ids in the body), even when the request names a wave, drop or
+        identity by its chain id: the API replaces chain ids before it checks
+        the signature.
       required:
         - grant_id
         - seq
@@ -42639,6 +43110,9 @@ components:
           minLength: 1
           maxLength: 200
           nullable: true
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         direction:
           example: RECEIVED
           anyOf:
@@ -42862,6 +43336,9 @@ components:
           minLength: 1
           maxLength: 200
           nullable: true
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         direction:
           example: RECEIVED
           anyOf:
@@ -43690,6 +44167,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
@@ -44484,6 +44964,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         wallet:
           type: string
           pattern: ^0x[0-9a-fA-F]{40}$
@@ -45100,6 +45583,9 @@ components:
           maxItems: 5
           items:
             type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
     ApiMemeCollaborationResponseRequest:
       type: object
       required:
@@ -45635,6 +46121,160 @@ components:
           description: >-
             Rank denominator for TDH-recorded cards. Null for unranked, legacy,
             or fallback rows.
+    ApiMemesExtendedDataNft:
+      type: object
+      description: >-
+        The NFT fields of a `/memes_extended_data` row: the fields of `ApiNft`
+        as that route has always served them, with `metadata` as JSON text and
+        no `has_distribution`. Keep it in step with `ApiNft`; a Phase 0 test
+        checks that.
+      required:
+        - id
+        - contract
+        - mint_price
+        - supply
+        - name
+        - collection
+        - token_type
+        - hodl_rate
+        - description
+        - artist
+        - uri
+        - thumbnail
+        - image
+        - animation
+        - metadata
+        - tdh
+        - tdh__raw
+        - tdh_rank
+        - market_cap
+        - floor_price
+        - floor_price_from
+        - scaled
+        - compressed_animation
+        - icon
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - created_at
+        - mint_date
+        - boosted_tdh
+        - artist_seize_handle
+        - highest_offer
+        - highest_offer_from
+        - edition_size_floor
+      properties:
+        id:
+          type: integer
+          format: int64
+        contract:
+          type: string
+        mint_price:
+          type: number
+          format: float
+        supply:
+          type: integer
+          format: int64
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: >-
+            The smallest edition size that TDH calculations use for this card:
+            they take the larger of `supply` and this value. For The Memes it is
+            the Manifold claim's maximum edition size, capped at 310, read for
+            the latest card and for cards minted in the last 30 days; other
+            cards keep their stored value, which starts as the supply. For other
+            collections it equals `supply`.
+        name:
+          type: string
+        collection:
+          type: string
+        token_type:
+          type: string
+          enum:
+            - ERC1155
+            - ERC721
+        hodl_rate:
+          type: number
+          format: float
+        description:
+          type: string
+        artist:
+          type: string
+        uri:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        metadata:
+          type: string
+          description: The token metadata as JSON text.
+        tdh:
+          type: number
+          format: int64
+        tdh__raw:
+          type: number
+          format: int64
+        tdh_rank:
+          type: number
+          format: int64
+        market_cap:
+          type: number
+          format: float
+          description: "`floor_price` times `supply`, in ETH."
+        floor_price:
+          type: number
+          format: float
+          description: The lowest listing price, in ETH, or 0 without a listing.
+        floor_price_from:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+        compressed_animation:
+          type: string
+          nullable: true
+        icon:
+          type: string
+        total_volume_last_24_hours:
+          type: number
+          format: float
+        total_volume_last_7_days:
+          type: number
+          format: float
+        total_volume_last_1_month:
+          type: number
+          format: float
+        total_volume:
+          type: number
+          format: float
+          description: The ETH value of all the token's recorded transactions.
+        created_at:
+          type: string
+          format: date-time
+        mint_date:
+          type: string
+          format: date-time
+          nullable: true
+        boosted_tdh:
+          type: number
+          format: int64
+        artist_seize_handle:
+          type: string
+          nullable: true
+        highest_offer:
+          type: number
+          format: float
+        highest_offer_from:
+          type: string
+          nullable: true
     ApiMemesExtendedDataPage:
       type: object
       required:
@@ -46230,6 +46870,9 @@ components:
             type: string
             maxLength: 100
             pattern: ^[A-Za-z0-9_-]+$
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
     ApiMentionedWave:
       type: object
       required:
@@ -48053,6 +48696,7 @@ components:
         - has_distribution
         - highest_offer
         - highest_offer_from
+        - edition_size_floor
       properties:
         id:
           type: integer
@@ -48065,6 +48709,16 @@ components:
         supply:
           type: integer
           format: int64
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: >-
+            The smallest edition size that TDH calculations use for this card:
+            they take the larger of `supply` and this value. For The Memes it is
+            the Manifold claim's maximum edition size, capped at 310, read for
+            the latest card and for cards minted in the last 30 days; other
+            cards keep their stored value, which starts as the supply. For other
+            collections it equals `supply`.
         name:
           type: string
         collection:
@@ -48154,149 +48808,6 @@ components:
           description: >-
             1 when the distribution records hold this card (same contract and
             token ID), otherwise 0. An integer, not a boolean.
-        highest_offer:
-          type: number
-          format: float
-        highest_offer_from:
-          type: string
-          nullable: true
-    ApiMemesExtendedDataNft:
-      type: object
-      description: >-
-        The NFT fields of a `/memes_extended_data` row: the fields of `ApiNft`
-        as that route has always served them, with `metadata` as JSON text and
-        no `has_distribution`. Keep it in step with `ApiNft`; a Phase 0 test
-        checks that.
-      required:
-        - id
-        - contract
-        - mint_price
-        - supply
-        - name
-        - collection
-        - token_type
-        - hodl_rate
-        - description
-        - artist
-        - uri
-        - thumbnail
-        - image
-        - animation
-        - metadata
-        - tdh
-        - tdh__raw
-        - tdh_rank
-        - market_cap
-        - floor_price
-        - floor_price_from
-        - scaled
-        - compressed_animation
-        - icon
-        - total_volume_last_24_hours
-        - total_volume_last_7_days
-        - total_volume_last_1_month
-        - total_volume
-        - created_at
-        - mint_date
-        - boosted_tdh
-        - artist_seize_handle
-        - highest_offer
-        - highest_offer_from
-      properties:
-        id:
-          type: integer
-          format: int64
-        contract:
-          type: string
-        mint_price:
-          type: number
-          format: float
-        supply:
-          type: integer
-          format: int64
-        name:
-          type: string
-        collection:
-          type: string
-        token_type:
-          type: string
-          enum:
-            - ERC1155
-            - ERC721
-        hodl_rate:
-          type: number
-          format: float
-        description:
-          type: string
-        artist:
-          type: string
-        uri:
-          type: string
-          nullable: true
-        thumbnail:
-          type: string
-        image:
-          type: string
-          nullable: true
-        animation:
-          type: string
-          nullable: true
-        metadata:
-          type: string
-          description: The token metadata as JSON text.
-        tdh:
-          type: number
-          format: int64
-        tdh__raw:
-          type: number
-          format: int64
-        tdh_rank:
-          type: number
-          format: int64
-        market_cap:
-          type: number
-          format: float
-          description: "`floor_price` times `supply`, in ETH."
-        floor_price:
-          type: number
-          format: float
-          description: The lowest listing price, in ETH, or 0 without a listing.
-        floor_price_from:
-          type: string
-          nullable: true
-        scaled:
-          type: string
-        compressed_animation:
-          type: string
-          nullable: true
-        icon:
-          type: string
-        total_volume_last_24_hours:
-          type: number
-          format: float
-        total_volume_last_7_days:
-          type: number
-          format: float
-        total_volume_last_1_month:
-          type: number
-          format: float
-        total_volume:
-          type: number
-          format: float
-          description: The ETH value of all the token's recorded transactions.
-        created_at:
-          type: string
-          format: date-time
-        mint_date:
-          type: string
-          format: date-time
-          nullable: true
-        boosted_tdh:
-          type: number
-          format: int64
-        artist_seize_handle:
-          type: string
-          nullable: true
         highest_offer:
           type: number
           format: float
@@ -48635,8 +49146,8 @@ components:
           type: string
           nullable: true
           description: >-
-            The URL of a smaller version of the animation, or null when there
-            is none
+            The URL of a smaller version of the animation, or null when there is
+            none
     ApiNftOwner:
       type: object
       required:
@@ -49480,13 +49991,11 @@ components:
         xtdh:
           type: number
           format: double
-          description: >-
-            Not returned by this endpoint, which has never included xTDH.
+          description: Not returned by this endpoint, which has never included xTDH.
         xtdh_rank:
           type: integer
           format: int64
-          description: >-
-            Not returned by this endpoint, which has never included xTDH.
+          description: Not returned by this endpoint, which has never included xTDH.
     ApiOwnerBalanceMemes:
       type: object
       required:
@@ -51482,6 +51991,9 @@ components:
       properties:
         drop_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of a drop
+            entered in a competition.
         drop_part_id:
           type: number
           format: int64
@@ -51789,7 +52301,9 @@ components:
             rejected.
         profile_id:
           type: string
-          description: Optional profile_id
+          description: >-
+            Optional profile_id. In a request, also takes the chain id (0x + 64
+            hex digits) of the identity.
         platform:
           type: string
           description: Optional platform (ios, android, web)
@@ -52191,6 +52705,9 @@ components:
       properties:
         drop_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of a drop
+            entered in a competition.
         drop_part_id:
           type: number
           format: int64
@@ -52343,7 +52860,8 @@ components:
             When all_profiles is false, removes only this profile. Omit to
             revoke only supplied sessions without deleting profile
             registrations. Ignored when all_profiles is true, which removes
-            every profile.
+            every profile. In a request, also takes the chain id (0x + 64 hex
+            digits) of the identity.
         sessions:
           type: array
           maxItems: 50
@@ -52446,6 +52964,9 @@ components:
       properties:
         profile_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            identity.
         cms_package:
           type: object
           additionalProperties: true
@@ -52782,6 +53303,9 @@ components:
       properties:
         drop_id:
           type: string
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of a drop
+            entered in a competition.
     ApiSetProfileWaveRequest:
       type: object
       required:
@@ -52791,6 +53315,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: >-
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            wave.
         profile_curation_id:
           type: string
           nullable: true
@@ -53774,13 +54301,17 @@ components:
         - wave_ids
       properties:
         previous_wave_ids:
-          description: The ordered wave IDs last read by the client.
+          description: >-
+            The ordered wave IDs last read by the client. In a request, also
+            takes the chain id (0x + 64 hex digits) of the wave.
           type: array
           items:
             type: string
           maxItems: 1000
         wave_ids:
-          description: The same IDs in the requested order.
+          description: >-
+            The same IDs in the requested order. In a request, also takes the
+            chain id (0x + 64 hex digits) of the wave.
           type: array
           items:
             type: string
@@ -53822,10 +54353,11 @@ components:
         direct_message_group_id:
           type: string
           nullable: true
-          description: |
-            A visible, non-direct-message group the profile can see. Null
-            clears the saved group and is rejected while the policy is
-            GROUP_MEMBERS.
+          description: >-
+            A visible, non-direct-message group the profile can see. Null clears
+            the saved group and is rejected while the policy is GROUP_MEMBERS.
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            group.
         direct_message_allow_people_i_follow:
           type: boolean
         notification_level:
@@ -54014,7 +54546,7 @@ components:
       properties:
         date:
           type: string
-          pattern: "^[0-9]{8}$"
+          pattern: ^[0-9]{8}$
           description: The upload's date as YYYYMMDD text, such as 20261209
         block:
           type: integer
@@ -55035,7 +55567,9 @@ components:
           maxLength: 50
         group_id:
           type: string
-          description: Keep or assign an existing group.
+          description: >-
+            Keep or assign an existing group. In a request, also takes the chain
+            id (0x + 64 hex digits) of the group.
         criteria:
           $ref: "#/components/schemas/ApiWaveCurationCriteria"
         priority_order:
@@ -55241,26 +55775,35 @@ components:
         - visibility_group_id
       properties:
         visibility_group_id:
-          description: Null means everyone can view the Wave.
+          description: >-
+            Null means everyone can view the Wave. In a request, also takes the
+            chain id (0x + 64 hex digits) of the group.
           type: string
           nullable: true
         participation_group_id:
-          description: Omit when Drop access is inactive; null means Everyone.
+          description: >-
+            Omit when Drop access is inactive; null means Everyone. In a
+            request, also takes the chain id (0x + 64 hex digits) of the group.
           type: string
           nullable: true
         voting_group_id:
-          description: Omit when Vote access is inactive; null means Everyone.
+          description: >-
+            Omit when Vote access is inactive; null means Everyone. In a
+            request, also takes the chain id (0x + 64 hex digits) of the group.
           type: string
           nullable: true
         chat_group_id:
-          description: Omit when Chat is disabled; null means Everyone.
+          description: >-
+            Omit when Chat is disabled; null means Everyone. In a request, also
+            takes the chain id (0x + 64 hex digits) of the group.
           type: string
           nullable: true
         admin_group_id:
           description: >-
             The explicit Admin group to check. Omit or use null when there is no
             Admin group, including when creation will make only the
-            authenticated profile an Admin.
+            authenticated profile an Admin. In a request, also takes the chain
+            id (0x + 64 hex digits) of the group.
           type: string
           nullable: true
         include_authenticated_user_as_admin:

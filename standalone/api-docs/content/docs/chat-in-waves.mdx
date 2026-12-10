@@ -172,9 +172,12 @@ device key:
    time, and the body's hash and size. The event id is its EIP-712 hash.
 3. The device key signs the 32 bytes of the event id.
 4. It sends the body with `device_signature` added. The API removes
-   `device_signature`, rebuilds the event from the rest of the body exactly as
-   sent, and checks the signature. The signature covers everything in the
-   body: the text, the media, the mentions and the wave links.
+   `device_signature`, replaces each chain id in the body with its 6529.io ID,
+   rebuilds the event from the rest of the body, and checks the signature. So
+   the body you sign names waves, drops and identities by their 6529.io IDs:
+   give the script a wave's 6529.io ID in `WAVE_ID`, not its chain id. The
+   signature covers everything in the body: the text, the media, the mentions
+   and the wave links.
 
 A signed drop's ID is the first 16 bytes of its event id, which the script
 checks. The reference for `ApiDeviceSignature` and `ApiAppDeviceGrant` on

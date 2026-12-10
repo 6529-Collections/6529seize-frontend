@@ -15,7 +15,7 @@ import { HttpFile } from '../http/http';
 
 export class ApiCreateNewWaveScope {
     /**
-    * If null, everyone is included
+    * If null, everyone is included. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'group_id': string | null;
 
