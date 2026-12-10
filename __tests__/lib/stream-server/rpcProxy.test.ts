@@ -46,6 +46,7 @@ import {
   parseStreamRpcRequest,
   readStreamRpcBody,
   refuseStreamRpcRequest,
+  STREAM_RPC_METHODS,
   type StreamRpcRequest,
 } from "@/lib/stream-server/rpcProxy";
 
@@ -95,8 +96,34 @@ describe("parseStreamRpcRequest", () => {
     }
   });
 
+  it("accepts exactly the methods the Stream pages send", () => {
+    expect([...STREAM_RPC_METHODS].sort()).toEqual(
+      [
+        "eth_blockNumber",
+        "eth_call",
+        "eth_chainId",
+        "eth_gasPrice",
+        "eth_getBlockByNumber",
+        "eth_getLogs",
+        "eth_getTransactionByHash",
+        "eth_getTransactionReceipt",
+      ].sort()
+    );
+    for (const method of STREAM_RPC_METHODS) {
+      expect(parseStreamRpcRequest(JSON.stringify({ id: 4, method, params: [] }))).toMatchObject({ ok: true });
+    }
+  });
+
   it("refuses general reads the Stream pages never make", () => {
-    for (const method of ["eth_getCode", "eth_getBlockByHash", "eth_feeHistory", "eth_maxPriorityFeePerGas"]) {
+    const general = [
+      "eth_getBalance",
+      "eth_getCode",
+      "eth_estimateGas",
+      "eth_getBlockByHash",
+      "eth_feeHistory",
+      "eth_maxPriorityFeePerGas",
+    ];
+    for (const method of general) {
       expect(parseStreamRpcRequest(JSON.stringify({ id: 3, method, params: [] }))).toMatchObject({
         ok: false,
         id: 3,
@@ -154,17 +181,11 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STRANGER, data: "0x" }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
     );
-    await expect(refuseStreamRpcRequest(request("eth_estimateGas", [{ to: STRANGER }]))).resolves.toBe(
-      "The call does not target a 6529 Stream contract."
-    );
   });
 
   it("refuses a state override or any parameter after the block tag", async () => {
     const override = { [STREAM]: { code: "0x6000" } };
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, "latest", override]))).resolves.toBe(
-      "A call takes only { to, data } and a block tag; state overrides are refused."
-    );
-    await expect(refuseStreamRpcRequest(request("eth_estimateGas", [{ to: STREAM }, "latest", override]))).resolves.toBe(
       "A call takes only { to, data } and a block tag; state overrides are refused."
     );
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: "0x" }, override]))).resolves.toBe(
@@ -191,6 +212,44 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     ).resolves.toBe("A call inside the multicall does not target a 6529 Stream contract.");
   });
 
+  it("refuses a multicall that calls Multicall3 again, in either nesting form", async () => {
+    // aggregate3 inside aggregate3: the inner call would reach any contract.
+    const inner = encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [[{ target: STRANGER as `0x${string}`, allowFailure: false, callData: "0x" }]],
+    });
+    const nestedAggregate = encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [[{ target: MULTICALL3 as `0x${string}`, allowFailure: false, callData: inner }]],
+    });
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: nestedAggregate }]))).resolves.toBe(
+      "A multicall may not call Multicall3 again."
+    );
+    // getEthBalance inside aggregate3: any address's balance.
+    const balance = encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [STRANGER as `0x${string}`] });
+    const nestedBalance = encodeFunctionData({
+      abi: multicall3Abi,
+      functionName: "aggregate3",
+      args: [[{ target: MULTICALL3.toLowerCase() as `0x${string}`, allowFailure: false, callData: balance }]],
+    });
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: nestedBalance }]))).resolves.toBe(
+      "A multicall may not call Multicall3 again."
+    );
+  });
+
+  it("refuses Multicall3 functions other than aggregate3", async () => {
+    const balance = encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [STRANGER as `0x${string}`] });
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: balance }]))).resolves.toBe(
+      "Multicall3 is relayed only for aggregate3 reads."
+    );
+    const timestamp = encodeFunctionData({ abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" });
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: timestamp }]))).resolves.toBe(
+      "Multicall3 is relayed only for aggregate3 reads."
+    );
+  });
+
   it("refuses a Multicall3 call it cannot decode", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: "0xdeadbeef" }]))).resolves.toBe(
       "Multicall3 is relayed only for aggregate3 reads."
@@ -198,17 +257,28 @@ describe("refuseStreamRpcRequest: contract calls", () => {
   });
 });
 
-describe("refuseStreamRpcRequest: balances", () => {
-  it("relays a Stream contract's balance", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_getBalance", [STREAM, "latest"]))).resolves.toBeNull();
+describe("refuseStreamRpcRequest: block reads", () => {
+  it("relays the latest block, and a block near the head with its transactions", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", ["latest", false]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [hex(HEAD_BLOCK), true]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [hex(HEAD_BLOCK - 64n), true]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [hex(HEAD_BLOCK + 16n), false]))).resolves.toBeNull();
   });
 
-  it("refuses any other address's balance", async () => {
-    await expect(refuseStreamRpcRequest(request("eth_getBalance", [STRANGER, "latest"]))).resolves.toBe(
-      "A balance is relayed only for a 6529 Stream contract."
+  it("refuses an old or far-future block, other tags and extra parameters", async () => {
+    const window = "A block read must be within 64 blocks of the head.";
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [hex(HEAD_BLOCK - 65n), true]))).resolves.toBe(window);
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [hex(HEAD_BLOCK + 17n), false]))).resolves.toBe(window);
+    for (const tag of ["earliest", "pending", "safe", 5, undefined]) {
+      await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", [tag, false]))).resolves.toBe(
+        'A block read must ask for "latest" or a block number.'
+      );
+    }
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", ["latest", "yes"]))).resolves.toBe(
+      "A block read's second parameter must be true or false."
     );
-    await expect(refuseStreamRpcRequest(request("eth_getBalance", []))).resolves.toBe(
-      "A balance is relayed only for a 6529 Stream contract."
+    await expect(refuseStreamRpcRequest(request("eth_getBlockByNumber", ["latest", false, 1]))).resolves.toBe(
+      "A block read takes a block and a transactions flag only."
     );
   });
 });

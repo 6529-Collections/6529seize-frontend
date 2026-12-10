@@ -24,24 +24,28 @@ import { getStreamServerClient } from "./client";
  */
 
 /**
- * The read methods the Stream pages call, and no others. Nothing that sends or
- * signs. Add a method only with the page that needs it.
+ * The read methods the Stream pages send through the relay, and no others.
+ * Nothing that sends or signs. Add a method only with the page that needs it.
  */
-const READ_METHODS = new Set([
+export const STREAM_RPC_METHODS: readonly string[] = [
   "eth_chainId",
   "eth_blockNumber",
   "eth_call",
-  "eth_estimateGas",
-  "eth_getBalance",
   "eth_getLogs",
   "eth_getBlockByNumber",
   "eth_getTransactionByHash",
   "eth_getTransactionReceipt",
   "eth_gasPrice",
-]);
+];
+const READ_METHODS = new Set(STREAM_RPC_METHODS);
 
-/** Methods whose first parameter is a call ({ to, data }) that must target a Stream contract. */
-const CALL_METHODS = new Set(["eth_call", "eth_estimateGas"]);
+/**
+ * A block read by number must lie this close to the head. Viem's receipt wait
+ * reads the newest block by number to spot a replaced transaction; every other
+ * block read asks for "latest".
+ */
+const BLOCK_WINDOW_BEHIND = 64n;
+const BLOCK_WINDOW_AHEAD = 16n;
 
 /** A request body larger than this is refused (an art upload's eth_call is the largest). */
 export const MAX_REQUEST_BYTES = 512 * 1024;
@@ -131,11 +135,16 @@ async function isStreamTarget(address: unknown): Promise<boolean> {
   return listedByRegistry(target);
 }
 
-/** The targets inside a Multicall3 call; every one must itself be a Stream target. */
+/**
+ * The targets inside a Multicall3 aggregate3 call; every one must itself be a
+ * Stream target. Any other Multicall3 function (getEthBalance, aggregate,
+ * tryAggregate and the rest) is refused.
+ */
 function multicallTargets(data: unknown): readonly Address[] | null {
   if (typeof data !== "string" || !data.startsWith("0x")) return null;
   try {
     const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
+    if (decoded.functionName !== "aggregate3") return null;
     const calls = decoded.args[0];
     if (!Array.isArray(calls)) return null;
     return calls.map((call) => (call as { target: Address }).target);
@@ -157,6 +166,10 @@ async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
     const targets = multicallTargets(call.data ?? call.input);
     if (!targets) return "Multicall3 is relayed only for aggregate3 reads.";
     for (const target of targets) {
+      // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
+      if (typeof target === "string" && target.toLowerCase() === MULTICALL3.toLowerCase()) {
+        return "A multicall may not call Multicall3 again.";
+      }
       if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
     }
   }
@@ -186,6 +199,21 @@ function earliestStartBlock(): bigint {
     if (earliest === null || start < earliest) earliest = start;
   }
   return earliest ?? 0n;
+}
+
+/** A block read: "latest", or a block number near the head (the 4 MiB answer cap limits the reply). */
+async function refuseBlockRead(params: readonly unknown[]): Promise<Refusal> {
+  if (params.length > 2) return "A block read takes a block and a transactions flag only.";
+  if (params.length === 2 && typeof params[1] !== "boolean") return "A block read's second parameter must be true or false.";
+  const tag: unknown = params[0];
+  if (tag === "latest") return null;
+  if (typeof tag !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(tag)) return "A block read must ask for \"latest\" or a block number.";
+  const block = BigInt(tag);
+  const head = await headBlock();
+  if (block < head - BLOCK_WINDOW_BEHIND || block > head + BLOCK_WINDOW_AHEAD) {
+    return `A block read must be within ${BLOCK_WINDOW_BEHIND.toString()} blocks of the head.`;
+  }
+  return null;
 }
 
 async function refuseLogScan(params: readonly unknown[]): Promise<Refusal> {
@@ -260,12 +288,9 @@ export function parseStreamRpcRequest(text: string): Parsed {
 
 /** Why a parsed request may not be relayed, or null when it may. */
 export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise<Refusal> {
-  if (CALL_METHODS.has(request.method)) return refuseCall(request.params);
+  if (request.method === "eth_call") return refuseCall(request.params);
   if (request.method === "eth_getLogs") return refuseLogScan(request.params);
-  // The network view reads the vaults' balances; no other address's balance is relayed.
-  if (request.method === "eth_getBalance" && !(await isStreamTarget(request.params[0]))) {
-    return "A balance is relayed only for a 6529 Stream contract.";
-  }
+  if (request.method === "eth_getBlockByNumber") return refuseBlockRead(request.params);
   return null;
 }
 

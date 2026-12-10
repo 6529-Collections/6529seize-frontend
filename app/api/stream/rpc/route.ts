@@ -17,7 +17,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
  * A page reading a busy sale makes a few calls a second; this leaves room for
- * that and stops a client from using the relay as a general RPC.
+ * that and caps how often one client asks. The method and target checks in
+ * lib/stream-server/rpcProxy.ts keep the relay to Stream reads.
  */
 const enforceRateLimit = createClientRateLimiter({
   limit: 300,
