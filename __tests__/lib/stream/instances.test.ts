@@ -1,7 +1,33 @@
-import { chosenInstance, isInstanceName } from "@/lib/stream/instances";
+import { addresses as r12Generated } from "@/lib/stream/generated/r12/addresses";
+import { allStreamInstances, chosenInstance, DEFAULT_STREAM_INSTANCE, isInstanceName } from "@/lib/stream/instances";
+
+describe("the r12 instance", () => {
+  const lower = (values: readonly unknown[]) =>
+    new Set(values.filter((value): value is string => typeof value === "string").map((value) => value.toLowerCase()));
+  const instances = allStreamInstances();
+  const r12 = instances.find((instance) => instance.name === "r12");
+
+  it("is the default", () => {
+    expect(DEFAULT_STREAM_INSTANCE).toBe("r12");
+    expect(r12?.sdk.name).toBe("sepolia-r12");
+  });
+
+  // The relay's targets are each instance's addresses (lib/stream-server/rpcProxy.ts instanceTargets).
+  it("has exactly its record's addresses, and none of another instance's", () => {
+    const own = lower(Object.values(r12?.addresses ?? {}));
+    expect(own).toEqual(lower(Object.values(r12Generated)));
+    expect(own.size).toBe(Object.keys(r12Generated).length);
+    for (const other of instances) {
+      if (other.name === "r12") continue;
+      const shared = [...lower(Object.values(other.addresses))].filter((address) => own.has(address));
+      expect(shared).toEqual([]);
+    }
+  });
+});
 
 describe("isInstanceName", () => {
   it("knows only the configured instances", () => {
+    expect(isInstanceName("r12")).toBe(true);
     expect(isInstanceName("r11")).toBe(true);
     expect(isInstanceName("r10")).toBe(true);
     expect(isInstanceName("r9")).toBe(true);
@@ -16,21 +42,23 @@ describe("chosenInstance", () => {
     jest.restoreAllMocks();
     window.localStorage.clear();
   });
-  it("defaults to r11", () => {
-    expect(chosenInstance()).toBe("r11");
+  it("defaults to r12", () => {
+    expect(chosenInstance()).toBe("r12");
   });
   it("reads a stored older instance", () => {
     window.localStorage.setItem("stream-sepolia-instance", "r9");
     expect(chosenInstance()).toBe("r9");
+    window.localStorage.setItem("stream-sepolia-instance", "r11");
+    expect(chosenInstance()).toBe("r11");
   });
   it("ignores an unknown stored value", () => {
     window.localStorage.setItem("stream-sepolia-instance", "<script>");
-    expect(chosenInstance()).toBe("r11");
+    expect(chosenInstance()).toBe("r12");
   });
   it("falls back when storage throws", () => {
     jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(chosenInstance()).toBe("r11");
+    expect(chosenInstance()).toBe("r12");
   });
 });

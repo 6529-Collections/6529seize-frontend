@@ -10,8 +10,8 @@ import { getStreamInstance, streamProtocol } from "@/lib/stream/instances";
 import { releaseAuthorizationTypedData, type ReleaseAuthorization } from "@/lib/stream/release";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
-// The default instance (r11, which keeps r10's "6529 Stream" names: no signing domain or hash
-// label changed between the two source commits) must hash exactly as the r10 contracts do:
+// The default instance (r12, which keeps r10's "6529 Stream" names: no signing domain or hash
+// label changed between the source commits) must hash exactly as the r10 contracts do:
 // the vectors come from 6529-stream-sdk's SdkVectors.t.sol, run against the 6529-stream contracts
 // at r10's source commit.
 const open = getAbiItem({ abi: workFactsAbi, name: "open" });
@@ -21,7 +21,7 @@ const MEDIA = open.inputs[3];
 describe("r10 names and hashes", () => {
   it("uses r10's hash labels and signing domain names", () => {
     const protocol = streamProtocol();
-    expect(getStreamInstance().name).toBe("r11");
+    expect(getStreamInstance().name).toBe("r12");
     expect(keccak256(toBytes(protocol.labels.packageItem))).toBe(vectors.constants.PACKAGE_ITEM_DOMAIN);
     expect(keccak256(toBytes(protocol.labels.media))).toBe(vectors.constants.MEDIA_DOMAIN);
     expect(protocol.domainNames.packageRegistry).toBe(vectors.domains.packageRegistry);

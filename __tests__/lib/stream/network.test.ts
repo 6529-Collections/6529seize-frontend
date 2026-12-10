@@ -23,11 +23,11 @@ function scheduled(operationId: Hex, nonce: number) {
   return { operationId, nonce, schedule: 1_000, caller: STREAM, target: STREAM, data: "0x" as Hex };
 }
 
-describe("the governance table (the SDK's sepolia-r10 table at r11's addresses)", () => {
+describe("the governance table (the SDK's sepolia-r10 table at r12's addresses)", () => {
   const { governance } = getStreamInstance().sdk;
 
-  it("is r10's table with every function and setting moved to the same contract on r11", () => {
-    expect(getStreamInstance().name).toBe("r11");
+  it("is r10's table with every function and setting moved to the same contract on r12", () => {
+    expect(getStreamInstance().name).toBe("r12");
     expect(governance.roles).toBe(sepoliaR10.governance.roles);
     expect(governance.holdersAtGenesis).toBe(sepoliaR10.governance.holdersAtGenesis);
     expect(governance.functions).toHaveLength(sepoliaR10.governance.functions.length);
