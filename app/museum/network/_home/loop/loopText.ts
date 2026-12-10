@@ -8,6 +8,18 @@ import { etherText, locale } from "./loopParts";
 
 /* The words of the home page's tour: each station's headline and line for the work shown. */
 
+/**
+ * How many other works arrived on the day given: the count the funds
+ * station puts beside "This work".
+ */
+export function othersArrived(story: LoopStory, day: string | null): number {
+  if (day === null) return 0;
+  const arrived = story.arrivals.filter(
+    (arrival) => arrival.slice(0, 10) === day.slice(0, 10)
+  ).length;
+  return Math.max(arrived - 1, 0);
+}
+
 export const WAY_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
   gift: "museum.catalogue.home.loop.way.gift",
   communityPurchase: "museum.catalogue.home.loop.way.communityPurchase",

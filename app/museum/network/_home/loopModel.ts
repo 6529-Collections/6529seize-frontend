@@ -389,18 +389,6 @@ function namesTransfer(
 }
 
 /**
- * How many other works arrived on the day given: the count the funds
- * station puts beside "This work".
- */
-export function othersArrived(story: LoopStory, day: string | null): number {
-  if (day === null) return 0;
-  const arrived = story.arrivals.filter(
-    (arrival) => arrival.slice(0, 10) === day.slice(0, 10)
-  ).length;
-  return Math.max(arrived - 1, 0);
-}
-
-/**
  * The day each work of the acquisition arrived in the Safe, once per work
  * and day. A transfer that names no work counts as one arrival.
  */

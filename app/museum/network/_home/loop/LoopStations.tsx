@@ -9,7 +9,8 @@ import { formatInteger, formatList } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { AcquisitionPath } from "@/lib/museum/catalogue/types";
 import type { SignersReport } from "@/lib/museum/safeSigners";
-import { othersArrived, type LoopStory, type LoopTally } from "../loopModel";
+// Types only: the model's code stays on the server.
+import type { LoopStory, LoopTally } from "../loopModel";
 import {
   etherIsExact,
   etherText,
@@ -23,7 +24,7 @@ import {
   shortAddress,
   SMALL_CAPS,
 } from "./loopParts";
-import { WAY_KEYS } from "./loopText";
+import { othersArrived, WAY_KEYS } from "./loopText";
 
 /* The visual of each station of the home page's tour. */
 
