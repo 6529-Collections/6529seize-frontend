@@ -414,6 +414,26 @@ describe("ChainEntryEditPanel", () => {
     );
     expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("says the competition is loading after Edit, and Cancel closes it", async () => {
+    neverEdited("The first title");
+    mockHub = { data: undefined, isFetching: true };
+    renderPanel(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      EDIT_WORDS.competitionReading
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: EDIT_WORDS.cancel }));
+    expect(
+      screen.getByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
 

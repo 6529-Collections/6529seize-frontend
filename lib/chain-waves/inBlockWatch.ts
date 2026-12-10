@@ -81,6 +81,7 @@ const TAB_ID = `${Date.now().toString(36)}-${Math.random()
 
 const listeners = new Set<InBlockListener>();
 const changeListeners = new Set<() => void>();
+const finalAtReturnListeners = new Set<(record: InBlockRecord) => void>();
 const settledWaiters = new Set<() => void>();
 const rearmStops = new Set<() => void>();
 const outcomeWaiters = new Map<
@@ -570,6 +571,10 @@ export function followInBlock(
   if (isSettledPhase(record.phase)) {
     finalAtReturn.push(keyOf(txId));
     finalAtReturn.splice(0, finalAtReturn.length - FINAL_AT_RETURN_KEPT);
+    // No record follows it, so no move or change tells it.
+    for (const listener of [...finalAtReturnListeners]) {
+      listener(record);
+    }
     return;
   }
   listenToOtherTabs();
@@ -612,6 +617,19 @@ export function subscribeInBlockChanges(listener: () => void): () => void {
   changeListeners.add(listener);
   return () => {
     changeListeners.delete(listener);
+  };
+}
+
+/**
+ * Hears each write this tab sent that was final already when it returned,
+ * which nothing follows; returns the unsubscribe.
+ */
+export function subscribeFinalAtReturn(
+  listener: (record: InBlockRecord) => void
+): () => void {
+  finalAtReturnListeners.add(listener);
+  return () => {
+    finalAtReturnListeners.delete(listener);
   };
 }
 

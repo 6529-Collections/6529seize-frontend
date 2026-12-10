@@ -6,6 +6,7 @@ import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -25,6 +26,10 @@ type Listener = (
 ) => void;
 // Who hears the moves of this browser's writes: each test tells them.
 const mockListeners = new Set<Listener>();
+// Who hears the list of followed writes change, and the list they read.
+// A write final already when it returned goes through the real watch.
+const mockChangeListeners = new Set<() => void>();
+let mockFollowed: readonly InBlockRecord[] = [];
 jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   ...jest.requireActual("@/lib/chain-waves/inBlockWatch"),
   subscribeInBlock: (listener: Listener) => {
@@ -33,6 +38,13 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
       mockListeners.delete(listener);
     };
   },
+  subscribeInBlockChanges: (listener: () => void) => {
+    mockChangeListeners.add(listener);
+    return () => {
+      mockChangeListeners.delete(listener);
+    };
+  },
+  followedInBlock: () => mockFollowed,
 }));
 
 const DECISION: Hex = `0x${"d1".repeat(32)}`;
@@ -81,6 +93,8 @@ const editedTwice = (last: Record<string, unknown> = {}) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockListeners.clear();
+  mockChangeListeners.clear();
+  mockFollowed = [];
 });
 
 describe("an edited entry's versions", () => {
@@ -159,7 +173,7 @@ describe("the Edited record", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    return render(
       <QueryClientProvider client={client}>
         <ChainEntryEditedNote
           decisionId={DECISION}
@@ -196,6 +210,32 @@ describe("the Edited record", () => {
       for (const listener of mockListeners) {
         listener(record, previous, true, false);
       }
+    });
+
+  /** The list of followed writes changed: it is now `followed`. */
+  const hearChange = (followed: readonly InBlockRecord[]) =>
+    act(() => {
+      mockFollowed = followed;
+      for (const listener of mockChangeListeners) {
+        listener();
+      }
+    });
+
+  /** Lets any read again start: one would start at once. */
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  const HUNDRED_RESET =
+    "This entry was edited, so your 100 votes on it were reset. You can use them again.";
+
+  /** The viewer's votes the gateway reads: `value` on e, or none. */
+  const votesOn = (value: string | null) =>
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: value === null ? [] : [{ entryId: E, value, updatedHeight: 10 }],
     });
 
   it("says Edited, and the votes reset on every version an edit replaced", async () => {
@@ -279,5 +319,72 @@ describe("the Edited record", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(getVoterVotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the reset votes again when a vote first shows in a block, and not again when that block is final", async () => {
+    votesOn("100");
+    await renderNote([E]);
+    expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    votesOn(null);
+    // The vote's first block adds it to the list: no phase moves.
+    hearChange([moved("VoteSet", "in_block")]);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    // Its block is final: the list loses it, and the move says so.
+    hearChange([]);
+    hearMove(moved("VoteSet", "final"), "in_block");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the reset votes again for a vote that was final already when it returned", async () => {
+    votesOn("100");
+    await renderNote([E]);
+    expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    votesOn(null);
+    // Through the real watch, which follows no such write.
+    const voteTx: Hex = `0x${"7f".repeat(32)}`;
+    const finalStatus = { status: "final", height: 120 } as const;
+    act(() => {
+      followInBlock(voteTx, "VoteSet", Date.now() + 60_000, finalStatus);
+    });
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows no writes for a page with no viewer", async () => {
+    votesOn("100");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChainEntryEditedNote
+          decisionId={DECISION}
+          edited={[E]}
+          viewer={null}
+        />
+        <ChainEntryEditedNote
+          decisionId={DECISION}
+          edited={[E]}
+          viewer={VIEWER}
+        />
+      </QueryClientProvider>
+    );
+    // The note with a viewer follows them; the one without would have by now.
+    await waitFor(() => expect(mockListeners.size).toBeGreaterThan(0));
+    await settle();
+    expect(mockListeners.size).toBe(1);
+    expect(mockChangeListeners.size).toBe(1);
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops following writes when it unmounts", async () => {
+    votesOn(null);
+    const view = await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    expect(mockChangeListeners.size).toBe(1);
+    view.unmount();
+    expect(mockListeners.size).toBe(0);
+    expect(mockChangeListeners.size).toBe(0);
   });
 });

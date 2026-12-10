@@ -483,6 +483,29 @@ describe("writeChainEntryEdit", () => {
     expect(walletSign()).not.toHaveBeenCalled();
   });
 
+  it("checks again once the draft is back that the decision takes entries, and opens no wallet once it stops", async () => {
+    gateway.getDecision.mockResolvedValue({
+      decisionId: DECISION,
+      waveId: WAVE,
+      configVersion: 3,
+      status: "published",
+      due: false,
+      config: {
+        participationStart: "0",
+        participationEnd: String(now + 10_000),
+      },
+    } as never);
+    await edit();
+    // The decision's period ends before the wallet opens, well inside the
+    // 15 minutes.
+    now += 20_000;
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(WINDOW_END)));
+    expect(refusal.message).toBe(
+      "This decision isn't taking entries right now, so its entries can't be edited."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
   it("checks the result time again once the draft is back, and opens no wallet within a minute of it", async () => {
     const resultAt = now + 300_000;
     countedAt(resultAt);

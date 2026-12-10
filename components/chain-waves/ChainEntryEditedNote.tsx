@@ -7,6 +7,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { resetVoteCredit } from "@/lib/chain-waves/entryEdit";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 import { EDIT_WORDS, editedVoterNote } from "./chainEntryEditWords";
 
 /**
@@ -41,34 +42,57 @@ export default function ChainEntryEditedNote({
     retry: false,
   });
   // A vote from this browser that a block took can release reset votes
-  // by its walk, so the number is read again.
+  // by its walk, so the number is read again: from the vote's first
+  // block, and for a vote that was final already when it returned.
   useEffect(() => {
     if (viewer === null) {
       return;
     }
     const live = { open: true };
-    let stop: (() => void) | undefined;
+    const stops: (() => void)[] = [];
+    // The block each vote was last read again for, by transaction.
+    const readFor = new Map<string, string>();
+    const readAgainFor = (record: InBlockRecord) => {
+      const txId = record.txId.toLowerCase();
+      const block = String(record.block ?? record.height);
+      // A vote a block took and didn't refuse, once for each block.
+      if (
+        record.primaryType !== "VoteSet" ||
+        record.resultName !== null ||
+        readFor.get(txId) === block
+      ) {
+        return;
+      }
+      readFor.set(txId, block);
+      void queryClient.invalidateQueries({ queryKey: votesKey });
+    };
     const hear = async () => {
-      const { subscribeInBlock } =
-        await import("@/lib/chain-waves/inBlockWatch");
+      const watch = await import("@/lib/chain-waves/inBlockWatch");
       if (!live.open) {
         return;
       }
-      stop = subscribeInBlock((record) => {
-        // A vote in a block or final, not one a block refused.
-        if (
-          record.primaryType === "VoteSet" &&
-          (record.phase === "in_block" || record.phase === "final") &&
-          record.resultName === null
-        ) {
-          void queryClient.invalidateQueries({ queryKey: votesKey });
+      const moves = watch.subscribeInBlock((record) => {
+        if (record.phase === "in_block" || record.phase === "final") {
+          readAgainFor(record);
         }
       });
+      // A write's first block adds it to the list: no phase moves.
+      const changes = watch.subscribeInBlockChanges(() => {
+        for (const record of watch.followedInBlock()) {
+          if (record.phase === "in_block") {
+            readAgainFor(record);
+          }
+        }
+      });
+      const returns = watch.subscribeFinalAtReturn(readAgainFor);
+      stops.push(moves, changes, returns);
     };
     hear().catch(() => undefined);
     return () => {
       live.open = false;
-      stop?.();
+      for (const stop of stops) {
+        stop();
+      }
     };
   }, [queryClient, votesKey, viewer]);
   const voterNote = editedVoterNote(
