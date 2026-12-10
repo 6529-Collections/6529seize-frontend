@@ -5,8 +5,15 @@
 The `Proxy` tab at `/{user}/proxy` shows [proxy TDH](feature-proxy-tdh-tab.md)
 first. On your own identity, `Older proxies` follows it: the proxies made on
 6529.io before proxy TDH, in two sections, `Received proxies` and
-`Granted proxies`. Proxy TDH replaces their REP and NIC actions, so this list
-shows only the other actions, and a proxy left with none drops out.
+`Granted proxies`.
+
+From the identity freeze, proxy TDH replaces their REP and NIC actions. The
+list then shows only the other actions, a proxy left with none drops out, and
+`Older proxies` hides once it has read none. The account menu's
+`Proxy Profile` list drops a received proxy with only REP and NIC actions,
+unless you are using it. `Assign Proxy`, `Add A Proxy`, credit rows and
+credit editing below apply only before the freeze, since `Allocate Rep` and
+`Allocate NIC` were the only types they offered.
 
 `Received proxies` means profiles that let you act for them. `Granted proxies`
 means profiles you let act for you. Each relationship shows the linked grantor

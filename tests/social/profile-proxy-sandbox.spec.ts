@@ -43,6 +43,9 @@ function action(
   };
 }
 
+// The sandbox build sets no identity freeze, so REP and NIC rows and their
+// credit editors still show here, as they do before the freeze. Jest covers
+// the list from the freeze, which drops them (UserPageProxy.test.tsx).
 const PROXIES = [
   {
     id: "received",
@@ -689,9 +692,10 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       await expect(tabs).toHaveCSS("height", `${height}px`);
       await expect(assign).toHaveCSS("height", `${height}px`);
       const { topDifference, gap, right } = await assign.evaluate((button) => {
-        const tabList = button.parentElement!.parentElement!.querySelector(
-          '[role="tablist"]'
-        )!;
+        const tabList =
+          button.parentElement!.parentElement!.querySelector(
+            '[role="tablist"]'
+          )!;
         const tabsBox = tabList.getBoundingClientRect();
         const assignBox = button.getBoundingClientRect();
         return {

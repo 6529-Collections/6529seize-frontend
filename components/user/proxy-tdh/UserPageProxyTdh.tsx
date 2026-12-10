@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
@@ -32,12 +33,7 @@ export default function UserPageProxyTdh({
     [profile.wallets]
   );
   const name = profile.handle ?? shortOf(profile.primary_wallet);
-  const isOwn =
-    connectedProfile !== null &&
-    ((!!connectedProfile.consolidation_key &&
-      connectedProfile.consolidation_key === profile.consolidation_key) ||
-      (lower(connectedProfile.handle) !== null &&
-        lower(connectedProfile.handle) === lower(profile.handle)));
+  const isOwn = isOwnIdentity(connectedProfile, profile);
 
   const lists = useQuery({
     queryKey: [
@@ -56,7 +52,7 @@ export default function UserPageProxyTdh({
       <section aria-labelledby="proxy-tdh-heading">
         <h2
           id="proxy-tdh-heading"
-          className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100"
+          className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100"
         >
           {t(locale, "proxyTdh.tab.heading")}
         </h2>

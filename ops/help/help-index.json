@@ -2274,7 +2274,7 @@
         "Selecting a profile tab immediately highlights it and hides the previous content. The loading placeholder appears only if the switch takes longer than 100 ms; ready content appears immediately. The header and banner remain in place, vertical scroll is preserved within the destination's available height, and the latest tab selection wins. Leaving Collected exits transfer mode and clears transfer selections.",
         "Profile tab links retain address and locale. The xTDH tab opens with tab=granted; other tab-specific filters do not carry between main profile tabs.",
         "Other profile tabs can be opened directly through routes such as /{user}/curations or /{user}/collected.",
-        "Unavailable or gated tabs can be hidden depending on profile state and feature visibility rules. On a fresh profile load, Brain and owner-only Proxy visibility wait for the signed-in session; direct links keep their loading state while access is checked."
+        "Unavailable or gated tabs can be hidden depending on the identity's state and feature visibility rules. On a fresh load of an identity page, the app waits for the signed-in session before it shows Brain, and before it shows Proxy where the build has no chain gateway. Direct links keep their loading state while access is checked. Proxy shows to every visitor where the build has a chain gateway, otherwise only on your own identity."
       ],
       "canonical_path": "/{user}",
       "related_paths": [
@@ -2441,7 +2441,7 @@
         "nic"
       ],
       "facts": [
-        "The Proxy tab at /{user}/proxy shows proxy TDH first. On your own identity, Older proxies follows it: the proxies made on 6529.io before proxy TDH. Proxy TDH replaces their REP and NIC actions, so that list shows only the other actions, and a proxy left with none drops out. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The Proxy tab at /{user}/proxy shows proxy TDH first. On your own identity, Older proxies follows it: the proxies made on 6529.io before proxy TDH. From the identity freeze, proxy TDH replaces their REP and NIC actions. That list then shows only the other actions, a proxy left with none drops out, and Older proxies hides once it has read none. The account menu drops received proxies with only REP and NIC actions. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "When proxy action creation is available, choose an action type in Assign Proxy to configure credit or an end time. The configuration is inline on desktop and opens as a bottom sheet below 1024px. Cancel, swipe down, or tap outside the sheet to return to the action choices. The sheet stays open while saving.",
         "On a phone or tablet, the end-time unit opens Time Mode inside the same Assign Proxy sheet. Selecting a unit updates Expires At and returns to the form. The back arrow keeps the current unit, and swiping down closes the sheet.",
         "Received proxies are profiles that let you act for them. Granted proxies are profiles you let act for you. Each relationship links the grantor and receiver above its action blocks. Action statuses read grantor to receiver with an arrow.",
@@ -12441,7 +12441,7 @@
         "ended"
       ],
       "facts": [
-        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity gave and the proxy TDH it holds on the 6529 Network. Every visitor sees it, and nothing is signed there. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity gave and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "On your own identity the lists are Proxy TDH you gave and Proxy TDH you hold. On another identity they are Proxy TDH <name> gave and Proxy TDH <name> holds.",
         "Each row shows the amount in whole TDH, who holds it or gave it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
         "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you gave says your votes count again after the next daily TDH update, until they do.",

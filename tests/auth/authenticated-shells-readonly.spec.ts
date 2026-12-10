@@ -1824,6 +1824,8 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
           pfp: null,
         };
         const startTime = Date.now() - 86400000;
+        // A wave-drop rating proxy: from the identity freeze, the list drops
+        // REP and NIC actions, which proxy TDH replaces.
         const fixtures = [
           { id: "proxy-layout-received", created_by: peer, granted_to: owner },
           { id: "proxy-layout-granted", created_by: owner, granted_to: peer },
@@ -1834,7 +1836,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
             {
               id: `${proxy.id}-action`,
               proxy_id: proxy.id,
-              action_type: "ALLOCATE_REP",
+              action_type: "RATE_WAVE_DROP",
               credit_amount: 123456789,
               credit_spent: 12345678,
               start_time: startTime,

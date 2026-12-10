@@ -56,9 +56,10 @@ Profile tab routes live under `/{user}`.
 
 ## Tab Visibility Rules
 
-- On a fresh profile load, `Brain` and owner-only `Proxy` visibility wait for
-  the signed-in session. Direct links to either tab keep their existing loading
-  behavior while access is being checked.
+- On a fresh profile load, the app waits for the signed-in session before it
+  shows `Brain`, and before it shows `Proxy` in a build with no chain gateway.
+  Direct links to either tab keep their existing loading behavior while access
+  is being checked.
 - `Brain` is shown only when Waves is enabled.
 - Direct `/{user}/brain` links delay hidden-tab fallback while client
   hydration, wallet reconnection, or connected-profile restoration is still
@@ -68,7 +69,7 @@ Profile tab routes live under `/{user}`.
 - The iOS app hides `Subscriptions`. Direct links to `/{user}/subscriptions`
   return to Identity after the page loads. On web and Android the tab appears
   after the page loads and a direct link stays selected.
-- `Proxy` is shown only when you are on your own profile (matched by connected handle or connected wallet).
+- `Proxy` is shown to every visitor where the build has a chain gateway, otherwise only on your own identity (matched by connected handle or connected wallet).
 - `Curation` is visible to owners and public viewers when Waves are available;
   management controls are limited to the connected owner outside proxy mode.
 - If you open `/{user}/proxy` while your signed-in profile session is still loading, the app keeps the `Proxy` tab selected until it can finish the ownership check.
@@ -84,8 +85,8 @@ Profile tab routes live under `/{user}`.
 
 - Direct `/{user}/brain` links stay on the requested tab until the app finishes
   deciding whether Waves is available.
-- Opening your own profile can expose the `Proxy` tab after the app finishes
-  the ownership check.
+- In a build with no chain gateway, opening your own profile can expose the
+  `Proxy` tab after the app finishes the ownership check.
 - Opening `/{user}/subscriptions` on supported devices keeps that tab visible
   while the rest of the profile shell stays unchanged.
 
@@ -93,6 +94,7 @@ Profile tab routes live under `/{user}`.
 
 - `/{user}/identity` redirects to `/{user}` and preserves query params.
 - `/{user}/waves`, `/{user}/groups`, and `/{user}/followers` redirect to `/{user}` without query params.
+- `/{user}/proxy-tdh` redirects to `/{user}/proxy` without query params.
 - `/{user}/stats` is no longer a supported profile route and does not redirect.
 - `/{user}/rep` is unsupported and does not redirect.
 - `/{user}` values that end with probe-like suffixes (`.html`, `.htm`, `.php`, `.asp`, `.aspx`, `.jsp`) are treated as invalid profile slugs and show not-found.

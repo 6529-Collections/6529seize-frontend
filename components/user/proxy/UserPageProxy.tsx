@@ -5,9 +5,15 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnimation";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
-import { groupProfileProxies } from "@/helpers/profile-proxy.helpers";
+import {
+  groupProfileProxies,
+  withoutRatingProxyActions,
+} from "@/helpers/profile-proxy.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentity } from "@/hooks/useIdentity";
-import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
+import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { commonApiFetch } from "@/services/api/common-api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
@@ -19,11 +25,18 @@ export enum ProxyMode {
   CREATE = "CREATE",
 }
 
+/**
+ * The older proxies made on 6529.io, on your own identity's Proxy tab.
+ * From the identity freeze, REP and NIC actions leave the list, and the
+ * section hides once it has read none.
+ */
 export default function UserPageProxy({
   profile: initialProfile,
 }: {
   readonly profile: ApiIdentity;
 }) {
+  const locale = useBrowserLocale();
+  const identityEditingPaused = useIdentityEditingPaused();
   const params = useParams();
   const user = (params?.["user"] as string)?.toLowerCase();
   const [mode, setMode] = useState<ProxyMode>(ProxyMode.LIST);
@@ -64,19 +77,14 @@ export default function UserPageProxy({
     placeholderData: keepPreviousData,
   });
 
-  // Proxy TDH replaces the REP and NIC actions, so the list keeps the other
-  // actions only, and a proxy with none of those left drops out.
+  // Before the freeze, Assign Proxy still makes REP and NIC actions, so
+  // they stay listed until then.
   const olderProxies = useMemo(
     () =>
-      (profileProxies ?? [])
-        .map((proxy) => ({
-          ...proxy,
-          actions: proxy.actions.filter(
-            (action) => !isRatingProxyAction(action.action_type)
-          ),
-        }))
-        .filter((proxy) => proxy.actions.length > 0),
-    [profileProxies]
+      identityEditingPaused
+        ? withoutRatingProxyActions(profileProxies ?? [])
+        : (profileProxies ?? []),
+    [profileProxies, identityEditingPaused]
   );
 
   const profileProxiesFiltered = useMemo(
@@ -108,9 +116,32 @@ export default function UserPageProxy({
     ),
   };
 
+  const readNone =
+    profileProxies !== undefined &&
+    !isFetching &&
+    profileProxiesFiltered.received.length === 0 &&
+    profileProxiesFiltered.granted.length === 0;
+  if (identityEditingPaused && mode === ProxyMode.LIST && readNone) {
+    return null;
+  }
+
   return (
-    <div className="tailwind-scope">
-      <CommonChangeAnimation>{components[mode]}</CommonChangeAnimation>
-    </div>
+    <section
+      aria-labelledby="older-proxies-heading"
+      data-testid="older-proxies"
+    >
+      <h2
+        id="older-proxies-heading"
+        className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100"
+      >
+        {t(locale, "user.proxy.older.heading")}
+      </h2>
+      <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+        {t(locale, "user.proxy.older.intro")}
+      </p>
+      <div className="tailwind-scope">
+        <CommonChangeAnimation>{components[mode]}</CommonChangeAnimation>
+      </div>
+    </section>
   );
 }
