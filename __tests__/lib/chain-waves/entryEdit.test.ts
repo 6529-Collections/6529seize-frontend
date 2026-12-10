@@ -11,6 +11,7 @@ import {
   isEditWindowOpen,
   keptEntryParts,
   withKeptMedia,
+  withUntouchedWords,
   type EntryEditGate,
 } from "@/lib/chain-waves/entryEdit";
 import type { ChainDecision, ChainEntry } from "@/lib/chain-waves/gateway";
@@ -400,6 +401,39 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
     expect(keptEntryParts(drop, twoStoredParts)[0]?.attachments).toEqual([
       { attachment_id: "att-1" },
       { attachment_id: "att-2" },
+    ]);
+  });
+});
+
+describe("words an edit left as they were", () => {
+  it("puts back the entry's words only in a part that has some, so words added to a part without them go out", () => {
+    const drop = {
+      parts: [
+        { part_id: 1, content: "Entry words  " },
+        { part_id: 2, content: null },
+        { part_id: 3, content: "   " },
+      ],
+    } as unknown as ApiDrop;
+    // What the editor shows at its start and at Save: the author's words
+    // went into the second and third parts in one paste each.
+    const words = ["Entry words", "Author's words", "More words"];
+    const request = {
+      title: null,
+      parts: words.map((content) => ({
+        content,
+        media: [],
+        quoted_drop: null,
+      })),
+      referenced_nfts: [],
+      mentioned_users: [],
+      metadata: [],
+      signature: null,
+    } as unknown as ApiCreateDropRequest;
+    const sent = withUntouchedWords(request, drop, words, words);
+    expect(sent.parts.map((part) => part.content)).toEqual([
+      "Entry words  ",
+      "Author's words",
+      "More words",
     ]);
   });
 });

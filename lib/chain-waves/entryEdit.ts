@@ -315,9 +315,9 @@ export function withKeptEntryLinks(
 }
 
 /**
- * The words of each part as the form's editor first shows the entry,
- * before the author types: null until the editor shows every part, with
- * words in each part that has them. The editor writes words back as its
+ * The words of each part as the form's editor shows the entry, before any
+ * input: null unless the editor shows every part, with words in each part
+ * that has them. The editor writes words back as its
  * own markdown, which can differ from the entry's in bytes (spacing,
  * escapes, line breaks) but not in what they say.
  */
@@ -338,8 +338,10 @@ export function editorStartWordsOf(
  * The edit's request with the entry's own words, byte for byte, in each
  * part whose words the author left as they were: `start` is the editor's
  * words before the author typed (editorStartWordsOf), `now` the same at
- * Save. A part the author changed keeps the editor's words. With no start,
- * or parts added or taken away, the request stands as the editor wrote it.
+ * Save. A part the author changed keeps the editor's words, and so does a
+ * part the entry has no words in: words added to it always go out. With
+ * no start, or parts added or taken away, the request stands as the editor
+ * wrote it.
  */
 export function withUntouchedWords(
   request: ApiCreateDropRequest,
@@ -357,9 +359,9 @@ export function withUntouchedWords(
   return {
     ...request,
     parts: request.parts.map((part, index) => {
-      const entryPart = drop.parts[index];
-      return entryPart !== undefined && now[index] === start[index]
-        ? { ...part, content: entryPart.content }
+      const entryWords = drop.parts[index]?.content;
+      return !!entryWords?.trim() && now[index] === start[index]
+        ? { ...part, content: entryWords }
         : part;
     }),
   };
