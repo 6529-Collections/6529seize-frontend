@@ -53,21 +53,16 @@ describe("fetchDropsByIds", () => {
     const found = { id: "drop-0", reactions: [] };
     const dropIds = Array.from({ length: 101 }, (_, index) => `drop-${index}`);
     const { signal } = new AbortController();
-    fetchDropsV2ByIdsMock
+    const fetchChunk = jest
+      .fn()
       .mockResolvedValueOnce([found])
       .mockRejectedValueOnce(new Error("Unavailable"));
 
     await expect(
-      fetchDropsByIds(dropIds, { signal, retryTransient: true })
+      fetchDropsByIds(dropIds, { signal, fetchChunk })
     ).resolves.toEqual([found]);
-    expect(fetchDropsV2ByIdsMock).toHaveBeenCalledTimes(2);
-    expect(fetchDropsV2ByIdsMock).toHaveBeenLastCalledWith({
-      dropIds: ["drop-100"],
-      includeFullMetadata: false,
-      includeTopRaters: false,
-      signal,
-      retryTransient: true,
-    });
+    expect(fetchChunk).toHaveBeenCalledTimes(2);
+    expect(fetchChunk).toHaveBeenLastCalledWith(["drop-100"], signal);
   });
 
   it("keeps fulfilled drops when another requested id is missing", async () => {
