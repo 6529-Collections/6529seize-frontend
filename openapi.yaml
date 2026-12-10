@@ -5414,14 +5414,16 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
@@ -5562,7 +5564,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
@@ -5621,7 +5624,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
@@ -5707,7 +5711,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
@@ -5819,14 +5824,16 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: query
           required: false
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
@@ -5897,14 +5904,16 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the entry.
       security:
         - bearerAuth: []
@@ -5981,7 +5990,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: action
           in: path
@@ -6356,7 +6366,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
@@ -6447,7 +6458,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
       responses:
         "200":
@@ -6490,7 +6502,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
@@ -6549,7 +6562,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
       security:
         - bearerAuth: []
@@ -6641,7 +6655,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: status
           in: query
@@ -6841,7 +6856,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: cursor
           in: query
@@ -6968,21 +6984,22 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_ids
           in: query
           required: true
           description: >-
             Comma-separated entry UUIDs, at most 50, without repeats. Invisible
-            entries are omitted. Also takes the chain id (0x + 64 hex digits) of
-            the entry.
+            entries are omitted. Each also takes the chain id (0x + 64 hex
+            digits) of the entry.
           schema:
             type: string
             minLength: 1
-            maxLength: 1849
+            maxLength: 3349
             pattern: >-
-              ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(,[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}){0,49}$
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})(?:,(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})){0,49}$
         - name: include
           in: query
           required: false
@@ -7045,14 +7062,16 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the entry.
       responses:
         "200":
@@ -7107,14 +7126,16 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the entry.
         - name: direction
           in: query
@@ -7197,7 +7218,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: is_additional_action_promised
           in: query
@@ -7339,7 +7361,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: entry_id
           in: query
@@ -7349,7 +7372,8 @@ paths:
           required: false
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
         - name: sort
           in: query
           description: Default is votes.
@@ -7438,7 +7462,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
@@ -7519,7 +7544,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
@@ -7607,7 +7633,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
@@ -7681,7 +7708,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: outcome_id
           in: path
@@ -7767,7 +7795,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: offset
           in: query
@@ -7838,7 +7867,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: >-
+              ^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|0[xX][0-9a-fA-F]{64})$
           description: Also takes the chain id (0x + 64 hex digits) of the decision.
         - name: direction
           in: query
@@ -40232,9 +40262,7 @@ components:
         mentioned_profile_id:
           type: string
           format: uuid
-          description: >-
-            The mentioned identity's profile ID. In a request, also takes the
-            chain id (0x + 64 hex digits) of the identity.
+          description: The mentioned identity's profile ID.
         handle_in_content:
           type: string
           maxLength: 100
@@ -54286,12 +54314,10 @@ components:
           type: string
           nullable: true
           description: >-
-            A visible, non-direct-message group the profile can see. Null
-
-            clears the saved group and is rejected while the policy is
-
-            GROUP_MEMBERS. In a request, also takes the chain id (0x + 64 hex
-            digits) of the group.
+            A visible, non-direct-message group the profile can see. Null clears
+            the saved group and is rejected while the policy is GROUP_MEMBERS.
+            In a request, also takes the chain id (0x + 64 hex digits) of the
+            group.
         direct_message_allow_people_i_follow:
           type: boolean
         notification_level:
