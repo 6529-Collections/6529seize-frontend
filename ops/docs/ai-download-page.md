@@ -96,6 +96,25 @@ issues in their own lead.
   headed "GPU", with a note under the count line, so the names have the
   room, and a card's versions and scores fold behind a button. "How to
   read this page" sits under the notice, folded, at every width.
+- **Pinned models** (`/ai/models/pinned`, linked under "How to read this
+  page" on Models): every entry of the interim model registry that 6529
+  pins on its own IPFS origin. Four counts sit at the top: entries,
+  entries 6529 AI can serve, conditional licenses, and the size on the
+  origin. Under them is the registry index's CID, with a copy button, the
+  config lines that name it and the 6529-ai commit the data comes from.
+  One table holds the entries. It has a search (name, publisher or CID)
+  and filters for serving, license class and engine. A row gives what the
+  entry does, its engine, license and size, and its folder and manifest
+  CIDs with copy buttons. The CID columns show from 1280 px; a phone keeps
+  the name and size. Badges mark the entries 6529
+  AI doesn't serve yet, a Mac-only (MLX) entry, a conditional license and
+  a model whose refusals were removed. A row opens to the model, its
+  format, both CIDs in full, its Hugging Face source at the pinned
+  revision, its license and conditions, and its files with each file's
+  CID. The file list loads when the row first opens, from
+  `/ai/models/pinned/files/<entry>`, built as static JSON. Under the table,
+  the folders on the origin that no entry lists. No IPFS host or gateway
+  is named or linked.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a
@@ -174,6 +193,19 @@ and in a row that scrolls sideways on a phone. To change a
 picture, put the new file in `public/ai/use/` and set its size and crop
 in `useImages.ts`; a test reads each file's size and checks each crop
 lies inside it.
+
+## The pinned models data
+
+`lib/ai-page/content/pinned/pinned.json` and `files.json` are written by
+`scripts/ai-page/build-pinned-models.mjs` from a checkout of the public
+6529-ai repository at one commit (format `6529.io.ai-pinned-models.v1`
+and `6529.io.ai-pinned-files.v1`). It reads `pins/registry/index.json`,
+every manifest, `pins/ipfs.tsv`, `pins/registry/left-out.tsv` and the
+service's own serving rules in `crates/ai-models/src/registry.rs` through
+`git show`, and computes the index's CID from its bytes. When the
+registry changes, run `node scripts/ai-page/build-pinned-models.mjs
+<6529-ai checkout> <commit>` and commit both files as written. Prettier
+leaves them as they are.
 
 ## The models data
 

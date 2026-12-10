@@ -1,0 +1,110 @@
+import pinnedFile from "./content/pinned/pinned.json";
+
+/**
+ * The models 6529 has pinned on its IPFS origin for 6529 AI, for
+ * /ai/models/pinned. scripts/ai-page/build-pinned-models.mjs writes
+ * content/pinned/pinned.json and files.json from the public 6529-ai
+ * repository at one commit, and they are replaced as a whole: the page
+ * reads their format, `6529.io.ai-pinned-models.v1` and
+ * `6529.io.ai-pinned-files.v1`, and nothing else.
+ */
+
+export type AiPinnedRoute =
+  | "chat"
+  | "embeddings"
+  | "image"
+  | "speechToText"
+  | "textToSpeech";
+
+/** Why the 6529 AI service doesn't serve an entry yet. */
+export type AiPinnedCannotServe =
+  | "pytorch"
+  | "engine"
+  | "noRoute"
+  | "engineStops"
+  | "macOnly";
+
+export type AiPinnedEntry = {
+  readonly name: string;
+  readonly model: string;
+  readonly publisher: string | null;
+  readonly format: string;
+  readonly quantization: string | null;
+  readonly inputs: readonly string[];
+  readonly outputs: readonly string[];
+  readonly engines: readonly string[];
+  readonly route: AiPinnedRoute | null;
+  readonly cannotServe: AiPinnedCannotServe | null;
+  readonly refusalsRemoved: boolean;
+  readonly converted: boolean;
+  readonly license: {
+    readonly class: "permissive" | "conditional";
+    readonly name: string | null;
+    readonly url: string | null;
+    readonly summary: string;
+    readonly territories: unknown;
+  };
+  readonly bytes: number;
+  readonly files: number;
+  readonly filesCid: string;
+  readonly manifestCid: string;
+  readonly hf: { readonly repo: string; readonly revision: string } | null;
+};
+
+/** A folder on the origin that no registry entry lists. */
+export type AiPinnedOther = {
+  readonly folder: string;
+  readonly files: number;
+  readonly bytes: number;
+  readonly dirCid: string | null;
+  readonly reason: "leftOut" | "notListed" | "partial";
+};
+
+export type AiPinnedSnapshot = {
+  readonly schema: string;
+  readonly source: {
+    readonly repository: string;
+    readonly commit: string;
+    readonly date: string;
+    readonly indexCid: string;
+  };
+  readonly origin: {
+    readonly folders: number;
+    readonly complete: number;
+    readonly files: number;
+    readonly bytes: number;
+  };
+  readonly entries: readonly AiPinnedEntry[];
+  readonly other: readonly AiPinnedOther[];
+};
+
+/** One file of an entry: path, role, bytes and CID. */
+export type AiPinnedFile = readonly [string, string, number, string];
+
+export function getAiPinnedSnapshot(): AiPinnedSnapshot {
+  return pinnedFile as unknown as AiPinnedSnapshot;
+}
+
+/** Whether 6529 AI serves the entry somewhere: a Mac-only model counts. */
+export function aiPinnedServes(entry: AiPinnedEntry): boolean {
+  return entry.cannotServe === null || entry.cannotServe === "macOnly";
+}
+
+export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {
+  const { entries } = snapshot;
+  return {
+    entries: entries.length,
+    serves: entries.filter(aiPinnedServes).length,
+    conditional: entries.filter((e) => e.license.class === "conditional")
+      .length,
+    pytorch: entries.filter((e) => e.cannotServe === "pytorch").length,
+    refusalsRemoved: entries.filter((e) => e.refusalsRemoved).length,
+  };
+}
+
+/** An entry's name in the URL of its file list. */
+const ENTRY_NAME = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+
+export function isAiPinnedEntryName(name: string): boolean {
+  return ENTRY_NAME.test(name);
+}
