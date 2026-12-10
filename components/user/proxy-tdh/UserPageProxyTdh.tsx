@@ -34,7 +34,8 @@ export default function UserPageProxyTdh({
   const name = profile.handle ?? shortOf(profile.primary_wallet);
   const isOwn =
     connectedProfile !== null &&
-    (connectedProfile.consolidation_key === profile.consolidation_key ||
+    ((!!connectedProfile.consolidation_key &&
+      connectedProfile.consolidation_key === profile.consolidation_key) ||
       (lower(connectedProfile.handle) !== null &&
         lower(connectedProfile.handle) === lower(profile.handle)));
 

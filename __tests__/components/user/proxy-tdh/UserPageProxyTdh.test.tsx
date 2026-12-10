@@ -90,14 +90,14 @@ function lists(overrides: Partial<ProxyTdhLists> = {}): ProxyTdhLists {
   };
 }
 
-function renderTab() {
+function renderTab(profile: ApiIdentity = PROFILE) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return render(<UserPageProxyTdh profile={PROFILE} />, { wrapper: Wrapper });
+  return render(<UserPageProxyTdh profile={profile} />, { wrapper: Wrapper });
 }
 
 beforeEach(() => {
@@ -148,6 +148,14 @@ describe("UserPageProxyTdh", () => {
     expect(
       screen.getByText("No one has given you proxy TDH.")
     ).toBeInTheDocument();
+  });
+
+  it("speaks to a visitor as one when neither side has a consolidation key", async () => {
+    mockConnected = { handle: "bob", consolidation_key: "" };
+    read.mockResolvedValue(lists());
+    renderTab({ ...PROFILE, consolidation_key: "" } as ApiIdentity);
+    expect(await screen.findByText("Proxy TDH alice gave")).toBeInTheDocument();
+    expect(screen.queryByText("Proxy TDH you gave")).not.toBeInTheDocument();
   });
 
   it("says when the identity has none on the 6529 Network", async () => {
