@@ -288,7 +288,8 @@ function multicallCalls(data: unknown): readonly { readonly target: unknown; rea
   if (typeof data !== "string" || !data.startsWith("0x")) return null;
   try {
     const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
-    const calls: unknown = decoded.args?.[0];
+    // getCurrentBlockTimestamp has no inputs and decodes with no args at run time.
+    const calls: unknown = (decoded.args as readonly unknown[] | undefined)?.[0];
     if (!Array.isArray(calls)) return null;
     return calls.map((call) => {
       const { target, callData } = call as { readonly target?: unknown; readonly callData?: unknown };
@@ -308,8 +309,13 @@ interface CheckedCall {
   readonly gas?: string;
 }
 
-const HEX_DATA = /^0x(?:[0-9a-fA-F]{2})*$/;
+const HEX_DIGITS = /^0x[0-9a-fA-F]*$/;
 const HEX_QUANTITY = /^0x[0-9a-fA-F]{1,64}$/;
+
+/** Whole bytes of hex: 0x, then an even number of hex digits. */
+function isHexData(value: string): boolean {
+  return value.length % 2 === 0 && HEX_DIGITS.test(value);
+}
 
 function isHexQuantity(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && HEX_QUANTITY.test(value));
@@ -323,19 +329,11 @@ function isHexQuantity(value: unknown): boolean {
  */
 function checkedCall(raw: unknown): CheckedCall | string {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return "A call needs { to, data }.";
-  const { to, data, input, from, value, gas } = raw as Readonly<Record<string, unknown>>;
-  if (input !== undefined && data !== undefined) {
-    const same = typeof input === "string" && typeof data === "string" && input.toLowerCase() === data.toLowerCase();
-    if (!same) return "A call's input must be the same as its data.";
-  }
+  const fields = raw as Readonly<Record<string, unknown>>;
+  const problem = callFieldProblem(fields);
+  if (problem) return problem;
+  const { to, data, input, from, value, gas } = fields;
   const calldata = data ?? input;
-  if (calldata !== undefined && (typeof calldata !== "string" || !HEX_DATA.test(calldata))) {
-    return "A call's data must be hex bytes.";
-  }
-  if (from !== undefined && (typeof from !== "string" || !isAddress(from, { strict: false }))) {
-    return "A call's from must be an address.";
-  }
-  if (!isHexQuantity(value) || !isHexQuantity(gas)) return "A call's value and gas must be hex quantities.";
   const checked: { to?: string; data?: string; from?: string; value?: string; gas?: string } = {};
   if (typeof to === "string") checked.to = to;
   if (typeof calldata === "string") checked.data = calldata;
@@ -345,6 +343,23 @@ function checkedCall(raw: unknown): CheckedCall | string {
   const capped = typeof gas === "string" && BigInt(gas) < STREAM_CALL_GAS_CAP ? BigInt(gas) : STREAM_CALL_GAS_CAP;
   checked.gas = `0x${capped.toString(16)}`;
   return checked;
+}
+
+/** Why a call object's fields are refused, or null when they pass. */
+function callFieldProblem({ data, input, from, value, gas }: Readonly<Record<string, unknown>>): string | null {
+  if (input !== undefined && data !== undefined) {
+    const same = typeof input === "string" && typeof data === "string" && input.toLowerCase() === data.toLowerCase();
+    if (!same) return "A call's input must be the same as its data.";
+  }
+  const calldata = data ?? input;
+  if (calldata !== undefined && (typeof calldata !== "string" || !isHexData(calldata))) {
+    return "A call's data must be hex bytes.";
+  }
+  if (from !== undefined && (typeof from !== "string" || !isAddress(from, { strict: false }))) {
+    return "A call's from must be an address.";
+  }
+  if (!isHexQuantity(value) || !isHexQuantity(gas)) return "A call's value and gas must be hex quantities.";
+  return null;
 }
 
 async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
