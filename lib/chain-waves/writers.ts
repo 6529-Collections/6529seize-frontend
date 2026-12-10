@@ -15,7 +15,7 @@ import {
   type ChainEntry,
   type ChainPoll,
 } from "./gateway";
-import { resolveLatestEntry } from "./entryGateway";
+import { readEntryVersions } from "./entryGateway";
 import { resolvePoll, resolveWave } from "./ids";
 import {
   pollBallotSet,
@@ -114,8 +114,10 @@ interface HeldVote {
  * The vote this browser followed into a block on the drop's entry version
  * `entryId`, signed by `wallet` and not refused, when that block is newer
  * than `headVersion`: a vote on a version an edit replaced since is no
- * vote on the latest one, and a record kept without its version counts
- * for none. A head read from a node that hasn't taken that block yet
+ * vote on the latest one. A record kept without its version, by a build
+ * from before records kept it, counts only on an entry never edited
+ * (`neverEdited`), whose one version it can only be. A head read from a
+ * node that hasn't taken that block yet
  * misses it. The transaction is read again first, so a block that wasn't
  * kept, or a
  * vote that went into another block, isn't taken for the chain's: only a
@@ -129,6 +131,7 @@ async function heldVote(
   entryId: Hex,
   wallet: Hex,
   headVersion: number,
+  neverEdited: boolean,
   signal: AbortSignal | undefined
 ): Promise<HeldVote | null> {
   try {
@@ -142,7 +145,8 @@ async function heldVote(
       if (
         record.primaryType === "VoteSet" &&
         record.scope === dropId &&
-        record.entry === lower(entryId) &&
+        (record.entry === lower(entryId) ||
+          (record.entry === undefined && neverEdited)) &&
         record.wallet === lower(wallet) &&
         record.phase === "in_block" &&
         record.resultName === null &&
@@ -275,7 +279,8 @@ export async function writeChainVote(
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
-  const entry = await resolveLatestEntry(input.dropId, signal);
+  const versions = await readEntryVersions(input.dropId, signal);
+  const entry = versions.latest;
   const decision = await wavesGateway.getDecision(entry.decisionId, signal);
   if (!decision || lower(decision.decisionId) !== lower(entry.decisionId)) {
     throw new ChainOperationError(
@@ -307,6 +312,7 @@ export async function writeChainVote(
     entry.entryId,
     wallet,
     headVersion,
+    versions.edited.length === 0,
     signal
   );
   const current = held?.amount ?? asBigInt(prior?.value) ?? 0n;

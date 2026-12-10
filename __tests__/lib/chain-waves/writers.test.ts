@@ -312,6 +312,51 @@ describe("writeChainVote", () => {
     });
   });
 
+  it("takes a held vote kept without its entry version on an entry never edited", async () => {
+    // Kept by a build from before records kept the entry version.
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ entry: undefined }),
+    ]);
+    getTx.mockResolvedValueOnce({ status: "in_block", height: 95 });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(lastRequest()).toMatchObject({
+      body: { priorVoteVersion: "95" },
+    });
+  });
+
+  it("takes no held vote kept without its entry version once the entry was edited", async () => {
+    // The drop is under e's id; an edit replaced e with e'. The record
+    // doesn't say which version its vote was on.
+    const EDITED: Hex = `0x${"e7".repeat(32)}`;
+    gateway.getEntry.mockImplementation(
+      async (id) =>
+        ({
+          entryId: id,
+          decisionId: DECISION,
+          status: id === ENTRY ? "edited" : "active",
+        }) as never
+    );
+    getState.mockImplementation(async (key: string) => ({
+      key,
+      value: null,
+      valueFields: key === `0x0617${ENTRY.slice(2)}` ? { next: EDITED } : null,
+    }));
+    gateway.getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VOTER,
+      votes: [{ entryId: EDITED, value: "7", updatedHeight: 90 }],
+    } as never);
+    (followedInBlock as jest.Mock).mockReturnValueOnce([
+      heldRecord({ scope: ENTRY, entry: undefined }),
+    ]);
+    await writeChainVote(config, WALLET, { dropId: ENTRY, amount: 20n });
+    expect(getTx).not.toHaveBeenCalled();
+    expect(lastRequest().body).toMatchObject({
+      entryId: EDITED,
+      priorVoteVersion: "90",
+    });
+  });
+
   it("names an entry made on the chain by its id", async () => {
     gateway.getVoterVotes.mockResolvedValue(null);
     await writeChainVote(config, WALLET, { dropId: ENTRY, amount: 1n });
