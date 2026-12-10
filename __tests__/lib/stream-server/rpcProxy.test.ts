@@ -28,6 +28,22 @@ const FOREIGN_FACTS_TOKEN = "0x1616161616161616161616161616161616161616";
 /** Made by EDITIONS_DEPLOYER: one paired with the listed 1/1, one with a stranger. */
 const FRESH_EDITIONS = "0x1717171717171717171717171717171717171717";
 const UNPAIRED_EDITIONS = "0x1818181818181818181818181818181818181818";
+/** Listed 1/1s an editions contract may name: an ERC-1155, one that has editions, one of a delisted artist. */
+const ERC1155_LISTING = "0x1919191919191919191919191919191919191919";
+const PAIRED_LISTING = "0x2020202020202020202020202020202020202020";
+const DELISTED_ARTIST_LISTING = "0x2121212121212121212121212121212121212121";
+/** Made by EDITIONS_DEPLOYER, each failing one of register's partner checks. */
+const EDITIONS_ON_ERC1155 = "0x2323232323232323232323232323232323232323";
+const EDITIONS_ON_PAIRED = "0x2424242424242424242424242424242424242424";
+const EDITIONS_ON_DELISTED = "0x2525252525252525252525252525252525252525";
+const EDITIONS_OF_OTHER_ARTIST = "0x2626262626262626262626262626262626262626";
+const EDITIONS_OF_DELISTED_ARTIST = "0x2727272727272727272727272727272727272727";
+/** Made by DEPLOYER: one by a delisted artist, one read while DEPLOYER's template is suspended. */
+const DELISTED_ARTIST_TOKEN = "0x2828282828282828282828282828282828282828";
+const SUSPENDED_TEMPLATE_TOKEN = "0x2929292929292929292929292929292929292929";
+const ARTIST = 7n;
+const OTHER_ARTIST = 9n;
+const DELISTED_ARTIST = 8n;
 // The instance's governing multisig: named in the SDK's description, but not one of its contracts.
 const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -77,6 +93,7 @@ import {
   governedVaultAbi,
   independentStreamDeployerAbi,
   independentStreamRegistryAbi,
+  packageRegistryAbi,
   sepoliaOpenGateAbi,
   stream6529Abi,
   streamEditions6529Abi,
@@ -129,10 +146,43 @@ function multicallTo(targets: readonly string[]): string {
  * The registry's and the deployer's answers as the chain returns them: the
  * return value ABI-encoded, then decoded by the ABI the caller passed, as
  * viem's readContract does. LISTED_TOKEN is listed (ACTIVE), DELISTED_TOKEN was
- * (DELISTED); FRESH_TOKEN and the FOREIGN_ tokens were made by DEPLOYER, the
- * two editions tokens by EDITIONS_DEPLOYER. Every other address has an
- * all-zero listing (status NONE) and was made by no deployer.
+ * (DELISTED), and the _LISTING 1/1s are listed ACTIVE as below. The fresh
+ * tokens were made by DEPLOYER (1/1s) or EDITIONS_DEPLOYER (editions); every
+ * other address has an all-zero listing (status NONE) and was made by no
+ * deployer. DELISTED_ARTIST's account is delisted, and a deployer in
+ * suspendedTemplates reads SUSPENDED.
  */
+const suspendedTemplates = new Set<string>();
+interface FreshToken {
+  readonly directory: string;
+  readonly artistId: bigint;
+  readonly facts?: string;
+  readonly stream?: string;
+}
+const FRESH_1_OF_1: Readonly<Record<string, FreshToken>> = {
+  [FRESH_TOKEN]: { directory: DIRECTORY, artistId: ARTIST, facts: FACTS },
+  [FOREIGN_DIRECTORY_TOKEN]: { directory: STRANGER, artistId: ARTIST, facts: FACTS },
+  [FOREIGN_FACTS_TOKEN]: { directory: DIRECTORY, artistId: ARTIST, facts: STRANGER },
+  [DELISTED_ARTIST_TOKEN]: { directory: DIRECTORY, artistId: DELISTED_ARTIST, facts: FACTS },
+  [SUSPENDED_TEMPLATE_TOKEN]: { directory: DIRECTORY, artistId: ARTIST, facts: FACTS },
+};
+const FRESH_EDITIONS_TOKENS: Readonly<Record<string, FreshToken>> = {
+  [FRESH_EDITIONS]: { directory: DIRECTORY, artistId: ARTIST, stream: LISTED_TOKEN },
+  [UNPAIRED_EDITIONS]: { directory: DIRECTORY, artistId: ARTIST, stream: STRANGER },
+  [EDITIONS_ON_ERC1155]: { directory: DIRECTORY, artistId: ARTIST, stream: ERC1155_LISTING },
+  [EDITIONS_ON_PAIRED]: { directory: DIRECTORY, artistId: ARTIST, stream: PAIRED_LISTING },
+  [EDITIONS_ON_DELISTED]: { directory: DIRECTORY, artistId: ARTIST, stream: DELISTED_TOKEN },
+  [EDITIONS_OF_OTHER_ARTIST]: { directory: DIRECTORY, artistId: OTHER_ARTIST, stream: LISTED_TOKEN },
+  [EDITIONS_OF_DELISTED_ARTIST]: { directory: DIRECTORY, artistId: DELISTED_ARTIST, stream: DELISTED_ARTIST_LISTING },
+};
+const LISTINGS: Readonly<Record<string, { status: number; form: number; artistId: bigint; partner: string }>> = {
+  [LISTED_TOKEN]: { status: 1, form: 0, artistId: ARTIST, partner: zeroAddress },
+  [DELISTED_TOKEN]: { status: 2, form: 0, artistId: ARTIST, partner: zeroAddress },
+  [ERC1155_LISTING]: { status: 1, form: 1, artistId: ARTIST, partner: zeroAddress },
+  [PAIRED_LISTING]: { status: 1, form: 0, artistId: ARTIST, partner: STRANGER },
+  [DELISTED_ARTIST_LISTING]: { status: 1, form: 0, artistId: DELISTED_ARTIST, partner: zeroAddress },
+};
+
 function chainAnswer({
   address,
   abi,
@@ -142,35 +192,34 @@ function chainAnswer({
   address: string;
   abi: Abi;
   functionName: string;
-  args?: [string];
+  args?: readonly unknown[];
 }): Promise<unknown> {
   const at = address.toLowerCase();
-  const token = (args?.[0] ?? "").toLowerCase();
-  const freshTokens: Readonly<Record<string, { directory: string; facts?: string; stream?: string }>> = {
-    [FRESH_TOKEN]: { directory: DIRECTORY, facts: FACTS },
-    [FOREIGN_DIRECTORY_TOKEN]: { directory: STRANGER, facts: FACTS },
-    [FOREIGN_FACTS_TOKEN]: { directory: DIRECTORY, facts: STRANGER },
-    [FRESH_EDITIONS]: { directory: DIRECTORY, stream: LISTED_TOKEN },
-    [UNPAIRED_EDITIONS]: { directory: DIRECTORY, stream: STRANGER },
-  };
+  const argument = args?.[0];
+  const token = typeof argument === "string" ? argument.toLowerCase() : "";
+  const fresh = FRESH_1_OF_1[at] ?? FRESH_EDITIONS_TOKENS[at];
   let result: unknown;
   if (at === REGISTRY && functionName === "directory") {
     result = DIRECTORY;
   } else if (at === REGISTRY && functionName === "facts") {
     result = FACTS;
-  } else if (at in freshTokens && ["directory", "facts", "stream"].includes(functionName)) {
-    const value = freshTokens[at]?.[functionName as "directory" | "facts" | "stream"];
-    if (!value) return Promise.reject(new Error(`no ${functionName} on ${address}`));
+  } else if (at === REGISTRY && functionName === "templateOf") {
+    result = { version: 1, form: token === EDITIONS_DEPLOYER ? 2 : 0, status: suspendedTemplates.has(token) ? 2 : 1 };
+  } else if (at === REGISTRY && functionName === "isAccountDelisted") {
+    result = argument === DELISTED_ARTIST;
+  } else if (fresh && ["directory", "artistId", "facts", "stream"].includes(functionName)) {
+    const value = fresh[functionName as keyof FreshToken];
+    if (value === undefined) return Promise.reject(new Error(`no ${functionName} on ${address}`));
     result = value;
   } else if (at === REGISTRY && functionName === "listingOf") {
-    const status = token === LISTED_TOKEN ? 1 : token === DELISTED_TOKEN ? 2 : 0;
-    result = status === 0
-      ? { artistId: 0n, status: 0, form: 0, feeShare: 0, deployer: zeroAddress, partner: zeroAddress }
-      : { artistId: 7n, status, form: 0, feeShare: 5_000, deployer: DEPLOYER, partner: zeroAddress };
+    const listing = LISTINGS[token];
+    result = listing
+      ? { ...listing, feeShare: 5_000, deployer: DEPLOYER }
+      : { artistId: 0n, status: 0, form: 0, feeShare: 0, deployer: zeroAddress, partner: zeroAddress };
   } else if (at === DEPLOYER && functionName === "deployed") {
-    result = [FRESH_TOKEN, FOREIGN_DIRECTORY_TOKEN, FOREIGN_FACTS_TOKEN].includes(token);
+    result = token in FRESH_1_OF_1;
   } else if (at === EDITIONS_DEPLOYER && functionName === "deployed") {
-    result = [FRESH_EDITIONS, UNPAIRED_EDITIONS].includes(token);
+    result = token in FRESH_EDITIONS_TOKENS;
   } else {
     return Promise.reject(new Error(`unexpected read ${functionName} at ${address}`));
   }
@@ -303,7 +352,7 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     expect(mockReadContract).toHaveBeenCalledWith(
       expect.objectContaining({ address: DEPLOYER, functionName: "deployed", args: [FRESH_TOKEN] })
     );
-    // The deployer is a Stream contract, so a register naming it may run.
+    // The deployer is a Stream contract, so a deployed() read on it is relayed.
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: DEPLOYER, data: calldata(independentStreamDeployerAbi, "deployed", [FRESH_TOKEN]) }]))).resolves.toBeNull();
   });
 
@@ -314,13 +363,40 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     await expect(reads(FRESH_EDITIONS)).resolves.toBeNull();
     await expect(reads(FOREIGN_DIRECTORY_TOKEN)).resolves.toBe(refused);
     await expect(reads(FOREIGN_FACTS_TOKEN)).resolves.toBe(refused);
+    await expect(reads(DELISTED_ARTIST_TOKEN)).resolves.toBe(refused);
+    // The editions partner: listed, ACTIVE, an ERC-721, the same artist's, without editions.
     await expect(reads(UNPAIRED_EDITIONS)).resolves.toBe(refused);
+    await expect(reads(EDITIONS_ON_DELISTED)).resolves.toBe(refused);
+    await expect(reads(EDITIONS_ON_ERC1155)).resolves.toBe(refused);
+    await expect(reads(EDITIONS_OF_OTHER_ARTIST)).resolves.toBe(refused);
+    await expect(reads(EDITIONS_ON_PAIRED)).resolves.toBe(refused);
+    await expect(reads(EDITIONS_OF_DELISTED_ARTIST)).resolves.toBe(refused);
+    suspendedTemplates.add(DEPLOYER);
+    try {
+      await expect(reads(SUSPENDED_TEMPLATE_TOKEN)).resolves.toBe(refused);
+    } finally {
+      suspendedTemplates.delete(DEPLOYER);
+    }
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: REGISTRY, functionName: "templateOf", args: [DEPLOYER] })
+    );
     expect(mockReadContract).toHaveBeenCalledWith(
       expect.objectContaining({ address: FOREIGN_DIRECTORY_TOKEN, functionName: "directory" })
     );
     expect(mockReadContract).toHaveBeenCalledWith(
       expect.objectContaining({ address: REGISTRY, functionName: "listingOf", args: [STRANGER] })
     );
+  });
+
+  it("relays the SDK's content-state reads on the Independent registry", async () => {
+    // readContentState reads isBarred and releasedTo with the package registry's ABI (SDK reads/creation.js:203-218).
+    const hash = `0x${"ab".repeat(32)}` as Hex;
+    for (const data of [
+      calldata(packageRegistryAbi, "isBarred", [hash]),
+      calldata(packageRegistryAbi, "releasedTo", [LISTED_TOKEN, hash]),
+    ]) {
+      await expect(refuseStreamRpcRequest(request("eth_call", [{ to: REGISTRY, data }]))).resolves.toBeNull();
+    }
   });
 
   it("refuses a contract when its registry or deployer read fails", async () => {

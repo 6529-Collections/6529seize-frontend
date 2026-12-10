@@ -65,7 +65,7 @@ const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   ],
   independentStreamDeployerAbi: ["deployed"],
   independentStreamEditions6529Abi: ["balanceOf", "editionOf", "isMinter", "rebindDelay", "stream", "uri"],
-  independentStreamRegistryAbi: ["itemOf", "listingOf", "listingSubject"],
+  independentStreamRegistryAbi: ["isBarred", "itemOf", "listingOf", "listingSubject", "releasedTo"],
   packageRegistryAbi: [
     "acceptanceDigest", "acceptedAs", "isBarred", "isMoveNonceUsed", "moveDigest", "packageOf", "preview",
     "releasedTo",
@@ -132,37 +132,54 @@ const SDK_ONLY: Readonly<Record<string, string>> = {
 };
 
 /**
- * Call sites whose function or ABI is a variable, so the scan cannot read
- * them: each file, the sites it holds, and the (ABI, functions) they send. The
- * coverage test asserts this list matches the unreadable sites exactly.
+ * Call sites the scan cannot read: a function name given as a variable, or an
+ * ABI given as a variable. Each entry names its file, its sites there (the
+ * function name's expression, or the literal name whose ABI is unread, once per
+ * site), and the (ABI, functions) they send. A pass-through site (no ABI) only
+ * forwards a call object whose own site is scanned. The coverage test asserts
+ * these sites equal the unreadable ones, site for site. Where `union` is set,
+ * the file types the name as a union of literals, and the test asserts the
+ * union equals `functions`.
  */
 const EXPLICIT_CALLS: readonly {
   readonly file: string;
   readonly sites: readonly string[];
-  readonly abi: string;
+  readonly abi?: string;
   readonly functions: readonly string[];
+  readonly union?: boolean;
 }[] = [
   {
     // anyone(functionName): the calls anyone may make on a 1/1 sale.
     file: "components/stream-sepolia/OneOfOnePanel.tsx",
-    sites: ["settle"],
+    sites: ["functionName"],
     abi: "englishAuctionAbi",
     functions: ["settle", "settleOrRefund", "restart", "withdrawBid", "sendRescuedToMuseum"],
+    union: true,
   },
   // readModules: each holder's moduleDelay, with the holder's own ABI.
   { file: "lib/stream/network.ts", sites: ["moduleDelay"], abi: "stream6529Abi", functions: ["moduleDelay"] },
   { file: "lib/stream/network.ts", sites: [], abi: "streamEditions6529Abi", functions: ["moduleDelay"] },
   { file: "lib/stream/network.ts", sites: [], abi: "streamDirectory6529Abi", functions: ["moduleDelay"] },
+  // Pass-throughs: the transaction senders forward their caller's call object.
+  { file: "components/stream-sepolia/sendStreamTx.ts", sites: ["request.functionName"], functions: [] },
+  { file: "lib/stream/sdkClients.ts", sites: ["request.functionName"], functions: [] },
+  { file: "dist/actions/shared.js", sites: ["call.functionName", "call.functionName", "call.functionName"], functions: [] },
+  // The read helpers, whose read("…") calls the scan reads.
+  { file: "lib/stream/reads.ts", sites: ["functionName as never", "functionName as never"], functions: [] },
 ];
 
 /**
  * Contracts a code ABI's calls also reach, read there by another ABI with the
  * same function: the pages read Independent tokens with the Stream token ABIs
  * (the relay checks a listed token against the Independent ABIs), call the
- * Independent edition auction with the uniform auction's ABI, and read the
- * token contracts' module slots with the directory's ABI (network.ts).
+ * Independent edition auction with the uniform auction's ABI, read the
+ * token contracts' module slots with the directory's ABI (network.ts), and
+ * read content state on the Independent registry with the package registry's
+ * ABI (the SDK's reads/creation.js readContentState).
  */
 const TARGETS_OF: Readonly<Record<string, readonly string[]>> = {
+  // The SDK's readContentState reads isBarred and releasedTo on the Independent registry too.
+  packageRegistryAbi: ["independentStreamRegistryAbi"],
   stream6529Abi: ["independentStream6529Abi"],
   streamEditions6529Abi: ["independentStreamEditions6529Abi"],
   uniformEditionAuctionAbi: ["independentEditionAuctionAbi"],
@@ -198,26 +215,31 @@ function abiAliases(): Readonly<Record<string, string>> {
 interface Scan {
   /** (ABI, function) pairs found, as "abi.function". */
   readonly pairs: Set<string>;
-  /** Sites whose ABI the scan cannot read, as "file function". */
-  readonly unread: Set<string>;
+  /**
+   * Sites the scan cannot read, once per site: "file function" where the ABI
+   * is unread, "file expression" where the function name is not a literal.
+   */
+  readonly unread: string[];
 }
 
 /**
  * The (ABI, function) of each call site: a functionName literal, its ABI the
  * call object's nearest `abi: X`, or the nearest `...helper` spread whose last
  * definition before the call names the ABI; and reads.ts-style read("…")
- * calls, whose ABI is the last `const read = …` helper's.
+ * calls, whose ABI is the last `const read = …` helper's. A functionName
+ * property whose value is not a string literal (shorthand included) is an
+ * unread site. A literal followed by `|` is a type union, not a site.
  */
 function scan(files: readonly string[], base: string): Scan {
   const aliases = abiAliases();
   const known = (abi: string | null | undefined) => (abi ? (aliases[abi] ?? (/^\w+Abi$/.test(abi) ? abi : null)) : null);
   const pairs = new Set<string>();
-  const unread = new Set<string>();
+  const unread: string[] = [];
   for (const file of files) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename
     const text = fs.readFileSync(file, "utf8");
     const rel = path.relative(base, file).split(path.sep).join("/");
-    for (const match of text.matchAll(/functionName:\s*"(\w+)"/g)) {
+    for (const match of text.matchAll(/functionName:\s*"(\w+)"(?!\s*\|)/g)) {
       const index = match.index ?? 0;
       const marks = [...text.slice(Math.max(0, index - 600), index).matchAll(/\babi:\s*([\w.]+)|\.\.\.(\w+)/g)];
       const last = marks.at(-1);
@@ -228,13 +250,16 @@ function scan(files: readonly string[], base: string): Scan {
       }
       const resolved = known(abi);
       if (resolved) pairs.add(`${resolved}.${match[1]}`);
-      else unread.add(`${rel} ${match[1]}`);
+      else unread.push(`${rel} ${match[1]}`);
+    }
+    for (const match of text.matchAll(/[{,]\s*functionName(?:\s*:\s*([^,}\n"]+?))?\s*[,}\n]/g)) {
+      unread.push(`${rel} ${match[1]?.trim() ?? "functionName"}`);
     }
     for (const match of text.matchAll(/\bread(?:<[^()]*>)?\("(\w+)"/g)) {
       const helpers = [...text.slice(0, match.index ?? 0).matchAll(/const read = [\s\S]*?abi:\s*(\w+)/g)];
       const resolved = known(helpers.at(-1)?.[1]);
       if (resolved) pairs.add(`${resolved}.${match[1]}`);
-      else unread.add(`${rel} read ${match[1]}`);
+      else unread.push(`${rel} read ${match[1]}`);
     }
   }
   return { pairs, unread };
@@ -321,12 +346,21 @@ describe("refuseCalldata", () => {
     expect(sdkFiles.length).toBeGreaterThan(30);
     const pages = scan(pageFiles, repo);
     const sdk = scan(sdkFiles, path.dirname(SDK_DIST));
-    // Every site the scan cannot read is an EXPLICIT_CALLS site, and every listed site exists.
+    // Every site the scan cannot read is an EXPLICIT_CALLS site, and every listed site exists, site for site.
     expect([...pages.unread, ...sdk.unread].sort()).toEqual(
       EXPLICIT_CALLS.flatMap((entry) => entry.sites.map((site) => `${entry.file} ${site}`)).sort()
     );
+    for (const entry of EXPLICIT_CALLS.filter((call) => call.union)) {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename
+      const unions = [...fs.readFileSync(path.join(repo, entry.file), "utf8").matchAll(/functionName:\s*("\w+"(?:\s*\|\s*"\w+")+)/g)];
+      expect(unions).toHaveLength(1);
+      const members = [...(unions[0]?.[1] ?? "").matchAll(/"(\w+)"/g)].map((member) => member[1]);
+      expect(members.sort()).toEqual([...entry.functions].sort());
+    }
     const sent = new Set([...pages.pairs, ...sdk.pairs]);
-    for (const entry of EXPLICIT_CALLS) for (const name of entry.functions) sent.add(`${entry.abi}.${name}`);
+    for (const entry of EXPLICIT_CALLS) {
+      for (const name of entry.functions) sent.add(`${entry.abi ?? ""}.${name}`);
+    }
     for (const setting of sepoliaR10.governance.settings) {
       const contract = setting.contract.charAt(0).toLowerCase() + setting.contract.slice(1);
       sent.add(`${contract}Abi.${setting.getter.replace("()", "")}`);

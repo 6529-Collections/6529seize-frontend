@@ -44,8 +44,9 @@ import {
 
 /**
  * What an eth_call may run on a 6529 Stream contract. The relay already keeps
- * calls to the instances' own contracts and the tokens their Independent
- * registry lists; these rules check the calldata itself:
+ * calls to the instances' own contracts and Independent tokens (the ones their
+ * registry lists, and the ones their deployers made that register would list);
+ * these rules check the calldata itself:
  *
  * - The selector must be a function of the target's own ABI (the SDK's
  *   generated ABIs, one per deployment record name).
@@ -56,11 +57,11 @@ import {
  * - Every address argument that names a contract the function calls (`token`,
  *   `asset`, `source` and the like) must be a Stream target; an asset or
  *   currency may also be zero, meaning ETH. An address argument whose name is
- *   in neither list below is treated as a contract. Several Stream reads call the address they are given (the
- *   renderer and work-rule reads call `token`, SplitLedger reads call
- *   `asset.balanceOf`), so a contract someone deploys could otherwise answer
- *   through them. Account arguments (an owner, a wallet, a recipient) are
- *   storage keys or payment targets and stay free.
+ *   in neither list below is treated as a contract. Several Stream reads call
+ *   the address they are given (the renderer and work-rule reads call `token`,
+ *   SplitLedger reads call `asset.balanceOf`), so a contract someone deploys
+ *   could otherwise answer through them. Account arguments (an owner, a
+ *   wallet, a recipient) are storage keys or payment targets and stay free.
  *
  * Residual: a simulated page write can still deliver to a contract the caller
  * names, with its compute capped by gas and its volume by the per-client rate
@@ -112,7 +113,7 @@ const ABI_BY_RECORD_NAME: Readonly<Record<string, Abi>> = {
   workRules: workRulesAbi,
 };
 
-/** The ABIs of a token an instance's Independent registry lists: a 1/1 contract or an editions contract. */
+/** The ABIs of an Independent token (a 1/1 contract or an editions contract). */
 export const LISTED_TOKEN_ABIS: readonly Abi[] = [independentStream6529Abi, independentStreamEditions6529Abi];
 
 /**
@@ -267,7 +268,6 @@ function functionsOf(abi: Abi): ReadonlyMap<string, AbiFunction> {
 export function abisForRecordName(name: string): Abi | undefined {
   return ABI_BY_RECORD_NAME[name];
 }
-
 
 interface DecodedCall {
   readonly abi: Abi;
