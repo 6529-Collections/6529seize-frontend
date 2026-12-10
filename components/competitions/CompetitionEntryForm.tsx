@@ -39,6 +39,7 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
+import type { CreateDropConfig } from "@/entities/IDrop";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
@@ -46,15 +47,29 @@ import {
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import type { SupportedLocale } from "@/i18n/locales";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   invalidateChainEntryQueries,
+  useChainEntryEdit,
   useChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
+import { CreateDropDraftContext } from "@/components/drops/create/CreateDropDraftContext";
+import {
+  EDIT_WORDS,
+  editPrompt,
+} from "@/components/chain-waves/chainEntryEditWords";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
+import {
+  editorStartWordsOf,
+  keptEntryParts,
+  withKeptEntryLinks,
+  withKeptMedia,
+  withUntouchedWords,
+} from "@/lib/chain-waves/entryEdit";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -68,32 +83,16 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
+import {
+  editorStartOf,
+  editWithinDropLimits,
+  KeptMediaChoice,
+  nomineeOf,
+  type CompetitionEntryEdit,
+} from "./CompetitionEntryEdit";
+import { chainStageLabel } from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
-
-/** What the form shows while an entry is on its way to the 6529 Network. */
-const CHAIN_STAGE_LABEL: Record<
-  Exclude<ChainEntryStage, "in_block" | "waiting">,
-  string
-> = {
-  preparing: "Getting your entry ready.",
-  wallet: "Waiting for your wallet.",
-  sending: "Sending to the 6529 Network.",
-};
-
-/** The line under the form for where the entry stands. */
-const chainStageLabel = (
-  locale: SupportedLocale,
-  stage: ChainEntryStage
-): string => {
-  if (stage === "in_block") {
-    return inBlockWords(locale).stageDone;
-  }
-  if (stage === "waiting") {
-    return inBlockWords(locale).stageWaiting;
-  }
-  return CHAIN_STAGE_LABEL[stage];
-};
 
 function getEntryReferences(
   snapshot: NonNullable<ReturnType<DropEditorHandles["getDropSnapshot"]>>,
@@ -134,8 +133,11 @@ function isSameIdentity(
 
 export default function CompetitionEntryForm({
   onClose,
+  edit,
 }: {
   readonly onClose: () => void;
+  /** Edit this entry instead of submitting a new one. */
+  readonly edit?: CompetitionEntryEdit | undefined;
 }) {
   const { wave, competition } = useCompetition();
   const { connectedProfile, activeProfileProxy, requestAuth, setToast } =
@@ -146,10 +148,14 @@ export default function CompetitionEntryForm({
   // they open there at the switch-on.
   const entriesPaused = useWavesWritesPaused("entries");
   const submitChainEntry = useChainEntrySubmit(competition);
+  const editChainEntry = useChainEntryEdit(competition);
+  const inDesktop = useIsDesktopBrowserWallet();
   // The form follows 6529.io's permissions, a decision made on the 6529
   // Network too. The chain's writer checks the chain's own rules (submit
-  // group, entries per author) before any prompt.
-  const canSubmitEntry = competition.permissions.submit && !entriesPaused;
+  // group, entries per author) before any prompt. An edit counts no entry
+  // limit, so it needs only entries to be open.
+  const canSubmitEntry =
+    (edit !== undefined || competition.permissions.submit) && !entriesPaused;
   const router = useRouter();
   const client = useQueryClient();
   const sign = useCompetitionSignature();
@@ -157,9 +163,27 @@ export default function CompetitionEntryForm({
   const errorId = `${formId}-error`;
   const termsId = `${formId}-terms`;
   const editor = useRef<DropEditorHandles | null>(null);
-  const [title, setTitle] = useState("");
-  const [nominee, setNominee] = useState<SelectableIdentityOption | null>(null);
-  const [metadata, setMetadata] = useState<Record<string, string>>({});
+  const [title, setTitle] = useState(edit?.drop.title ?? "");
+  const [nominee, setNominee] = useState<SelectableIdentityOption | null>(() =>
+    edit ? nomineeOf(edit.drop) : null
+  );
+  const [metadata, setMetadata] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (edit?.drop.metadata ?? []).map((item) => [
+        item.data_key,
+        item.data_value,
+      ])
+    )
+  );
+  // An edit keeps the entry's attached files, and its media unless the
+  // author picks Replace or adds a new file. The files come from the
+  // latest version's stored content, since the drop lists none.
+  const kept = edit ? keptEntryParts(edit.drop, edit.latest) : [];
+  const hasKept = kept.some(
+    (part) => part.media.length > 0 || part.attachments.length > 0
+  );
+  const [replaceMedia, setReplaceMedia] = useState(false);
+  const keepsMedia = hasKept && !replaceMedia;
   const [acceptedTermsVersion, setAcceptedTermsVersion] = useState<
     number | null
   >(null);
@@ -191,6 +215,16 @@ export default function CompetitionEntryForm({
       mounted.current = false;
     };
   }, []);
+  // An edit's words as the editor shows them once it has the entry, before
+  // any input: a part still reading so at Save keeps the entry's own words.
+  // Undefined until the editor reports them, which it does once.
+  const editorStartWords = useRef<readonly string[] | null | undefined>(
+    undefined
+  );
+  const recordEditorStart = (shown: CreateDropConfig) => {
+    if (!edit || editorStartWords.current !== undefined) return;
+    editorStartWords.current = editorStartWordsOf(shown.parts, edit.drop);
+  };
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
     fingerprint: string;
@@ -231,8 +265,29 @@ export default function CompetitionEntryForm({
   const metadataValid = requirements.every((item) =>
     metadata[item.name]?.trim()
   );
+  // The editor starts from the entry: its words, quotes, references, and
+  // the metadata that no field of this form shows.
+  const editorStart = edit
+    ? editorStartOf(
+        edit.drop,
+        edit.drop.metadata
+          .filter(
+            (item) =>
+              (!identitySubmission ||
+                !isReservedIdentitySubmissionMetadataKey(item.data_key)) &&
+              !requirements.some(
+                (requirement) => requirement.name === item.data_key
+              )
+          )
+          .map((item) => ({
+            data_key: item.data_key,
+            data_value: item.data_value,
+          }))
+      )
+    : null;
   const ready =
-    canSubmit &&
+    (canSubmit || keepsMedia) &&
+    (edit === undefined || edit.minutesLeft > 0) &&
     metadataValid &&
     identityValid &&
     (!competition.participation.terms || terms) &&
@@ -260,7 +315,9 @@ export default function CompetitionEntryForm({
           snapshot,
           wave.wave.authenticated_user_eligible_for_admin
         ),
-        title: title.trim() || (content.title ?? null),
+        // A title cleared on an edit stays cleared: the editor still
+        // holds the one the edit started from.
+        title: title.trim() || (edit ? null : (content.title ?? null)),
         metadata: [
           ...content.metadata.filter(
             (item) =>
@@ -289,8 +346,81 @@ export default function CompetitionEntryForm({
       };
     };
     try {
+      // While entries don't go to the 6529 Network no edit can go out:
+      // Save says so rather than doing nothing.
+      if (edit && !editChainEntry) {
+        throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
+      }
+      // Kept media never let the words that go out past a drop's size limits.
+      if (
+        edit &&
+        !editWithinDropLimits(snapshot, edit.drop, editorStartWords.current)
+      ) {
+        throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
+      }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
+      if (edit && editChainEntry) {
+        // The new content takes a new entry's steps. Attached files stay, and
+        // the media too, unless Replace or a new file takes their place. Words
+        // the author left as they were go out as the entry has them.
+        const built = withUntouchedWords(
+          withKeptEntryLinks(await buildDrop(), edit.drop),
+          edit.drop,
+          editorStartWords.current ?? null,
+          snapshot.parts.map((part) => part.content ?? "")
+        );
+        const hasNewMedia = built.parts.some((part) => part.media.length > 0);
+        const keepsMediaNow = !replaceMedia && !hasNewMedia;
+        const keptNow = kept.map((part) => ({
+          media: keepsMediaNow ? part.media : [],
+          attachments: part.attachments,
+        }));
+        chainSendSeq.current += 1;
+        const seq = chainSendSeq.current;
+        const current = () => mounted.current && chainSendSeq.current === seq;
+        const receipt = await editChainEntry({
+          dropId: edit.drop.id,
+          openedOn: edit.openedOn,
+          request: withKeptMedia(built, keptNow),
+          terms: null,
+          inDesktop,
+          onStage: setChainStage,
+        });
+        // A block holds it. The new version shows on this same drop once
+        // the backend writes the edit into the first drop, some time after
+        // that block is final. Until then the entry shows as it was.
+        setToast({
+          title: inBlockWords(locale).done,
+          description: inBlockWords(locale).entryNote,
+          type: "success",
+        });
+        setChainStage("in_block");
+        const followEdit = async (): Promise<void> => {
+          const outcome = await whenIndexHasRead(
+            receipt.txId,
+            (phase, refused) => {
+              if (!current()) return;
+              if (refused) setChainStage(null);
+              else if (phase === "in_block" || phase === "waiting")
+                setChainStage(phase);
+            }
+          );
+          try {
+            await invalidateChainEntryQueries(client, wave.id);
+          } catch {
+            // Left to the next refetch.
+          }
+          if (!current()) return;
+          setChainStage(null);
+          // Refused, or its block not kept: the notice says so, and the
+          // form stays.
+          if (outcome !== "final" && outcome !== null) return;
+          edit.onEdited();
+        };
+        void followEdit();
+        return;
+      }
       if (submitChainEntry) {
         // On the 6529 Network the consent and the entry carry the wallet's
         // own signatures; the entry shows once 6529.io's index lists it.
@@ -405,14 +535,15 @@ export default function CompetitionEntryForm({
         return;
       }
       // The wallet's prompt was declined: nothing was sent, nothing failed.
-      if (submitChainEntry && isUserRejectedSigningError(error)) return;
+      if ((submitChainEntry || edit) && isUserRejectedSigningError(error))
+        return;
       if (isRejectedCompetitionCommand(error)) pending.current = null;
       // The 6529 Network's reason in plain words, and that a refusal from a
       // block still paid its fee.
-      if (submitChainEntry !== null) {
+      if (submitChainEntry !== null || edit) {
         const reason =
           chainIdentityPointer(locale, error) ??
-          chainWriteFailure(locale, error, "", "entry");
+          chainWriteFailure(locale, error, "", edit ? "edit" : "entry");
         setChainFailure(reason === "" ? null : reason);
       }
       setFailed(getEntryFailureKey(error));
@@ -439,8 +570,15 @@ export default function CompetitionEntryForm({
       aria-describedby={failureDescription}
     >
       <h2 id="native-entry-heading" className="tw-text-lg tw-text-iron-100">
-        {t(locale, "competitions.submit")}
+        {edit ? EDIT_WORDS.title : t(locale, "competitions.submit")}
       </h2>
+      {edit && (
+        <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-300">
+          {edit.minutesLeft > 0
+            ? editPrompt(locale, edit.minutesLeft)
+            : EDIT_WORDS.closed}
+        </p>
+      )}
       {competition.participation.anonymous_submissions && (
         <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-300">
           {t(locale, "competitions.anonymousSubmissionNotice")}
@@ -459,31 +597,60 @@ export default function CompetitionEntryForm({
         onChange={(event) => setTitle(event.target.value)}
         disabled={busy}
       />
-      <CreateDropEmojiPickerLayerProvider
-        desktopZIndex={10000}
-        mobileZIndexClassName="tw-z-[10000]"
+      {edit && hasKept && (
+        <KeptMediaChoice
+          kept={kept}
+          replacing={replaceMedia}
+          disabled={busy}
+          onReplace={() => setReplaceMedia(true)}
+          onKeep={() => setReplaceMedia(false)}
+        />
+      )}
+      <CreateDropDraftContext.Provider
+        value={
+          editorStart
+            ? {
+                initialDrop: editorStart,
+                onChange: () => undefined,
+                onReady: recordEditorStart,
+                label: EDIT_WORDS.textField,
+                errorId,
+                invalid: false,
+                autoFocus: false,
+              }
+            : null
+        }
       >
-        <MentionSearchScopeProvider
-          visibilityGroupId={wave.visibility.scope.group?.id ?? null}
+        <CreateDropEmojiPickerLayerProvider
+          desktopZIndex={10000}
+          mobileZIndexClassName="tw-z-[10000]"
         >
-          <DropEditor
-            ref={editor}
-            profile={profile}
-            quotedDrop={null}
-            type={CreateDropType.DROP}
-            loading={busy}
-            dropEditorRefreshKey={1}
-            showSubmit={false}
-            submitOnEnter={false}
-            wave={{ name: competition.title, image: wave.picture, id: wave.id }}
-            waveId={wave.id}
-            forceScreenType={CreateDropScreenType.DESKTOP}
-            mediaUploadPurpose={ApiMediaUploadPurpose.DecisionEntry}
-            onSubmitDrop={() => undefined}
-            onCanSubmitChange={setCanSubmit}
-          />
-        </MentionSearchScopeProvider>
-      </CreateDropEmojiPickerLayerProvider>
+          <MentionSearchScopeProvider
+            visibilityGroupId={wave.visibility.scope.group?.id ?? null}
+          >
+            <DropEditor
+              ref={editor}
+              profile={profile}
+              quotedDrop={null}
+              type={CreateDropType.DROP}
+              loading={busy}
+              dropEditorRefreshKey={1}
+              showSubmit={false}
+              submitOnEnter={false}
+              wave={{
+                name: competition.title,
+                image: wave.picture,
+                id: wave.id,
+              }}
+              waveId={wave.id}
+              forceScreenType={CreateDropScreenType.DESKTOP}
+              mediaUploadPurpose={ApiMediaUploadPurpose.DecisionEntry}
+              onSubmitDrop={() => undefined}
+              onCanSubmitChange={setCanSubmit}
+            />
+          </MentionSearchScopeProvider>
+        </CreateDropEmojiPickerLayerProvider>
+      </CreateDropDraftContext.Provider>
       {identitySubmission && (
         <div className="tw-space-y-2">
           {identityMode === IdentityMode.OnlyMyself ? (
@@ -615,7 +782,8 @@ export default function CompetitionEntryForm({
             void submit();
           }}
         >
-          {t(locale, busy ? "competitions.saving" : "competitions.submit")}
+          {busy && t(locale, "competitions.saving")}
+          {!busy && (edit ? EDIT_WORDS.save : t(locale, "competitions.submit"))}
         </button>
         <button
           type="button"

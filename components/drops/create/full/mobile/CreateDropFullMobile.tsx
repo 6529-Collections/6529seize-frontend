@@ -51,6 +51,9 @@ interface CreateDropFullMobileProps {
   readonly children: React.ReactNode;
   readonly onEditorState: (editorState: EditorState | null) => void;
   readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+  readonly onInitialEditorState?:
+    | ((editorState: EditorState) => void)
+    | undefined;
   readonly onMetadataEdit: (param: DropMetadata) => void;
   readonly onMetadataRemove: (key: string) => void;
   readonly onMentionedUser: (
@@ -89,6 +92,7 @@ const CreateDropFullMobile = forwardRef<
       children,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onMetadataEdit,
       onMetadataRemove,
       onMentionedUser,
@@ -209,6 +213,7 @@ const CreateDropFullMobile = forwardRef<
               missingMetadata={missingMetadata}
               onEditorState={onEditorState}
               onUploadEditorStateChange={onUploadEditorStateChange}
+              onInitialEditorState={onInitialEditorState}
               onDrop={onDrop}
               onMentionedUser={onMentionedUser}
               onMentionedWave={onMentionedWave}

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
+import { DropForgePayArtistSection } from "@/components/drop-forge/launch/view/pay-artist-section";
 import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/VerifiedEnsAddressInput";
 import AirdropConfig from "@/components/waves/memes/submission/components/AirdropConfig";
 import PaymentConfig from "@/components/waves/memes/submission/components/PaymentConfig";
@@ -94,6 +95,111 @@ describe("VerifiedEnsAddressInput", () => {
       screen.getByRole("textbox", { name: "Payout" })
     ).toHaveAccessibleDescription(`Address used: ${artistChecksummed}`);
   });
+
+  it("shows a plain recipient once and describes the resolved address for an ENS name", () => {
+    const onAddress = jest.fn();
+    render(
+      <>
+        <VerifiedEnsAddressInput
+          ariaLabel="Payout"
+          ariaDescribedBy="payout-description"
+          value={artist}
+          recipientOnly
+          renderField={(input) => (
+            <div data-testid="recipient-field">{input}</div>
+          )}
+          onAddressChange={onAddress}
+        />
+        <p id="payout-description">Artist wallet</p>
+      </>
+    );
+    const input = screen.getByRole("textbox", { name: "Payout" });
+    const note = screen.getByRole("status");
+    expect(input).toHaveValue(artistChecksummed);
+    expect(note).toBeEmptyDOMElement();
+    expect(input).toHaveAccessibleDescription("Artist wallet");
+    expect(screen.queryByText(/Address used|Resolves to/)).toBeNull();
+
+    type(`artist.eth - ${pasted}`);
+
+    expect(input).toHaveValue("artist.eth");
+    expect(onAddress).toHaveBeenLastCalledWith(artist);
+    expect(onAddress).not.toHaveBeenCalledWith(pasted);
+    expect(input).toHaveAccessibleDescription(
+      `Artist wallet Resolves to ${artistChecksummed}`
+    );
+    expect(note).toHaveTextContent(`Resolves to ${artistChecksummed}`);
+    expect(screen.getByTestId("recipient-field")).not.toContainElement(
+      screen.getByText(artistChecksummed)
+    );
+
+    type(pasted);
+    expect(onAddress).toHaveBeenLastCalledWith(pasted);
+    expect(note).toBeEmptyDOMElement();
+    expect(screen.queryByText(/Address used|Resolves to/)).toBeNull();
+  });
+});
+
+it("describes the Pay Artist recipient while resolving and when the lookup fails", () => {
+  mockEnsAddress.mockReturnValue({
+    data: null,
+    isLoading: true,
+    isError: false,
+  });
+  const props: ComponentProps<typeof DropForgePayArtistSection> = {
+    mintStat: {
+      id: 1,
+      mint_date: null,
+      total_count: 104,
+      mint_count: 26,
+      subscriptions_count: 78,
+      proceeds_eth: 6.79016,
+      proceeds_usd: 0,
+      artist_split_eth: 3.39508,
+      artist_split_usd: 0,
+      payment_details: null,
+    },
+    mintStatLoading: false,
+    mintStatError: null,
+    payArtistAmountEth: "3.39508",
+    payArtistAddressInput: "unknown.eth",
+    payArtistAddressLoading: true,
+    payArtistAddressError: null,
+    payArtistAddressMissing: false,
+    payArtistActionDisabled: true,
+    payArtistWritePending: false,
+    onPayArtistAmountChange: jest.fn(),
+    onPayArtistResolvedAddressChange: jest.fn(),
+    onPayArtistAddressLoadingChange: jest.fn(),
+    onPayArtistAddressEnsErrorChange: jest.fn(),
+    runPayArtistWrite: jest.fn(),
+    mintingClaimActionPending: null,
+    onMintingClaimActionToggle: jest.fn(),
+  };
+  const view = render(<DropForgePayArtistSection {...props} />);
+  const input = screen.getByRole("textbox", { name: "Payment Address" });
+  const feedback = screen.getByText("Resolving ENS…", { selector: "output" });
+  expect(input).toHaveAccessibleDescription("Resolving ENS…");
+  expect(
+    screen.getByRole("spinbutton", { name: "Pay Artist (ETH)" })
+  ).toHaveValue(3.39508);
+
+  mockEnsAddress.mockReturnValue({
+    data: null,
+    isLoading: false,
+    isError: true,
+  });
+  view.rerender(
+    <DropForgePayArtistSection
+      {...props}
+      payArtistAddressLoading={false}
+      payArtistAddressError="Could not resolve ENS name"
+    />
+  );
+  expect(feedback).toHaveTextContent("Could not resolve ENS name");
+  expect(input).toHaveAccessibleDescription("Could not resolve ENS name");
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByRole("button", { name: "Pay Artist" })).toBeDisabled();
 });
 
 describe("submission payout inputs", () => {

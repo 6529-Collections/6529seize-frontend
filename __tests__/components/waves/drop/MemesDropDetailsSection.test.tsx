@@ -48,6 +48,10 @@ jest.mock("@/components/utils/button/WaveDropDeleteButton", () => ({
   __esModule: true,
   default: () => null,
 }));
+// The 6529 Network's Edit for a moved wave's entry, which reads the chain.
+jest.mock("@/components/chain-waves/ChainEntryEditSlot", () => ({
+  ChainEntryEditSlot: () => null,
+}));
 
 const submittedAt = Date.UTC(2026, 11, 1, 12, 0, 0);
 const drop = {

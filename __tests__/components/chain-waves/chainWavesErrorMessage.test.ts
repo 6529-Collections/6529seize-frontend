@@ -240,6 +240,94 @@ describe("chainWavesErrorMessage", () => {
   });
 });
 
+describe("an entry edit's refusals", () => {
+  const WINDOW =
+    "The 15 minutes to edit this entry are over, so it can't be edited any more.";
+
+  it.each([
+    ["EDIT_WINDOW_CLOSED", WINDOW], // 0x261E
+    [
+      "NOT_A_PAYMENT", // 0x0432
+      "Your wallet's spending rules stopped this change. Edit the entry from a wallet of your identity that has no spending rules.",
+    ],
+    [
+      "STALE_VERSION", // 0x1001
+      "This entry changed since you opened it, most likely because another edit went in first. Reload the page to see it.",
+    ],
+    [
+      "ENTRY_NOT_ACTIVE", // 0x2609
+      "This entry is no longer in the running, so it can't be edited.",
+    ],
+    [
+      "RESULT_PENDING", // 0x2601, as for an entry
+      "This decision is counting its result. Try again in a few minutes.",
+    ],
+    [
+      "PARTICIPATION_CLOSED", // 0x2608, as for an entry
+      "This decision isn't taking entries right now, so its entries can't be edited.",
+    ],
+    [
+      "NOT_ELIGIBLE", // 0x260A, as for an entry
+      "You aren't in the group that can enter this decision, so you can't edit this entry.",
+    ],
+  ])("words %s for an edit, and that the fee was charged", (name, sentence) => {
+    expect(chainWavesErrorMessage("en-US", refused(name), "edit")).toBe(
+      `${CHARGED} ${sentence}`
+    );
+  });
+
+  it("keeps the words of an edit this page refused before signing, which say nothing was signed", () => {
+    const stale =
+      "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.";
+    const soon =
+      "This decision is about to count its result, so its entries can't be edited now. Try again in a few minutes.";
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", stale, "STALE_VERSION"),
+        "edit"
+      )
+    ).toBe(stale);
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", soon, "RESULT_PENDING"),
+        "edit"
+      )
+    ).toBe(soon);
+    // The chain's refusal in a block keeps its own words and the fee.
+    expect(
+      chainWavesErrorMessage("en-US", refused("RESULT_PENDING"), "edit")
+    ).toBe(
+      `${CHARGED} This decision is counting its result. Try again in a few minutes.`
+    );
+  });
+
+  it("says the window is over in its own words, never the general sentence", () => {
+    const general = chainWavesErrorMessage(
+      "en-US",
+      refused("EDIT_WINDOW_CLOSED"),
+      "vote"
+    );
+    expect(general ?? "").not.toContain(WINDOW);
+    // Refused before anything was sent: no fee is mentioned.
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new ChainOperationError("rejected", WINDOW, "EDIT_WINDOW_CLOSED"),
+        "edit"
+      )
+    ).toBe(WINDOW);
+    expect(
+      chainWavesErrorMessage(
+        "en-US",
+        new Error("refused: 0x261e EDIT_WINDOW_CLOSED, detail 0"),
+        "edit"
+      )
+    ).toBe(WINDOW);
+  });
+});
+
 describe("chainWriteFailure and chainWriteDetails", () => {
   it("gives the chain's reason and no second line for a write that went there", () => {
     const error = refused("OVER_CREDIT");

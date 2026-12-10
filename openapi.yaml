@@ -7819,10 +7819,20 @@ paths:
         `block` query parameter sent by older clients is ignored.
       operationId: getConsolidations
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetConsolidations
       parameters:
         - name: page
           in: query
           required: false
+          description: >-
+            Page number, starting at 1. An invalid or non-positive value gets
+            page 1.
           schema:
             type: integer
             default: 1
@@ -7831,6 +7841,9 @@ paths:
         - name: page_size
           in: query
           required: false
+          description: >-
+            Number of groups per page. Missing or non-integer values use 2000.
+            Integers are clamped to the range 1 to 2000.
           schema:
             type: integer
             default: 2000
@@ -7859,6 +7872,13 @@ paths:
         returned entries, page is always 1 and next is always null.
       operationId: getConsolidationsForWallet
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetConsolidationsForWallet
       parameters:
         - name: wallet
           in: path
@@ -15983,6 +16003,13 @@ paths:
         available season and edition data. Mint status is determined separately.
       operationId: getMemesLatest
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLatest
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -16017,6 +16044,13 @@ paths:
         page_size query parameters.
       operationId: getMemesLite
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLite
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
         - name: sort_direction
@@ -16051,6 +16085,13 @@ paths:
         includes the token ID range, card count, display label, and TDH boost.
       operationId: getNewMemesSeasons
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetNewMemesSeasons
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -17827,6 +17868,13 @@ paths:
         requests.
       operationId: getNftHistory
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftHistory
       parameters:
         - name: contract
           in: path
@@ -17966,6 +18014,13 @@ paths:
         shared environment access gate.
       operationId: getGradients
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetGradients
       parameters:
         - name: id
           in: query
@@ -18033,6 +18088,14 @@ paths:
         - NFTs
       summary: Get NFT Media by Contract
       operationId: getNftMediaByContract
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftMediaByContract
       parameters:
         - name: contract
           in: path
@@ -18062,6 +18125,13 @@ paths:
         address and token ID in ascending order.
       operationId: searchNfts
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleSearchNfts
       parameters:
         - name: search
           in: query
@@ -18487,16 +18557,30 @@ paths:
         - Other
       summary: Get blocks and related timestamps
       operationId: getBlocks
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetBlocks
       parameters:
         - name: page
           in: query
           required: false
+          description: >-
+            Page number, starting at 1. An invalid or non-positive value gets
+            page 1.
           schema:
             type: integer
             format: int64
         - name: page_size
           in: query
           required: false
+          description: >-
+            Number of blocks per page. Missing or non-integer values use 50.
+            Integers are clamped to the range 1 to 50.
           schema:
             type: integer
             format: int64
@@ -18513,31 +18597,58 @@ paths:
         - Other
       summary: Get TDH snapshots links
       operationId: getUploads
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetUploads
       parameters:
         - name: page
           in: query
           required: false
+          description: Page number, starting at 1. Other values are rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 1
+            default: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Number of snapshots per page, from 1 to 50. Other values are
+            rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 50
+            default: 50
         - name: block
           in: query
           required: false
+          description: >-
+            Only snapshots at or below this block. 0, the default, means no
+            block filter. Negative values are rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 0
+            default: 0
         - name: date
           in: query
           required: false
+          description: >-
+            Only snapshots taken at or before 00:00 UTC on this date, written
+            YYYYMMDD. A value without eight digits in a row is rejected with
+            400.
           schema:
             type: string
-            format: date-time
+            pattern: '\d{8}'
+            example: "20240101"
       responses:
         "200":
           description: successful operation
@@ -18545,37 +18656,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiUploadsPage"
+        "400":
+          description: >-
+            A query value is malformed or out of range, or the query has a
+            parameter this route does not take.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /consolidated_uploads:
     get:
       tags:
         - Other
       summary: Get consolidated TDH snapshots links
       operationId: getConsolidatedUploads
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetConsolidatedUploads
       parameters:
         - name: page
           in: query
           required: false
+          description: Page number, starting at 1. Other values are rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 1
+            default: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Number of snapshots per page, from 1 to 50. Other values are
+            rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 50
+            default: 50
         - name: block
           in: query
           required: false
+          description: >-
+            Only snapshots at or below this block. 0, the default, means no
+            block filter. Negative values are rejected with 400.
           schema:
             type: integer
             format: int64
+            minimum: 0
+            default: 0
         - name: date
           in: query
           required: false
+          description: >-
+            Only snapshots taken at or before 00:00 UTC on this date, written
+            YYYYMMDD. A value without eight digits in a row is rejected with
+            400.
           schema:
             type: string
-            format: date-time
+            pattern: '\d{8}'
+            example: "20240101"
       responses:
         "200":
           description: successful operation
@@ -18583,12 +18729,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiUploadsPage"
+        "400":
+          description: >-
+            A query value is malformed or out of range, or the query has a
+            parameter this route does not take.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /settings:
     get:
       tags:
         - Other
       summary: Seize settings
       operationId: getSettings
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetSettings
       responses:
         "200":
           description: successful operation
@@ -18602,6 +18763,14 @@ paths:
         - Other
       summary: meme artists names
       operationId: getMemeArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemeArtistsNames
       responses:
         "200":
           description: successful operation
@@ -18617,6 +18786,14 @@ paths:
         - Other
       summary: memelab artists names
       operationId: getMemelabArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemelabArtistsNames
       responses:
         "200":
           description: successful operation
@@ -22365,6 +22542,13 @@ paths:
       description: Returns a page of published ReMemes dataset exports, newest first.
       operationId: getRememesUploads
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetRememesUploads
       parameters:
         - name: page
           in: query
@@ -23414,6 +23598,14 @@ paths:
         ordered by snapshot date descending and then block number descending.
         The response is unpaginated. Days without a stored snapshot are omitted.
       operationId: getRecentTdhHistory
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetRecentTdhHistory
       parameters:
         - name: consolidation_key
           in: path
@@ -23559,6 +23751,13 @@ paths:
       description: Returns daily network TDH snapshots ordered by date, newest first.
       operationId: getGlobalTdhHistory
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetGlobalTdhHistory
       parameters:
         - name: page_size
           in: query
@@ -24001,6 +24200,14 @@ paths:
         Returns NFT transactions, newest block first. Meme Lab transactions are
         in `/transactions_memelab`.
       operationId: getTransactions
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetTransactions
       parameters:
         - name: page_size
           in: query
@@ -24081,6 +24288,13 @@ paths:
       description: Returns Meme Lab card transactions in descending transaction date order.
       operationId: getMemeLabTransactions
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/chain-data/chain-data.handlers"
+          name: handleGetMemeLabTransactions
       parameters:
         - name: wallet
           in: query
@@ -47821,6 +48035,7 @@ components:
         - has_distribution
         - highest_offer
         - highest_offer_from
+        - edition_size_floor
       properties:
         id:
           type: integer
@@ -47833,6 +48048,16 @@ components:
         supply:
           type: integer
           format: int64
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: >-
+            The smallest edition size that TDH calculations use for this card:
+            they take the larger of `supply` and this value. For The Memes it
+            is the Manifold claim's maximum edition size, capped at 310, read
+            for the latest card and for cards minted in the last 30 days;
+            other cards keep their stored value, which starts as the supply.
+            For other collections it equals `supply`.
         name:
           type: string
         collection:
@@ -47970,6 +48195,7 @@ components:
         - artist_seize_handle
         - highest_offer
         - highest_offer_from
+        - edition_size_floor
       properties:
         id:
           type: integer
@@ -47982,6 +48208,16 @@ components:
         supply:
           type: integer
           format: int64
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: >-
+            The smallest edition size that TDH calculations use for this card:
+            they take the larger of `supply` and this value. For The Memes it
+            is the Manifold claim's maximum edition size, capped at 310, read
+            for the latest card and for cards minted in the last 30 days;
+            other cards keep their stored value, which starts as the supply.
+            For other collections it equals `supply`.
         name:
           type: string
         collection:
@@ -48375,22 +48611,36 @@ components:
             - type: "null"
     ApiNftMedia:
       type: object
+      description: >-
+        One media item from a collection. The fields depend on the collection.
+        The Memes, gradients and Meme Lab rows carry every field and have a
+        numeric `id`. ReMemes rows have a text `id` and no `animation_compact`.
+        NextGen rows have no `id` and no `animation_compact`.
       required:
-        - id
         - image
         - image_compact
         - animation
-        - animation_compact
       properties:
         id:
-          type: string
-          description: The unique identifier for the NFT media
+          description: >-
+            The token id. An integer for The Memes, gradients and Meme Lab, a
+            string for ReMemes, and absent for NextGen.
         image:
           type: string
           description: The URL of the NFT image
+        image_compact:
+          type: string
+          description: The URL of a smaller version of the image
         animation:
           type: string
-          description: The URL of the NFT animation, if available
+          nullable: true
+          description: The URL of the NFT animation, or null when there is none
+        animation_compact:
+          type: string
+          nullable: true
+          description: >-
+            The URL of a smaller version of the animation, or null when there
+            is none
     ApiNftOwner:
       type: object
       required:
@@ -53768,7 +54018,8 @@ components:
       properties:
         date:
           type: string
-          format: date-time
+          pattern: "^[0-9]{8}$"
+          description: The upload's date as YYYYMMDD text, such as 20261209
         block:
           type: integer
           format: int64
