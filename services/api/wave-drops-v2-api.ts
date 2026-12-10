@@ -218,7 +218,7 @@ const hydrateDropV2 = async ({
       ? { submission_artist: drop.submission_artist }
       : {}),
     id: drop.id,
-    chain_id: drop.chain_id,
+    chain_id: drop.chain_id ?? null,
     serial_no: drop.serial_no,
     drop_type: dropType,
     ...(entry === null || hasEntryReference
@@ -288,7 +288,7 @@ export const mapLeaderboardDropV2 = ({
       ? { submission_artist: drop.submission_artist }
       : {}),
     id: drop.id,
-    chain_id: drop.chain_id,
+    chain_id: drop.chain_id ?? null,
     serial_no: drop.serial_no,
     drop_type: dropType,
     rank: voting?.place ?? null,

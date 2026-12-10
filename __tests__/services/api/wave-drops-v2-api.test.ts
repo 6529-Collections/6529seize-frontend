@@ -520,6 +520,61 @@ describe("fetchWaveDropsFeedV2", () => {
     expect(result.drops[0]?.poll).toEqual(poll);
   });
 
+  it("carries chain ids onto hydrated drops and their reply targets", async () => {
+    const chainId = `0x${"a".repeat(64)}`;
+    const parentChainId = `0x${"b".repeat(64)}`;
+    commonApiFetchMock.mockResolvedValueOnce({
+      wave,
+      drops: [
+        {
+          ...createDrop(1),
+          chain_id: chainId,
+          reply_to_drop: {
+            id: "parent-1",
+            chain_id: parentChainId,
+            serial_no: 42,
+            content: "parent text",
+            author: { handle: "parent-author" },
+          },
+        },
+      ],
+    });
+
+    const result = await fetchWaveDropsFeedV2({
+      waveId: "wave-1",
+      limit: 20,
+    });
+
+    expect(result.drops[0]?.chain_id).toBe(chainId);
+    expect(result.drops[0]?.reply_to?.drop?.chain_id).toBe(parentChainId);
+  });
+
+  it("gives drops from a server without chain ids a null chain id", async () => {
+    const { chain_id: _omitted, ...dropWithoutChainId } = createDrop(1);
+    commonApiFetchMock.mockResolvedValueOnce({
+      wave,
+      drops: [
+        {
+          ...dropWithoutChainId,
+          reply_to_drop: {
+            id: "parent-1",
+            serial_no: 42,
+            content: "parent text",
+            author: { handle: "parent-author" },
+          },
+        },
+      ],
+    });
+
+    const result = await fetchWaveDropsFeedV2({
+      waveId: "wave-1",
+      limit: 20,
+    });
+
+    expect(result.drops[0]?.chain_id).toBeNull();
+    expect(result.drops[0]?.reply_to?.drop?.chain_id).toBeNull();
+  });
+
   it("preserves a reply author without a profile picture", async () => {
     commonApiFetchMock.mockResolvedValueOnce({
       wave,
@@ -673,6 +728,23 @@ describe("fetchWaveDropsFeedV2", () => {
       voters_count_available: false,
       rating: 10,
     });
+  });
+
+  it("carries a leaderboard drop's chain id, and null when it is missing", () => {
+    const chainId = `0x${"c".repeat(64)}`;
+    const { chain_id: _omitted, ...dropWithoutChainId } = createDrop(1);
+
+    const withChainId = mapLeaderboardDropV2({
+      drop: { ...createDrop(1), chain_id: chainId } as unknown as ApiDropV2,
+      wave: waveMin,
+    });
+    const withoutChainId = mapLeaderboardDropV2({
+      drop: dropWithoutChainId as unknown as ApiDropV2,
+      wave: waveMin,
+    });
+
+    expect(withChainId.chain_id).toBe(chainId);
+    expect(withoutChainId.chain_id).toBeNull();
   });
 
   it("keeps a leaderboard drop's real part count while loading only its first part", () => {
