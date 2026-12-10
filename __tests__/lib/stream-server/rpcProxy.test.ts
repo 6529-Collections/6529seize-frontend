@@ -495,11 +495,13 @@ describe("refuseStreamRpcRequest: contract calls", () => {
       const refusal = await refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data }]));
       expect([data, refusal === HEX_BYTES_REFUSAL]).toEqual([data, !earlierPattern.test(data)]);
     }
-    // Odd-length hex of a few hundred kilobytes: the input a repeated-group pattern would backtrack over.
+    // Hex of a few hundred kilobytes: the input a repeated-group pattern would backtrack over. The odd
+    // one stops at the length check; the even one ends in a stray character, so the scan runs to the end.
     const long = `0x${"a".repeat(400_001)}`;
     const started = performance.now();
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: long }]))).resolves.toBe(HEX_BYTES_REFUSAL);
-    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: `${long}a!` }]))).resolves.toBe(
+    expect(`${long}!`.length % 2).toBe(0);
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: `${long}!` }]))).resolves.toBe(
       HEX_BYTES_REFUSAL
     );
     expect(performance.now() - started).toBeLessThan(1000);
