@@ -48,7 +48,12 @@ import { chainErrorMessage, chainFailureText } from "./chainErrorMessage";
 import { ChainSection, shortHex } from "./chainIdentityUi";
 import JoinCardLines from "./JoinCardLines";
 import { type IdentityNames, settleRelayed } from "./joinRelayOutcome";
-import { shownBeforeHandOff, stateOf, useChainAction } from "./useChainAction";
+import {
+  mayStillGoIn,
+  shownBeforeHandOff,
+  stateOf,
+  useChainAction,
+} from "./useChainAction";
 import { useChainClock } from "./useChainClock";
 import { useJoinDayReads } from "./useJoinDayReads";
 import { useJoinHandOff } from "./useJoinHandOff";
@@ -457,13 +462,14 @@ function JoinRequestCard({
     gone;
   // A join whose block wasn't kept can still go into a later one until its
   // time passes (`signed` is true then), and so can one that a block not
-  // final refused: it hasn't failed to go through.
+  // final refused, whether signing's own answer or a later move said so:
+  // it hasn't failed to go through.
   const goneShown =
     gone &&
     !(
       (action.state.kind === "unkept" && !action.state.lapsed) ||
       heardNotKept ||
-      (shownState.kind === "failed" && isRefusedNotFinal(shownState.error))
+      (shownState.kind === "failed" && mayStillGoIn(shownState))
     );
   const controlUnread = controlFailed
     ? t(locale, "chainIdentity.requests.controlUnread", {

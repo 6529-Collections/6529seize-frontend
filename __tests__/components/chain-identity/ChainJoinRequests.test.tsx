@@ -1995,6 +1995,78 @@ describe("handing a join to the page once a block took it", () => {
     }
   });
 
+  it("doesn't say the join didn't go through while signing's own answer is a refusal in a block not final, though a later read no longer lists it", async () => {
+    relay["sign"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+    gateway["getIdentityControl"]!.mockResolvedValue(controlRead());
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChainJoinRequests
+          wallet={JOINING_WALLET}
+          config={{} as Config}
+          rejoinWaitMs={86_400_000}
+          onChanged={jest.fn()}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review and sign" })
+    );
+    const signButton = await screen.findByRole("button", {
+      name: "Sign with wallet",
+    });
+    // Set just before the click, so it can't reach a later test.
+    (awaitFinal as jest.Mock).mockRejectedValueOnce(
+      new ChainOperationError(
+        "failed",
+        "refused",
+        "IDENTITY_FULL",
+        {},
+        {
+          status: { status: "failed", final: false, height: 12 },
+        }
+      )
+    );
+    fireEvent.click(signButton);
+    const refusal =
+      "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    // The card's control query reads again, at 12, and lists the join as
+    // waiting, for a day a week on.
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({
+        readHeight: 12,
+        pending: [
+          waitingChange({
+            changeId: joinChangeId(heldJoin().tx_id)!,
+            proposer: IDENTITY_WALLET,
+            dueMs: Date.now() + 7 * 86_400_000,
+          }),
+        ],
+      })
+    );
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
+      });
+    });
+    // It reads again, at 13, and no longer lists it.
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ readHeight: 13 })
+    );
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
+      });
+    });
+    expect(
+      screen.queryByText("Joining tester_one didn't go through.")
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(refusal)).toBeInTheDocument();
+  });
+
   it("doesn't say a join sent again didn't go through while a block not final has refused it, though a later read no longer lists it", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     const { move, hearing } = hearMoves();
