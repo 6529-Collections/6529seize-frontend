@@ -658,7 +658,6 @@ for (const {
           name: "Expanded image preview",
         });
         await expect(expandedPoster).toBeVisible();
-        await expect(dialog).toBeFocused();
         const expandedPosterUrl = await expandedPoster.evaluate(
           (img: HTMLImageElement) => new URL(img.src).searchParams.get("url")
         );

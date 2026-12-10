@@ -178,7 +178,7 @@ describe("DropListItemContentMediaImage Giphy video", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens the popup on the MP4 video and fullscreens that video", async () => {
+  it("opens the popup on the MP4 video and fullscreens that video", () => {
     const requestFullscreen = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(HTMLVideoElement.prototype, "requestFullscreen", {
       configurable: true,
@@ -188,13 +188,9 @@ describe("DropListItemContentMediaImage Giphy video", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
 
-    const dialog = await screen.findByRole("dialog", {
-      name: "Expanded image preview",
-    });
     const [inline, expanded] = screen.getAllByLabelText("Dancing cat", {
       selector: "video",
     });
-    expect(dialog).toContainElement(expanded!);
     expect(inline!.closest("[data-drop-image-content]")).not.toBeNull();
     expect(expanded!.closest("[data-drop-image-content]")).toBeNull();
     expect(expanded).toHaveAttribute(

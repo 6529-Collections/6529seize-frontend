@@ -68,7 +68,7 @@ describe("HomePageContent", () => {
     ["after a connection error", "error", false, true],
   ] as const)(
     "shows newcomer actions and steps only %s",
-    (_description, connectionState, hasValidWalletAuth, expected) => {
+    async (_description, connectionState, hasValidWalletAuth, expected) => {
       useSeizeConnectContextMock.mockReturnValue({
         connectionState,
         hasValidWalletAuth,
@@ -77,13 +77,12 @@ describe("HomePageContent", () => {
       render(<HomePageContent initialDrop={null} />);
 
       const intro = screen.queryByText("Newcomer intro");
-      const steps = screen.queryByText("How to start");
       if (expected) {
         expect(intro).toBeInTheDocument();
-        expect(steps).toBeInTheDocument();
+        expect(await screen.findByText("How to start")).toBeInTheDocument();
       } else {
         expect(intro).not.toBeInTheDocument();
-        expect(steps).not.toBeInTheDocument();
+        expect(screen.queryByText("How to start")).not.toBeInTheDocument();
       }
       // Latest drop follows the hero directly for visitors and members alike.
       expect(screen.getByText("Latest drop").previousElementSibling).toBe(
@@ -96,13 +95,14 @@ describe("HomePageContent", () => {
   );
 });
 
-it("fetches mint status once for Latest Drop without coupling the static hero", () => {
+it("fetches mint status once for Latest Drop without coupling the static hero", async () => {
   jest.clearAllMocks();
   useSeizeConnectContextMock.mockReturnValue({
     connectionState: "disconnected",
     hasValidWalletAuth: false,
   } as ReturnType<typeof useSeizeConnectContext>);
   render(<HomePageContent initialDrop={null} />);
+  await screen.findByText("How to start");
   expect(useNowMintingStatus).toHaveBeenCalledTimes(1);
   const status = jest.mocked(useNowMintingStatus).mock.results[0]?.value;
   expect(jest.mocked(HeroHeader).mock.calls[0]?.[0]).not.toHaveProperty(

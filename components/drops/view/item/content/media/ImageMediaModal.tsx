@@ -25,7 +25,6 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExpandedMediaToolbar } from "./MediaActionToolbar";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
 import { ImageQualityToggle } from "./ImageQualityToggle";
-import { requestCenteredImageFullscreen } from "./requestCenteredImageFullscreen";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import {
   useOriginalImage,
@@ -42,6 +41,29 @@ const EXPANDED_MEDIA_STYLE: React.CSSProperties = {
   objectPosition: "center",
   pointerEvents: "auto",
 };
+
+export function requestCenteredImageFullscreen(
+  fullscreenTarget: HTMLImageElement | HTMLVideoElement
+) {
+  const previousObjectPosition = fullscreenTarget.style.objectPosition;
+
+  fullscreenTarget.style.objectPosition = "center";
+
+  const restoreInlinePosition = () => {
+    if (document.fullscreenElement === fullscreenTarget) {
+      return;
+    }
+
+    fullscreenTarget.style.objectPosition = previousObjectPosition;
+    document.removeEventListener("fullscreenchange", restoreInlinePosition);
+  };
+
+  document.addEventListener("fullscreenchange", restoreInlinePosition);
+  fullscreenTarget.requestFullscreen().catch(() => {
+    document.removeEventListener("fullscreenchange", restoreInlinePosition);
+    fullscreenTarget.style.objectPosition = previousObjectPosition;
+  });
+}
 
 function getIntrinsicSize(media: ExpandedMediaElement) {
   return media instanceof HTMLVideoElement

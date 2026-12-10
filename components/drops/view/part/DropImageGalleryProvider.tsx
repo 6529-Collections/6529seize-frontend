@@ -11,8 +11,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { LazyImageMediaModal } from "@/components/drops/view/item/content/media/LazyImageMediaModal";
-import { requestCenteredImageFullscreen } from "@/components/drops/view/item/content/media/requestCenteredImageFullscreen";
+import {
+  ImageMediaModal,
+  requestCenteredImageFullscreen,
+} from "@/components/drops/view/item/content/media/ImageMediaModal";
 import { useMediaActions } from "@/components/drops/view/item/content/media/useMediaActions";
 import { LocalImagePreviewContext } from "@/components/drops/view/item/content/media/LocalImagePreviewContext";
 import useCapacitor from "@/hooks/useCapacitor";
@@ -170,7 +172,7 @@ function DropImageGalleryModal({
 
   return (
     <LocalImagePreviewContext.Provider value={localImage?.src ?? null}>
-      <LazyImageMediaModal
+      <ImageMediaModal
         src={activeItem.src}
         imageRef={modalImageRef}
         onClose={onClose}

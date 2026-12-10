@@ -81,9 +81,7 @@ it("uses the ordinary popup and toolbar without sending decrypted images to an o
   });
   act(() => trigger.focus());
   fireEvent.click(trigger);
-  const dialog = await screen.findByRole("dialog", {
-    name: "Expanded image preview",
-  });
+  const dialog = screen.getByRole("dialog", { name: "Expanded image preview" });
   expect(within(dialog).getByRole("img")).toHaveAttribute("src", props.url);
   expect(within(dialog).getByRole("img")).toHaveAttribute(
     "data-unoptimized",
@@ -107,17 +105,16 @@ it("uses the ordinary popup and toolbar without sending decrypted images to an o
   expect(trigger).toHaveFocus();
 });
 
-it("opens the local image in a new desktop tab", async () => {
+it("opens the local image in a new desktop tab", () => {
   const open = jest.spyOn(globalThis.window, "open").mockReturnValue(null);
   render(<E2eeImageMedia {...props} />);
   fireEvent.click(
     screen.getByRole("button", { name: "Open image preview: photo.png" })
   );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Expanded image preview",
-  });
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Open in new tab" })
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Open in new tab",
+    })
   );
   expect(open).toHaveBeenCalledWith(props.url, "_blank", "noopener,noreferrer");
   open.mockRestore();
@@ -129,9 +126,7 @@ it("saves decrypted images through the native sharing path without offering an e
   fireEvent.click(
     screen.getByRole("button", { name: "Open image preview: photo.png" })
   );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Expanded image preview",
-  });
+  const dialog = screen.getByRole("dialog");
   expect(
     within(dialog).queryByRole("button", { name: "Open in browser" })
   ).not.toBeInTheDocument();
@@ -181,9 +176,7 @@ it.each([false, true])(
     });
     act(() => trigger.focus());
     fireEvent.click(trigger);
-    const dialog = await screen.findByRole("dialog", {
-      name: "Expanded image preview",
-    });
+    const dialog = screen.getByRole("dialog");
     if (native) {
       expect(
         within(dialog).queryByRole("button", { name: "Open in browser" })
