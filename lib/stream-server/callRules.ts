@@ -65,7 +65,14 @@ import {
  * Residual: a simulated page write can still deliver to a contract the caller
  * names, with its compute capped by gas and its volume by the per-client rate
  * limit. Those writes drop the receiver's data; the one that returns it
- * (claimDelivery) delivers only to the call's own from.
+ * (claimDelivery) delivers only to the call's own from. Addresses inside
+ * `bytes` arguments are not checked: the deploy config, whose addresses the
+ * token constructors only store (IndependentStream6529.sol:67-85,
+ * IndependentStreamEditions6529.sol:47-58, core/StreamBase.sol:71-78,
+ * core/EditionsBase.sol:57-62, IndependentStreamMembership.sol:37-43), and a
+ * walletProof's ERC-1271 signer, which SignatureVerifier.sol:114-123 calls
+ * within the gas cap and reads only as a yes or no, so none of its revert
+ * data comes back.
  */
 
 /** Each deployment record name's ABI; names without an ABI (renderer, dependency registry, entropy module, governance configurator) take no calls. */
@@ -180,21 +187,35 @@ const DELIVERS_TO_CALLER: ReadonlyMap<Abi, ReadonlyMap<string, string>> = new Ma
   [englishAuctionAbi as Abi, new Map([["claimDelivery", "to"]])],
 ]);
 
+/**
+ * Arguments of particular functions that are storage keys, whatever their
+ * name: the function reads its own storage under the address and never calls
+ * it. IndependentStreamRegistry.listingOf(token) reads `_listings[token]`, or
+ * the previous registry's listing (Registry.sol:525-530), so a work page can
+ * learn that an address is not a listed Stream work.
+ */
+const KEY_ARGUMENTS: ReadonlyMap<Abi, ReadonlyMap<string, ReadonlySet<string>>> = new Map([
+  [independentStreamRegistryAbi as Abi, new Map([["listingOf", new Set(["token"])]])],
+]);
+
 /** Contract arguments that may be the zero address: an asset or currency of zero is ETH. */
 const ZERO_MEANS_ETH: ReadonlySet<string> = new Set(["asset", "currency"]);
 
 /**
  * Address arguments that name an account: a storage key, a signer, or where
  * ETH or a token is paid. Every other address argument names a contract the
- * function may call, and must be a Stream target or zero.
+ * function may call, and must be a Stream target or zero. `deployer` is not
+ * here: IndependentStreamRegistry.register calls `j.deployer.deployed(token)`
+ * (6529-stream src/independent/IndependentStreamRegistry.sol:302 at aa6fa59b).
+ * `minter` is a storage key (Registry.sol:547 saleContractOf, core/Modules.sol:109
+ * minterOf) and `partner` is only hashed (Registry.sol:334 listingSubject).
  */
-const ACCOUNT_PARAMETERS: ReadonlySet<string> = new Set([
+export const ACCOUNT_PARAMETERS: ReadonlySet<string> = new Set([
   "account",
   "accounts",
   "buyer",
   "caller",
   "callerConfirmation",
-  "deployer",
   "feeRecipient",
   "from",
   "minter",
@@ -319,8 +340,9 @@ export async function refuseCalldata(
   }
   const found: { name: string; address: unknown }[] = [];
   item.inputs.forEach((input, index) => addressesIn(input, args[index], found));
+  const keys = KEY_ARGUMENTS.get(abi)?.get(item.name);
   for (const { name, address } of found) {
-    if (ACCOUNT_PARAMETERS.has(name)) continue;
+    if (ACCOUNT_PARAMETERS.has(name) || keys?.has(name)) continue;
     if (typeof address !== "string" || !isAddress(address, { strict: false })) {
       return `The call's ${name || "address"} argument is not an address.`;
     }

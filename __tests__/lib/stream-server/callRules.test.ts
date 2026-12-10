@@ -32,9 +32,12 @@ import {
   workDeliveryAbi,
   workRulesAbi,
 } from "@6529-collections/stream-sdk/abis";
+import fs from "node:fs";
+import path from "node:path";
+
 import { encodeFunctionData, zeroAddress, type Abi, type AbiFunction, type AbiParameter, type Hex } from "viem";
 
-import { refuseCalldata, STREAM_WRITES } from "@/lib/stream-server/callRules";
+import { ACCOUNT_PARAMETERS, refuseCalldata, STREAM_WRITES } from "@/lib/stream-server/callRules";
 
 const STREAM = "0x1111111111111111111111111111111111111111";
 const STRANGER = "0x4444444444444444444444444444444444444444";
@@ -162,7 +165,53 @@ const ABIS: Readonly<Record<string, Abi>> = {
   workRulesAbi,
 };
 
-/** A value for a parameter, as a page would pass it: a Stream contract for an address, ETH (zero) for an asset. */
+/**
+ * SDK actions whose function the relay does not simulate: no page imports
+ * them (the pages' startCuratedSale and startIndependentSale are their own, in
+ * lib/stream). forward is refused everywhere.
+ */
+const SDK_ONLY: Readonly<Record<string, string>> = {
+  addLocator: "addLocator",
+  attestComplete: "attestFileComplete",
+  claimBidFor: "claimEditionBidFor",
+  expire: "expireEscrow",
+  flush: "flushEscrow",
+  forward: "forwardVault",
+  releaseTo: "releaseFromVaultTo",
+  renounce: "renouncePowers",
+  startWithBid: "startCuratedSale startIndependentSale",
+};
+
+const PAGE_ROOTS = ["lib/stream", "lib/stream-server", "components/stream-sepolia", "components/stream", "app/stream", "app/(stream-sepolia)"];
+const SDK_DIST = path.join(path.dirname(require.resolve("@6529-collections/stream-sdk/package.json")), "dist");
+
+// Only the fixed PAGE_ROOTS and SDK dist folders, and the names listed in them, reach fs here.
+function sourceFiles(dir: string, deep: boolean): string[] {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  if (!fs.existsSync(dir)) return [];
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) return deep ? sourceFiles(file, deep) : [];
+    return /\.(tsx?|js)$/.test(entry.name) ? [file] : [];
+  });
+}
+
+/** The function names a file sends: functionName literals and reads.ts-style read("…") calls. */
+function functionNamesIn(file: string): string[] {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  const text = fs.readFileSync(file, "utf8");
+  return [
+    ...[...text.matchAll(/functionName:\s*"([A-Za-z0-9_]+)"/g)].map((match) => match[1] ?? ""),
+    ...[...text.matchAll(/\bread(?:<[^()]*>)?\("([A-Za-z0-9_]+)"/g)].map((match) => match[1] ?? ""),
+  ];
+}
+
+/**
+ * A value for a parameter, as a page would pass it: a plain account for an
+ * account parameter, a Stream contract for any other address, ETH (zero) for
+ * an asset.
+ */
 function sample(parameter: AbiParameter): unknown {
   const array = /^(.*)\[(\d*)\]$/.exec(parameter.type);
   if (array) {
@@ -170,7 +219,8 @@ function sample(parameter: AbiParameter): unknown {
     return array[2] ? Array.from({ length: Number(array[2]) }, () => sample(element)) : [sample(element)];
   }
   if (parameter.type === "address") {
-    return parameter.name === "asset" || parameter.name === "currency" ? zeroAddress : STREAM;
+    if (parameter.name === "asset" || parameter.name === "currency") return zeroAddress;
+    return ACCOUNT_PARAMETERS.has(parameter.name ?? "") ? ACCOUNT : STREAM;
   }
   if (parameter.type === "bool") return false;
   if (parameter.type === "string") return "";
@@ -214,13 +264,67 @@ describe("refuseCalldata", () => {
       expect([...(STREAM_WRITES.get(abi) ?? [])].sort()).toEqual([...names].sort());
       for (const name of names) {
         for (const data of encoded(abi, name)) {
-          // Sent from the address the sample arguments deliver to.
-          await expect(refuseCalldata([abi], data, false, isTarget, STREAM)).resolves.toBeNull();
-          await expect(refuseCalldata([abi], data, true, isTarget, STREAM)).resolves.toBe("A multicall may only read.");
+          // Sent from the account the sample arguments deliver to.
+          await expect(refuseCalldata([abi], data, false, isTarget, ACCOUNT)).resolves.toBeNull();
+          await expect(refuseCalldata([abi], data, true, isTarget, ACCOUNT)).resolves.toBe("A multicall may only read.");
         }
       }
     }
     expect(STREAM_WRITES.size).toBe(PAGE_WRITES.length);
+  });
+
+  it("covers every function the pages and the SDK send", () => {
+    const covered = new Set([...Object.values(PAGE_READS).flat(), ...PAGE_WRITES.flatMap(([, names]) => names)]);
+    const pageFiles = PAGE_ROOTS.flatMap((root) => sourceFiles(root, true));
+    expect(pageFiles.length).toBeGreaterThan(100);
+    const pageNames = new Set(pageFiles.flatMap(functionNamesIn));
+    expect([...pageNames].filter((name) => !covered.has(name))).toEqual([]);
+    const sdkFiles = [
+      ...sourceFiles(path.join(SDK_DIST, "reads"), true),
+      ...sourceFiles(path.join(SDK_DIST, "actions"), true),
+      ...sourceFiles(SDK_DIST, false),
+    ];
+    const sdkNames = new Set(sdkFiles.flatMap(functionNamesIn));
+    expect(sdkNames.size).toBeGreaterThan(100);
+    expect([...sdkNames].filter((name) => !covered.has(name) && !(name in SDK_ONLY))).toEqual([]);
+    // No page imports an SDK action the relay does not simulate.
+    const sdkOnlyActions = new Set(Object.values(SDK_ONLY).flatMap((names) => names.split(" ")));
+    for (const file of pageFiles) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+      const text = fs.readFileSync(file, "utf8");
+      for (const match of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"@6529-collections\/stream-sdk[^"]*"/g)) {
+        const imported = (match[1] ?? "").split(",").map((name) => name.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0] ?? "");
+        expect(imported.filter((name) => name && sdkOnlyActions.has(name))).toEqual([]);
+      }
+    }
+  });
+
+  it("treats deployer as a contract: register calls it", async () => {
+    const templateOf = (deployer: string) =>
+      encodeFunctionData({ abi: independentStreamRegistryAbi, functionName: "templateOf", args: [deployer as Hex] });
+    await expect(refuseCalldata([independentStreamRegistryAbi], templateOf(STREAM), true, isTarget)).resolves.toBeNull();
+    await expect(refuseCalldata([independentStreamRegistryAbi], templateOf(ACCOUNT), true, isTarget)).resolves.toBe(
+      "The call's deployer argument must be a 6529 Stream contract."
+    );
+    const register = functions(independentStreamRegistryAbi, "register")[0] as AbiFunction;
+    const args = register.inputs.map(sample) as [unknown, Record<string, unknown>];
+    const withDeployer = (deployer: string) =>
+      encodeFunctionData({ abi: [register], functionName: "register", args: [args[0], { ...args[1], deployer }] } as never);
+    await expect(refuseCalldata([independentStreamRegistryAbi], withDeployer(STREAM), false, isTarget, ACCOUNT)).resolves.toBeNull();
+    await expect(refuseCalldata([independentStreamRegistryAbi], withDeployer(STRANGER), false, isTarget, ACCOUNT)).resolves.toBe(
+      "The call's deployer argument must be a 6529 Stream contract."
+    );
+  });
+
+  it("lets listingOf name any token: it reads only its own storage", async () => {
+    const listingOf = (token: string) =>
+      encodeFunctionData({ abi: independentStreamRegistryAbi, functionName: "listingOf", args: [token as Hex] });
+    await expect(refuseCalldata([independentStreamRegistryAbi], listingOf(STRANGER), true, isTarget)).resolves.toBeNull();
+    // Another registry read that names a token still needs a Stream contract.
+    const isActive = encodeFunctionData({ abi: independentStreamRegistryAbi, functionName: "isActive", args: [STRANGER] });
+    await expect(refuseCalldata([independentStreamRegistryAbi], isActive, true, isTarget)).resolves.toBe(
+      "The call's token argument must be a 6529 Stream contract."
+    );
   });
 
   it("simulates claimDelivery only to the call's own from", async () => {

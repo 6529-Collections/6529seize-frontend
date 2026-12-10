@@ -13,6 +13,11 @@ const ACCOUNTS = "0x8888888888888888888888888888888888888888";
 const VAULT = "0x9999999999999999999999999999999999999999";
 const MANAGER = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const AUCTION = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const DEPLOYER = "0xcccccccccccccccccccccccccccccccccccccccc";
+/** Made by DEPLOYER a moment ago, not listed yet. */
+const FRESH_TOKEN = "0xdddddddddddddddddddddddddddddddddddddddd";
+/** Listed once, now delisted. */
+const DELISTED_TOKEN = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 // The instance's governing multisig: named in the SDK's description, but not one of its contracts.
 const OWNER = "0x5555555555555555555555555555555555555555";
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -48,6 +53,7 @@ jest.mock("@/lib/stream/instances", () => ({
         feeVault: VAULT,
         accessManager: MANAGER,
         englishAuction: AUCTION,
+        independent721Deployer: DEPLOYER,
       },
     },
   ],
@@ -58,12 +64,21 @@ import {
   accountsAbi,
   englishAuctionAbi,
   governedVaultAbi,
+  independentStreamDeployerAbi,
   independentStreamRegistryAbi,
   sepoliaOpenGateAbi,
   stream6529Abi,
   streamEditions6529Abi,
 } from "@6529-collections/stream-sdk/abis";
-import { encodeFunctionData, multicall3Abi, zeroAddress, type Abi, type Hex } from "viem";
+import {
+  decodeFunctionResult,
+  encodeFunctionData,
+  encodeFunctionResult,
+  multicall3Abi,
+  zeroAddress,
+  type Abi,
+  type Hex,
+} from "viem";
 
 import {
   forwardStreamRpc,
@@ -99,12 +114,43 @@ function multicallTo(targets: readonly string[]): string {
   });
 }
 
+/**
+ * The registry's and the deployer's answers as the chain returns them: the
+ * return value ABI-encoded, then decoded by the ABI the caller passed, as
+ * viem's readContract does. LISTED_TOKEN is listed (ACTIVE), DELISTED_TOKEN was
+ * (DELISTED), FRESH_TOKEN was made by DEPLOYER; every other address has an
+ * all-zero listing (status NONE) and was made by no deployer.
+ */
+function chainAnswer({
+  address,
+  abi,
+  functionName,
+  args,
+}: {
+  address: string;
+  abi: Abi;
+  functionName: string;
+  args: [string];
+}): Promise<unknown> {
+  const token = args[0].toLowerCase();
+  let result: unknown;
+  if (address.toLowerCase() === REGISTRY && functionName === "listingOf") {
+    const status = token === LISTED_TOKEN ? 1 : token === DELISTED_TOKEN ? 2 : 0;
+    result = status === 0
+      ? { artistId: 0n, status: 0, form: 0, feeShare: 0, deployer: zeroAddress, partner: zeroAddress }
+      : { artistId: 7n, status, form: 0, feeShare: 5_000, deployer: DEPLOYER, partner: zeroAddress };
+  } else if (address.toLowerCase() === DEPLOYER && functionName === "deployed") {
+    result = token === FRESH_TOKEN;
+  } else {
+    return Promise.reject(new Error(`unexpected read ${functionName} at ${address}`));
+  }
+  const data = encodeFunctionResult({ abi, functionName, result } as never);
+  return Promise.resolve(decodeFunctionResult({ abi, functionName, data } as never));
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
-  // Only LISTED_TOKEN has an Independent template; every other address has none.
-  mockReadContract.mockImplementation(({ args }: { args: [string] }) =>
-    Promise.resolve(args[0].toLowerCase() === LISTED_TOKEN ? STREAM : zeroAddress)
-  );
+  mockReadContract.mockImplementation(chainAnswer);
   mockGetBlockNumber.mockResolvedValue(HEAD_BLOCK);
 });
 
@@ -214,6 +260,27 @@ describe("refuseStreamRpcRequest: contract calls", () => {
 
   it("refuses a call to any other contract", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STRANGER, data: READ }]))).resolves.toBe(
+      "The call does not target a 6529 Stream contract."
+    );
+  });
+
+  it("relays a delisted token and one a Stream deployer has just made, and asks the chain which tokens are", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: DELISTED_TOKEN, data: READ }]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: FRESH_TOKEN, data: READ }]))).resolves.toBeNull();
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: REGISTRY, functionName: "listingOf", args: [FRESH_TOKEN] })
+    );
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: DEPLOYER, functionName: "deployed", args: [FRESH_TOKEN] })
+    );
+    // The deployer is a Stream contract, so a register naming it may run.
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: DEPLOYER, data: calldata(independentStreamDeployerAbi, "deployed", [FRESH_TOKEN]) }]))).resolves.toBeNull();
+  });
+
+  it("refuses a contract when its registry or deployer read fails", async () => {
+    const unlisted = "0x1212121212121212121212121212121212121212";
+    mockReadContract.mockRejectedValue(new Error("rpc down"));
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: unlisted, data: READ }]))).resolves.toBe(
       "The call does not target a 6529 Stream contract."
     );
   });

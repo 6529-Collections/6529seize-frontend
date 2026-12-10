@@ -4,14 +4,13 @@ import {
   decodeFunctionData,
   isAddress,
   multicall3Abi,
-  zeroAddress,
   type Abi,
   type Address,
   type Hex,
 } from "viem";
 
 import { getStreamRpcUrl } from "@/config/streamRpcEnv";
-import { independentRegistryAbi } from "@/lib/stream/abis";
+import { independentDeployerAbi, independentRegistryAbi } from "@/lib/stream/abis";
 import { allStreamInstances } from "@/lib/stream/instances";
 
 import { abisForRecordName, LISTED_TOKEN_ABIS, refuseCalldata } from "./callRules";
@@ -115,33 +114,67 @@ function abisAt(address: string): readonly Abi[] {
   return instanceTargets().get(address.toLowerCase()) ?? LISTED_TOKEN_ABIS;
 }
 
-/** Tokens an instance's Independent registry lists, remembered for ten minutes. */
-const registryAnswers = new Map<string, { readonly listed: boolean; readonly until: number }>();
-const REGISTRY_TTL_MS = 10 * 60_000;
-const MAX_REGISTRY_ANSWERS = 2_000;
+/**
+ * Independent Stream tokens: a token is one when an instance's Independent
+ * registry has a listing for it (listingOf(token).status is not NONE, which
+ * also covers a delisted token whose history the pages still read), or when
+ * one of the instance's Independent deployers made it (deployed(token)), so the
+ * create run can read and register a token it has just deployed.
+ *
+ * Sources, 6529-stream at aa6fa59b (the r11 source commit):
+ * IIndependentStreamRegistry.sol Status { NONE, ACTIVE, DELISTED } and the
+ * Listing struct; IndependentStreamRegistry.sol:525-530 listingOf;
+ * IndependentStreamDeployer.sol:24 `deployed`, set only by deploy (line 68).
+ *
+ * Answers are remembered: a yes for ten minutes, a no for fifteen seconds, so
+ * a token deployed a moment ago is found on the next call.
+ */
+const tokenAnswers = new Map<string, { readonly listed: boolean; readonly until: number }>();
+const LISTED_TTL_MS = 10 * 60_000;
+const UNLISTED_TTL_MS = 15_000;
+const MAX_TOKEN_ANSWERS = 2_000;
+const LISTING_NONE = 0;
+const INDEPENDENT_DEPLOYER_NAMES = ["independent721Deployer", "independentEditionsDeployer"] as const;
 
-async function listedByRegistry(target: string): Promise<boolean> {
-  const cached = registryAnswers.get(target);
+async function listedInInstance(
+  instance: ReturnType<typeof allStreamInstances>[number],
+  target: Address
+): Promise<boolean> {
+  const client = getStreamServerClient();
+  const registry = instance.sdk.addresses.independentRegistry as Address | undefined;
+  const reads: Promise<boolean>[] = [];
+  if (registry) {
+    reads.push(
+      client
+        .readContract({ address: registry, abi: independentRegistryAbi, functionName: "listingOf", args: [target] })
+        .then((listing) => listing.status !== LISTING_NONE)
+    );
+  }
+  for (const name of INDEPENDENT_DEPLOYER_NAMES) {
+    // An older instance's record may lack a deployer.
+    const deployer: unknown = instance.addresses[name];
+    if (typeof deployer !== "string" || !isAddress(deployer, { strict: false })) continue;
+    reads.push(
+      client.readContract({ address: deployer, abi: independentDeployerAbi, functionName: "deployed", args: [target] })
+    );
+  }
+  // A failed read counts as no: the token is refused, never let through.
+  const answers = await Promise.all(reads.map((read) => read.catch(() => false)));
+  return answers.includes(true);
+}
+
+async function isIndependentToken(target: string): Promise<boolean> {
+  const cached = tokenAnswers.get(target);
   if (cached && cached.until > Date.now()) return cached.listed;
   let listed = false;
   for (const instance of allStreamInstances()) {
-    const registry = instance.sdk.addresses.independentRegistry as Address | undefined;
-    if (!registry) continue;
-    const template = await getStreamServerClient()
-      .readContract({
-        address: registry,
-        abi: independentRegistryAbi,
-        functionName: "templateOf",
-        args: [target as Address],
-      })
-      .catch(() => zeroAddress);
-    if (template !== zeroAddress) {
+    if (await listedInInstance(instance, target as Address)) {
       listed = true;
       break;
     }
   }
-  if (registryAnswers.size >= MAX_REGISTRY_ANSWERS) registryAnswers.clear();
-  registryAnswers.set(target, { listed, until: Date.now() + REGISTRY_TTL_MS });
+  if (tokenAnswers.size >= MAX_TOKEN_ANSWERS) tokenAnswers.clear();
+  tokenAnswers.set(target, { listed, until: Date.now() + (listed ? LISTED_TTL_MS : UNLISTED_TTL_MS) });
   return listed;
 }
 
@@ -150,7 +183,7 @@ async function isStreamTarget(address: unknown): Promise<boolean> {
   if (typeof address !== "string" || !isAddress(address, { strict: false })) return false;
   const target = address.toLowerCase();
   if (instanceTargets().has(target)) return true;
-  return listedByRegistry(target);
+  return isIndependentToken(target);
 }
 
 /** A Stream contract a call's argument may name: a Stream target other than Multicall3. */
