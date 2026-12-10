@@ -65,7 +65,7 @@ describe("the 6529 Network's refusals in plain words", () => {
         new ChainGatewayError(422, "inadmissible", "0x2112 REMOVE_NOT_SELF")
       )
     ).toBe(
-      'For now only the wallet that is leaving can sign this. Switch to that wallet and use "Leave this identity" on its row.'
+      'Only the wallet that is leaving can sign this. Switch to that wallet and use "Leave this identity" on its row.'
     );
     expect(
       chainErrorMessage(
@@ -241,6 +241,126 @@ describe("a fee the chain wouldn't take, by its cause", () => {
       "This browser's key has used up its fee budget. Turn its key off and on again on your identity page."
     );
     expect(isFeeShortfall(refusal((0x100 + 5) * 0x10000))).toBe(false);
+  });
+});
+
+describe("a payment more than its wallet's rules let it send", () => {
+  const WINDOW =
+    "That's more than this wallet can send at once. Send a smaller amount, or wait until its sending limit refills.";
+  const AMOUNT =
+    "That's more than this wallet can send right now. It's either over what's left of its daily limit, or it would leave less in the wallet than its rules keep back. Send less, wait until the daily limit refills, or add $fake6529 to the wallet.";
+  const FEE =
+    "The fee would leave less in this wallet than its rules keep back. Add $fake6529 to the wallet, then try again.";
+  const TX_ID = `0x${"ab".repeat(32)}`;
+  // Body field 2, 4 or 6 carries the amount; header field 13 is maxFee.
+  const FIELD_2 = 2 * 0x10000;
+  const FIELD_4 = 4 * 0x10000;
+  const FIELD_6 = 6 * 0x10000;
+  const MAX_FEE_FIELD = (0x100 + 13) * 0x10000;
+  // The node refuses these before any block, free: its 422.
+  const refused = (message: string) =>
+    new ChainGatewayError(422, "inadmissible", message);
+  // The relay words a refusal its own way, with the chain's code inside.
+  const relayed = (refusal: string) =>
+    new Error(`The 6529 Network refused the operation: ${refusal}`);
+  // A refusal in a block the node says isn't final yet: no detail. The
+  // chain refuses both codes before any block, so no block gives these
+  // today; the cases pin the general not-final rule for any refusal.
+  const notFinal = (name: string) =>
+    new ChainOperationError(
+      "failed",
+      "refused",
+      name,
+      {},
+      { status: { status: "failed", final: false, height: 3 } }
+    );
+  const errors = [
+    refused("0x042F OVER_WINDOW, detail 0"),
+    refused(`0x042F OVER_WINDOW, detail ${FIELD_2} (txId ${TX_ID})`),
+    relayed("0x042F OVER_WINDOW, detail 0"),
+    notFinal("OVER_WINDOW"),
+    refused(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_2} (txId ${TX_ID})`),
+    refused(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_4}`),
+    refused(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_6}`),
+    refused(`0x0217 OVER_DAILY_LIMIT, detail ${MAX_FEE_FIELD}`),
+    relayed(`0x0217 OVER_DAILY_LIMIT, detail ${MAX_FEE_FIELD}`),
+    refused("0x0217 OVER_DAILY_LIMIT"),
+    notFinal("OVER_DAILY_LIMIT"),
+  ];
+
+  it("says a payment past its sending limit can be smaller or wait", () => {
+    for (const error of errors.slice(0, 3)) {
+      expect(chainRefusalName(error)).toBe("OVER_WINDOW");
+      expect(chainErrorMessage(L, error)).toBe(WINDOW);
+      expect(chainFailureText(L, error)).toBe(`Nothing changed. ${WINDOW}`);
+    }
+    expect(chainFailureText(L, notFinal("OVER_WINDOW"))).toBe(WINDOW);
+  });
+
+  it("words a payment over its daily limit or its reserve, by the amount's field 2", () => {
+    const error = refused(
+      `0x0217 OVER_DAILY_LIMIT, detail ${FIELD_2} (txId ${TX_ID})`
+    );
+    expect(chainRefusalName(error)).toBe("OVER_DAILY_LIMIT");
+    expect(chainErrorMessage(L, error)).toBe(AMOUNT);
+    expect(chainFailureText(L, error)).toBe(`Nothing changed. ${AMOUNT}`);
+    expect(
+      chainFailureText(L, relayed(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_2}`))
+    ).toBe(`Nothing changed. ${AMOUNT}`);
+  });
+
+  it("words the amount in field 4 the same way", () => {
+    const error = refused(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_4}`);
+    expect(chainErrorMessage(L, error)).toBe(AMOUNT);
+    expect(chainFailureText(L, error)).toBe(`Nothing changed. ${AMOUNT}`);
+  });
+
+  it("words a buy order's price, field 6, the same way", () => {
+    const error = refused(`0x0217 OVER_DAILY_LIMIT, detail ${FIELD_6}`);
+    expect(chainErrorMessage(L, error)).toBe(AMOUNT);
+    expect(chainFailureText(L, error)).toBe(`Nothing changed. ${AMOUNT}`);
+  });
+
+  it("words a fee that would leave less than the wallet's rules keep back, by header field 13", () => {
+    const error = refused(`0x0217 OVER_DAILY_LIMIT, detail ${MAX_FEE_FIELD}`);
+    expect(chainRefusalName(error)).toBe("OVER_DAILY_LIMIT");
+    expect(chainErrorMessage(L, error)).toBe(FEE);
+    expect(chainFailureText(L, error)).toBe(`Nothing changed. ${FEE}`);
+    expect(
+      chainFailureText(
+        L,
+        relayed(`0x0217 OVER_DAILY_LIMIT, detail ${MAX_FEE_FIELD}`)
+      )
+    ).toBe(`Nothing changed. ${FEE}`);
+  });
+
+  it("gives the amount's words when it can't read the detail", () => {
+    const error = refused("0x0217 OVER_DAILY_LIMIT");
+    expect(chainErrorMessage(L, error)).toBe(AMOUNT);
+    expect(chainFailureText(L, error)).toBe(`Nothing changed. ${AMOUNT}`);
+    // A block's refusal carries the name alone; not final, its reason alone.
+    expect(chainFailureText(L, notFinal("OVER_DAILY_LIMIT"))).toBe(AMOUNT);
+  });
+
+  it("names the currency as the site's fee refusals do", () => {
+    const fee = chainErrorMessage(L, refused("0x0305 FEE_UNCOVERED, detail 0"));
+    const currency = /\$\w+/.exec(fee ?? "")?.[0];
+    expect(currency).toBe("$fake6529");
+    for (const detail of [FIELD_2, MAX_FEE_FIELD]) {
+      const text = chainErrorMessage(
+        L,
+        refused(`0x0217 OVER_DAILY_LIMIT, detail ${detail}`)
+      );
+      expect(text?.toLowerCase()).toContain(`add ${currency} to the wallet`);
+      expect(text?.match(/\$\w+/g)).toEqual([currency]);
+    }
+  });
+
+  it("never says to reload the page", () => {
+    for (const error of errors) {
+      expect(chainErrorMessage(L, error)).not.toMatch(/Reload the page/);
+      expect(chainFailureText(L, error)).not.toMatch(/Reload the page/);
+    }
   });
 });
 

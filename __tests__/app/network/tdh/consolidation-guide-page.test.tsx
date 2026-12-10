@@ -149,7 +149,7 @@ describe("TDHConsolidationPage on the 6529 Network", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /^Lost or hacked wallet: your other wallets can't remove it yet\./
+        /^Lost or hacked wallet: on 6529\.io only that wallet can sign itself out\./
       )
     ).toBeInTheDocument();
     expect(
