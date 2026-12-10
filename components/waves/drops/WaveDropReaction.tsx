@@ -11,7 +11,10 @@ import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
 import { formatLargeNumber } from "@/helpers/Helpers";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
-import { enqueueDropReactionRequest } from "@/helpers/reactions/dropReactionRequestQueue";
+import {
+  beginDropReactionWrite,
+  enqueueDropReactionRequest,
+} from "@/helpers/reactions/dropReactionRequestQueue";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import {
@@ -647,6 +650,7 @@ function WaveDropReaction({
       await authRecovery;
     };
 
+    const finishWrite = beginDropReactionWrite(drop.id);
     try {
       await enqueueDropReactionRequest(drop.id, async (signal) => {
         if (!owner.isCurrent()) return;
@@ -662,6 +666,8 @@ function WaveDropReaction({
       }
     } catch (error) {
       await handleFailure(error);
+    } finally {
+      finishWrite();
     }
   }, [
     applyOptimisticReactionChange,

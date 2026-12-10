@@ -29,26 +29,22 @@ import {
   type ExtendedDrop,
 } from "@/helpers/waves/drop.helpers";
 
-import {
-  compareOrderEntries,
-  comparePlaceholderEntries,
-  orderEntryFor,
-  type OrderEntry,
-  type PlaceholderEntry,
-} from "./order";
+import { orderEntryFor, type OrderEntry, type PlaceholderEntry } from "./order";
 import { isOlderRevision } from "./revision";
 import { isSameRecord } from "./same-record";
 import { reconcileDropMedia } from "@/helpers/waves/drop-media-reconciliation";
-import { SortedIndex } from "./sorted-index";
 import {
   findPendingMatch,
   stableIdentity,
   stableInputsChanged,
 } from "./stable-key";
+import { createWaveRecords, type WaveRecords } from "./wave-records";
 
 export type MergePolicy =
   /** Incoming copies replace stored ones (live updates, pages). */
   | "standard"
+  /** Accepted live copies also advance the reaction version. */
+  | "realtime"
   /** Stored copies win; only unknown keys are added (server feed seeds). */
   | "preserve-existing";
 
@@ -99,41 +95,16 @@ const EMPTY_DROPS: Drop[] = [];
 
 const UNCHANGED: MergeResult = { changed: false, stale: 0, reconciled: 0 };
 
-interface WaveRecords {
-  readonly records: Map<string, Drop>;
-  readonly entries: Map<string, OrderEntry>;
-  readonly order: SortedIndex<OrderEntry>;
-  readonly placeholderEntries: Map<string, PlaceholderEntry>;
-  readonly placeholders: SortedIndex<PlaceholderEntry>;
-  /** Accepted records by serial number; a serial belongs to one record. */
-  readonly serials: Map<number, string>;
-  /** Client IDs of pending sends still shown as their own row. */
-  readonly pending: Set<string>;
-  version: number;
-  snapshot: Drop[] | null;
-}
-
 /** One merge call: its wave, whether stored copies win, and its results. */
 interface MergeContext {
   readonly waveId: string;
   readonly wave: WaveRecords;
   readonly preserveExisting: boolean;
+  readonly realtime: boolean;
   changed: boolean;
   stale: number;
   reconciled: number;
 }
-
-const createWave = (): WaveRecords => ({
-  records: new Map(),
-  entries: new Map(),
-  order: new SortedIndex(compareOrderEntries),
-  placeholderEntries: new Map(),
-  placeholders: new SortedIndex(comparePlaceholderEntries),
-  serials: new Map(),
-  pending: new Set(),
-  version: 0,
-  snapshot: null,
-});
 
 const withIdentity = (
   drop: ExtendedDrop,
@@ -163,7 +134,7 @@ export class ChatStore {
   private readonly transitionObserver: TransitionObserver | null | undefined;
   /** Settled client IDs, oldest first. */
   private readonly settled = new Set<string>();
-  /** Source of wave versions; never repeats, even after a wave is deleted. */
+  /** Source of wave and reaction versions, even after a wave is deleted. */
   private clock = 0;
 
   constructor(options: ChatStoreOptions = {}) {
@@ -190,6 +161,10 @@ export class ChatStore {
 
   get(waveId: string, key: string): Drop | undefined {
     return this.waves.get(waveId)?.records.get(key);
+  }
+
+  reactionVersion(waveId: string, key: string): number | undefined {
+    return this.waves.get(waveId)?.reactionVersions.get(key);
   }
 
   hasWave(waveId: string): boolean {
@@ -240,13 +215,14 @@ export class ChatStore {
 
     let wave = this.waves.get(waveId);
     if (wave === undefined) {
-      wave = createWave();
+      wave = createWaveRecords();
       this.waves.set(waveId, wave);
     }
     const context: MergeContext = {
       waveId,
       wave,
       preserveExisting: policy === "preserve-existing",
+      realtime: policy === "realtime",
       changed: false,
       stale: 0,
       reconciled: 0,
@@ -591,6 +567,9 @@ export class ChatStore {
       context.stale++;
       return;
     }
+    if (context.realtime) {
+      wave.reactionVersions.set(key, ++this.clock);
+    }
     const reconciledDrop = reconcileDropMedia(drop, existing);
     // A copy with nothing new keeps the stored object, so rows showing it
     // stay memoized.
@@ -749,6 +728,7 @@ export class ChatStore {
       return false;
     }
     wave.records.delete(key);
+    wave.reactionVersions.delete(key);
     wave.pending.delete(key);
     if (wave.serials.get(record.serial_no) === key) {
       wave.serials.delete(record.serial_no);

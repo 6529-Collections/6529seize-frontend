@@ -167,6 +167,11 @@ profile picture, handle, and centered **Blocked · Reveal · Unblock** controls.
 - **Unblock** removes the saved block through the API and updates all mounted
   posts by that profile immediately.
 
+Emoji reactions from a profile you block disappear from your view of Wave drops.
+The reactions no longer count toward the emoji total or appear in the list of
+people who reacted. Other viewers still see the reactions. Unblocking the
+profile lets you see its reactions again.
+
 Blocked profiles remain reachable through their public profile pages. They can
 also be unblocked from the **Blocked Profiles** tab under `/preferences`; the
 profile picture and handle in that list link to the public profile. A blocked
