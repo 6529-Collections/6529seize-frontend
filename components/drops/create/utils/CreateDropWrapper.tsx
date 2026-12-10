@@ -46,6 +46,7 @@ import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import { ApiWaveParticipationRequirement } from "@/generated/models/ApiWaveParticipationRequirement";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { IMAGE_TRANSFORMER } from "../lexical/transformers/ImageTransformer";
+import { EMOJI_TRANSFORMER } from "../lexical/transformers/EmojiTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS } from "../lexical/transformers/markdownTransformers";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -334,6 +335,7 @@ const CreateDropWrapper = forwardRef<
             HASHTAG_TRANSFORMER,
             WAVE_MENTION_TRANSFORMER,
             IMAGE_TRANSFORMER,
+            EMOJI_TRANSFORMER,
           ])
         : null;
     const getMarkdown = () => markdownOf(editorState);

@@ -68,6 +68,7 @@ import { ImageNode } from "../lexical/nodes/ImageNode";
 import CreateDropParts from "./storm/CreateDropParts";
 import CreateDropActionsRow from "./CreateDropActionsRow";
 import { IMAGE_TRANSFORMER } from "../lexical/transformers/ImageTransformer";
+import { EMOJI_TRANSFORMER } from "../lexical/transformers/EmojiTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS } from "../lexical/transformers/markdownTransformers";
 import EnterKeyPlugin from "../lexical/plugins/enter/EnterKeyPlugin";
 import AutoFocusPlugin from "../lexical/plugins/AutoFocusPlugin";
@@ -177,6 +178,7 @@ const CreateDropContent = forwardRef<
                 HASHTAG_TRANSFORMER,
                 WAVE_MENTION_TRANSFORMER,
                 IMAGE_TRANSFORMER,
+                EMOJI_TRANSFORMER,
               ])
           : null),
       onError(error: Error): void {
@@ -261,6 +263,7 @@ const CreateDropContent = forwardRef<
         HASHTAG_TRANSFORMER,
         WAVE_MENTION_TRANSFORMER,
         IMAGE_TRANSFORMER,
+        EMOJI_TRANSFORMER,
       ]);
       setCharsCount(markdown.length);
     }, [editorState]);
