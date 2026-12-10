@@ -56,13 +56,20 @@ function OriginalImageLoadingIndicator({ isGif }: { readonly isGif: boolean }) {
   );
 }
 
-function getAutomaticGifFallback(
-  enabled: boolean,
-  canToggleOriginal: boolean,
-  isGif: boolean,
-  requestAutomatically: () => void
-) {
-  return enabled && canToggleOriginal && isGif
+function getAutomaticGifFallback({
+  enabled,
+  preferGifPoster,
+  canToggleOriginal,
+  isGif,
+  requestAutomatically,
+}: {
+  readonly enabled: boolean;
+  readonly preferGifPoster: boolean;
+  readonly canToggleOriginal: boolean;
+  readonly isGif: boolean;
+  readonly requestAutomatically: () => void;
+}) {
+  return enabled && !preferGifPoster && canToggleOriginal && isGif
     ? requestAutomatically
     : undefined;
 }
@@ -336,12 +343,13 @@ function DropListItemContentMediaImageContent({
   const canToggleOriginal =
     showOriginalQualityToggle && quality.canViewOriginal;
   const isGif = isGifImageUrl(src);
-  const onAnimatedPreviewUnavailable = getAutomaticGifFallback(
-    autoAnimateGif && !preferGifPoster,
+  const onAnimatedPreviewUnavailable = getAutomaticGifFallback({
+    enabled: autoAnimateGif,
+    preferGifPoster,
     canToggleOriginal,
     isGif,
-    quality.requestAutomatically
-  );
+    requestAutomatically: quality.requestAutomatically,
+  });
 
   const imageFrameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -369,7 +377,8 @@ function DropListItemContentMediaImageContent({
 
   const handleImageLoad = useCallback(() => {
     setLoaded(true);
-  }, []);
+    if (preferGifPoster) setErrorCount(0);
+  }, [preferGifPoster]);
 
   const handleError = useCallback(() => {
     if (errorCount >= maxRetries) {
@@ -585,12 +594,9 @@ function DropListItemContentMediaImageContent({
             <GifPreviewLoadingIndicator layout={imageLoadingLayout} />
           )}
           {preferGifPoster && unavailable && !quality.showingOriginal && (
-            <span
-              role="status"
-              className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400"
-            >
+            <output className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400">
               {t(DEFAULT_LOCALE, "drop.media.previewUnavailable")}
-            </span>
+            </output>
           )}
           {unavailable &&
             !quality.showingOriginal &&
@@ -673,6 +679,7 @@ function DropListItemContentMediaImageContent({
           fullscreenTargetAvailable={!isCapacitor}
           originalQuality={canToggleOriginal ? quality : undefined}
           preferHighQualityPreview={preferHighQualityImage}
+          preferGifPoster={preferGifPoster}
           onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
           videoAlt={altOverride}
         />

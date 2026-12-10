@@ -518,6 +518,8 @@ for (const {
     })}`;
     const animation = `${mediaBase}/AUTOx600_gifv2/next-drop.gif`;
     const smallerAnimation = `${mediaBase}/AUTOx450_gifv2/next-drop.gif`;
+    const expandedAnimation = `${mediaBase}/AUTOx1080_gifv2/next-drop.gif`;
+    const expandedPosterSource = `${mediaBase}/AUTOx1080/next-drop.gif`;
     const gifBody = Buffer.from(
       "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
       "base64"
@@ -563,10 +565,11 @@ for (const {
     await page.route(
       (url) =>
         url.pathname === "/api/og-metadata/image" &&
-        [posterSource, `${mediaBase}/AUTOx450/next-drop.gif`].includes(
-          url.searchParams.get("url") ?? ""
-        ) &&
-        url.searchParams.get("w") === "600" &&
+        [
+          posterSource,
+          `${mediaBase}/AUTOx450/next-drop.gif`,
+          expandedPosterSource,
+        ].includes(url.searchParams.get("url") ?? "") &&
         !url.searchParams.has("animated"),
       async (route) => {
         await posterReady;
@@ -592,10 +595,13 @@ for (const {
         ? route.fulfill({ contentType: "image/gif", body: gifBody })
         : route.fulfill({ status: 422, body: "Cannot resize GIF" }));
     });
-    await page.route(smallerAnimation, (route) => {
-      animationRequests++;
-      return route.fulfill({ status: 422, body: "Cannot resize GIF" });
-    });
+    await page.route(
+      (url) => [smallerAnimation, expandedAnimation].includes(url.href),
+      (route) => {
+        animationRequests++;
+        return route.fulfill({ status: 422, body: "Cannot resize GIF" });
+      }
+    );
 
     try {
       await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -642,7 +648,24 @@ for (const {
       });
 
       if (reducedMotion) {
+        await nextDrop
+          .getByRole("button", { name: "Open image preview" })
+          .click();
+        const dialog = page.getByRole("dialog", {
+          name: "Expanded image preview",
+        });
+        const expandedPoster = dialog.getByRole("img", {
+          name: "Expanded image preview",
+        });
+        await expect(expandedPoster).toBeVisible();
+        const expandedPosterUrl = await expandedPoster.evaluate(
+          (img: HTMLImageElement) => new URL(img.src).searchParams.get("url")
+        );
+        expect(expandedPosterUrl).toBe(expandedPosterSource);
         expect(animationRequests).toBe(0);
+        await dialog
+          .getByRole("button", { name: "Close media", exact: true })
+          .click();
       } else if (animationAvailable) {
         releaseAnimation();
         await expect(image).toHaveAttribute("src", animation);

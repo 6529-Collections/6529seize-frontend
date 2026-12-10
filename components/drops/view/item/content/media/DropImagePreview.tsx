@@ -21,6 +21,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
@@ -196,10 +197,11 @@ const PreviewAttempt = forwardRef<
       );
       // Legacy CDN sizes can still animate. Use the first frame of the
       // resized copy so the browser receives a still and skips the upload.
+      const width = imageScale === ImageScale.AUTOx1080 ? "1080" : "600";
       sources =
         gifRendition === "poster"
           ? animatedPreviews.map((url) =>
-              getGuardedImageProxyUrl(getLegacyGifPreviewUri(url), { w: "600" })
+              getGuardedImageProxyUrl(getLegacyGifPreviewUri(url), { w: width })
             )
           : animatedPreviews;
     }
@@ -286,7 +288,13 @@ const GifPosterPreview = forwardRef<
   >("loading");
   const [animationReady, setAnimationReady] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
+  if (prefersReducedMotion && animationReady) setAnimationReady(false);
   const showAnimation = animationReady && !prefersReducedMotion;
+
+  const reportUnavailable = useEffectEvent(() => props.onError?.());
+  useEffect(() => {
+    if (prefersReducedMotion && posterStatus === "failed") reportUnavailable();
+  }, [posterStatus, prefersReducedMotion]);
 
   return (
     <>
@@ -307,10 +315,7 @@ const GifPosterPreview = forwardRef<
             setPosterStatus("ready");
             props.onLoad?.(event);
           }}
-          onError={() => {
-            setPosterStatus("failed");
-            if (prefersReducedMotion) props.onError?.();
-          }}
+          onError={() => setPosterStatus("failed")}
         />
       )}
       {posterStatus !== "loading" && !prefersReducedMotion && (
