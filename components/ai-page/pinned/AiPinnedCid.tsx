@@ -80,6 +80,11 @@ export default function AiPinnedCid({
           {state === "failed" ? text.failed : ""}
         </span>
       </button>
+      {state === "failed" ? (
+        <span aria-hidden="true" className="tw-text-xs tw-text-error">
+          {text.failed}
+        </span>
+      ) : null}
     </span>
   );
 }

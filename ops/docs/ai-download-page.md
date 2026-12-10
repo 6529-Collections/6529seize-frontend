@@ -253,10 +253,16 @@ Two more lists in the script are hand copies too: `SERVED_ENGINES`, the
 engines 6529 AI runs, and `REFUSALS_REMOVED_NAMES`, the models whose
 refusals were removed under a name that doesn't say so. Each entry also
 gets its whole folder's size from `pins/ipfs.tsv`, since entries that
-share a folder list only their own files. When the registry changes, run
+share a folder list only their own files. The Hugging Face link comes
+from the weights' own source only. A README can name a base model or
+another size, so an entry whose weights have no source gets no link.
+When the registry changes, run
 `node scripts/ai-page/build-pinned-models.mjs <6529-ai checkout> [commit]`
 and commit both files as written. The commit defaults to the checkout's
-`origin/main`. Prettier leaves them as they are.
+`origin/main`. Prettier leaves them as they are. Then run
+`6529 run test __tests__/lib/ai-page/pinned.test.tsx
+__tests__/components/ai-page/AiPinnedView.test.tsx` before committing:
+the counts, the hidden set and the links are pinned there.
 
 The floor test in `__tests__/lib/ai-page/pinned.test.tsx` pins the
 hidden set at 20 CIDs with exactly one shared file, so it fails when a

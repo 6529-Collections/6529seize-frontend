@@ -179,7 +179,12 @@ for (const entry of index.models) {
     show(`pins/registry/manifests/${entry.name}.json`)
   );
   const route = routeOf(entry.inputs, entry.outputs);
-  const source = manifest.files.find((f) => f.source)?.source ?? null;
+  // The Hugging Face link comes from the weights' own source. A README or
+  // config can name a base model, or another size, so a converted model
+  // whose weights have no source gets no link rather than a wrong one.
+  const source =
+    manifest.files.find((f) => f.role === "weights" && f.source)?.source ??
+    null;
   const license = manifest.license;
   entries.push({
     name: entry.name,

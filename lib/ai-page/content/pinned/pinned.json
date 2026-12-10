@@ -45,10 +45,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeidh3zouunx6hghosdmzxgd2p3sira2a5hquuhmmrkpebs6yw6kzyi",
    "manifestCid": "bafkreidgfxhcmp5fl6fmejfa32qw5ryu2q467o3jnxqdx3ji65t23qs2hm",
-   "hf": {
-    "repo": "ACE-Step/acestep-5Hz-lm-4B",
-    "revision": "0a3ec94b557aea7d508da38b31cfe7341f6ff737"
-   }
+   "hf": null
   },
   {
    "name": "acestep-5hz-lm-4b-q8_0",
@@ -82,10 +79,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeidh3zouunx6hghosdmzxgd2p3sira2a5hquuhmmrkpebs6yw6kzyi",
    "manifestCid": "bafkreicfxoektjsagyvpvkyg5lgqxnt5oflb5jzxqtgyuwy45aazcai7re",
-   "hf": {
-    "repo": "ACE-Step/acestep-5Hz-lm-4B",
-    "revision": "0a3ec94b557aea7d508da38b31cfe7341f6ff737"
-   }
+   "hf": null
   },
   {
    "name": "acestep-5hz-lm-4b-safetensors",
@@ -156,10 +150,7 @@
    "folderFiles": 28,
    "filesCid": "bafybeib6fnwoiznhoez674u267avc3r3kb6afybemetkh54f3lvjhckjfm",
    "manifestCid": "bafkreibtcxxzhf6c3zjuyef4lb4hf6pznwhpuspmxld4ag4l4brqbnnnbe",
-   "hf": {
-    "repo": "ACE-Step/Ace-Step1.5",
-    "revision": "19671f406d603126926c1b7e2adc169acbcade22"
-   }
+   "hf": null
   },
   {
    "name": "acestep-v1.5-lm-1.7b-q8_0",
@@ -193,10 +184,7 @@
    "folderFiles": 28,
    "filesCid": "bafybeib6fnwoiznhoez674u267avc3r3kb6afybemetkh54f3lvjhckjfm",
    "manifestCid": "bafkreib6bilcryrk2ypxidrthvux5v3muwvlav2yexot55drobkvu5c26e",
-   "hf": {
-    "repo": "ACE-Step/Ace-Step1.5",
-    "revision": "19671f406d603126926c1b7e2adc169acbcade22"
-   }
+   "hf": null
   },
   {
    "name": "acestep-v1.5-qwen3-embedding-0.6b-bf16",
@@ -230,10 +218,7 @@
    "folderFiles": 28,
    "filesCid": "bafybeib6fnwoiznhoez674u267avc3r3kb6afybemetkh54f3lvjhckjfm",
    "manifestCid": "bafkreihq7xqd52uhk4lwtc2tmlmw4nxf55raotagehtrl5ooe2sb34k3qa",
-   "hf": {
-    "repo": "ACE-Step/Ace-Step1.5",
-    "revision": "19671f406d603126926c1b7e2adc169acbcade22"
-   }
+   "hf": null
   },
   {
    "name": "acestep-v1.5-qwen3-embedding-0.6b-q8_0",
@@ -267,10 +252,7 @@
    "folderFiles": 28,
    "filesCid": "bafybeib6fnwoiznhoez674u267avc3r3kb6afybemetkh54f3lvjhckjfm",
    "manifestCid": "bafkreify2ftvn5m6xotu3iuu7bjyh5qnqx77qrsz632dqdctz7sjggk6u4",
-   "hf": {
-    "repo": "ACE-Step/Ace-Step1.5",
-    "revision": "19671f406d603126926c1b7e2adc169acbcade22"
-   }
+   "hf": null
   },
   {
    "name": "acestep-v1.5-safetensors",
@@ -415,10 +397,7 @@
    "folderFiles": 15,
    "filesCid": "bafybeidfbmhhoywvyjp53yysk2wljq6hgjbe37h3h4lc4rl722rwyur2zi",
    "manifestCid": "bafkreig7dra677aos7kh7xwzk2sfycbdbh2mkgg3b6emfo3zwgbjgftgcq",
-   "hf": {
-    "repo": "nreimers/MiniLM-L6-H384-uncased",
-    "revision": "3276f0fac9d818781d7a1327b3ff818fc4e643c0"
-   }
+   "hf": null
   },
   {
    "name": "all-minilm-l6-v2-q8_0",
@@ -452,10 +431,7 @@
    "folderFiles": 15,
    "filesCid": "bafybeidfbmhhoywvyjp53yysk2wljq6hgjbe37h3h4lc4rl722rwyur2zi",
    "manifestCid": "bafkreiax32bzqxcepfm4ojj2r5de3zbusdtexugodnabwhhzb4aqhtj2xe",
-   "hf": {
-    "repo": "nreimers/MiniLM-L6-H384-uncased",
-    "revision": "3276f0fac9d818781d7a1327b3ff818fc4e643c0"
-   }
+   "hf": null
   },
   {
    "name": "all-minilm-l6-v2-safetensors",
@@ -785,10 +761,7 @@
    "folderFiles": 9,
    "filesCid": "bafybeidtn5kwy4bji4g4x6orgg3bsoa6ao4pc3bdojdndtt52yegmgbikm",
    "manifestCid": "bafkreie3g7427y4dv3dldpadfh3hi4o46j2yezluc4vjq2i4trfjdlb46q",
-   "hf": {
-    "repo": "BAAI/bge-reranker-base",
-    "revision": "2cfc18c9415c912f9d8155881c133215df768a70"
-   }
+   "hf": null
   },
   {
    "name": "bge-reranker-base-q8_0",
@@ -822,10 +795,7 @@
    "folderFiles": 9,
    "filesCid": "bafybeidtn5kwy4bji4g4x6orgg3bsoa6ao4pc3bdojdndtt52yegmgbikm",
    "manifestCid": "bafkreifnfpqadlllpxqsd45s7ybaabexuwhumvxmr2ucptzus65znwepta",
-   "hf": {
-    "repo": "BAAI/bge-reranker-base",
-    "revision": "2cfc18c9415c912f9d8155881c133215df768a70"
-   }
+   "hf": null
   },
   {
    "name": "bge-reranker-base-safetensors",
@@ -896,10 +866,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeicxeghdnqj5xumm4ublr7t3ifkw7nrtxdk4cqooj5xr425k4zzyma",
    "manifestCid": "bafkreig2w3g3efopknisj4nntmwwzaw7jmza23sdw4s3kjpivhzvhsjmsm",
-   "hf": {
-    "repo": "BAAI/bge-reranker-v2-m3",
-    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
-   }
+   "hf": null
   },
   {
    "name": "bge-reranker-v2-m3-q8_0",
@@ -933,10 +900,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeicxeghdnqj5xumm4ublr7t3ifkw7nrtxdk4cqooj5xr425k4zzyma",
    "manifestCid": "bafkreic6ao5m3x2dhol437hxpsxcnnkiaswshfg5pl3i2lwvqumi4kjrqu",
-   "hf": {
-    "repo": "BAAI/bge-reranker-v2-m3",
-    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
-   }
+   "hf": null
   },
   {
    "name": "bge-reranker-v2-m3-safetensors",
@@ -1874,10 +1838,7 @@
    "folderFiles": 8,
    "filesCid": "bafybeieo5hzdg5dt3g7lcbubxfq3i7utedadtr7oh22ziivprcdj52insy",
    "manifestCid": "bafkreid6cko6e4nlywarwmsx2xr3ervydysn6y7otv5jmyvzo76jaz7z7m",
-   "hf": {
-    "repo": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
-    "revision": "714eb0fa89d2f80546fda750413ed43d93601a13"
-   }
+   "hf": null
   },
   {
    "name": "distilbert-sst2-q8_0",
@@ -1911,10 +1872,7 @@
    "folderFiles": 8,
    "filesCid": "bafybeieo5hzdg5dt3g7lcbubxfq3i7utedadtr7oh22ziivprcdj52insy",
    "manifestCid": "bafkreib3vtvt5yrnfxfwdywiiuuapelyulbe5pij4igkx7sqhgsdmxcfim",
-   "hf": {
-    "repo": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
-    "revision": "714eb0fa89d2f80546fda750413ed43d93601a13"
-   }
+   "hf": null
   },
   {
    "name": "distilbert-sst2-safetensors",
@@ -2023,10 +1981,7 @@
    "folderFiles": 17,
    "filesCid": "bafybeiao62tqnf7lar26vxani2qgkln5n4vwq7xpqyujdvbwnybnwbydmu",
    "manifestCid": "bafkreif2e3lrwqci53cdrhyau6zsljo2mzdfhu5fjqldebvviebjci5mwq",
-   "hf": {
-    "repo": "dots-studio/dots.mocr",
-    "revision": "e539fbb52280393adc081b289ec597430a0f9031"
-   }
+   "hf": null
   },
   {
    "name": "dots.mocr-q8_0",
@@ -2061,10 +2016,7 @@
    "folderFiles": 17,
    "filesCid": "bafybeiao62tqnf7lar26vxani2qgkln5n4vwq7xpqyujdvbwnybnwbydmu",
    "manifestCid": "bafkreibrolm2vvle4f7ebe43efxrc25upsj6fyg2sgk2mdylk2c5jn4sjq",
-   "hf": {
-    "repo": "dots-studio/dots.mocr",
-    "revision": "e539fbb52280393adc081b289ec597430a0f9031"
-   }
+   "hf": null
   },
   {
    "name": "dots.mocr-safetensors",
@@ -2324,10 +2276,7 @@
    "folderFiles": 11,
    "filesCid": "bafybeiffkwuqttww4otrzrjquox4uqsq5iwof3nrwkez54rvnci7nm3dje",
    "manifestCid": "bafkreif3ibp5xg5b4xpnxiyyo3eobsp6o53okskzu5eoika6xh6evirblu",
-   "hf": {
-    "repo": "google/flan-t5-base",
-    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2"
-   }
+   "hf": null
   },
   {
    "name": "flan-t5-base-q8_0",
@@ -2361,10 +2310,7 @@
    "folderFiles": 11,
    "filesCid": "bafybeiffkwuqttww4otrzrjquox4uqsq5iwof3nrwkez54rvnci7nm3dje",
    "manifestCid": "bafkreidsdubdnvwlznd5fi6mvqyvberc3g5i4p25ce7big3f2g2nk2s2ii",
-   "hf": {
-    "repo": "google/flan-t5-base",
-    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2"
-   }
+   "hf": null
   },
   {
    "name": "flan-t5-base-safetensors",
@@ -3456,10 +3402,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeihcuravxvbwvhgsscwgixbliohz4etytqg6xeezm46g24nuhrtfbe",
    "manifestCid": "bafkreibjwpep7qpqbq6u242dp4axxal3ckjtvjmgzum3y3wafbzmtyuvsq",
-   "hf": {
-    "repo": "ibm-granite/granite-embedding-30m-english",
-    "revision": "9b5b096411652ec1189c68fcfb90d0a82c5b45af"
-   }
+   "hf": null
   },
   {
    "name": "granite-embedding-30m-english-q8_0",
@@ -3493,10 +3436,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeihcuravxvbwvhgsscwgixbliohz4etytqg6xeezm46g24nuhrtfbe",
    "manifestCid": "bafkreifysohvgk4nqe4vwupqoxw52tkpae63vstdcszjs4yetu6mdivl54",
-   "hf": {
-    "repo": "ibm-granite/granite-embedding-30m-english",
-    "revision": "9b5b096411652ec1189c68fcfb90d0a82c5b45af"
-   }
+   "hf": null
   },
   {
    "name": "granite-embedding-30m-english-safetensors",
@@ -3567,10 +3507,7 @@
    "folderFiles": 12,
    "filesCid": "bafybeib22xf2wksw7evn3dhrff654dthc3k5orotdxk6jmv4z5uvojlld4",
    "manifestCid": "bafkreicsnkomzr36g3a52vctp7v3jiqzcsshmfn3e3epklotfezlcqbqxe",
-   "hf": {
-    "repo": "ibm-granite/granite-embedding-small-english-r2",
-    "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33"
-   }
+   "hf": null
   },
   {
    "name": "granite-embedding-small-english-r2-q8_0",
@@ -3604,10 +3541,7 @@
    "folderFiles": 12,
    "filesCid": "bafybeib22xf2wksw7evn3dhrff654dthc3k5orotdxk6jmv4z5uvojlld4",
    "manifestCid": "bafkreif4lckc6wq5w3eb3tresnm4p5ramzzrbiczvlz47zh4jkzcpqgggq",
-   "hf": {
-    "repo": "ibm-granite/granite-embedding-small-english-r2",
-    "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33"
-   }
+   "hf": null
   },
   {
    "name": "granite-embedding-small-english-r2-safetensors",
@@ -3754,10 +3688,7 @@
    "folderFiles": 12,
    "filesCid": "bafybeigcoi5k4dbtrthotqtrsaolkl6ttecncogqcpa75bzvfd73bf5fjq",
    "manifestCid": "bafkreiga6ihu5uroloobclyj7ubrx7ajicy37b3ewuscqonz6ydpjbv3om",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "gte-modernbert-base-q8_0",
@@ -3791,10 +3722,7 @@
    "folderFiles": 12,
    "filesCid": "bafybeigcoi5k4dbtrthotqtrsaolkl6ttecncogqcpa75bzvfd73bf5fjq",
    "manifestCid": "bafkreia6arxwgmtmm63r3m2lo7r6bz2c4nh2kcsaf7g5lph7rw7kyrkcny",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "gte-modernbert-base-safetensors",
@@ -3865,10 +3793,7 @@
    "folderFiles": 9,
    "filesCid": "bafybeifom7tq2gyw7pd6k7x2yhhkgkathhtphmwgwxxytss6d3et5z4gc4",
    "manifestCid": "bafkreif3r5nxb7e4qzqhww42usi73ocewoc64hmzoxi3hyvf3jhtjfopgm",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "gte-reranker-modernbert-base-q8_0",
@@ -3902,10 +3827,7 @@
    "folderFiles": 9,
    "filesCid": "bafybeifom7tq2gyw7pd6k7x2yhhkgkathhtphmwgwxxytss6d3et5z4gc4",
    "manifestCid": "bafkreidqj6lknqhu2jr5sts3tpxvo6zmm6b3b6hlriidk2zajm3zxdvq6m",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "gte-reranker-modernbert-base-safetensors",
@@ -5088,10 +5010,7 @@
    "folderFiles": 16,
    "filesCid": "bafybeic6lsbyzrtgkk6yla3ov6cemlmx4cwvzkl5br2yusjlssbqdnyabm",
    "manifestCid": "bafkreieknfs75e5pmv7a5uey2gzlyf243qfk7cz6req46oj4tezsshf5ce",
-   "hf": {
-    "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
-    "revision": "08aaea840498d49ce16247b6263196cf02814885"
-   }
+   "hf": null
   },
   {
    "name": "mineru2.5-pro-1.2b-q8_0",
@@ -5126,10 +5045,7 @@
    "folderFiles": 16,
    "filesCid": "bafybeic6lsbyzrtgkk6yla3ov6cemlmx4cwvzkl5br2yusjlssbqdnyabm",
    "manifestCid": "bafkreiel2ieizasvkjaic7heujpb27qermqlmge4ybas2f4qmirgwspeey",
-   "hf": {
-    "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
-    "revision": "08aaea840498d49ce16247b6263196cf02814885"
-   }
+   "hf": null
   },
   {
    "name": "mineru2.5-pro-1.2b-safetensors",
@@ -5775,10 +5691,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeihb2jcsvs7nh5i7b7bo2tq4cx7mze22moafciwwncpzyzn5tqhuvi",
    "manifestCid": "bafkreifqhlecm64hsgvxwatqhb53o6idgvo6s5j63ddt6fio6cj7ruatki",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "modernbert-embed-base-q8_0",
@@ -5812,10 +5725,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeihb2jcsvs7nh5i7b7bo2tq4cx7mze22moafciwwncpzyzn5tqhuvi",
    "manifestCid": "bafkreigfid5vzpeg2og7kausiwf4kl73qhdien2wq5ai744tzpuf3z3bke",
-   "hf": {
-    "repo": "answerdotai/ModernBERT-base",
-    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
-   }
+   "hf": null
   },
   {
    "name": "modernbert-embed-base-safetensors",
@@ -6034,10 +5944,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeiavvoumpbzvxyctknwl3r24kol7nnvqhzuy34lf5kyk3hyrl5vkta",
    "manifestCid": "bafkreicnucefqqzeelboif6gv62ikrdlz7g7bv6xoadylbty3f7opzvi6a",
-   "hf": {
-    "repo": "cross-encoder/ms-marco-MiniLM-L12-v2",
-    "revision": "7b0235231ca2674cb8ca8f022859a6eba2b1c968"
-   }
+   "hf": null
   },
   {
    "name": "ms-marco-minilm-l6-v2-q8_0",
@@ -6071,10 +5978,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeiavvoumpbzvxyctknwl3r24kol7nnvqhzuy34lf5kyk3hyrl5vkta",
    "manifestCid": "bafkreig45jjbaegmioh6ejvyq6ofq5dnm7rivxrocjh6h5bpofrzfperju",
-   "hf": {
-    "repo": "cross-encoder/ms-marco-MiniLM-L12-v2",
-    "revision": "7b0235231ca2674cb8ca8f022859a6eba2b1c968"
-   }
+   "hf": null
   },
   {
    "name": "ms-marco-minilm-l6-v2-safetensors",
@@ -6745,10 +6649,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeidsvf6ia2opuy7qthphcceyo7wckkvt4ynlzbqqt2vnpdayg4x5fq",
    "manifestCid": "bafkreico6whmkq4qtzrx7au55bde24uqsz22il7gexgporijv2iu3rz5tm",
-   "hf": {
-    "repo": "ATH-MaaS/OvisOCR2",
-    "revision": "cbdede82e048659b83310476ff807da825f8fe78"
-   }
+   "hf": null
   },
   {
    "name": "ovisocr2-q8_0",
@@ -6783,10 +6684,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeidsvf6ia2opuy7qthphcceyo7wckkvt4ynlzbqqt2vnpdayg4x5fq",
    "manifestCid": "bafkreid5afs4kljrtxpdwbmq4i7twq6chk7d3n5q55yytno5s6dxskndyy",
-   "hf": {
-    "repo": "ATH-MaaS/OvisOCR2",
-    "revision": "cbdede82e048659b83310476ff807da825f8fe78"
-   }
+   "hf": null
   },
   {
    "name": "ovisocr2-safetensors",
@@ -7795,10 +7693,7 @@
    "folderFiles": 21,
    "filesCid": "bafybeihberao736uucba32fboss6rqxzx3rp75jbufkhtfnmr5poarmmri",
    "manifestCid": "bafkreiaxdmoxjyf5kisj77mragaq2at5m3go6xghsiunxi6tztruczuhoe",
-   "hf": {
-    "repo": "Qwen/Qwen3-8B-Base",
-    "revision": "49e3418fbbbca6ecbdf9608b4d22e5a407081db4"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-reranker-8b-q8_0",
@@ -7832,10 +7727,7 @@
    "folderFiles": 21,
    "filesCid": "bafybeihberao736uucba32fboss6rqxzx3rp75jbufkhtfnmr5poarmmri",
    "manifestCid": "bafkreihszkffwerl2luzxnxyt7gltkljbqevrthbnemjh6gxk7ebdccvdu",
-   "hf": {
-    "repo": "Qwen/Qwen3-8B-Base",
-    "revision": "49e3418fbbbca6ecbdf9608b4d22e5a407081db4"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-reranker-8b-safetensors",
@@ -8133,10 +8025,7 @@
    "folderFiles": 20,
    "filesCid": "bafybeidyrmkwf2ybpps5awutygb67cfaki7hi7mxfct54clvtvasxkwroq",
    "manifestCid": "bafkreidfbfgfgkosccbexjhgap2hf5yaobvyafooaagtu2tmvkx4gvooqi",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-2B-Instruct",
-    "revision": "89644892e4d85e24eaac8bacfd4f463576704203"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-embedding-2b-q8_0",
@@ -8171,10 +8060,7 @@
    "folderFiles": 20,
    "filesCid": "bafybeidyrmkwf2ybpps5awutygb67cfaki7hi7mxfct54clvtvasxkwroq",
    "manifestCid": "bafkreigxtz5zqhrlsgfyizfahdo5ghglgux4a3mymvrhappwkc5kkqnwjy",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-2B-Instruct",
-    "revision": "89644892e4d85e24eaac8bacfd4f463576704203"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-embedding-2b-safetensors",
@@ -8248,10 +8134,7 @@
    "folderFiles": 24,
    "filesCid": "bafybeidjeda5m7yrlmf24fomcwvkci7dv4mibg2lwg33g7p2q36erypgum",
    "manifestCid": "bafkreif5pgovoxtnfyj67vrdiqq3kyeoy4r6vq4oigodczmzdynuqob2q4",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-8B-Instruct",
-    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-embedding-8b-q8_0",
@@ -8286,10 +8169,7 @@
    "folderFiles": 24,
    "filesCid": "bafybeidjeda5m7yrlmf24fomcwvkci7dv4mibg2lwg33g7p2q36erypgum",
    "manifestCid": "bafkreige4hiruhlcbea24hvwhmb7argffg7jsnoidnyedm6mkpmlcjapv4",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-8B-Instruct",
-    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-embedding-8b-safetensors",
@@ -8363,10 +8243,7 @@
    "folderFiles": 26,
    "filesCid": "bafybeidk4ulygn4kpvqwuutfaumeuffi7sopuluxozo266tncl5yla6tui",
    "manifestCid": "bafkreidusswglfaerv5dzrmkrph3k64p4utxxgp7knw327fe4yhyzc2oyi",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-8B-Instruct",
-    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-reranker-8b-q8_0",
@@ -8401,10 +8278,7 @@
    "folderFiles": 26,
    "filesCid": "bafybeidk4ulygn4kpvqwuutfaumeuffi7sopuluxozo266tncl5yla6tui",
    "manifestCid": "bafkreih6k5jy32xz7uffel7gm5ezailjjmcqlbr3jdzwanw5md2favnf2a",
-   "hf": {
-    "repo": "Qwen/Qwen3-VL-8B-Instruct",
-    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
-   }
+   "hf": null
   },
   {
    "name": "qwen3-vl-reranker-8b-safetensors",
@@ -9273,10 +9147,7 @@
    "folderFiles": 15,
    "filesCid": "bafybeihb5irre2es257ehdyisplcteximga444pbx7525pmwk3l3dpgge4",
    "manifestCid": "bafkreifrcc3ay6ehyxxxpcdelmzimi3omtpkqmtpsuzgtwnwcfzzwcst6i",
-   "hf": {
-    "repo": "BAAI/RoboBrain2.5-4B",
-    "revision": "ec4b3bf5e969b48ad17df432b479c10402a0079b"
-   }
+   "hf": null
   },
   {
    "name": "robobrain2.5-4b-q8_0",
@@ -9311,10 +9182,7 @@
    "folderFiles": 15,
    "filesCid": "bafybeihb5irre2es257ehdyisplcteximga444pbx7525pmwk3l3dpgge4",
    "manifestCid": "bafkreihf74koqbfn7bvvaulntyid37cqmrjocs7rydjgq674nvqlrzkm4y",
-   "hf": {
-    "repo": "BAAI/RoboBrain2.5-4B",
-    "revision": "ec4b3bf5e969b48ad17df432b479c10402a0079b"
-   }
+   "hf": null
   },
   {
    "name": "robobrain2.5-4b-safetensors",
@@ -9723,10 +9591,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeib3rfknyiqvqfb7cpgwltuvsz4utany3ryuvgvwrow5wgegplcuje",
    "manifestCid": "bafkreibjblpb4jqc6ukmxuhe6x47lbg5xx2jrz3eb75yoqyuxel7paxkpe",
-   "hf": {
-    "repo": "Snowflake/snowflake-arctic-embed-l-v2.0",
-    "revision": "ac6544c8a46e00af67e330e85a9028c66b8cfd9a"
-   }
+   "hf": null
   },
   {
    "name": "snowflake-arctic-embed-l-v2.0-q8_0",
@@ -9760,10 +9625,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeib3rfknyiqvqfb7cpgwltuvsz4utany3ryuvgvwrow5wgegplcuje",
    "manifestCid": "bafkreifdf7w5dtsmh6tbluawzu5kw2fhnx55dnlykim2cf6fd35tezzth4",
-   "hf": {
-    "repo": "Snowflake/snowflake-arctic-embed-l-v2.0",
-    "revision": "ac6544c8a46e00af67e330e85a9028c66b8cfd9a"
-   }
+   "hf": null
   },
   {
    "name": "snowflake-arctic-embed-l-v2.0-safetensors",
@@ -9983,10 +9845,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeih4x72dqmrzurjio6ydj32tbzvldrpd7skgmahetymy7ncmdgt7jq",
    "manifestCid": "bafkreiam3hnr6um4sm4ozppuzkl5yni2zeyctglmb32htqzjgn32h36jse",
-   "hf": {
-    "repo": "google-t5/t5-small",
-    "revision": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4"
-   }
+   "hf": null
   },
   {
    "name": "t5-small-q8_0",
@@ -10020,10 +9879,7 @@
    "folderFiles": 10,
    "filesCid": "bafybeih4x72dqmrzurjio6ydj32tbzvldrpd7skgmahetymy7ncmdgt7jq",
    "manifestCid": "bafkreihq6mygfvtlcockffk4an52pb5ynwhydmfrzzuhxd7mehrrtrmgri",
-   "hf": {
-    "repo": "google-t5/t5-small",
-    "revision": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4"
-   }
+   "hf": null
   },
   {
    "name": "t5-small-safetensors",
@@ -10314,10 +10170,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeigzmgncfbydqnrc7gzoojf3t35i62ve25qrtmq4tp6bnrfirvbjuu",
    "manifestCid": "bafkreifqzgyg6wmqp22uqvds3gwonczip33l5bdzkcfl2a2yijrejzz5mu",
-   "hf": {
-    "repo": "baidu/Unlimited-OCR",
-    "revision": "8249d20b2822a7d8a4c22c8d8c9069b5ac36bda3"
-   }
+   "hf": null
   },
   {
    "name": "unlimited-ocr-q8_0",
@@ -10352,10 +10205,7 @@
    "folderFiles": 13,
    "filesCid": "bafybeigzmgncfbydqnrc7gzoojf3t35i62ve25qrtmq4tp6bnrfirvbjuu",
    "manifestCid": "bafkreia2kuvoutpsku6mds6hcanqmqfwlu7fqb25zrlkodh7m3k4dkuf6u",
-   "hf": {
-    "repo": "baidu/Unlimited-OCR",
-    "revision": "8249d20b2822a7d8a4c22c8d8c9069b5ac36bda3"
-   }
+   "hf": null
   },
   {
    "name": "unlimited-ocr-safetensors",
@@ -10837,10 +10687,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeic5ar2l7rp2svbtj4yixrc2ia564wdclxq4x2fpjaay42g4ygkcdi",
    "manifestCid": "bafkreiavygucujg5b7ublwuqeftghpcqupxn6zojkadlj4o3zzqqtxjeju",
-   "hf": {
-    "repo": "openai/whisper-large-v3",
-    "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1"
-   }
+   "hf": null
   },
   {
    "name": "whisper-large-v3-safetensors",
@@ -10948,10 +10795,7 @@
    "folderFiles": 14,
    "filesCid": "bafybeib2iyeggpeuh7hmet3kmmt6udd3gpbi2ct6imbtiqsr4ojawjiz7q",
    "manifestCid": "bafkreib2ktacvk53fkos7gd7mllzsdhanx44dryya45uoedoitanrifxwe",
-   "hf": {
-    "repo": "openai/whisper-tiny",
-    "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af"
-   }
+   "hf": null
   },
   {
    "name": "whisper-tiny-safetensors",

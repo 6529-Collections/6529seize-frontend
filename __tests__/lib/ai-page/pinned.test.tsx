@@ -12,6 +12,7 @@ import { aiPinnedPermissiveCids } from "@/components/ai-page/pinned/AiPinnedPinn
 import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
 import filesFile from "@/lib/ai-page/content/pinned/files.json";
 import {
+  aiPinnedOpen,
   getAiPinnedCounts,
   getAiPinnedSnapshot,
   isAiPinnedEntryName,
@@ -82,9 +83,9 @@ describe("/ai/models/pinned", () => {
   const conditional = snapshot.entries.filter(
     (entry) => entry.license.class === "conditional"
   );
-  const permissive = snapshot.entries.filter(
-    (entry) => entry.license.class === "permissive"
-  );
+  // Open entries: permissive, with no territory limit. A permissive
+  // entry with territories would be neither shown nor hidden by class alone.
+  const open = snapshot.entries.filter(aiPinnedOpen);
   const limited = snapshot.entries.filter((entry) => entry.license.territories);
   const cidsOf = (entry: AiPinnedEntry) => [entry.filesCid, entry.manifestCid];
   const allCidsOf = (entry: AiPinnedEntry) => [
@@ -148,6 +149,15 @@ describe("/ai/models/pinned", () => {
     }
   });
 
+  it("links Hugging Face only through the weights' own source", () => {
+    const byName = new Map(snapshot.entries.map((e) => [e.name, e]));
+    // Their READMEs name another model: ModernBERT-base, and the L12 size.
+    for (const name of ["gte-modernbert-base-f16", "ms-marco-minilm-l6-v2-f16"]) {
+      expect(byName.get(name)?.hf).toBeNull();
+    }
+    expect(snapshot.entries.filter((e) => e.hf)).toHaveLength(245);
+  });
+
   it("lists only open entries' CIDs to pin, with whole folders' size", () => {
     const { cids, entries, bytes } = aiPinnedPermissiveCids(snapshot);
     expect(new Set(cids).size).toBe(cids.length);
@@ -156,7 +166,7 @@ describe("/ai/models/pinned", () => {
     expect(entries).toBe(269);
     expect(bytes).toBe(5_878_504_828_642);
     expect(carried(cids.join("\n"))).toEqual([]);
-    for (const entry of permissive) {
+    for (const entry of open) {
       expect(cids).toEqual(expect.arrayContaining(cidsOf(entry)));
     }
     for (const entry of conditional) {
@@ -180,10 +190,10 @@ describe("/ai/models/pinned", () => {
   it("gives the client no conditional or territory-limited entry's CIDs", () => {
     for (const entry of snapshot.entries) {
       const row = aiPinnedRow(entry);
-      const open =
+      const isOpen =
         entry.license.class === "permissive" && !entry.license.territories;
-      expect(row.filesCid).toBe(open ? entry.filesCid : null);
-      expect(row.manifestCid).toBe(open ? entry.manifestCid : null);
+      expect(row.filesCid).toBe(isOpen ? entry.filesCid : null);
+      expect(row.manifestCid).toBe(isOpen ? entry.manifestCid : null);
     }
     // What the client table gets is what the page's inline data carries.
     const views = propsOf(AiPinnedPage(), AiPinnedView);
@@ -195,7 +205,7 @@ describe("/ai/models/pinned", () => {
         expect(payload).not.toContain(cid);
       }
     }
-    for (const entry of permissive) {
+    for (const entry of open) {
       expect(payload).toContain(entry.manifestCid);
     }
   });
@@ -229,11 +239,11 @@ describe("/ai/models/pinned", () => {
     const statuses = new Set<number>();
     for (const entry of snapshot.entries) {
       if (entry.license.territories) continue;
-      const open = entry.license.class === "permissive";
+      const isOpen = aiPinnedOpen(entry);
       // GET, an accepting POST and a POST without the acceptance, with
       // every answer scanned, refusals included.
       const responses = [
-        [await getFiles(entry.name), open ? 200 : 403],
+        [await getFiles(entry.name), isOpen ? 200 : 403],
         [await postFiles(entry.name, ACCEPT), 200],
         [await postFiles(entry.name, "{}"), 400],
       ] as const;
@@ -270,8 +280,8 @@ describe("/ai/models/pinned", () => {
     expect(html).toContain("Accept the license first");
     expect(html).toContain("Not offered on this site");
     expect(html).toContain("Only want to download a model?");
-    // Every permissive row shows its own CIDs.
-    for (const entry of permissive) {
+    // Every open row shows its own CIDs.
+    for (const entry of open) {
       const row = html.slice(html.indexOf(`Show details: ${entry.name}"`));
       const end = row.indexOf("Show details: ", 20);
       const cells = end > 0 ? row.slice(0, end) : row;
@@ -327,10 +337,8 @@ describe("/ai/models/pinned/files/[name]", () => {
   const snapshot = getAiPinnedSnapshot();
   const byName = (test: (entry: AiPinnedEntry) => boolean) =>
     snapshot.entries.find(test)!;
-  const permissive = byName((e) => e.license.class === "permissive");
-  const dotted = byName(
-    (e) => e.license.class === "permissive" && e.name.includes(".")
-  );
+  const permissive = byName(aiPinnedOpen);
+  const dotted = byName((e) => aiPinnedOpen(e) && e.name.includes("."));
   const conditional = byName(
     (e) => e.license.class === "conditional" && !e.license.territories
   );

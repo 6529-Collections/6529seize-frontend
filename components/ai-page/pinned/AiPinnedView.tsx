@@ -426,12 +426,14 @@ export default function AiPinnedView({
       if (license === "permissive" && row.conditional) return false;
       if (engine !== "any" && !row.engines.includes(engine)) return false;
       if (words.length === 0) return true;
-      const cids = `${row.filesCid ?? ""} ${row.manifestCid ?? ""}`;
+      // The row's CIDs, including those loaded after the visitor accepted.
+      const loaded = cidsOf(row, files[row.name]);
+      const cids = loaded ? `${loaded.filesCid} ${loaded.manifestCid}` : "";
       const haystack =
         `${row.name} ${row.model} ${row.publisher ?? ""} ${row.does} ${row.license} ${cids}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
-  }, [rows, query, serve, license, engine]);
+  }, [rows, query, serve, license, engine, files]);
 
   // A permissive entry: GET. A conditional one: POST, sent only by its
   // "I accept the license" button.

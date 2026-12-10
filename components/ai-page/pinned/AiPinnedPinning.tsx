@@ -37,7 +37,12 @@ export function aiPinnedPermissiveCids(snapshot: AiPinnedSnapshot) {
   return { cids: [...cids], entries, bytes };
 }
 
-type Command = { readonly label: string; readonly code: string };
+type Command = {
+  readonly label: string;
+  readonly code: string;
+  /** False for a command to type: copying it would replace the clipboard. */
+  readonly copy?: boolean;
+};
 
 /** One numbered step: its words, then a block for each command. */
 function Step({
@@ -56,8 +61,14 @@ function Step({
       <div className="tw-flex tw-flex-col tw-gap-2">
         <span>{text}</span>
         {children}
-        {commands.map(({ label, code }) => (
-          <AiCodeBlock key={code} label={label} what={what} code={code} />
+        {commands.map(({ label, code, copy = true }) => (
+          <AiCodeBlock
+            key={code}
+            label={label}
+            what={what}
+            code={code}
+            copy={copy}
+          />
         ))}
       </div>
     </li>
@@ -133,8 +144,14 @@ export default function AiPinnedPinning({
           })}
           what={k("ai.pinned.pin.listWhat")}
           commands={[
-            { label: k("ai.pinned.pin.mac"), code: "pbpaste > cids.txt" },
-            { label: windows, code: "Get-Clipboard > cids.txt" },
+            // Typed, not copied: copying the line would put it on the
+            // clipboard in place of the CIDs it writes to the file.
+            {
+              label: k("ai.pinned.pin.mac"),
+              code: "pbpaste > cids.txt",
+              copy: false,
+            },
+            { label: windows, code: "Get-Clipboard > cids.txt", copy: false },
           ]}
         >
           <div>

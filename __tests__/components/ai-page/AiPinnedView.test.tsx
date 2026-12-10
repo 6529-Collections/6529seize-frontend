@@ -116,11 +116,16 @@ describe("AiPinnedView's license gate", () => {
         { name: "I accept the license" }
       )
     );
+    // An output element has the status role, which screen readers announce.
+    const statuses = screen.getAllByRole("status");
     for (const text of ["Loading the files…", "Loading the CIDs…"]) {
       const found = screen.getAllByText(text);
       expect(found.map((element) => element.tagName)).toEqual(
         found.map(() => "OUTPUT")
       );
+      for (const element of found) {
+        expect(statuses).toContain(element);
+      }
     }
   });
 
