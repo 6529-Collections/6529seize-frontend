@@ -19,7 +19,7 @@ received from grants, granted out, and added to your total.
 
 ## What Users Read on This Page
 
-1. A notice that xTDH ends on Thursday 17 December 2026 and new grants have
+1. A notice that xTDH ends on Monday 14 December 2026 and new grants have
    stopped. A grantor can still stop or revoke a grant they made. That day
    6529.io removes every xTDH balance and publishes one file with every
    identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH.
@@ -30,8 +30,8 @@ received from grants, granted out, and added to your total.
 6. Granted-out xTDH rules for future production, with the note that new
    grants have stopped.
 7. Daily rate and total formulas plus a worked example.
-8. Conservation rule: until 17 December, all produced xTDH goes to someone.
-   On 17 December, 6529.io removes every balance.
+8. Conservation rule: until 14 December, all produced xTDH goes to someone.
+   On 14 December, 6529.io removes every balance.
 
 ## Key Formulas Shown
 

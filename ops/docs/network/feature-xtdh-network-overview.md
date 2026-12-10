@@ -8,7 +8,7 @@ Parent: [Network Index](README.md)
 It shows network-wide xTDH stats, then lets users drill down:
 `Collections -> Tokens -> Contributors -> Grant details`.
 
-Below the page heading, a notice says xTDH ends on Thursday 17 December 2026
+Below the page heading, a notice says xTDH ends on Monday 14 December 2026
 and new grants have stopped. A grantor can still stop or revoke a grant they
 made. That day 6529.io removes every xTDH balance and publishes one file with
 every identity's final xTDH.

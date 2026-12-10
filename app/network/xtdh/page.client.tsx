@@ -191,7 +191,7 @@ export default function XTDHMainPage() {
               identity. Grants give away future xTDH earnings, all of them or
               part. New grants have stopped. A grant you made keeps giving until
               you stop or revoke it, until its own end date, or until xTDH ends
-              on 17 December, whichever comes first. To work out the total you
+              on 14 December, whichever comes first. To work out the total you
               are giving away:
             </p>
             <ol className={ORDERED_LIST_CLASSES}>
@@ -241,9 +241,9 @@ export default function XTDHMainPage() {
 
           <XtdhReferenceSection id="lost-xtdh" title="Can xTDH ever get lost?">
             <p className="tw-m-0">
-              Until 17 December, no. All the produced xTDH goes to someone. If a
+              Until 14 December, no. All the produced xTDH goes to someone. If a
               grantee sells their token then the xTDH they had gained goes back
-              to the grantor. On 17 December we remove every xTDH balance from
+              to the grantor. On 14 December we remove every xTDH balance from
               6529.io and publish one file with every identity&apos;s final
               xTDH.
             </p>

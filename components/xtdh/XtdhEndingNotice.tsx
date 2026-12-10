@@ -7,7 +7,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/xtdh-ending";
 
 /**
- * Says that xTDH is ending: new grants have stopped, and on 17 December the
+ * Says that xTDH is ending: new grants have stopped, and on 14 December the
  * balances leave 6529.io. Shown on every xTDH page.
  */
 export default function XtdhEndingNotice({

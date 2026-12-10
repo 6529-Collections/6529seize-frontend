@@ -161,7 +161,7 @@ test.describe("Profile xTDH compact design @auth @medium @local-only", () => {
     // xTDH is ending: the notice says so, and nothing makes a new grant.
     await expect(
       page.getByRole("region", {
-        name: "xTDH ends on Thursday 17 December",
+        name: "xTDH ends on Monday 14 December",
         exact: true,
       })
     ).toContainText("You can still stop or revoke a grant you made.");
