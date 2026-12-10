@@ -1,8 +1,8 @@
 "use client";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
-import type { ReactNode } from "react";
 import { formatDropForgeActionTime } from "./drop-forge-retry-time";
 import type { SupportedLocale } from "@/i18n/locales";
+import { formatInteger } from "@/i18n/format";
 import { formatEther } from "viem";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -22,7 +22,9 @@ import {
   getManualInlineStatus,
 } from "./DropForgeInlineStatus";
 import {
+  getDropForgeActionGroup,
   getDropForgeActionRetryAt,
+  getOpeningProgress,
   isDropForgeActionBlocked,
 } from "./drop-forge-action-status";
 
@@ -108,7 +110,7 @@ function actionStatus(
 function groupActions(actions: ApiDropForgeAction[]) {
   const groups = new Map<string, ApiDropForgeAction[]>();
   for (const action of actions) {
-    const id = action.group ?? `phase-${action.phase}`;
+    const id = getDropForgeActionGroup(action);
     const group = groups.get(id) ?? [];
     group.push(action);
     groups.set(id, group);
@@ -172,31 +174,37 @@ function ActionRow({
   const showError =
     Boolean(action.attempt_error) &&
     !settled(action) &&
-    !action.waiting_for_finalized_supply;
+    !action.waiting_for_finalized_supply &&
+    !(
+      getDropForgeActionGroup(action) === "phase-0" &&
+      isDropForgeActionBlocked(action)
+    );
   return (
     <li className="tw-text-sm tw-text-iron-200">
-      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 tw-gap-y-1">
-        <span>{label}</span>
+      <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-x-3">
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-0.5">
+          <span className="tw-min-w-0 tw-break-words">{label}</span>
+          {hash && explorer && /^0x[\da-f]{64}$/i.test(hash) && (
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tw-text-primary-300"
+              href={`${explorer}/tx/${hash}`}
+            >
+              {t(locale, "dropForge.transaction")}
+            </a>
+          )}
+        </div>
         <span
-          className={
+          className={`tw-max-w-[45%] tw-shrink-0 tw-break-words tw-text-right ${
             stateLabel === blockedLabel
               ? "tw-text-amber-300"
               : "tw-text-iron-400"
-          }
+          }`}
         >
           {manualLabel ?? t(locale, stateLabel)}
         </span>
       </div>
-      {hash && explorer && /^0x[\da-f]{64}$/i.test(hash) && (
-        <a
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tw-text-primary-300"
-          href={`${explorer}/tx/${hash}`}
-        >
-          {t(locale, "dropForge.transaction")}
-        </a>
-      )}
       {unfilledCards > 0 && (
         <p className="tw-my-1 tw-text-iron-400">
           {t(locale, "dropForge.actionUnfilledCards", {
@@ -292,95 +300,98 @@ function groupTitle(
   return phaseName ?? t(locale, "dropForge.phaseGroup");
 }
 
+function openingStatus(
+  locale: SupportedLocale,
+  status: ReturnType<typeof groupStatus>,
+  actions: ApiDropForgeAction[]
+): string {
+  const { confirmed, total } = getOpeningProgress(actions);
+  if (
+    !total ||
+    status === "dropForge.completed" ||
+    status === "dropForge.actionOff"
+  )
+    return t(locale, status);
+  return t(
+    locale,
+    status === blockedLabel
+      ? "dropForge.opening.blockedCount"
+      : "dropForge.opening.count",
+    {
+      confirmed: formatInteger(locale, confirmed),
+      total: formatInteger(locale, total),
+    }
+  );
+}
+
 export default function DropForgeActionGroups({
   launch,
   now,
-  controls,
   payArtistEnabled,
   onChange,
 }: Readonly<{
   launch: ApiDropForgeLaunch;
   now: number;
-  controls?: ReactNode;
   payArtistEnabled: boolean | undefined;
   onChange: () => Promise<unknown>;
 }>) {
   const locale = useBrowserLocale();
   const groups = groupActions(launch.actions);
   const opening = groups.find(([id]) => id === "phase-0");
-  const mint = launch.phases[0];
+  const laterGroups = groups.filter(([id]) => id !== "phase-0");
+  const orderedGroups = opening ? [opening, ...laterGroups] : laterGroups;
+  const openingMint = launch.phases[0];
   return (
-    <div className="tw-space-y-4">
-      {opening && (
-        <section
-          aria-label={t(locale, "dropForge.openingGroup")}
-          className="tw-space-y-2"
-        >
-          <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
-            <h3 className="tw-mb-0 tw-text-base tw-font-semibold tw-text-iron-100">
-              {t(locale, "dropForge.openingGroup")}
-            </h3>
-            {mint && mint.start * 1000 > now && (
-              <span className="tw-text-sm tw-text-iron-400">
-                {t(locale, "dropForge.openingMintTime", {
-                  time: formatDropForgeActionTime(locale, mint.start),
-                })}
+    <div className="tw-divide-y tw-divide-iron-800 tw-border-t tw-border-iron-800">
+      {orderedGroups.map(([id, actions]) => {
+        const isOpening = id === "phase-0";
+        const title = groupTitle(
+          locale,
+          id,
+          launch.phases[actions[0]?.phase ?? 0]?.name
+        );
+        const status = groupStatus(actions, now, payArtistEnabled);
+        return (
+          <details key={id} className="tw-group/forge-phase tw-py-1">
+            <summary className="tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-md tw-text-sm [&::-webkit-details-marker]:tw-hidden">
+              <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-medium tw-text-iron-100">
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="tw-size-4 tw-transition-transform group-open/forge-phase:tw-rotate-90 motion-reduce:tw-transition-none"
+                />
+                {title}
               </span>
-            )}
-          </div>
-          <ActionList
-            actions={opening[1]}
-            launch={launch}
-            now={now}
-            payArtistEnabled={payArtistEnabled}
-            onChange={onChange}
-          />
-        </section>
-      )}
-      {controls}
-      <div className="tw-divide-y tw-divide-iron-800 tw-border-t tw-border-iron-800">
-        {groups
-          .filter(([id]) => id !== "phase-0")
-          .map(([id, actions]) => {
-            const title = groupTitle(
-              locale,
-              id,
-              launch.phases[actions[0]?.phase ?? 0]?.name
-            );
-            const status = groupStatus(actions, now, payArtistEnabled);
-            return (
-              <details key={id} className="tw-group/forge-phase tw-py-1">
-                <summary className="tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-md tw-text-sm [&::-webkit-details-marker]:tw-hidden">
-                  <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-medium tw-text-iron-100">
-                    <ChevronRightIcon
-                      aria-hidden="true"
-                      className="tw-size-4 tw-transition-transform group-open/forge-phase:tw-rotate-90 motion-reduce:tw-transition-none"
-                    />
-                    {title}
-                  </span>
-                  <span
-                    className={
-                      status === blockedLabel
-                        ? "tw-text-amber-300"
-                        : "tw-text-iron-400"
-                    }
-                  >
-                    {t(locale, status)}
-                  </span>
-                </summary>
-                <div className="tw-pb-3 tw-pl-6">
-                  <ActionList
-                    actions={actions}
-                    launch={launch}
-                    now={now}
-                    payArtistEnabled={payArtistEnabled}
-                    onChange={onChange}
-                  />
-                </div>
-              </details>
-            );
-          })}
-      </div>
+              <span
+                className={
+                  status === blockedLabel
+                    ? "tw-text-amber-300"
+                    : "tw-text-iron-400"
+                }
+              >
+                {isOpening
+                  ? openingStatus(locale, status, actions)
+                  : t(locale, status)}
+              </span>
+            </summary>
+            <div className="tw-pb-3 tw-pl-6">
+              {isOpening && openingMint && openingMint.start * 1000 > now && (
+                <p className="tw-mb-2 tw-text-sm tw-text-iron-400">
+                  {t(locale, "dropForge.openingMintTime", {
+                    time: formatDropForgeActionTime(locale, openingMint.start),
+                  })}
+                </p>
+              )}
+              <ActionList
+                actions={actions}
+                launch={launch}
+                now={now}
+                payArtistEnabled={payArtistEnabled}
+                onChange={onChange}
+              />
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }

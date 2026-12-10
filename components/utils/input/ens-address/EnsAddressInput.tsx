@@ -18,6 +18,7 @@ interface EnsAddressInputProps {
   readonly ariaInvalid?: boolean | undefined;
   readonly chainId?: number;
   readonly requireEnsResolution?: boolean;
+  readonly recipientOnly?: boolean;
   readonly onAddressChange: (address: string) => void;
   readonly onValueChange?: (value: string) => void;
   readonly onLoadingChange?: (isLoading: boolean) => void;
@@ -40,6 +41,7 @@ export default function EnsAddressInput({
   ariaInvalid,
   chainId = 1,
   requireEnsResolution = false,
+  recipientOnly = false,
   onAddressChange,
   onValueChange,
   onLoadingChange,
@@ -56,6 +58,7 @@ export default function EnsAddressInput({
     initialValue: value,
     chainId,
     ...(requireEnsResolution ? { requireEnsResolution } : {}),
+    ...(recipientOnly ? { recipientOnly } : {}),
   });
 
   const onAddressChangeEvent = useEffectEvent((addr: string) => {
@@ -98,21 +101,45 @@ export default function EnsAddressInput({
     }
   }, [inputValue, ensAddressQuery.isError, requireEnsResolution, ensInputName]);
 
+  const fieldProps = {
+    id,
+    disabled,
+    autoFocus,
+    placeholder,
+    "aria-describedby": ariaDescribedBy,
+    "aria-label": ariaLabel,
+    "aria-invalid": ariaInvalid,
+    value: inputValue,
+  };
+  const fieldClassName = clsx(
+    variant === "dark" ? darkInputClassName : defaultInputClassName,
+    className
+  );
+
+  if (recipientOnly) {
+    return (
+      <textarea
+        {...fieldProps}
+        rows={2}
+        className={clsx(
+          fieldClassName,
+          "tw-min-h-6 tw-min-w-0 tw-resize-none tw-break-all [field-sizing:content]"
+        )}
+        onChange={(e) =>
+          handleInputChange(e.target.value.replace(/[\r\n]/g, ""))
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.preventDefault();
+        }}
+      />
+    );
+  }
+
   return (
     <input
-      id={id}
-      disabled={disabled}
-      autoFocus={autoFocus}
-      placeholder={placeholder}
-      aria-describedby={ariaDescribedBy}
-      aria-label={ariaLabel}
-      aria-invalid={ariaInvalid}
-      className={clsx(
-        variant === "dark" ? darkInputClassName : defaultInputClassName,
-        className
-      )}
+      {...fieldProps}
+      className={fieldClassName}
       type="text"
-      value={inputValue}
       onChange={(e) => handleInputChange(e.target.value)}
     />
   );
