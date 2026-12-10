@@ -76,5 +76,8 @@ describe("XtdhPage", () => {
     expect(screen.getByText("Granted")).toBeInTheDocument();
     expect(screen.getByText("6")).toBeInTheDocument();
     expect(screen.getByTestId("xtdh-received-section")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "xTDH ends on Thursday 17 December" })
+    ).toHaveTextContent("New xTDH grants have stopped");
   });
 });

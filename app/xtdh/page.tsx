@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return getAppMetadata({
     title: "xTDH Allocations",
     description:
-      "Explore xTDH allocations across the entire ecosystem, discover active grantors, and manage your own grants.",
+      "The xTDH collections, tokens and grantors on 6529.io until xTDH ends on 17 December.",
   });
 }
 

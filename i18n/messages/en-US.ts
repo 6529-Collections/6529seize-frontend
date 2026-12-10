@@ -3059,9 +3059,12 @@ const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
   "search.emptyTitle": "No collections found for “{query}”",
 } as const);
 
+const XTDH_ENDING_MESSAGES = objectMessages("xtdh.ending", {
+  heading: "xTDH ends on Thursday 17 December",
+  body: "New xTDH grants have stopped, and on 17 December we remove every xTDH balance from 6529.io. That day we also publish one file with every identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH.",
+} as const);
+
 const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
   actions: "Grant actions",
   stopAction: "Stop Grant",
   revokeAction: "Revoke Grant",
@@ -3077,7 +3080,6 @@ const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
   perDay: "/day",
   grantedRate: "Granted rate",
   grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
 } as const);
 
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
@@ -3754,6 +3756,7 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
   ...XTDH_COLLECTION_MESSAGES,
+  ...XTDH_ENDING_MESSAGES,
   ...XTDH_GRANT_MESSAGES,
   ...XTDH_STATS_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,

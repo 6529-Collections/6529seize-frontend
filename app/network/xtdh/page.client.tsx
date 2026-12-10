@@ -6,6 +6,7 @@ import {
   NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES,
   NETWORK_REFERENCE_SECTION_HEADING_CLASSES,
 } from "@/components/network/networkPageLayoutClasses";
+import XtdhEndingNotice from "@/components/xtdh/XtdhEndingNotice";
 import { useSetTitle } from "@/contexts/TitleContext";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -49,6 +50,7 @@ export default function XTDHMainPage() {
               </h1>
             </div>
             <div className={INTRO_CONTENT_CLASSES}>
+              <XtdhEndingNotice />
               <p className="tw-m-0">
                 xTDH is an extension of{" "}
                 <Link

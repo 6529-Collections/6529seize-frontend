@@ -1,35 +1,26 @@
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { formatStatFloor } from "@/helpers/Helpers";
 import { XtdhProgressBar } from "@/components/xtdh/stats/subcomponents/XtdhProgressBar";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { useId } from "react";
 
 interface UserXtdhStatsProps {
   readonly generationRate: number;
   readonly incomingRate: number;
   readonly unusedRate: number;
-  readonly onOutboundClick?: (() => void) | undefined;
 }
 
 export function UserXtdhStats({
   generationRate,
   incomingRate,
   unusedRate,
-  onOutboundClick,
 }: Readonly<UserXtdhStatsProps>) {
   const locale = useBrowserLocale();
-  const outboundDescriptionId = useId();
   const outbound = Math.max(generationRate - unusedRate, 0);
   const net = generationRate + incomingRate - outbound;
   const stats = [
     { label: t(locale, "xtdh.stats.generating"), value: generationRate },
     { label: t(locale, "xtdh.stats.inbound"), value: incomingRate },
-    {
-      label: t(locale, "xtdh.stats.outbound"),
-      value: outbound,
-      onClick: onOutboundClick,
-    },
+    { label: t(locale, "xtdh.stats.outbound"), value: outbound },
   ];
   const percentage =
     generationRate > 0
@@ -79,26 +70,6 @@ export function UserXtdhStats({
                 {t(locale, "xtdh.stats.perDay")}
               </span>
             </span>
-            {stat.onClick && (
-              <>
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="tw-size-4 tw-shrink-0 tw-text-iron-400 md:tw-hidden"
-                />
-                <button
-                  type="button"
-                  title={t(locale, "xtdh.stats.actionTitle")}
-                  aria-label={stat.label}
-                  aria-describedby={outboundDescriptionId}
-                  onClick={stat.onClick}
-                  className="tw-absolute tw-inset-0 tw-w-full tw-rounded tw-border-0 tw-bg-transparent focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-white/[0.04]"
-                >
-                  <span id={outboundDescriptionId} className="tw-sr-only">
-                    {t(locale, "xtdh.grant.createHeading")}
-                  </span>
-                </button>
-              </>
-            )}
           </div>
         ))}
       </section>

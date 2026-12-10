@@ -9,12 +9,10 @@ import { UserPageXtdhStatsHeaderSkeleton } from "./user-page-xtdh-stats-header/U
 
 interface UserPageXtdhStatsHeaderProps {
   readonly profileId: string | null;
-  readonly onOutboundClick?: (() => void) | undefined;
 }
 
 export default function UserPageXtdhStatsHeader({
   profileId,
-  onOutboundClick,
 }: Readonly<UserPageXtdhStatsHeaderProps>) {
   const normalizedProfileId = normalizeProfileIdentifier(profileId);
   const hasIdentity = Boolean(normalizedProfileId);
@@ -47,7 +45,6 @@ export default function UserPageXtdhStatsHeader({
       generationRate={statsQuery.data.generationRate}
       incomingRate={statsQuery.data.incomingRate}
       unusedRate={statsQuery.data.unusedRate}
-      onOutboundClick={onOutboundClick}
     />
   );
 }

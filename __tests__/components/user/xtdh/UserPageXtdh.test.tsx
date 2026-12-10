@@ -26,13 +26,13 @@ jest.mock("@/components/user/xtdh/UserPageXtdhStatsHeader", () => () => (
 
 jest.mock("@/components/auth/Auth", () => {
   const React = require("react");
-  return {
-    AuthContext: React.createContext({
-      connectedProfile: null,
-      activeProfileProxy: null,
-    }),
-  };
+  // The context's default value; tests change its fields.
+  const authValue = { connectedProfile: null, activeProfileProxy: null };
+  return { AuthContext: React.createContext(authValue), authValue };
 });
+
+const mockAuth: { connectedProfile: unknown; activeProfileProxy: unknown } =
+  jest.requireMock("@/components/auth/Auth").authValue;
 
 jest.mock("@/components/utils/select/CommonSelect", () => ({
   __esModule: true,
@@ -55,6 +55,26 @@ jest.mock("@/components/utils/select/CommonSelect", () => ({
 describe("UserPageXtdh", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAuth.connectedProfile = null;
+    mockAuth.activeProfileProxy = null;
+  });
+
+  it("says xTDH is ending and offers no new grant to the owner", () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    mockAuth.connectedProfile = { handle: "alice", consolidation_key: "key" };
+    const profile = {
+      handle: "alice",
+      primary_wallet: "0xabc",
+      consolidation_key: "key",
+    } as ApiIdentity;
+    render(<UserPageXtdh profile={profile} />);
+    expect(
+      screen.getByRole("region", { name: "xTDH ends on Thursday 17 December" })
+    ).toHaveTextContent("New xTDH grants have stopped");
+    expect(
+      screen.queryByRole("button", { name: "Grant" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/xTDH Beta/)).not.toBeInTheDocument();
   });
 
   it("does not schedule a second navigation when mounted without a tab", () => {
