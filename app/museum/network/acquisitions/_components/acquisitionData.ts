@@ -14,6 +14,7 @@ import {
 import type {
   AcquisitionPath,
   CatalogueAcquisition,
+  CatalogueLink,
   CatalogueWork,
   Funding,
   PathStep,
@@ -216,6 +217,27 @@ export function groupedSteps(steps: readonly PathStep[]): StepGroup[] {
   return [...groups.values()];
 }
 
+/**
+ * The links of a group of steps, one for each step:
+ * - A step that names one work links its record (the selection that
+ *   authorized the work) under the work's name, else the work itself.
+ * - A step that names no single work links its record when it has one: a
+ *   vote, an acceptance, an accession, a selection of several works.
+ * - A step with neither has no link: a transfer, payment or mint that names
+ *   several works or none, or a transfer of title. Then the group gives
+ *   none, and its count stands alone: a list of some would read as all.
+ */
+export function groupLinks(group: StepGroup): CatalogueLink[] {
+  const links = group.steps.map((step): CatalogueLink | null => {
+    if (step.work === null) return step.evidence;
+    return {
+      label: step.work.label,
+      href: step.evidence?.href ?? step.work.href,
+    };
+  });
+  return links.every((link) => link !== null) ? links : [];
+}
+
 /** The payments recorded among the steps: their count, total and, when all match, each amount, in wei. */
 export function paymentsOf(steps: readonly PathStep[]): {
   readonly count: number;
@@ -265,17 +287,21 @@ export function stepGroupCount(
 
 /**
  * For an open call whose payments name their works: the selected works no
- * payment names, so the page can say which payment is not recorded.
+ * payment names, so the page can say which payment is not recorded. A
+ * payment that names several works pays for each of them.
  */
 export function unpaidWorks(
   acquisition: Pick<CatalogueAcquisition, "path" | "steps" | "works">
 ): CatalogueWork[] {
   if (acquisition.path !== "openCall") return [];
-  const paid = acquisition.steps.filter(
-    (step) => step.step === "paid" && step.work !== null
+  const hrefs = new Set(
+    acquisition.steps.flatMap((step) => {
+      if (step.step !== "paid") return [];
+      const works = step.works ?? (step.work === null ? [] : [step.work]);
+      return works.map((link) => link.href);
+    })
   );
-  if (paid.length === 0) return [];
-  const hrefs = new Set(paid.map((step) => step.work!.href));
+  if (hrefs.size === 0) return [];
   return acquisition.works.filter((work) => !hrefs.has(work.href));
 }
 

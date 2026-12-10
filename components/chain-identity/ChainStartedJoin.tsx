@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -29,11 +29,6 @@ import { chainErrorMessage } from "./chainErrorMessage";
 import { shortHex } from "./chainIdentityUi";
 import { appliesOnText, lapsedReasonText } from "./controlWords";
 import { useChainClock } from "./useChainClock";
-
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-};
 
 const RELAY_POLL_MS = 15_000;
 const TX_POLL_MS = 5_000;
@@ -220,7 +215,7 @@ function rowState(
   return {
     text: t(locale, "chainIdentity.wallets.started", {
       wallet: input.wallet,
-      date: formatDate(locale, input.expiresAtMs, DATE_TIME),
+      date: formatUtcDateTime(locale, input.expiresAtMs),
     }),
     actions: "withdraw",
   };
@@ -554,7 +549,7 @@ export default function ChainStartedJoin({
         <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-text-iron-400">
           {t(locale, "chainIdentity.wallets.withdrawNote", {
             wallet,
-            date: formatDate(locale, join.expiresAtMs, DATE_TIME),
+            date: formatUtcDateTime(locale, join.expiresAtMs),
           })}
         </p>
       )}
