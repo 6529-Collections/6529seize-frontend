@@ -3129,15 +3129,14 @@
         "The current backend coefficient is 0.1.",
         "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
         "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
-        "The key idea is grants: a profile that produces xTDH can grant future xTDH flow to all tokens in an external ERC-721 collection or to a selected subset of tokens.",
-        "To select a collection in Create New Grant, paste its Ethereum contract address (0x followed by 40 hexadecimal characters), select the ERC-721 result, then choose all tokens, individual IDs, or ranges. Collection-name search, ENS names, and marketplace URLs are not supported for this lookup.",
-        "If collection metadata fails to load, use Try again. A missing or non-ERC-721 result cannot be selected. Contract metadata lookup is not a spam or authenticity check.",
+        "xTDH is ending. New xTDH grants have stopped, and 6529.io no longer offers a way to create one. A grantor can still stop or revoke a grant they made. On Thursday 17 December 2026 6529.io removes every xTDH balance and publishes one file with every identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH.",
+        "A grant sends part of a profile's future xTDH to all tokens in an external ERC-721 collection or to a selected subset of tokens. Existing grants keep giving until the grantor stops or revokes them, or until xTDH ends on 17 December 2026.",
         "If you own a token with an active grant, you receive your share of that grant while you own the token.",
         "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
         "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
         "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
         "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "No produced xTDH is intended to disappear; it is allocated to someone.",
+        "Until 17 December 2026, all produced xTDH goes to someone and none disappears. On 17 December 6529.io removes every xTDH balance.",
         "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
         "Profile xTDH information is available under /{user}/xtdh when visible."
       ],
@@ -7268,8 +7267,9 @@
       "facts": [
         "Profile xTDH lives at /{user}/xtdh.",
         "The tab has received and granted views where available.",
-        "Owner mode affects which xTDH grant actions are visible.",
-        "Granted and Received use text buttons without a background, with compact text below medium widths and larger text on desktop. Granted status filters use rounded pills on all screen sizes. Owners can use + Grant beside the view buttons or the Outbound stat to switch to Granted, scroll to Create New Grant and focus its first input."
+        "The tab's label is xTDH. A notice at the top says xTDH ends on Thursday 17 December 2026, that new grants have stopped and that a grantor can still stop or revoke a grant they made.",
+        "In owner mode, Stop Grant and Revoke Grant appear on Pending and Granted grants. There is no Grant button or grant form, and Outbound is a plain stat.",
+        "Granted and Received use text buttons without a background, with compact text below medium widths and larger text on desktop. Granted status filters use rounded pills on all screen sizes."
       ],
       "canonical_path": "/{user}/xtdh",
       "related_paths": ["/network/xtdh"],
@@ -7323,7 +7323,7 @@
       "facts": [
         "The xTDH granted view lists grants and documents grant actions. Collection thumbnails show an NFT placeholder when artwork is missing or cannot load.",
         "Open a grant's Show tokens disclosure to view its token artwork. If indexed artwork is missing, the grid can recover artwork and placeholder names from original Arweave or IPFS metadata. Unavailable artwork shows the token ID; a failed thumbnail shows Load Error while the token details remain visible. Close and reopen the disclosure to retry the image.",
-        "A create-new-grant flow is available where owner permissions allow it.",
+        "New xTDH grants have stopped, so there is no create-new-grant flow. Owners can still stop or revoke their existing grants until xTDH ends on 17 December 2026.",
         "A grant with an end shows Last grant: the final daily xTDH run that can add xTDH for it, at 00:00 UTC on the UTC date of the grant's end. It is shown in UTC, so every viewer sees the same run.",
         "Use profile xTDH for profile-specific grants and Network xTDH for global context.",
         "Grants appear as separate cards with swipeable status filter chips. Below medium widths, eligible owner Stop Grant and Revoke Grant actions are in the three-dot Grant actions bottom sheet; desktop keeps individual buttons. The same confirmation dialogs are required."

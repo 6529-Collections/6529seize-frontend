@@ -42,7 +42,6 @@ export default function XtdhPage(): ReactElement {
 
   return (
     <div className="tailwind-scope tw-space-y-6">
-      <XtdhEndingNotice />
       <section className="tw-space-y-4">
         <header className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-start sm:tw-justify-between">
           <div>
@@ -61,6 +60,7 @@ export default function XtdhPage(): ReactElement {
             xTDH Overview
           </Link>
         </header>
+        <XtdhEndingNotice />
         <div className="tw-mt-2">{statsSection}</div>
       </section>
       <XtdhReceivedSection profileId={null} requireIdentity={false} />

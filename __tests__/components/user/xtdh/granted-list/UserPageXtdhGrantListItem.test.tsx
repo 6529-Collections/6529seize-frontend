@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { UserPageXtdhGrantListItem } from "@/components/user/xtdh/granted-list/subcomponents/UserPageXtdhGrantListItem";
 import type { ApiXTdhGrantsPage } from "@/generated/models/ApiXTdhGrantsPage";
@@ -17,6 +18,13 @@ jest.mock("@/hooks/useAlchemyNftQueries", () => ({
 
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: jest.fn().mockReturnValue({ setToast: jest.fn() }),
+}));
+
+const mockCommonApiPost = jest.fn().mockResolvedValue({});
+
+jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
+  commonApiPost: (...args: unknown[]) => mockCommonApiPost(...args),
 }));
 
 // Removed mock for ReactQueryWrapper
@@ -134,6 +142,40 @@ describe("UserPageXtdhGrantListItem", () => {
       "2025-12-04T00:00:00.000Z"
     );
   });
+
+  it.each([
+    { state: "a pending grant that has not started", valid_from: null },
+    { state: "a running grant", valid_from: 1_700_000_000_000 },
+  ])(
+    "revokes $state with an end date no later than now",
+    async ({ valid_from }) => {
+      const user = userEvent.setup();
+      const grant = createGrant({
+        status:
+          valid_from === null
+            ? ApiXTdhGrantStatus.Pending
+            : ApiXTdhGrantStatus.Granted,
+        valid_from,
+      });
+      renderWithProviders(
+        <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
+      );
+
+      await user.click(screen.getByRole("button", { name: "Revoke Grant" }));
+      const confirm = screen.getAllByRole("button", { name: "Revoke Grant" });
+      await user.click(confirm.at(-1)!);
+
+      // The API takes only an end date earlier than the grant's current one;
+      // no end date would ask for a grant without an end.
+      await waitFor(() => expect(mockCommonApiPost).toHaveBeenCalledTimes(1));
+      const validTo = mockCommonApiPost.mock.calls[0][0].body.valid_to;
+      expect(typeof validTo).toBe("number");
+      expect(validTo).toBeLessThanOrEqual(Date.now());
+      if (valid_from !== null) {
+        expect(validTo).toBe(valid_from);
+      }
+    }
+  );
 });
 
 function createGrant(overrides: Partial<Grant> = {}): Grant {

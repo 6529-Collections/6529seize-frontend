@@ -91,7 +91,8 @@ export function UserPageXtdhGrantListItem({
       await commonApiPost({
         endpoint: `xtdh/grants/${grant.id}`,
         body: {
-          valid_to: grant.valid_from,
+          // A pending grant has not started: end it now.
+          valid_to: grant.valid_from ?? Date.now(),
         },
       });
     },

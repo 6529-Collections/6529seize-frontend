@@ -12,9 +12,12 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/profile/xtdh",
 }));
 
-jest.mock("@/components/user/xtdh/UserPageXtdhGranted", () => () => (
-  <div data-testid="granted-view" />
-));
+const mockGrantedProps = jest.fn();
+
+jest.mock("@/components/user/xtdh/UserPageXtdhGranted", () => (props: any) => {
+  mockGrantedProps(props);
+  return <div data-testid="granted-view" />;
+});
 
 jest.mock("@/components/xtdh/user/received", () => () => (
   <div data-testid="received-view" />
@@ -76,6 +79,43 @@ describe("UserPageXtdh", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/xTDH Beta/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    {
+      viewer: "the owner",
+      connectedProfile: { handle: "alice", consolidation_key: "key" },
+      activeProfileProxy: null,
+      isSelf: true,
+    },
+    {
+      viewer: "the owner acting as a proxy",
+      connectedProfile: { handle: "alice", consolidation_key: "key" },
+      activeProfileProxy: { id: "proxy" },
+      isSelf: false,
+    },
+    {
+      viewer: "another identity",
+      connectedProfile: { handle: "bob", consolidation_key: "other" },
+      activeProfileProxy: null,
+      isSelf: false,
+    },
+  ])(
+    "lets $viewer stop or revoke grants: $isSelf",
+    ({ connectedProfile, activeProfileProxy, isSelf }) => {
+      mockUseSearchParams.mockReturnValue(new URLSearchParams("tab=granted"));
+      mockAuth.connectedProfile = connectedProfile;
+      mockAuth.activeProfileProxy = activeProfileProxy;
+      const profile = {
+        handle: "alice",
+        primary_wallet: "0xabc",
+        consolidation_key: "key",
+      } as ApiIdentity;
+      render(<UserPageXtdh profile={profile} />);
+      expect(mockGrantedProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ isSelf })
+      );
+    }
+  );
 
   it("does not schedule a second navigation when mounted without a tab", () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams());

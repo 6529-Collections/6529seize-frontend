@@ -7,7 +7,11 @@ The `xTDH` tab at `/{user}/xtdh` has two views:
 - `Granted`: grants created by the viewed profile.
 - `Received`: collections, tokens, and contributors sending xTDH to the viewed profile.
 
-The profile tab label shows `Beta`, and the xTDH test/demo banner is always visible.
+xTDH is ending. New grants have stopped, and on Thursday 17 December 2026
+6529.io removes every xTDH balance and publishes one file with every
+identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH. A notice
+at the top of the tab says this and that a grantor can still stop or revoke a
+grant they made. The profile tab label is `xTDH`, without a `Beta` badge.
 
 This page owns shared tab-shell behavior. View-specific behavior is owned by:
 
@@ -53,7 +57,7 @@ View-specific query keys:
   widths, the buttons use compact text; desktop uses larger text.
 - First load shows skeleton cards.
 - Fetch failure shows inline error text and `Retry`.
-- In owner mode, the `Outbound` card is a quick action that switches to `Granted` and scrolls to `Create New Grant`.
+- `Outbound` is a plain stat in every mode; it has no action.
 
 ## Access and Owner Mode
 
@@ -63,10 +67,9 @@ View-specific query keys:
 
 Owner-only actions:
 
-- use `+ Grant` beside the Granted/Received switch to open the existing create form,
-- create a grant,
-- stop or revoke grants in `Pending` or `Granted` status,
-- use the `Outbound` quick action in the stats header.
+- stop or revoke grants in `Pending` or `Granted` status.
+
+New grants have stopped, so the tab has no `Grant` button or grant form.
 
 ## User Journey
 
@@ -85,15 +88,11 @@ Owner-only actions:
 
 ## Limitations / Notes
 
-- xTDH is in test/demo mode. Data can reset after the test period.
-- The `Outbound` quick action is hidden outside owner mode.
-- The owner shortcut keeps its Outbound name and uses the existing Create New
-  Grant heading as its screen-reader description.
-- Localization is partial: stats, the grant heading and owner action names use
+- Localization is partial: stats, the ending notice and owner action names use
   message keys, with missing translations falling back to `en-US`. Remaining
-  filter/status labels, grant-form copy, confirmations and received controls
-  retain English copy. Profile UI maintainers own migrating these remaining
-  strings and their accessible names together in a later localization pass.
+  filter/status labels, confirmations and received controls retain English
+  copy. Profile UI maintainers own migrating these remaining strings and their
+  accessible names together in a later localization pass.
 
 ## Related Pages
 

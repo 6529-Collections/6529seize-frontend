@@ -152,12 +152,22 @@ test.describe("Profile xTDH compact design @auth @medium @local-only", () => {
     await installFixtures(page, getSandboxApiOrigin(baseURL));
   });
 
-  test("keeps owner shortcuts, status filters, disclosures and confirmations available", async ({
+  test("shows the ending notice and keeps status filters, disclosures and Stop/Revoke confirmations available", async ({
     page,
     isMobile,
   }) => {
     await seedOwner(page);
     await page.goto("/playwright/xtdh?tab=granted");
+    // xTDH is ending: the notice says so, and nothing makes a new grant.
+    await expect(
+      page.getByRole("region", {
+        name: "xTDH ends on Thursday 17 December",
+        exact: true,
+      })
+    ).toContainText("You can still stop or revoke a grant you made.");
+    await expect(
+      page.getByRole("button", { name: "Grant", exact: true })
+    ).toHaveCount(0);
     await expect(page.getByText("Generating", { exact: true })).toBeVisible();
     const granted = page.getByRole("button", { name: "Granted", exact: true });
     await expect(granted).toHaveAttribute("aria-pressed", "true");
@@ -278,17 +288,14 @@ test.describe("Profile xTDH compact design @auth @medium @local-only", () => {
     await statusTabs
       .getByRole("tab", { name: "Failed", exact: true })
       .press("Home");
-    await page.getByRole("button", { name: "Received", exact: true }).click();
-    await page.getByRole("button", { name: "Grant", exact: true }).click();
+    const received = page.getByRole("button", {
+      name: "Received",
+      exact: true,
+    });
+    await received.click();
+    await expect(received).toHaveAttribute("aria-pressed", "true");
+    await granted.click();
     await expect(granted).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page.getByRole("heading", { name: "Create New Grant", exact: true })
-    ).toBeVisible();
-    await expect(
-      page.getByPlaceholder("Paste an Ethereum contract address…", {
-        exact: true,
-      })
-    ).toBeFocused();
     await expectNoHorizontalOverflow(page);
     await page
       .getByRole("progressbar", { name: "Granted Rate" })
