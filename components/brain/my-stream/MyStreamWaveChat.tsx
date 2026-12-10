@@ -625,6 +625,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
                   stableReplyPreviewLayout={stableReplyPreviewLayout}
                   onCancelReplyQuote={onCancelReplyQuote}
                   onReplyTargetUnavailable={onCancelReplyQuote}
+                  onRestoreReplyTarget={setActiveDropForWave}
                   onDropAddedToQueue={onDropAddedToQueue}
                   wave={wave}
                   dropId={null}

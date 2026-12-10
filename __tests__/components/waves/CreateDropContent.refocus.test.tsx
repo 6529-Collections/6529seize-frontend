@@ -12,10 +12,16 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
+import { SignedWriteCancelledError } from "@/lib/device-signing/signing-decision";
+import {
+  ActiveDropAction,
+  type ActiveDropState,
+} from "@/types/dropInteractionTypes";
 
 const mockInputFocus = jest.fn();
 const mockInputBlur = jest.fn();
 const mockInputClear = jest.fn();
+const mockInputSetMarkdown = jest.fn();
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
 const mockSetToast = jest.fn();
 const mockSetDrop = jest.fn();
@@ -85,6 +91,14 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 jest.mock("@/components/waves/CreateDropReplyingWrapper", () => () => (
   <div data-testid="reply-wrapper" />
 ));
+// Whether this device can sign the post where it must; ready by default.
+const mockReadyToSend = jest.fn(async () => true);
+jest.mock(
+  "@/components/waves/create-drop-content/device-signing-ready",
+  () => ({
+    isReadyToSendSigned: () => mockReadyToSend(),
+  })
+);
 jest.mock("@/components/waves/CreateDropActions", () => () => (
   <div data-testid="actions" />
 ));
@@ -95,6 +109,7 @@ jest.mock("@/components/waves/CreateDropInput", () => {
     default: ReactLib.forwardRef((props: any, ref: any) => {
       ReactLib.useImperativeHandle(ref, () => ({
         clearEditorState: mockInputClear,
+        setMarkdown: mockInputSetMarkdown,
         expandMentionAliases: async () => ({
           completed: true,
           editorState: undefined,
@@ -243,20 +258,24 @@ const renderSubject = ({
   drop = createStoredDrop(),
   waveOverride = wave,
   submitDrop = jest.fn(() => true),
+  activeDrop = null,
+  onCancelReplyQuote = jest.fn(),
 }: {
   readonly isDropMode?: boolean;
   readonly isChatBlockedBySlowMode?: boolean;
   readonly drop?: any;
   readonly waveOverride?: any;
   readonly submitDrop?: jest.Mock;
+  readonly activeDrop?: ActiveDropState | null;
+  readonly onCancelReplyQuote?: jest.Mock;
 } = {}) => {
   render(
     <ReactQueryWrapperContext.Provider
       value={{ addOptimisticDrop: mockAddOptimisticDrop } as any}
     >
       <CreateDropContent
-        activeDrop={null}
-        onCancelReplyQuote={jest.fn()}
+        activeDrop={activeDrop}
+        onCancelReplyQuote={onCancelReplyQuote}
         wave={waveOverride}
         drop={drop}
         isStormMode={false}
@@ -737,5 +756,82 @@ describe("CreateDropContent submission focus", () => {
     );
     await waitFor(() => expect(mockInputClear).toHaveBeenCalled());
     expect(mockInputFocus).not.toHaveBeenCalled();
+  });
+
+  const replyTarget = {
+    action: ActiveDropAction.REPLY,
+    drop: { id: "parent-drop", wave: { id: "wave-1" }, parts: [] },
+    partId: 1,
+  } as unknown as ActiveDropState;
+
+  it("keeps the draft and its reply when the user won't turn on signed posts before sending", async () => {
+    mockReadyToSend.mockResolvedValueOnce(false);
+    const onCancelReplyQuote = jest.fn();
+    const { submitDrop } = renderSubject({
+      activeDrop: replyTarget,
+      onCancelReplyQuote,
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => expect(mockReadyToSend).toHaveBeenCalled());
+    expect(submitDrop).not.toHaveBeenCalled();
+    expect(mockInputClear).not.toHaveBeenCalled();
+    expect(mockSetDrop).not.toHaveBeenCalled();
+    // The reply stays: nothing cancels it.
+    expect(onCancelReplyQuote).not.toHaveBeenCalled();
+  });
+
+  it("brings the draft and its reply back when a send is cancelled at a signing prompt", async () => {
+    const submitDrop = jest.fn(() => true);
+    const onRestoreReplyTarget = jest.fn();
+    // The parent's draft state, which the composer clears and restores.
+    function Subject() {
+      const [drop, setDrop] =
+        React.useState<React.ComponentProps<typeof CreateDropContent>["drop"]>(
+          createStoredDrop()
+        );
+      return (
+        <ReactQueryWrapperContext.Provider
+          value={{ addOptimisticDrop: mockAddOptimisticDrop } as any}
+        >
+          <CreateDropContent
+            activeDrop={replyTarget}
+            onCancelReplyQuote={jest.fn()}
+            onRestoreReplyTarget={onRestoreReplyTarget}
+            wave={wave}
+            drop={drop}
+            isStormMode={false}
+            isDropMode={false}
+            dropId={null}
+            setDrop={setDrop}
+            setIsStormMode={mockSetIsStormMode}
+            onDropModeChange={mockOnDropModeChange}
+            onSwitchToDropModeWithUrl={jest.fn()}
+            submitDrop={submitDrop}
+            dropModeToggleExitLabel={null}
+            canExitDropMode={true}
+            isChatBlockedBySlowMode={false}
+            submissionExperience={WaveSubmissionExperience.DEFAULT}
+          />
+        </ReactQueryWrapperContext.Provider>
+      );
+    }
+    render(<Subject />);
+    const submitButton = screen.getByRole("button", { name: "submit" });
+    await userEvent.click(submitButton);
+    await waitFor(() => expect(mockInputClear).toHaveBeenCalled());
+
+    const body = (submitDrop.mock.calls[0] as any[])[0];
+    let handled: unknown;
+    act(() => {
+      handled = body.onError(new SignedWriteCancelledError());
+    });
+
+    // The post wasn't sent; the composer has it again and no error shows.
+    expect(handled).toBe(true);
+    expect(mockInputSetMarkdown).toHaveBeenCalledWith("queued part");
+    expect(onRestoreReplyTarget).toHaveBeenCalledWith(replyTarget);
+    expect(mockSetToast).not.toHaveBeenCalled();
   });
 });

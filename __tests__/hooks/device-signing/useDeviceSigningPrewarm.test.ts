@@ -6,8 +6,13 @@ jest.mock("@/lib/device-signing/feature", () => ({
   isSignedMessagesEnabled: () => mockEnabled,
 }));
 
+let mockWallet: string | null = "0xabc";
+jest.mock("@/services/auth/auth.utils", () => ({
+  getWalletAddress: () => mockWallet,
+}));
+
 const mockPrewarm = jest.fn(async () => undefined);
-jest.mock("@/lib/device-signing/sign-write", () => ({
+jest.mock("@/lib/device-signing/prewarm", () => ({
   prewarmDeviceSigning: () => mockPrewarm(),
 }));
 
@@ -19,34 +24,49 @@ const setVisibility = (state: DocumentVisibilityState) => {
   document.dispatchEvent(new Event("visibilitychange"));
 };
 
+/** The warming code loads on first use; let any pending load finish. */
+const expectWarmed = async (times: number) => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(mockPrewarm).toHaveBeenCalledTimes(times);
+};
+
 describe("useDeviceSigningPrewarm", () => {
   beforeEach(() => {
     mockEnabled = true;
+    mockWallet = "0xabc";
     mockPrewarm.mockClear();
   });
 
-  it("warms on mount, when the tab becomes visible and on composer focus", () => {
+  it("warms on mount, when the tab becomes visible and on composer focus", async () => {
     const { result, unmount } = renderHook(() => useDeviceSigningPrewarm());
-    expect(mockPrewarm).toHaveBeenCalledTimes(1);
+    await expectWarmed(1);
 
     setVisibility("hidden");
-    expect(mockPrewarm).toHaveBeenCalledTimes(1);
+    await expectWarmed(1);
     setVisibility("visible");
-    expect(mockPrewarm).toHaveBeenCalledTimes(2);
+    await expectWarmed(2);
 
     result.current();
-    expect(mockPrewarm).toHaveBeenCalledTimes(3);
+    await expectWarmed(3);
 
     unmount();
     setVisibility("visible");
-    expect(mockPrewarm).toHaveBeenCalledTimes(3);
+    await expectWarmed(3);
   });
 
-  it("does nothing while signed messages are off", () => {
+  it("does nothing while signed messages are off", async () => {
     mockEnabled = false;
     const { result } = renderHook(() => useDeviceSigningPrewarm());
     result.current();
     setVisibility("visible");
-    expect(mockPrewarm).not.toHaveBeenCalled();
+    await expectWarmed(0);
+  });
+
+  it("does nothing for a visitor without a wallet", async () => {
+    mockWallet = null;
+    const { result } = renderHook(() => useDeviceSigningPrewarm());
+    result.current();
+    setVisibility("visible");
+    await expectWarmed(0);
   });
 });
