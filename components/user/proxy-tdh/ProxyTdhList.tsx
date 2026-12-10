@@ -106,6 +106,42 @@ export default function ProxyTdhList({
   );
 }
 
+/** "to" the holder on the giver's list; "from" the giver on the holder's. */
+function sideWords(
+  locale: SupportedLocale,
+  side: ProxyTdhSide,
+  grant: PtdhGrant,
+  handleOf: (id: Hex) => string | null
+) {
+  if (side === "gave") {
+    return tRich(locale, "proxyTdh.row.to", {
+      party: (
+        <PartyName
+          key="party"
+          locale={locale}
+          party={grant.grantee}
+          handleOf={handleOf}
+        />
+      ),
+    });
+  }
+  const key =
+    grant.grantee.kind === "wallet"
+      ? "proxyTdh.row.fromToWallet"
+      : "proxyTdh.row.from";
+  return tRich(locale, key, {
+    party: (
+      <PartyName
+        key="party"
+        locale={locale}
+        party={{ kind: "identity", principalId: grant.grantor, wallet: null }}
+        handleOf={handleOf}
+      />
+    ),
+    wallet: shortOf(grant.grantee.wallet ?? ""),
+  });
+}
+
 function GrantRows({
   locale,
   side,
@@ -133,38 +169,7 @@ function GrantRows({
               amount: tdhText(grant.amount),
             })}{" "}
             <span className="tw-font-normal tw-text-iron-300">
-              {side === "gave"
-                ? tRich(locale, "proxyTdh.row.to", {
-                    party: (
-                      <PartyName
-                        key="party"
-                        locale={locale}
-                        party={grant.grantee}
-                        handleOf={handleOf}
-                      />
-                    ),
-                  })
-                : tRich(
-                    locale,
-                    grant.grantee.kind === "wallet"
-                      ? "proxyTdh.row.fromToWallet"
-                      : "proxyTdh.row.from",
-                    {
-                      party: (
-                        <PartyName
-                          key="party"
-                          locale={locale}
-                          party={{
-                            kind: "identity",
-                            principalId: grant.grantor,
-                            wallet: null,
-                          }}
-                          handleOf={handleOf}
-                        />
-                      ),
-                      wallet: shortOf(grant.grantee.wallet ?? ""),
-                    }
-                  )}
+              {sideWords(locale, side, grant, handleOf)}
             </span>
           </p>
           <p className="tw-mb-0 tw-mt-1 tw-text-iron-300">

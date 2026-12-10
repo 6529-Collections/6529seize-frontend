@@ -44,10 +44,12 @@ export function tdhText(amount: string): string {
     return "–";
   }
   const negative = value < 0n;
-  const digits = (negative ? -value : value)
-    .toString()
-    .replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${negative ? "−" : ""}${digits}`;
+  const whole = (negative ? -value : value).toString();
+  const groups: string[] = [];
+  for (let end = whole.length; end > 0; end -= 3) {
+    groups.unshift(whole.slice(Math.max(0, end - 3), end));
+  }
+  return `${negative ? "−" : ""}${groups.join(",")}`;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -67,7 +69,7 @@ export function dayText(day: number): string {
   if (!Number.isFinite(date.getTime())) {
     return "–";
   }
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()] ?? ""} ${date.getUTCFullYear()}`;
 }
 
 /**

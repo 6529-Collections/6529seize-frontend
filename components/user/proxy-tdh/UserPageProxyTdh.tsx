@@ -48,6 +48,8 @@ export default function UserPageProxyTdh({
     queryFn: ({ signal }) =>
       readProxyTdh({ handle: profile.handle, wallets }, signal),
   });
+  // The lists, once read, of an identity; a wallet alone has none.
+  const listed = lists.data?.principalId === null ? undefined : lists.data;
 
   return (
     <div className="tw-space-y-6" data-testid="proxy-tdh-tab">
@@ -90,7 +92,7 @@ export default function UserPageProxyTdh({
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
       )}
-      {lists.data && lists.data.principalId !== null && (
+      {listed && (
         <>
           <ProxyTdhList
             locale={locale}
@@ -105,8 +107,8 @@ export default function UserPageProxyTdh({
                 ? t(locale, "proxyTdh.tab.youGaveNone")
                 : t(locale, "proxyTdh.tab.theyGaveNone", { name })
             }
-            grants={lists.data.gave}
-            handles={lists.data.handles}
+            grants={listed.gave}
+            handles={listed.handles}
             viewerIsGiver={isOwn}
           />
           <ProxyTdhList
@@ -122,8 +124,8 @@ export default function UserPageProxyTdh({
                 ? t(locale, "proxyTdh.tab.youHoldNone")
                 : t(locale, "proxyTdh.tab.theyHoldNone", { name })
             }
-            grants={lists.data.holds}
-            handles={lists.data.handles}
+            grants={listed.holds}
+            handles={listed.handles}
             viewerIsGiver={false}
           />
         </>
