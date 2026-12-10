@@ -47,10 +47,10 @@ and honours `stale-while-revalidate`:
   404 and 503 answers, and the malformed wave id rewrite. They do not rely on
   the default TTL of 0. The xTDH grants file links,
   `/open-data/xtdh-grants.csv` and `/open-data/xtdh-grants/{day}.csv`, carry
-  the same header, because their redirect moves each day. The fixed path redirects in `proxy.ts` carry no
-  `Cache-Control`, so they are not stored either. Error responses use an
-  error-caching minimum of 0, so a transient 5xx or 404 is never held at the
-  edge.
+  the same header, because their redirect moves each day. The fixed path
+  redirects in `proxy.ts` carry no `Cache-Control`, so they are not stored
+  either. Error responses use an error-caching minimum of 0, so a transient
+  5xx or 404 is never held at the edge.
 
 | Path                            | Cache key                                                                                                                                            | Notes                                                                                                                    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

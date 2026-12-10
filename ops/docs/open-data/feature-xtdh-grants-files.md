@@ -52,8 +52,9 @@ Each is a 404 with one line of plain text:
 - The links always lead to the production files, on staging too, and the
   staging access gate doesn't apply to them.
 - A redirect doesn't check that the file exists. If a day's file is missing
-  or late, from 01:30 UTC that day both its day link and the fixed link lead
-  to the media host's error answer until the file is there.
+  or late, from 01:30 UTC that day its day link leads to the media host's
+  error answer until the file is there. The fixed link does the same until
+  the file is there or, before 14 December, the next day's file is linked.
 - If the 14 December file is never written, no later day takes over. The
   fixed link then stays broken until a code change, such as removing
   14 December from the list of days.
