@@ -1,5 +1,6 @@
 "use client";
 
+import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemeCollaborationPanel } from "@/components/waves/memes/collaborations/MemeCollaborationPanel";
 import { shouldLoadMemeCollaboration } from "@/components/waves/memes/collaborations/shouldLoadMemeCollaboration";
@@ -84,6 +85,7 @@ export const SingleWaveDropInfoPanel = ({
                 />
               </div>
             )}
+            <ChainEntryEditSlot drop={drop} />
             {canDelete && drop.drop_type !== ApiDropType.Winner && (
               <div className="tw-w-full tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pb-6 tw-pt-6">
                 <WaveDropDeleteButton drop={drop} />
