@@ -8,6 +8,7 @@ import { shareTextFileInNativeApp } from "@/helpers/capacitorBlobDownload.helper
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh-ending";
 import { isShareCancelError } from "@/utils/error";
 
 import {
