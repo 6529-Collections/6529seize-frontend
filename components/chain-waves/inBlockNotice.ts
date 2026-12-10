@@ -25,6 +25,7 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   RatingSet: "rating",
   SubmissionCreate: "entry",
   SubmissionWithdraw: "withdrawal",
+  SubmissionEdit: "edit",
   DecisionCreate: "decision",
   DecisionOpen: "decision",
 };
