@@ -1727,6 +1727,10 @@
       "classification": "crawlable",
       "family": "network"
     },
+    "/network/approvals": {
+      "classification": "crawlable",
+      "family": "network"
+    },
     "/network/definitions": {
       "classification": "crawlable",
       "family": "network"

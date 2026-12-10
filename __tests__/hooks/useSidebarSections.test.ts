@@ -149,6 +149,7 @@ describe("useSidebarSections", () => {
         name: "Wallet Consolidation",
         href: "/network/tdh/consolidation",
       },
+      { name: "6529 Approvals", href: "/network/approvals" },
     ]);
     expect(aboutSection?.subsections[3]?.items).toEqual([
       { name: "Safe Collecting", href: "/safe-collecting" },

@@ -179,6 +179,7 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
       "/network/tdh/consolidation",
       "tdhConsolidation"
     ),
+    aboutRouteItem("network-approvals", "/network/approvals", "approvals"),
   ]),
   aboutGroup("delegationWallets", [
     aboutRouteItem("delegation-center", "/safe-collecting", "delegationCenter"),

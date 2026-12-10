@@ -149,7 +149,8 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/notifications`, `/preferences`, `/content-preferences`,
   `/content-moderation`, `/nft-activity`
 - Network:
-  `/network`, `/network/activity`, `/network/definitions`,
+  `/network`, `/network/activity`, `/network/approvals`,
+  `/network/definitions`,
   `/network/health`, `/network/health/network-tdh`, `/network/levels`,
   `/network/nerd/{param*}`, `/network/tdh`,
   `/network/tdh/historic-boosts`, `/network/xtdh`, `/xtdh`

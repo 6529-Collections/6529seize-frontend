@@ -95,8 +95,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/network/xtdh` (`xTDH Overview`), `/xtdh` (`xTDH Allocations Dashboard`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, and
-  `/network/tdh/historic-boosts`.
+  `/network/nerd`,
+  `/network/tdh/historic-boosts`, and `/network/approvals`.
 - Open `Drop Forge`:
   use the standalone row after `About` when the current wallet can access the
   landing route.
