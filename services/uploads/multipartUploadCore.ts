@@ -283,12 +283,48 @@ function assertImageProcessingDidNotFail(
   }
 }
 
+type MediaStatusRead =
+  | { readonly ok: true; readonly status: ApiCompleteMultipartUploadResponse }
+  | { readonly ok: false; readonly error: unknown };
+
+/** One status read. An abort is thrown; any other failure is returned. */
+async function readMediaStatus(
+  mediaUploadId: string,
+  signal?: AbortSignal
+): Promise<MediaStatusRead> {
+  try {
+    const status = await commonApiFetch<ApiCompleteMultipartUploadResponse>({
+      endpoint: `drop-media/uploads/${encodeURIComponent(mediaUploadId)}`,
+      ...(signal ? { signal } : {}),
+    });
+    return { ok: true, status };
+  } catch (error) {
+    if (signal?.aborted || isAbortError(error)) {
+      throw error;
+    }
+    return { ok: false, error };
+  }
+}
+
+/** Waits out the rest of the least time between two poll starts. */
+async function pauseBeforeNextPoll(
+  pollStartedAt: number,
+  signal?: AbortSignal
+): Promise<void> {
+  const pauseMs =
+    MEDIA_READY_POLL_MIN_INTERVAL_MS - (Date.now() - pollStartedAt);
+  if (pauseMs > 0) {
+    await sleep(pauseMs, signal);
+  }
+}
+
 async function waitForMediaReady(
   completionData: ApiCompleteMultipartUploadResponse,
   locale: SupportedLocale,
   signal?: AbortSignal
 ): Promise<ApiCompleteMultipartUploadResponse> {
-  if (!completionData.media_upload_id) {
+  const mediaUploadId = completionData.media_upload_id;
+  if (!mediaUploadId) {
     return completionData;
   }
 
@@ -305,33 +341,16 @@ async function waitForMediaReady(
   let lastPollError: unknown;
   while (Date.now() < deadline) {
     const pollStartedAt = Date.now();
-    let status: ApiCompleteMultipartUploadResponse | undefined;
-    try {
-      status = await commonApiFetch<ApiCompleteMultipartUploadResponse>({
-        endpoint: `drop-media/uploads/${encodeURIComponent(
-          completionData.media_upload_id
-        )}`,
-        ...(signal ? { signal } : {}),
-      });
-    } catch (error) {
-      if (signal?.aborted || isAbortError(error)) {
-        throw error;
-      }
-      lastPollError = error;
+    // Polls run one after another: each waits for the previous answer.
+    const read = await readMediaStatus(mediaUploadId, signal);
+    if (!read.ok) {
+      lastPollError = read.error;
+    } else if (read.status.media_status === ApiDropMediaStatus.Ready) {
+      return read.status;
+    } else {
+      assertImageProcessingDidNotFail(read.status, locale);
     }
-
-    if (status?.media_status === ApiDropMediaStatus.Ready) {
-      return status;
-    }
-    if (status) {
-      assertImageProcessingDidNotFail(status, locale);
-    }
-
-    const pauseMs =
-      MEDIA_READY_POLL_MIN_INTERVAL_MS - (Date.now() - pollStartedAt);
-    if (pauseMs > 0) {
-      await sleep(pauseMs, signal);
-    }
+    await pauseBeforeNextPoll(pollStartedAt, signal);
   }
 
   if (lastPollError instanceof Error) {
