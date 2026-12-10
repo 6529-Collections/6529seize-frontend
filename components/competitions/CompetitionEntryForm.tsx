@@ -46,7 +46,6 @@ import {
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import type { SupportedLocale } from "@/i18n/locales";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
@@ -61,10 +60,7 @@ import {
   EDIT_WORDS,
   editPrompt,
 } from "@/components/chain-waves/chainEntryEditWords";
-import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import type { Hex } from "viem";
-import type { CreateDropConfig } from "@/entities/IDrop";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import {
   editorStartWordsOf,
@@ -73,7 +69,6 @@ import {
   withKeptMedia,
   withUntouchedWords,
 } from "@/lib/chain-waves/entryEdit";
-import type { EntryFields } from "@/lib/chain-waves/entryManifest";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -87,32 +82,15 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
+import {
+  editorStartOf,
+  KeptMediaChoice,
+  nomineeOf,
+  type CompetitionEntryEdit,
+} from "./CompetitionEntryEdit";
+import { chainStageLabel } from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
-
-/** What the form shows while an entry is on its way to the 6529 Network. */
-const CHAIN_STAGE_LABEL: Record<
-  Exclude<ChainEntryStage, "in_block" | "waiting">,
-  string
-> = {
-  preparing: "Getting your entry ready.",
-  wallet: "Waiting for your wallet.",
-  sending: "Sending to the 6529 Network.",
-};
-
-/** The line under the form for where the entry stands. */
-const chainStageLabel = (
-  locale: SupportedLocale,
-  stage: ChainEntryStage
-): string => {
-  if (stage === "in_block") {
-    return inBlockWords(locale).stageDone;
-  }
-  if (stage === "waiting") {
-    return inBlockWords(locale).stageWaiting;
-  }
-  return CHAIN_STAGE_LABEL[stage];
-};
 
 function getEntryReferences(
   snapshot: NonNullable<ReturnType<DropEditorHandles["getDropSnapshot"]>>,
@@ -149,85 +127,6 @@ function isSameIdentity(
     (selected.profileId !== null && selected.profileId === own.profileId) ||
     selected.value.toLowerCase() === own.value.toLowerCase()
   );
-}
-
-/**
- * An edit of the author's own entry on the 6529 Network (rule version 16),
- * in this form: the entry as it stands fills it in, and its media stay
- * unless the author replaces them.
- */
-interface CompetitionEntryEdit {
-  /** The drop the entry is, showing its latest version. */
-  readonly drop: ApiDrop;
-  /**
-   * The entry version the drop showed when the form opened: the edit
-   * signs nothing once a later version replaced it.
-   */
-  readonly openedOn: Hex;
-  /**
-   * The content of the version the form opened on, as the 6529 Network
-   * keeps it: the edit keeps its attached files, which the drop doesn't
-   * list.
-   */
-  readonly latest: EntryFields;
-  /** Whole minutes of the edit window left. */
-  readonly minutesLeft: number;
-  /**
-   * Once a block holds the edit and 6529.io's index has likely read it.
-   * The drop shows it once the backend writes the edit into the first drop.
-   */
-  readonly onEdited: () => void;
-}
-
-/** The editor's starting content: the entry's words, quotes and references. */
-function editorStartOf(
-  drop: ApiDrop,
-  keptMetadata: CreateDropConfig["metadata"]
-): CreateDropConfig {
-  return {
-    title: drop.title,
-    parts: drop.parts.map((part) => ({
-      content: part.content,
-      quoted_drop: part.quoted_drop
-        ? {
-            drop_id: part.quoted_drop.drop_id,
-            drop_part_id: part.quoted_drop.drop_part_id,
-          }
-        : null,
-      media: [],
-    })),
-    referenced_nfts: drop.referenced_nfts.map((nft) => ({
-      contract: nft.contract,
-      token: nft.token,
-      name: nft.name,
-    })),
-    mentioned_users: drop.mentioned_users.map((user) => ({
-      mentioned_profile_id: user.mentioned_profile_id,
-      handle_in_content: user.handle_in_content,
-    })),
-    mentioned_waves: drop.mentioned_waves.map((mention) => ({
-      wave_name_in_content: mention.wave_name_in_content,
-      wave_id: mention.wave_id,
-    })),
-    metadata: keptMetadata,
-    signature: null,
-  };
-}
-
-/** The nominee an entry names in its metadata, as the identity search shows one. */
-function nomineeOf(drop: ApiDrop): SelectableIdentityOption | null {
-  const row = drop.metadata.find(
-    (item) => item.data_key === IDENTITY_SUBMISSION_METADATA_KEY
-  );
-  if (!row?.data_value) return null;
-  const resolved = row.resolved_profile ?? null;
-  return {
-    value: row.data_value,
-    label: resolved?.handle ?? row.data_value,
-    secondaryLabel: null,
-    avatarUrl: resolved?.pfp ?? null,
-    profileId: resolved?.id ?? null,
-  };
 }
 
 export default function CompetitionEntryForm({
@@ -885,68 +784,5 @@ export default function CompetitionEntryForm({
         </button>
       </div>
     </section>
-  );
-}
-
-/**
- * What an edit keeps: the entry's current media, with a plain choice to
- * replace them (a new file added below replaces them too), and its
- * attached files, which stay either way.
- */
-function KeptMediaChoice({
-  kept,
-  replacing,
-  disabled,
-  onReplace,
-  onKeep,
-}: {
-  readonly kept: ReturnType<typeof keptEntryParts>;
-  readonly replacing: boolean;
-  readonly disabled: boolean;
-  readonly onReplace: () => void;
-  readonly onKeep: () => void;
-}) {
-  const media = kept.flatMap((part) => part.media);
-  const files = kept.reduce((sum, part) => sum + part.attachments.length, 0);
-  const shownMedia = replacing ? [] : media;
-  return (
-    <div className="tw-space-y-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-3">
-      {media.length > 0 && (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {replacing ? EDIT_WORDS.mediaReplacing : EDIT_WORDS.mediaKept}
-        </p>
-      )}
-      {(shownMedia.length > 0 || files > 0) && (
-        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
-          {shownMedia.map((item) => (
-            <li key={item.url}>
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tw-text-sm tw-text-primary-400"
-              >
-                {EDIT_WORDS.mediaLink(item.mime_type)}
-              </a>
-            </li>
-          ))}
-          {files > 0 && (
-            <li className="tw-text-sm tw-text-iron-400">
-              {EDIT_WORDS.filesKept(files)}
-            </li>
-          )}
-        </ul>
-      )}
-      {media.length > 0 && (
-        <button
-          type="button"
-          className={COMPETITION_BUTTON}
-          disabled={disabled}
-          onClick={replacing ? onKeep : onReplace}
-        >
-          {replacing ? EDIT_WORDS.keepMedia : EDIT_WORDS.replaceMedia}
-        </button>
-      )}
-    </div>
   );
 }
