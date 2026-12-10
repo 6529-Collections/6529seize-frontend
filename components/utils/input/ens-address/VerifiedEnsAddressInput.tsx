@@ -34,6 +34,7 @@ export default function VerifiedEnsAddressInput(
   } = props;
   const locale = useBrowserLocale();
   const noteId = useId();
+  const NoteElement = recipientOnly ? "output" : "p";
   const [inputValue, setInputValue] = useState(props.value ?? "");
   const [address, setAddress] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -93,17 +94,16 @@ export default function VerifiedEnsAddressInput(
     <>
       {renderField ? renderField(input) : input}
       {(recipientOnly || note !== null) && (
-        <p
+        <NoteElement
           id={noteId}
-          role={recipientOnly ? "status" : undefined}
           className={
             note === null
               ? "tw-sr-only"
-              : "tw-mb-0 tw-mt-1.5 tw-break-all tw-text-xs tw-leading-5 tw-text-iron-400"
+              : "tw-mb-0 tw-mt-1.5 tw-block tw-break-all tw-text-xs tw-leading-5 tw-text-iron-400"
           }
         >
           {note}
-        </p>
+        </NoteElement>
       )}
     </>
   );

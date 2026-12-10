@@ -234,6 +234,9 @@ function DropForgePayArtistAddressField({
     (payArtistAddressLoading
       ? t(locale, "dropForge.payArtist.resolvingAddress")
       : null);
+  const statusTone = payArtistAddressError
+    ? "tw-text-rose-300"
+    : "tw-text-iron-400";
   const renderField = (field: React.ReactNode) => (
     <DropForgeFieldBox
       label={label}
@@ -265,11 +268,7 @@ function DropForgePayArtistAddressField({
       )}
       <output
         id={statusId}
-        className={
-          status
-            ? `tw-px-1 tw-text-xs ${payArtistAddressError ? "tw-text-rose-300" : "tw-text-iron-400"}`
-            : "tw-sr-only"
-        }
+        className={status ? `tw-px-1 tw-text-xs ${statusTone}` : "tw-sr-only"}
       >
         {status}
       </output>
