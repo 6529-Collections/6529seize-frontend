@@ -1,4 +1,5 @@
 import React from "react";
+import { ChainHeadStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { AnonymousAuthorName } from "@/components/waves/drops/AnonymousDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import Link from "next/link";
@@ -172,7 +173,9 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                   ></path>
                 </svg>
                 <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-                  {formatNumberWithCommas(drop.rating)}
+                  <ChainHeadStageDetail dropId={drop.id}>
+                    {formatNumberWithCommas(drop.rating)}
+                  </ChainHeadStageDetail>
                 </span>
                 <DropVoteProgressing
                   current={drop.rating}

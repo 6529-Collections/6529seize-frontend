@@ -1,6 +1,9 @@
 "use client";
 
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import {
+  ChainHeadStageDetail,
+  ChainVoteStageDetail,
+} from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
@@ -37,7 +40,9 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
             isPositive ? "tw-text-emerald-500" : "tw-text-rose-500"
           }`}
         >
-          {formatNumberWithCommas(drop.rating)}
+          <ChainHeadStageDetail dropId={drop.id}>
+            {formatNumberWithCommas(drop.rating)}
+          </ChainHeadStageDetail>
         </span>
         <DropVoteProgressing
           current={drop.rating}

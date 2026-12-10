@@ -4,6 +4,8 @@ import {
   heldDecisionOpenIn,
   heldEntryIn,
   pendingVotes,
+  setVoteStages,
+  subscribeVoteStages,
   voteStagesOf,
 } from "@/lib/chain-waves/heldWrites";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
@@ -188,7 +190,7 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
     ).toEqual(
       new Map([
         ["drop-9", { stage: "final", amount: 3 }],
-        ["drop-1", { stage: "in_block", amount: 5 }],
+        ["drop-1", { stage: "in_block", amount: 5, height: 100 }],
         ["drop-2", { stage: "waiting", amount: 5 }],
       ])
     );
@@ -214,5 +216,54 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
         ME
       )
     ).toEqual(new Map());
+  });
+
+  it("gives a shown vote the block of the viewer's newest vote, a final one's too", () => {
+    expect(
+      voteStagesOf(
+        [
+          vote({ height: 100, seenAt: 1_000 }),
+          vote({ amount: 3, height: 106, seenAt: 2_000 }),
+          vote({ height: 108, seenAt: 3_000 }),
+          // Another identity's later vote doesn't move the viewer's.
+          vote({ height: 90, seenAt: 4_000, wallet: OTHER }),
+        ],
+        [
+          {
+            dropId: "drop-9",
+            amount: 3,
+            seenAt: 500,
+            until: 10,
+            wallet: ME,
+            height: 77,
+          },
+        ],
+        5,
+        ME
+      )
+    ).toEqual(
+      new Map([
+        ["drop-9", { stage: "final", amount: 3, height: 77 }],
+        ["drop-1", { stage: "in_block", amount: 5, height: 108 }],
+      ])
+    );
+  });
+
+  it("tells the displays when a shown vote moves to another block", () => {
+    const heard = jest.fn();
+    const stop = subscribeVoteStages(heard);
+    setVoteStages(
+      new Map([["drop-1", { stage: "in_block", amount: 5, height: 100 }]])
+    );
+    setVoteStages(
+      new Map([["drop-1", { stage: "in_block", amount: 5, height: 100 }]])
+    );
+    expect(heard).toHaveBeenCalledTimes(1);
+    setVoteStages(
+      new Map([["drop-1", { stage: "in_block", amount: 5, height: 101 }]])
+    );
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+    setVoteStages(new Map());
   });
 });

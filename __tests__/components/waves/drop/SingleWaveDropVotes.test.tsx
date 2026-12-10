@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import { SingleWaveDropVotes } from '@/components/waves/drop/SingleWaveDropVotes';
 
 jest.mock('next/link', () => ({ __esModule: true, default: ({ href, children }: any) => <a href={href}>{children}</a> }));
@@ -28,4 +29,17 @@ it('hides user vote when voting ongoing', () => {
   useDropInteractionRules.mockReturnValue({ isVotingEnded: false, isWinner: false });
   render(<SingleWaveDropVotes drop={dropBase} />);
   expect(screen.queryByText(/Your votes/)).toBeNull();
+});
+
+it("says the total's last rise is in a block, not final yet", () => {
+  useDropInteractionRules.mockReturnValue({
+    isVotingEnded: false,
+    isWinner: false,
+  });
+  act(() => setHeadInBlock(new Set(["drop-1"])));
+  render(
+    <SingleWaveDropVotes drop={{ ...dropBase, id: "drop-1", rating: 4321 }} />
+  );
+  expect(screen.getByText("4,321")).toHaveAttribute("tabindex", "0");
+  act(() => setHeadInBlock(new Set()));
 });

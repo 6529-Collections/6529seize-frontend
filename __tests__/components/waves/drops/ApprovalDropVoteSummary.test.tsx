@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 
@@ -288,5 +289,45 @@ describe("ApprovalDropVoteSummary", () => {
     expect(screen.getByText("+1,234")).toHaveClass("tw-font-mono");
     expect(screen.getByText("TDH")).not.toHaveClass("tw-font-mono");
     expect(screen.queryByText("70M")).not.toBeInTheDocument();
+  });
+
+  it("marks a total in a block, not final yet: a title in hidden markup, a focusable detail elsewhere", () => {
+    act(() => setHeadInBlock(new Set(["drop-1"])));
+    const { unmount } = render(
+      <ApprovalDropVoteSummary
+        drop={createDrop()}
+        winningThreshold={8}
+        variant="leaderboard"
+      />
+    );
+    expect(screen.getByText("5")).toHaveAttribute(
+      "title",
+      "In a block, not final yet"
+    );
+    // Assistive tech hears it beside the hidden total.
+    expect(screen.getByText("In a block, not final yet")).toHaveClass(
+      "tw-sr-only"
+    );
+    unmount();
+    const compact = render(
+      <ApprovalDropVoteSummary
+        drop={createDrop()}
+        winningThreshold={8}
+        variant="compact"
+      />
+    );
+    expect(
+      screen.getByRole("group", { name: /In a block, not final yet$/ })
+    ).toBeInTheDocument();
+    compact.unmount();
+    render(
+      <ApprovalDropVoteSummary
+        drop={createDrop()}
+        winningThreshold={8}
+        variant="final"
+      />
+    );
+    expect(screen.getByText("5")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
   });
 });

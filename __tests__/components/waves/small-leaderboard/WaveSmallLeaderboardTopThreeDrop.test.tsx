@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { setHeadInBlock } from "@/lib/chain-waves/headMarks";
 import React from "react";
 import { WaveSmallLeaderboardTopThreeDrop } from "@/components/waves/small-leaderboard/WaveSmallLeaderboardTopThreeDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -367,5 +368,17 @@ describe("WaveSmallLeaderboardTopThreeDrop", () => {
     expect(screen.getByTestId("winner-badge")).toHaveTextContent(
       "Winner Badge - Rank: 1"
     );
+  });
+
+  it("says the total's last rise is in a block, not final yet", () => {
+    act(() => setHeadInBlock(new Set(["drop-1"])));
+    render(
+      <WaveSmallLeaderboardTopThreeDrop
+        drop={createMockDrop({ rating: 4321 })}
+        onDropClick={mockOnDropClick}
+      />
+    );
+    expect(screen.getByText("4,321")).toHaveAttribute("tabindex", "0");
+    act(() => setHeadInBlock(new Set()));
   });
 });

@@ -1,3 +1,4 @@
+import { ChainHeadStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
@@ -42,7 +43,9 @@ const MemesLeaderboardDropVoteSummary: React.FC<
             isPositive ? "tw-text-iron-100" : "tw-text-rose-400"
           }`}
         >
-          {formatInteger(locale, current)}
+          <ChainHeadStageDetail dropId={drop.id}>
+            {formatInteger(locale, current)}
+          </ChainHeadStageDetail>
         </span>
         <div
           data-wave-typography="preserve"
