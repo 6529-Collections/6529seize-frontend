@@ -98,6 +98,16 @@ function aiPinnedServes(entry: AiPinnedEntry): boolean {
   return entry.cannotServe === null || entry.cannotServe === "macOnly";
 }
 
+/**
+ * Whether the page may show an entry's CIDs with no question asked: its
+ * license is permissive and applies everywhere. A license that doesn't
+ * apply in some territories keeps the CIDs off the site whatever its
+ * class, since the site can't reliably tell where a visitor is.
+ */
+export function aiPinnedOpen(entry: AiPinnedEntry): boolean {
+  return entry.license.class === "permissive" && !entry.license.territories;
+}
+
 export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {
   const { entries } = snapshot;
   return {
@@ -110,6 +120,8 @@ export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {
     noRoute: entries.filter((e) => e.cannotServe === "noRoute").length,
     engineStops: entries.filter((e) => e.cannotServe === "engineStops").length,
     refusalsRemoved: entries.filter((e) => e.refusalsRemoved).length,
+    /** Entries whose license doesn't apply in some territories. */
+    limited: entries.filter((e) => e.license.territories).length,
   };
 }
 

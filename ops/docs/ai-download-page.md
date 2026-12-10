@@ -100,18 +100,30 @@ issues in their own lead.
   page" on Models): every entry of the interim model registry that 6529
   pins on its own IPFS origin. Four counts sit at the top: entries,
   entries 6529 AI can serve, conditional licenses, and the size on the
-  origin. Under them is the registry index's CID, with a copy button, the
-  config lines that name it, the 6529-ai deploy config they come from,
-  and the 6529-ai commit the data comes from.
+  origin. Under them, "Where the list comes from" names the 6529-ai
+  commit the data comes from. It says the registry index lists every
+  entry, and that the page doesn't give the index's CID: the index also
+  lists the models whose CIDs the site doesn't offer.
 - **Pin them yourself**, on the same page, asks people who only want a
-  download to use Hugging Face, and asks for pinners. The steps use
-  Kubo. Install it and run `ipfs init --profile server` (plain
-  `ipfs init` on a home computer). The page says where Kubo keeps its
-  data and how `IPFS_PATH` moves it. Then `ipfs daemon`, and a button
-  that copies the CIDs of the registry index and of every entry under a
-  permissive license, with their whole folders' size. The last step
-  pins each one, with a command for macOS or Linux and one for Windows
-  PowerShell.
+  download to use Hugging Face, and asks for pinners. With IPFS on,
+  6529 AI asks IPFS peers for a model before its other sources
+  (`docs/install/ipfs.md` in 6529-ai), so each pinner is one more
+  source. The section says the whole list downloads its full size and
+  that Kubo uploads what it holds. The steps use Kubo:
+  1. Install it.
+  2. Optionally set `IPFS_PATH` to a folder on another disk, with a
+     command for macOS or Linux and one for Windows PowerShell. The page
+     says to set it in every terminal that runs `ipfs`, and again after
+     a restart.
+  3. Run `ipfs init --profile server` (plain `ipfs init` on a home
+     computer).
+  4. Run `ipfs daemon`.
+  5. Copy the folder and manifest CIDs of every entry whose license is
+     permissive and applies everywhere. The step gives their whole
+     folders' size. Save them as `cids.txt`: `pbpaste` on a Mac,
+     `Get-Clipboard` in PowerShell, or a text editor on Linux.
+  6. Pin each one, with a command for macOS or Linux and one for Windows
+     PowerShell.
 - The table has a search (name, publisher, or folder or manifest CID)
   and filters for serving, license class and engine. A row gives what
   the entry does, its engine, license and size, a link to its Hugging
@@ -123,19 +135,20 @@ issues in their own lead.
   row opens to the model, its format, both CIDs in full, its source, its
   license and conditions, and its files with each file's role and CID.
   Under the table, the folders on the origin that no entry lists. No
-  IPFS host or gateway is named or linked.
+  IPFS host or gateway is named or linked, and no CID that reaches a
+  model the site doesn't offer is shown.
 - A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,
   answered per request. A permissive entry's come with the page and its
   files load by GET when the row first opens. A conditional entry's CIDs
   aren't in the page at all, neither its HTML nor its inline data: the
   row's "I accept the license" button sends a POST with
   `{"accept": true}`, and the answer is not cached. The acceptance lasts
-  until the page reloads. The three models whose license doesn't apply
-  in some territories get no CIDs from the site: the route refuses them
-  with 451, because the server has no country for the visitor it can
-  trust. Their rows link to Hugging Face instead. The page asks, and can
-  do no more: the registry index lists every entry's CIDs, and anyone can
-  read it.
+  until the page reloads. An entry whose license doesn't apply in some
+  territories gets no CIDs from the site, whatever its license class:
+  the route refuses it with 451, because the site can't reliably tell
+  where a visitor is. Its row links to Hugging Face instead. The page
+  asks, and can do no more: the registry index lists every entry's
+  CIDs, and anyone can read it.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a

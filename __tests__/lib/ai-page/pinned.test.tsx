@@ -16,7 +16,13 @@ import {
   getAiPinnedSnapshot,
   isAiPinnedEntryName,
   type AiPinnedEntry,
+  type AiPinnedSnapshot,
 } from "@/lib/ai-page/pinned";
+import {
+  AI_PINNED_LINK_HOSTS,
+  aiPinnedLinksOutside,
+  isIpfsUrl,
+} from "@/__tests__/utils/aiPinnedLinks";
 
 const { GET, POST } = filesRoute;
 const URL_OF = (name: string) =>
@@ -34,6 +40,9 @@ const postFiles = async (name: string, body: string) =>
     params(name)
   );
 const ACCEPT = JSON.stringify({ accept: true });
+type FileRow = readonly [string, string, number, string];
+const FILES = (filesFile as unknown as { files: Record<string, FileRow[]> })
+  .files;
 
 /** The props of every element of `type` in a tree of unrendered elements. */
 function propsOf(node: ReactNode, type: unknown): unknown[] {
@@ -50,31 +59,22 @@ function propsOf(node: ReactNode, type: unknown): unknown[] {
   ];
 }
 
-/**
- * The page's outbound links that it may not have: a host other than
- * GitHub, Hugging Face, the Kubo install docs and the registry's license
- * URLs, or anything shaped like an IPFS gateway, whatever its host.
- */
-function linksOutside(html: string): string[] {
-  const allowed = new Set([
-    "github.com",
-    "huggingface.co",
-    "docs.ipfs.tech",
-    ...getAiPinnedSnapshot().entries.flatMap((entry) =>
-      entry.license.url ? [new URL(entry.license.url).host] : []
-    ),
-  ]);
-  const gateway = (url: URL) =>
-    /^\/ip[fn]s\//i.test(url.pathname) ||
-    /^(baf|qm)[a-z0-9]+\.ip[fn]s\./i.test(url.host) ||
-    /(^|\.)dweb\.link$/i.test(url.host) ||
-    /(^|\.)gateway\./i.test(url.host);
-  return [...html.matchAll(/href="(https?:\/\/[^"]+)"/g)]
-    .map((match) => match[1]!.replaceAll("&amp;", "&"))
-    .filter((href) => {
-      const url = new URL(href);
-      return !allowed.has(url.host) || gateway(url);
-    });
+/** The snapshot with one permissive entry given a territory limit. */
+function withLimitedPermissive(snapshot: AiPinnedSnapshot) {
+  const index = snapshot.entries.findIndex(
+    (entry) => entry.license.class === "permissive"
+  );
+  const original = snapshot.entries[index]!;
+  const entry = {
+    ...original,
+    license: {
+      ...original.license,
+      territories: { appliesTo: ["serve", "pin"], excluded: ["EU"] },
+    },
+  } as AiPinnedEntry;
+  const entries = [...snapshot.entries];
+  entries[index] = entry;
+  return { snapshot: { ...snapshot, entries }, entry };
 }
 
 describe("/ai/models/pinned", () => {
@@ -85,8 +85,19 @@ describe("/ai/models/pinned", () => {
   const permissive = snapshot.entries.filter(
     (entry) => entry.license.class === "permissive"
   );
-  const limited = conditional.filter((entry) => entry.license.territories);
+  const limited = snapshot.entries.filter((entry) => entry.license.territories);
   const cidsOf = (entry: AiPinnedEntry) => [entry.filesCid, entry.manifestCid];
+  // Every CID that reaches a territory-limited model: its folder, its
+  // manifest, each of its files, and the registry index, which lists them.
+  const reachesLimited = new Set([
+    snapshot.source.indexCid,
+    ...limited.flatMap((entry) => [
+      ...cidsOf(entry),
+      ...FILES[entry.name]!.map((row) => row[3]),
+    ]),
+  ]);
+  const carried = (text: string) =>
+    [...reachesLimited].filter((cid) => text.includes(cid));
 
   it("holds the registry snapshot it was built from", () => {
     expect(snapshot.schema).toBe("6529.io.ai-pinned-models.v1");
@@ -104,6 +115,7 @@ describe("/ai/models/pinned", () => {
     expect(counts.entries).toBe(297);
     expect(counts.serves).toBe(173);
     expect(counts.conditional).toBe(28);
+    expect(counts.limited).toBe(limited.length);
     expect(counts.notServed).toBe(
       counts.pytorch + counts.noRoute + counts.engineStops
     );
@@ -115,29 +127,26 @@ describe("/ai/models/pinned", () => {
   });
 
   it("builds the file lists from the same commit as the entries", () => {
-    const files = filesFile as unknown as {
-      commit: string;
-      files: Record<string, readonly (readonly [string, string, number])[]>;
-    };
+    const files = filesFile as unknown as { commit: string };
     expect(files.commit).toBe(snapshot.source.commit);
-    expect(Object.keys(files.files).sort()).toEqual(
+    expect(Object.keys(FILES).sort()).toEqual(
       snapshot.entries.map((entry) => entry.name).sort()
     );
     for (const entry of snapshot.entries) {
-      const rows = files.files[entry.name]!;
+      const rows = FILES[entry.name]!;
       expect(rows).toHaveLength(entry.files);
       expect(rows.reduce((sum, row) => sum + row[2], 0)).toBe(entry.bytes);
     }
   });
 
-  it("lists only the permissive entries' CIDs to pin, with whole folders' size", () => {
+  it("lists only open entries' CIDs to pin, with whole folders' size", () => {
     const { cids, entries, bytes } = aiPinnedPermissiveCids(snapshot);
-    expect(cids[0]).toBe(snapshot.source.indexCid);
     expect(new Set(cids).size).toBe(cids.length);
-    expect(cids).toHaveLength(473);
+    // 203 folders and 269 manifests; the registry index isn't among them.
+    expect(cids).toHaveLength(472);
     expect(entries).toBe(269);
-    // 203 folders, each counted whole and once.
     expect(bytes).toBe(5_878_504_828_642);
+    expect(carried(cids.join("\n"))).toEqual([]);
     for (const entry of permissive) {
       expect(cids).toEqual(expect.arrayContaining(cidsOf(entry)));
     }
@@ -148,10 +157,22 @@ describe("/ai/models/pinned", () => {
     }
   });
 
-  it("gives the client no conditional entry's CIDs", () => {
+  it("keeps a territory-limited entry's CIDs off the page whatever its license class", () => {
+    const { snapshot: changed, entry } = withLimitedPermissive(snapshot);
+    const row = aiPinnedRow(entry);
+    expect(row.filesCid).toBeNull();
+    expect(row.manifestCid).toBeNull();
+    expect(row.territories).not.toBeNull();
+    const list = aiPinnedPermissiveCids(changed);
+    expect(list.cids).not.toContain(entry.manifestCid);
+    expect(list.entries).toBe(268);
+  });
+
+  it("gives the client no conditional or territory-limited entry's CIDs", () => {
     for (const entry of snapshot.entries) {
       const row = aiPinnedRow(entry);
-      const open = entry.license.class === "permissive";
+      const open =
+        entry.license.class === "permissive" && !entry.license.territories;
       expect(row.filesCid).toBe(open ? entry.filesCid : null);
       expect(row.manifestCid).toBe(open ? entry.manifestCid : null);
     }
@@ -159,6 +180,7 @@ describe("/ai/models/pinned", () => {
     const views = propsOf(AiPinnedPage(), AiPinnedView);
     expect(views).toHaveLength(1);
     const payload = JSON.stringify(views[0]);
+    expect(carried(payload)).toEqual([]);
     for (const entry of conditional) {
       for (const cid of cidsOf(entry)) {
         expect(payload).not.toContain(cid);
@@ -169,32 +191,16 @@ describe("/ai/models/pinned", () => {
     }
   });
 
-  it("renders every entry, the index CID and no IPFS host or gateway", () => {
+  it("renders every entry and no CID that reaches a territory-limited model", () => {
     const html = renderToStaticMarkup(<AiPinnedModelsRoute />);
-    expect(html).toContain(snapshot.source.indexCid);
     expect(html).toContain("Pinned models");
+    expect(carried(html)).toEqual([]);
     for (const entry of snapshot.entries) {
       expect(html).toContain(`Show details: ${entry.name}`);
       // Every row links its Hugging Face source at the pinned revision.
       expect(html).toContain(
         `href="https://huggingface.co/${entry.hf!.repo}/tree/${entry.hf!.revision}"`
       );
-    }
-    expect(linksOutside(html)).toEqual([]);
-    // Must fail: a gateway link added to a row turns the check red.
-    const cid = snapshot.entries[0]!.filesCid;
-    for (const gateway of [
-      `https://ipfs.io/ipfs/${cid}`,
-      `https://${cid}.ipfs.dweb.link/`,
-      `https://gateway.pinata.cloud/ipfs/${cid}`,
-      `https://huggingface.co/ipfs/${cid}`,
-      `https://docs.ipfs.tech.example.com/${cid}`,
-    ]) {
-      const tampered = html.replace(
-        "</td>",
-        `<a href="${gateway}">files</a></td>`
-      );
-      expect(linksOutside(tampered)).toEqual([gateway]);
     }
     expect(metadata.robots).toMatchObject({ index: false });
     for (const entry of conditional) {
@@ -212,6 +218,48 @@ describe("/ai/models/pinned", () => {
       const cells = end > 0 ? row.slice(0, end) : row;
       expect(cells).toContain(shortCid(entry.filesCid));
       expect(cells).toContain(shortCid(entry.manifestCid));
+    }
+  });
+
+  it("links only the hosts it may, and no IPFS gateway, by any attribute", () => {
+    const html = renderToStaticMarkup(<AiPinnedModelsRoute />);
+    expect(aiPinnedLinksOutside(html)).toEqual([]);
+    // Nor names one in its text.
+    expect(html).not.toMatch(
+      /ipfs\.io|dweb\.link|gateway\.|ipfs:\/\/|ipns:\/\/|ipfs\.6529/i
+    );
+    // The links an opened row shows come from the data: check them all.
+    for (const entry of snapshot.entries) {
+      for (const href of [
+        entry.license.url,
+        `https://huggingface.co/${entry.hf!.repo}/tree/${entry.hf!.revision}`,
+      ]) {
+        if (href === null) continue;
+        expect(isIpfsUrl(href)).toBe(false);
+        expect(AI_PINNED_LINK_HOSTS.has(new URL(href).host)).toBe(true);
+      }
+    }
+    // Must fail: an IPFS link of any form added to a row turns it red.
+    const cid = snapshot.entries[0]!.filesCid;
+    for (const [attribute, link] of [
+      ["href", `https://ipfs.io/ipfs/${cid}`],
+      ["href", `https://${cid}.ipfs.dweb.link/`],
+      ["href", `https://gateway.pinata.cloud/ipfs/${cid}`],
+      ["href", `https://huggingface.co/ipfs/${cid}`],
+      ["href", `https://docs.ipfs.tech.example.com/${cid}`],
+      ["href", `//ipfs.io/ipfs/${cid}`],
+      ["href", `ipfs://${cid}`],
+      ["href", `ipns://${cid}`],
+      ["href", `/ipfs/${cid}`],
+      ["src", `https://ipfs.io/ipfs/${cid}`],
+      ["action", `/ipfs/${cid}`],
+      ["srcset", `https://ipfs.io/ipfs/${cid} 2x`],
+    ] as const) {
+      const tampered = html.replace(
+        "</td>",
+        `<a ${attribute}="${link}">files</a></td>`
+      );
+      expect(aiPinnedLinksOutside(tampered)).toEqual([link.split(" ")[0]]);
     }
   });
 });

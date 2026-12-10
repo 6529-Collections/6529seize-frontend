@@ -1,10 +1,17 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { isValidElement, type ComponentProps, type ReactNode } from "react";
 
 import AiPinnedPage from "@/components/ai-page/pinned/AiPinnedPage";
 import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
 import { getAiPinnedSnapshot } from "@/lib/ai-page/pinned";
+import { aiPinnedLinksOutside } from "@/__tests__/utils/aiPinnedLinks";
 
 type ViewProps = ComponentProps<typeof AiPinnedView>;
 
@@ -106,5 +113,29 @@ describe("AiPinnedView's license gate", () => {
       within(detail).getByRole("link", { name: /Hugging Face/ })
     ).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("links only the hosts it may from every opened row, and no limited model's CID", async () => {
+    render(<AiPinnedView {...props} />);
+    for (const button of screen.getAllByRole("button", {
+      name: /^Show details: /,
+    })) {
+      fireEvent.click(button);
+    }
+    const open = props.rows.filter((row) => row.filesCid).length;
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(open));
+    await waitFor(() =>
+      expect(document.body.textContent).not.toContain("Loading")
+    );
+    const html = document.body.innerHTML;
+    expect(aiPinnedLinksOutside(html)).toEqual([]);
+    // Opened rows show the license and not-offered links too.
+    expect(html).toContain('href="https://www.apache.org/');
+    expect(html).toContain("Get it from Hugging Face");
+    for (const entry of snapshot.entries.filter((e) => e.license.territories)) {
+      expect(html).not.toContain(entry.filesCid);
+      expect(html).not.toContain(entry.manifestCid);
+    }
+    expect(html).not.toContain(snapshot.source.indexCid);
   });
 });

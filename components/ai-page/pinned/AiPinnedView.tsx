@@ -470,7 +470,7 @@ export default function AiPinnedView({
       next.delete(row.name);
     } else {
       next.add(row.name);
-      if (!row.conditional) {
+      if (row.filesCid) {
         loadOnce(row, false);
       }
     }

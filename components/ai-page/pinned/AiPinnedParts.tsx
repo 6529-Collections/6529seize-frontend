@@ -34,7 +34,13 @@ export function Badges({
   readonly row: AiPinnedRow;
   readonly text: AiPinnedText["badge"];
 }) {
-  if (!row.conditional && !row.notServed && !row.macOnly && !row.refusals) {
+  if (
+    !row.conditional &&
+    !row.territories &&
+    !row.notServed &&
+    !row.macOnly &&
+    !row.refusals
+  ) {
     return null;
   }
   return (

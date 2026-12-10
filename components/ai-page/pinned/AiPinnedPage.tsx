@@ -3,14 +3,13 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import {
+  aiPinnedOpen,
   getAiPinnedCounts,
   getAiPinnedSnapshot,
   type AiPinnedEntry,
 } from "@/lib/ai-page/pinned";
 import { LINK } from "@/components/validator-page/validatorStyles";
 import ValidatorFold from "@/components/validator-page/ValidatorFold";
-import AiCodeBlock from "../AiCodeBlock";
-import AiCopyButton from "../AiCopyButton";
 import AiPageFrame, { AI_CARD, AI_H2, AI_MUTED } from "../AiPageFrame";
 import { formatAiFileSize } from "../formatAiFileSize";
 import InlineText from "../InlineText";
@@ -27,9 +26,6 @@ const TWO_DECIMALS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const GITHUB = "https://github.com";
 // Filled in the browser, per model.
 const TERRITORIES_SLOT = "{territories}";
-const SLOT = "\u0000";
-// A 6529-ai deploy config that names the index this way.
-const CONFIG_FILE = "deploy/aws/registry-cpu.toml";
 // The manifest's file roles, as 6529-ai's FILE_ROLES lists them.
 const FILE_ROLES = [
   "weights",
@@ -96,7 +92,7 @@ function territoryWords(excluded: readonly string[]): string | null {
 export function aiPinnedRow(entry: AiPinnedEntry): AiPinnedRow {
   const hf = entry.hf;
   const excluded = entry.license.territories?.excluded ?? [];
-  const open = entry.license.class === "permissive";
+  const open = aiPinnedOpen(entry);
   return {
     name: entry.name,
     model: entry.model,
@@ -243,22 +239,6 @@ function viewText(): AiPinnedText {
   };
 }
 
-/** "As 6529-ai's deploy/aws/registry-cpu.toml writes it.", the file a link. */
-function ConfigSource({ url }: { readonly url: string }) {
-  const [before = "", after = ""] = t(LOCALE, "ai.pinned.index.configSource", {
-    file: SLOT,
-  }).split(SLOT);
-  return (
-    <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
-      {before}
-      <a href={url} target="_blank" rel="noopener noreferrer" className={LINK}>
-        {CONFIG_FILE}
-      </a>
-      {after}
-    </p>
-  );
-}
-
 function Stat({
   label,
   value,
@@ -297,7 +277,6 @@ export default function AiPinnedPage() {
     (a, b) => a.localeCompare(b, "en")
   );
   const commitUrl = `${GITHUB}/${source.repository}/tree/${source.commit}`;
-  const registryUrl = `${GITHUB}/${source.repository}/tree/${source.commit}/pins/registry`;
   const leftOutUrl = `${GITHUB}/${source.repository}/blob/${source.commit}/pins/registry/left-out.tsv`;
   const copy = {
     copy: t(LOCALE, "ai.pinned.copy"),
@@ -339,32 +318,14 @@ export default function AiPinnedPage() {
         aria-labelledby="pinned-index"
         className={`${AI_CARD} tw-mt-3 tw-flex tw-flex-col tw-gap-3 tw-p-4 sm:tw-p-5`}
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
-          <h2 id="pinned-index" className={AI_H2}>
-            {t(LOCALE, "ai.pinned.index.title")}
-          </h2>
-          <AiCopyButton
-            value={source.indexCid}
-            text={t(LOCALE, "ai.pinned.index.copy")}
-            copiedText={copy.copied}
-            label={t(LOCALE, "ai.pinned.index.copyLabel")}
-            failedText={copy.failed}
-          />
-        </div>
-        <code className="tw-block tw-break-all tw-rounded-lg tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-font-mono tw-text-sm tw-text-iron-50">
-          {source.indexCid}
-        </code>
+        <h2 id="pinned-index" className={AI_H2}>
+          {t(LOCALE, "ai.pinned.index.title")}
+        </h2>
         <p className={`${AI_MUTED} tw-m-0`}>
-          {t(LOCALE, "ai.pinned.index.body")}
+          {t(LOCALE, "ai.pinned.index.body", {
+            count: formatNumber(LOCALE, counts.limited),
+          })}
         </p>
-        <AiCodeBlock
-          label={t(LOCALE, "ai.pinned.index.config")}
-          what={t(LOCALE, "ai.pinned.index.configWhat")}
-          code={`[registry]\nindex = "${source.indexCid}"`}
-        />
-        <ConfigSource
-          url={`${GITHUB}/${source.repository}/blob/${source.commit}/${CONFIG_FILE}`}
-        />
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
           {t(LOCALE, "ai.pinned.source", {
             repository: source.repository,
@@ -378,15 +339,6 @@ export default function AiPinnedPage() {
             className={LINK}
           >
             GitHub
-          </a>
-          {" · "}
-          <a
-            href={registryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK}
-          >
-            pins/registry
           </a>
         </p>
       </section>
@@ -408,7 +360,9 @@ export default function AiPinnedPage() {
                 noRoute: formatNumber(LOCALE, counts.noRoute),
                 engineStops: formatNumber(LOCALE, counts.engineStops),
               }),
-              t(LOCALE, "ai.pinned.notes.conditional"),
+              t(LOCALE, "ai.pinned.notes.conditional", {
+                count: formatNumber(LOCALE, counts.limited),
+              }),
               t(LOCALE, "ai.pinned.notes.refusals", {
                 count: formatNumber(LOCALE, counts.refusalsRemoved),
               }),
