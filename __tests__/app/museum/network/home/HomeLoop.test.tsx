@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { HomeLoop } from "@/app/museum/network/_home/HomeLoop";
 import type { LoopStory } from "@/app/museum/network/_home/loopModel";
 import { heroImage } from "./fixture";
@@ -8,6 +15,16 @@ jest.mock("@/components/museum/catalogue/verifiedImage", () => ({
     state: { kind: "verified", url: "blob:image", width: 1280 },
     retry: () => undefined,
   }),
+}));
+
+type FetchedBytes = { accepted: boolean; host: string } | null;
+const MATCHING: FetchedBytes = { accepted: true, host: "ipfs.example" };
+/** What Check the record's fetch by CID finds; a test may hold it back. */
+let mockFetchCid: () => Promise<FetchedBytes> = async () => MATCHING;
+
+jest.mock("@/lib/museum/onchain/ipfs", () => ({
+  ...jest.requireActual("@/lib/museum/onchain/ipfs"),
+  createCidFetcher: () => () => mockFetchCid(),
 }));
 
 const SAFE = "0xBecfa2ba5A782d11E1a0E821E8f2e30B6684178C";
@@ -461,6 +478,147 @@ describe("HomeLoop", () => {
       expect(read).toHaveBeenCalledTimes(2);
     } finally {
       jest.useRealTimers();
+    }
+  });
+
+  /**
+   * Puts the tour in view, on a repeat visit, so it waits for Play. Returns
+   * the function that undoes both.
+   */
+  function inViewOnRepeatVisit(): () => void {
+    const observer = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {
+      constructor(private readonly report: IntersectionObserverCallback) {}
+      observe() {
+        this.report(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {
+        return undefined;
+      }
+    } as unknown as typeof IntersectionObserver;
+    window.localStorage.setItem("museum.home.loop.played", "1");
+    return () => {
+      window.localStorage.removeItem("museum.home.loop.played");
+      globalThis.IntersectionObserver = observer;
+    };
+  }
+
+  function press(name: string) {
+    const [button] = screen.getAllByRole("button", { name });
+    if (button === undefined) throw new Error(`No ${name} button`);
+    fireEvent.click(button);
+  }
+
+  it("plays on the first press of Play when the tour waits, as on a repeat visit", () => {
+    jest.useFakeTimers();
+    const restore = inViewOnRepeatVisit();
+    try {
+      renderLoop();
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(headline()).toBe("The museum of the network");
+      press("Play the tour");
+      expect(
+        screen.getAllByRole("button", { name: "Pause the tour" })
+      ).not.toHaveLength(0);
+      act(() => {
+        jest.advanceTimersByTime(8000);
+      });
+      expect(headline()).toBe("This work lives on Ethereum as a token.");
+    } finally {
+      restore();
+      jest.useRealTimers();
+    }
+  });
+
+  it("stops a moving tour on Pause", () => {
+    jest.useFakeTimers();
+    const restore = inViewOnRepeatVisit();
+    try {
+      renderLoop();
+      press("Play the tour");
+      act(() => {
+        jest.advanceTimersByTime(8000);
+      });
+      expect(headline()).toBe("This work lives on Ethereum as a token.");
+      press("Pause the tour");
+      act(() => {
+        jest.advanceTimersByTime(8000);
+      });
+      expect(headline()).toBe("This work lives on Ethereum as a token.");
+      expect(
+        screen.getAllByRole("button", { name: "Play the tour" })
+      ).not.toHaveLength(0);
+    } finally {
+      restore();
+      jest.useRealTimers();
+    }
+  });
+
+  const check = {
+    algorithm: 1,
+    digest: `0x${"af".repeat(32)}`,
+    canonicalizationLiteral: "",
+    cid: "0x01",
+  };
+  const withCheck = (item: LoopStory): LoopStory => ({
+    ...item,
+    record: { ...item.record, check },
+  });
+
+  /** Opens the record station's proof for the first work. */
+  function openRecordProof() {
+    renderLoop(STORIES.map(withCheck));
+    for (let index = 0; index < 5; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+  }
+
+  it("starts a new work's record unchecked when the way in changes", async () => {
+    openRecordProof();
+    fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
+    expect(
+      await screen.findByText(/^The record's bytes match the digest/u)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Community purchase" }));
+    expect(screen.getByRole("button", { name: "Proof" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+  });
+
+  it("lets no check still running answer for the next work", async () => {
+    let release: (found: FetchedBytes) => void = () => undefined;
+    const held = jest.fn(
+      () =>
+        new Promise<FetchedBytes>((resolve) => {
+          release = resolve;
+        })
+    );
+    mockFetchCid = held;
+    try {
+      openRecordProof();
+      fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
+      expect(screen.getByRole("button", { name: "Checking" })).toBeDisabled();
+      await waitFor(() => expect(held).toHaveBeenCalledTimes(1));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Community purchase" })
+      );
+      expect(
+        screen.getByRole("button", { name: "Check the record" })
+      ).toBeEnabled();
+      await act(async () => {
+        release(MATCHING);
+      });
+      expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+    } finally {
+      mockFetchCid = async () => MATCHING;
     }
   });
 

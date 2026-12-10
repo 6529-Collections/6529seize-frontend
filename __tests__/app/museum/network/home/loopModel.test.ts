@@ -6,12 +6,12 @@ import {
   loopStories,
   loopWays,
   openingStory,
-  othersArrived,
   recordExcerpt,
   storyOf,
   tokenParts,
 } from "@/app/museum/network/_home/loopModel";
 import { decisionsByHref } from "@/app/museum/network/_home/homeModel";
+import { othersArrived } from "@/app/museum/network/_home/loop/loopText";
 import { eventSteps } from "@/lib/museum/catalogue/events";
 import type { Rec } from "@/lib/museum/catalogue/recordFields";
 import type {

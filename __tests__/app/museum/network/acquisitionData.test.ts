@@ -181,6 +181,27 @@ describe("the ledger of how the works came", () => {
     ).toEqual([]);
   });
 
+  it("counts a payment that names several works as paying for each", () => {
+    const works = ["a", "b", "c"].map((id) => work(id));
+    const link = (id: string) => ({
+      label: `Work ${id}`,
+      href: `/museum/network/works/${id}`,
+    });
+    // One payment names works a and b, so neither is listed as unpaid.
+    const shared = [
+      ...steps.slice(0, 4),
+      step("paid", "2026-09-16T23:54:47Z", {
+        works: [link("a"), link("b")],
+        amountWei: HALF_ETH,
+      }),
+    ];
+    expect(
+      unpaidWorks(
+        acquisition("Call", { path: "openCall", steps: shared, works })
+      ).map((item) => item.id)
+    ).toEqual(["c"]);
+  });
+
   it("follows the payment records: a newly recorded payment clears its work", () => {
     const works = ["a", "b", "c"].map((id) => work(id));
     const settled = [...steps, paid("c", "2026-12-10T10:00:00Z")];
@@ -221,20 +242,67 @@ describe("the ledger of how the works came", () => {
     ).toBe("2 payments");
   });
 
-  it("counts every transfer of a day and links only those that name one work", () => {
+  it("counts every transfer of a day, and links them only when each names one work", () => {
     const link = (id: string) => ({
       label: id,
       href: `/museum/network/works/${id}`,
     });
-    // One transaction moved three works; another moved one.
-    const [received] = groupedSteps([
+    // One transaction moved three works; another moved one. Linking only the
+    // second would read as the day's whole list, so the count stands alone.
+    const [mixed] = groupedSteps([
       step("received", "2026-11-29T10:17:11Z", {
         works: [link("w1"), link("w2"), link("w3")],
       }),
       step("received", "2026-11-29T10:20:00Z", { work: link("w4") }),
     ]);
-    expect(stepGroupCount(locale, received!)).toBe("2 transfers to the Museum");
-    expect(groupLinks(received!)).toEqual([link("w4")]);
+    expect(stepGroupCount(locale, mixed!)).toBe("2 transfers to the Museum");
+    expect(groupLinks(mixed!)).toEqual([]);
+    // Each transfer of the day names its one work: every one is linked.
+    const [single] = groupedSteps([
+      step("received", "2026-08-12T09:00:00Z", { work: link("w5") }),
+      step("received", "2026-08-12T09:05:00Z", { work: link("w6") }),
+    ]);
+    expect(stepGroupCount(locale, single!)).toBe("2 transfers to the Museum");
+    expect(groupLinks(single!)).toEqual([link("w5"), link("w6")]);
+  });
+
+  it("links each selection's record under its work, and a step's record when it names no single work", () => {
+    const [voted, selections] = groupedSteps(steps);
+    // A selection of one work links its decision, named for the work.
+    expect(groupLinks(selections!)).toEqual(
+      ["a", "b", "c"].map((id) => ({
+        label: `Work ${id}`,
+        href: `/museum/network/decisions/${id}`,
+      }))
+    );
+    // A vote with no record has no link.
+    expect(groupLinks(voted!)).toEqual([]);
+    // A vote, acceptance or accession links its decision.
+    const decision = (id: string) => ({
+      label: `Decision ${id}`,
+      href: `/museum/network/decisions/${id}`,
+    });
+    const [accessions] = groupedSteps([
+      step("accessioned", "2026-08-02T10:00:00Z", { evidence: decision("x") }),
+      step("accessioned", "2026-08-02T11:00:00Z", { evidence: decision("y") }),
+    ]);
+    expect(groupLinks(accessions!)).toEqual([decision("x"), decision("y")]);
+    // A selection that names several works has no single work, but its
+    // record is its link, so the day keeps every link.
+    const [mixed] = groupedSteps([
+      selected("a"),
+      step("authorized", "2026-07-09T12:00:00Z", {
+        evidence: decision("d"),
+        works: [
+          { label: "Work d", href: "/museum/network/works/d" },
+          { label: "Work e", href: "/museum/network/works/e" },
+        ],
+      }),
+    ]);
+    expect(groupLinks(mixed!)).toEqual([
+      { label: "Work a", href: "/museum/network/decisions/a" },
+      decision("d"),
+    ]);
   });
 
   it("gives a payment's amount in full, as the Funding section does", () => {

@@ -494,8 +494,12 @@ export function HomeLoop({
     goTo(station + (distance < 0 ? 1 : -1));
   };
 
+  // The button acts on what it shows: Pause while the tour moves, else
+  // Play. While the opening still waits on a repeat visit or under reduced
+  // motion, the first press plays the tour. For a tour not yet in view, the
+  // press arms play, and the tour moves once half of it is in view.
   const togglePlay = () => {
-    if (autoplay !== "stopped") {
+    if (moving) {
       stop();
       return;
     }
