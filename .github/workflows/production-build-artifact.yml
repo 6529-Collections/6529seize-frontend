@@ -105,7 +105,8 @@ env:
   # 6529 Stream at /stream, on Sepolia: its pages, read APIs and RPC relay, the
   # Collections entry, and Sepolia in the wallet chain list (owner decision,
   # 2026-12-06). Sepolia reads use the public gateways while STREAM_RPC_URL is
-  # unset. Turn it off by removing this line and redeploying.
+  # unset. Turn it off by removing this line and redeploying; restore the
+  # placeholder help record for /stream in ops/help/help-index.json too.
   STREAM_ENABLED: "true"
   NEXTGEN_CHAIN_ID: "1"
   MOBILE_APP_SCHEME: "mobile6529"

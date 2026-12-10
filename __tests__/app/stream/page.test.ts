@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import StreamPage, { generateMetadata } from "@/app/stream/page";
 
-// The collection view runs only where the build enables Sepolia; these tests cover the placeholder.
+// The collection view runs only where STREAM_ENABLED is on; these tests cover the placeholder.
 jest.mock("@/components/stream/StreamHomeView", () => ({
   StreamHomeView: () => null,
 }));

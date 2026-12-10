@@ -260,8 +260,8 @@ export function sharedConfig(
               },
             ]
           : []),
-        // The 6529 Stream public contract review was removed; its section is
-        // being rebuilt at /stream.
+        // The 6529 Stream public contract review was removed; its old links
+        // go to the 6529 Stream pages at /stream.
         {
           source: "/reviews/6529-stream/:path*",
           destination: "/stream",
