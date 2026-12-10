@@ -47905,7 +47905,12 @@ components:
           type: string
           nullable: true
         has_distribution:
-          type: boolean
+          type: integer
+          minimum: 0
+          maximum: 1
+          description: >-
+            1 when the distribution records hold this card (same contract and
+            token ID), otherwise 0. An integer, not a boolean.
         highest_offer:
           type: number
           format: float

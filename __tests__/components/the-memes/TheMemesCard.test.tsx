@@ -124,7 +124,7 @@ const nft: ApiMemesExtendedData = {
   percent_unique_not_burnt: 0.5,
   percent_unique_not_burnt_rank: 1,
   compressed_animation: null,
-  has_distribution: true,
+  has_distribution: 1,
   season: 1,
   meme: 1,
   meme_name: "Test Meme",
