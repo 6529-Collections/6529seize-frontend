@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { ExploreWavesSection } from "@/components/home/explore-waves/ExploreWavesSection";
+import HomeHowToStart from "@/components/home/newcomer/HomeHowToStart";
 import HomePageTextSection from "@/components/home/HomePageTextSection";
 import HomeNewcomerIntro from "@/components/home/newcomer/HomeNewcomerIntro";
 import { NextMintLeadingSection } from "@/components/home/next-mint-leading/NextMintLeadingSection";
@@ -14,9 +14,13 @@ import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 
 import type { HomeDropSelection } from "./now-minting/homeDropSelection";
 
-const HomeHowToStart = dynamic(() => import("./newcomer/HomeHowToStart"), {
-  ssr: false,
-});
+const ExploreWavesSection = dynamic(
+  () =>
+    import("./explore-waves/ExploreWavesSection").then(
+      (module) => module.ExploreWavesSection
+    ),
+  { ssr: false }
+);
 
 interface HomePageContentProps {
   readonly initialDrop: HomeDropSelection | null;
