@@ -156,7 +156,10 @@ export class ApiMemesExtendedData {
     'mint_date': Date | null;
     'boosted_tdh': number;
     'artist_seize_handle': string | null;
-    'has_distribution': boolean;
+    /**
+    * 1 when the distribution records hold this card (same contract and token ID), otherwise 0. An integer, not a boolean.
+    */
+    'has_distribution': number;
     'highest_offer': number;
     'highest_offer_from': string | null;
 
@@ -534,7 +537,7 @@ export class ApiMemesExtendedData {
         {
             "name": "has_distribution",
             "baseName": "has_distribution",
-            "type": "boolean",
+            "type": "number",
             "format": ""
         },
         {
