@@ -24,7 +24,6 @@ import {
 import {
   getSubmissionSigningOutcome,
   type SubmissionSigningOutcome,
-  toChainWalletSigningError,
 } from "../utils/submissionSigningOutcome";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
@@ -50,26 +49,19 @@ import {
 } from "./artworkSubmissionFailures";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
-  invalidateChainEntryQueries,
   useChainEntryEdit,
   useChainEntrySubmit,
-  type ChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
-import {
-  ChainEntryPendingError,
-  EDIT_PENDING,
-  type ChainEntryReceipt,
-} from "@/lib/chain-waves/entryWriters";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
+import { EDIT_PENDING } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import { followedInBlock, resumeInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   sendChainEdit,
+  sendChainEntry,
   useChainEditCheck,
   waveMovedRefusal,
   type ChainSubmittedArtwork,
+  type PhaseChangeCallbacks,
 } from "./chainArtworkEdit";
 
 export type { ChainSubmittedArtwork } from "./chainArtworkEdit";
@@ -106,15 +98,6 @@ interface ArtworkSubmissionData {
   termsOfService: string | null;
   /** Replace this entry's content instead of submitting a new entry. */
   editTarget?: CompetitionEntryEditTarget | undefined;
-}
-
-/**
- * Phase transition callback type
- */
-interface PhaseChangeCallbacks {
-  onPhaseChange?:
-    | ((phase: SubmissionPhase, error?: string) => void)
-    | undefined;
 }
 
 interface SubmissionOptions extends PhaseChangeCallbacks {
@@ -231,77 +214,6 @@ function getArtworkValidationError(data: ArtworkSubmissionData): string | null {
     .map((item) => `${item.dataKey} (${item.length}/${item.maxLength})`)
     .join(", ");
   return `Metadata exceeds character limits for: ${fields}`;
-}
-
-/**
- * Sends an entry to the 6529 Network. The consent and the entry carry the
- * artist's own wallet signatures; no 6529.io sign-in is needed to send them.
- */
-async function sendChainEntry({
-  submitChainEntry,
-  data,
-  signerAddress,
-  callbacks,
-  locale,
-  updatePhase,
-  queryClient,
-}: {
-  readonly submitChainEntry: ChainEntrySubmit;
-  readonly data: ApiCreateDropRequest;
-  readonly signerAddress: string;
-  readonly callbacks: PhaseChangeCallbacks | undefined;
-  readonly locale: ReturnType<typeof useBrowserLocale>;
-  readonly updatePhase: (
-    phase: SubmissionPhase,
-    callbacks?: PhaseChangeCallbacks
-  ) => void;
-  readonly queryClient: ReturnType<typeof useQueryClient>;
-}): Promise<ChainSubmittedArtwork> {
-  if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
-    throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
-  }
-  // An entry in this wave a block took, from any form or tab of this
-  // browser, holds the next one until its block is final.
-  resumeInBlock();
-  if (heldEntryIn(followedInBlock(), data.wave_id, signerAddress) !== null) {
-    throw new ChainOperationError("rejected", inBlockWords(locale).held);
-  }
-  let chainEntry: ChainEntryReceipt;
-  let pending = false;
-  // Updated from onStage, so kept in an object TypeScript won't narrow.
-  const walletStage = { waiting: false };
-  try {
-    chainEntry = await submitChainEntry({
-      request: data,
-      terms: null,
-      onStage: (stage) => {
-        walletStage.waiting = stage === "wallet";
-        updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
-      },
-    });
-  } catch (error) {
-    const signingFailure = toChainWalletSigningError(error, {
-      waitingForWallet: walletStage.waiting,
-      isKnownChainFailure: chainEntryFailure(locale, error) !== null,
-    });
-    if (signingFailure) throw signingFailure;
-    // Sent but in no block yet: it may still land, so it counts as
-    // sent and the form offers no retry.
-    if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
-      throw error;
-    }
-    chainEntry = error.receipt;
-    pending = true;
-  }
-  await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
-    () => undefined
-  );
-  return {
-    chainEntry,
-    title: data.title ?? null,
-    metadata: data.metadata,
-    pending,
-  };
 }
 
 function useArtworkSubmissionPost(
