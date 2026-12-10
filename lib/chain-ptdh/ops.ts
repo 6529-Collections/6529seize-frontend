@@ -27,10 +27,13 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * Each request is refused here, before a wallet is asked to sign, when the
  * 6529 Network would refuse its body: a list past its limit, a malformed
  * id, a holder or a grant named twice, an amount out of range, or a body
- * that breaks step 6 (`checkBodyRules`). An id repeated in a scope is
- * dropped instead, as the node's page does. The end day must be 2 to 366 days
- * after the TDH day in force; that depends on the day, so the caller checks
- * it, and here it is only a uint32 above 0.
+ * that breaks step 6 (`checkBodyRules`). A grant is also refused when a holder
+ * is the giver's own identity or the wallet that signs, which the chain
+ * refuses only after it has charged the fee. The giver's other wallets need a
+ * read of who owns them, so the form checks those. An id repeated in a scope
+ * is dropped instead, as the node's page does. The end day must be 2 to 366
+ * days after the TDH day in force; that depends on the day, so the caller
+ * checks it, and here it is only a uint32 above 0.
  */
 
 const UINT32_MAX = 0xffff_ffff;
@@ -49,6 +52,11 @@ const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
  * maxTxWork's floor of 5,870,000 and 20 don't. So once any holder is a
  * wallet, a grant names at most 18, as the node's page allows
  * (MAX_GRANTEES_WITH_WALLETS).
+ *
+ * These caps are exact only for one wallet signature (keyType 1) with fee
+ * mode 3, no sponsor and no wallet rules. Co-signers, wallet rules or a
+ * sponsor take work too and leave room for fewer holders. A form that signs
+ * that way must size the grant by its signers, as the node's page does.
  */
 const MAX_HOLDERS_WITH_WALLETS = 18;
 
@@ -184,11 +192,20 @@ function granteeOf(party: PtdhParty): PtdhGrantee | null {
     : { kind: PTDH_GRANTEE_KIND.WALLET, id: addressKeyId(wallet) };
 }
 
+const SELF_HOLDER =
+  "you can't give proxy TDH to your own identity or its wallets.";
+
 /**
  * 1 to maxGranteesPerTx holders, or to 18 once any is a wallet, each well
- * formed and named once.
+ * formed, named once, and neither the giver's identity nor the wallet that
+ * signs (0x280D at the handler). The caps hold for one plain wallet
+ * signature; see MAX_HOLDERS_WITH_WALLETS.
  */
-function granteeBodies(parties: readonly PtdhParty[]): PtdhGrantee[] {
+function granteeBodies(
+  parties: readonly PtdhParty[],
+  giver: { readonly principal: Hex; readonly wallet: Hex | null }
+): PtdhGrantee[] {
+  const ownWallet = giver.wallet === null ? null : addressKeyId(giver.wallet);
   const withWallet = parties.some((party) => party.kind === "wallet");
   const most = withWallet
     ? Math.min(MAX_HOLDERS_WITH_WALLETS, PTDH_PARAMS.MAX_GRANTEES_PER_TX)
@@ -209,6 +226,13 @@ function granteeBodies(parties: readonly PtdhParty[]): PtdhGrantee[] {
       throw refused(`Holder ${holder} isn't an identity or a wallet.`, {
         holder,
       });
+    }
+    const own =
+      grantee.kind === PTDH_GRANTEE_KIND.IDENTITY
+        ? grantee.id === giver.principal
+        : grantee.id === ownWallet;
+    if (own) {
+      throw refused(`Holder ${holder}: ${SELF_HOLDER}`, { holder });
     }
     const key = `${grantee.kind}:${grantee.id}`;
     if (named.has(key)) {
@@ -258,7 +282,10 @@ export function ptdhGrantRequest(
   if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
     throw refused("That end date isn't one the 6529 Network takes.");
   }
-  const grantees = granteeBodies(input.grantees);
+  const grantees = granteeBodies(input.grantees, {
+    principal,
+    wallet: walletOf(actor.signer.address),
+  });
   const amounts = amountValues(input.amounts, grantees.length);
   const body: PtdhGrantBody = { scope, endDay, grantees, amounts };
   checkStep6(PTDH_GRANT, body, principal);

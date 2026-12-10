@@ -184,7 +184,7 @@ describe("ptdhGrantRequest", () => {
   it("takes one amount for every holder, up to uint64, and as many holders as maxGranteesPerTx", () => {
     const most = Array.from(
       { length: PTDH_PARAMS.MAX_GRANTEES_PER_TX },
-      (_, k) => identity((k + 16).toString(16))
+      (_, k) => identity((k + 32).toString(16))
     );
     const op = ptdhGrantRequest(
       giver,
@@ -196,7 +196,7 @@ describe("ptdhGrantRequest", () => {
 
   it("takes 18 holders once one is a wallet", () => {
     const grantees = [
-      ...Array.from({ length: 17 }, (_, k) => identity((k + 16).toString(16))),
+      ...Array.from({ length: 17 }, (_, k) => identity((k + 32).toString(16))),
       holderWallet(HOLDER_WALLET),
     ];
     const op = ptdhGrantRequest(giver, grantInput({ grantees, amounts: [1n] }));
@@ -230,6 +230,34 @@ describe("ptdhGrantRequest", () => {
     );
   });
 
+  it("drops repeats from every list of a scope, to the vectors' scopeId", () => {
+    const vector = PTDH_SCOPE_ENCODINGS.find((row) => row.name === "mixed");
+    const scope = vector?.scope;
+    expect(scope).toBeDefined();
+    const [category, repWave, wave, decision] = [
+      scope?.categories[0],
+      scope?.repWaves[0],
+      scope?.waves[0],
+      scope?.decisions[0],
+    ] as Hex[];
+    const upper = (id: Hex) => `0x${id.slice(2).toUpperCase()}` as Hex;
+    const op = ptdhGrantRequest(
+      giver,
+      grantInput({
+        scope: {
+          flags: scope?.flags ?? 0,
+          categories: [category, upper(category), category],
+          repWaves: [repWave, repWave],
+          waves: [wave],
+          decisions: [upper(decision), decision],
+        },
+      })
+    );
+    const sent = op.request.body["scope"] as PtdhGrantInput["scope"];
+    expect(sent).toEqual(scope);
+    expect(grantScopeId(sent)).toBe(vector?.scopeId);
+  });
+
   it.each([
     [
       "no identity",
@@ -258,7 +286,7 @@ describe("ptdhGrantRequest", () => {
           giver,
           grantInput({
             grantees: Array.from({ length: 21 }, (_, k) =>
-              identity((k + 16).toString(16))
+              identity((k + 32).toString(16))
             ),
             amounts: [1n],
           })
@@ -274,7 +302,7 @@ describe("ptdhGrantRequest", () => {
           grantInput({
             grantees: [
               ...Array.from({ length: 18 }, (_, k) =>
-                identity((k + 16).toString(16))
+                identity((k + 32).toString(16))
               ),
               holderWallet(HOLDER_WALLET),
             ],
@@ -383,6 +411,38 @@ describe("ptdhGrantRequest", () => {
         ),
       "Holder 2 is named twice.",
       { holder: "2" },
+    ],
+    [
+      "the giver's own identity as a holder",
+      () =>
+        ptdhGrantRequest(
+          giver,
+          grantInput({
+            grantees: [
+              identity("2b"),
+              { kind: "identity", principalId: GIVER, wallet: null },
+            ],
+            amounts: [1n],
+          })
+        ),
+      "Holder 2: you can't give proxy TDH to your own identity or its wallets.",
+      { holder: "2" },
+    ],
+    [
+      "the wallet that signs as a holder, in any case",
+      () =>
+        ptdhGrantRequest(
+          {
+            principal: GIVER,
+            signer: { kind: "wallet", address: HOLDER_WALLET as Hex },
+          },
+          grantInput({
+            grantees: [holderWallet(HOLDER_WALLET.toLowerCase())],
+            amounts: [1n],
+          })
+        ),
+      "Holder 1: you can't give proxy TDH to your own identity or its wallets.",
+      { holder: "1" },
     ],
     [
       "end day 0",
