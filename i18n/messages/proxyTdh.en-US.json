@@ -1,0 +1,22 @@
+{
+  "proxyTdh.words.everything": "all votes and ratings",
+  "proxyTdh.words.allDecisions": "votes in every wave decision",
+  "proxyTdh.words.votesIn": "votes in {objects}",
+  "proxyTdh.words.waveDecisions": "{wave}'s decisions",
+  "proxyTdh.words.repAnyCategory": "REP in any category",
+  "proxyTdh.words.repIn": "REP in {categories}",
+  "proxyTdh.words.aCategory": "a category",
+  "proxyTdh.words.nic": "NIC",
+  "proxyTdh.words.waveRepAnyWave": "wave REP in any wave",
+  "proxyTdh.words.waveRepIn": "wave REP in {waves}",
+  "proxyTdh.words.wave": "wave {id}",
+  "proxyTdh.words.decision": "decision {id}",
+  "proxyTdh.words.listTwo": "{first} and {last}",
+  "proxyTdh.words.someone": "someone",
+  "proxyTdh.words.wallet": "wallet {wallet}",
+  "proxyTdh.words.identity": "identity {id}",
+  "proxyTdh.status.pending": "Starts after the next daily TDH update",
+  "proxyTdh.status.active": "Active",
+  "proxyTdh.status.ended": "Ended",
+  "proxyTdh.status.endedVotes": "Ended. Your votes count again after the next daily TDH update"
+}

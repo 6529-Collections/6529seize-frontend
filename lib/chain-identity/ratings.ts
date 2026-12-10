@@ -42,7 +42,7 @@ const abs = (value: bigint): bigint => (value < 0n ? -value : value);
  * long as it also holds one of the profile's wallets (a handle 6529.io shows
  * may have moved to someone else since), else the identity of its wallets.
  */
-async function findChainIdentity(
+export async function findChainIdentity(
   target: ChainRatingTarget,
   signal?: AbortSignal
 ): Promise<ChainIdentity | null> {

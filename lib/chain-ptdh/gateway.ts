@@ -1,0 +1,196 @@
+import type { Hex } from "viem";
+import { chainGatewayGet } from "@/lib/chain-identity/gateway";
+
+/**
+ * The 6529 Network's proxy TDH reads (`/v1/ptdh/...`), through the public
+ * chain gateway. Amounts are decimal strings (uint64 on the chain); days are
+ * TDH day numbers, UTC day numbers from 1 Jan 1970.
+ */
+
+export type PtdhStatus = "pending" | "active" | "ended";
+
+/** Who gave or holds proxy TDH: an identity, or one wallet on its own. */
+export interface PtdhParty {
+  readonly kind: "identity" | "wallet";
+  readonly principalId: Hex | null;
+  readonly wallet: Hex | null;
+}
+
+/** What a grant covers, as the node words its scope. */
+export interface PtdhScope {
+  readonly scopeId: Hex;
+  readonly flags: number;
+  /** All votes and ratings. */
+  readonly unlimited: boolean;
+  readonly nic: boolean;
+  readonly repAnyCategory: boolean;
+  readonly repCategories: readonly {
+    readonly id: Hex;
+    readonly name: string | null;
+  }[];
+  readonly waveRepAnyWave: boolean;
+  readonly waveRepWaves: readonly Hex[];
+  readonly allDecisions: boolean;
+  readonly waves: readonly Hex[];
+  readonly decisions: readonly Hex[];
+  /** What the grant counts in. */
+  readonly families: {
+    readonly rep: boolean;
+    readonly nic: boolean;
+    readonly waveRep: boolean;
+    readonly decisions: boolean;
+  };
+}
+
+export interface PtdhGrant {
+  readonly grantId: Hex;
+  /** Its place in the giver's list, the by-giver pages' cursor. */
+  readonly index: number;
+  readonly grantor: Hex;
+  readonly grantee: PtdhParty;
+  readonly status: PtdhStatus;
+  readonly amount: string;
+  readonly held: string;
+  readonly used: {
+    readonly rep: string;
+    readonly nic: string;
+    readonly waveRep: string;
+  };
+  readonly endDay: number;
+  readonly settleDay: number;
+  readonly cutDay: number;
+  /** For a grant that covered votes: whether its votes have stopped. */
+  readonly votesEnded: boolean;
+  readonly scope: PtdhScope;
+}
+
+/**
+ * What an identity or a wallet gave and holds in all. The node answers this
+ * for any well-formed id, with zeros for one that has none, so a zero
+ * summary never says whether an identity exists.
+ */
+export interface PtdhHolder {
+  readonly holder: PtdhParty;
+  readonly gave: {
+    readonly grants: number;
+    readonly unlimited: string;
+    readonly unlimitedHeld: string;
+    readonly allDecisions: string;
+    readonly allDecisionsHeld: string;
+    readonly decisionPeak: string;
+    readonly rep: string;
+    readonly nic: string;
+    readonly waveRep: string;
+    readonly used: {
+      readonly rep: string;
+      readonly nic: string;
+      readonly waveRep: string;
+    };
+    readonly narrowKeys: number;
+  };
+  readonly holds: {
+    readonly unlimited: string;
+    readonly allDecisions: string;
+    readonly inKeys: number;
+    readonly receivingMask: number;
+  };
+  readonly checkedDay: number;
+}
+
+/** An answer that names another identity, wallet or grant than the one asked for. */
+export class PtdhAnswerError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PtdhAnswerError";
+  }
+}
+
+/** The node's largest page (chain-api ptdh.rs MAX_PAGE). */
+export const PTDH_PAGE_SIZE = 500;
+/** maxGrantsPerGrantor is 4,096, so 20 pages hold any list with room over. */
+const MAX_PAGES = 20;
+
+const HEAD = { at: "head" } as const;
+const lower = (value: string): string => value.toLowerCase();
+const isWallet = (id: Hex): boolean => id.length === 42;
+
+/** Whether `party` is the identity or wallet `id` names. */
+function partyIs(party: PtdhParty, id: Hex): boolean {
+  return isWallet(id)
+    ? party.kind === "wallet" && lower(party.wallet ?? "") === lower(id)
+    : party.kind === "identity" && lower(party.principalId ?? "") === lower(id);
+}
+
+/**
+ * Every page of a grant list, each row checked against the id asked for.
+ * A page shorter than the node's largest is the last.
+ */
+async function allGrants(
+  path: string,
+  cursorOf: (row: PtdhGrant) => string,
+  belongs: (row: PtdhGrant) => boolean,
+  signal: AbortSignal | undefined
+): Promise<PtdhGrant[]> {
+  const rows: PtdhGrant[] = [];
+  let after: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const batch = await chainGatewayGet<readonly PtdhGrant[] | null>(path, {
+      signal,
+      query: { ...HEAD, limit: PTDH_PAGE_SIZE, after },
+    });
+    const list = batch ?? [];
+    for (const row of list) {
+      if (!belongs(row)) {
+        throw new PtdhAnswerError(
+          "The 6529 Network answered with a grant for someone else."
+        );
+      }
+      rows.push(row);
+    }
+    const last = list.at(-1);
+    if (list.length < PTDH_PAGE_SIZE || last === undefined) {
+      return rows;
+    }
+    after = cursorOf(last);
+  }
+  throw new PtdhAnswerError(
+    "The 6529 Network listed more grants than it can hold."
+  );
+}
+
+export const ptdhGateway = {
+  /** The grants an identity gave, oldest first. */
+  grantsByGiver: (principalId: Hex, signal?: AbortSignal) =>
+    allGrants(
+      `/v1/ptdh/grants/by-grantor/${lower(principalId)}`,
+      (row) => String(row.index),
+      (row) => lower(row.grantor) === lower(principalId),
+      signal
+    ),
+
+  /**
+   * The grants an identity holds, or a wallet holds on its own, by grant id.
+   * An identity's wallets each read their own.
+   */
+  grantsByHolder: (holder: Hex, signal?: AbortSignal) =>
+    allGrants(
+      `/v1/ptdh/grants/by-grantee/${lower(holder)}`,
+      (row) => lower(row.grantId),
+      (row) => partyIs(row.grantee, holder),
+      signal
+    ),
+
+  /** What an identity or a wallet gave and holds in all. */
+  holder: async (id: Hex, signal?: AbortSignal): Promise<PtdhHolder> => {
+    const summary = await chainGatewayGet<PtdhHolder>(
+      `/v1/ptdh/holders/${lower(id)}`,
+      { signal, query: HEAD }
+    );
+    if (!summary || !partyIs(summary.holder, id)) {
+      throw new PtdhAnswerError(
+        "The 6529 Network answered for another identity or wallet."
+      );
+    }
+    return summary;
+  },
+};

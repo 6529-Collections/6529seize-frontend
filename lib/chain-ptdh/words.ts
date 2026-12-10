@@ -1,0 +1,235 @@
+import type { Hex } from "viem";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/proxy-tdh";
+import type { PtdhGrant, PtdhParty, PtdhScope } from "./gateway";
+
+/**
+ * Proxy TDH in words, as the validator's own screens say it: ported from
+ * 6529validator crates/node-ui/assets/ptdh.js at d46013b1 (tdhText,
+ * listWords, scopeParts, statusWords, partyWords), with one change the
+ * validator's screens are taking too: a grant starts, and votes count
+ * again, "after the next daily TDH update". End dates are UTC days, shown
+ * without the weekday ("9 Jan 2027").
+ */
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+const DAY_MS = 86_400_000;
+
+const lower = (value: string): string => value.toLowerCase();
+
+/** An id cut short for a screen: 0x1234…abcd. */
+export const shortOf = (id: string): string =>
+  id.length > 12 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id;
+
+/** A whole TDH amount with thousands commas; "–" for one that won't parse. */
+export function tdhText(amount: string): string {
+  let value: bigint;
+  try {
+    value = BigInt(amount);
+  } catch {
+    return "–";
+  }
+  const negative = value < 0n;
+  const digits = (negative ? -value : value)
+    .toString()
+    .replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${negative ? "−" : ""}${digits}`;
+}
+
+/** "a", "a and b", "a, b and c". */
+export function listWords(locale: SupportedLocale, items: readonly string[]) {
+  if (items.length < 2) {
+    return items.join("");
+  }
+  return t(locale, "proxyTdh.words.listTwo", {
+    first: items.slice(0, -1).join(", "),
+    last: items.at(-1) ?? "",
+  });
+}
+
+/** A TDH day as its UTC date: 9 Jan 2027. */
+export function dayText(day: number): string {
+  const date = new Date(day * DAY_MS);
+  if (!Number.isFinite(date.getTime())) {
+    return "–";
+  }
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/**
+ * The numbers the node gave for waves and decisions, by lowercase id
+ * (its waveName and decisionName answers).
+ */
+export type PtdhObjectNames = Readonly<
+  Record<string, { readonly number: number | null }>
+>;
+
+/** A wave or a decision: "wave 12", else "wave 0x1234…abcd". */
+function objectWords(
+  locale: SupportedLocale,
+  kind: "wave" | "decision",
+  id: Hex,
+  names: PtdhObjectNames
+): string {
+  const number = names[lower(id)]?.number;
+  return t(locale, `proxyTdh.words.${kind}`, {
+    id: number ?? shortOf(id),
+  });
+}
+
+/**
+ * What a scope covers, as phrases: "votes in every wave decision", "REP in
+ * Art", "NIC". All votes and ratings is one phrase of its own.
+ */
+export function scopeParts(
+  locale: SupportedLocale,
+  scope: PtdhScope,
+  names: PtdhObjectNames = {}
+): string[] {
+  if (scope.unlimited) {
+    return [t(locale, "proxyTdh.words.everything")];
+  }
+  const parts: string[] = [];
+  if (scope.allDecisions) {
+    parts.push(t(locale, "proxyTdh.words.allDecisions"));
+  }
+  const waves = scope.waves.map((wave) =>
+    t(locale, "proxyTdh.words.waveDecisions", {
+      wave: objectWords(locale, "wave", wave, names),
+    })
+  );
+  if (waves.length > 0) {
+    parts.push(
+      t(locale, "proxyTdh.words.votesIn", {
+        objects: listWords(locale, waves),
+      })
+    );
+  }
+  const decisions = scope.decisions.map((decision) =>
+    objectWords(locale, "decision", decision, names)
+  );
+  if (decisions.length > 0) {
+    parts.push(
+      t(locale, "proxyTdh.words.votesIn", {
+        objects: listWords(locale, decisions),
+      })
+    );
+  }
+  if (scope.repAnyCategory) {
+    parts.push(t(locale, "proxyTdh.words.repAnyCategory"));
+  }
+  const categories = scope.repCategories.map(
+    (category) => category.name ?? t(locale, "proxyTdh.words.aCategory")
+  );
+  if (categories.length > 0) {
+    parts.push(
+      t(locale, "proxyTdh.words.repIn", {
+        categories: listWords(locale, categories),
+      })
+    );
+  }
+  if (scope.nic) {
+    parts.push(t(locale, "proxyTdh.words.nic"));
+  }
+  if (scope.waveRepAnyWave) {
+    parts.push(t(locale, "proxyTdh.words.waveRepAnyWave"));
+  }
+  const repWaves = scope.waveRepWaves.map((wave) =>
+    objectWords(locale, "wave", wave, names)
+  );
+  if (repWaves.length > 0) {
+    parts.push(
+      t(locale, "proxyTdh.words.waveRepIn", {
+        waves: listWords(locale, repWaves),
+      })
+    );
+  }
+  return parts;
+}
+
+export const scopeWords = (
+  locale: SupportedLocale,
+  scope: PtdhScope,
+  names: PtdhObjectNames = {}
+): string => listWords(locale, scopeParts(locale, scope, names));
+
+/**
+ * A grant's status. A grant that covers votes starts after the next daily
+ * TDH update; one for ratings only is active at once (the chain never
+ * makes it pending), so it never shows the pending words. For the giver,
+ * an ended grant that covered votes says when those votes count again.
+ */
+export function statusWords(
+  locale: SupportedLocale,
+  grant: Pick<PtdhGrant, "status" | "scope" | "votesEnded">,
+  isGiver: boolean
+): string {
+  if (grant.status === "pending") {
+    return grant.scope.families.decisions
+      ? t(locale, "proxyTdh.status.pending")
+      : t(locale, "proxyTdh.status.active");
+  }
+  if (grant.status === "ended") {
+    return isGiver && grant.scope.families.decisions && !grant.votesEnded
+      ? t(locale, "proxyTdh.status.endedVotes")
+      : t(locale, "proxyTdh.status.ended");
+  }
+  return t(locale, "proxyTdh.status.active");
+}
+
+/**
+ * Who gave or holds a grant, as the node names them: the handle when the
+ * page knows it, else "identity 0x1234…abcd" or "wallet 0x1234…abcd".
+ */
+export function partyWords(
+  locale: SupportedLocale,
+  party: PtdhParty | null,
+  handleOf: (principalId: Hex) => string | null = () => null
+): string {
+  if (party === null) {
+    return t(locale, "proxyTdh.words.someone");
+  }
+  if (party.kind === "wallet") {
+    return t(locale, "proxyTdh.words.wallet", {
+      wallet: shortOf(party.wallet ?? ""),
+    });
+  }
+  const principalId = party.principalId;
+  if (principalId === null) {
+    return t(locale, "proxyTdh.words.someone");
+  }
+  return (
+    handleOf(principalId) ??
+    t(locale, "proxyTdh.words.identity", { id: shortOf(principalId) })
+  );
+}
+
+/** The identity that gave a grant. */
+export const giverWords = (
+  locale: SupportedLocale,
+  grant: Pick<PtdhGrant, "grantor">,
+  handleOf?: (principalId: Hex) => string | null
+): string =>
+  partyWords(
+    locale,
+    { kind: "identity", principalId: grant.grantor, wallet: null },
+    handleOf
+  );
+
+/** Whether a grant can still be ended (PTDH_REVOKE refuses an ended one). */
+export const isLive = (grant: Pick<PtdhGrant, "status">): boolean =>
+  grant.status === "pending" || grant.status === "active";
