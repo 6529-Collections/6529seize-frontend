@@ -32,6 +32,7 @@ import {
   type RatingSetBody,
   type Scope,
   type SubmissionCreateBody,
+  type SubmissionEditBody,
   type VoteSetBody,
   type WaveCreateBody,
 } from "./ops";
@@ -356,6 +357,26 @@ function submissionCreateRules(body: SubmissionCreateBody): ChainCodecError | nu
   ]);
 }
 
+/**
+ * P61 "Submission edits: rule version 16", step 6 in field order: entryId
+ * non-zero, expectedVersion at least 1, manifestHash non-zero, contentCid
+ * a CID.
+ */
+function submissionEditRules(body: SubmissionEditBody): ChainCodecError | null {
+  return firstFailure([
+    () =>
+      isZero32(body.entryId)
+        ? failure(ChainResultCode.FIELD_RULE, "entryId names an entry", 1)
+        : null,
+    atLeastOne(body.expectedVersion, 2),
+    () =>
+      isZero32(body.manifestHash)
+        ? failure(ChainResultCode.FIELD_RULE, "manifestHash is a non-zero commitment", 3)
+        : null,
+    cidCheck(body.contentCid, 4, true),
+  ]);
+}
+
 function voteSetRules(body: VoteSetBody): ChainCodecError | null {
   return firstFailure([
     atLeastOne(body.expectedConfigVersion, 2),
@@ -565,6 +586,8 @@ export function checkBodyRules(
       return waveCreateRules(body as WaveCreateBody);
     case OpType.SUBMISSION_CREATE:
       return submissionCreateRules(body as SubmissionCreateBody);
+    case OpType.SUBMISSION_EDIT:
+      return submissionEditRules(body as SubmissionEditBody);
     case OpType.VOTE_SET:
       return voteSetRules(body as VoteSetBody);
     case OpType.DECISION_CREATE:

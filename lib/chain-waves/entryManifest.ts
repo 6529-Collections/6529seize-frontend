@@ -147,6 +147,33 @@ function entryFieldsOfManifest(manifest: EntryManifest): EntryFields {
   return fields;
 }
 
+/**
+ * The entry fields of a stored manifest's bytes (an entry version's
+ * content, as the gateway's document store keeps it under its
+ * contentCid), or null when the bytes aren't an entry manifest.
+ */
+export function entryFieldsOfStoredManifest(
+  bytes: Uint8Array
+): EntryFields | null {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+  if (
+    typeof manifest !== "object" ||
+    manifest === null ||
+    Array.isArray(manifest)
+  ) {
+    return null;
+  }
+  const parsed = manifest as Partial<EntryManifest>;
+  return parsed.v === ENTRY_MANIFEST_VERSION && parsed.kind === "entry"
+    ? entryFieldsOfManifest(parsed as EntryManifest)
+    : null;
+}
+
 /** The payload 6529.io's competition ENTRY_CREATE signature covers. */
 export const competitionEntryPayload = (fields: EntryFields) => ({
   drop: { ...fields, signature: null },

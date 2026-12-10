@@ -1,13 +1,14 @@
 import type { Hex } from "viem";
-import type { OperationSchema } from "@/lib/chain/codec/ops";
+import { SUBMISSION_EDIT, type OperationSchema } from "@/lib/chain/codec/ops";
 import { bytes32, cidBytes, struct, u32 } from "@/lib/chain/codec/schema";
 import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import { DECISION, ENTRY, draftOf, type Signing } from "./wavesDraftFixture";
 
 /**
- * SUBMISSION_CREATE and SUBMISSION_WITHDRAW drafts as the gateway answers
- * them, their txIds from the chain codec under chain-tx `schema.rs`'s
- * field names (lib/chain/codec still names the decision `competitionId`).
+ * SUBMISSION_CREATE, SUBMISSION_WITHDRAW and SUBMISSION_EDIT drafts as the
+ * gateway answers them, their txIds from the chain codec under chain-tx
+ * `schema.rs`'s field names (lib/chain/codec still names the decision
+ * `competitionId`).
  */
 
 export const MANIFEST_HASH: Hex = `0x${"4d".repeat(32)}`;
@@ -55,4 +56,20 @@ export const submissionWithdrawDraft = (
 ): ChainDraft => {
   const body = { entryId: ENTRY, expectedVersion: input.version ?? 1 };
   return draftOf(SUBMISSION_WITHDRAW, input, body, body);
+};
+
+/** An edit's new content, distinct from the entry it replaces. */
+export const EDIT_MANIFEST_HASH: Hex = `0x${"4e".repeat(32)}`;
+export const EDIT_CONTENT_CID: Hex = `0x01551220${"c2".repeat(32)}`;
+
+export const submissionEditDraft = (
+  input: { readonly version?: number } & Signing = {}
+): ChainDraft => {
+  const body = {
+    entryId: ENTRY,
+    expectedVersion: input.version ?? 1,
+    manifestHash: EDIT_MANIFEST_HASH,
+    contentCid: EDIT_CONTENT_CID,
+  };
+  return draftOf(SUBMISSION_EDIT, input, body, body);
 };

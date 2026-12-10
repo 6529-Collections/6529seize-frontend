@@ -53,13 +53,19 @@ type ChainWavesWrite =
   | "rating"
   | "entry"
   | "withdrawal"
+  | "edit"
   | "decision";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
  * has them. NOT_ELIGIBLE: outside the decision's vote group, the poll's,
  * the wave's, or the decision's submit group. An entry's and a
- * withdrawal's names are SUBMISSION_CREATE's and SUBMISSION_WITHDRAW's.
+ * withdrawal's names are SUBMISSION_CREATE's and SUBMISSION_WITHDRAW's, an
+ * edit's SUBMISSION_EDIT's: 0x1001 STALE_VERSION, 0x2601 RESULT_PENDING,
+ * 0x2608 PARTICIPATION_CLOSED, 0x2609 ENTRY_NOT_ACTIVE, 0x260A
+ * NOT_ELIGIBLE and 0x261E EDIT_WINDOW_CLOSED. 0x0432 NOT_A_PAYMENT never
+ * applies to an edit, which moves no value; it has words in case a node
+ * ever returns it.
  */
 const BY_WRITE: Readonly<
   Record<ChainWavesWrite, Readonly<Record<string, string>>>
@@ -99,6 +105,31 @@ const BY_WRITE: Readonly<
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be withdrawn.",
   },
+  // SUBMISSION_EDIT (rule version 16): its handler's checks, and the
+  // refusals before it that an edit can meet.
+  edit: {
+    NOT_FOUND: "This entry isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can edit it.",
+    STALE_VERSION:
+      "This entry changed since you opened it, most likely because another edit went in first. Reload the page to see it.",
+    ENTRY_NOT_ACTIVE:
+      "This entry is no longer in the running, so it can't be edited.",
+    WAVE_CLOSED: "This wave is closed, so its entries can't be edited.",
+    DECISION_NOT_OPEN:
+      "This decision isn't taking entries, so its entries can't be edited.",
+    RESULT_PENDING:
+      "This decision is counting its result. Try again in a few minutes.",
+    PARTICIPATION_CLOSED:
+      "This decision isn't taking entries right now, so its entries can't be edited.",
+    NOT_ELIGIBLE:
+      "You aren't in the group that can enter this decision, so you can't edit this entry.",
+    EDIT_WINDOW_CLOSED:
+      "The 15 minutes to edit this entry are over, so it can't be edited any more.",
+    NOT_A_PAYMENT:
+      "Your wallet's spending rules stopped this change. Edit the entry from a wallet of your identity that has no spending rules.",
+    UNKNOWN_VERSION:
+      "The 6529 Network doesn't take entry edits yet. Try again once it does.",
+  },
 };
 
 /**
@@ -124,6 +155,14 @@ function refusalDetail(error: unknown): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/**
+ * An edit's refusal by name, in the words the chain's refusal in a block
+ * gets. A check this page makes before signing raises its refusal in
+ * these words too, unless its own say more.
+ */
+export const editRefusalWords = (name: string): string | undefined =>
+  BY_WRITE.edit[name];
+
 const refusalSentence = (
   error: unknown,
   write: ChainWavesWrite
@@ -131,6 +170,16 @@ const refusalSentence = (
   const name = chainRefusalName(error);
   if (name === null) {
     return undefined;
+  }
+  // An edit this page refused before anything was signed comes with its
+  // own words, which say what it was and that nothing was signed. The
+  // words below are for the chain's refusal of an edit in a block.
+  if (
+    write === "edit" &&
+    error instanceof ChainOperationError &&
+    error.reason === "rejected"
+  ) {
+    return error.message;
   }
   if (name === "STALE_VERSION" && write === "vote") {
     const detail = refusalDetail(error);
