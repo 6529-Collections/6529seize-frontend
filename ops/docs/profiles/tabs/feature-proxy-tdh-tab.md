@@ -61,6 +61,6 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - A failed read: `Couldn't read proxy TDH from the 6529 Network.` with
   `Try again`. It never shows an empty list in place of an error.
 - No identity on the 6529 Network yet: the tab says so.
-- Empty lists: `You haven't given any proxy TDH.`, `No one has given you
-  proxy TDH.`, or the same with the identity's name.
+- Empty lists: `You haven't given any proxy TDH.`,
+  `No one has given you proxy TDH.`, or the same with the identity's name.
 - Only ended proxies: `None of it is active now.` above `Show ended (N)`.

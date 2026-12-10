@@ -76,7 +76,7 @@ export function dayText(day: number): string {
  * The numbers the node gave for waves and decisions, by lowercase id
  * (its waveName and decisionName answers).
  */
-export type PtdhObjectNames = Readonly<
+type PtdhObjectNames = Readonly<
   Record<string, { readonly number: number | null }>
 >;
 

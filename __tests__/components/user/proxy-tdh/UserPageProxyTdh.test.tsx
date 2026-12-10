@@ -6,7 +6,9 @@ import type { Hex } from "viem";
 import UserPageProxyTdh from "@/components/user/proxy-tdh/UserPageProxyTdh";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { PtdhGrant, PtdhScope } from "@/lib/chain-ptdh/gateway";
-import { readProxyTdh, type ProxyTdhLists } from "@/lib/chain-ptdh/reads";
+import { readProxyTdh } from "@/lib/chain-ptdh/reads";
+
+type ProxyTdhLists = Awaited<ReturnType<typeof readProxyTdh>>;
 
 let mockConnected: Record<string, unknown> | null = null;
 

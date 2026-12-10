@@ -7,7 +7,7 @@ import {
 import { ptdhGateway, type PtdhGrant } from "./gateway";
 
 /** One identity's proxy TDH, as its identity page shows it. */
-export interface ProxyTdhLists {
+interface ProxyTdhLists {
   /** Null when the identity has no identity on the 6529 Network yet. */
   readonly principalId: Hex | null;
   /** The proxy TDH it gave, newest first. */

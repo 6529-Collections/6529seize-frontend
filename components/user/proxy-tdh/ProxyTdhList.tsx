@@ -17,7 +17,7 @@ import {
   tdhText,
 } from "@/lib/chain-ptdh/words";
 
-export type ProxyTdhSide = "gave" | "holds";
+type ProxyTdhSide = "gave" | "holds";
 
 interface ProxyTdhListProps {
   readonly locale: SupportedLocale;
