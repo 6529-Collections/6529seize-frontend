@@ -2067,6 +2067,11 @@ describe("handing a join to the page once a block took it", () => {
         queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
       });
     });
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
+    // Once the read at 12 reaches the card, its waiting line shows.
+    expect(await screen.findByText(waitingLine)).toBeInTheDocument();
     // It reads again, at 13, and no longer lists it.
     gateway["getIdentityControl"]!.mockResolvedValue(
       controlRead({ readHeight: 13 })
@@ -2076,6 +2081,10 @@ describe("handing a join to the page once a block took it", () => {
         queryKey: [QueryKey.CHAIN_IDENTITY, "control"],
       });
     });
+    // Once the read at 13 reaches the card, the waiting line goes.
+    await waitFor(() =>
+      expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+    );
     expect(
       screen.queryByText("Joining tester_one didn't go through.")
     ).not.toBeInTheDocument();
