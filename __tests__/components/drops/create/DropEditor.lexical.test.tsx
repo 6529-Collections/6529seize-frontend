@@ -261,3 +261,22 @@ describe("emoji codes in the drop editor", () => {
     await waitFor(() => expect(wordsAtSave(editor)).toEqual(["Hi :smile: "]));
   });
 });
+
+describe("the editor's start report", () => {
+  it("comes once from the form's compact view, with the entry's words", async () => {
+    const { onReady } = renderEditor(entryWith("The entry's words"));
+    // The view the form shows first: the compact one.
+    expect(await screen.findByRole("textbox", { name: "Words" })).toHaveClass(
+      "editor-input-one-liner"
+    );
+    await waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    const shown = onReady.mock.calls[0]?.[0];
+    expect(shown?.parts.map((part) => part.content)).toEqual([
+      "The entry's words",
+    ]);
+    // Typing renders the editor again, and nothing reports again.
+    await typeAtEnd(" and more");
+    await act(async () => {});
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+});
