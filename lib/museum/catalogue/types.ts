@@ -130,8 +130,14 @@ export interface PathStep {
   /** The decision, sale, mint or transfer that establishes the step. */
   readonly evidence: CatalogueLink | null;
   readonly transactionHash: Hex | null;
-  /** The one work the step concerns (a work's selection or payment), when the record names it. */
+  /** The one work the step concerns (a work's selection or payment), when the record names exactly one. */
   readonly work: CatalogueLink | null;
+  /**
+   * Every work the step concerns, when the record names more than one: a
+   * transfer that moved several works of a lot in one transaction. Absent
+   * when the step concerns one work or none (`work`).
+   */
+  readonly works?: readonly CatalogueLink[];
   /** The ether the step moved, in wei, as a decimal string; null when not recorded. */
   readonly amountWei: string | null;
 }

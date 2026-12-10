@@ -17879,6 +17879,14 @@ paths:
         Returns NFTs a page at a time, ordered by contract address from last to
         first, then by token ID in `sort_direction`.
       operationId: getNfts
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nfts.handlers"
+          name: handleGetNfts
       parameters:
         - name: page_size
           in: query
@@ -17894,7 +17902,9 @@ paths:
             default: 101
         - name: page
           in: query
-          description: Default is 1
+          description: >-
+            Page number, starting at 1. An invalid or non-positive value gets
+            page 1.
           required: false
           schema:
             type: number
@@ -21174,6 +21184,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/profiles/profile-activity-logs.handlers"
+          name: handleGetProfileActivityLogs
       parameters:
         - name: activity_scope
           in: query
@@ -21257,15 +21273,22 @@ paths:
         - name: page
           in: query
           required: false
-          description: Page number, starting at 1.
+          description: >-
+            Page number, starting at 1. Outside NIC mode a value is read up to
+            its first non-digit (`2abc` is page 2), and an invalid or
+            non-positive value gets page 1. NIC mode needs a whole number of at
+            least 1; anything else answers 400.
           schema:
             type: integer
         - name: page_size
           in: query
           required: false
           description: >-
-            Entries per page, 500 by default. A larger value gets pages of 500
-            entries. NIC mode defaults to 50 and accepts 1 to 500.
+            Entries per page. Outside NIC mode the default is 500, a larger value
+            gets pages of 500 entries, a value is read up to its first non-digit
+            (`20abc` is 20), and an invalid or non-positive value gets 50. NIC
+            mode defaults to 50 and accepts whole numbers from 1 to 500;
+            anything else answers 400.
           schema:
             type: integer
       responses:
@@ -21277,6 +21300,12 @@ paths:
                 $ref: "#/components/schemas/ApiProfileActivityLogPage"
         "400":
           description: Invalid NIC scope, page size, cursor or filter combination.
+        "404":
+          description: "`group_id` names no group."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profile-preferences:
     get:
       tags:
@@ -23244,6 +23273,12 @@ paths:
         - Subscriptions
       summary: Get outgoing subscriptions for authenticated user.
       operationId: getOutgoingSubscriptions
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/identity-subscriptions/identity-subscriptions.handlers"
+          name: handleGetOutgoingSubscriptions
       parameters:
         - name: target_type
           in: path
@@ -23277,15 +23312,36 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiOutgoingIdentitySubscriptionsPage"
+                $ref: "#/components/schemas/ApiOutgoingIdentitySubscriptionsPage"
+        "400":
+          description: "`target_type`, `page` or `page_size` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: The signed-in wallet has no profile yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /identity-subscriptions/incoming/{target_type}/{target_id}:
     get:
       tags:
         - Subscriptions
       summary: Get identities subscribed to target.
       operationId: getIncomingSubscriptionsForTarget
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/identity-subscriptions/identity-subscriptions.handlers"
+          name: handleGetIncomingSubscriptionsForTarget
       parameters:
         - name: target_type
           in: path
@@ -23324,9 +23380,19 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+                $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+        "400":
+          description: "`target_type`, `page` or `page_size` is invalid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: No identity, wave or drop has this `target_id`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /recent_tdh_history/{consolidation_key}:
     get:
       tags:

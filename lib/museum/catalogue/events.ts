@@ -199,24 +199,26 @@ export function eventsFor(
 /**
  * Paid, Minted and Received steps from the PRV_EVENT records about an
  * acquisition or its works (release 3 publishes them; release 2 has none).
- * One step per event, with the work it concerns (`workFor`) and, for a
+ * One step per event, with the works it concerns (`worksFor`) and, for a
  * payment, the ether it moved; the Record block keeps every event's proof.
  */
 export function eventSteps(
   events: readonly Rec[],
-  workFor: (record: Rec) => CatalogueLink | null = () => null
+  worksFor: (record: Rec) => readonly CatalogueLink[] = () => []
 ): PathStep[] {
   return uniqueBy(events, (record) => record.subjectId)
     .map((record): PathStep | null => {
       const step = eventStep(record);
       if (step === null) return null;
       const wei = step === "paid" ? eventWei(record) : null;
+      const works = worksFor(record);
       return {
         step,
         date: eventDate(record),
         evidence: null,
         transactionHash: eventTransaction(record),
-        work: workFor(record),
+        work: works.length === 1 ? (works[0] ?? null) : null,
+        ...(works.length > 1 ? { works } : {}),
         amountWei: wei === null ? null : wei.toString(),
       };
     })
