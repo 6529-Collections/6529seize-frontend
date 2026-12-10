@@ -1651,7 +1651,7 @@ import { ApiDropReaction } from '../models/ApiDropReaction';
 import { ApiDropReactionCounter } from '../models/ApiDropReactionCounter';
 import { ApiDropReactionV2 } from '../models/ApiDropReactionV2';
 import { ApiDropReferencedNFT } from '../models/ApiDropReferencedNFT';
-import { ApiDropResolvedIdentityProfile                            } from '../models/ApiDropResolvedIdentityProfile';
+import { ApiDropResolvedIdentityProfile                          } from '../models/ApiDropResolvedIdentityProfile';
 import { ApiDropResolvedIdentityProfileV2             } from '../models/ApiDropResolvedIdentityProfileV2';
 import { ApiDropSearchPage } from '../models/ApiDropSearchPage';
 import { ApiDropSearchStrategy } from '../models/ApiDropSearchStrategy';
@@ -2012,7 +2012,7 @@ import { ApiProfileCmsWalletGalleryMedia } from '../models/ApiProfileCmsWalletGa
 import { ApiProfileCmsWalletGallerySnapshot , ApiProfileCmsWalletGallerySnapshotSourceEnum        } from '../models/ApiProfileCmsWalletGallerySnapshot';
 import { ApiProfileCmsWalletGalleryTotals } from '../models/ApiProfileCmsWalletGalleryTotals';
 import { ApiProfileCmsWalletGalleryWallet    , ApiProfileCmsWalletGalleryWalletStatusEnum    } from '../models/ApiProfileCmsWalletGalleryWallet';
-import { ApiProfileMin                          } from '../models/ApiProfileMin';
+import { ApiProfileMin                        } from '../models/ApiProfileMin';
 import { ApiProfileMinsPage } from '../models/ApiProfileMinsPage';
 import { ApiProfileNotificationCategories } from '../models/ApiProfileNotificationCategories';
 import { ApiProfilePreferences, ApiProfilePreferencesDirectMessagePolicyEnum     , ApiProfilePreferencesNotificationLevelEnum    } from '../models/ApiProfilePreferences';

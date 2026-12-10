@@ -31,14 +31,6 @@ export class ApiProfileMin {
     'tdh_rate': number;
     'xtdh': number;
     'xtdh_rate': number;
-    /**
-    * xTDH that this identity\'s own cards generate (hodl rate times days held since the xTDH start, times its boost and the xTDH multiplier), before grants. Present when the profile comes from the identity records: 0 for archived profiles, absent on placeholder profiles (an unknown author or wave creator, an anonymous competition entrant). The same value as `generated_total` in `/xtdh/stats/{identity}`.
-    */
-    'produced_xtdh'?: number;
-    /**
-    * The part of `produced_xtdh` that this identity has granted to others. `xtdh` is `produced_xtdh` minus `granted_xtdh` plus the xTDH it received. Present and absent in the same cases as `produced_xtdh`. The same value as `outgoing_total` in `/xtdh/stats/{identity}`.
-    */
-    'granted_xtdh'?: number;
     'level': number;
     'classification': ApiProfileClassification;
     'sub_classification': string | null;
@@ -125,18 +117,6 @@ export class ApiProfileMin {
         {
             "name": "xtdh_rate",
             "baseName": "xtdh_rate",
-            "type": "number",
-            "format": "double"
-        },
-        {
-            "name": "produced_xtdh",
-            "baseName": "produced_xtdh",
-            "type": "number",
-            "format": "double"
-        },
-        {
-            "name": "granted_xtdh",
-            "baseName": "granted_xtdh",
             "type": "number",
             "format": "double"
         },
