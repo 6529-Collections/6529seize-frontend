@@ -1629,6 +1629,44 @@ describe("handing a join to the page once a block took it", () => {
         jest.useRealTimers();
       }
     });
+
+    it("offers no signing from an open review under the sign-in line, and shows the review again once the list answers", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+      try {
+        renderRequests();
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Review and sign" })
+        );
+        expect(
+          await screen.findByRole("button", { name: "Sign with wallet" })
+        ).toBeInTheDocument();
+        await moveOn(1_000);
+        // The list's next read, 30 seconds on, is refused.
+        relay["waiting"]!.mockRejectedValue(
+          new ChainRelayError(401, "Unauthorized")
+        );
+        await moveOn(30_000);
+        // The sign-in line shows once that read has reached the card.
+        await expectLineOverCard(SIGN_IN);
+        expect(
+          screen.queryByRole("button", { name: "Sign with wallet" })
+        ).not.toBeInTheDocument();
+        expect(mockSign).not.toHaveBeenCalled();
+        expect(relay["sign"]).not.toHaveBeenCalled();
+        // Signed in again, the list answers with the request.
+        relay["waiting"]!.mockResolvedValue([heldJoin()]);
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(screen.queryByText(SIGN_IN)).not.toBeInTheDocument()
+        );
+        // The same review shows again.
+        expect(
+          await screen.findByRole("button", { name: "Sign with wallet" })
+        ).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   /**

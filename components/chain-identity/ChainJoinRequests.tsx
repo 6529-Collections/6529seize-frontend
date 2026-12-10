@@ -506,10 +506,16 @@ function JoinRequestCard({
           )}
       </div>
       <ChainActionStatus
-        state={shownBeforeHandOff(
-          shownState,
-          handedOff || lapsedJoin !== null || goneShown
-        )}
+        state={
+          // No signing from an open review while the sign-in or load-error
+          // line shows.
+          noticeShown && shownState.kind === "confirm"
+            ? { kind: "idle" }
+            : shownBeforeHandOff(
+                shownState,
+                handedOff || lapsedJoin !== null || goneShown
+              )
+        }
         note={
           waitMs === null
             ? t(locale, "chainIdentity.requests.joinNote", {
