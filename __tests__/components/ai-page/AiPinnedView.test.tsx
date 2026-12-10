@@ -40,15 +40,17 @@ describe("AiPinnedView's license gate", () => {
     fetchMock.mockImplementation(async (url: string) => {
       const name = decodeURIComponent(url.split("/").pop()!);
       const entry = snapshot.entries.find((e) => e.name === name)!;
-      return new Response(
-        JSON.stringify({
+      // jsdom has no Response: the view reads only ok and json().
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
           name,
           filesCid: entry.filesCid,
           manifestCid: entry.manifestCid,
           files: [["model.gguf", "weights", 1000, entry.manifestCid]],
         }),
-        { status: 200 }
-      );
+      };
     });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
   });
