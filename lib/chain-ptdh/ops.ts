@@ -55,12 +55,12 @@ const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
  * (MAX_GRANTEES_WITH_WALLETS).
  *
  * These caps hold for one wallet signature (keyType 1) with fee mode 3, no
- * sponsor and no wallet rules, and a scope of one kind, as the node's page
- * builds: one wave, one decision, REP, NIC, wave REP, all votes or
+ * sponsor and no wallet rules. The scope must be of one kind, as the node's
+ * page builds: one wave, one decision, REP, NIC, wave REP, all votes or
  * everything. There they are at or under the room the node's page allows,
- * where 19 identities and 1 wallet still fit. A wider scope costs work for
- * every holder: more wave or decision keys, its other items filled, or more
- * budget families. A one-wave scope with its other 7 items and 2 or 3
+ * where 19 identities and 1 wallet still fit. A wider scope costs more work:
+ * each further wave or decision key for every holder, and each further item
+ * or budget family once. A one-wave scope with its other 7 items and 2 or 3
  * families already puts 20 identities past the floor, and the chain's own
  * fits table takes only 8 wallet holders with 8 keys. Co-signers, wallet
  * rules or a sponsor take work too and leave room for fewer holders. A form
