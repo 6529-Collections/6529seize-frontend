@@ -287,6 +287,7 @@ export default function DropForgeAutomationStatus({
     <section aria-label={title}>
       <DropForgeAccordionSection
         title={title}
+        childrenClassName="tw-flex tw-flex-col tw-gap-3"
         stackHeaderOnMobile
         compactTrigger
         headerRight={
@@ -303,11 +304,20 @@ export default function DropForgeAutomationStatus({
           </output>
         }
       >
-        {Array.from(displayedErrors, (message) => (
-          <p key={message} role="alert" className="tw-text-sm tw-text-error">
-            {message}
-          </p>
-        ))}
+        <div
+          role="alert"
+          className={
+            displayedErrors.size === 0
+              ? "tw-sr-only"
+              : "tw-space-y-1 tw-text-sm tw-text-error"
+          }
+        >
+          {Array.from(displayedErrors, (message) => (
+            <p key={message} className="tw-mb-0">
+              {message}
+            </p>
+          ))}
+        </div>
         {retryAt === undefined && next && (
           <output
             className="tw-block tw-text-sm tw-text-iron-300"

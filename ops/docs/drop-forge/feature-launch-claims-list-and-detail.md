@@ -59,11 +59,14 @@ The launch surface combines:
      opens. Paused and blocked launches show their current status, and pending
      manual work takes priority. The header shows a retry time while a future
      retry is scheduled. Expand the panel to see blockers, automation
-     controls, and the status of each phase. Phase 0 setup starts collapsed
-     and shows how many steps are complete. Expand a phase to see its
-     checklist and each action's transaction link. Use the panel to record
-     the hash of an already-sent manual transaction. If the airdrop category
-     needs review, record the same hash with the correct category.
+     controls, and phase statuses.
+
+     Phase 0 setup starts collapsed and shows how many steps are complete.
+     Expand any phase to see its checklist and transaction links.
+
+     To record a manual transaction you already sent, enter its hash in the
+     panel. If the panel asks you to review the airdrop category, enter the
+     same hash with the correct category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -270,11 +273,11 @@ plan; Launch exposes progress and transaction recovery controls.
   configured `MEMES_DEPLOYER` payment receiver, and metadata-only updates preserve
   the claim's current receiver. `Pay Artist` sends ETH directly from the signing
   wallet's own balance, in addition to gas; it does not withdraw mint revenue.
-  The Payment Address field shows a wallet address in full, with its checksum.
-  When you enter an ENS name, the wallet address appears under **Resolves to**.
-  Drop Forge resolves the ENS name in a pasted `name - 0x...` value and
-  ignores the pasted address. A label that does not resolve leaves the
-  recipient empty.
+  The Payment Address field shows a direct wallet address in full and with
+  its checksum. When you enter an ENS name, the verified wallet appears under
+  **Resolves to**. If you paste `name - 0x...`, Drop Forge looks up the ENS
+  name and uses only the result of that lookup. A label that does not resolve
+  leaves the recipient empty.
 - Launch uses the craft claim as its content source; unpublished craft metadata
   blocks launch initialization.
 - Tracked completion toggles are launch workflow metadata; they do not

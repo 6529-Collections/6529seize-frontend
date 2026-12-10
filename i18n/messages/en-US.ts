@@ -3897,7 +3897,6 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.primary.loading.collections": "Loading collections",
   "navigation.primary.loading.notifications": "Loading notifications",
   "ensAddressInput.addressUsed": "Address used: {address}",
-  "ensAddressInput.resolvesTo": "Resolves to",
   "ensAddressInput.noAddressUsed":
     "No address is used yet. Enter a full 0x wallet address or an ENS name that resolves.",
   "appWallet.validation.name.alphanumericSpaces":

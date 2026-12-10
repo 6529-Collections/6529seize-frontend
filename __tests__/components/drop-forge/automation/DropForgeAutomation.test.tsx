@@ -1547,6 +1547,7 @@ it("groups phase actions and shows independent errors, skips and later pending w
       kind: ActionKind.Airdrop,
       state: ActionState.Pending,
       observed: false,
+      attempt_error: "Signer is unavailable",
       retry_at: retryAt,
       wallet_blocked: true,
     },
@@ -1589,8 +1590,10 @@ it("groups phase actions and shows independent errors, skips and later pending w
   const postMint = screen.getByText("Post-mint").closest("details")!;
   expect(postMint).not.toHaveAttribute("open");
   expect(within(postMint).getByText("Pay Artist")).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Insufficient gas funds");
-  expect(opening).not.toContainElement(screen.getByRole("alert"));
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Insufficient gas funds");
+  expect(alert).toHaveTextContent("Signer is unavailable");
+  expect(opening).not.toContainElement(alert);
   expect(screen.getByText("Phase 1").closest("summary")).toHaveTextContent(
     "Pending"
   );
@@ -1612,7 +1615,7 @@ it("updates the collapsed Phase 0 row when a batched airdrop finishes", async ()
     ...initialization,
     kind: ActionKind.Airdrop,
     label: "Team airdrops",
-    hash: undefined,
+    hash: null,
   };
   current.actions.push(
     { ...airdrop, id: "team-1", state: ActionState.Confirmed },

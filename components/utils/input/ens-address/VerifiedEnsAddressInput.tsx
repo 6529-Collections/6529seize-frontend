@@ -4,7 +4,8 @@ import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { getAddress, isAddress } from "viem";
 import EnsAddressInput from "@/components/utils/input/ens-address/EnsAddressInput";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/ens-address-input";
 
 type VerifiedEnsAddressInputProps = Omit<
   ComponentProps<typeof EnsAddressInput>,
@@ -44,14 +45,16 @@ export default function VerifiedEnsAddressInput(
     if (!recipientOnly) {
       note = t(locale, "ensAddressInput.addressUsed", { address: checksummed });
     } else if (inputValue.trim().toLowerCase() !== checksummed.toLowerCase()) {
-      note = (
-        <>
-          {t(locale, "ensAddressInput.resolvesTo")}{" "}
-          <span className="tw-block tw-font-mono tw-text-iron-200">
+      note = tRich(locale, "ensAddressInput.resolvesTo", {
+        address: (
+          <span
+            key={checksummed}
+            className="tw-block tw-font-mono tw-text-iron-200"
+          >
             {checksummed}
           </span>
-        </>
-      );
+        ),
+      });
     }
   } else if (!isLoading && !hasError && !address && inputValue.trim()) {
     note = t(locale, "ensAddressInput.noAddressUsed");
@@ -89,10 +92,15 @@ export default function VerifiedEnsAddressInput(
   return (
     <>
       {renderField ? renderField(input) : input}
-      {note === null ? null : (
+      {(recipientOnly || note !== null) && (
         <p
           id={noteId}
-          className="tw-mb-0 tw-mt-1.5 tw-break-all tw-text-xs tw-leading-5 tw-text-iron-400"
+          role={recipientOnly ? "status" : undefined}
+          className={
+            note === null
+              ? "tw-sr-only"
+              : "tw-mb-0 tw-mt-1.5 tw-break-all tw-text-xs tw-leading-5 tw-text-iron-400"
+          }
         >
           {note}
         </p>
