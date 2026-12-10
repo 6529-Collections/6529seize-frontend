@@ -332,7 +332,7 @@ describe("fetchXtdhRecord", () => {
     ]);
     // The list has no count, so the file says it can't show it is complete.
     expect(record.gaps).toEqual([
-      "6529.io gives no count of the collections, so this file can't show that it lists all 2 of them.",
+      "6529.io gives no count of the collections, so some may be missing from the 2 listed here.",
     ]);
   });
 

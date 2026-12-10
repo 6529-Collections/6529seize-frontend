@@ -140,9 +140,11 @@ describe("XtdhRecordDownload", () => {
     expect(downloads[0]).toMatch(/^xtdh-record-alice-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(blobs[0]?.type).toBe("text/csv;charset=utf-8");
     const bytes = await readBlobBytes(blobs[0]!);
-    // The UTF-8 mark, so Excel on Windows reads the names right.
-    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    const csv = new TextDecoder().decode(bytes.slice(3));
+    // One UTF-8 mark, so Excel on Windows reads the names right, then "x".
+    expect([...bytes.slice(0, 4)]).toEqual([0xef, 0xbb, 0xbf, 0x78]);
+    const csv = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+      bytes.slice(3)
+    );
     expect(csv).toMatch(
       /^xTDH record,alice,0xabc,made \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\r\n/
     );

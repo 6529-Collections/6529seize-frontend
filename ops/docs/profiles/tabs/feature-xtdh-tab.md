@@ -98,10 +98,10 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
 - File layout:
   - Row 1: `xTDH record`, the handle (or primary address), the primary
     address, and `made <UTC time>`, such as `made 2026-12-11T14:05:09Z`.
-  - Row 2: a `note`. Grant status, dates and rates are as of the time in
-    row 1. Every other figure is from the last daily xTDH run, which counts
-    up to 00:00 UTC. Numbers are rounded to 6 decimals. The same note names
-    any rows still missing.
+  - Row 2: a `note`. Grant status, dates, rates and token counts are as of
+    the time in row 1. Every other figure is from the last daily xTDH run,
+    which counts up to 00:00 UTC. Numbers are rounded to 6 decimals. The
+    same note names any rows still missing.
   - Row 3: the columns: `section`, `item`, `collection`, `contract`,
     `token`, `grant_id`, `status`, `tokens_in_grant`, `rate_per_day`, `xtdh`,
     `created_utc`, `start_utc`, `end_utc`.
@@ -114,7 +114,8 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
     with xTDH on it or coming to it. They carry no grantor and no date.
 - Cells follow the app's CSV rule. Text that starts with `=`, `+`, `-`,
   `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet reads
-  it as text. A cell with a comma, quote or line break is quoted.
+  it as text. Plain numbers such as `-5` are left as they are. A cell with a
+  comma, quote or line break is quoted.
 
 ## User Journey
 

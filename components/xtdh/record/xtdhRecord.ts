@@ -139,7 +139,7 @@ async function fetchCollections(
   // With no count, a list longer than one page can't be shown complete.
   const gap =
     firstReadPages > 1
-      ? `6529.io gives no count of the collections, so this file can't show that it lists all ${byContract.size} of them.`
+      ? `6529.io gives no count of the collections, so some may be missing from the ${byContract.size} listed here.`
       : null;
   return { collections: [...byContract.values()], gap };
 }
@@ -222,7 +222,7 @@ export async function fetchXtdhRecord(
 }
 
 export const XTDH_RECORD_NOTE =
-  "Grant status, dates and rates are as of when this file was made. Every other figure is 6529.io's from its last daily xTDH run before then, which counts up to 00:00 UTC. Numbers are rounded to 6 decimals.";
+  "Grant status, dates, rates and token counts are as of when this file was made. Every other figure is 6529.io's from its last daily xTDH run before then, which counts up to 00:00 UTC. Numbers are rounded to 6 decimals.";
 
 export const XTDH_RECORD_COLUMNS = [
   "section",
@@ -247,7 +247,7 @@ type Row = Partial<Record<Column, string>>;
  * Excel on Windows reads a CSV without this mark in the ANSI code page, which
  * garbles names outside ASCII.
  */
-export const UTF8_BOM = "﻿";
+export const UTF8_BOM = "\uFEFF";
 
 /** A number rounded to six decimals. */
 function numberCell(value: number): string {
