@@ -321,7 +321,7 @@ describe("the Edited record", () => {
     expect(getVoterVotes).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the reset votes again when a vote first shows in a block, and not again when that block is final", async () => {
+  it("reads the reset votes again when a vote first shows in a block, and once more when that block is final", async () => {
     votesOn("100");
     await renderNote([E]);
     expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
@@ -331,11 +331,65 @@ describe("the Edited record", () => {
     hearChange([moved("VoteSet", "in_block")]);
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(getVoterVotes).toHaveBeenCalledTimes(2);
-    // Its block is final: the list loses it, and the move says so.
+    // The list changes again with the vote in the same block: no read.
+    hearChange([moved("VoteSet", "in_block")]);
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    // Its block is final: the list loses it, and the move says so. A node
+    // behind the block may have answered the read before.
     hearChange([]);
     hearMove(moved("VoteSet", "final"), "in_block");
     await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(3);
+  });
+
+  it.each<[string, InBlockRecord["phase"], string | null, number]>([
+    ["moves to waiting", "waiting", null, 100],
+    ["moves to lapsed", "lapsed", null, 100],
+    ["moves to failed", "failed", "OVER_CREDIT", 100],
+    ["is refused in a later block", "in_block", "OVER_CREDIT", 101],
+  ])(
+    "reads the reset votes again when a vote it read for a block %s",
+    async (_how, phase, resultName, height) => {
+      votesOn("100");
+      await renderNote([E]);
+      expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+      await waitFor(() => expect(mockListeners.size).toBe(1));
+      // The row's move. A refusal comes in a later block (height 101).
+      const left = { ...moved("VoteSet", phase, resultName), height };
+      // Another vote, which it never read for a block: no read.
+      const otherVote: Hex = `0x${"7d".repeat(32)}`;
+      hearMove({ ...left, txId: otherVote }, "in_block");
+      await settle();
+      expect(getVoterVotes).toHaveBeenCalledTimes(1);
+      votesOn(null);
+      hearChange([moved("VoteSet", "in_block")]);
+      await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+      expect(getVoterVotes).toHaveBeenCalledTimes(2);
+      // The block it was read for wasn't kept, or a block refused it: the
+      // head no longer holds the walk that released the reset votes.
+      votesOn("100");
+      hearMove(left, "in_block");
+      expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+      expect(getVoterVotes).toHaveBeenCalledTimes(3);
+    }
+  );
+
+  it("reads the reset votes again when a vote whose block wasn't kept is back in that block", async () => {
+    votesOn(null);
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    hearChange([moved("VoteSet", "in_block")]);
+    await settle();
     expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    hearMove(moved("VoteSet", "waiting"), "in_block");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(3);
+    // Nodes on either side of a new block can answer differently for a
+    // moment: the block was kept after all.
+    hearMove(moved("VoteSet", "in_block"), "waiting");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(4);
   });
 
   it("reads the reset votes again for a vote that was final already when it returned", async () => {

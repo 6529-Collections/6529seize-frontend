@@ -285,6 +285,7 @@ describe("ChainEntryEditPanel", () => {
     expect(screen.getByText(`Edit form from ${E1}`)).toBeInTheDocument();
     expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
     expect(screen.queryByText(EDIT_WORDS.behind)).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("reads a never-edited entry's content for the competition form, and opens the form with its attached files", async () => {
@@ -296,6 +297,7 @@ describe("ChainEntryEditPanel", () => {
     expect(getDoc).toHaveBeenCalledWith(document.contentCid, expect.anything());
     expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
     expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("holds Edit on a never-edited entry whose content couldn't be read, so no edit leaves its files out", async () => {
@@ -457,6 +459,7 @@ describe("ChainEntryEditSlot", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Entry title"), {
       target: { value: "A new title" },
     });

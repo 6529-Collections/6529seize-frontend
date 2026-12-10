@@ -42,28 +42,48 @@ export default function ChainEntryEditedNote({
     retry: false,
   });
   // A vote from this browser that a block took can release reset votes
-  // by its walk, so the number is read again: from the vote's first
-  // block, and for a vote that was final already when it returned.
+  // by its walk, so the number is read again: at the vote's first block,
+  // once more when that block is final, and when the block it was read
+  // for isn't kept or a block refuses it. A vote that was final already
+  // when it returned is heard only in the tab that sent it: notes in
+  // other tabs keep the old number until they remount.
   useEffect(() => {
     if (viewer === null) {
       return;
     }
     const live = { open: true };
     const stops: (() => void)[] = [];
-    // The block each vote was last read again for, by transaction.
+    // What each vote was last read again for, by transaction: its phase
+    // and its block.
     const readFor = new Map<string, string>();
     const readAgainFor = (record: InBlockRecord) => {
-      const txId = record.txId.toLowerCase();
-      const block = String(record.block ?? record.height);
-      // A vote a block took and didn't refuse, once for each block.
-      if (
-        record.primaryType !== "VoteSet" ||
-        record.resultName !== null ||
-        readFor.get(txId) === block
-      ) {
+      if (record.primaryType !== "VoteSet") {
         return;
       }
-      readFor.set(txId, block);
+      const txId = record.txId.toLowerCase();
+      // The block it was read for wasn't kept, or a block refused it: the
+      // head may no longer hold its walk. Read once more, and only for a
+      // vote read before.
+      if (
+        record.phase === "waiting" ||
+        record.phase === "lapsed" ||
+        record.phase === "failed" ||
+        record.resultName !== null
+      ) {
+        if (readFor.delete(txId)) {
+          void queryClient.invalidateQueries({ queryKey: votesKey });
+        }
+        return;
+      }
+      // Here a block holds the vote, not refused: read once for each
+      // block, and once more when it is final, since a node behind the
+      // block may have answered the first read.
+      const block = String(record.block ?? record.height);
+      const key = `${record.phase}:${block}`;
+      if (readFor.get(txId) === key) {
+        return;
+      }
+      readFor.set(txId, key);
       void queryClient.invalidateQueries({ queryKey: votesKey });
     };
     const hear = async () => {
@@ -71,21 +91,19 @@ export default function ChainEntryEditedNote({
       if (!live.open) {
         return;
       }
-      const moves = watch.subscribeInBlock((record) => {
-        if (record.phase === "in_block" || record.phase === "final") {
-          readAgainFor(record);
-        }
-      });
+      // Each stop is kept as soon as it exists, so a later subscribe
+      // that throws leaves no listener behind.
+      stops.push(watch.subscribeInBlock(readAgainFor));
       // A write's first block adds it to the list: no phase moves.
-      const changes = watch.subscribeInBlockChanges(() => {
+      const readFollowed = () => {
         for (const record of watch.followedInBlock()) {
           if (record.phase === "in_block") {
             readAgainFor(record);
           }
         }
-      });
-      const returns = watch.subscribeFinalAtReturn(readAgainFor);
-      stops.push(moves, changes, returns);
+      };
+      stops.push(watch.subscribeInBlockChanges(readFollowed));
+      stops.push(watch.subscribeFinalAtReturn(readAgainFor));
     };
     hear().catch(() => undefined);
     return () => {
