@@ -320,6 +320,76 @@ describe("an edit keeps the entry's media unless it is replaced", () => {
     ]);
   });
 
+  /** An image at a name, as a request names it. */
+  const image = (name: string) => ({
+    url: `https://example.org/${name}.png`,
+    mime_type: "image/png",
+  });
+  /**
+   * A drop with an image in each part, and its stored content with a file
+   * in each.
+   */
+  const partsNamed = (names: readonly string[]) => ({
+    drop: {
+      parts: names.map((name) => ({ media: [image(name)], attachments: [] })),
+    } as unknown as ApiDrop,
+    stored: {
+      parts: names.map((name) => ({
+        attachments: [{ attachment_id: `att-${name}` }],
+      })),
+    },
+  });
+
+  it("gives the parts an edit dropped to its last part in the entry's order, media and attached files alike", () => {
+    const { drop: threeParts, stored } = partsNamed(["a", "b", "c"]);
+    const [part] = withKeptMedia(
+      request([
+        {
+          content: "Only part",
+          media: [image("new")],
+          attachments: [{ attachment_id: "att-new" }],
+        },
+      ]),
+      keptEntryParts(threeParts, stored)
+    ).parts;
+    expect(part?.media).toEqual([
+      image("a"),
+      image("b"),
+      image("c"),
+      image("new"),
+    ]);
+    expect(part?.attachments).toEqual([
+      { attachment_id: "att-a" },
+      { attachment_id: "att-b" },
+      { attachment_id: "att-c" },
+      { attachment_id: "att-new" },
+    ]);
+  });
+
+  it("keeps each part's media and attached files in its own place when the edit has as many parts", () => {
+    const { drop: twoParts, stored } = partsNamed(["a", "b"]);
+    expect(
+      withKeptMedia(
+        request([
+          { content: "One", media: [image("new")] },
+          { content: "Two", media: [] },
+        ]),
+        keptEntryParts(twoParts, stored)
+      ).parts
+    ).toEqual([
+      {
+        content: "One",
+        media: [image("a"), image("new")],
+        attachments: [{ attachment_id: "att-a" }],
+      },
+      {
+        content: "Two",
+        media: [image("b")],
+        attachments: [{ attachment_id: "att-b" }],
+      },
+    ]);
+  });
+
   it("gives the files of a part the drop doesn't have to its last part", () => {
     const twoStoredParts = {
       parts: [

@@ -224,14 +224,17 @@ export function keptEntryParts(
 /**
  * The edit's request with the entry's media kept: each part's media and
  * attachments go back into the part of the same place, ahead of anything
- * new; a part the edit no longer has gives its media to the last part. So
- * an edit of the words alone leaves the media as they stand.
+ * new; a part the edit no longer has gives them to the last part, after
+ * those of the parts before it, so they keep the entry's order. So an
+ * edit of the words alone leaves the media as they stand.
  */
 export function withKeptMedia(
   request: ApiCreateDropRequest,
   kept: readonly KeptEntryPart[]
 ): ApiCreateDropRequest {
   const parts = request.parts.map((part) => ({ ...part }));
+  // How many kept media and attachments each part has taken so far.
+  const placed = new Map<number, { media: number; attachments: number }>();
   kept.forEach((part, index) => {
     if (part.media.length === 0 && part.attachments.length === 0) {
       return;
@@ -244,15 +247,29 @@ export function withKeptMedia(
     if (target === undefined) {
       return;
     }
+    const before = placed.get(at) ?? { media: 0, attachments: 0 };
+    const files = target.attachments ?? [];
     parts[at] = {
       ...target,
-      media: [...part.media, ...target.media],
+      media: [
+        ...target.media.slice(0, before.media),
+        ...part.media,
+        ...target.media.slice(before.media),
+      ],
       ...(part.attachments.length > 0 || target.attachments
         ? {
-            attachments: [...part.attachments, ...(target.attachments ?? [])],
+            attachments: [
+              ...files.slice(0, before.attachments),
+              ...part.attachments,
+              ...files.slice(before.attachments),
+            ],
           }
         : {}),
     };
+    placed.set(at, {
+      media: before.media + part.media.length,
+      attachments: before.attachments + part.attachments.length,
+    });
   });
   return { ...request, parts };
 }
