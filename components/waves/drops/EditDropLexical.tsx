@@ -63,6 +63,7 @@ import { MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transform
 import { GROUP_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/GroupMentionTransformer";
 import { getMentionedGroupsFromEditorState } from "@/components/drops/create/lexical/utils/groupMentionDetection";
 import { WAVE_MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/WaveMentionTransformer";
+import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
 import type { MentionedUser, MentionedWave } from "@/entities/IDrop";
 import { ApiDropGroupMention } from "@/generated/models/ApiDropGroupMention";
 import type { ApiDropMentionedUser } from "@/generated/models/ApiDropMentionedUser";
@@ -115,6 +116,7 @@ const EDIT_MARKDOWN_TRANSFORMERS = [
   GROUP_MENTION_TRANSFORMER,
   HASHTAG_TRANSFORMER,
   WAVE_MENTION_TRANSFORMER,
+  EMOJI_TRANSFORMER,
 ];
 
 const EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS = EDIT_MARKDOWN_TRANSFORMERS.filter(
