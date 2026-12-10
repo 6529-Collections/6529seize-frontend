@@ -6,6 +6,7 @@ import { hashStruct as viemHashStruct, keccak256, type Hex } from "viem";
 import {
   PTDH_BODY_TYPES,
   PTDH_DECODE,
+  PTDH_GRANT_IN_SESSION_GRANT,
   PTDH_SCOPE_ENCODINGS,
   PTDH_STEP6,
   PTDH_STEP6_RULES,
@@ -15,6 +16,7 @@ import { decodeCe, encodeCe, hexBytes, toHex } from "@/lib/chain/codec/ce";
 import { encodeType, hashStruct, typeHash } from "@/lib/chain/codec/eip712";
 import { ChainCodecError, ChainResultCode } from "@/lib/chain/codec/errors";
 import {
+  CAPABILITY_GRANT,
   findOperation,
   GRANT_SCOPE,
   OpType,
@@ -24,7 +26,11 @@ import {
   PTDH_REVOKE_BODY,
   type PtdhGrantBody,
 } from "@/lib/chain/codec/ops";
-import { checkBodyRules, PTDH_PARAMS } from "@/lib/chain/codec/rules";
+import {
+  ASSET_6529_ID,
+  checkBodyRules,
+  PTDH_PARAMS,
+} from "@/lib/chain/codec/rules";
 import type { StructType } from "@/lib/chain/codec/schema";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { grantScopeId } from "@/lib/chain-ptdh/ops";
@@ -203,5 +209,29 @@ describe("step 6 (ptdhScope.step6)", () => {
     expect(resultOf(() => checkBodyRules(op, bodyOf(row), ctx))).toEqual(
       row.result
     );
+  });
+});
+
+describe("a session key's grant (ptdhSigners.capabilityGrant)", () => {
+  const row = PTDH_GRANT_IN_SESSION_GRANT;
+  const grantCtx = { ...ctx, headerNotBefore: row.headerNotBefore };
+
+  it("refuses PTDH_GRANT among its operations, as the row named 0x0801 has it", () => {
+    expect(
+      resultOf(() => checkBodyRules(CAPABILITY_GRANT, row.body, grantCtx))
+    ).toEqual(row.result);
+  });
+
+  // The row's FEE budget is in the vectors' currency asset; this client's
+  // grant rules take $6529's, so the budget here is in that.
+  it("takes PTDH_REVOKE in its place", () => {
+    const budgets = row.body.budgets.map((budget) => ({
+      ...budget,
+      assetId: ASSET_6529_ID,
+    }));
+    const body = { ...row.body, ops: [0x0102, 0x0802], budgets };
+    expect(
+      resultOf(() => checkBodyRules(CAPABILITY_GRANT, body, grantCtx))
+    ).toEqual([0, 0]);
   });
 });

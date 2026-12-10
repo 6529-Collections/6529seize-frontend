@@ -17,6 +17,9 @@ import type { Hex } from "viem";
  * - `ptdhLists.decode`: CE bytes with one list one item past its CE
  *   maximum, which decoding refuses, and a body with 128 grantees, which
  *   decodes. Their names here say which list they test.
+ * - `ptdhSigners.capabilityGrant`, its row "0x0801": a session key's grant
+ *   that lists PTDH_GRANT, which step 6 refuses. Its budget limit is
+ *   written as a bigint.
  *
  * The file's logged operations give a txId with the principal, the signer
  * and the body, but no nonce, validity window, fee fields or network id, so
@@ -1077,3 +1080,31 @@ export const PTDH_DECODE: readonly DecodeVector[] = [
     result: [0, 0],
   },
 ];
+
+/** `ptdhSigners.capabilityGrant`, the row named "0x0801". */
+export const PTDH_GRANT_IN_SESSION_GRANT = {
+  name: "0x0801",
+  body: {
+    granteeKind: 1,
+    grantee:
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a000005a",
+    granteeKeyType: 1,
+    granteePublicKey: "0x",
+    ops: [0x0102, 0x0801],
+    flags: 0,
+    scopes: [],
+    budgets: [
+      {
+        kind: 4,
+        assetId:
+          "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+        limit: 1_000_000_000_000_000_000n,
+      },
+    ],
+    notBefore: 0n,
+    expiresAt: 1_797_552_000_000n,
+    acceptMode: 1,
+  },
+  headerNotBefore: 1_794_960_000_000n,
+  result: [269, 327682],
+} as const;

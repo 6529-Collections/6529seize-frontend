@@ -213,11 +213,14 @@ function identityCreateRules(body: IdentityCreateBody): ChainCodecError | null {
 const KEY_GRANTEE = 1;
 const PRINCIPAL_GRANTEE = 2;
 const PROXY_USE_FLAG = 1;
+// PTDH_GRANT is wallet-only from rule version 10 (chain-tx `ptdh.rs`): a
+// session key's grant may list PTDH_REVOKE, never PTDH_GRANT.
 const FORBIDDEN_GRANT_OPS: ReadonlySet<number> = new Set([
   OpType.IDENTITY_CREATE,
   OpType.ACCOUNT_CONTROL_CHANGE,
   OpType.CAPABILITY_GRANT,
   OpType.NONCE_SKIP,
+  OpType.PTDH_GRANT,
 ]);
 
 function granteeKeyChecks(body: CapabilityGrantBody, ctx: BodyRuleContext): Check[] {
