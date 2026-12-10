@@ -16255,6 +16255,13 @@ paths:
         available season and edition data. Mint status is determined separately.
       operationId: getMemesLatest
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLatest
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -16289,6 +16296,13 @@ paths:
         page_size query parameters.
       operationId: getMemesLite
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemesLite
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
         - name: sort_direction
@@ -16323,6 +16337,13 @@ paths:
         includes the token ID range, card count, display label, and TDH boost.
       operationId: getNewMemesSeasons
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetNewMemesSeasons
       parameters:
         - $ref: "#/components/parameters/ApiPasswordHeader"
       responses:
@@ -18099,6 +18120,13 @@ paths:
         requests.
       operationId: getNftHistory
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftHistory
       parameters:
         - name: contract
           in: path
@@ -18238,6 +18266,13 @@ paths:
         shared environment access gate.
       operationId: getGradients
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetGradients
       parameters:
         - name: id
           in: query
@@ -18305,6 +18340,14 @@ paths:
         - NFTs
       summary: Get NFT Media by Contract
       operationId: getNftMediaByContract
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleGetNftMediaByContract
       parameters:
         - name: contract
           in: path
@@ -18334,6 +18377,13 @@ paths:
         address and token ID in ascending order.
       operationId: searchNfts
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/nfts/nft-lists.handlers"
+          name: handleSearchNfts
       parameters:
         - name: search
           in: query
@@ -18874,6 +18924,14 @@ paths:
         - Other
       summary: meme artists names
       operationId: getMemeArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemeArtistsNames
       responses:
         "200":
           description: successful operation
@@ -18889,6 +18947,14 @@ paths:
         - Other
       summary: memelab artists names
       operationId: getMemelabArtistsNames
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/memes/memes-lists.handlers"
+          name: handleGetMemelabArtistsNames
       responses:
         "200":
           description: successful operation
@@ -48646,22 +48712,36 @@ components:
             - type: "null"
     ApiNftMedia:
       type: object
+      description: >-
+        One media item from a collection. The fields depend on the collection.
+        The Memes, gradients and Meme Lab rows carry every field and have a
+        numeric `id`. ReMemes rows have a text `id` and no `animation_compact`.
+        NextGen rows have no `id` and no `animation_compact`.
       required:
-        - id
         - image
         - image_compact
         - animation
-        - animation_compact
       properties:
         id:
-          type: string
-          description: The unique identifier for the NFT media
+          description: >-
+            The token id. An integer for The Memes, gradients and Meme Lab, a
+            string for ReMemes, and absent for NextGen.
         image:
           type: string
           description: The URL of the NFT image
+        image_compact:
+          type: string
+          description: The URL of a smaller version of the image
         animation:
           type: string
-          description: The URL of the NFT animation, if available
+          nullable: true
+          description: The URL of the NFT animation, or null when there is none
+        animation_compact:
+          type: string
+          nullable: true
+          description: >-
+            The URL of a smaller version of the animation, or null when there
+            is none
     ApiNftOwner:
       type: object
       required:
