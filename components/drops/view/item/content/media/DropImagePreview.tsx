@@ -1,6 +1,7 @@
 "use client";
 
 import { rememberMediaAspectRatio } from "./mediaAspectRatioCache";
+import { usePrefersReducedMotion } from "./SeizeVideoPlayer.config";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
 import { getGiphyVideoRendition } from "@/app/api/og-metadata/_lib/giphyRenditions";
 import { isAllowedOgImageSourceUrl } from "@/app/api/og-metadata/_lib/imageProxyPolicy";
@@ -145,12 +146,18 @@ type Props = Omit<ImageProps, "src" | "unoptimized" | "onError"> & {
   readonly preferHighQuality?: boolean | undefined;
   /** Disable the direct fallback when the HD control manages the original. */
   readonly allowOriginalGif?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   // Reports unavailable guaranteed-animated previews once per mount. A legacy
   // or external preview can still animate, but does not guarantee animation.
   readonly onAnimatedPreviewUnavailable?: (() => void) | undefined;
 };
 
-const PreviewAttempt = forwardRef<HTMLImageElement, Props>(
+const PreviewAttempt = forwardRef<
+  HTMLImageElement,
+  Omit<Props, "preferGifPoster"> & {
+    readonly gifRendition?: "poster" | "animation";
+  }
+>(
   (
     {
       originalSrc,
@@ -160,6 +167,7 @@ const PreviewAttempt = forwardRef<HTMLImageElement, Props>(
       fallback,
       preferHighQuality = false,
       allowOriginalGif = true,
+      gifRendition,
       onAnimatedPreviewUnavailable,
       onLoad,
       ...props
@@ -179,9 +187,23 @@ const PreviewAttempt = forwardRef<HTMLImageElement, Props>(
           preferAnimation: Boolean(onAnimatedPreviewUnavailable),
           allowOriginalGif: allowOriginalGif && !onAnimatedPreviewUnavailable,
         });
-    const sources = highQualitySrc
+    let sources = highQualitySrc
       ? [highQualitySrc, ...previewSources]
       : previewSources;
+    if (gifRendition) {
+      const animatedPreviews = previewSources.filter(
+        (url) => getLegacyGifPreviewUri(url) !== url
+      );
+      // Legacy CDN sizes can still animate. Use the first frame of the
+      // resized copy so the browser receives a still and skips the upload.
+      const width = imageScale === ImageScale.AUTOx1080 ? "1080" : "600";
+      sources =
+        gifRendition === "poster"
+          ? animatedPreviews.map((url) =>
+              getGuardedImageProxyUrl(getLegacyGifPreviewUri(url), { w: width })
+            )
+          : animatedPreviews;
+    }
     const source = sources[attempt];
     const optimizationProps = source === highQualitySrc ? { quality: 100 } : {};
     const notifyAnimatedPreviewUnavailable = useCallback(() => {
@@ -256,14 +278,86 @@ const PreviewAttempt = forwardRef<HTMLImageElement, Props>(
 );
 PreviewAttempt.displayName = "PreviewAttempt";
 
+const GifPosterPreview = forwardRef<
+  HTMLImageElement,
+  Omit<Props, "preferGifPoster" | "allowOriginalGif">
+>((props, ref) => {
+  const [posterStatus, setPosterStatus] = useState<
+    "loading" | "ready" | "failed"
+  >("loading");
+  const [animationReady, setAnimationReady] = useState(false);
+  const { onError } = props;
+  const handleMotionChange = useCallback(
+    (reducedMotion: boolean) => {
+      if (reducedMotion && posterStatus === "failed") onError?.();
+    },
+    [onError, posterStatus]
+  );
+  const prefersReducedMotion = usePrefersReducedMotion(handleMotionChange);
+  if (prefersReducedMotion && animationReady) setAnimationReady(false);
+  const showAnimation = animationReady && !prefersReducedMotion;
+
+  return (
+    <>
+      {posterStatus !== "failed" && (
+        <PreviewAttempt
+          {...props}
+          ref={showAnimation ? null : ref}
+          alt={showAnimation ? "" : props.alt}
+          style={{
+            ...props.style,
+            visibility: showAnimation ? "hidden" : undefined,
+          }}
+          fallback={null}
+          allowOriginalGif={false}
+          gifRendition="poster"
+          onAnimatedPreviewUnavailable={undefined}
+          onLoad={(event) => {
+            setPosterStatus("ready");
+            props.onLoad?.(event);
+          }}
+          onError={() => {
+            setPosterStatus("failed");
+            if (prefersReducedMotion) onError?.();
+          }}
+        />
+      )}
+      {posterStatus !== "loading" && !prefersReducedMotion && (
+        <PreviewAttempt
+          {...props}
+          ref={showAnimation ? ref : null}
+          alt={showAnimation ? props.alt : ""}
+          style={{
+            ...props.style,
+            visibility: showAnimation ? undefined : "hidden",
+          }}
+          fallback={null}
+          allowOriginalGif={false}
+          gifRendition="animation"
+          onLoad={(event) => {
+            setAnimationReady(true);
+            if (posterStatus === "failed") props.onLoad?.(event);
+          }}
+          onError={() => {
+            if (posterStatus === "failed") props.onError?.();
+          }}
+        />
+      )}
+    </>
+  );
+});
+GifPosterPreview.displayName = "GifPosterPreview";
+
 // A new gallery item or retry starts with its own preview, never the old source.
 export const DropImagePreview = forwardRef<HTMLImageElement, Props>(
-  (props, ref) => (
-    <PreviewAttempt
-      key={`${props.originalSrc}:${props.imageScale}:${props.preferHighQuality ?? false}:${props.allowOriginalGif ?? true}:${Boolean(props.onAnimatedPreviewUnavailable)}`}
-      {...props}
-      ref={ref}
-    />
-  )
+  ({ preferGifPoster, ...props }, ref) => {
+    const key = `${props.originalSrc}:${props.imageScale}:${props.preferHighQuality ?? false}:${props.allowOriginalGif ?? true}:${Boolean(props.onAnimatedPreviewUnavailable)}`;
+
+    return preferGifPoster && isUploadedDropGif(props.originalSrc) ? (
+      <GifPosterPreview key={key} {...props} ref={ref} />
+    ) : (
+      <PreviewAttempt key={key} {...props} ref={ref} />
+    );
+  }
 );
 DropImagePreview.displayName = "DropImagePreview";

@@ -465,6 +465,91 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     );
   });
 
+  test("moves the home page's tour station by station without moving the page", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const tour = page.getByRole("region", {
+      name: "The museum of the network",
+      exact: true,
+    });
+    const chooser = tour.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    const headline = tour.getByRole("heading", { level: 2 });
+    const below = page.getByRole("heading", {
+      level: 2,
+      name: "Artists",
+      exact: true,
+    });
+    await tour.scrollIntoViewIfNeeded();
+    await expect(headline).toHaveText("The museum of the network");
+    await expect(
+      chooser.getByRole("button", { name: "Surprise me", exact: true })
+    ).toBeVisible();
+    // Under automation the tour does not play by itself, even in view.
+    await page.waitForTimeout(6_000);
+    await expect(headline).toHaveText("The museum of the network");
+    const pageTop = (locator: typeof tour) =>
+      locator.evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY
+      );
+    const height = (locator: typeof tour) =>
+      locator.evaluate((element) => element.getBoundingClientRect().height);
+    const next = tour.getByRole("button", {
+      name: "Next station",
+      exact: true,
+    });
+    // On wide screens the tour keeps one height, so nothing below it moves;
+    // on phones it follows its content, and Previous and Next, beside the
+    // counter, stay where the visitor's thumb is.
+    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+    const before = {
+      tour: await height(tour),
+      below: await pageTop(below),
+      next: await pageTop(next),
+    };
+    const seen: string[] = [];
+    for (let station = 1; station <= 7; station += 1) {
+      await next.click();
+      await expect(
+        tour.getByText(`Station ${station} of 7`, { exact: true })
+      ).toBeVisible();
+      seen.push((await headline.textContent()) ?? "");
+      if (wide) {
+        expect(await height(tour)).toBe(before.tour);
+        expect(await pageTop(below)).toBe(before.below);
+      } else if (station < 7) {
+        expect(await pageTop(next)).toBe(before.next);
+      }
+    }
+    expect(seen[0]).toBe("This work lives on Ethereum as a token.");
+    // The work is drawn at random; a Meme Card purchase names the card.
+    expect(seen[1]).toMatch(/^The network chose (it|its Meme Card)\.$/u);
+    expect(seen[6]).toBe(
+      "Every museum in history has had an owner. This one has a network."
+    );
+    // The arrow keys move it too, from any of its controls. On the last
+    // station Next becomes "Start again", so the key goes to Previous.
+    await tour
+      .getByRole("button", { name: "Previous station", exact: true })
+      .press("ArrowLeft");
+    await expect(
+      tour.getByText("Station 6 of 7", { exact: true })
+    ).toBeVisible();
+    await tour
+      .getByRole("button", { name: "Switch off 6529.io", exact: true })
+      .click();
+    await expect(
+      tour.getByText(
+        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
   test("shows a flashing animation's still first and fetches the GIF only on Play", async ({
     page,
   }) => {
@@ -574,8 +659,12 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     if (box === null) throw new Error("The card's image must be on screen");
     // A click on the image itself, where a visitor clicks, not on the caption.
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // The click starts a navigation, so it has the time every navigation in
+    // this spec has, not expect's five seconds: the gate serves from a dev
+    // server, where the work page can take longer than that to arrive.
     await expect(page).toHaveURL(
-      new RegExp(`${escapeRegExp(work.path)}$`, "u")
+      new RegExp(`${escapeRegExp(work.path)}$`, "u"),
+      { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS }
     );
   });
 

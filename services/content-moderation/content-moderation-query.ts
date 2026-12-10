@@ -1,6 +1,7 @@
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentitySubscriptionActions } from "@/generated/models/ApiIdentitySubscriptionActions";
 import type { QueryClient } from "@tanstack/react-query";
+import { publishProfileBlockChange } from "./profile-block-changes";
 
 export const MODERATION_QUEUE_QUERY_KEY = [
   QueryKey.CONTENT_MODERATION_REPORTS,
@@ -48,6 +49,7 @@ export const clearPersonalReportQueries = (
 const CONTENT_PRESENTATION_QUERY_ROOTS = [
   QueryKey.DROP,
   QueryKey.DROPS,
+  QueryKey.DROP_REACTIONS,
   QueryKey.DROPS_LEADERBOARD,
   QueryKey.PROFILE_DROPS,
   QueryKey.IDENTITY_NOTIFICATIONS,
@@ -109,6 +111,7 @@ export const reconcileIdentityFollowingAfterBlockChange = async (
   queryClient: QueryClient,
   profileHandle: string | null | undefined
 ): Promise<void> => {
+  publishProfileBlockChange();
   if (profileHandle) {
     // Preserve legacy eager clearing; viewer-scoped entries must only refetch.
     // This helper has no viewer identity and must not overwrite other accounts.

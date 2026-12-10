@@ -1,4 +1,4 @@
-import type { Drop } from "@/helpers/waves/drop.helpers";
+import { DropSize, type Drop } from "@/helpers/waves/drop.helpers";
 
 type DropChange = {
   key: string;
@@ -15,11 +15,11 @@ const serializeValue = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
-export const valuesEqual = (left: unknown, right: unknown): boolean => {
+const valuesEqual = (left: unknown, right: unknown): boolean => {
   return serializeValue(left) === serializeValue(right);
 };
 
-export const cloneValue = <T>(value: T): T => {
+const cloneValue = <T>(value: T): T => {
   if (value === undefined) {
     return value;
   }
@@ -29,12 +29,9 @@ export const cloneValue = <T>(value: T): T => {
 
 type DropRecord = Drop & Record<string, unknown>;
 
-export const toDropRecord = (drop: Drop): DropRecord => drop as DropRecord;
+const toDropRecord = (drop: Drop): DropRecord => drop as DropRecord;
 
-export const collectDropChanges = (
-  original: Drop,
-  updated: Drop
-): DropChange[] => {
+const collectDropChanges = (original: Drop, updated: Drop): DropChange[] => {
   const keys = Array.from(
     new Set([...Object.keys(original), ...Object.keys(updated)])
   );
@@ -62,4 +59,89 @@ export const collectDropChanges = (
   return changes;
 };
 
-export const cloneDrop = (drop: Drop): Drop => cloneValue(drop);
+const cloneDrop = (drop: Drop): Drop => cloneValue(drop);
+
+function preserveUnchangedReactions(existing: Drop, updated: Drop): Drop {
+  if (
+    existing.type === DropSize.FULL &&
+    updated.type === DropSize.FULL &&
+    valuesEqual(existing.reactions, updated.reactions)
+  ) {
+    return { ...updated, reactions: existing.reactions };
+  }
+  return updated;
+}
+
+export function applyOptimisticDropUpdate({
+  getDrop,
+  putDrop,
+  update,
+}: {
+  readonly getDrop: () => Drop | undefined;
+  readonly putDrop: (drop: Drop) => void;
+  readonly update: (draft: Drop) => Drop | void;
+}): { rollback: () => void } | null {
+  const existingDrop = getDrop();
+  if (!existingDrop) {
+    return null;
+  }
+
+  const original = cloneDrop(existingDrop);
+  const draft = cloneDrop(existingDrop);
+  const replacement = update(draft);
+  let updated = draft;
+  if (replacement !== undefined) updated = replacement;
+  const changes = collectDropChanges(original, updated);
+
+  if (changes.length === 0) {
+    return null;
+  }
+
+  putDrop(preserveUnchangedReactions(existingDrop, updated));
+
+  const rollback = () => {
+    const latestDrop = getDrop();
+    if (!latestDrop) {
+      return;
+    }
+
+    const nextDrop = cloneDrop(latestDrop);
+    const nextDropRecord = toDropRecord(nextDrop);
+    let shouldRollback = false;
+
+    for (const {
+      key,
+      originalHasKey,
+      optimisticHasKey,
+      originalValue,
+      optimisticValue,
+    } of changes) {
+      const currentHasKey = Object.hasOwn(nextDrop, key);
+      const currentValue = currentHasKey ? nextDropRecord[key] : undefined;
+
+      if (optimisticHasKey) {
+        if (!valuesEqual(currentValue, optimisticValue)) {
+          continue;
+        }
+      } else if (currentHasKey) {
+        continue;
+      }
+
+      if (originalHasKey) {
+        nextDropRecord[key] = cloneValue(originalValue);
+      } else {
+        delete nextDropRecord[key];
+      }
+
+      shouldRollback = true;
+    }
+
+    if (!shouldRollback) {
+      return;
+    }
+
+    putDrop(preserveUnchangedReactions(latestDrop, nextDrop));
+  };
+
+  return { rollback };
+}
