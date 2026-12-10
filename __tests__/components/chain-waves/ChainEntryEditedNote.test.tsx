@@ -18,10 +18,15 @@ jest.mock("@/lib/chain-waves/gateway", () => ({
 }));
 
 const DECISION: Hex = `0x${"d1".repeat(32)}`;
+const OTHER_DECISION: Hex = `0x${"d2".repeat(32)}`;
+const AUTHOR: Hex = `0x${"a1".repeat(32)}`;
+const OTHER_AUTHOR: Hex = `0x${"a2".repeat(32)}`;
 const VIEWER: Hex = `0x${"11".repeat(32)}`;
 const E: Hex = `0x${"e0".repeat(32)}`;
 const E1: Hex = `0x${"e1".repeat(32)}`;
 const E2: Hex = `0x${"e2".repeat(32)}`;
+const OTHER_OBJECT =
+  "The 6529 Network gateway answered for a different object. Nothing was signed.";
 
 const getEntry = wavesGateway.getEntry as jest.Mock;
 const getVoterVotes = wavesGateway.getVoterVotes as jest.Mock;
@@ -30,19 +35,22 @@ const getState = chainGateway.getState as jest.Mock;
 const entry = (entryId: Hex, status: string) => ({
   entryId,
   decisionId: DECISION,
-  author: VIEWER,
+  author: AUTHOR,
   version: 1,
   status,
   origin: "native",
   createdMs: 1_796_400_000_000,
 });
 
-/** e edited to e', and e' to e'': the chain's EntryEditedTo records. */
-const editedTwice = () => {
+/**
+ * e edited to e', and e' to e'': the chain's EntryEditedTo records. `last`
+ * changes what the gateway says of e''.
+ */
+const editedTwice = (last: Record<string, unknown> = {}) => {
   const entries: Record<string, unknown> = {
     [E]: entry(E, "edited"),
     [E1]: entry(E1, "edited"),
-    [E2]: entry(E2, "active"),
+    [E2]: { ...entry(E2, "active"), ...last },
   };
   const editedTo: Record<string, Hex> = { [E]: E1, [E1]: E2 };
   getEntry.mockImplementation(async (id: string) => entries[id] ?? null);
@@ -88,6 +96,42 @@ describe("an edited entry's versions", () => {
     await expect(readEntryVersions(E)).rejects.toThrow(
       "This entry's versions couldn't be read from the 6529 Network."
     );
+  });
+
+  it("takes a latest version whose decision and author differ only in letter case", async () => {
+    editedTwice({
+      decisionId: DECISION.toUpperCase().replace("0X", "0x"),
+      author: AUTHOR.toUpperCase().replace("0X", "0x"),
+    });
+    const versions = await readEntryVersions(E);
+    expect(versions.latest.entryId).toBe(E2);
+    expect(versions.edited).toEqual([E, E1]);
+  });
+
+  it("refuses a latest version in another decision", async () => {
+    editedTwice({ decisionId: OTHER_DECISION });
+    await expect(readEntryVersions(E)).rejects.toMatchObject({
+      reason: "draft_mismatch",
+      message: OTHER_OBJECT,
+    });
+  });
+
+  it("refuses a latest version by another author", async () => {
+    editedTwice({ author: OTHER_AUTHOR });
+    await expect(readEntryVersions(E)).rejects.toMatchObject({
+      reason: "draft_mismatch",
+      message: OTHER_OBJECT,
+    });
+  });
+
+  it("asks to try again when another edit replaced the latest version between the reads", async () => {
+    // No record led on from e'' when it was read, but the entry read next
+    // says an edit has replaced it since.
+    editedTwice({ status: "edited" });
+    await expect(readEntryVersions(E)).rejects.toMatchObject({
+      reason: "rejected",
+      message: "This entry was just edited. Try again in a moment.",
+    });
   });
 });
 

@@ -95,6 +95,8 @@ const KEY = {
 const DROP_ENTRY = legacyObjectId(DROP_UUID, 0x0603);
 const DROP_POLL = legacyObjectId(DROP_UUID, 0x060b);
 const DROP_WAVE = legacyObjectId(DROP_UUID, 0x0501);
+// Who wrote the edited entry: each of its versions names the same author.
+const AUTHOR: Hex = `0x${"a7".repeat(32)}`;
 
 const gateway = wavesGateway as jest.Mocked<typeof wavesGateway>;
 
@@ -333,6 +335,7 @@ describe("writeChainVote", () => {
         ({
           entryId: id,
           decisionId: DECISION,
+          author: AUTHOR,
           status: id === ENTRY ? "edited" : "active",
         }) as never
     );
@@ -372,6 +375,7 @@ describe("writeChainVote", () => {
         ({
           entryId: id,
           decisionId: DECISION,
+          author: AUTHOR,
           status: id === ENTRY ? "edited" : "active",
         }) as never
     );
@@ -406,6 +410,7 @@ describe("writeChainVote", () => {
         ({
           entryId: id,
           decisionId: DECISION,
+          author: AUTHOR,
           status: id === ENTRY ? "edited" : "active",
         }) as never
     );

@@ -73,6 +73,7 @@ export const entryGateway = {
 const NOT_ON_CHAIN = "This decision isn't on the 6529 Network.";
 const OTHER_OBJECT =
   "The 6529 Network gateway answered for a different object. Nothing was signed.";
+const JUST_EDITED = "This entry was just edited. Try again in a moment.";
 
 /** A config value (a decimal string or a number) as a number; 0 if neither. */
 const asNumber = (value: unknown): number => {
@@ -489,8 +490,20 @@ export async function readEntryVersions(
   }
   const { latest, versions } = await latestEntryVersion(first.entryId, signal);
   const found = await wavesGateway.getEntry(latest, signal);
-  if (found === null || lower(found.entryId) !== lower(latest)) {
+  // An edit keeps the entry's decision and author, so a latest version in
+  // another decision or by another author is a different object.
+  if (
+    found === null ||
+    lower(found.entryId) !== lower(latest) ||
+    lower(found.decisionId) !== lower(first.decisionId) ||
+    lower(found.author) !== lower(first.author)
+  ) {
     throw new ChainOperationError("draft_mismatch", OTHER_OBJECT);
+  }
+  // Another edit replaced it between the reads: it isn't the latest now,
+  // and a new read finds the one that is.
+  if (found.status === "edited") {
+    throw new ChainOperationError("rejected", JUST_EDITED);
   }
   return {
     first,
