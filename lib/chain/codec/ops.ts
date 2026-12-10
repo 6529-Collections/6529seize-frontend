@@ -12,6 +12,10 @@
  * layout change is a new opVersion with a renamed type (P40 §3.7 rules 1-2).
  * The other 24 envelope operations of P40 §3.2 are named in `OpType` but
  * have no schema here yet.
+ *
+ * PTDH_GRANT and PTDH_REVOKE (P65, proxy TDH) are copied from the
+ * validator's schema registry, chain-tx `schema.rs`: field order, CE types
+ * and list maxima.
  */
 import type { StructType, ValueOf } from "./schema";
 import {
@@ -62,6 +66,10 @@ export const OpType = {
   DECISION_CREATE: 0x0610,
   DECISION_ARCHIVE: 0x0611,
   RATING_SET: 0x0701,
+  /** P65 "Proxy TDH", rule version 10: an identity gives proxy TDH. */
+  PTDH_GRANT: 0x0801,
+  /** P65 "Proxy TDH": the giver or a holder ends grants. */
+  PTDH_REVOKE: 0x0802,
   BALANCE_TRANSFER: 0x0901,
   FEE_SPONSOR_SET: 0x0a01,
   FEE_SPONSOR_REVOKE: 0x0a02,
@@ -213,6 +221,65 @@ export const RATING_SET_BODY = struct("RatingSetBody", [
   ["priorVersion", u64],
 ]);
 
+// ------------------------------------------------------- P65 proxy TDH
+
+/**
+ * The CE maxima of proxy TDH's lists (chain-tx `ptdh_ops.rs`): each scope
+ * list holds at most maxScopeItems' highest value, the grantees and amounts
+ * maxGranteesPerTx's, the grant ids maxRevokesPerTx's. The rule set's own
+ * limits, which step 6 checks, are `PTDH_PARAMS` in `rules.ts`.
+ */
+export const PTDH_LIST_MAX = {
+  SCOPE_LIST: 8,
+  GRANTEES: 128,
+  REVOKES: 16,
+} as const;
+
+/** GrantScope.flags. UNLIMITED stands alone; bits 5 to 7 are reserved. */
+export const GRANT_SCOPE_FLAG = {
+  UNLIMITED: 1,
+  NIC: 1 << 1,
+  REP: 1 << 2,
+  DECISIONS: 1 << 3,
+  WAVE_REP: 1 << 4,
+} as const;
+
+/** PtdhGrantee.kind: an identity, or a wallet as its address word. */
+export const PTDH_GRANTEE_KIND = { IDENTITY: 1, WALLET: 2 } as const;
+
+/**
+ * What a grant covers (P65 section 2). Each list is a CE `list`, not a
+ * `set`: step 6, not the decoder, refuses an item out of order.
+ */
+export const GRANT_SCOPE = struct("GrantScope", [
+  ["flags", u8],
+  ["categories", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["repWaves", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["waves", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+  ["decisions", list(bytes32, PTDH_LIST_MAX.SCOPE_LIST)],
+]);
+
+export const PTDH_GRANTEE = struct("PtdhGrantee", [
+  ["kind", u8],
+  ["id", bytes32],
+]);
+
+/**
+ * P65 section 10, opVersion 1: one grant per grantee, each of the one
+ * shared amount or of its own.
+ */
+export const PTDH_GRANT_BODY = struct("PtdhGrantBody", [
+  ["scope", GRANT_SCOPE],
+  ["endDay", u32],
+  ["grantees", list(PTDH_GRANTEE, PTDH_LIST_MAX.GRANTEES)],
+  ["amounts", list(u64, PTDH_LIST_MAX.GRANTEES)],
+]);
+
+/** P65 section 10, opVersion 1. */
+export const PTDH_REVOKE_BODY = struct("PtdhRevokeBody", [
+  ["grantIds", list(bytes32, PTDH_LIST_MAX.REVOKES)],
+]);
+
 export type GroupRef = ValueOf<typeof GROUP_REF>;
 export type Scope = ValueOf<typeof SCOPE>;
 export type BudgetLimit = ValueOf<typeof BUDGET_LIMIT>;
@@ -225,6 +292,10 @@ export type SubmissionEditBody = ValueOf<typeof SUBMISSION_EDIT_BODY>;
 export type VoteSetBody = ValueOf<typeof VOTE_SET_BODY>;
 export type DecisionCreateBody = ValueOf<typeof DECISION_CREATE_BODY>;
 export type RatingSetBody = ValueOf<typeof RATING_SET_BODY>;
+export type GrantScope = ValueOf<typeof GRANT_SCOPE>;
+export type PtdhGrantee = ValueOf<typeof PTDH_GRANTEE>;
+export type PtdhGrantBody = ValueOf<typeof PTDH_GRANT_BODY>;
+export type PtdhRevokeBody = ValueOf<typeof PTDH_REVOKE_BODY>;
 
 /** One envelope operation at one opVersion. */
 export interface OperationSchema<B extends StructType = StructType> {
@@ -268,6 +339,12 @@ export const DECISION_CREATE = operation(
   DECISION_CREATE_BODY
 );
 export const RATING_SET = operation("RATING_SET", "RatingSet", RATING_SET_BODY);
+export const PTDH_GRANT = operation("PTDH_GRANT", "PtdhGrant", PTDH_GRANT_BODY);
+export const PTDH_REVOKE = operation(
+  "PTDH_REVOKE",
+  "PtdhRevoke",
+  PTDH_REVOKE_BODY
+);
 
 /** The operations this client can encode and decode, by (opType, opVersion). */
 export const OPERATIONS: readonly OperationSchema[] = [
@@ -279,6 +356,8 @@ export const OPERATIONS: readonly OperationSchema[] = [
   VOTE_SET,
   DECISION_CREATE,
   RATING_SET,
+  PTDH_GRANT,
+  PTDH_REVOKE,
 ];
 
 export function findOperation(opType: number, opVersion: number): OperationSchema | null {

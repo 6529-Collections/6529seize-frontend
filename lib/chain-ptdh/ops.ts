@@ -1,0 +1,308 @@
+import { keccak256, type Hex } from "viem";
+import { encodeCe } from "@/lib/chain/codec/ce";
+import { addressKeyId, taggedHash } from "@/lib/chain/codec/ids";
+import {
+  GRANT_SCOPE,
+  PTDH_GRANT,
+  PTDH_GRANTEE_KIND,
+  PTDH_REVOKE,
+  type GrantScope,
+  type OperationSchema,
+  type PtdhGrantBody,
+  type PtdhGrantee,
+} from "@/lib/chain/codec/ops";
+import { checkBodyRules, PTDH_PARAMS } from "@/lib/chain/codec/rules";
+import type { ChainDraftRequest } from "@/lib/chain-identity/gateway";
+import type { ChainActor } from "@/lib/chain-identity/identityOps";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import type { ChainOperationRequest } from "@/lib/chain-waves/ops";
+import type { PtdhParty, PtdhScope } from "./gateway";
+
+/**
+ * Proxy TDH's changes as `/v1/draft` requests with the EIP-712 primary type
+ * each draft must carry: PTDH_GRANT (0x0801), which gives proxy TDH, and
+ * PTDH_REVOKE (0x0802), which ends grants. Field names follow chain-tx
+ * `schema.rs`.
+ *
+ * Each request is refused here, before a wallet is asked to sign, when the
+ * 6529 Network would refuse its body: a list past its limit, a malformed
+ * id, a holder or a grant named twice, an amount out of range, or a body
+ * that breaks step 6 (`checkBodyRules`). The end day must be 2 to 366 days
+ * after the TDH day in force; that depends on the day, so the caller checks
+ * it, and here it is only a uint32 above 0.
+ */
+
+const UINT32_MAX = 0xffff_ffff;
+const UINT64_MAX = (1n << 64n) - 1n;
+const WORD = /^0x[0-9a-f]{64}$/;
+const ADDRESS = /^0x[0-9a-f]{40}$/;
+const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
+const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
+/** The domain tag of a scope's id (chain-tx `ptdh_ops.rs` SCOPE_TAG). */
+const SCOPE_TAG = "6529.PtdhScope.v1";
+
+const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
+
+/**
+ * Who makes the change: the identity it is for, and the key that signs. The
+ * identity is null only for a wallet that holds proxy TDH on its own and
+ * ends it itself.
+ */
+export interface PtdhActor {
+  readonly principal: Hex | null;
+  readonly signer: ChainActor;
+}
+
+export interface PtdhGrantInput {
+  /** What the grant covers; `grantScopeOf` maps a scope the network read. */
+  readonly scope: GrantScope;
+  /** The day the grant ends, as a TDH day number. */
+  readonly endDay: number;
+  /** The holders: identities, or wallets on their own. */
+  readonly grantees: readonly PtdhParty[];
+  /** One amount for every holder, or one for each in the holders' order. */
+  readonly amounts: readonly bigint[];
+}
+
+const refused = (
+  message: string,
+  values: Readonly<Record<string, string>> = {}
+): ChainOperationError =>
+  new ChainOperationError("rejected", message, null, values);
+
+/** Code-unit order, which is byte order for lowercase hex of one length. */
+const byBytes = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
+/** A non-zero bytes32 id in lowercase, or null. */
+function idOf(value: string | null): Hex | null {
+  const id = (value ?? "").toLowerCase();
+  return WORD.test(id) && id !== ZERO_WORD ? (id as Hex) : null;
+}
+
+/** A non-zero wallet address in lowercase, or null. */
+function walletOf(value: string | null): Hex | null {
+  const address = (value ?? "").toLowerCase();
+  return ADDRESS.test(address) && address !== ZERO_ADDRESS
+    ? (address as Hex)
+    : null;
+}
+
+const signerFields = (
+  signer: ChainActor
+): Pick<ChainDraftRequest, "signer" | "keyType" | "keyId" | "authRef"> =>
+  signer.kind === "wallet"
+    ? { keyType: 1, signer: signer.address.toLowerCase() as Hex }
+    : { keyType: 2, keyId: signer.keyId, authRef: signer.grantId };
+
+const draftRequest = (
+  op: OperationSchema,
+  principal: Hex | null,
+  signer: ChainActor,
+  body: Readonly<Record<string, unknown>>
+): ChainOperationRequest => ({
+  primaryType: op.primaryType,
+  request: { opType: op.name, principal, ...signerFields(signer), body },
+});
+
+/**
+ * Step 6 as the chain runs it, over the body as it will be encoded. The
+ * checks before it refuse most bodies with plainer words; this catches the
+ * rest, a scope the chain doesn't take above all.
+ */
+function checkStep6(
+  op: OperationSchema,
+  body: unknown,
+  principal: Hex | null
+): void {
+  const problem = checkBodyRules(op, body, {
+    principal: principal ?? ZERO_WORD,
+    headerNotBefore: 0n,
+  });
+  if (problem === null) {
+    return;
+  }
+  const field = Math.floor(problem.detail / 0x10000);
+  const values = {
+    field: String(field),
+    item: String(problem.detail % 0x10000),
+  };
+  throw refused(
+    op === PTDH_GRANT && field === 1
+      ? SCOPE_REFUSED
+      : "The 6529 Network doesn't take this change.",
+    values
+  );
+}
+
+/** A scope's lists in lowercase and ascending, as the chain takes them. */
+function scopeBody(scope: GrantScope): GrantScope {
+  const { flags } = scope;
+  if (!Number.isInteger(flags) || flags < 0 || flags > 0xff) {
+    throw refused(SCOPE_REFUSED);
+  }
+  const ids = (list: readonly Hex[]): Hex[] => {
+    const out = list.map((id) => id.toLowerCase() as Hex);
+    if (!out.every((id) => WORD.test(id))) {
+      throw refused(SCOPE_REFUSED);
+    }
+    return out.sort(byBytes);
+  };
+  return {
+    flags,
+    categories: ids(scope.categories),
+    repWaves: ids(scope.repWaves),
+    waves: ids(scope.waves),
+    decisions: ids(scope.decisions),
+  };
+}
+
+function granteeOf(party: PtdhParty): PtdhGrantee | null {
+  if (party.kind === "identity") {
+    const id = idOf(party.principalId);
+    return id === null ? null : { kind: PTDH_GRANTEE_KIND.IDENTITY, id };
+  }
+  const wallet = walletOf(party.wallet);
+  return wallet === null
+    ? null
+    : { kind: PTDH_GRANTEE_KIND.WALLET, id: addressKeyId(wallet) };
+}
+
+/** 1 to maxGranteesPerTx holders, each well formed and named once. */
+function granteeBodies(parties: readonly PtdhParty[]): PtdhGrantee[] {
+  const most = PTDH_PARAMS.MAX_GRANTEES_PER_TX;
+  if (parties.length === 0 || parties.length > most) {
+    throw refused(`A grant names 1 to ${most} holders.`, {
+      most: String(most),
+    });
+  }
+  const named = new Set<string>();
+  return parties.map((party, index) => {
+    const holder = String(index + 1);
+    const grantee = granteeOf(party);
+    if (grantee === null) {
+      throw refused(`Holder ${holder} isn't an identity or a wallet.`, {
+        holder,
+      });
+    }
+    const key = `${grantee.kind}:${grantee.id}`;
+    if (named.has(key)) {
+      throw refused(`Holder ${holder} is named twice.`, { holder });
+    }
+    named.add(key);
+    return grantee;
+  });
+}
+
+/** One amount, or one per holder, each from minGrantAmount to uint64. */
+function amountValues(amounts: readonly bigint[], holders: number): bigint[] {
+  if (amounts.length !== 1 && amounts.length !== holders) {
+    throw refused("Give one amount for all holders, or one for each.");
+  }
+  const least = PTDH_PARAMS.MIN_GRANT_AMOUNT;
+  for (const amount of amounts) {
+    if (amount < least) {
+      throw refused(`Each amount is at least ${least} TDH.`, {
+        least: String(least),
+      });
+    }
+    if (amount > UINT64_MAX) {
+      throw refused("That amount is more than the 6529 Network takes.");
+    }
+  }
+  return [...amounts];
+}
+
+/**
+ * PTDH_GRANT: the identity gives proxy TDH to each holder, from a wallet.
+ * The chain refuses it from a session key and without an identity.
+ */
+export function ptdhGrantRequest(
+  actor: PtdhActor,
+  input: PtdhGrantInput
+): ChainOperationRequest {
+  const principal = idOf(actor.principal);
+  if (principal === null) {
+    throw refused("Proxy TDH is given by an identity.");
+  }
+  if (actor.signer.kind !== "wallet") {
+    throw refused("Proxy TDH is given with a wallet, not a session key.");
+  }
+  const scope = scopeBody(input.scope);
+  const { endDay } = input;
+  if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
+    throw refused("That end date isn't one the 6529 Network takes.");
+  }
+  const grantees = granteeBodies(input.grantees);
+  const amounts = amountValues(input.amounts, grantees.length);
+  const body: PtdhGrantBody = { scope, endDay, grantees, amounts };
+  checkStep6(PTDH_GRANT, body, principal);
+  return draftRequest(PTDH_GRANT, principal, actor.signer, {
+    scope,
+    endDay,
+    grantees,
+    amounts: amounts.map((amount) => amount.toString()),
+  });
+}
+
+/**
+ * PTDH_REVOKE: the giver ends grants it gave, or a holder ends grants it
+ * holds. A wallet that holds a grant on its own signs with no identity
+ * (`principal` null). The ids go out ascending, as the chain takes them.
+ */
+export function ptdhRevokeRequest(
+  actor: PtdhActor,
+  input: { readonly grantIds: readonly Hex[] }
+): ChainOperationRequest {
+  const principal = actor.principal === null ? null : idOf(actor.principal);
+  if (actor.principal !== null && principal === null) {
+    throw refused("That isn't an identity id.");
+  }
+  if (principal === null && actor.signer.kind !== "wallet") {
+    throw refused("A session key acts only for an identity.");
+  }
+  const most = PTDH_PARAMS.MAX_REVOKES_PER_TX;
+  if (input.grantIds.length === 0 || input.grantIds.length > most) {
+    throw refused(`End 1 to ${most} grants at a time.`, {
+      most: String(most),
+    });
+  }
+  const listed = new Set<string>();
+  const grantIds = input.grantIds
+    .map((value, index) => {
+      const grant = String(index + 1);
+      const id = idOf(value);
+      if (id === null) {
+        throw refused(`Grant ${grant} isn't a grant id.`, { grant });
+      }
+      if (listed.has(id)) {
+        throw refused(`Grant ${grant} is listed twice.`, { grant });
+      }
+      listed.add(id);
+      return id;
+    })
+    .sort(byBytes);
+  checkStep6(PTDH_REVOKE, { grantIds }, principal);
+  return draftRequest(PTDH_REVOKE, principal, actor.signer, { grantIds });
+}
+
+/** A scope the network read (`PtdhScope`), in GrantScope's form. */
+export const grantScopeOf = (scope: PtdhScope): GrantScope => ({
+  flags: scope.flags,
+  categories: scope.repCategories.map((category) => category.id),
+  repWaves: scope.waveRepWaves,
+  waves: scope.waves,
+  decisions: scope.decisions,
+});
+
+/**
+ * `scopeId = H("6529.PtdhScope.v1", keccak256(CE(GrantScope)))`, the id
+ * every grant of one scope shares. The lists must already be in the order
+ * the grant carries them.
+ */
+export const grantScopeId = (scope: GrantScope): Hex =>
+  taggedHash(SCOPE_TAG, [{ bytes32: keccak256(encodeCe(GRANT_SCOPE, scope)) }]);
