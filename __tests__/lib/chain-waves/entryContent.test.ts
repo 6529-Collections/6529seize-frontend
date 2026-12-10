@@ -2,7 +2,10 @@ import type { Hex } from "viem";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { docCid } from "@/lib/chain-waves/docs";
-import { dropShowsEntry, readEntryFields } from "@/lib/chain-waves/entryContent";
+import {
+  dropShowsEntry,
+  readEntryFields,
+} from "@/lib/chain-waves/entryContent";
 import type { ChainEntry } from "@/lib/chain-waves/gateway";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
@@ -78,9 +81,7 @@ describe("dropShowsEntry", () => {
       false
     );
     expect(dropShowsEntry(drop({}, { media: [] }), fields)).toBe(false);
-    expect(dropShowsEntry(drop({}, { quoted_drop: null }), fields)).toBe(
-      false
-    );
+    expect(dropShowsEntry(drop({}, { quoted_drop: null }), fields)).toBe(false);
     expect(
       dropShowsEntry(
         drop({ metadata: [{ data_key: "a", data_value: "1" }] }),

@@ -17,7 +17,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveData } from "@/hooks/useWaveData";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import { dropShowsEntry, readEntryFields } from "@/lib/chain-waves/entryContent";
+import {
+  dropShowsEntry,
+  readEntryFields,
+} from "@/lib/chain-waves/entryContent";
 import {
   assertInSubmitGroup,
   readEntryVersions,

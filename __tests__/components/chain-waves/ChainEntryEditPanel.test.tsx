@@ -185,7 +185,9 @@ const dropShowing = (title: string) =>
       {
         part_id: 1,
         content: "My entry",
-        media: [{ url: "https://media.example/art.png", mime_type: "image/png" }],
+        media: [
+          { url: "https://media.example/art.png", mime_type: "image/png" },
+        ],
         attachments: [
           {
             attachment_id: "file-1",
@@ -217,7 +219,9 @@ const editedOnce = (latestTitle: string) => {
 const renderPanel = (drop: never) =>
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <ChainEntryEditPanel drop={drop} ruleVersion={16} isAuthor />
     </QueryClientProvider>
