@@ -78,6 +78,9 @@ export const EDIT_WORDS = {
     "You aren't in the group that can enter this decision, so you can't edit this entry.",
   fromEntry:
     "To edit this entry, open it and use its Edit button. Nothing was uploaded or signed.",
+  competitionUnread:
+    "We couldn't load this competition, so the edit can't open. You haven't uploaded or signed anything. Try again.",
+  cancel: "Cancel",
   edited: "Edited",
   editedNote: "Its author changed it in the 15 minutes after entering it.",
 } as const;

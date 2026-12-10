@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import type { Hex } from "viem";
 import ChainEntryEditedNote from "@/components/chain-waves/ChainEntryEditedNote";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -15,6 +16,23 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
   wavesGateway: { getEntry: jest.fn(), getVoterVotes: jest.fn() },
+}));
+type Listener = (
+  record: InBlockRecord,
+  previous: InBlockRecord["phase"],
+  local: boolean,
+  wasRefused: boolean
+) => void;
+// Who hears the moves of this browser's writes: each test tells them.
+const mockListeners = new Set<Listener>();
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  ...jest.requireActual("@/lib/chain-waves/inBlockWatch"),
+  subscribeInBlock: (listener: Listener) => {
+    mockListeners.add(listener);
+    return () => {
+      mockListeners.delete(listener);
+    };
+  },
 }));
 
 const DECISION: Hex = `0x${"d1".repeat(32)}`;
@@ -62,6 +80,7 @@ const editedTwice = (last: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockListeners.clear();
 });
 
 describe("an edited entry's versions", () => {
@@ -151,6 +170,34 @@ describe("the Edited record", () => {
     );
   };
 
+  /** A write of this browser that moved, as the in-block watch tells it. */
+  const moved = (
+    primaryType: string,
+    phase: InBlockRecord["phase"],
+    resultName: string | null = null
+  ): InBlockRecord => ({
+    txId: `0x${"7e".repeat(32)}`,
+    primaryType,
+    expiresAt: 0,
+    height: 100,
+    block: null,
+    phase,
+    resultName,
+    scope: null,
+    amount: null,
+    wallet: null,
+    seenAt: 0,
+    misses: 0,
+    lapses: 0,
+  });
+
+  const hearMove = (record: InBlockRecord, previous: InBlockRecord["phase"]) =>
+    act(() => {
+      for (const listener of mockListeners) {
+        listener(record, previous, true, false);
+      }
+    });
+
   it("says Edited, and the votes reset on every version an edit replaced", async () => {
     editedTwice();
     getVoterVotes.mockResolvedValue({
@@ -190,5 +237,47 @@ describe("the Edited record", () => {
       await screen.findByText(/changed it in the 15 minutes/)
     ).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("reads the reset votes again once a vote from this browser is in a block", async () => {
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [{ entryId: E, value: "100", updatedHeight: 10 }],
+    });
+    await renderNote([E]);
+    expect(
+      await screen.findByText(
+        "This entry was edited, so your 100 votes on it were reset. You can use them again."
+      )
+    ).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    // The new vote's walk released them: the viewer's votes no longer
+    // have them.
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [],
+    });
+    hearMove(moved("VoteSet", "in_block"), "waiting");
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads nothing again for a write that isn't a vote, or a vote a block refused", async () => {
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [],
+    });
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    hearMove(moved("SubmissionCreate", "final"), "in_block");
+    hearMove(moved("VoteSet", "in_block", "OVER_CREDIT"), "waiting");
+    // A read again would start at once; wait a moment all the same.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
   });
 });

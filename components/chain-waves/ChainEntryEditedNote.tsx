@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -26,14 +27,48 @@ export default function ChainEntryEditedNote({
   readonly viewer: Hex | null;
 }) {
   const locale = useBrowserLocale();
+  const queryClient = useQueryClient();
+  const votesKey = [QueryKey.DROP, "chain-voter-votes", decisionId, viewer];
   const votes = useQuery({
-    queryKey: [QueryKey.DROP, "chain-voter-votes", decisionId, viewer],
+    queryKey: votesKey,
     queryFn: ({ signal }) =>
       wavesGateway.getVoterVotes(decisionId, viewer as Hex, signal),
     enabled: viewer !== null,
     staleTime: 15_000,
     retry: false,
   });
+  // A vote from this browser that a block took can release reset votes
+  // by its walk, so the number is read again.
+  useEffect(() => {
+    if (viewer === null) {
+      return;
+    }
+    const live = { open: true };
+    let stop: (() => void) | undefined;
+    const hear = async () => {
+      const { subscribeInBlock } = await import(
+        "@/lib/chain-waves/inBlockWatch"
+      );
+      if (!live.open) {
+        return;
+      }
+      stop = subscribeInBlock((record) => {
+        // A vote in a block or final, not one a block refused.
+        if (
+          record.primaryType === "VoteSet" &&
+          (record.phase === "in_block" || record.phase === "final") &&
+          record.resultName === null
+        ) {
+          void queryClient.invalidateQueries({ queryKey: votesKey });
+        }
+      });
+    };
+    hear().catch(() => undefined);
+    return () => {
+      live.open = false;
+      stop?.();
+    };
+  }, [queryClient, decisionId, viewer]);
   const voterNote = editedVoterNote(
     locale,
     resetVoteCredit(votes.data?.votes ?? [], edited)
