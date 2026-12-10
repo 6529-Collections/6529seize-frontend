@@ -1,7 +1,33 @@
 import {
+  ApiDropForgeActionKindEnum as ActionKind,
   ApiDropForgeActionStateEnum as ActionState,
   type ApiDropForgeAction,
 } from "@/generated/models/ApiDropForgeAction";
+
+export function getDropForgeActionGroup(action: ApiDropForgeAction): string {
+  return action.group ?? `phase-${action.phase}`;
+}
+
+export function getOpeningProgress(actions: ApiDropForgeAction[]) {
+  const steps = new Map<string, boolean>();
+  for (const action of actions) {
+    if (
+      getDropForgeActionGroup(action) !== "phase-0" ||
+      ![ActionKind.Initialize, ActionKind.Airdrop].includes(action.kind)
+    )
+      continue;
+    const key = action.label ?? action.id;
+    const done =
+      action.state === ActionState.Confirmed ||
+      (action.kind === ActionKind.Airdrop &&
+        action.state === ActionState.Skipped);
+    steps.set(key, (steps.get(key) ?? true) && done);
+  }
+  return {
+    total: steps.size,
+    confirmed: Array.from(steps.values()).filter(Boolean).length,
+  };
+}
 
 function getScheduledRetry(action: ApiDropForgeAction): number | undefined {
   const { retry_at: retry } = action;
