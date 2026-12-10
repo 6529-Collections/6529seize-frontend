@@ -207,11 +207,16 @@ lies inside it.
 `scripts/ai-page/build-pinned-models.mjs` from a checkout of the public
 6529-ai repository at one commit (format `6529.io.ai-pinned-models.v1`
 and `6529.io.ai-pinned-files.v1`). It reads `pins/registry/index.json`,
-every manifest, `pins/ipfs.tsv`, `pins/registry/left-out.tsv` and the
-service's own serving rules in `crates/ai-models/src/registry.rs` through
-`git show`, and computes the index's CID from its bytes. When the
-registry changes, run `node scripts/ai-page/build-pinned-models.mjs
-<6529-ai checkout> <commit>` and commit both files as written. Prettier
+every manifest under `pins/registry/manifests/`, `pins/ipfs.tsv`,
+`pins/registry/left-out.tsv` and `crates/ai-models/src/registry.rs`
+through `git show`, and computes the index's CID from its bytes. From
+`registry.rs` it takes only the model names in `ENGINE_ABORTS` and
+`SPEECH_REFUSALS`, and stops if either names none. The script holds its
+own copy of the service's `modality_of`, which decides the route that
+serves a model, so a change there needs the same change in the script.
+When the registry changes, run `node scripts/ai-page/build-pinned-models.mjs
+<6529-ai checkout> [commit]` and commit both files as written. The commit
+defaults to the checkout's `origin/main`. Prettier
 leaves them as they are.
 
 ## The models data

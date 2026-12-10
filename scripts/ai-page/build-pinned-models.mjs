@@ -73,9 +73,13 @@ function namesIn(constName) {
   if (start < 0 || end < 0) {
     throw new Error(`${constName} not found in registry.rs`);
   }
-  return [...registryRs.slice(start, end).matchAll(/\(\s*"([^"]+)",/g)].map(
-    (m) => m[1]
-  );
+  const names = [
+    ...registryRs.slice(start, end).matchAll(/\(\s*"([^"]+)",/g),
+  ].map((m) => m[1]);
+  if (names.length === 0) {
+    throw new Error(`${constName} names no model in registry.rs`);
+  }
+  return names;
 }
 const refusedByName = new Set([
   ...namesIn("ENGINE_ABORTS"),

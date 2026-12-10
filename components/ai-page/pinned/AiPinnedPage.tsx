@@ -15,6 +15,7 @@ import AiPageFrame, { AI_CARD, AI_H2, AI_MUTED } from "../AiPageFrame";
 import { formatAiFileSize } from "../formatAiFileSize";
 import InlineText from "../InlineText";
 import AiPinnedCid from "./AiPinnedCid";
+import AiPinnedPinning from "./AiPinnedPinning";
 import AiPinnedView, {
   type AiPinnedRow,
   type AiPinnedText,
@@ -345,6 +346,8 @@ export default function AiPinnedPage() {
         </p>
       </section>
 
+      <AiPinnedPinning snapshot={snapshot} formatTotal={formatTotal} />
+
       <div className="tw-mt-6">
         <ValidatorFold
           id="how-to-read"
@@ -355,7 +358,10 @@ export default function AiPinnedPage() {
             {[
               t(LOCALE, "ai.pinned.notes.cids"),
               t(LOCALE, "ai.pinned.notes.serves", {
+                notServed: formatNumber(LOCALE, counts.notServed),
                 pytorch: formatNumber(LOCALE, counts.pytorch),
+                noRoute: formatNumber(LOCALE, counts.noRoute),
+                engineStops: formatNumber(LOCALE, counts.engineStops),
               }),
               t(LOCALE, "ai.pinned.notes.conditional"),
               t(LOCALE, "ai.pinned.notes.refusals", {

@@ -101,7 +101,10 @@ export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {
     serves: entries.filter(aiPinnedServes).length,
     conditional: entries.filter((e) => e.license.class === "conditional")
       .length,
+    notServed: entries.filter((e) => !aiPinnedServes(e)).length,
     pytorch: entries.filter((e) => e.cannotServe === "pytorch").length,
+    noRoute: entries.filter((e) => e.cannotServe === "noRoute").length,
+    engineStops: entries.filter((e) => e.cannotServe === "engineStops").length,
     refusalsRemoved: entries.filter((e) => e.refusalsRemoved).length,
   };
 }

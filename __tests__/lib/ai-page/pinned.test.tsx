@@ -11,6 +11,9 @@ import {
   getAiPinnedSnapshot,
   isAiPinnedEntryName,
 } from "@/lib/ai-page/pinned";
+import filesFile from "@/lib/ai-page/content/pinned/files.json";
+import { aiPinnedPermissiveCids } from "@/components/ai-page/pinned/AiPinnedPinning";
+import { shortCid } from "@/components/ai-page/pinned/AiPinnedCid";
 
 const filesOf = async (name: string) =>
   GET(new Request(`https://6529.io/ai/models/pinned/files/${name}`), {
@@ -32,8 +35,37 @@ describe("/ai/models/pinned", () => {
       expect(entry.manifestCid).toMatch(/^bafkrei[a-z2-7]+$/);
     }
     const counts = getAiPinnedCounts(snapshot);
-    expect(counts.entries).toBe(snapshot.entries.length);
-    expect(counts.serves).toBeLessThan(counts.entries);
+    expect(counts.entries).toBe(297);
+    expect(counts.serves).toBe(173);
+    expect(counts.conditional).toBe(28);
+    expect(counts.notServed).toBe(
+      counts.pytorch + counts.noRoute + counts.engineStops
+    );
+  });
+
+  it("builds the file lists from the same commit as the entries", () => {
+    const files = filesFile as unknown as {
+      commit: string;
+      files: Record<string, readonly unknown[]>;
+    };
+    expect(files.commit).toBe(snapshot.source.commit);
+    expect(Object.keys(files.files).sort()).toEqual(
+      snapshot.entries.map((entry) => entry.name).sort()
+    );
+    for (const entry of snapshot.entries) {
+      expect(files.files[entry.name]).toHaveLength(entry.files);
+    }
+  });
+
+  it("lists only the permissive entries' CIDs to pin in bulk", () => {
+    const { cids, entries } = aiPinnedPermissiveCids(snapshot);
+    expect(cids[0]).toBe(snapshot.source.indexCid);
+    expect(new Set(cids).size).toBe(cids.length);
+    expect(entries).toBe(297 - 28);
+    for (const entry of snapshot.entries) {
+      const listed = entry.license.class === "permissive";
+      expect(cids.includes(entry.manifestCid)).toBe(listed);
+    }
   });
 
   it("renders every entry, the index CID and no IPFS host", () => {
@@ -58,10 +90,15 @@ describe("/ai/models/pinned", () => {
     const limited = conditional.filter((e) => e.license.territories);
     expect(limited.length).toBeGreaterThan(0);
     expect(html).toContain("Not available here");
-    const open = snapshot.entries.find(
-      (entry) => entry.license.class === "permissive"
-    )!;
-    expect(html).toContain(open.manifestCid.slice(0, 8));
+    // Every other row shows its own CIDs.
+    for (const entry of snapshot.entries) {
+      if (entry.license.class !== "permissive") continue;
+      const row = html.slice(html.indexOf(`Show details: ${entry.name}"`));
+      const end = row.indexOf("Show details: ", 20);
+      const cells = end > 0 ? row.slice(0, end) : row;
+      expect(cells).toContain(shortCid(entry.filesCid));
+      expect(cells).toContain(shortCid(entry.manifestCid));
+    }
   });
 
   it("serves one entry's files and refuses an unknown name", async () => {
@@ -74,6 +111,12 @@ describe("/ai/models/pinned", () => {
       files: [string, string, number, string][];
     };
     expect(body.files).toHaveLength(first.files);
+    const dotted = snapshot.entries.find((entry) => entry.name.includes("."))!;
+    const dottedResponse = await filesOf(dotted.name);
+    expect(dottedResponse.status).toBe(200);
+    expect(
+      ((await dottedResponse.json()) as { files: unknown[] }).files
+    ).toHaveLength(dotted.files);
     for (const name of ["nope", "../etc", "__proto__", "constructor"]) {
       expect((await filesOf(name)).status).toBe(404);
     }
