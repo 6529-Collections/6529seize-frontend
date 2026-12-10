@@ -176,11 +176,27 @@ describe("buildXtdhRecordCsv", () => {
     const row = /^note,"([^"]*)",([^,"]*)$/.exec(lines[1] ?? "");
     expect(row).not.toBeNull();
     const [first, second] = [row?.[1] ?? "", row?.[2] ?? ""];
-    expect(first.length).toBeLessThanOrEqual(32_767);
-    expect(first.length + 1 + second.length).toBeGreaterThan(32_767);
-    expect(second.length).toBeLessThanOrEqual(32_767);
-    expect(`${first} ${second}`).toBe([XTDH_RECORD_NOTE, ...gaps].join(" "));
+    // The first cell takes the note and as many lines as fit: 504 of them,
+    // 32,764 characters. The 505th, 64 characters, would pass the limit.
+    expect(first).toBe([XTDH_RECORD_NOTE, ...gaps.slice(0, 504)].join(" "));
+    expect(first).toHaveLength(32_764);
+    expect(second).toBe(gaps.slice(504).join(" "));
     expect(lines[2]).toBe(XTDH_RECORD_COLUMNS.join(","));
+  });
+
+  it("keeps a note of exactly 32,767 characters in one cell", () => {
+    const gap = `6529.io ${"x".repeat(32_767 - XTDH_RECORD_NOTE.length - 9)}`;
+    const cell = `${XTDH_RECORD_NOTE} ${gap}`;
+    expect(cell).toHaveLength(32_767);
+    expect(csvLines({ ...emptySource, gaps: [gap] })[1]).toBe(`note,"${cell}"`);
+  });
+
+  it("starts a second cell at 32,768 characters", () => {
+    const gap = `6529.io ${"x".repeat(32_767 - XTDH_RECORD_NOTE.length - 8)}`;
+    expect(`${XTDH_RECORD_NOTE} ${gap}`).toHaveLength(32_768);
+    expect(csvLines({ ...emptySource, gaps: [gap] })[1]).toBe(
+      `note,"${XTDH_RECORD_NOTE}",${gap}`
+    );
   });
 
   it.each([
@@ -317,7 +333,7 @@ describe("fetchXtdhRecord", () => {
     expect(record.grants.map((g) => g.id)).toEqual(["g1", "g2"]);
     expect(record.tokens.map((t) => t.token)).toEqual([1, 2]);
     expect(record.gaps).toEqual([
-      "6529.io listed 2 of the 3 grants it counted.",
+      "When this file was made, 6529.io listed 2 of the 3 grants it counted.",
     ]);
   });
 

@@ -88,7 +88,8 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
   For tokens it checks both counts: tokens with xTDH and tokens with an xTDH
   rate. The collection list has no count, so a list longer than one page is
   read in the other orders too, and the note in row 2 adds "6529.io gives no
-  count of the collections, so some may be missing from the N listed here."
+  count of the collections, so some may be missing from the `<count>` listed
+  here."
   The same note names any rows still missing.
 - The web saves `xtdh-record-<identity>-<YYYY-MM-DD>.csv`. The native app
   opens the share sheet with the same file. Closing the share sheet shows
@@ -103,7 +104,8 @@ New grants have stopped, so the tab has no `Grant` button or grant form.
     as of the time in row 1. Every other figure is from the last daily xTDH run,
     which counts up to 00:00 UTC. Numbers are rounded to 6 decimals. The
     same note names any rows still missing. Past Excel's limit of 32,767
-    characters in a cell, those lines go on in the next cells of row 2.
+    characters in a cell, the lines naming missing rows go on in the next
+    cells of row 2.
   - Row 3: the columns: `section`, `item`, `collection`, `contract`,
     `token`, `grant_id`, `status`, `tokens_in_grant`, `rate_per_day`, `xtdh`,
     `created_utc`, `start_utc`, `end_utc`.

@@ -100,7 +100,7 @@ async function fetchGrants(
   );
   const gap =
     grants.length < counted
-      ? `6529.io listed ${grants.length} of the ${counted} grants it counted.`
+      ? `When this file was made, 6529.io listed ${grants.length} of the ${counted} grants it counted.`
       : null;
   return { grants, gap };
 }
@@ -254,7 +254,9 @@ const EXCEL_CELL_LIMIT = 32_767;
 
 /**
  * The note, then any gap lines, in one cell. Only past Excel's cell limit do
- * the gap lines go on in the next cells of the same row.
+ * the gap lines go on in the next cells of the same row. Lengths are counted
+ * before `toCsvCell`, whose `'` guard adds nothing here: the note and every
+ * gap line start with a letter or a digit.
  */
 function noteCells(gaps: readonly string[]): string[] {
   const cells: string[] = [];
