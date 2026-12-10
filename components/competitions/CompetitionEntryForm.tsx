@@ -313,7 +313,9 @@ export default function CompetitionEntryForm({
           snapshot,
           wave.wave.authenticated_user_eligible_for_admin
         ),
-        title: title.trim() || (content.title ?? null),
+        // A title cleared on an edit stays cleared: the editor still
+        // holds the one the edit started from.
+        title: title.trim() || (edit ? null : (content.title ?? null)),
         metadata: [
           ...content.metadata.filter(
             (item) =>

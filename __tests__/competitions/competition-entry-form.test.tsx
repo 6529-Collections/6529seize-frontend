@@ -804,6 +804,41 @@ describe("editing an entry on the 6529 Network", () => {
     expect(request.parts[0].content).toBe(entryWords);
   });
 
+  // The request the editor makes at Save, still with the title the edit
+  // started from.
+  const editorKeepsTitle = (editorTitle: string) => {
+    jest.mocked(getCreateWaveDropRequest).mockResolvedValueOnce({
+      title: editorTitle,
+      parts: [{ content: "The entry's words", media: [], quoted_drop: null }],
+      metadata: [],
+      referenced_nfts: [],
+      mentioned_users: [],
+      signature: null,
+    } as never);
+  };
+
+  it("a title cleared on an edit stays cleared, though the editor still holds the old one", async () => {
+    editorKeepsTitle("Old title");
+    renderEdit();
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    await waitFor(() => expect(mockChainEntryEdit).toHaveBeenCalled());
+    expect(mockChainEntryEdit.mock.calls[0][0].request.title).toBeNull();
+  });
+
+  it("a new entry with no title typed keeps the editor's title", async () => {
+    mockChainEntrySubmit.mockReset().mockResolvedValue({ entryId: "0xentry" });
+    editorKeepsTitle("The editor's title");
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    await waitFor(() => expect(mockChainEntrySubmit).toHaveBeenCalled());
+    expect(mockChainEntrySubmit.mock.calls[0][0].request.title).toBe(
+      "The editor's title"
+    );
+  });
+
   it("words the author changed go out as the editor wrote them", async () => {
     editorShows(editorWords);
     renderEdit(9, wordsDrop);
