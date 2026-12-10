@@ -13,7 +13,8 @@ import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
 // A 6529.io URL can name a wave or an identity by its id on the 6529 chain.
 // The page redirects it to the canonical URL and keeps the query string.
 // This pack runs after a deploy only: the backend must accept chain ids and
-// return `chain_id`, so it has no local or PR CI pack.
+// return `chain_id`, so it has no local or PR CI pack. Until the API returns
+// `chain_id` there is nothing to redirect, and each test skips and says so.
 
 // `chain_id` is typed here so the spec does not depend on when the generated
 // models gain it from the backend contract.
@@ -31,11 +32,16 @@ interface ChainTargets {
   readonly wave: ChainTarget | null;
   readonly competitionWave: ChainTarget | null;
   readonly identity: ChainTarget | null;
+  /** Whether any listed wave or creator came back with a chain id. */
+  readonly apiReturnsWaveChainIds: boolean;
+  readonly apiReturnsIdentityChainIds: boolean;
 }
 
 const CHAIN_ID_PATTERN = /^0x[0-9a-f]{64}$/;
 const MAX_DISCOVERY_PAGES = 10;
 const QUERY_KEY = "chain-id-e2e";
+const DEPLOYED_ENVIRONMENTS = new Set(["staging", "production"]);
+const NO_CHAIN_IDS_YET = "The API does not return chain ids here yet";
 
 const isChainId = (value: string | null | undefined): value is string =>
   typeof value === "string" && CHAIN_ID_PATTERN.test(value);
@@ -70,9 +76,13 @@ async function discoverChainTargets(page: Page): Promise<ChainTargets> {
   let wave: ChainTarget | null = null;
   let competitionWave: ChainTarget | null = null;
   let identity: ChainTarget | null = null;
+  let apiReturnsWaveChainIds = false;
+  let apiReturnsIdentityChainIds = false;
 
   for (let scanned = 1; ; scanned++) {
     for (const candidate of overview.data as DiscoveredWave[]) {
+      apiReturnsWaveChainIds ||= isChainId(candidate.chain_id);
+      apiReturnsIdentityChainIds ||= isChainId(candidate.creator.chain_id);
       const target = importedWaveTarget(candidate);
       wave ??= target;
       if (candidate.has_competition) {
@@ -85,7 +95,13 @@ async function discoverChainTargets(page: Page): Promise<ChainTargets> {
       !overview.next ||
       scanned >= MAX_DISCOVERY_PAGES
     ) {
-      return { wave, competitionWave, identity };
+      return {
+        wave,
+        competitionWave,
+        identity,
+        apiReturnsWaveChainIds,
+        apiReturnsIdentityChainIds,
+      };
     }
     const nextPage = overview.page + 1;
     const nextPageUrl = new URL(response.url());
@@ -112,8 +128,14 @@ async function expectRedirect(page: Page, from: string, to: string) {
 }
 
 test.describe("Chain id URL redirects @readonly", () => {
+  test.skip(
+    !DEPLOYED_ENVIRONMENTS.has(process.env["PLAYWRIGHT_ENV"] ?? ""),
+    "Runs against a deployed site only"
+  );
+
   test("sends a wave's chain id to its wave route", async ({ page }) => {
-    const { wave } = await discoverChainTargets(page);
+    const { wave, apiReturnsWaveChainIds } = await discoverChainTargets(page);
+    test.skip(!apiReturnsWaveChainIds, NO_CHAIN_IDS_YET);
     expect(
       wave,
       "Wave discovery must list a public wave whose chain id differs from its id"
@@ -141,7 +163,9 @@ test.describe("Chain id URL redirects @readonly", () => {
   });
 
   test("sends an identity's chain id to its handle", async ({ page }) => {
-    const { identity } = await discoverChainTargets(page);
+    const { identity, apiReturnsIdentityChainIds } =
+      await discoverChainTargets(page);
+    test.skip(!apiReturnsIdentityChainIds, NO_CHAIN_IDS_YET);
     expect(
       identity,
       "Wave discovery must list a creator with a handle and a chain id"

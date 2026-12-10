@@ -28,6 +28,8 @@ import type { ApiOgMetadataProfile } from "@/generated/models/ApiOgMetadataProfi
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import { formatAddress } from "@/helpers/Helpers";
 import { isPublicNonDirectMessageWave } from "@/helpers/waves/wave.helpers";
+import { isChainId } from "@/helpers/chain-id.helpers";
+import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
 import { DEFAULT_LOCALE, normalizeLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
@@ -342,6 +344,9 @@ export async function renderWavesPageContent({
         }
       />
       <HydrationBoundary state={dehydrate(queryClient)}>
+        {context.waveId && !context.wave && isChainId(context.waveId) ? (
+          <ChainWaveIdRedirect chainId={context.waveId} />
+        ) : null}
         {initialFeedPromise && context.waveId && context.wave ? (
           <WaveServerFeedSeedGate waveId={context.waveId}>
             <Suspense fallback={null}>

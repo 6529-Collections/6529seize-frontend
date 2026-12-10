@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import CompetitionRoute from "@/components/competitions/CompetitionRoute";
+import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { getCompetitionsRoute } from "@/helpers/competition.helpers";
 import type { RouteSearchParams } from "@/helpers/navigation.helpers";
@@ -22,15 +23,18 @@ export default async function CompetitionsPage({
     params,
     searchParams,
   ]);
-  await redirectChainWaveIdToCanonical({
+  const chainIdUnresolved = await redirectChainWaveIdToCanonical({
     waveId: wave,
     searchParams: resolvedSearchParams,
     buildPath: getCompetitionsRoute,
   });
 
   return (
-    <Suspense fallback={null}>
-      <CompetitionRoute />
-    </Suspense>
+    <>
+      {chainIdUnresolved ? <ChainWaveIdRedirect chainId={wave} /> : null}
+      <Suspense fallback={null}>
+        <CompetitionRoute />
+      </Suspense>
+    </>
   );
 }

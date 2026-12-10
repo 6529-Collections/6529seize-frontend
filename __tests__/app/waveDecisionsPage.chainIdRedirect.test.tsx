@@ -19,6 +19,13 @@ jest.mock("@/components/competitions/CompetitionRoute", () => ({
   default: () => <div data-testid="competition-route" />,
 }));
 
+jest.mock("@/components/waves/ChainWaveIdRedirect", () => ({
+  __esModule: true,
+  default: ({ chainId }: { readonly chainId: string }) => (
+    <div data-testid="chain-wave-id-redirect">{chainId}</div>
+  ),
+}));
+
 const CHAIN_ID =
   "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
 const WAVE_ID = "842962c6-1996-4e1e-816b-033c6b562205";
@@ -48,7 +55,7 @@ const pages = [
 describe.each(pages)("the $name page", (page) => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (redirect as jest.Mock).mockImplementation(() => {
+    jest.mocked(redirect).mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });
   });
@@ -75,6 +82,9 @@ describe.each(pages)("the $name page", (page) => {
     expect(fetchWaveContext).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByTestId("competition-route")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("chain-wave-id-redirect")
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a native wave, whose id is its chain id, in place", async () => {
@@ -87,9 +97,12 @@ describe.each(pages)("the $name page", (page) => {
 
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByTestId("competition-route")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("chain-wave-id-redirect")
+    ).not.toBeInTheDocument();
   });
 
-  it("renders as before when the wave cannot be loaded", async () => {
+  it("leaves the redirect to the client when the server lookup fails", async () => {
     (fetchWaveContext as jest.Mock).mockResolvedValue({
       wave: null,
       headers: {},
@@ -99,5 +112,8 @@ describe.each(pages)("the $name page", (page) => {
 
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByTestId("competition-route")).toBeInTheDocument();
+    expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
+      CHAIN_ID
+    );
   });
 });

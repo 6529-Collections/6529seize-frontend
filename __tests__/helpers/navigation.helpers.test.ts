@@ -196,6 +196,9 @@ describe("navigation.helpers", () => {
 
     it("returns the bare path without params", () => {
       expect(withRouteSearchParams("/waves/w", {})).toBe("/waves/w");
+      expect(withRouteSearchParams("/waves/w", { drop: undefined })).toBe(
+        "/waves/w"
+      );
     });
   });
 

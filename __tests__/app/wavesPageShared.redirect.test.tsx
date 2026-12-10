@@ -53,6 +53,13 @@ jest.mock("@/components/waves/WavesView", () => ({
   default: () => null,
 }));
 
+jest.mock("@/components/waves/ChainWaveIdRedirect", () => ({
+  __esModule: true,
+  default: ({ chainId }: { readonly chainId: string }) => (
+    <div data-testid="chain-wave-id-redirect">{chainId}</div>
+  ),
+}));
+
 jest.mock("@/components/waves/PublicWaveFeedGate", () => ({
   __esModule: true,
   default: ({ fallback }: { readonly fallback?: ReactNode }) => (
@@ -199,10 +206,13 @@ describe("renderWavesPageContent route family redirects", () => {
 
       expect(redirect).not.toHaveBeenCalled();
       expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(CHAIN_ID);
+      expect(
+        screen.queryByTestId("chain-wave-id-redirect")
+      ).not.toBeInTheDocument();
     });
 
-    it("renders as before when the API does not know the chain id", async () => {
-      (commonApiFetch as jest.Mock).mockRejectedValue(new Error("404"));
+    it("leaves the redirect to the client when the server lookup fails", async () => {
+      (commonApiFetch as jest.Mock).mockRejectedValue(new Error("503"));
 
       render(
         await renderWavesPageContent({
@@ -214,6 +224,24 @@ describe("renderWavesPageContent route family redirects", () => {
 
       expect(redirect).not.toHaveBeenCalled();
       expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+      expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
+      expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
+        CHAIN_ID
+      );
+    });
+
+    it("sends an upper-case wave id to the id the API returns", async () => {
+      (commonApiFetch as jest.Mock).mockResolvedValue(makeWave(false));
+
+      await expect(
+        renderWavesPageContent({
+          waveId: "REGULAR-WAVE",
+          searchParams: {},
+          routeContext: "waves",
+        })
+      ).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(redirect).toHaveBeenCalledWith("/waves/regular-wave");
     });
   });
 

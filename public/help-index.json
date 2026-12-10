@@ -3882,6 +3882,43 @@
       ]
     },
     {
+      "id": "network.chain-id-links",
+      "kind": "business_rule",
+      "title": "Links by chain id",
+      "aliases": [
+        "chain id link",
+        "0x link",
+        "open a wave by chain id",
+        "open a profile by chain id",
+        "wave chain id",
+        "identity chain id"
+      ],
+      "keywords": [
+        "chain id",
+        "link",
+        "url",
+        "redirect",
+        "wave",
+        "identity",
+        "profile",
+        "6529 Network"
+      ],
+      "facts": [
+        "Waves and identities on the 6529 Network have a chain id: 0x and 64 hex digits. A wave made on the 6529 Network uses its chain id as its wave id.",
+        "For a wave that moved from 6529.io, /waves/{chainId}, /messages/{chainId} and its decision pages redirect to the same page under the wave id, with the same query string. A direct message goes to /messages/{waveId}, any other wave to /waves/{waveId}. When 6529.io's API doesn't return the wave for its chain id, for example a members-only wave the viewer can't read, the page stays at the chain id.",
+        "An identity's chain id opens its profile: /{chainId} redirects to /{handle}, on every profile tab. An identity without a handle stays at /{chainId}."
+      ],
+      "canonical_path": "/waves",
+      "related_paths": ["/waves"],
+      "tags": ["waves", "profiles", "links"],
+      "source_refs": [
+        "ops/docs/waves/feature-waves-move-to-6529-network.md",
+        "ops/docs/profiles/feature-identity-on-6529-network.md",
+        "app/waves/waves-page.shared.tsx",
+        "helpers/server.helpers.ts"
+      ]
+    },
+    {
       "id": "waves.rules",
       "kind": "workflow",
       "title": "Wave rules",

@@ -7,6 +7,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { getAppMetadata } from "@/components/providers/metadata";
+import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
+import { isChainId } from "@/helpers/chain-id.helpers";
 import { getWaveRedirectRoute } from "@/helpers/navigation.helpers";
 import { getWaveQueryKey } from "@/services/api/wave-query";
 import {
@@ -70,6 +72,9 @@ export default async function MessageWavePage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
+      {!context.wave && isChainId(wave) ? (
+        <ChainWaveIdRedirect chainId={wave} />
+      ) : null}
       {initialFeedPromise && context.wave ? (
         <WaveServerFeedSeedGate waveId={wave}>
           <Suspense fallback={null}>

@@ -17,8 +17,10 @@ import { fetchWaveContext } from "./waves-page.shared";
  * loaded wave's id equals the URL's, so a chain id would never render. Only a
  * chain id is looked up here: any other id keeps the client-only load with no
  * server request. A wave made on the chain uses its chain id as its own id and
- * stays where it is. When the wave cannot be loaded, the page renders as
- * before.
+ * stays where it is.
+ *
+ * Returns true when the URL holds a chain id that the server could not load,
+ * so the page can mount the client fallback `ChainWaveIdRedirect`.
  */
 export async function redirectChainWaveIdToCanonical({
   waveId,
@@ -28,14 +30,17 @@ export async function redirectChainWaveIdToCanonical({
   readonly waveId: string;
   readonly searchParams: RouteSearchParams;
   readonly buildPath: (canonicalWaveId: string) => string;
-}): Promise<void> {
+}): Promise<boolean> {
   if (!isChainId(waveId)) {
-    return;
+    return false;
   }
 
   const { wave } = await fetchWaveContext(waveId);
-  if (!wave || wave.id === waveId) {
-    return;
+  if (!wave) {
+    return true;
+  }
+  if (wave.id === waveId) {
+    return false;
   }
 
   redirect(withRouteSearchParams(buildPath(wave.id), searchParams));

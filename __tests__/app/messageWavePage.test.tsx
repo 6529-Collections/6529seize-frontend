@@ -32,6 +32,13 @@ jest.mock("@/app/waves/wave-feed-seed.server", () => ({
     mockFetchServerWaveFeedSeed(...args),
 }));
 
+jest.mock("@/components/waves/ChainWaveIdRedirect", () => ({
+  __esModule: true,
+  default: ({ chainId }: { readonly chainId: string }) => (
+    <div data-testid="chain-wave-id-redirect">{chainId}</div>
+  ),
+}));
+
 jest.mock("@/components/waves/WaveServerFeedSeed", () => ({
   __esModule: true,
   default: ({ wave }: { wave: { id: string } }) => (
@@ -108,7 +115,7 @@ describe("Message wave page", () => {
   it("redirects a DM's chain id to its own id before seeding", async () => {
     const chainId =
       "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
-    (redirect as jest.Mock).mockImplementation(() => {
+    jest.mocked(redirect).mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });
     (fetchWaveContext as jest.Mock).mockResolvedValue({
@@ -127,6 +134,29 @@ describe("Message wave page", () => {
     expect(fetchWaveContext).toHaveBeenCalledWith(chainId);
     expect(redirect).toHaveBeenCalledWith("/messages/dm-123?drop=drop-1");
     expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+  });
+
+  it("leaves a chain id the server could not load to the client", async () => {
+    const chainId =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+    (fetchWaveContext as jest.Mock).mockResolvedValue({
+      wave: null,
+      headers: {},
+    });
+
+    render(
+      await MessageWavePage({
+        params: Promise.resolve({ wave: chainId }),
+        searchParams: Promise.resolve({}),
+      } as any)
+    );
+
+    expect(redirect).not.toHaveBeenCalled();
+    expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+    expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
+      chainId
+    );
+    expect(screen.getByTestId("messages-page-client")).toBeInTheDocument();
   });
 
   it("renders message content for DM waves", async () => {
