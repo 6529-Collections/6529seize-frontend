@@ -10,6 +10,15 @@ jest.mock("@/components/museum/catalogue/verifiedImage", () => ({
   }),
 }));
 
+// Check the record fetches by CID; here every fetch finds matching bytes.
+jest.mock("@/lib/museum/onchain/ipfs", () => ({
+  ...jest.requireActual("@/lib/museum/onchain/ipfs"),
+  createCidFetcher: () => async () => ({
+    accepted: true,
+    host: "ipfs.example",
+  }),
+}));
+
 const SAFE = "0xBecfa2ba5A782d11E1a0E821E8f2e30B6684178C";
 
 function story(
@@ -462,6 +471,74 @@ describe("HomeLoop", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("plays on the first press of Play when the tour waits, as on a repeat visit", () => {
+    jest.useFakeTimers();
+    const observer = globalThis.IntersectionObserver;
+    // The tour is in view, and an earlier visit has seen it play.
+    globalThis.IntersectionObserver = class {
+      constructor(private readonly report: IntersectionObserverCallback) {}
+      observe() {
+        this.report(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+    window.localStorage.setItem("museum.home.loop.played", "1");
+    try {
+      renderLoop();
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(headline()).toBe("The museum of the network");
+      const [play] = screen.getAllByRole("button", { name: "Play the tour" });
+      fireEvent.click(play!);
+      expect(
+        screen.getAllByRole("button", { name: "Pause the tour" })
+      ).not.toHaveLength(0);
+      act(() => {
+        jest.advanceTimersByTime(8000);
+      });
+      expect(headline()).toBe("This work lives on Ethereum as a token.");
+    } finally {
+      window.localStorage.removeItem("museum.home.loop.played");
+      globalThis.IntersectionObserver = observer;
+      jest.useRealTimers();
+    }
+  });
+
+  it("starts a new work's record unchecked when the way in changes", async () => {
+    const check = {
+      algorithm: 1,
+      digest: `0x${"af".repeat(32)}`,
+      canonicalizationLiteral: "",
+      cid: "0x01",
+    };
+    const withCheck = (item: LoopStory): LoopStory => ({
+      ...item,
+      record: { ...item.record, check },
+    });
+    renderLoop(STORIES.map(withCheck));
+    for (let index = 0; index < 5; index += 1) {
+      fireEvent.click(navButton("Next station"));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Proof" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check the record" }));
+    expect(
+      await screen.findByText(/^The record's bytes match the digest/u)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Community purchase" }));
+    expect(screen.getByRole("button", { name: "Proof" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.queryByText(/^The record's bytes match/u)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Check the record" })
+    ).toBeEnabled();
   });
 
   it("does not move on by itself when the tour is not in view", () => {

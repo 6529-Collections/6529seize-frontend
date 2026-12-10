@@ -519,7 +519,12 @@ export function ProofBody({
       </dl>
       {station === 5 && story.record.check !== null ? (
         <div className="tw-mt-4">
-          <RecordCheck check={story.record.check} />
+          {/* A new work's record starts unchecked, and a check still running
+              for the last one cannot answer for it. */}
+          <RecordCheck
+            key={`${story.id} ${story.record.check.cid}`}
+            check={story.record.check}
+          />
         </div>
       ) : null}
     </>
