@@ -32,7 +32,11 @@ import { VOTER, WALLET } from "./wavesDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn(), uploadDoc: jest.fn() },
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    uploadDoc: jest.fn(),
+    getState: jest.fn(),
+  },
   // entryGateway's reads: a decision by legacy id, a wave's decisions.
   chainGatewayGet: jest.fn(),
 }));
@@ -645,6 +649,36 @@ describe("writeChainWithdrawal", () => {
     await writeChainWithdrawal(config, WALLET, { dropId: ENTRY });
     expect(gateway.getEntry).toHaveBeenCalledWith(ENTRY, undefined);
     expect(lastRequest().body).toEqual({ entryId: ENTRY, expectedVersion: 1 });
+  });
+
+  it("withdraws an edited entry's latest version, which its drop now shows", async () => {
+    const EDITED: Hex = `0x${"e7".repeat(32)}`;
+    gateway.getEntry.mockImplementation(
+      async (id: Hex) =>
+        ({
+          entryId: id,
+          decisionId: DECISION,
+          author: VOTER,
+          version: id === EDITED ? 1 : 4,
+          status: id === EDITED ? "active" : "edited",
+        }) as never
+    );
+    (chainGateway.getState as jest.Mock).mockImplementation(
+      async (key: string) => ({
+        key,
+        value: null,
+        valueFields:
+          key === `0x0617${ENTRY.slice(2).toLowerCase()}`
+            ? { next: EDITED }
+            : null,
+      })
+    );
+    // A native entry's drop keeps its first version's chain id.
+    await writeChainWithdrawal(config, WALLET, { dropId: ENTRY });
+    expect(lastRequest().body).toEqual({
+      entryId: EDITED,
+      expectedVersion: 1,
+    });
   });
 
   it("refuses someone else's entry, one out of the running, and one being counted", async () => {

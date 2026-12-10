@@ -384,6 +384,7 @@
   "chainIdentity.waves.inBlock.write.rating": "Your wave REP",
   "chainIdentity.waves.inBlock.write.entry": "Your entry",
   "chainIdentity.waves.inBlock.write.withdrawal": "Your withdrawal",
+  "chainIdentity.waves.inBlock.write.edit": "Your edit",
   "chainIdentity.waves.inBlock.write.decision": "Your decision",
   "chainIdentity.waves.inBlock.write.change": "Your change",
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
