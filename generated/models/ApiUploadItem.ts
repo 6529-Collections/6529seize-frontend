@@ -14,7 +14,10 @@
 import { HttpFile } from '../http/http';
 
 export class ApiUploadItem {
-    'date': Date;
+    /**
+    * The upload\'s date as YYYYMMDD text, such as 20261209
+    */
+    'date': string;
     'block': number;
     'url': string;
 
@@ -26,8 +29,8 @@ export class ApiUploadItem {
         {
             "name": "date",
             "baseName": "date",
-            "type": "Date",
-            "format": "date-time"
+            "type": "string",
+            "format": ""
         },
         {
             "name": "block",
