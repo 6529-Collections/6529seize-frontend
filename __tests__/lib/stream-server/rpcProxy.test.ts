@@ -95,6 +95,16 @@ describe("parseStreamRpcRequest", () => {
     }
   });
 
+  it("refuses general reads the Stream pages never make", () => {
+    for (const method of ["eth_getCode", "eth_getBlockByHash", "eth_feeHistory", "eth_maxPriorityFeePerGas"]) {
+      expect(parseStreamRpcRequest(JSON.stringify({ id: 3, method, params: [] }))).toMatchObject({
+        ok: false,
+        id: 3,
+        message: "Method not allowed.",
+      });
+    }
+  });
+
   it("refuses an oversized body and non-JSON", () => {
     expect(parseStreamRpcRequest("x".repeat(MAX_REQUEST_BYTES + 1))).toMatchObject({ ok: false, message: "Request too large." });
     expect(parseStreamRpcRequest("{nope")).toMatchObject({ ok: false, message: "Not JSON." });
@@ -184,6 +194,21 @@ describe("refuseStreamRpcRequest: contract calls", () => {
   it("refuses a Multicall3 call it cannot decode", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: "0xdeadbeef" }]))).resolves.toBe(
       "Multicall3 is relayed only for aggregate3 reads."
+    );
+  });
+});
+
+describe("refuseStreamRpcRequest: balances", () => {
+  it("relays a Stream contract's balance", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_getBalance", [STREAM, "latest"]))).resolves.toBeNull();
+  });
+
+  it("refuses any other address's balance", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_getBalance", [STRANGER, "latest"]))).resolves.toBe(
+      "A balance is relayed only for a 6529 Stream contract."
+    );
+    await expect(refuseStreamRpcRequest(request("eth_getBalance", []))).resolves.toBe(
+      "A balance is relayed only for a 6529 Stream contract."
     );
   });
 });

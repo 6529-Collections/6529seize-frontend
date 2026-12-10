@@ -23,22 +23,21 @@ import { getStreamServerClient } from "./client";
  * response sizes; one request per call.
  */
 
-/** The read methods a Stream page may ask for. Nothing that sends or signs. */
+/**
+ * The read methods the Stream pages call, and no others. Nothing that sends or
+ * signs. Add a method only with the page that needs it.
+ */
 const READ_METHODS = new Set([
   "eth_chainId",
   "eth_blockNumber",
   "eth_call",
   "eth_estimateGas",
   "eth_getBalance",
-  "eth_getCode",
   "eth_getLogs",
   "eth_getBlockByNumber",
-  "eth_getBlockByHash",
   "eth_getTransactionByHash",
   "eth_getTransactionReceipt",
   "eth_gasPrice",
-  "eth_maxPriorityFeePerGas",
-  "eth_feeHistory",
 ]);
 
 /** Methods whose first parameter is a call ({ to, data }) that must target a Stream contract. */
@@ -263,6 +262,10 @@ export function parseStreamRpcRequest(text: string): Parsed {
 export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise<Refusal> {
   if (CALL_METHODS.has(request.method)) return refuseCall(request.params);
   if (request.method === "eth_getLogs") return refuseLogScan(request.params);
+  // The network view reads the vaults' balances; no other address's balance is relayed.
+  if (request.method === "eth_getBalance" && !(await isStreamTarget(request.params[0]))) {
+    return "A balance is relayed only for a 6529 Stream contract.";
+  }
   return null;
 }
 
