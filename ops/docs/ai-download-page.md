@@ -258,6 +258,12 @@ share a folder list only their own files. When the registry changes, run
 and commit both files as written. The commit defaults to the checkout's
 `origin/main`. Prettier leaves them as they are.
 
+The floor test in `__tests__/lib/ai-page/pinned.test.tsx` pins the
+hidden set at 20 CIDs with exactly one shared file, so it fails when a
+new snapshot changes either. Before changing its numbers, check
+that every CID a territory-limited model shares is held by an open
+entry: the page shows such a CID in that entry's rows.
+
 ## The models data
 
 `lib/ai-page/content/models/models.json` and `sections.json` are written

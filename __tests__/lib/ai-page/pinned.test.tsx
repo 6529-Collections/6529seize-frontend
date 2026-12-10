@@ -380,15 +380,27 @@ describe("/ai/models/pinned/files/[name]", () => {
 
   it("offers a territory-limited entry to no one", async () => {
     expect(limited).toHaveLength(3);
+    // Every CID any limited entry holds, shared ones included, and the
+    // index: a refusal carries none of them.
+    const theirs = [
+      snapshot.source.indexCid,
+      ...limited.flatMap((entry) => [
+        entry.filesCid,
+        entry.manifestCid,
+        ...FILES[entry.name]!.map((row) => row[3]),
+      ]),
+    ];
     for (const entry of limited) {
-      for (const response of [
-        await getFiles(entry.name),
-        await postFiles(entry.name, ACCEPT),
-      ]) {
-        expect(response.status).toBe(451);
+      // A POST without the acceptance is refused 400 before the
+      // territory check; its body is scanned all the same.
+      for (const [response, status] of [
+        [await getFiles(entry.name), 451],
+        [await postFiles(entry.name, ACCEPT), 451],
+        [await postFiles(entry.name, "{}"), 400],
+      ] as const) {
+        expect(response.status).toBe(status);
         const text = await response.text();
-        expect(text).not.toContain(entry.filesCid);
-        expect(text).not.toContain(entry.manifestCid);
+        expect(theirs.filter((cid) => text.includes(cid))).toEqual([]);
       }
     }
   });

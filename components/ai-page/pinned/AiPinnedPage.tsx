@@ -267,8 +267,9 @@ function Stat({
 /**
  * /ai/models/pinned: every model 6529 has pinned on its IPFS origin for
  * 6529 AI, from a snapshot of the public 6529-ai repository: the counts,
- * where the list comes from, how to pin them, the entries in a table that
- * opens to each one's files, and the folders the registry leaves out.
+ * where the list comes from, how to pin them, the folded "How to read this
+ * page" notes, the entries in a table that opens to each one's files, and
+ * the folders the registry leaves out.
  */
 export default function AiPinnedPage() {
   const snapshot = getAiPinnedSnapshot();
