@@ -35,7 +35,7 @@ const SEPOLIA_DEPLOYMENT_BLOCK = 12_310_538;
 const SEPOLIA_CONTRACT_URL = `https://eth-sepolia.blockscout.com/address/${SEPOLIA_ADDRESS}`;
 
 const USES = ["delegate", "action", "validatorKeys", "vote"] as const;
-const LIMITS = ["records", "caller", "scope", "control"] as const;
+const LIMITS = ["records", "caller", "scope", "control", "permanent"] as const;
 // The guides in the source repository, by the file each one is read from.
 const REVIEW_GUIDES = [
   { key: "study", file: "STUDY.md" },

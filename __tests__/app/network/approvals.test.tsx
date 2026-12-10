@@ -27,10 +27,11 @@ const STATUS_SECTION = "Where it stands";
 const FEEDBACK_SECTION = "Questions and feedback";
 const REVIEW_SECTION = "Help review it";
 const FACTS_SECTION = "Technical facts";
+const LIMITS_SECTION = "What the contract can and cannot do";
 const OPENING_SECTIONS = [
   FIRST_SECTION,
   "What a Safe can do with it",
-  "What the contract can and cannot do",
+  LIMITS_SECTION,
   STATUS_SECTION,
 ];
 const STEP_TITLES = [
@@ -165,8 +166,22 @@ describe("ApprovalsPage", () => {
         render(<ApprovalsPage />);
 
         const article = screen.getByRole("article");
-        expect(article).toHaveTextContent("it stays part of your identity");
+        expect(article).toHaveTextContent(
+          "If your Safe was consolidated with your other wallets on 6529.io when identities moved to the 6529 Network, on 30 November 2026, it is part of your identity there."
+        );
         expect(article).not.toHaveTextContent(/profile/i);
+      });
+
+      it("ends the limits with the line that a record is permanent", () => {
+        render(<ApprovalsPage />);
+
+        const limits = within(
+          screen.getByRole("region", { name: LIMITS_SECTION })
+        ).getAllByRole("listitem");
+        expect(limits).toHaveLength(5);
+        expect(limits[4]).toHaveTextContent(
+          "A record cannot be erased or changed, by anyone. Check what an approval says before the Safe signs it."
+        );
       });
 
       it("opens the contract on Sepolia in a new tab, without an opener", () => {

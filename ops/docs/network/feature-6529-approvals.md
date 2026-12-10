@@ -54,11 +54,13 @@ this way today, which agrees with the Safe statements on
    way.
 3. `What a Safe can do with it`: name a delegate (marked not available yet),
    sign one action of its own, name validator keys, and vote on a network
-   proposal. A closing sentence covers a Safe that is consolidated with other
-   wallets on 6529.io.
+   proposal. A closing sentence covers a Safe that was consolidated with other
+   wallets on 6529.io when identities moved to the 6529 Network, on
+   30 November 2026.
 4. `What the contract can and cannot do`: it only writes down approvals, only
    a Safe can approve for itself, an approval covers one action on one 6529
-   network, and nobody controls the contract.
+   network, and nobody controls the contract. The last line says that a record
+   cannot be erased or changed, so check an approval before the Safe signs it.
 5. `Where it stands`: the status on 10 December 2026, with a link to the
    contract on Sepolia. The last line reads `The source is not public yet.`
 6. `Questions and feedback`: one sentence with a link to the Ministry of
