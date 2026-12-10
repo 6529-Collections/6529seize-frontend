@@ -40,4 +40,6 @@ export type WaveMessagesUpdate = Partial<WaveMessages> & {
   key: string;
   /** Atomically settle this pending send with the single full drop in drops. */
   readonly pendingDropId?: string | undefined;
+  /** A canonical live update carries the latest reactions for its drops. */
+  readonly realtime?: boolean | undefined;
 };
