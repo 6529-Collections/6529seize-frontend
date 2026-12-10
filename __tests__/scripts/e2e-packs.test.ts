@@ -906,7 +906,7 @@ describe("E2E runner CLI resolution", () => {
   });
 
   it.each([
-    ["staging", "post-deploy", 19],
+    ["staging", "post-deploy", 20],
     ["production", "cron", 12],
     ["production", "post-deploy", 18],
   ])(

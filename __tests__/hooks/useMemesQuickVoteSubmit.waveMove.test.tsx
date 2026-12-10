@@ -69,6 +69,12 @@ function setup() {
             {
               activeProfileProxy: null,
               setToast: options.setToast,
+              // Signed in with the wallet getAccount gives.
+              connectedProfile: {
+                handle: "voter",
+                primary_wallet: "0x00000000000000000000000000000000000000aa",
+              },
+              fetchingProfile: false,
             } as never
           }
         >
@@ -100,7 +106,7 @@ describe("quick vote after the switch-on, with the chain flows on", () => {
     };
     jest.spyOn(Date, "now").mockReturnValue(WAVES_SWITCH_ON_MS + 1);
     post.mockResolvedValue({} as never);
-    chainVote.mockResolvedValue(undefined);
+    chainVote.mockResolvedValue("sent");
   });
 
   afterEach(() => {

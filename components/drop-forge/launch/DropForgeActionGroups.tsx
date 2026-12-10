@@ -1,4 +1,8 @@
 "use client";
+import { ChevronRightIcon } from "@heroicons/react/20/solid";
+import { formatDropForgeActionTime } from "./drop-forge-retry-time";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatInteger } from "@/i18n/format";
 import { formatEther } from "viem";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -7,21 +11,93 @@ import {
   ApiDropForgeActionStateEnum as State,
   type ApiDropForgeAction,
 } from "@/generated/models/ApiDropForgeAction";
+import { ApiDropForgeManualProgressStateEnum as ManualState } from "@/generated/models/ApiDropForgeManualProgress";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import DropForgeTransactionRecovery from "./DropForgeTransactionRecovery";
 import DropForgeSupplyEvidence from "./DropForgeSupplyEvidence";
-import { formatDropForgeRetry } from "./drop-forge-retry-time";
+import {
+  getInlineStatusLabel,
+  getManualInlineStatus,
+} from "./DropForgeInlineStatus";
+import {
+  getDropForgeActionGroup,
+  getDropForgeActionRetryAt,
+  getOpeningProgress,
+  isDropForgeActionBlocked,
+} from "./drop-forge-action-status";
 
-function actionStatus(action: ApiDropForgeAction) {
+const blockedLabel = "dropForge.actionBlocked";
+const finalizedSupplyLabel = "dropForge.inline.waitingFinalizedSupply";
+const actionLabels: Partial<Record<Kind, MessageKey>> = {
+  [Kind.Initialize]: "dropForge.initialization",
+  [Kind.Update]: "dropForge.phaseConfiguration",
+};
+
+const settled = (action: ApiDropForgeAction) =>
+  action.state === State.Confirmed || action.state === State.Skipped;
+
+const isActionOff = (
+  action: ApiDropForgeAction,
+  payArtistEnabled: boolean | undefined
+) =>
+  !settled(action) &&
+  (Boolean(action.disabled_reason) ||
+    (action.kind === Kind.PayArtist && payArtistEnabled === false));
+
+function groupStatus(
+  actions: ApiDropForgeAction[],
+  now: number,
+  payArtistEnabled: boolean | undefined
+) {
+  if (actions.every(settled)) return "dropForge.completed";
+  if (actions.some(isDropForgeActionBlocked)) return blockedLabel;
+  if (actions.some((action) => action.waiting_for_finalized_supply))
+    return finalizedSupplyLabel;
+  if (actions.every((action) => isActionOff(action, payArtistEnabled)))
+    return "dropForge.actionOff";
+  return actions.every((action) => settled(action) || action.due * 1000 > now)
+    ? "dropForge.actionScheduled"
+    : "dropForge.actionPending";
+}
+
+function wasCompletedManually(action: ApiDropForgeAction): boolean {
+  const proof = action.manual_transaction;
+  return (
+    proof?.state === ManualState.Confirmed &&
+    (action.observed === true ||
+      !action.hash ||
+      proof.hash === action.hash ||
+      action.kind === Kind.Update ||
+      action.kind === Kind.Initialize)
+  );
+}
+
+function completedActionStatus(action: ApiDropForgeAction) {
+  if ((action.unfilled_tokens ?? 0) > 0)
+    return "dropForge.actionPartiallyFulfilled";
+  if (action.kind === Kind.Initialize) return "dropForge.inline.initialized";
+  if (wasCompletedManually(action)) return "dropForge.inline.completedManually";
+  return action.observed ? "dropForge.actionSkipped" : "dropForge.actionDone";
+}
+
+function actionStatus(
+  action: ApiDropForgeAction,
+  now: number,
+  waitingForInitialization: boolean,
+  payArtistEnabled: boolean | undefined
+) {
   if (action.state === State.Skipped) return "dropForge.actionSoldOut" as const;
-  if (action.state === State.Confirmed && (action.unfilled_tokens ?? 0) > 0)
-    return "dropForge.actionPartiallyFulfilled" as const;
-  if (action.state === State.Confirmed)
-    return action.observed
-      ? ("dropForge.actionSkipped" as const)
-      : ("dropForge.actionDone" as const);
+  if (action.state === State.Confirmed) return completedActionStatus(action);
+  if (action.waiting_for_finalized_supply) return finalizedSupplyLabel;
+  if (isActionOff(action, payArtistEnabled))
+    return "dropForge.actionOff" as const;
+  if (action.state === State.Pending && waitingForInitialization)
+    return "dropForge.actionInitializing" as const;
+  if (isDropForgeActionBlocked(action)) return blockedLabel;
+  if (action.state === State.Pending && action.due * 1000 > now)
+    return "dropForge.actionScheduled" as const;
   if (action.state === State.Cancelled)
     return "dropForge.actionCancelled" as const;
   if (action.state === State.Failed) return "dropForge.actionFailed" as const;
@@ -34,7 +110,7 @@ function actionStatus(action: ApiDropForgeAction) {
 function groupActions(actions: ApiDropForgeAction[]) {
   const groups = new Map<string, ApiDropForgeAction[]>();
   for (const action of actions) {
-    const id = action.group ?? `phase-${action.phase}`;
+    const id = getDropForgeActionGroup(action);
     const group = groups.get(id) ?? [];
     group.push(action);
     groups.set(id, group);
@@ -44,18 +120,23 @@ function groupActions(actions: ApiDropForgeAction[]) {
 function ActionRow({
   launch,
   action,
+  now,
+  waitingForInitialization,
+  payArtistEnabled,
   onChange,
 }: Readonly<{
   launch: ApiDropForgeLaunch;
   action: ApiDropForgeAction;
+  now: number;
+  waitingForInitialization: boolean;
+  payArtistEnabled: boolean | undefined;
   onChange: () => Promise<unknown>;
 }>) {
   const locale = useBrowserLocale();
   const unfilledCards = action.unfilled_tokens ?? 0;
   const retryStatus =
     action.wallet_blocked !== true &&
-    action.attempt_error &&
-    action.state === State.Pending
+    getDropForgeActionRetryAt(action, now) !== undefined
       ? t(locale, "dropForge.actionRetryWindow")
       : undefined;
   const explorer = (
@@ -64,29 +145,65 @@ function ActionRow({
       11155111: "https://sepolia.etherscan.io",
     } as Partial<Record<number, string>>
   )[launch.chain_id];
-  const initializationLabel =
-    action.state === State.Confirmed
-      ? "dropForge.initialized"
-      : "dropForge.initialization";
+  const labelKey = actionLabels[action.kind];
   const label =
-    action.kind === Kind.Initialize
-      ? t(locale, initializationLabel)
-      : (action.label ?? launch.phases[action.phase]?.name);
+    labelKey === undefined
+      ? (action.label ?? launch.phases[action.phase]?.name)
+      : t(locale, labelKey);
+  const manual = getManualInlineStatus(action, launch.chain_id);
+  const stateLabel = actionStatus(
+    action,
+    now,
+    waitingForInitialization,
+    payArtistEnabled
+  );
+  const manualLabel =
+    manual &&
+    !settled(action) &&
+    !action.waiting_for_finalized_supply &&
+    manual.key !== "transactionVerified"
+      ? getInlineStatusLabel(locale, manual)
+      : undefined;
+  const showManualReceipt =
+    manualLabel !== undefined ||
+    action.waiting_for_finalized_supply === true ||
+    (action.state === State.Confirmed && wasCompletedManually(action));
+  const hash = showManualReceipt
+    ? (manual?.hash ?? action.hash)
+    : (action.hash ?? manual?.hash);
+  const showError =
+    Boolean(action.attempt_error) &&
+    !settled(action) &&
+    !action.waiting_for_finalized_supply &&
+    !(
+      getDropForgeActionGroup(action) === "phase-0" &&
+      isDropForgeActionBlocked(action)
+    );
   return (
     <li className="tw-text-sm tw-text-iron-200">
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-        <span>{label}</span>
-        <span>{t(locale, actionStatus(action))}</span>
-        {action.hash && explorer && (
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-primary-300"
-            href={`${explorer}/tx/${action.hash}`}
-          >
-            {t(locale, "dropForge.transaction")}
-          </a>
-        )}
+      <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-x-3">
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-0.5">
+          <span className="tw-min-w-0 tw-break-words">{label}</span>
+          {hash && explorer && /^0x[\da-f]{64}$/i.test(hash) && (
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tw-text-primary-300"
+              href={`${explorer}/tx/${hash}`}
+            >
+              {t(locale, "dropForge.transaction")}
+            </a>
+          )}
+        </div>
+        <span
+          className={`tw-max-w-[45%] tw-shrink-0 tw-break-words tw-text-right ${
+            stateLabel === blockedLabel
+              ? "tw-text-amber-300"
+              : "tw-text-iron-400"
+          }`}
+        >
+          {manualLabel ?? t(locale, stateLabel)}
+        </span>
       </div>
       {unfilledCards > 0 && (
         <p className="tw-my-1 tw-text-iron-400">
@@ -117,13 +234,10 @@ function ActionRow({
       {action.disabled_reason && (
         <p className="tw-my-1 tw-text-iron-400">{action.disabled_reason}</p>
       )}
-      {action.supply_evidence && (
-        <DropForgeSupplyEvidence
-          evidence={action.supply_evidence}
-          retryAt={action.retry_at}
-        />
+      {action.supply_evidence && !action.waiting_for_finalized_supply && (
+        <DropForgeSupplyEvidence evidence={action.supply_evidence} />
       )}
-      {action.attempt_error && (
+      {showError && (
         <p role="alert" className="tw-my-1 tw-text-error">
           {action.attempt_error}
         </p>
@@ -139,52 +253,143 @@ function ActionRow({
     </li>
   );
 }
+function ActionList({
+  actions,
+  launch,
+  now,
+  payArtistEnabled,
+  onChange,
+}: Readonly<{
+  actions: ApiDropForgeAction[];
+  launch: ApiDropForgeLaunch;
+  now: number;
+  payArtistEnabled: boolean | undefined;
+  onChange: () => Promise<unknown>;
+}>) {
+  const waitingForInitialization = actions.some(
+    (action) => action.kind === Kind.Initialize && !settled(action)
+  );
+  return (
+    <ol className="tw-mb-0 tw-list-none tw-space-y-2 tw-p-0">
+      {actions.map((action) => (
+        <ActionRow
+          key={action.id}
+          action={action}
+          launch={launch}
+          now={now}
+          waitingForInitialization={
+            waitingForInitialization && action.kind === Kind.Airdrop
+          }
+          payArtistEnabled={payArtistEnabled}
+          onChange={onChange}
+        />
+      ))}
+    </ol>
+  );
+}
+
+function groupTitle(
+  locale: SupportedLocale,
+  id: string,
+  phaseName: string | undefined
+) {
+  if (id === "phase-0") return t(locale, "dropForge.openingGroup");
+  if (id === "research") return t(locale, "dropForge.researchGroup");
+  if (id === "post-mint") return t(locale, "dropForge.postMintGroup");
+  if (id === "metadata") return t(locale, "dropForge.metadataGroup");
+  return phaseName ?? t(locale, "dropForge.phaseGroup");
+}
+
+function openingStatus(
+  locale: SupportedLocale,
+  status: ReturnType<typeof groupStatus>,
+  actions: ApiDropForgeAction[]
+): string {
+  const { confirmed, total } = getOpeningProgress(actions);
+  if (
+    !total ||
+    status === "dropForge.completed" ||
+    status === "dropForge.actionOff"
+  )
+    return t(locale, status);
+  return t(
+    locale,
+    status === blockedLabel
+      ? "dropForge.opening.blockedCount"
+      : "dropForge.opening.count",
+    {
+      confirmed: formatInteger(locale, confirmed),
+      total: formatInteger(locale, total),
+    }
+  );
+}
+
 export default function DropForgeActionGroups({
   launch,
+  now,
+  payArtistEnabled,
   onChange,
 }: Readonly<{
   launch: ApiDropForgeLaunch;
+  now: number;
+  payArtistEnabled: boolean | undefined;
   onChange: () => Promise<unknown>;
 }>) {
   const locale = useBrowserLocale();
+  const groups = groupActions(launch.actions);
+  const opening = groups.find(([id]) => id === "phase-0");
+  const laterGroups = groups.filter(([id]) => id !== "phase-0");
+  const orderedGroups = opening ? [opening, ...laterGroups] : laterGroups;
+  const openingMint = launch.phases[0];
   return (
-    <div className="tw-divide-y tw-divide-iron-800">
-      {groupActions(launch.actions).map(([id, actions]) => {
-        const phase = actions[0]?.phase ?? 0;
-        let title =
-          launch.phases[phase]?.name ?? t(locale, "dropForge.phaseGroup");
-        if (id === "phase-0") title = t(locale, "dropForge.openingGroup");
-        if (id === "research") title = t(locale, "dropForge.researchGroup");
-        if (id === "post-mint") title = t(locale, "dropForge.postMintGroup");
-        if (id === "metadata") title = t(locale, "dropForge.metadataGroup");
-        const walletBlock = actions.find((action) => action.wallet_blocked);
+    <div className="tw-divide-y tw-divide-iron-800 tw-border-t tw-border-iron-800">
+      {orderedGroups.map(([id, actions]) => {
+        const isOpening = id === "phase-0";
+        const title = groupTitle(
+          locale,
+          id,
+          launch.phases[actions[0]?.phase ?? 0]?.name
+        );
+        const status = groupStatus(actions, now, payArtistEnabled);
         return (
-          <section
-            key={id}
-            aria-label={title}
-            className="tw-py-4 first:tw-pt-0"
-          >
-            <h3 className="tw-text-base tw-font-medium tw-text-iron-100">
-              {title}
-            </h3>
-            {walletBlock && (
-              <p className="tw-mb-2 tw-text-sm tw-text-iron-400">
-                {typeof walletBlock.retry_at === "number"
-                  ? formatDropForgeRetry(locale, walletBlock.retry_at)
-                  : t(locale, "dropForge.walletRetryManual")}
-              </p>
-            )}
-            <ol className="tw-mb-0 tw-list-none tw-space-y-2 tw-p-0">
-              {actions.map((action) => (
-                <ActionRow
-                  key={action.id}
-                  action={action}
-                  launch={launch}
-                  onChange={onChange}
+          <details key={id} className="tw-group/forge-phase tw-py-1">
+            <summary className="tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-md tw-text-sm [&::-webkit-details-marker]:tw-hidden">
+              <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-medium tw-text-iron-100">
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="tw-size-4 tw-transition-transform group-open/forge-phase:tw-rotate-90 motion-reduce:tw-transition-none"
                 />
-              ))}
-            </ol>
-          </section>
+                {title}
+              </span>
+              <span
+                className={
+                  status === blockedLabel
+                    ? "tw-text-amber-300"
+                    : "tw-text-iron-400"
+                }
+              >
+                {isOpening
+                  ? openingStatus(locale, status, actions)
+                  : t(locale, status)}
+              </span>
+            </summary>
+            <div className="tw-pb-3 tw-pl-6">
+              {isOpening && openingMint && openingMint.start * 1000 > now && (
+                <p className="tw-mb-2 tw-text-sm tw-text-iron-400">
+                  {t(locale, "dropForge.openingMintTime", {
+                    time: formatDropForgeActionTime(locale, openingMint.start),
+                  })}
+                </p>
+              )}
+              <ActionList
+                actions={actions}
+                launch={launch}
+                now={now}
+                payArtistEnabled={payArtistEnabled}
+                onChange={onChange}
+              />
+            </div>
+          </details>
         );
       })}
     </div>

@@ -49,6 +49,7 @@ import {
   decisionTitle,
 } from "@/components/museum/catalogue/decisionName";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
+import { VoteSection } from "../VoteSection";
 
 const locale = DEFAULT_LOCALE;
 
@@ -337,6 +338,10 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
               {t(locale, "museum.catalogue.decisions.voting.body")}
             </p>
           </ReadingSection>
+        )}
+
+        {decision.tally === null ? null : (
+          <VoteSection tally={decision.tally} />
         )}
 
         <StandardsSection

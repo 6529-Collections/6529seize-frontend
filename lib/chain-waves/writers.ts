@@ -1,6 +1,6 @@
 import { concat, keccak256, pad, stringToBytes, toHex, type Hex } from "viem";
 import type { Config } from "wagmi";
-import type { ChainIdentity } from "@/lib/chain-identity/gateway";
+import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import {
   OP_POLL_BALLOT_SET,
   OP_RATING_SET,
@@ -15,7 +15,8 @@ import {
   type ChainEntry,
   type ChainPoll,
 } from "./gateway";
-import { resolveEntry, resolvePoll, resolveWave } from "./ids";
+import { readEntryVersions } from "./entryGateway";
+import { resolvePoll, resolveWave } from "./ids";
 import {
   pollBallotSet,
   pollSelection,
@@ -58,6 +59,126 @@ async function run(
 type OnWalletFee = {
   readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
 };
+
+/** Where a vote on its way is: at the wallet, or sent to the 6529 Network. */
+export type ChainVoteStage = "wallet" | "sending";
+
+/**
+ * What a vote did: "sent" once a block holds it, or "unchanged" when the
+ * amount already was the vote, so nothing was sent.
+ */
+export type ChainVoteResult = "sent" | "unchanged";
+
+/**
+ * `signing` reporting its stage: a wallet's signature says the wallet is
+ * asked while its prompt is open, and every signature says the write is
+ * being sent once it is signed. The wallet that signs in place of the
+ * session key above its fee cap reports the same.
+ */
+function stagedSigning(
+  signing: ChainSigning,
+  onStage: ((stage: ChainVoteStage) => void) | undefined
+): ChainSigning {
+  if (onStage === undefined) {
+    return signing;
+  }
+  const wallet = signing.actor.kind === "wallet";
+  return {
+    actor: signing.actor,
+    signer: {
+      keyType: signing.signer.keyType,
+      sign: async (draft) => {
+        if (wallet) {
+          onStage("wallet");
+        }
+        const signature = await signing.signer.sign(draft);
+        onStage("sending");
+        return signature;
+      },
+    },
+    walletInstead:
+      signing.walletInstead === undefined
+        ? undefined
+        : stagedSigning(signing.walletInstead, onStage),
+  };
+}
+
+/** A vote as the chain holds it: its amount, and its version for check 11. */
+interface HeldVote {
+  readonly amount: bigint;
+  /** The vote's updatedHeight; 0 once a vote of 0 removed it. */
+  readonly version: number;
+}
+
+/**
+ * The vote this browser followed into a block on the drop's entry version
+ * `entryId`, signed by `wallet` and not refused, when that block is newer
+ * than `headVersion`: a vote on a version an edit replaced since is no
+ * vote on the latest one. A record kept without its version, by a build
+ * from before records kept it, counts only on an entry never edited
+ * (`neverEdited`), whose one version it can only be. A head read from a
+ * node that hasn't taken that block yet
+ * misses it. The transaction is read again first, so a block that wasn't
+ * kept, or a
+ * vote that went into another block, isn't taken for the chain's: only a
+ * transaction a block holds with its result OK counts, at that block's
+ * height. A vote of 0 removed the vote (chain-exec `decisions/vote.rs`),
+ * so the next one replaces none (version 0). Null with none, or when the
+ * follower or the read fails: the head read stands.
+ */
+async function heldVote(
+  dropId: string,
+  entryId: Hex,
+  wallet: Hex,
+  headVersion: number,
+  neverEdited: boolean,
+  signal: AbortSignal | undefined
+): Promise<HeldVote | null> {
+  try {
+    const { followedInBlock } = await import("./inBlockWatch");
+    let newest: {
+      readonly txId: Hex;
+      readonly amount: number;
+      readonly height: number;
+    } | null = null;
+    for (const record of followedInBlock()) {
+      if (
+        record.primaryType === "VoteSet" &&
+        record.scope === dropId &&
+        (record.entry === lower(entryId) ||
+          (record.entry === undefined && neverEdited)) &&
+        record.wallet === lower(wallet) &&
+        record.phase === "in_block" &&
+        record.resultName === null &&
+        record.amount !== null &&
+        record.height > headVersion &&
+        (newest === null || record.height > newest.height)
+      ) {
+        newest = {
+          txId: record.txId,
+          amount: record.amount,
+          height: record.height,
+        };
+      }
+    }
+    if (newest === null) {
+      return null;
+    }
+    const tx = await chainGateway.getTx(newest.txId, signal);
+    const height = tx?.height;
+    if (
+      (tx?.status !== "in_block" && tx?.status !== "final") ||
+      height === undefined ||
+      height <= headVersion
+    ) {
+      return null;
+    }
+    const amount = BigInt(newest.amount);
+    return { amount, version: amount === 0n ? 0 : height };
+  } catch {
+    return null;
+  }
+}
 
 const asBigInt = (value: unknown): bigint | null => {
   if (typeof value === "number" && Number.isSafeInteger(value)) {
@@ -119,6 +240,9 @@ function assertVoteTakeable(
   ) {
     refuse("Voting is closed in this decision.");
   }
+  if (entry.status === "edited") {
+    refuse("This entry was edited. Vote on its latest version instead.");
+  }
   if (entry.status !== "active") {
     refuse("This entry no longer takes votes.");
   }
@@ -139,16 +263,24 @@ function assertVoteTakeable(
 
 /**
  * Sets the connected wallet's identity's vote on the entry a drop is to
- * `amount` (absolute, as 6529.io's vote is).
+ * `amount` (absolute, as 6529.io's vote is: a new vote replaces the old
+ * one, it doesn't add to it). `onStage` hears the wallet asked and the
+ * vote sent. Resolves "sent" once a block holds it, or "unchanged" when
+ * `amount` already is the vote.
  */
 export async function writeChainVote(
   config: Config,
   wallet: Hex,
-  input: { readonly dropId: string; readonly amount: bigint } & OnWalletFee,
+  input: {
+    readonly dropId: string;
+    readonly amount: bigint;
+    readonly onStage?: ((stage: ChainVoteStage) => void) | undefined;
+  } & OnWalletFee,
   signal?: AbortSignal
-): Promise<void> {
+): Promise<ChainVoteResult> {
   const voter = await identityOfWallet(wallet, signal);
-  const entry = await resolveEntry(input.dropId, signal);
+  const versions = await readEntryVersions(input.dropId, signal);
+  const entry = versions.latest;
   const decision = await wavesGateway.getDecision(entry.decisionId, signal);
   if (!decision || lower(decision.decisionId) !== lower(entry.decisionId)) {
     throw new ChainOperationError(
@@ -171,16 +303,29 @@ export async function writeChainVote(
   const prior = votes?.votes.find(
     (vote) => lower(vote.entryId) === lower(entry.entryId)
   );
+  // The chain takes a vote only against the version it replaces (VOTE_SET
+  // check 11): a vote this browser saw a block take that the head read
+  // missed is the one replaced.
+  const headVersion = prior?.updatedHeight ?? 0;
+  const held = await heldVote(
+    input.dropId,
+    entry.entryId,
+    wallet,
+    headVersion,
+    versions.edited.length === 0,
+    signal
+  );
+  const current = held?.amount ?? asBigInt(prior?.value) ?? 0n;
   // A vote equal to the current one changes nothing: the chain writes
   // nothing for it but still charges the fee, so nothing is sent.
-  if ((asBigInt(prior?.value) ?? 0n) === input.amount) {
-    return;
+  if (current === input.amount) {
+    return "unchanged";
   }
   assertVoteTakeable(
     decision,
     entry,
     input.amount,
-    prior !== undefined,
+    held === null ? prior !== undefined : held.amount !== 0n,
     Date.now()
   );
   const signing = await sessionOrWalletSigning(
@@ -196,15 +341,21 @@ export async function writeChainVote(
         expectedConfigVersion: decision.configVersion,
         entryId: entry.entryId,
         amount: input.amount,
-        priorVoteVersion: prior?.updatedHeight ?? 0,
+        priorVoteVersion: held?.version ?? headVersion,
         budgetScope,
       }),
-    signing,
+    stagedSigning(signing, input.onStage),
     signal,
     input.onWalletFee,
-    // The drop and the vote, to show it until 6529.io's list has it.
-    { scope: input.dropId, amount: Number(input.amount) }
+    // The drop and the vote, to show it until 6529.io's list has it, and
+    // the entry version it is on.
+    {
+      scope: input.dropId,
+      entry: entry.entryId,
+      amount: Number(input.amount),
+    }
   );
+  return "sent";
 }
 
 /**

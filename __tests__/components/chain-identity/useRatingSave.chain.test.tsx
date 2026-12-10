@@ -4,10 +4,15 @@ import { AuthContext } from "@/components/auth/Auth";
 import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useRatingSave } from "@/components/user/rep/modify-rep/useRatingSave";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { commonApiPost } from "@/services/api/common-api";
 
 jest.mock("@/components/chain-identity/useChainRatingWriter", () => ({
+  ...jest.requireActual("@/components/chain-identity/useChainRatingWriter"),
   useChainRatingWriter: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/optimistic", () => ({
+  scheduleIndexRefresh: jest.fn(),
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(async () => ({})),
@@ -65,6 +70,55 @@ it("writes REP on the 6529 Network once it is active, with no 6529.io sign-in", 
   expect(commonApiPost).not.toHaveBeenCalled();
 });
 
+it("says done once a block holds the rating, and refreshes 6529.io's REP once its block is final", async () => {
+  const chainWrite = jest.fn(async () => undefined);
+  (useChainRatingWriter as jest.Mock).mockReturnValue(chainWrite);
+  const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
+  await act(async () => {
+    await result.current.save([
+      { profile: profile as never, amount: 25, category: "Art" },
+    ]);
+  });
+  expect(setToast).toHaveBeenCalledWith({
+    type: "success",
+    title: expect.any(String),
+    // The lists show it once final: the toast says so, as for an entry.
+    description: "Final in a few minutes. It shows up here once it's final.",
+  });
+  // 6529.io's index reads final blocks: a refresh now would show the old
+  // rating, so it waits.
+  expect(onProfileRepModify).not.toHaveBeenCalled();
+  expect(scheduleIndexRefresh).toHaveBeenCalledTimes(1);
+  const refresh = (scheduleIndexRefresh as jest.Mock).mock
+    .calls[0][0] as () => Promise<unknown>;
+  await act(async () => {
+    await refresh();
+  });
+  expect(onProfileRepModify).toHaveBeenCalledWith(
+    expect.objectContaining({ targetProfiles: [profile] })
+  );
+});
+
+it("shows no done for a refusal, and still refreshes nothing it didn't save", async () => {
+  const chainWrite = jest.fn(async () => {
+    throw new Error("refused");
+  });
+  (useChainRatingWriter as jest.Mock).mockReturnValue(chainWrite);
+  const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
+  let saved = true;
+  await act(async () => {
+    saved = await result.current.save([
+      { profile: profile as never, amount: 25, category: "Art" },
+    ]);
+  });
+  expect(saved).toBe(false);
+  expect(setToast).toHaveBeenCalledTimes(1);
+  expect(setToast).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "error" })
+  );
+  expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+});
+
 it("keeps 6529.io's own rating request before the switch-on", async () => {
   (useChainRatingWriter as jest.Mock).mockReturnValue(null);
   const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
@@ -78,4 +132,11 @@ it("keeps 6529.io's own rating request before the switch-on", async () => {
     endpoint: "profiles/rated_one/rep/rating",
     body: { amount: 25, category: "Art" },
   });
+  // 6529.io's own write: no note, and the refresh runs at once.
+  expect(setToast).toHaveBeenCalledWith({
+    type: "success",
+    message: expect.any(String),
+  });
+  expect(onProfileRepModify).toHaveBeenCalledTimes(1);
+  expect(scheduleIndexRefresh).not.toHaveBeenCalled();
 });

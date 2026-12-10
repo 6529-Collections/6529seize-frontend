@@ -234,7 +234,8 @@ export const getGroupCriteriaIdentityLabel = ({
   );
 };
 
-const getTdhMetric = (
+/** The name of the TDH figure a group's TDH filter reads. */
+export const getTdhMetric = (
   inclusionStrategy: ApiGroupTdhInclusionStrategy,
   locale: SupportedLocale
 ): string => {

@@ -9,7 +9,7 @@ import {
   identifiersOf,
   museumExt,
 } from "./fields";
-import type { OnchainMuseumView } from "./presentation";
+import { isWithdrawn, type OnchainMuseumView } from "./presentation";
 
 /**
  * What the pages say about works, artists and the records about them, read
@@ -182,13 +182,13 @@ interface OnchainRightsView {
   readonly licenceUri: string | null;
 }
 
-/** The PRV_RIGHTS records about a work or one of its objects. */
+/** The PRV_RIGHTS records about a work or one of its objects, withdrawn ones left out. */
 export function rightsOf(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord
 ): OnchainRightsView[] {
   return objectRecordsOf(view, record)
-    .filter((item) => familyOf(item) === "PRV_RIGHTS")
+    .filter((item) => familyOf(item) === "PRV_RIGHTS" && !isWithdrawn(item))
     .map((item) => {
       const body = bodyOf(item);
       const licence = asRecord(body["licence"]);
@@ -279,7 +279,12 @@ function findImage(
 ): OnchainWorkImage | null {
   const { images } = view.snapshot.media;
   const localId = record.profile?.localId;
-  const keyed = localId === undefined ? undefined : images[localId];
+  // Own keys only: a local ID such as `constructor` or `__proto__` names no
+  // image, not a member every object inherits.
+  const keyed =
+    localId !== undefined && Object.hasOwn(images, localId)
+      ? images[localId]
+      : undefined;
   if (keyed !== undefined) return keyed;
   const digests = new Set(media.flatMap(mediaDigests));
   if (digests.size === 0) return null;
@@ -319,6 +324,15 @@ export function creditLineOf(
     if (typeof credit === "string" && credit.trim() !== "") return credit;
   }
   return null;
+}
+
+/** A work's verified presentation image, without the credit and context `workImage` adds. */
+export function workPresentationImage(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): OnchainWorkImage | null {
+  if (!isEntity(record, "work")) return null;
+  return findImage(view, record, documentingMedia(view, record));
 }
 
 export function workImage(

@@ -7,7 +7,8 @@ import { getChainGatewayUrl } from "./config";
  * cookie or login: a transaction authenticates itself.
  */
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+/** How long one gateway request may take before it's dropped. */
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 export class ChainGatewayError extends Error {
   constructor(
@@ -136,6 +137,11 @@ export interface ChainDraftRequest {
   readonly authRef?: Hex;
   readonly body: Readonly<Record<string, unknown>>;
   readonly validForMs?: number;
+  /**
+   * The window's end, ms: the node drafts with this expiresAt in place of
+   * now plus validForMs.
+   */
+  readonly expiresAt?: number;
   /** The header's nonceLane (0 to 15); 0 when absent. */
   readonly nonceLane?: number;
 }
@@ -232,6 +238,63 @@ export interface ChainDelegationRecord {
   readonly expiry: string;
   readonly expired: boolean;
   readonly source: "imported" | "set";
+}
+
+/**
+ * A wallet's standing under the identity control rule (rule version 11):
+ * "senior" counts toward a majority and may start or cancel a waiting
+ * change; "probation" and "junior" may do neither yet.
+ */
+export type ChainControlStanding = "senior" | "probation" | "junior";
+
+/** A change of an identity's wallets that waits before it applies. */
+export interface ChainControlChange {
+  /** POLICY_CANCEL kind 4's `proposalId`. */
+  readonly changeId: Hex;
+  readonly kind: "join" | "remove" | "firstPolicy" | "unknown";
+  readonly proposer: Hex;
+  /** The wallet joining or removed; null for a first policy. */
+  readonly wallet: Hex | null;
+  /** A first policy's member count; null for the others. */
+  readonly policyMembers: number | null;
+  readonly dueMs: number;
+}
+
+/** A change that came due and didn't apply, kept until the next one. */
+export interface ChainLapsedControlChange extends ChainControlChange {
+  readonly lapsedMs: number;
+  /** The node's words; a page shows its own words for `reasonCode`. */
+  readonly reason: string;
+  readonly reasonCode: number;
+}
+
+/**
+ * `GET /v1/identities/{p}/control`: whether the identity control rule
+ * decides changes of the identity's wallets (no policy in force), each
+ * wallet's standing, how many senior signatures apply a change at once,
+ * and the identity's waiting and lapsed changes, oldest first.
+ */
+export interface ChainIdentityControl {
+  readonly principalId: Hex;
+  readonly controlRule: boolean;
+  readonly decides: boolean;
+  readonly policyInForce: boolean;
+  readonly tdhDay: number;
+  readonly wallets: readonly {
+    readonly wallet: Hex;
+    readonly standing: ChainControlStanding;
+  }[];
+  readonly seniors: number;
+  /** Null with no senior wallet: no count applies a change then. */
+  readonly atOnceSigners: number | null;
+  readonly memberChangeDelayMs: number;
+  readonly pending: readonly ChainControlChange[];
+  readonly lapsed: readonly ChainLapsedControlChange[];
+  /**
+   * The height the node read it at, from the answer's stamp (not the
+   * node's data): null when the answer carried none.
+   */
+  readonly readHeight?: number | null;
 }
 
 interface ChainStateRecord {
@@ -417,6 +480,28 @@ export const chainGateway = {
       `/v1/identities/by-wallet/${lower(wallet)}`,
       { signal, nullOn404: true, query: { at: "head" } }
     ),
+
+  /**
+   * The identity control rule's view of an identity, at the head; null where
+   * the gateway doesn't serve it.
+   */
+  getIdentityControl: async (
+    principalId: Hex,
+    signal?: AbortSignal
+  ): Promise<ChainIdentityControl | null> => {
+    const answer = await request<{
+      readonly data?: ChainIdentityControl;
+      readonly read?: { readonly height?: number };
+    } | null>("GET", `/v1/identities/${lower(principalId)}/control`, {
+      signal,
+      nullOn404: true,
+      bare: true,
+      query: { at: "head" },
+    });
+    return answer?.data
+      ? { ...answer.data, readHeight: count(answer.read?.height) }
+      : null;
+  },
 
   /** The import's state: `import.completed` once every record is written. */
   getMembership: (signal?: AbortSignal) =>

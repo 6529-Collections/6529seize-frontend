@@ -26,6 +26,10 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import { useConsolidationPolicy } from "@/hooks/useConsolidationPolicy";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import { networkCopy } from "@/components/delegation/safe-collecting/networkCopy";
+import { NETWORK_IDENTITY_HREF } from "@/components/delegation/safe-collecting/network-links";
+import "@/i18n/namespaces/safe-collecting-network";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -60,6 +64,9 @@ const WALLET_ROLES = [
 const STEPS = ["list", "sign", "done"] as const;
 const BEFORE = ["keys", "merge", "public"] as const;
 const CHANGES = ["add", "remove", "lost", "full"] as const;
+// On the 6529 Network a wallet joins or leaves the identity; there is no
+// signing order, start date or profile merge to explain.
+const NETWORK_CHANGES = ["add", "remove", "lost"] as const;
 const FAQ = [
   "cost",
   "move",
@@ -71,6 +78,7 @@ const FAQ = [
   "see",
   "expiry",
 ] as const;
+const NETWORK_FAQ = ["cost", "move", "friend", "see", "expiry"] as const;
 
 const LINK = `tw-text-primary-300 tw-underline-offset-4 hover:tw-underline ${TDH_FOCUS}`;
 const DISCLOSURE =
@@ -97,6 +105,17 @@ function activationDate(
 
 export default function TDHConsolidationPage() {
   const locale = useBrowserLocale();
+  const network = useChainIdentityActive();
+  // The 6529 Network wording where it differs, else the guide's own copy.
+  const g = (key: string, params?: Record<string, string>) =>
+    networkCopy(
+      locale,
+      network,
+      `safeCollectingNetwork.guide.${key}`,
+      `network.tdhConsolidation.${key}`,
+      params
+    );
+  const setupHref = network ? NETWORK_IDENTITY_HREF : GUIDED_SETUP_HREF;
   useSetTitle(t(locale, "network.tdhConsolidation.pageTitle"));
   const { policy, limits } = useConsolidationPolicy();
   const date = activationDate(locale, policy?.activationMs);
@@ -105,6 +124,12 @@ export default function TDHConsolidationPage() {
     locale,
     "network.tdhConsolidation.policy.pendingLimits"
   );
+  let limitLine = pendingLimits;
+  if (network) {
+    limitLine = g("limit");
+  } else if (limits) {
+    limitLine = t(locale, "network.tdhConsolidation.limit", { limit, date });
+  }
 
   return (
     <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
@@ -125,14 +150,11 @@ export default function TDHConsolidationPage() {
               {t(locale, "network.tdhConsolidation.lead")}
             </p>
             <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {t(locale, "network.tdhConsolidation.nothingMoves")}{" "}
-              {limits
-                ? t(locale, "network.tdhConsolidation.limit", { limit, date })
-                : pendingLimits}
+              {t(locale, "network.tdhConsolidation.nothingMoves")} {limitLine}
             </p>
             <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-3">
-              <ButtonLink href={GUIDED_SETUP_HREF} variant="primary" size="lg">
-                {t(locale, "network.tdhConsolidation.cta")}
+              <ButtonLink href={setupHref} variant="primary" size="lg">
+                {g("cta")}
                 <ArrowRightIcon aria-hidden="true" className="tw-size-4" />
               </ButtonLink>
               <Link
@@ -143,7 +165,7 @@ export default function TDHConsolidationPage() {
               </Link>
             </div>
           </div>
-          <WalletsFigure locale={locale} />
+          <WalletsFigure locale={locale} network={network} />
         </header>
 
         <TDHSection
@@ -168,7 +190,7 @@ export default function TDHConsolidationPage() {
                     )}
                   </h3>
                   <p className={`${TDH_TEXT} tw-mt-1.5`}>
-                    {t(locale, `network.tdhConsolidation.benefits.${key}.body`)}
+                    {g(`benefits.${key}.body`)}
                   </p>
                 </div>
               </li>
@@ -199,7 +221,7 @@ export default function TDHConsolidationPage() {
                     {t(locale, `network.tdhConsolidation.figure.${key}`)}
                   </p>
                   <p className={`${TDH_TEXT} tw-mt-0.5`}>
-                    {t(locale, `network.tdhConsolidation.wallets.${key}`)}
+                    {g(`wallets.${key}`)}
                   </p>
                 </div>
               </li>
@@ -216,7 +238,7 @@ export default function TDHConsolidationPage() {
         <TDHSection
           id="consolidation-steps"
           title={t(locale, "network.tdhConsolidation.steps.title")}
-          description={t(locale, "network.tdhConsolidation.steps.description")}
+          description={g("steps.description")}
         >
           <ol className="tw-m-0 tw-list-none tw-space-y-5 tw-p-0">
             {STEPS.map((step, index) => (
@@ -229,33 +251,27 @@ export default function TDHConsolidationPage() {
                 </span>
                 <div className="tw-min-w-0 tw-pt-1">
                   <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-100">
-                    {t(locale, `network.tdhConsolidation.steps.${step}.title`)}
+                    {g(`steps.${step}.title`)}
                   </h3>
                   <p className={`${TDH_TEXT} tw-mt-1`}>
-                    {!limits && step === "list"
+                    {!network && !limits && step === "list"
                       ? pendingLimits
-                      : t(
-                          locale,
-                          `network.tdhConsolidation.steps.${step}.body`,
-                          {
-                            limit,
-                          }
-                        )}
+                      : g(`steps.${step}.body`, { limit })}
                   </p>
                 </div>
               </li>
             ))}
           </ol>
           <p className="tw-mb-0 tw-mt-6 tw-border-0 tw-border-l-2 tw-border-solid tw-border-iron-600 tw-pl-4 tw-text-sm tw-leading-6 tw-text-iron-400">
-            {t(locale, "network.tdhConsolidation.steps.order")}
+            {g("steps.order")}
           </p>
           <ButtonLink
-            href={GUIDED_SETUP_HREF}
+            href={setupHref}
             variant="primary"
             size="lg"
             className="tw-mt-6"
           >
-            {t(locale, "network.tdhConsolidation.cta")}
+            {g("cta")}
             <ArrowRightIcon aria-hidden="true" className="tw-size-4" />
           </ButtonLink>
         </TDHSection>
@@ -267,7 +283,7 @@ export default function TDHConsolidationPage() {
           <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
             {BEFORE.map((key) => (
               <li key={key} className={`${TDH_PANEL} ${TDH_TEXT} tw-p-5`}>
-                {t(locale, `network.tdhConsolidation.before.${key}`)}
+                {g(`before.${key}`)}
               </li>
             ))}
           </ul>
@@ -278,9 +294,9 @@ export default function TDHConsolidationPage() {
           title={t(locale, "network.tdhConsolidation.change.title")}
         >
           <ul className="tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5 marker:tw-text-iron-500">
-            {CHANGES.map((key) => (
+            {(network ? NETWORK_CHANGES : CHANGES).map((key) => (
               <li key={key} className={TDH_TEXT}>
-                {t(locale, `network.tdhConsolidation.change.${key}`)}
+                {g(`change.${key}`)}
               </li>
             ))}
           </ul>
@@ -290,7 +306,7 @@ export default function TDHConsolidationPage() {
           id="consolidation-faq"
           title={t(locale, "network.tdhConsolidation.faq.title")}
         >
-          {FAQ.map((key) => (
+          {(network ? NETWORK_FAQ : FAQ).map((key) => (
             <details key={key} className={DISCLOSURE}>
               <summary className={SUMMARY}>
                 {t(locale, `network.tdhConsolidation.faq.${key}.title`)}
@@ -298,10 +314,7 @@ export default function TDHConsolidationPage() {
               <p className={`${TDH_TEXT} tw-pb-5`}>
                 {!limits && key === "limit"
                   ? pendingLimits
-                  : t(locale, `network.tdhConsolidation.faq.${key}.body`, {
-                      date,
-                      limit,
-                    })}
+                  : g(`faq.${key}.body`, { date, limit })}
               </p>
             </details>
           ))}
@@ -335,10 +348,7 @@ export default function TDHConsolidationPage() {
                   locale,
                   `network.tdhConsolidation.related.${key}.title`
                 ),
-                description: t(
-                  locale,
-                  `network.tdhConsolidation.related.${key}.description`
-                ),
+                description: g(`related.${key}.description`),
               })),
             ]}
           />
@@ -353,7 +363,20 @@ export default function TDHConsolidationPage() {
   );
 }
 
-function WalletsFigure({ locale }: { readonly locale: SupportedLocale }) {
+function WalletsFigure({
+  locale,
+  network,
+}: {
+  readonly locale: SupportedLocale;
+  readonly network: boolean;
+}) {
+  const g = (key: string) =>
+    networkCopy(
+      locale,
+      network,
+      `safeCollectingNetwork.guide.${key}`,
+      `network.tdhConsolidation.${key}`
+    );
   const captionId = useId();
   return (
     <figure
@@ -361,7 +384,7 @@ function WalletsFigure({ locale }: { readonly locale: SupportedLocale }) {
       className={`${TDH_PANEL} tw-m-0 tw-p-5 sm:tw-p-6`}
     >
       <figcaption id={captionId} className="tw-sr-only">
-        {t(locale, "network.tdhConsolidation.figure.label")}
+        {g("figure.label")}
       </figcaption>
       <div
         aria-hidden="true"
@@ -399,7 +422,7 @@ function WalletsFigure({ locale }: { readonly locale: SupportedLocale }) {
                 className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-200"
               >
                 <CheckIcon className="tw-size-4 tw-flex-shrink-0 tw-text-success" />
-                {t(locale, `network.tdhConsolidation.figure.point.${point}`)}
+                {g(`figure.point.${point}`)}
               </li>
             ))}
           </ul>

@@ -11,16 +11,19 @@ const source: CatalogueSource = {
   chainId: 11155111,
   registryAddress: "0x10e1000000000000000000000000000000bc03",
   blockNumber: 9_000_000,
+  blockHash: null,
   blockTimestamp: null,
   records: 600,
   verified: 600,
   releases: 3,
+  openReleases: [],
   loadedAt: "2026-11-29T12:00:00.000Z",
   custodyAccount: null,
 };
 
 const statement: CatalogueSignedStatement = {
   title: deed.instrument,
+  instrument: "deed_of_gift",
   message: deed.message_utf8,
   signature: deed.signature as `0x${string}`,
   scheme: "eip191",
@@ -34,6 +37,7 @@ const statement: CatalogueSignedStatement = {
     recordType: "PRV_DOCUMENT",
     kind: "title_document",
     versionCount: 1,
+    version: 1,
     sequence: 600,
     releaseId: 3,
     digest: `0x${"cd".repeat(32)}`,

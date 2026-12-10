@@ -1,4 +1,10 @@
 import type { MetadataRoute } from "next";
+import {
+  SQUIGGLE_ROOMS,
+  SQUIGGLE_SERIES_SLUG,
+  squiggleRoutes,
+} from "@/lib/museum/squiggle/exhibition";
+import { SQUIGGLE_COUNT } from "@/lib/museum/squiggle/tokenSet";
 import { museumRoutes } from "./routes";
 import type { Catalogue } from "./types";
 
@@ -28,8 +34,9 @@ type SitemapCatalogue = Pick<
 /**
  * The Museum's sitemap: its fixed pages, then one entry per work, artist,
  * organization, acquisition, series, decision, policy, essay and About text
- * the catalogue computes from the registry. Without a catalogue it lists the
- * fixed pages.
+ * the catalogue computes from the registry, then the Chromie Squiggle
+ * exhibition's rooms and token pages when the series is in the catalogue.
+ * Without a catalogue it lists the fixed pages.
  */
 export function museumSitemapEntries(
   siteUrl: string,
@@ -49,9 +56,25 @@ export function museumSitemapEntries(
           ...catalogue.essays,
           ...catalogue.aboutTexts,
         ].map((item) => item.href);
+  // The Chromie Squiggle series is an exhibition: its rooms and a page for
+  // every one of the 10,000 tokens.
+  const exhibitionPaths = catalogue?.series.some(
+    (series) => series.slug === SQUIGGLE_SERIES_SLUG
+  )
+    ? [
+        ...SQUIGGLE_ROOMS.map((room) => squiggleRoutes.room(room)),
+        ...Array.from({ length: SQUIGGLE_COUNT }, (_, id) =>
+          squiggleRoutes.token(id)
+        ),
+      ]
+    : [];
   const seen = new Set<string>();
   const entries: MetadataRoute.Sitemap = [];
-  for (const path of [...MUSEUM_SITEMAP_INDEX_PATHS, ...itemPaths]) {
+  for (const path of [
+    ...MUSEUM_SITEMAP_INDEX_PATHS,
+    ...itemPaths,
+    ...exhibitionPaths,
+  ]) {
     if (
       !path.startsWith(`${museumRoutes.home}/`) &&
       path !== museumRoutes.home

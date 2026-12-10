@@ -6,11 +6,16 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueLink,
+  CataloguePlatformProject,
   CatalogueRecordLine,
   CatalogueSource,
   RecordProof as Proof,
 } from "@/lib/museum/catalogue/types";
-import { formatCatalogueDate, recordLineLabel } from "../_lib/workFacts";
+import {
+  formatCatalogueDate,
+  platformProjectParts,
+  recordLineLabel,
+} from "../_lib/workFacts";
 import { CatalogueTextBody, catalogueTextLayout } from "./CatalogueTextBody";
 
 /**
@@ -87,6 +92,60 @@ function FactList({ facts }: Readonly<{ facts: readonly Fact[] }>) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * A platform project in words, its contract's address short on screen and
+ * in full on hover and for screen readers.
+ */
+function ProjectWords({
+  project,
+}: Readonly<{ project: CataloguePlatformProject }>) {
+  const parts = platformProjectParts<ReactNode>(
+    project,
+    (short, full) => (
+      <>
+        <span aria-hidden="true" title={full}>
+          {short}
+        </span>
+        <span className="tw-sr-only"> {full}</span>
+      </>
+    ),
+    { wholeUnits: true }
+  );
+  return (
+    <>
+      {parts.map((part, index) => (
+        // The parts are a fixed template's pieces, in order.
+        <Fragment key={index}>{part}</Fragment>
+      ))}
+    </>
+  );
+}
+
+/** The Record block's Project row; none when the record names no project. */
+export function projectFacts(
+  project: CataloguePlatformProject | null | undefined
+): Fact[] {
+  if (project === null || project === undefined) return [];
+  return [
+    {
+      label: t(locale, "museum.catalogue.work.record.project"),
+      value: <ProjectWords project={project} />,
+    },
+  ];
+}
+
+/** The project line under a page title; nothing when the record names no project. */
+export function ProjectLine({
+  project,
+}: Readonly<{ project: CataloguePlatformProject | null | undefined }>) {
+  if (project === null || project === undefined) return null;
+  return (
+    <p className="tw-m-0 tw-mt-3 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300 sm:tw-text-base sm:tw-leading-7">
+      <ProjectWords project={project} />
+    </p>
   );
 }
 

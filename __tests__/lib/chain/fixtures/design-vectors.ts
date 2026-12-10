@@ -9,10 +9,14 @@
  *   body encodeType strings).
  *
  * Every value is the design's test data, not a deployed network, key or
- * decision. P40 publishes no worked example for SUBMISSION_CREATE,
- * WAVE_CREATE or COMPETITION_CREATE; for those only the type hash and the
- * encodeType string are published, and the tests add round trips and a
- * cross-check against viem rather than inventing digests.
+ * decision. P40 publishes no worked example for SUBMISSION_CREATE or
+ * WAVE_CREATE; for those only the type hash and the encodeType string are
+ * published, and the tests add round trips and a cross-check against viem
+ * rather than inventing digests. DECISION_CREATE gets the same tests but
+ * is P61 1.16's: P40 8.7's body with DecisionConfig's 25 fields. The spec
+ * publishes its DecisionConfig type string (6529chain design/chain-spec.md,
+ * DecisionConfig in P61 1.16); its type hash is computed here from that
+ * string under P40's header, not published.
  */
 import type { Hex } from "viem";
 
@@ -96,15 +100,24 @@ export const P40_TYPES: Readonly<Record<string, { typeHash: Hex; bodyType: strin
     bodyType:
       "SubmissionCreateBody(bytes32 competitionId,uint32 expectedConfigVersion,bytes32 manifestHash,bytes contentCid)",
   },
+  SubmissionEdit: {
+    // P61 "Submission edits: rule version 16" (6529chain design/chain-spec.md
+    // at 8a2bc9f), under the header with tipPerRU.
+    typeHash: "0xb224e5cb3b463f16f27b65abde602c76d3e4953dbf2c1c2685be95f9757e4a65",
+    bodyType:
+      "SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)",
+  },
   VoteSet: {
     typeHash: "0x06c989bf0741d64a711743966e6219f885dee38f8b6dcba216d32d2ac9ecb688",
     bodyType:
       "VoteSetBody(bytes32 competitionId,uint32 expectedConfigVersion,bytes32 entryId,int64 amount,uint64 priorVoteVersion,uint8 budgetScope)",
   },
-  CompetitionCreate: {
-    typeHash: "0xdd9432ddab8af959e2f4d3998d51e18c124e4050304b280fe3f55a74327410a7",
+  DecisionCreate: {
+    // The body's encodeType with the DecisionConfig member type P61 1.16
+    // gives (rule version 7), under P40's header.
+    typeHash: "0xf1dfc4930de4fff7959d854d622ae78d3e38c0e111c45cab7cd387df81048c00",
     bodyType:
-      "CompetitionCreateBody(bytes32 waveId,uint32 expectedVersion,GroupRef submitGroup,GroupRef voteGroup,bytes metadataCid,CompetitionConfig competition)CompetitionConfig(uint8 kind,uint8 creditSource,bytes32 creditParam,bytes32 creditor,uint8 creditScope,uint8 creditMode,int64 minVote,int64 maxVote,uint64 perEntryCap,uint64 participationStart,uint64 participationEnd,uint64 votingStart,uint64 votingEnd,uint64 firstDecision,uint64[] gaps,bool rolling,uint64 scheduleEnd,uint64 timeLock,uint8 winnersPerDecision,uint8 maxEntriesPerAuthor,bytes32 outcomeTemplateHash)GroupRef(bytes32 groupId,uint32 version)",
+      "DecisionCreateBody(bytes32 waveId,uint32 expectedVersion,GroupRef submitGroup,GroupRef voteGroup,bytes metadataCid,DecisionConfig decision)DecisionConfig(uint8 kind,uint8 creditSource,bytes32 creditParam,bytes32 creditor,uint8 creditScope,uint8 creditMode,int64 minVote,int64 maxVote,uint64 perEntryCap,uint64 participationStart,uint64 participationEnd,uint64 votingStart,uint64 votingEnd,uint64 firstResult,uint64[] gaps,bool rolling,uint64 scheduleEnd,uint64 timeLock,uint8 winnersPerResult,uint8 maxEntriesPerAuthor,bytes32 outcomeTemplateHash,uint8 ballots,int64 threshold,uint64 holdMs,uint32 maxWinners)GroupRef(bytes32 groupId,uint32 version)",
   },
   RatingSet: {
     typeHash: "0x9abea4e9a9542a5944190645461e574cb09a3265d9bbd1cab0c4e818d0fd5dbe",

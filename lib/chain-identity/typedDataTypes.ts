@@ -112,6 +112,14 @@ const WAVES_BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["entryId", "bytes32"],
     ["expectedVersion", "uint32"],
   ],
+  // Rule version 16 (P61 "Submission edits"): withdrawal's fields, then
+  // the new content's as SUBMISSION_CREATE has them.
+  SubmissionEdit: [
+    ["entryId", "bytes32"],
+    ["expectedVersion", "uint32"],
+    ["manifestHash", "bytes32"],
+    ["contentCid", "bytes"],
+  ],
   VoteSet: [
     ["decisionId", "bytes32"],
     ["expectedConfigVersion", "uint32"],
@@ -275,6 +283,11 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
   ],
   IdentityJoin: [["wallet", "address"]],
   IdentityRemove: [["wallet", "address"]],
+  // Signed only as kind 4, a waiting change's cancel (rule version 11).
+  PolicyCancel: [
+    ["kind", "uint8"],
+    ["proposalId", "bytes32"],
+  ],
   DelegationSet: [...DELEGATION_KEY, ["expiry", "uint64"]],
   DelegationRevoke: [
     ["scope", "uint8"],
@@ -289,7 +302,7 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["memo", "bytes32"],
   ],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
-  // votes and polls (lib/chain-waves).
+  // votes and polls (lib/chain-waves); and rule version 16's entry edit.
   ...WAVES_BODIES,
 };
 

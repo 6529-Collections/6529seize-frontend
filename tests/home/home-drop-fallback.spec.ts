@@ -484,6 +484,231 @@ test("homepage selects Next Drop without flashing the previous heading or artwor
   }
 });
 
+const nextDropGifScenarios = [
+  { outcome: "swaps in the resized GIF", animationAvailable: true },
+  { outcome: "keeps the still when both resized GIFs fail" },
+  {
+    outcome: "recovers from a failed still with reduced motion",
+    reducedMotion: true,
+  },
+];
+
+for (const {
+  outcome,
+  animationAvailable,
+  reducedMotion,
+} of nextDropGifScenarios) {
+  test(`Next Drop ${outcome} @smoke @medium @large`, async ({ page }) => {
+    if (reducedMotion) await page.emulateMedia({ reducedMotion: "reduce" });
+    const transitionTime = getLatestDropTransitionTime(loadingTestArtwork.id);
+    if (transitionTime === null) {
+      throw new Error("The fixture mint must have a scheduled transition");
+    }
+    await page.clock.setFixedTime(new Date(transitionTime + 1_000));
+    await installComingUpFixture(page);
+    await installCompletedMintStatus(page);
+
+    const mediaBase =
+      "https://d3lqz0a4bldqgf.cloudfront.net/drops/home-next-drop-fixture";
+    const original = `${mediaBase}/next-drop.gif`;
+    const posterSource = `${mediaBase}/AUTOx600/next-drop.gif`;
+    const poster = `/api/og-metadata/image?${new URLSearchParams({
+      url: posterSource,
+      w: "600",
+    })}`;
+    const animation = `${mediaBase}/AUTOx600_gifv2/next-drop.gif`;
+    const smallerAnimation = `${mediaBase}/AUTOx450_gifv2/next-drop.gif`;
+    const expandedAnimation = `${mediaBase}/AUTOx1080_gifv2/next-drop.gif`;
+    const expandedPosterSource = `${mediaBase}/AUTOx1080/next-drop.gif`;
+    const gifBody = Buffer.from(
+      "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+      "base64"
+    );
+    const winner = {
+      ...comingUpLeaderboard.drops[0],
+      id: "next-drop-gif-fixture",
+      title: "Next Drop GIF fixture",
+      wave: comingUpWave,
+      media: [{ mime_type: "image/gif", url: original }],
+      metadata: [],
+      submission_context: {
+        meme_card_id: loadingTestArtwork.id + 1,
+        voting: { current_calculated_vote: 0 },
+      },
+    };
+    await page.route("**/api/v2/waves/*/decisions?*", (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            {
+              decision_time: 1,
+              winners: [{ place: 1, awards: [], drop: winner }],
+            },
+          ],
+          page: 1,
+          count: 1,
+          next: false,
+        },
+      })
+    );
+
+    let originalRequests = 0;
+    await page.route(original, (route) => {
+      originalRequests++;
+      return route.fulfill({ contentType: "image/gif", body: gifBody });
+    });
+    let failPoster = Boolean(reducedMotion);
+    let releasePoster!: () => void;
+    const posterReady = new Promise<void>((resolve) => {
+      releasePoster = resolve;
+    });
+    await page.route(
+      (url) =>
+        url.pathname === "/api/og-metadata/image" &&
+        [
+          posterSource,
+          `${mediaBase}/AUTOx450/next-drop.gif`,
+          expandedPosterSource,
+        ].includes(url.searchParams.get("url") ?? "") &&
+        !url.searchParams.has("animated"),
+      async (route) => {
+        await posterReady;
+        if (failPoster) return route.fulfill({ status: 422 });
+        await route.fulfill({
+          contentType: "image/png",
+          body: Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAIAAADETxJQAAAAEElEQVR4nGPIm7gBghjwsgCRLxQ107rBdwAAAABJRU5ErkJggg==",
+            "base64"
+          ),
+        });
+      }
+    );
+    let releaseAnimation!: () => void;
+    const animationReady = new Promise<void>((resolve) => {
+      releaseAnimation = resolve;
+    });
+    let animationRequests = 0;
+    await page.route(animation, async (route) => {
+      animationRequests++;
+      await animationReady;
+      await (animationAvailable
+        ? route.fulfill({ contentType: "image/gif", body: gifBody })
+        : route.fulfill({ status: 422, body: "Cannot resize GIF" }));
+    });
+    await page.route(
+      (url) => [smallerAnimation, expandedAnimation].includes(url.href),
+      (route) => {
+        animationRequests++;
+        return route.fulfill({ status: 422, body: "Cannot resize GIF" });
+      }
+    );
+
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const nextDrop = page
+        .getByRole("main")
+        .first()
+        .locator("[data-home-next-drop]");
+      const frame = page
+        .getByRole("main")
+        .first()
+        .locator("[data-home-next-drop] [data-artwork-image-frame]");
+      const loading = frame.getByRole("status", { name: "Loading image" });
+      const image = frame.getByRole("img", { name: "Drop media", exact: true });
+      await expect(loading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const bounds = await frame.boundingBox();
+      expect(bounds?.width).toBeGreaterThan(0);
+      expect(bounds?.height).toBeGreaterThan(0);
+      expect(await loading.boundingBox()).toEqual(bounds);
+
+      const animationRequest = reducedMotion
+        ? null
+        : page.waitForRequest(animation);
+      releasePoster();
+      if (reducedMotion) {
+        const unavailable = frame.getByText("Preview unavailable", {
+          exact: true,
+        });
+        await expect(unavailable).toBeVisible();
+        expect(animationRequests).toBe(0);
+        failPoster = false;
+        await frame.getByRole("button", { name: "Retry", exact: true }).click();
+        await expect(unavailable).toHaveCount(0);
+      } else {
+        await animationRequest;
+      }
+      await expect(loading).toHaveCount(0);
+      await expect
+        .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+        .toBe(new URL(poster, page.url()).href);
+      await expect(image).toHaveCSS("opacity", "1");
+      expect(await frame.boundingBox()).toMatchObject({
+        width: bounds?.width,
+        height: bounds?.height,
+      });
+
+      if (reducedMotion) {
+        await nextDrop
+          .getByRole("button", { name: "Open image preview" })
+          .click();
+        const dialog = page.getByRole("dialog", {
+          name: "Expanded image preview",
+        });
+        const expandedPoster = dialog.getByRole("img", {
+          name: "Expanded image preview",
+        });
+        await expect(expandedPoster).toBeVisible();
+        const expandedPosterUrl = await expandedPoster.evaluate(
+          (img: HTMLImageElement) => new URL(img.src).searchParams.get("url")
+        );
+        expect(expandedPosterUrl).toBe(expandedPosterSource);
+        expect(animationRequests).toBe(0);
+        await dialog
+          .getByRole("button", { name: "Close media", exact: true })
+          .click();
+      } else if (animationAvailable) {
+        releaseAnimation();
+        await expect(image).toHaveAttribute("src", animation);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect
+          .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+          .toBe(new URL(poster, page.url()).href);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await expect(image).toHaveAttribute("src", animation);
+      } else {
+        const failedAnimation = page.waitForResponse(smallerAnimation);
+        releaseAnimation();
+        expect((await failedAnimation).status()).toBe(422);
+        await expect(
+          page
+            .getByRole("main")
+            .first()
+            .locator(`img[src="${smallerAnimation}"]`)
+        ).toHaveCount(0);
+        await expect
+          .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+          .toBe(new URL(poster, page.url()).href);
+        await expect(loading).toHaveCount(0);
+      }
+
+      expect(originalRequests).toBe(0);
+      const originalResponse = page.waitForResponse(original);
+      await nextDrop.getByRole("button", { name: "View original" }).click();
+      expect((await originalResponse).status()).toBe(200);
+      await expect(
+        nextDrop.getByRole("img", {
+          name: "Original GIF animation",
+          exact: true,
+        })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+    } finally {
+      releasePoster();
+      releaseAnimation();
+    }
+  });
+}
+
 test("homepage artwork request has a visible failure and retry @smoke @medium @large", async ({
   page,
 }) => {

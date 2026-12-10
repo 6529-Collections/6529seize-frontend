@@ -1,0 +1,192 @@
+{
+ "about": "Chromie Squiggle tokens drawn by the on-chain project 0 script with p5.js 1.0.0 (Art Blocks' on-chain copy) in jsdom at 600 x 400, every canvas call recorded; opsSha256 is the SHA-256 of the JSON of the recorded fills, strokes and rects of the first frame. features are Art Blocks' token metadata, read 6 December 2026.",
+ "runs": [
+  {
+   "token": 0,
+   "hash": "0x722899b10c66da3b72fb60a8e71df442ee1c004547ba2227d76bed357469b4ea",
+   "features": {
+    "Type": "Normal",
+    "Height": 3,
+    "Segments": 19,
+    "Spectrum": "Normal",
+    "End Color": 2,
+    "Start Color": 105,
+    "Color Spread": 25,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 3619,
+   "opsSha256": "8dc6fff72a733a08a78b4354616bd6b4ce5a4ae3ff1049ad5a7b6d4e68990e3a"
+  },
+  {
+   "token": 86,
+   "hash": "0xa86dce00cb76e24132a80b3aa46358c2b81e0eda8c54b2881d1206eb8971eb2a",
+   "features": {
+    "Type": "Ribbed",
+    "Height": 3,
+    "Segments": 12,
+    "Spectrum": "Normal",
+    "End Color": 195,
+    "Start Color": 113,
+    "Color Spread": 29,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 2674,
+   "opsSha256": "726ffc2e36f34cf50eef0e12d5e946c82a17bec6c75f2048fd3dae753c9e98b0"
+  },
+  {
+   "token": 379,
+   "hash": "0x8edd50a71f454383dd65d98fd38be275433744e4acfb510d9f234baa65f3efb3",
+   "features": {
+    "Type": "Bold",
+    "Height": 3,
+    "Segments": 14,
+    "Spectrum": "Normal",
+    "End Color": 115,
+    "Start Color": 243,
+    "Color Spread": 22,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 2614,
+   "opsSha256": "0bfc124bba19d047a1bcd2b749a14afa8669b4774886b133e8b1077d89496c9c"
+  },
+  {
+   "token": 5,
+   "hash": "0x7eff1723ccf67ef9d2aa3156980f57f03b73a8b19721b52db3c74b60a26a2e1f",
+   "features": {
+    "Type": "Slinky",
+    "Height": 3,
+    "Segments": 14,
+    "Spectrum": "Normal",
+    "End Color": 127,
+    "Start Color": 106,
+    "Color Spread": 33,
+    "Steps Between": 50,
+    "Color Direction": "Reverse"
+   },
+   "opsCount": 690,
+   "opsSha256": "6119a0cae5b8bf748804408b0902fbc662f02a1caaf51b19e803915f3fd27001"
+  },
+  {
+   "token": 839,
+   "hash": "0x58d0014111aa3170096d5c411bc32601d14d86e0a27f19e77b42a04a403ae120",
+   "features": {
+    "Type": "Pipe",
+    "Height": 3,
+    "Segments": 17,
+    "Spectrum": "Normal",
+    "End Color": 111,
+    "Start Color": 58,
+    "Color Spread": 16,
+    "Steps Between": 50,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 1697,
+   "opsSha256": "abbc00ec6280db4c714b0743415496817e602d1d497e17b3e25039a96c23be56"
+  },
+  {
+   "token": 7,
+   "hash": "0x3c17af010c7af574f5dab0f449e3e360212d9bc9521e16709aff20a8b0fb44ba",
+   "features": {
+    "Type": "Fuzzy",
+    "Height": 3,
+    "Segments": 13,
+    "Spectrum": "Normal",
+    "End Color": 102,
+    "Start Color": 251,
+    "Color Spread": 36,
+    "Steps Between": 1000,
+    "Color Direction": "Reverse"
+   },
+   "opsCount": 6901,
+   "opsSha256": "4f176b4de8b8ad190f9068623b03fe5322af60852224bc2e9e75a186d1c3b306"
+  },
+  {
+   "token": 624,
+   "hash": "0xbf703491f400c98d370dda42a140c3c06275705444d41745ababfa3202a0e0a5",
+   "features": {
+    "Type": "Fuzzy",
+    "Height": 3,
+    "Segments": 19,
+    "Spectrum": "HyperRainbow",
+    "End Color": 165,
+    "Start Color": 160,
+    "Color Spread": 0.5,
+    "Steps Between": 1000,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 10801,
+   "opsSha256": "0c8376a82fcdd8bb57a06790880cf86368f685dd1db952fe507b9849c96208ec"
+  },
+  {
+   "token": 3632,
+   "hash": "0xe444a4627b943a061c2a745de21195ac88c3fa45935cedb45e5cf81a3955a6fe",
+   "features": {
+    "Type": "Normal",
+    "Height": 3,
+    "Segments": 19,
+    "Spectrum": "Full Spectrum",
+    "End Color": 83,
+    "Start Color": 85,
+    "Color Spread": 15,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 3619,
+   "opsSha256": "e1543d2ec02634b54f08cf83044b70738c2b23f400a289fb6c095ab59a0c8420"
+  },
+  {
+   "token": 4875,
+   "hash": "0x19f2e4038b98058bc5457993456082666b2eb40d75b4df50311857832551f867",
+   "features": {
+    "Type": "Normal",
+    "Height": 3,
+    "Segments": 14,
+    "Spectrum": "Perfect Spectrum",
+    "End Color": 80,
+    "Start Color": 81,
+    "Color Spread": 11,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 2614,
+   "opsSha256": "2ce30e727396955a7fe4e48a4a0c390e3b891e0b984160967e2b9fdacdef74aa"
+  },
+  {
+   "token": 228,
+   "hash": "0x84821fd597705afefba3324d25907d7d06058c08daa88fa2075c21c5d424023f",
+   "features": {
+    "Type": "Ribbed",
+    "Height": 3,
+    "Segments": 13,
+    "Spectrum": "Normal",
+    "End Color": 97,
+    "Start Color": 36,
+    "Color Spread": 42,
+    "Steps Between": 200,
+    "Color Direction": "Reverse"
+   },
+   "opsCount": 3229,
+   "opsSha256": "88f1212e87871a7d2d076b2ec56080e9ca60d9b5ebd1557944d313e151791bb7"
+  },
+  {
+   "token": 6529,
+   "hash": "0xa26445775f4debf15cab60ab2ef32ddb926e21464e72e8360555e801a24bcaf3",
+   "features": {
+    "Type": "Ribbed",
+    "Height": 3,
+    "Segments": 19,
+    "Spectrum": "Normal",
+    "End Color": 190,
+    "Start Color": 75,
+    "Color Spread": 33,
+    "Steps Between": 200,
+    "Color Direction": "Forward"
+   },
+   "opsCount": 4843,
+   "opsSha256": "b91eae6c4075ceecb939adca4d60a8d6ead335185e82864b75c90dff4e4c1c0f"
+  }
+ ]
+}

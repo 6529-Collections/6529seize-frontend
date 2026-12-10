@@ -68,10 +68,6 @@ const RULES: readonly Rule[] = [
     matches: (source) => namesHost(source, PRODUCTION_API_HOST),
     exemptions: {
       [HELPER]: "PUBLIC_PRODUCTION_API_BASE names the production API once.",
-      "app/tools/api/page.tsx":
-        "Copyable developer code samples document the public production API.",
-      "app/tools/api/authentication/page.tsx":
-        "Copyable developer code samples document the public production API.",
     },
   },
 ];

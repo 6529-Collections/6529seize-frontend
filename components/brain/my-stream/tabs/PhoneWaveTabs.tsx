@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -49,6 +52,33 @@ interface PhoneWaveTabsProps {
   readonly settingsKey?: string | undefined;
 }
 
+interface WaveSectionsOpen {
+  readonly isOpen: boolean;
+  readonly setIsOpen: (open: boolean) => void;
+}
+
+const WaveSectionsOpenContext = createContext<WaveSectionsOpen | null>(null);
+
+/**
+ * Whether the "Wave sections" sheet is open, held above a row that can be
+ * swapped for another while it is open: a wave's tabs change from the
+ * default row to the competition row once the competition loads, and the
+ * new row keeps the sheet open. Rows under no provider keep their own.
+ */
+export function WaveSectionsOpenProvider({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const value = useMemo(() => ({ isOpen, setIsOpen }), [isOpen]);
+  return (
+    <WaveSectionsOpenContext.Provider value={value}>
+      {children}
+    </WaveSectionsOpenContext.Provider>
+  );
+}
+
 function TabBadge({ tab }: { readonly tab: PhoneWaveTab }) {
   return tab.badge ?? <TabCountBadge count={tab.badgeCount} variant="wave" />;
 }
@@ -88,7 +118,9 @@ export default function PhoneWaveTabs({
   settingsRef,
   settingsKey,
 }: PhoneWaveTabsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const shared = useContext(WaveSectionsOpenContext);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const setIsOpen = shared?.setIsOpen ?? setOwnOpen;
   const rowRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const dialogId = useId();
@@ -111,6 +143,16 @@ export default function PhoneWaveTabs({
   const showAll = tabs.length <= 5;
   const primary = showAll ? [...everyday, ...reference] : everyday.slice(0, 4);
   const secondary = showAll ? [] : [...everyday.slice(4), ...reference];
+  // No sections to show: the sheet closes, so it doesn't come back open when
+  // sections return. A row's own state closes as it renders; the shared one
+  // belongs to the provider, so it closes once this render is in.
+  if (!shared && ownOpen && secondary.length === 0) setOwnOpen(false);
+  const sharedOpen = shared?.isOpen ?? false;
+  const closeShared = shared?.setIsOpen;
+  useEffect(() => {
+    if (sharedOpen && secondary.length === 0) closeShared?.(false);
+  }, [sharedOpen, secondary.length, closeShared]);
+  const isOpen = (shared ? sharedOpen : ownOpen) && secondary.length > 0;
   const activeSecondary = secondary.find((tab) => tab.key === activeKey);
   const overflowTabId = activeSecondary?.panelId
     ? `${dialogId}-tab`
@@ -119,7 +161,6 @@ export default function PhoneWaveTabs({
     [activeSecondary?.panelId, isOpen ? dialogId : undefined]
       .filter(Boolean)
       .join(" ") || undefined;
-  if (isOpen && secondary.length === 0) setIsOpen(false);
   const rowLayout = JSON.stringify(
     primary.map((tab) => [
       tab.key,

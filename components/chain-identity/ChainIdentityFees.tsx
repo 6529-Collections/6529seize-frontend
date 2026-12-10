@@ -72,10 +72,13 @@ export default function ChainIdentityFees({
   const [dripping, setDripping] = useState(false);
   const [dripMessage, setDripMessage] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
-  const move = useChainAction(() => {
-    setAmount("");
-    onChanged();
-  });
+  const move = useChainAction(
+    () => {
+      setAmount("");
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const parsed = parseFake6529(amount);
   const moveOffered = holdsMoney === true && principalId !== null;
   // If the rules change mid-way, a move already sent keeps its outcome in

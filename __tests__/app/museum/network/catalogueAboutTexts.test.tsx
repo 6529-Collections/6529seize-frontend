@@ -35,6 +35,7 @@ const proof = {
   recordType: "PRV_DOCUMENT",
   kind: "report",
   versionCount: 1,
+  version: 1,
   sequence: 1,
   releaseId: null,
   digest: null,
@@ -85,6 +86,7 @@ const SOURCE = {
   records: 4,
   verified: 4,
   releases: 3,
+  openReleases: [],
   loadedAt: "2026-11-29T00:00:00Z",
   custodyAccount: null,
 };
@@ -305,6 +307,32 @@ describe("About page", () => {
     expect(quote).toHaveTextContent("punk6529");
     // The draft's words are not the About statement, so no line names it.
     expect(screen.queryByText(/From the About statement/u)).toBeNull();
+  });
+
+  it("gives the draft the additions of 7 December in their places", async () => {
+    render(await MuseumAboutPage());
+    const paragraphOf = (text: RegExp) =>
+      screen.getByText(text, { selector: "p" });
+    const order = (before: RegExp, after: RegExp) =>
+      expect(
+        paragraphOf(before).compareDocumentPosition(paragraphOf(after)) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    order(
+      /website it depends on\.$/u,
+      /most impactful decentralized art museum/u
+    );
+    order(/decides by TDH/u, /should be accountable to the network/u);
+    order(
+      /transparent cultural machine/u,
+      /The works are held at the Museum's own address/u
+    );
+    order(
+      /no member owns a share of the Collection\.$/u,
+      /accessions one way/u
+    );
+    order(/accessions one way/u, /^The Louvre is the museum of France\./u);
+    order(/make their meaning legible/u, /The Museum is not a website\./u);
   });
 
   it("names what each count counts and links it to its page", async () => {

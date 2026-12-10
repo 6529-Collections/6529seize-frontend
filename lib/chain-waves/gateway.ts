@@ -26,6 +26,8 @@ export interface ChainDecision {
   /** DecisionConfig by field name; 64-bit values as decimal strings. */
   readonly config: Readonly<Record<string, unknown>>;
   readonly due: boolean;
+  /** When a counted decision next counts its result (ms). */
+  readonly nextResultTime?: number;
 }
 
 export interface ChainEntry {
@@ -34,8 +36,26 @@ export interface ChainEntry {
   readonly decisionId: Hex;
   readonly author: Hex;
   readonly version: number;
-  readonly status: "active" | "winner" | "withdrawn" | "disqualified";
+  /** "edited" from rule version 16: an edit replaced it (status 5). */
+  readonly status:
+    | "active"
+    | "winner"
+    | "withdrawn"
+    | "disqualified"
+    | "edited";
   readonly total: string;
+  /** "native" for one submitted on the chain, "legacy" for an imported one. */
+  readonly origin?: "native" | "legacy" | "unknown";
+  /**
+   * The block time of its first submission (ms), which an edit carries to
+   * the entry that replaces it. The edit window counts from it.
+   */
+  readonly createdMs?: number;
+  /**
+   * Where the gateway's document store keeps its content (its manifest):
+   * a CID over the bytes, so they can be checked.
+   */
+  readonly contentCid?: Hex;
 }
 
 interface ChainVoterVotes {
@@ -59,6 +79,22 @@ export interface ChainPoll {
   readonly status: "open" | "closed";
   /** The least TDH a ballot's cluster needs, a decimal string. */
   readonly minTdh?: string;
+}
+
+/** What a principal may do in a wave, as the chain reads it (`isManager`). */
+interface ChainWaveRights {
+  readonly waveId: Hex;
+  readonly principalId: Hex;
+  readonly active: boolean;
+  readonly waveOpen: boolean;
+  readonly isManager: boolean;
+}
+
+/** A group on the 6529 Network: its id and current version. */
+export interface ChainGroup {
+  readonly groupId: Hex;
+  readonly legacyId: string | null;
+  readonly version: number;
 }
 
 interface ChainPollBallot {
@@ -109,6 +145,19 @@ export const wavesGateway = {
       `/v1/waves/by-legacy/${encodeURIComponent(lower(uuid))}`,
       { signal, query: HEAD, nullOn404: true }
     ),
+
+  getWaveRights: (waveId: Hex, principalId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainWaveRights | null>(
+      `/v1/waves/${lower(waveId)}/rights/${lower(principalId)}`,
+      { signal, query: HEAD, nullOn404: true }
+    ),
+
+  getGroup: (groupId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainGroup | null>(`/v1/groups/${lower(groupId)}`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
 
   getDecision: (decisionId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainDecision | null>(

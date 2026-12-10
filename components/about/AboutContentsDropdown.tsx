@@ -66,6 +66,7 @@ export function AboutContentsDropdown({
   const groups = getVisibleAboutNavGroups({
     hideSubscriptions,
     appWalletsSupported,
+    inNativeApp: capacitor.isCapacitor,
   });
   const normalizedCurrentHref = normalizeAboutHref(currentHref);
   const currentItem = groups

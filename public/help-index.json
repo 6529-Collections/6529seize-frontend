@@ -173,9 +173,9 @@
         "Routine background decision refreshes keep established tabs in place. The Decisions tab updates when refreshed decision data or permissions change, not merely because another request starts.",
         "Creating a wave opens shared chat without creating a decision. The Decisions tab is available to wave administrators for management, and to other viewers only when more than one visible decision is established. Users with decision creation permission open Decisions, then + Decision beside the collection filter pills, to configure a decision afterward.",
         "Wave administrators can create Rank or Approve drafts and publish them. Drafts are visible only to wave administrators. Approve requires a whole-number approval threshold greater than zero. Below 768px, decision setup opens in a bottom sheet with its own title and Close control. The sheet shows save status, a segmented progress line for its available steps, on/off switches and navigation actions at the bottom. Decision on/off settings use matching switches on phones and larger screens. The desktop editor uses Close editor without a duplicate All decisions link. Saved drafts keep Archive inside the phone editor sheet, with the same name-confirmation step. If Next finds incomplete required settings, its validation message stays visible above the phone navigation actions. Closing the sheet uses the same draft-preserving action as Close editor. At 768px and above the editor stays inline. Text preview limit and Image on summary card share one group under Appearance and labels. Decision name is required and marked with an asterisk. Decision type starts with Rank selected, and Description is optional. If Next finds an invalid name, the field is highlighted and focused. The decision setup editor saves changes automatically. Incomplete input is retained on this device; valid drafts sync to the server. Next highlights invalid voting settings. Opening a draft goes directly to the setup wizard with saved settings prefilled. Close editor returns to the decision list and preserves the draft without publishing. The final step has Previous, Close editor and Publish; Publish saves the latest edits before publication. Whole decision means one voting budget across that decision’s entries. Decision guidelines apply to its entries and voting; chat guidelines belong to the shared wave. Published types cannot change. For newer decisions, after the first entry, credit, signing, submission, timing, result and outcome rules are fixed, except Approve threshold and hold duration remain editable; the editor then shows a note at the top and omits the fixed steps, so switching voting to REP or another credit type is no longer possible. Original decisions in older waves retain their existing administration permissions through Edit decision rules in Settings. Their type, identity strategy and outcome definitions stay fixed; credit source, scope and negative-vote rules stay fixed after the first vote, including votes later reset or deleted, and the voting step explains why those controls are disabled. Vote caps may only increase or become unlimited; schedule changes must leave the next result in the future and cannot replace unresolved due results, and winner limits cannot fall below completed results. Participation and voting access groups, title, description and presentation can still be updated while published.",
-        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
+        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. Editing is off on 6529.io for now; to change a submission, resubmit it. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
         "The wave header and tabs stay visible. Every selected published decision renders directly under the single wave tab row. The collection opens from Decisions. + Decision beside the collection filter pills opens setup directly; existing drafts open from their collection cards. The Decisions tab shows a badge counting active and upcoming decisions, hidden at zero; drafts and completed decisions do not count. The collection offers Active and upcoming, Completed, Drafts for administrators, and All. The app and web views below 768px use compact pills with More for remaining filters; wider web views show all available collection filters as compact pills. On phones, + Curation at the end of the wave tab row opens Create curation directly; New subwave is in More wave actions. Wider screens keep both in Create beside the wave tabs. On desktop, mouse opening leaves actions unhighlighted; keyboard opening and arrow keys highlight options for selection. The separate + Decision action appears only in the Decisions collection for users with decision creation permission. Mobile uses a bottom sheet with action labels; selecting an action closes the sheet before its form opens. Decision cards show the start date and any configured end date, using Starts or Ends for future dates and Started or Ended for past dates. Decision views include Leaderboard, Winners, Outcomes, Votes and Settings. Votes has My Votes, All votes and Activity subtabs scoped to the chosen decision. The leaderboard uses the familiar schedule or approval-status bar, list/grid controls, sorting and rich drop cards with the Drop action. Winners use Rank podium/timeline or Approve result cards; Outcomes use expandable reward cards; My votes uses editable rows and reset controls; All votes shows profile rows and vote totals. Profiles load as their rows approach the visible area. If one profile fails, its row keeps the rank and total and shows Profile unavailable with Try again; retry reloads only that profile. Open Settings for an overview with the decision type, status, name, description and guidelines, followed by Participation, Voting and Winners settings cards. Administrators can use Edit decision details on the overview card to edit the name, description and guidelines together in place, then Save changes or Cancel. Original decisions in older waves also offer Edit decision rules when permitted; that editor preserves existing schedule, entry, voting and winner-limit administration and returns to Settings when closed. Administrators can use the gear beside Participation or Voting Access to edit its criteria, including after entries have been submitted. Access changes preserve existing entries, votes, outcomes and result progress. Administrators can expand Appearance and labels below these cards to edit the submission button label, proposal card display, Approve tab labels and configured outcomes in Settings, with Save changes and Cancel in that section. Approve decisions default to Proposals and Approved; custom tab labels apply to that decision. Drafts also have Finish draft setup for unpublished execution settings. Select Chat to return to the conversation. Decision drop cards in shared chat show the decision name beneath the author, linked to that decision, plus the entry’s current total, your vote, rank, and voter count. The voter dropdown shows the entry’s voters and vote history. Voting credit is independent per decision. Voting on a decision drop from shared chat uses that entry’s decision credit type, available budget, and rules. A budget can be shared across that decision or apply per entry. Zero removes a vote; negative values depend on the rules. Winning or deleting an entry releases its active voting spend. Deleted entries and their votes no longer appear in decision views.",
-        "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes, edits and admin/system deletions do not create another notice. Returned credits appear under Reactions and follow existing vote preferences; push requires decision support.",
+        "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. So does the artist's edit in the first 15 minutes, which resets the votes: each other voter is notified, the artist is not. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes and admin/system deletions do not create another notice. Returned credits always appear under Reactions; their push follows the Drops - Voted push setting and requires decision support.",
         "Pause results stops winner selection while otherwise eligible entries and votes remain available. In Settings, Pause results and Resume results sit beside Pause history, alongside the other Settings sections. Pausing requires a non-blank reason in the confirmation dialog. Anyone who can view the decision can see each pause’s dates and reason in Pause history, including after resuming. Older pauses without a reason show No reason recorded. Approve may finalize accepted votes after voting closes when a hold or pause finishes. Administrators can permanently stop a published decision in Settings with Archive and stop decision. This closes submissions and voting and stops future winner selection. A result already being decided finishes first. Archive controls have a red border. The confirmation warns that archival is permanent and cannot be undone. Type the full decision name exactly, including capitals, spaces and punctuation, before Confirm becomes available. Closing and reopening the dialog clears the typed name. This applies to drafts, published and completed decisions. Archiving does not ask for a reason. Archive preserves entries, votes, existing winners and awarded outcomes in history. Drafts expose Archive above the setup editor when reopened from Decisions → Drafts. Completed decisions use Settings → Archive. Terminal decisions can be cloned into new drafts but cannot reopen.",
         "Main Stage privileges belong only to an explicitly designated decision. Other decisions in the same wave do not inherit them. A wave containing native decision history cannot be deleted, and ordinary chat-history deletion preserves decision content.",
         "If a decision cannot load, retry or return to Shared chat. Reload after changed rules, credit, or membership. Discovery, creation, participation and management controls depend on availability. Authorized direct links can still show history while these controls are unavailable; a link may show unavailable support if the server is not ready.",
@@ -405,7 +405,7 @@
       "facts": [
         "Individual Meme, 6529 Gradient, and NextGen pages have a share icon labeled Share artwork in their existing media controls. It appears with the controls over the artwork on Meme and Gradient pages, and in the control strip below the artwork on NextGen pages. It opens an artwork-sharing dialog on desktop, mobile web, and the native app, separate from navigation page sharing.",
         "The dialog shows a large preview beside the controls on desktop and above them on mobile. The Image format menu defaults to Feed · 4:5 at 1080x1350. Other formats are Square · 1:1 at 1080x1080, Story · 9:16 at 1080x1920, and Landscape · 1.91:1 at 1200x630. Exports are PNG still images that preserve the artwork proportions and include artwork information and available artist credit.",
-        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery.",
+        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. On supported iOS builds, the share sheet includes Save to Photos for the formatted preview. iOS asks for Photos access on the first attempt. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery.",
         "Caption and link starts collapsed. Its adjacent Copy button copies the artwork title, available artist credit, collection, and URL without expanding it. Select Caption and link to inspect or manually copy the full text.",
         "The Share a link section groups X, Facebook, Farcaster, and More apps when system link sharing is available. X, Facebook, and Farcaster open link-sharing destinations where the user reviews and finishes the post. More apps opens the system share sheet for the artwork link. These link actions do not attach the prepared image.",
         "The copy icon beside the Artwork link field copies the main artwork URL on https://6529.io without the current tab, query filters, or profile-return context. The read-only URL can also be selected and copied manually.",
@@ -675,6 +675,7 @@
         "Preferences are profile-scoped. An authenticated wallet without a profile sees a Create profile action instead of a connection prompt, and the controls become available after profile creation.",
         "A blocked profile's avatar and handle in Preferences link to its public profile. Its profile header shows a red-tinted Blocked status beside the handle, keeps Direct Message available to open the message composer, and puts a separate confirmation-backed Unblock action where Follow normally appears. Starting a new conversation with a profile you blocked asks you to unblock it first.",
         "Blocking hides the profile's content, treats its activity as muted, automatically unfollows it, and prevents following again until it is unblocked. It does not notify the blocked profile or remove that profile's subscription to the blocker.",
+        "Emoji reactions from a blocked profile disappear from your view of Wave drops. They do not appear in the count, the list of reactors, or grouped reaction notifications. Other viewers still see them. Unblocking restores those reactions to your view.",
         "Unblocked profile headers place icon-labelled Mute notifications or Unmute notifications and Block profile in one responsive profile-actions menu instead of showing a standalone mute button. Desktop uses an overflow menu, while mobile browsers and the mobile app use a bottom sheet. Blocking still requires confirmation.",
         "Blocked public profiles remain reachable. Public profile and Brain summary metadata stays visible, while each Brain activity post keeps its normal height under a blur with visible Wave information. Reveal is temporary and changes to Hide again without resizing the card.",
         "A blocked profile can never start a new direct message, one-to-one or group, with the blocker, whatever the blocker's direct-message setting and even if the blocker follows it. It sees the same doesn't-accept-new-direct-messages notice as the Nobody setting, so the block is never disclosed. Existing conversations stay available. For the blocker, an existing one-to-one conversation is muted and deprioritized; in any conversation, blocked-author messages stay hidden until individually revealed.",
@@ -839,6 +840,7 @@
         "The Coming up subtitle adds the next scheduled voting result from the wave when available, in the visitor's device time zone with daylight-saving adjustment and 24-hour time. It says today for the current local day, tomorrow for the following day, a weekday for two to six calendar days ahead, and a short month/day without a year for later dates. Hovering shows the full local date, time, and timezone. The time appears after the page loads; missing or passed result times are omitted until updated wave data supplies a future result. This is the voting result time, not the mint time.",
         "Coming up cards with collaborators show overlapping avatars beside the artist, with up to two collaborator names on a quieter line below. Up to four avatars are shown including the artist; extra avatars use a +N chip. The +N more link opens the drop to see all collaborators. Visible names open their profiles.",
         "After the current Meme mint ends, the homepage keeps Latest Drop through a configurable grace period before replacing it with a mapped Next Drop.",
+        "For GIFs uploaded to 6529, Next Drop shows a still while the animation loads. If the animation is unavailable, the still stays visible. Use View original in the artwork controls to load the full GIF.",
         "The homepage includes the selected featured artwork on the initial page when its data is available. If the homepage cannot yet determine which drop to feature, the slot stays hidden until the decision is available. If artwork data fails to load, use Try again. An already visible card stays visible during a background refresh of the same drop; unavailable mint stats can show Unavailable.",
         "Coming up keeps recently loaded leader cards visible when returning during the same app session and during pull-to-refresh. Failed updates preserve available cards. NEXT MINT waits for confirmed current-artwork and mint-status information; leader cards can load independently. When NEXT MINT appears first, two loading placeholders remain until the leader request finishes.",
         "Latest Drop groups title and artist first, then stats with Edition Details beneath them. Connected wallets also see Your allowance. The homepage countdown keeps the complete phase heading, including Starts In or Ends In, beside its status and the allowlist info tooltip when applicable. A separate dark row below centers the zero-padded segmented timer. The panel and timer row use background contrast without outlines. The timer wraps when needed on small screens. Subscription Minting appears above the countdown, and Mint stays below the countdown box. Other countdown surfaces retain their existing layout.",
@@ -927,7 +929,9 @@
         "museum essays",
         "Casey Reas",
         "Magnum Photos",
-        "Keys and Gates"
+        "Keys and Gates",
+        "MAX PAIN",
+        "XCOPY"
       ],
       "keywords": [
         "museum",
@@ -953,7 +957,10 @@
         "Getty AAT",
         "ULAN",
         "Wikidata",
-        "EDTF"
+        "EDTF",
+        "animation",
+        "flashing",
+        "GIF"
       ],
       "facts": [
         "The 6529 Network Museum is at /museum/network. It collects art chosen by the 6529 Network, and every page is computed from the verified records of the 6529 Provenance registry, an on-chain record of the Museum's works, artists, acquisitions, decisions and texts. Today the registry is a test deployment on the Sepolia test network.",
@@ -961,12 +968,16 @@
         "Collection at /museum/network/collection lists every work and can be filtered by artist, series, acquisition, medium, date and works marked Coming. Each work has its own page at /museum/network/works/[work-id] with the image (zoom and full screen), artist, title, date, medium, edition, object number, credit line, label and extended entry, and links to its artist, series, acquisition and decision.",
         "A work's status is In the Collection, Coming or Proposed.",
         "Artists at /museum/network/artists lists artists from A to Z with organizations such as Magnum Photos; each has a page at /museum/network/artists/[slug] or /museum/network/organizations/[slug]. Series such as CENTURY have pages at /museum/network/series/[slug].",
-        "Acquisitions at /museum/network/acquisitions shows how works came to the Museum (a gift, a community purchase, Meme Card funding or an open call), with the dated steps, funding and works of each acquisition at /museum/network/acquisitions/[slug].",
-        "Decisions at /museum/network/decisions lists the Network's decisions and the Museum's own, newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id] that gives what was decided in the record's own words. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
-        "Essays at /museum/network/essays has three sections, listed at the top of the page. Essays on the Collection holds essays on works in the Collection or coming to it and stories of how works were given to the Museum or bought for it. It includes texts kept on acquisition and series pages, and marks each entry Essay or Acquisition story. Guides holds the guides to rights for artists, for collectors and in digital art, and The Collection in Museum Standards. Research holds A field of practice and Adjacent practice, then the studies of other institutions behind a disclosure.",
+        "Acquisitions at /museum/network/acquisitions shows how works came to the Museum (a gift, a community purchase, a Meme Card purchase or an open call), with the dated steps, funding and works of each acquisition at /museum/network/acquisitions/[slug]. Each acquisition card gives at most one date. It is the day the Museum received its works, marked Received, or, for an acquisition not yet held, the day it was decided, marked Decided; the acquisition's page labels the same date Received or Decided. An acquisition with neither date, such as a lot in the Collection with no recorded receipt, shows the day it was accessioned, else the day of its latest step. That date is bare on its card and labelled on its page with the step's name, such as Accessioned or Paid. An acquisition with neither date and no dated step, such as one known only from a vote still open, shows no date. When the records keep the story of how an acquisition's works came to the Museum, its page tells it under How it came to the Museum, at #how-it-came. Each of its works' pages links there, under the link to the acquisition.",
+        "Decisions at /museum/network/decisions lists the Network's decisions and the Museum's own, newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id] that gives what was decided in the record's own words. When the registry records a Network vote voter by voter, the page adds How the 6529 Network voted: when the Wave decided and the TDH for and against, when the proposal was posted and the number of voters, the Wave's rule for adopting a proposal, the Wave's own total where it differs from the list of votes, and a table of the votes, largest first, with each voter's 6529.io profile; the first 25 votes show and the rest open under Show N more votes. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
+        "Essays at /museum/network/essays has three sections, listed at the top of the page. Essays on the Collection holds essays on works in the Collection or coming to it, including essays kept on acquisition and series pages. The stories of how works were given to the Museum or bought for it are not essays: each is on its acquisition's page. Guides holds the guides to rights for artists, for collectors and in digital art, and The Collection in Museum Standards. Research holds A field of practice and Adjacent practice, then the studies of other institutions behind a disclosure.",
         "The home page explains how the registry becomes the Museum. Verify reads the registry and checks each record's contents against the digest stored on chain, in the visitor's own browser.",
+        "Some works are flashing animations, such as XCOPY's MAX PAIN #4188/7394. The work page first shows a still, labelled as frame 1 of the animation. Once the Museum's records confirm the animation's flash review, a warning sits beside Play flashing animation; the animation then plays in the page no larger than the size its record allows, never full screen or zoomed, and Stop the animation or Escape returns to the still. When the device asks for reduced motion, only the still is shown. Full screen and zoom always show the still.",
+        "A work that runs live, such as Chromie Squiggle #6529, plays at the top of its page with Full screen and a link to its generator, and its still below. When the work's record says how to use it, a line under the live work says so: for the Squiggle, click to set its colours moving or stop them, the space bar for the background and the arrow keys for speed.",
         "The home page opens with a slideshow of works in the Collection. Each visit starts on a work drawn at random, and the next one fades in after about eight seconds. Previous, Pause and Next sit under the image, with Full screen; the show pauses while the pointer is over it, and it does not play by itself when the device asks for reduced motion.",
+        "Under the slideshow, the home page has a tour that follows one work through seven stations: its token, the 6529 Network's decision behind it, who paid or gave, the Museum's Safe and its signers, its record on the registry, the sites that can open it, and how to take part. Choose a way in (Gift, Community purchase, Meme Card purchase, Open call or Surprise me) switches to a work that came that way; only ways with a work that can travel every station are offered. Each station has a Proof button with the transactions and records behind it. On a first visit the tour plays once it is in view; a click, tap or key stops it, and it does not play by itself under reduced motion.",
         "Every Museum page ends with a Record section showing the registry record behind it (subject ID, version, digest, content ID and transaction), and the footer states how many records the page was computed from and at which block.",
+        "When the record of a work or series names its Art Blocks project, one line gives the project number and the contract it is on, then its Curated Series or, without one, its Art Blocks category (such as Curated, Playground, Studio or Engine), then the Art Blocks 500 mark when the record states it. The Art Blocks 500 is Art Blocks' set of the 500 projects it released from November 2020 to November 2025. The line is the Project row of the Record section on a work page, and sits under the artists on a series page.",
         "About at /museum/network/about opens with the idea of the Museum in seven sections. The practical layer follows: live counts, how works come in, taking part, using the images, checking the records, how the Museum works, and corrections. In the section on custody, the page shows the signers of the Safe that the Museum's records name, how many must agree, and the Ethereum block they were read at. Each signer shows its ENS name and 6529 profile where there is one. Each server process reads the signers at most once every ten minutes, when a visitor asks, and serves each reading for up to ten minutes. When a new read fails, it serves the last good reading. How the Museum works links the founding note and the statements, each on its own page at /museum/network/about/[slug], the adopted policies, and the Standards page at /museum/network/about/standards, which lists the standards.",
         "Work, artist, organization, series, acquisition and decision pages have an In museum standards section above Record. It lists the authorities and classifications the records give (Getty ULAN and Wikidata IDs, Getty AAT terms such as a work's object type or an artist's role, and a work's EDTF date) and offers the record as Linked Art for every subject, and for a work as LIDO, plus a IIIF manifest and PREMIS when its records name image files. Each document opens in the page with Copy and Download; a work's IIIF manifest is served at /museum/network/works/[work-id]/manifest.json, and Open in a IIIF viewer shows it in a IIIF viewer.",
         "When the registry cannot be read, Museum pages say so and offer Try again.",
@@ -1011,6 +1022,76 @@
         "components/museum/catalogue/standards/StandardsSection.tsx",
         "app/museum/network/works/[workId]/manifest.json/route.ts",
         "ops/docs/museum/README.md"
+      ]
+    },
+    {
+      "id": "provenance.section",
+      "kind": "route",
+      "title": "6529 Provenance",
+      "aliases": [
+        "6529 Provenance",
+        "provenance",
+        "provenance registry",
+        "provenance protocol",
+        "registry explorer",
+        "deploy a registry",
+        "deploy wizard",
+        "run your own registry",
+        "catalogue raisonné on chain",
+        "museum registry"
+      ],
+      "keywords": [
+        "provenance",
+        "registry",
+        "ProvenanceRegistry",
+        "provenance-core",
+        "toolkit",
+        "deploy",
+        "wizard",
+        "CREATE2",
+        "Safe",
+        "owner",
+        "schemas",
+        "releases",
+        "versions",
+        "IPFS",
+        "verify",
+        "Sepolia",
+        "museums",
+        "collections",
+        "artist catalogs",
+        "artist catalogues",
+        "archives"
+      ],
+      "facts": [
+        "6529 Provenance at /provenance keeps the record of a work of art beside the art: the chain holds each record's hash and history, and IPFS holds the files. It is for museums, collections, artist catalogs and archives: each deploys a registry of its own, and anyone can read the record and check it without asking the owner or 6529.",
+        "It has two parts: the ProvenanceRegistry contract (source at github.com/6529-Collections/6529-provenance) and the TypeScript toolkit @6529-collections/provenance-core (github.com/6529-Collections/6529-provenance-app), which is not on npm.",
+        "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
+        "Status: 6529's registries run on the Sepolia test network while the community tests release v1.0.0-beta.3. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
+        "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; it defaults to the 6529 Network Museum's Sepolia registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
+        "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
+        "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0-beta.3, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
+        "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
+      ],
+      "canonical_path": "/provenance",
+      "related_paths": [
+        "/provenance/explore",
+        "/provenance/deploy",
+        "/provenance/deploy/wizard",
+        "/provenance/governance",
+        "/provenance/terms",
+        "/museum/network/about"
+      ],
+      "tags": ["provenance", "museum", "developer", "registry"],
+      "source_refs": [
+        "app/provenance/page.tsx",
+        "app/provenance/explore/page.tsx",
+        "app/provenance/deploy/page.tsx",
+        "app/provenance/deploy/wizard/page.tsx",
+        "app/provenance/governance/page.tsx",
+        "lib/provenance-deploy/checks.ts",
+        "lib/provenance-site/networks.ts",
+        "ops/docs/provenance/README.md"
       ]
     },
     {
@@ -1322,12 +1403,29 @@
         "get started with 6529 desktop",
         "how to get started with 6529 desktop app",
         "set up 6529 desktop",
-        "installed 6529 desktop"
+        "installed 6529 desktop",
+        "6529 desktop linux",
+        "6529 desktop intel mac",
+        "6529 desktop logs"
       ],
-      "keywords": ["desktop", "windows", "macos", "test release", "download"],
+      "keywords": [
+        "desktop",
+        "windows",
+        "macos",
+        "linux",
+        "appimage",
+        "intel",
+        "test release",
+        "download",
+        "logs"
+      ],
       "facts": [
         "Find the 6529 Desktop test release at /desktop, from the 6529 Apps page or by searching 6529 Desktop in Pages.",
-        "The test release supports Windows x64 and Apple silicon Macs. The download page links to the install guide, known issues, and release history.",
+        "The download page offers what the newest release lists. Up to 0.1.0-rc.5 that is Windows x64 and Apple silicon Macs. A release that lists a universal Mac image (_macos-universal.dmg) also runs on Intel Macs. The Mac app needs macOS 13.5 or later. On an older macOS, an installed release that works there can install a newer one by itself, which macOS then does not open: update macOS first, or turn off Install updates automatically in About 6529 Desktop. A release that lists a Linux AppImage (_linux-x86_64.AppImage) runs on 64-bit Linux (Intel or AMD), without calls. The download page links to the install guide, known issues, and release history.",
+        "Once the download page offers it, the Linux version has no calls, does not install updates itself (download the new AppImage and replace the old file), is not code-signed (check its SHA-256), and needs a running Secret Service credential store, such as GNOME Keyring or KWallet, to sign in. The guide's Install on Linux section covers FUSE 2 (libfuse2 on Ubuntu 22.04, libfuse2t64 on 24.04 and later) and chmod +x.",
+        "The guide's Find the logs section names web-server.log and web-server.previous.log, in %LOCALAPPDATA%\\io.6529.desktop\\logs on Windows, ~/Library/Logs/io.6529.desktop on a Mac, and ~/.local/share/io.6529.desktop/logs on Linux. Read a log before sharing it.",
+        "Use a browser wallet opens the sign-in page in the default browser. For a wallet in another browser, copy the address of that page from the default browser and paste it into the other one; it works once, for that sign-in, within the two minutes. From 6529 Desktop 0.1.0-rc.6, the dialog also offers Copy link for another browser while it waits.",
+        "The known issues' Coming from 6529 Desktop Classic section lists what 6529 Desktop does not carry over: seed wallets (write down each one's recovery phrase or private key in Classic and import it into a wallet you control), the IPFS node and local indexers, and running in the background.",
         "On 6529.io, open Connect Device in the account menu and choose Desktop for a one-time connection link.",
         "A staging connection link opens Accept connection in 6529 Desktop. The installed app uses the production API and requires a code issued by 6529.io to sign in."
       ],
@@ -1341,7 +1439,8 @@
       "tags": ["desktop", "apps", "download"],
       "source_refs": [
         "app/desktop/page.tsx",
-        "ops/docs/desktop-download-page.md"
+        "ops/docs/desktop-download-page.md",
+        "ops/docs/desktop/feature-sign-in.md"
       ],
       "answer_links": [
         { "label": "6529 Desktop", "url": "https://6529.io/desktop" },
@@ -2583,7 +2682,7 @@
         "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "Combining (consolidating) up to four wallets a collector owns makes them count as one collector: TDH adds up, cards spread over several wallets count toward full sets, seasons and the Genesis, Nakamoto and Gradient boosts, and moving a card between combined wallets keeps its holding time.",
         "Combined wallets share one profile; any of them can sign in. Cards are counted together on the profile, on the collector leaderboards and for Meme Card subscriptions. Nothing moves: NFTs stay in the wallets they are in.",
-        "The recommended safe collecting setup gives each wallet one job: a vault (ideally a SAFE or hardware wallet) that holds NFTs and never connects, a transaction wallet for buying, selling and trading, and a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions. Three wallets is enough to start; the optional fourth is usually a burned or exposed old address combined only so its TDH keeps counting.",
+        "Before the freeze on 29 November 2026: The recommended safe collecting setup gives each wallet one job: a vault (ideally a SAFE or hardware wallet) that holds NFTs and never connects, a transaction wallet for buying, selling and trading, and a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions. Three wallets is enough to start; the optional fourth is usually a burned or exposed old address combined only so its TDH keeps counting.",
         "Before the freeze on 29 November 2026: The guided setup at /safe-collecting/build-consolidation accepts Ethereum addresses or ENS names and shows which wallet signs next. ENS names resolve to mainnet addresses before planning; unresolved names and duplicate wallets block the plan. Each wallet signing for itself can register its links in one transaction; a Delegation Manager signs one transaction per link while the vault stays disconnected. The guide shows the current environment’s activation cutoff from backend settings. Guided signing opens ten minutes later; staging can open before production.",
         "Every combined wallet can sign in as the profile, change the primary address and choose where airdrops go, so only a collector's own wallets should be combined. Profiles merge permanently; the handle and picture come from the profile with the highest CIC.",
         "Before the freeze on 29 November 2026: Signing out of order, renewing old return links or sending a joining wallet's links as separate manager transactions can temporarily split the wallets and reduce TDH-wave votes. The guided setup enforces signing order but cannot make separate manager transactions atomic.",
@@ -3947,6 +4046,7 @@
         "Add emoji beside the encrypted message box opens a searchable board with standard emojis, skin tones and the 6529 custom collection. A selection goes at the cursor or replaces selected text, including while editing. Encrypted and ordinary messages share a rich-text editor. Custom emojis render as images while composing, editing and after sending. In a message menu choose More reactions for the same full board; select an existing reaction to toggle yours. Encrypted emoji choices are not added to ordinary chats' frequently-used history. Custom assets load as one collection independent of message contents; if they fail, standard emojis remain available, Try again reloads the collection, and custom emojis remain readable as shortcodes.",
         "Keys are agreed with a hybrid post-quantum method (X-Wing: ML-KEM-768 combined with X25519), so messages stay confidential even if one of the two is broken, for example by a future quantum computer. Chats have used MLS ciphersuite 0x004F (AES-128-GCM). Once a device confirms the upgrade to 0x004E (AES-256-GCM), the chats it starts use 0x004E, and earlier chats stay readable but read-only.",
         "Encrypted messages trust each person's wallets the first time your device sees them (trust on first use). A member's later device is added automatically only when one of those wallets signed it. A device signed by a new wallet, or by a contract wallet whose signature could not be checked, is not added: the chat shows a notice naming the wallet with Add device and Ignore. Add it only if you know whose wallet it is. Chat info shows the wallet that signed each member's device. Your own profile is never trusted on first sighting: your other devices are added automatically only when signed by this device's wallet or by a wallet you added here with Add device; in Devices such a device shows Not added on this device with Add device. When someone else adds a member's device that your device has not verified for that person, the timeline notice says it isn't verified for them on this device, and Chat info marks it Not verified for that person on this device.",
+        "When a member's device is added to or removed from an encrypted chat, every member's timeline shows a line with the device's name and the time, for example alice added a new device: “Chrome on Windows”. Your own devices appear on your other devices too. While the newest messages are shown, a screen reader announces new lines as they arrive, up to three at a time. The device name is the one 6529.io stores with the device; the wallet signature does not cover it. Verify on the line opens Chat info with the chat's safety code to compare in person.",
         "Open a message's menu to mute the chat on this device, block its sender (they cannot start new chats with you or add you to encrypted chats), or choose who can message you in Preferences.",
         "Select the pin icon on a chat row in the encrypted inbox or sidebar. On rows that show the time, the pin is immediately to its left. Hover the row or tab to the icon on desktop, or tap the icon on a touchscreen. Pinned chats appear above unpinned chats. Select the filled pin to unpin the chat. Chat info also offers Pin to top and Unpin chat. Pins sync privately to your own trusted devices when encrypted sync is available and are included in the optional encrypted backup. When a direct message continues in a new encryption session, its inbox pin follows it.",
         "Drag a pinned encrypted chat row to reorder it. On touch, hold briefly, then drag vertically. With a keyboard, focus the row, press Space, move it with the arrow keys, and press Space again to save. Escape cancels. New pins and re-pins go to the bottom. The order syncs privately to your trusted devices and is included in the optional encrypted backup.",
@@ -4626,8 +4726,8 @@
         "Submitted Memes drops show a marked action and its plan in a separate Additional Action section. Resubmitting restores the saved plan and checkbox; artist bio and commentary remain separate. The marker is an artist commitment and does not confirm approval or delivery.",
         "A saved Additional Action plan shows a loading message while metadata loads. If loading fails, use Retry loading plan; a failed request does not mean no plan exists.",
         "Resubmission waits for the saved submission to load before opening its fields, so saved plans and other metadata are preserved. If loading fails, select Retry loading submission or Close and try later.",
-        "For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left on its grid and list cards and in the single-drop details. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Save Changes is signed with the artist's wallet, even where new submissions need no signature, and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused, the details say editing closed, and Resubmit creates a new version instead. The wallet request is a 6529 message with the action ENTRY_CREATE, the entry's ID and the wallet address; it moves no funds and costs no gas.",
-        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. An edit also clears the submission's reactions, curations, bookmarks and other people's subscriptions to it; the artist stays subscribed. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
+        "Editing is off on 6529.io for now; to change a submission, resubmit it. For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left on its grid and list cards and in the single-drop details. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Save Changes is signed with the artist's wallet, even where new submissions need no signature, and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused, the details say editing closed, and Resubmit creates a new version instead. The wallet request is a 6529 message with the action ENTRY_CREATE, the entry's ID and the wallet address; it moves no funds and costs no gas.",
+        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. Each other voter whose vote was reset gets a notification that their voting credits were returned. An edit also clears the submission's reactions, curations, bookmarks and other people's subscriptions to it; the artist stays subscribed. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
         "In the Artwork step, Add a proposal card frame (optional) is off by default. Select it and choose Vertical or Horizontal to add a thin animated border with four black-and-white 6529 logos around an image, video, or interactive HTML. It is unavailable for GLB models.",
         "The proposal frame says this is a proposal to do something and the artwork may change. Submitting publishes HTML that embeds the original media and creates a framed still for gallery views. Video and HTML submissions still require a preview image in Additional Information. Select the top-right logo to pause the animation; reduced-motion preferences stop it automatically.",
         "Resubmitting a framed submission restores the original artwork and orientation. Uncheck the proposal frame option to remove it or change orientation without nesting another frame. A preview or frame-publishing failure stops submission and can be retried.",
@@ -4853,9 +4953,12 @@
       ],
       "facts": [
         "Safe Collecting at /safe-collecting (formerly the Delegation Center) explains and sets up 6529's safe collecting system: keep NFTs in a vault that never connects to anything, and use 6529 from a hot wallet, while TDH, delegations, airdrops and subscriptions keep working as if every wallet were one.",
+        "Since the switch-on on 30 November 2026, never add a wallet whose key may be compromised to an identity: it could sign for the identity, and the identity's other wallets can't remove it yet. An old wallet whose address only became public can join if its key is safe. 6529 can't tell whether a wallet's key is compromised; that is the collector's call.",
+        "Since the switch-on on 30 November 2026, the recommended setup is: create your identity from your social wallet, then add your transaction wallet and vault at /network/identity, where each new wallet signs once to join. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity for now; use a hardware-wallet vault. Then set minting and airdrop delegations for the whole identity in the Delegations on the 6529 Network panel on /safe-collecting, which covers the vault without it signing. NextGen mints still read NFTDelegation delegations.",
+        "Since the switch-on on 30 November 2026, the NFTDelegation contract tools on Safe Collecting (register forms, Delegation Manager, guided consolidation builder, primary address, locks, revokes and the Wallet Checker) carry a label saying they no longer count for 6529. NextGen mints still read NFTDelegation delegations, and anyone can keep using the contract.",
         "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "The former /delegation URLs permanently redirect to the equivalent /safe-collecting pages, preserving query parameters and section anchors. Wallet Architecture is now /safe-collecting/tap-guide, and the FAQ and its articles are under /safe-collecting/faq.",
-        "It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
+        "Before the freeze on 29 November 2026: It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
         "Before the freeze on 29 November 2026: The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
         "When a wallet is connected, the Your setup section lists the profile's wallets with TDH, primary and connected badges, which wallet manages which, minting and airdrop delegations, and a checklist with links to fix missing steps.",
         "The page links to every tool: guided consolidation, appointing a manager, minting and airdrop delegations, primary address, locks, revoking, and the Wallet Checker. The original delegation, consolidation and Delegation Manager forms and Manage by Collection are under All tools.",
@@ -5162,9 +5265,11 @@
       ],
       "facts": [
         "/safe-collecting/tap-guide is the TAP Guide tab of the delegation pages: a plain-language guide titled The Three Address Protocol (TAP), the way to never have your grail NFTs phished. It works with any wallet app.",
+        "Since the switch-on on 30 November 2026, never add a wallet whose key may be compromised to an identity: it could sign for the identity, and the identity's other wallets can't remove it yet. An old wallet whose address only became public can join if its key is safe. 6529 can't tell whether a wallet's key is compromised; that is the collector's call.",
+        "Since the switch-on on 30 November 2026, the recommended setup is: create your identity from your social wallet, then add your transaction wallet and vault at /network/identity, where each new wallet signs once to join. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity for now; use a hardware-wallet vault. Then set minting and airdrop delegations for the whole identity in the Delegations on the 6529 Network panel on /safe-collecting, which covers the vault without it signing. NextGen mints still read NFTDelegation delegations.",
         "The one rule: never connect a wallet that holds your NFTs to a link you saw on X or Discord.",
         "TAP gives three wallets three jobs. The vault (ice-cold; ideally a SAFE with hardware-wallet signers, or a hardware wallet) holds the NFTs you are not trading and never connects to anything, not even 6529; if you mint from it, it is not a vault. The transaction wallet (warm; a hardware wallet) holds NFTs you are buying, selling or trading and only connects to recognized marketplaces. The social wallet (hot; any wallet app; older guides call it the minting wallet) holds no NFTs and only a little ETH and is used for signing in to 6529, voting, posting and minting.",
-        "An optional fourth wallet is an old or exposed address, such as a burned hot wallet or a doxxed vault: stop using it and combine it with your other wallets so its TDH keeps counting. Creators should create new work from a dedicated hardware-wallet address.",
+        "Before the freeze on 29 November 2026: An optional fourth wallet is an old or exposed address, such as a burned hot wallet or a doxxed vault: stop using it and combine it with your other wallets so its TDH keeps counting. Creators should create new work from a dedicated hardware-wallet address.",
         "A hardware wallet protects against malware on your computer, but it signs whatever you approve, so it cannot protect you if you connect it to a drainer. TAP protects against that; both together is best.",
         "Good TAP: a wallet app address as the social wallet and two hardware wallet addresses as the transaction wallet and vault. Great TAP uses a SAFE multisig vault, for example 2-of-3 with hardware-wallet signers; Great TAP is how 6529 runs.",
         "On 6529, combining the wallets makes them one collector (TDH, sets, one profile) and any of them can sign in, so the vault never has to. The vault signs once to appoint the transaction wallet as its Delegation Manager, which then registers everything for it; a minting delegation lets the social wallet mint with the vault's eligibility; with no delegation, airdrops go to the wallet with the most TDH, usually the vault.",
@@ -5252,11 +5357,12 @@
       ],
       "facts": [
         "Consolidations help 6529 treat multiple wallets controlled by one collector together for metrics such as total cards, unique cards, TDH, and related collection metrics.",
-        "6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
-        "The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
-        "Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
-        "Each wallet signing for itself can register all of its links in one transaction with batchDelegations; a Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing members register their links to it first and the new wallet sends its batch last. This avoids a temporary split when the new wallet has no existing return links. Old return links, signing out of order, or a manager sending the new wallet's links individually can temporarily split the group, re-run profile merges, and reduce TDH-wave votes above the lower TDH; those votes are not restored.",
-        "To replace a wallet without dropping below three, add the new wallet as the fourth, then remove the old one: if it still has its key, it sends one batch revocation to all the others; if the key is lost, each remaining wallet revokes its link to it.",
+        "Since the switch-on on 30 November 2026, a consolidation is the wallets of one identity on the 6529 Network. A wallet joins at /network/identity, where both wallets sign, and leaves by signing for itself; removing another wallet comes later.",
+        "Before the freeze on 29 November 2026: 6529 recognizes up to 4 addresses as one consolidation group, and every pair of addresses in the group must register consolidation use case #999 with each other in both directions.",
+        "Before the freeze on 29 November 2026: The fourth address counts only for links registered on or after the current environment’s activation cutoff: a group of 4 counts when one of its addresses has all three of its links registered in both directions from then. Before then, groups count at most 3 addresses; groups of 2 or 3 are unchanged and older registrations stay valid.",
+        "Before the freeze on 29 November 2026: Registration capacity and effective counted group size are different: users can create records involving more addresses, but no more than 4 addresses count together, and when links conflict the newest confirmed link wins.",
+        "Before the freeze on 29 November 2026: Each wallet signing for itself can register all of its links in one transaction with batchDelegations; a Delegation Manager sends one transaction per link. When adding a wallet to an existing group, the existing members register their links to it first and the new wallet sends its batch last. This avoids a temporary split when the new wallet has no existing return links. Old return links, signing out of order, or a manager sending the new wallet's links individually can temporarily split the group, re-run profile merges, and reduce TDH-wave votes above the lower TDH; those votes are not restored.",
+        "Before the freeze on 29 November 2026: To replace a wallet without dropping below three, add the new wallet as the fourth, then remove the old one: if it still has its key, it sends one batch revocation to all the others; if the key is lost, each remaining wallet revokes its link to it.",
         "Every wallet in a consolidation is a full key to the profile: it can sign in as the profile, set the primary address, and redirect airdrops. Consolidations are for one person's wallets, not for multiple individuals, and consolidation registrations do not expire.",
         "When a consolidation splits, profile retention uses a mature primary-address delegation (50,400 processed blocks, roughly seven days) before TDH fallback. This does not delay primary-address changes. Subscription balances and upcoming choices have separate merge rules; on a split, subscriptions follow the highest-TDH resulting group rather than the profile-retention winner."
       ],
@@ -5337,8 +5443,8 @@
       "facts": [
         "Connecting another wallet to the site is different from consolidating wallets so 6529 treats them together for supported metrics.",
         "Removing or replacing the currently connected wallet is different from changing an on-chain consolidation record.",
-        "If the goal is to stop wallets being treated together, open Safe Collecting, go to All tools, Manage by Collection, and revoke the relevant consolidation record.",
-        "If the goal is to replace an address on an existing consolidation record, use Update in View/Manage.",
+        "If the goal is to stop wallets being treated together: since the switch-on on 30 November 2026 a wallet leaves the identity at /network/identity by signing for itself. Revoking an NFTDelegation consolidation record in Manage by Collection no longer changes the identity.",
+        "If the goal is to replace an address: since the switch-on on 30 November 2026, add the new wallet to the identity at /network/identity (both wallets sign) and have the old wallet leave by signing for itself. Update in View/Manage changes only the NFTDelegation contract record.",
         "If the question is only about the site's currently connected wallet, clarify that it is a connection question rather than a consolidation change."
       ],
       "canonical_path": "/safe-collecting",
@@ -5388,6 +5494,7 @@
         "view"
       ],
       "facts": [
+        "These steps change records on the NFTDelegation contract. Since the freeze on 29 November 2026 they no longer count for 6529 (NextGen mints still read NFTDelegation delegations). To change your identity's wallets, use /network/identity; for delegations that count for 6529, use the Delegations on the 6529 Network panel on /safe-collecting.",
         "To revoke a delegation, delegation manager, or consolidation, open Safe Collecting, go to All tools, Manage by Collection, and choose the relevant collection.",
         "On the Manage/View Collection page, find the address or record you want to revoke and click Revoke.",
         "Execute the transaction to remove the delegation, manager permission, or consolidation record."
@@ -5435,6 +5542,7 @@
         "manage"
       ],
       "facts": [
+        "These steps change records on the NFTDelegation contract. Since the freeze on 29 November 2026 they no longer count for 6529 (NextGen mints still read NFTDelegation delegations). To change your identity's wallets, use /network/identity; for delegations that count for 6529, use the Delegations on the 6529 Network panel on /safe-collecting.",
         "To update a delegation, delegation manager, or consolidation, open Safe Collecting, go to All tools, Manage by Collection, and choose the relevant collection.",
         "Find the address or record you want to update, click Update, adjust the delegated wallet, expiry, or token scope, then submit.",
         "Execute the transaction to apply the update."
@@ -6047,7 +6155,13 @@
         "Launch Automation is on the Drop Forge hub. Automatic launch and Automatic artist payment start Off. The creator owner and configured claims administrators can change launch and payout settings. Other authorized Drop Forge users can view the settings.",
         "Distribution administrators choose Prepare manually or Process and Finalize in EMMA Review after confirming the token ID. Automatic launch can use a finalized distribution from either mode.",
         "In Launch Automation, saving a positive Maximum ETH per payout enables Automatic artist payment. Disable keeps the saved limit for Enable. Submitted transactions continue to be tracked when Automatic launch is Off.",
-        "Launch claim pages can include mint stats and subscription airdrop sections when configured."
+        "Launch claim pages can include mint stats and subscription airdrop sections when configured.",
+        "Automatic launch progress starts collapsed. While automation is armed or running, it shows Phase 0 setup progress or the upcoming mint time. If automation is paused or blocked, or a manual transaction is pending, the pill shows that status instead. Expand the panel to see the next scheduled action and blockers. The Phase 0 setup row starts collapsed and opens to show the checklist and transaction links.",
+        "Launches with a saved automation plan show manual initialization, phase updates, and airdrop progress on their own rows. Without a saved plan, use the transaction dialog. Submitted means the wallet returned a hash. On-chain · verifying means Drop Forge is checking a transaction already included on-chain. The transaction link stays with the action.",
+        "On-chain · 8 of 12 confirmations means Ethereum has included the manual transaction and Drop Forge is waiting for the remaining confirmations.",
+        "Waiting for finalized supply means Drop Forge verified the manual Research airdrop receipt and is waiting to verify the indexed mint total at or after the receipt block.",
+        "If a manual airdrop needs review because of its category, expand Automatic launch progress and record the same transaction hash with the correct airdrop category.",
+        "The Drop Forge Ops wave posts a setup summary with actual airdrop counts after a phase is verified. Blockers that require attention are reported separately."
       ],
       "canonical_path": "/drop-forge",
       "related_paths": ["/drop-forge/craft", "/drop-forge/launch"],
@@ -6103,11 +6217,10 @@
         "Use this record when users ask about existing 6529bot API-tool documentation rather than the helper bot."
       ],
       "canonical_path": "/open-data/6529bot",
-      "related_paths": ["/tools/api", "/tools/6529bot/admin"],
+      "related_paths": ["/tools/6529bot/admin"],
       "tags": ["api-tool", "6529bot"],
       "source_refs": [
         "app/open-data/6529bot/page.tsx",
-        "app/tools/api/page.tsx",
         "app/tools/6529bot/admin/page.tsx",
         "ops/docs/api-tool/feature-6529bot-admin.md",
         "ops/docs/open-data/feature-6529bot-usage.md"
@@ -6592,7 +6705,7 @@
         "Open a post's More actions menu (desktop; signed-out visitors use the image button beside Copy link) or long-press a post (touch) and choose Share as image. That post is the first post; select another post to set the last one. Every loaded post between them is included, up to 20 per image.",
         "Next opens the options and a live preview. Times default to UTC; other choices are Time since first post, Hide times, or Another time zone. Choosing the device's own zone shows a warning that the image would reveal it.",
         "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. It is made on the device and nothing is uploaded.",
-        "Copy image, Download image and Share (system share sheet on phones) export a 1080-pixel-wide PNG. The app shows one Save or share button instead, which opens the system share sheet to save or share the image. Android app versions that can save to the phone show Download image, which saves the image to the phone's gallery, and Share. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
+        "Copy image, Download image and Share (system share sheet on phones) export a 1080-pixel-wide PNG. The app shows one Save or share button instead, which opens the system share sheet to save or share the image. On supported iOS builds, choose Save to Photos in the sheet. Android app versions that can save to the phone show Download image, which saves the image to the phone's gallery, and Share. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
         "Images the browser cannot read appear as dark placeholders with a warning; videos and files are noted but not drawn."
       ],
       "canonical_path": "/waves",
@@ -6647,6 +6760,7 @@
         "If only some connected profiles finish push registration, returning to the active app or reconnecting retries registration while preserving successful profiles and old delivery targets. Reconnect a profile whose saved session has expired.",
         "If signing out before the phone first registered for push left cleanup waiting for a missing or expired session, connecting a fresh account session lets the app reconcile it without signing out the fresh login. Push registration resumes after cleanup succeeds; failed cleanup stays saved.",
         "Push settings include toggles for Identity - REP, Identity - NIC, New Follows, Mentions, Drops - Quoted, Drops - Replied, Drops - Voted, Drops - Reacted, Drops - Boosted, Wave Invites, and Subscription Coverage.",
+        "If iOS notifications are off, select Open Notification Settings and turn on Allow Notifications. Older iOS builds show the steps to do this manually.",
         "Running-low and action-required subscription coverage can send mobile push; the earlier plan-a-top-up alert remains in the in-app feed without a push.",
         "Tapping a subscription coverage push opens the matching profile's Subscriptions tab.",
         "Use the notifications feed when a user wants to inspect in-app notification history."
@@ -9337,66 +9451,80 @@
         "external api auth",
         "session v2 auth",
         "wallet api auth",
-        "bearer token api"
+        "bearer token api",
+        "api sign in",
+        "api login"
       ],
       "keywords": [
         "api",
         "authentication",
         "session",
-        "v2",
         "wallet",
         "nonce",
         "bearer",
-        "refresh"
+        "refresh",
+        "native",
+        "script"
       ],
       "facts": [
-        "The external-client API authentication guide lives at /tools/api/authentication.",
-        "New external clients should use session-v2 wallet authentication with client_type=native.",
-        "The flow is session-nonce, sign signable_message exactly, submit client_address, client_signature, and server_signature to session-login, then Authorization: Bearer <access_token>.",
-        "Long-running external clients can use session-refresh and session-logout with the current native_refresh_token."
+        "The Authentication guide of the 6529 API docs lives at /tools/api/authentication.",
+        "Reading identities and public waves needs no sign-in. Sign in when a request acts for a profile or reads what only that profile may see, such as posting drops, reacting, your own feed, private waves and notifications.",
+        "Scripts, bots and backend services sign in as native clients: GET /api/auth/session-nonce with client_type=native, sign signable_message exactly with a wallet of the profile, then send client_address, client_signature and server_signature to POST /api/auth/session-login.",
+        "The login returns an access_token to send as Authorization: Bearer <access_token>, and a native_refresh_token. POST /api/auth/session-refresh renews the session and rotates the refresh token; POST /api/auth/session-logout ends it.",
+        "The older /auth/nonce, /auth/login and /auth/redeem-refresh-token endpoints remain for older clients; new integrations use the session endpoints."
       ],
       "canonical_path": "/tools/api/authentication",
       "related_paths": ["/tools/api", "/about/tech/wallet-authentication"],
       "tags": ["tools", "api", "authentication"],
       "source_refs": [
-        "app/tools/api/authentication/page.tsx",
-        "app/tools/api/page.tsx",
+        "standalone/api-docs/content/docs/authentication.mdx",
         "app/about/tech/wallet-authentication/page.tsx",
-        "ops/docs/api-tool/feature-api-authentication.md"
+        "ops/docs/api-tool/feature-api-docs.md"
       ]
     },
     {
-      "id": "tools.api-auth-media-drop",
-      "kind": "workflow",
-      "title": "API authentication and media drop flow",
+      "id": "tools.api-docs",
+      "kind": "route",
+      "title": "6529 API docs",
       "aliases": [
-        "api auth",
-        "media drop api",
+        "api docs",
+        "api documentation",
+        "api guide",
         "api tool",
-        "multipart media drop"
+        "6529 api",
+        "developer api",
+        "api reference",
+        "endpoint reference"
       ],
       "keywords": [
         "api",
-        "authentication",
-        "media",
-        "drop",
-        "nonce",
-        "multipart"
+        "docs",
+        "developer",
+        "guides",
+        "reference",
+        "endpoints",
+        "openapi",
+        "curl"
       ],
       "facts": [
-        "The API tool page lives at /tools/api.",
-        "The full external-client API authentication guide lives at /tools/api/authentication.",
-        "The API tool page includes a native/script authentication quickstart and media-drop example flow.",
-        "This is separate from regular wave composer posting."
+        "The 6529 API docs live at /tools/api: guides with curl and JavaScript examples, and an endpoint reference built from the API's OpenAPI contract.",
+        "Reading identities, public waves and NFT data needs no account or key. Requests that act for a profile need a wallet sign-in, which the Authentication guide at /tools/api/authentication covers.",
+        "Get started has Welcome, Make your first request at /tools/api/first-request, and Key concepts at /tools/api/concepts.",
+        "The guides are Authentication (/tools/api/authentication), Track identities (/tools/api/track-identities), Track 6529 NFTs (/tools/api/track-nfts), Find and read waves (/tools/api/read-a-wave), Explore wave decisions (/tools/api/explore-decisions) and Chat in waves (/tools/api/chat-in-waves).",
+        "Chat in waves shows how a script registers a device grant with its wallet and posts drops that the device key signs, with uploaded images or video, mentions of identities and links to other waves. Waves that moved to the 6529 Network can refuse unsigned posts.",
+        "The Reference chapter has read-only endpoint pages grouped as Authentication, Identities, Waves and Drops, Decisions and NFTs, at /tools/api/reference/{chapter}/{endpoint}. They have no request playground.",
+        "For endpoints the docs do not cover, Full reference (Swagger) opens https://api.6529.io/docs/. The contract also downloads as https://api.6529.io/openapi.yaml and https://api.6529.io/openapi.json.",
+        "The docs have their own layout and search, in English only, without the app's header, sidebar or footer.",
+        "The 6529 Mobile app does not list API in its menus. In the app, a link to /tools/api opens in the phone's web browser. If the docs do show inside the app, the bar at the bottom has Back to 6529 and Open in browser."
       ],
       "canonical_path": "/tools/api",
-      "related_paths": ["/tools/api/authentication", "/tools/6529bot/admin"],
+      "related_paths": ["/tools/api/authentication", "/tools"],
       "tags": ["tools", "api"],
       "source_refs": [
-        "app/tools/api/page.tsx",
-        "app/tools/api/authentication/page.tsx",
-        "ops/docs/api-tool/feature-api-authentication.md",
-        "ops/docs/api-tool/feature-api-authentication-and-media-drop-flow.md"
+        "standalone/api-docs/content/docs/index.mdx",
+        "standalone/api-docs/content/docs/meta.json",
+        "standalone/api-docs/content/reference.json",
+        "ops/docs/api-tool/feature-api-docs.md"
       ]
     },
     {
@@ -9602,10 +9730,11 @@
         "Launch claim detail pages use /drop-forge/launch/{id}.",
         "Configured claims admins, creator owner, and approved on-chain admins can use Launch completion tracking on the configured contract. The API verifies creator permissions on the relevant chain.",
         "The Auto Launch pill identifies a saved automation plan on Craft and Launch lists and detail pages. On both lists, it appears below the primary claim status.",
-        "Automatic launch progress starts collapsed below On-Chain Claim each time you visit or refresh the Launch detail page. The status pill stays visible. Expand the panel for phase details or to record an already-sent manual transaction when Drop Forge is still waiting for its hash. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls remain available separately and show inline prerequisite and completion statuses.",
+        "Automatic launch progress starts collapsed below On-Chain Claim each time you visit or refresh the Launch detail page. The status pill stays visible. Open the panel to see blockers and automation controls above the phase rows. Phase 0 setup starts collapsed and shows progress. Open its row for the checklist and transaction links. Use the panel to record an already-sent manual transaction when Drop Forge is still waiting for its hash. Authorized operators can pause or resume automation there or use Retry now after fixing a wallet funding or permission block while the safe execution window allows. Manual phase controls remain available separately and show inline prerequisite and completion statuses.",
         "Phase 2 and Public subscriber airdrops run in separate transactions during the Phase 2 transition. New Auto Launch plans use manual Launch subscription rank and give Phase 2 the first allocation. The last eligible wallet can receive a partial allocation. Each row is marked Completed when the full group is delivered.",
         "Drop Forge Ops reports partial subscriber airdrops and sold-out skips. Mint Watch posts readiness results at 17:20, 18:28, 18:58, and 19:22 Athens time. These checks also cover manual launches and verify sellouts on-chain. Ready and verified sellout posts are untagged. Reports with issues list the findings and tag @dropforgeops.",
         "The signing wallet pays operation gas. Admin approval does not redirect mint revenue. Pay Artist is a direct ETH transfer from the signing wallet's balance plus gas, not a withdrawal from the mint-income wallet or contract.",
+        "In Pay Artist, Payment Address shows the full checksummed wallet address. When you enter an ENS name, the wallet address appears under Resolves to.",
         "If the authorized wallet is disconnected, a launch on-chain action opens wallet connection and continues after connection succeeds when its transaction details are unchanged; refreshed details cancel the pending action so the user can review and retry.",
         "Launch claim pages can include mint stats and subscription airdrop sections when configured."
       ],
@@ -11012,9 +11141,9 @@
       ],
       "keywords": ["desktop", "application", "node"],
       "facts": [
-        "6529 Desktop is the recommended new app, a test release for Windows and Apple silicon Macs. Its download page has the install guide and known issues.",
+        "6529 Desktop is the recommended new app, a test release. Up to 0.1.0-rc.5 it runs on Windows and Apple silicon Macs; the download page shows the systems its newest release runs on, including Intel Macs and Linux once a release lists them. Its download page has the install guide and known issues.",
         "6529 Desktop Classic is the older Windows, macOS, and Linux app that runs your own 6529 node with local wallets, Ethereum indexing workers, independent TDH calculation, and a bundled IPFS node. It is being retired. Its tools are separate from 6529 Mobile and the ordinary website.",
-        "On an Intel Mac or Linux, use 6529.io in your browser."
+        "On an Intel Mac or Linux, use 6529.io in your browser until the 6529 Desktop download page offers a version for it."
       ],
       "canonical_path": "/about/6529-apps",
       "link_label": "6529 Apps",
@@ -11028,7 +11157,7 @@
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/Workers.tsx",
         "https://github.com/6529-Collections/6529-core/blob/5d8a06e5ea66835f09ec89db40d4db714759462b/renderer/components/core/eth-scanner/RpcProviders.tsx"
       ],
-      "brief_answer": "There are two desktop apps. **6529 Desktop** is the recommended new app, a test release for Windows and Apple silicon Macs. **6529 Desktop Classic** is the older app that runs your own 6529 node, with local wallets, indexing workers, TDH calculation and an IPFS node; it is being retired. On an Intel Mac or Linux, use 6529.io in your browser. Which one do you need help with?",
+      "brief_answer": "There are two desktop apps. **6529 Desktop** is the recommended new app, a test release; its download page shows the systems the newest release runs on (Windows and Apple silicon Macs up to 0.1.0-rc.5). **6529 Desktop Classic** is the older app that runs your own 6529 node, with local wallets, indexing workers, TDH calculation and an IPFS node; it is being retired. On an Intel Mac or Linux, use 6529.io in your browser until the download page offers a version for it. Which one do you need help with?",
       "answer_links": [
         { "label": "6529 Desktop", "url": "https://6529.io/desktop" },
         { "label": "6529 Apps", "url": "https://6529.io/about/6529-apps" }
@@ -12015,7 +12144,11 @@
         "vote on the 6529 Network in 6529 Desktop",
         "continue in your browser 6529 Network",
         "fee drip in 6529 Desktop",
-        "settle a decision result in 6529 Desktop"
+        "settle a decision result in 6529 Desktop",
+        "move fake6529 to my identity in 6529 Desktop",
+        "leave an identity in 6529 Desktop",
+        "add a wallet to my identity in 6529 Desktop",
+        "delegate on the 6529 Network in 6529 Desktop"
       ],
       "keywords": [
         "desktop",
@@ -12035,7 +12168,11 @@
         "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip. From 6529 Desktop 0.1.0-rc.6, a settle (a request to count a decision's due result) goes there too whenever the website asks your wallet to sign one: your wallet sends it for itself and pays the fee from its own $fake6529.",
         "For a settle the browser page names the decision, which of its results it counts and the most entries this request counts. Settling only counts the votes already on the 6529 Network; you choose no score, winner or position. If someone settles the same result first, the network refuses your request and still charges its fee. A settle on any nonce lane but its decision's own, or one signed by a session key or any key other than the wallet's, is refused and nothing is signed.",
         "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
-        "Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "From 6529 Desktop 0.1.0-rc.6, Leave this identity (the signed-in wallet taking itself out of its identity) goes to the browser page; a request naming any other wallet is refused.",
+        "From 6529 Desktop 0.1.0-rc.6, moving $fake6529 from your wallet to your identity (up to 10,000 $fake6529 at a time) goes to the browser page too. The page shows the exact amount, that it comes from the wallet's own $fake6529 and the identity it goes to, and offers to sign only after 6529 Network data confirms that the wallet belongs to that identity. A transfer can't be taken back.",
+        "From 6529 Desktop 0.1.0-rc.6, adding a wallet to your identity starts in the app: your signed-in wallet's first signature goes to the browser page, which shows the wallet you add in full and offers Sign only after you tick that you control it. The wallet you add then signs on 6529.io with its own browser wallet.",
+        "From 6529 Desktop 0.1.0-rc.6, delegations on the 6529 Network (register for your identity or this wallet, and revoke) go to the browser page too. It shows the delegate in full, the collection, use case, tokens and when it ends, warns on high-impact use cases, and signs new delegations only for the Delegation Center's collections and use cases, to another wallet, with an end that has not passed.",
+        "Other transfers, the added wallet's own signature, and wave, group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",

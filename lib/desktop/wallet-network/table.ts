@@ -3,9 +3,14 @@
  * wallet may sign through forwarding, and the canonical form of that table.
  *
  * Only operations the website signs with the connected wallet are listed
- * (rc.6 adds SettlementRequest, which counts a decision's due result);
- * everything else (transfers, joining wallets, delegations, wave and group
- * settings) continues in the browser. 6529 Desktop keeps the same table
+ * (rc.6 adds SettlementRequest, which counts a decision's due result,
+ * BalanceTransfer, the move of $fake6529 from the wallet to its identity,
+ * IdentityRemove, a wallet leaving its identity, IdentityJoin, the
+ * identity's wallet signing first to add another wallet, and DelegationSet
+ * and DelegationRevoke, the Delegation Center on the 6529 Network);
+ * everything else (other transfers, the joining wallet's own signature, wave
+ * and group settings) continues in the browser. 6529 Desktop keeps the same
+ * table
  * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
  * its capabilities; the website forwards these requests only when the two
  * are equal.
@@ -38,9 +43,58 @@ export const NETWORK_OPERATIONS = [
   "SubmissionCreate",
   "SubmissionWithdraw",
   "SettlementRequest",
+  "BalanceTransfer",
+  "IdentityRemove",
+  "IdentityJoin",
+  "DelegationSet",
+  "DelegationRevoke",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
+
+/**
+ * The nonce lane each of these operations signs on: the lane the website
+ * drafts it on, and no other. A transfer and a wallet leaving take lane 0,
+ * so neither takes the nonce of a held join (lane 1), a settle (lanes 1 and
+ * 4 to 7) or a recovery, stop or lock (lanes 8 to 15). A join takes lane 1,
+ * where the website holds it (`joins.ts`) while the other wallet signs.
+ * Part of the canonical table, so the table hash covers it.
+ */
+export const NETWORK_OPERATION_LANES: Readonly<
+  Partial<Record<NetworkOperation, number>>
+> = {
+  BalanceTransfer: 0,
+  IdentityRemove: 0,
+  IdentityJoin: 1,
+  DelegationSet: 0,
+  DelegationRevoke: 0,
+};
+
+/**
+ * The delegations the browser page signs, as the Delegation Center on the
+ * 6529 Network writes them (`ChainDelegations.tsx`): its collections (any
+ * collection, The Memes, Meme Lab, 6529 Gradient) and use cases (1 to 17,
+ * primary address 997, delegation management 998), lower case. The
+ * high-impact use cases (all, minting, airdrops, voting and governance,
+ * manage access, mint to address, primary address, delegation management)
+ * get a warning on the page. An expiry is 0
+ * (never) or a time in seconds up to `maxExpiry` (the year 3000, the
+ * NFTDelegation "never" the transaction rules use). A revoke may name any
+ * collection and use cases 1 to 998, so imported records can be revoked.
+ * Part of the canonical table.
+ */
+export const NETWORK_DELEGATION = {
+  collections: [
+    "0x8888888888888888888888888888888888888888",
+    "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+    "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
+    "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+  ],
+  useCases: [...Array.from({ length: 17 }, (_, index) => index + 1), 997, 998],
+  highImpactUseCases: [1, 2, 3, 4, 16, 17, 997, 998],
+  maxExpiry: 64_060_588_800n,
+  maxRevokeUseCase: 998,
+} as const;
 
 /** A later profile document's signature (no header), as `profileDoc.ts`. */
 export const PROFILE_DOCUMENT = "ProfileDocument";
@@ -82,6 +136,12 @@ export const NETWORK_LIMITS = {
   grantFeeBudget: 100n * UNIT,
   /** RATING_SET's own bound on REP and NIC budgets (2^59). */
   grantRatingBudget: 1n << 59n,
+  /**
+   * The most $fake6529 one transfer moves: 10,000. A cap on what one
+   * signature can move; the browser page also checks that the identity it
+   * goes to is the one this wallet belongs to.
+   */
+  transferCap: 10_000n * UNIT,
 } as const;
 
 /** The fee drip message, followed by the wallet's lower-case address. */
@@ -128,6 +188,14 @@ function networkTable(networkId: Hex) {
     drip: NETWORK_DRIP_PREFIX,
     feeAsset: NETWORK_FEE_ASSET,
     settleLanes: [...NETWORK_SETTLE_LANES],
+    opLanes: { ...NETWORK_OPERATION_LANES },
+    delegation: {
+      collections: [...NETWORK_DELEGATION.collections],
+      useCases: [...NETWORK_DELEGATION.useCases],
+      highImpactUseCases: [...NETWORK_DELEGATION.highImpactUseCases],
+      maxExpiry: NETWORK_DELEGATION.maxExpiry.toString(),
+      maxRevokeUseCase: NETWORK_DELEGATION.maxRevokeUseCase,
+    },
   };
 }
 

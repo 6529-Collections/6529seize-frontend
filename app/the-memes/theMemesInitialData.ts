@@ -36,7 +36,7 @@ function isDefaultBrowse(searchParams: TheMemesSearchParams): boolean {
 function getInitialDataUrl(): string {
   const query = new URLSearchParams({
     page_size: String(INITIAL_PAGE_SIZE),
-    sort: "mint_date",
+    sort: "age",
     sort_direction: "ASC",
   });
 

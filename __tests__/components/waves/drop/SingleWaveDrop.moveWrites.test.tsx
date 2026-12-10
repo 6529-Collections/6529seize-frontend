@@ -145,7 +145,12 @@ jest.mock("@/components/waves/drop/singleWaveDropRendererRegistry", () => ({
 const auth = {
   requestAuth: jest.fn(),
   setToast: jest.fn(),
-  connectedProfile: { id: "me", handle: "me" },
+  // Signed in with the wallet getAccount gives: the 6529 Network takes its writes.
+  connectedProfile: {
+    id: "me",
+    handle: "me",
+    primary_wallet: "0x00000000000000000000000000000000000000aa",
+  },
   activeProfileProxy: null,
   isAuthenticated: true,
   isDirectProfileSession: true,
@@ -221,7 +226,7 @@ describe("the entry page after the switch-on", () => {
     mockUseWaveById.mockReturnValue({ wave: undefined, isError: false });
     auth.requestAuth.mockResolvedValue({ success: true });
     jest.mocked(writeChainWithdrawal).mockResolvedValue(undefined);
-    jest.mocked(writeChainVote).mockResolvedValue(undefined);
+    jest.mocked(writeChainVote).mockResolvedValue("sent");
     jest.mocked(deleteDrop).mockResolvedValue(undefined);
     jest.spyOn(globalThis.history, "back").mockImplementation(() => {});
   });

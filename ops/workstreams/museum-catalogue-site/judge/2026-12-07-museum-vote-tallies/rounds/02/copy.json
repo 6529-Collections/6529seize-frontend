@@ -1,0 +1,313 @@
+{
+ "rubric_version": "fe-polish-judge/2.0",
+ "lens": "copy",
+ "round": 2,
+ "candidate": "107f80a46dda609d7185f3348be2e27facdee3b7",
+ "coverage": [
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1336667-default-1440x1000-en-US.png",
+   "reason": "Section read at full resolution; summary, notes and all 25 rows checked against tally 6529NM-GOV-1336667."
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1336667-default-820x1000-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale and on the 820 contact sheet. Every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1336667-default-390x844-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale. Summary, notes and rows render whole, with the vote time under each name."
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-943899-default-1440x1000-en-US.png",
+   "reason": "Section read at full resolution; summary, notes, the first 25 rows and 'Show 108 more votes' checked against tally 6529NM-GOV-943899."
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-943899-default-820x1000-en-US.png",
+   "reason": "Same message keys as 1440; read on the 820 contact sheet. The section renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-943899-default-390x844-en-US.png",
+   "reason": "Summary, notes and the first rows read at full resolution; every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052714-default-1440x1000-en-US.png",
+   "reason": "Section read at full resolution; summary, open-vote note, rule sentence and all 20 rows checked against tally 6529NM-GOV-1052714."
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052714-default-820x1000-en-US.png",
+   "reason": "Same message keys as 1440; read on the 820 contact sheet. The section renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052714-default-390x844-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale. Every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png",
+   "reason": "Section read at full resolution; summary, withdrawn note, the first 25 rows and 'Show 44 more votes' checked against tally 6529NM-AP-01-OUT-008."
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png",
+   "reason": "Same message keys as 1440; read on the 820 contact sheet. The section renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png",
+   "reason": "Summary, both notes and the first 22 rows read at full resolution; every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png",
+   "reason": "Section read at full resolution; summary, rule sentence, the three totals, notes and all 24 rows checked against tally 6529NM-GOV-1052437."
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052437-default-820x1000-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale. Every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-1052437-default-390x844-en-US.png",
+   "reason": "Summary, notes, the three totals and the first 13 rows read at full resolution; every string renders whole."
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png",
+   "reason": "'Show fewer votes' and the rows behind the disclosure read at full resolution, through the last row (counted 0, cast 5) and the names caption."
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-943899-expanded-390x844-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale through all 133 rows and the names caption."
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+   "reason": "All 69 rows read at full resolution, including the ten Withdrawn rows and the names caption."
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+   "reason": "Same message keys as 1440; read at half scale through all 69 rows and the names caption."
+  }
+ ],
+ "dimensions": {
+  "J07": {
+   "score": 9.0,
+   "evidence": [
+    "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png",
+    "evidence/round-02/decisions-1336667-default-1440x1000-en-US.png",
+    "evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png",
+    "evidence/round-02/decisions-1052714-default-1440x1000-en-US.png",
+    "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+   ],
+   "findings": [
+    "E-001",
+    "E-002",
+    "E-003",
+    "E-004",
+    "E-005"
+   ],
+   "note": "Every row, date, count and total on the five pages again matches the 6 December 2026 tally files (6529NeworkMuseum origin/main, evidence/wave-vote-tallies-2026-12-06/tallies): decided and proposed dates, voters 25/132/20/59/24, For and Against, net, the Wave's own totals, differences of 15, 43 and 3,546,361 TDH, the 69,000,000 threshold, 2,807,782 TDH standing on the open vote, Show 108 and Show 44 more votes, ten withdrawn rows and one 0 TDH row. The section's strings are unchanged since round 01 (batch 2 changed only table classes), so the score carries forward. The one gap is the undefined 'cast' (E-005, P3)."
+  },
+  "J12": {
+   "score": 8.5,
+   "evidence": [
+    "evidence/round-02/contact-sheet-390x844.png",
+    "evidence/round-02/decisions-1052437-default-390x844-en-US.png",
+    "evidence/round-02/decisions-943899-default-390x844-en-US.png"
+   ],
+   "findings": [
+    "E-005"
+   ],
+   "note": "en-US only is pinned. The strings wrap whole at 390, 820 and 1440, with the vote time under the name at 390. Dates are day-month-year, times are 24-hour with UTC in the header, and numbers have thousands separators. Carried forward from round 01; 'cast' is still the one undefined term."
+  }
+ },
+ "checks": {
+  "I1": "pass",
+  "I2": "pass",
+  "I3": "pass"
+ },
+ "findings": [
+  {
+   "id": "E-001",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "resolved",
+   "where": "/museum/network/decisions/6529nm-ap-01-out-008 · expanded · 1440x1000 and 390x844 · en-US",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+   "observation": "The section shows Voters 59 and says 'The table lists votes worth 0 TDH, which the Wave leaves out of its count of voters', but the 10 rows labelled 'Withdrawn' (counted 0, nothing in the cast column) are never defined, and the note does not say how many rows it refers to. The 'Last vote' cell for these rows is the time the vote was withdrawn, which is not stated.",
+   "consequence": "A reader cannot tell why 69 rows sit under 59 voters, or whether a withdrawn voter counted for or against; the Show 44 more votes disclosure hides exactly these rows.",
+   "change": "Name the case where it occurs: 'The table lists 10 withdrawn votes. A voter who set their vote back to 0 before the 24 hours began is shown as Withdrawn with 0 TDH; the Wave leaves them out of its count of voters.' Keep the existing zero-weight sentence for pages with only a late small vote (943899).",
+   "acceptance_check": "On 6529nm-ap-01-out-008 the note states the number of withdrawn rows and what Withdrawn means; the 943899 note still reads correctly for its one 0 TDH For row.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "Resolved: on 6529nm-ap-01-out-008 the section says \"Ten voters withdrew their votes, setting them back to 0 before the last twenty-four hours of the vote. Their rows show 0 TDH and the time each was set back to 0, and the Wave leaves them out of its count of voters.\" Ten matches the record (69 listed, 59 voters). 943899 reads \"One vote counted 0 TDH because, averaged over the twenty-four hours before the decision, it came to less than one whole TDH\", correct for its one 0 TDH For row. Round 02: both sentences unchanged; the ten Withdrawn rows' times all fall before 8 July 2026 12:00 UTC, twenty-four hours before the 9 July decision, as the sentence says (evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png)."
+  },
+  {
+   "id": "E-002",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "resolved",
+   "where": "/museum/network/decisions/1052714 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+   "observation": "For the undecided vote the table header still reads 'TDH counted' and the section still says the Wave 'weighs each vote by how long it stood in the twenty-four hours before the decision', while the note says each figure is the vote as it stood on 6 December. Nothing was counted and there is no decision. The section does not say voting was open, and 'Voters 20' sits beside the page's own 29 November read date for the same 20 people.",
+   "consequence": "The label and the weighting sentence promise a counted weight that does not exist for this vote; a reader may take the For and Against totals as a result.",
+   "change": "On an undecided vote, head the column 'TDH' (or 'TDH at the read') and replace the weighting sentence with: 'Voting was open on 6 December 2026. Each figure is the voter's vote as it stood then; the Wave counts votes only when it decides.'",
+   "acceptance_check": "On 1052714 no cell or sentence uses 'counted' or 'before the decision' as if a count existed; the section says voting was open and gives the read date once.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "Resolved: 1052714 now heads the column \"TDH\", opens \"Voting was open when the Museum read these votes on 6 December 2026; each figure, and each voter's name, is as it stood then\", gives 2,807,782 TDH as the standing figure (matches vote_total), and has no \"counted\" or \"before the decision\" wording. Round 02: unchanged (evidence/round-02/decisions-1052714-default-1440x1000-en-US.png)."
+  },
+  {
+   "id": "E-003",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "resolved",
+   "where": "/museum/network/decisions/1052437 and /1336667 · default · all viewports · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "Two totals appear and the section says only that 'The Wave gives no breakdown of its total'. The header shows For 89,341,833 and Against 144,997 but never the net; the Wave's 85,650,475 and the table's 89,196,836 appear in one long sentence. On 1052437 the 3,546,361 gap is left unexplained, and the reader is not told which figure the Wave used to decide.",
+   "consequence": "The primary task is to find the totals. A visitor cannot tell which of two figures is the vote's result, or whether the 3.5 million difference changes the outcome.",
+   "change": "Put the net in the summary as its own labelled line ('Net, from the table: 89,196,836 TDH') and split the note: 'The Wave stored 85,650,475 TDH as the vote's total when it decided. The table adds up to 89,196,836 TDH, 3,546,361 more. The Wave does not say how it reached its figure.' Add that both are above the Wave's threshold only if the record carries the threshold.",
+   "acceptance_check": "On 1052437 the net, the Wave's stored total and the difference are each a labelled number readable without parsing a sentence, and the note says which one the Wave used.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "Resolved: on 1052437 the header shows Net of the listed votes 89,196,836 TDH, The Wave's own total 85,650,475 TDH and Difference 3,546,361 TDH, all matching the record, and the note says the Wave's own total is the final vote it recorded when it decided. Round 02: unchanged at all three widths (evidence/round-02/decisions-1052437-default-1440x1000-en-US.png, evidence/round-02/decisions-1052437-default-390x844-en-US.png)."
+  },
+  {
+   "id": "E-004",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P3",
+   "status": "resolved",
+   "where": "All five routes · default · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "'how long it stood in the twenty-four hours before the decision' is loose: the Wave counts the average of the vote across those 24 hours.",
+   "consequence": "Slightly vague about the rule; the reader still gets the idea that late votes count less.",
+   "change": "'The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.'",
+   "acceptance_check": "The sentence names the average over 24 hours.",
+   "admission": "baseline",
+   "reopen_reason": null,
+   "resolution": "Resolved: the sentence now reads \"The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.\" Round 02: unchanged on the four decided pages."
+  },
+  {
+   "id": "E-005",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P3",
+   "status": "open",
+   "where": "/museum/network/decisions/943899, /1052437, /1336667 and /6529nm-ap-01-out-008 · default and expanded · all viewports · en-US",
+   "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png",
+   "observation": "Under a counted figure a small grey line reads 'cast' and a number, and no header or sentence says what cast means. The only nearby explanation, 'The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part', covers rows where the counted figure is below the cast one (1052437: a vote against, counted 144,997, cast 420,000). It does not cover rows where the counted figure is above the cast one because the voter lowered the vote in the last twenty-four hours. On 6529nm-ap-01-out-008, above the disclosure: one row counted 22,485 with cast 1, and one counted 183,296 with cast 165,290. On 943899 expanded: a row counted 757 with cast 69. The figures match the tallies, and the strings are the same as in round 01.",
+   "consequence": "A reader may not know that cast is the vote as the voter last set it and counted is the figure the Wave used. A row reading 22,485 with cast 1 looks like an error.",
+   "change": "After the late-vote sentence, define cast in words that hold both ways: 'Where a vote was set or changed in those twenty-four hours, the row also gives the vote as the voter last set it, marked \"cast\".' The round 01 draft, 'Where a vote counted less than the voter set…', would be untrue for three rows on 6529nm-ap-01-out-008 and one on 943899, each counted above its cast figure.",
+   "acceptance_check": "The section defines cast once, in words, on every page that shows a cast line, and the definition is true of rows whose counted figure is above the cast figure (counted 22,485, cast 1, on 6529nm-ap-01-out-008; counted 757, cast 69, on 943899).",
+   "admission": "regression",
+   "reopen_reason": null,
+   "round_02_note": "Still open: the definition is missing in round 02. It stays P3 because the counted figure the primary task reads is labelled and correct, and only the secondary cast line is undefined, so J07 is not lowered. The observation and the suggested copy are wider than in round 01 because the round 01 draft would be untrue for rows where the vote was lowered late."
+  }
+ ],
+ "preserve": [
+  "Plain section title and the Decided / For / Against and Proposed / Voters summary, matching the tally records on all five pages",
+  "Net of the listed votes / The Wave's own total / Difference as three labelled figures, shown only where the list and the Wave differ, with the note that the Wave's own total is the final vote it recorded when it decided",
+  "The Wave's rule sentence with the 69,000,000 threshold on Museum Wave pages only, and the open-vote version that gives where the proposal stood (2,807,782 TDH)",
+  "The 'Voting was open when the Museum read these votes' opening and the 'TDH' column on the undecided vote",
+  "The withdrawn and zero-weight sentences, each shown only on pages where the case occurs, with counts in words",
+  "'Show 108 more votes' and 'Show 44 more votes', matching the rows behind the disclosure, and 'Show fewer votes' once open",
+  "The 'Voter names are as 6529.io showed them on 6 December 2026.' caption and the UTC column header",
+  "No promotional or governance-theater language in the section"
+ ]
+}

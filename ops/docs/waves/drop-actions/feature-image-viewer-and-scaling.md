@@ -55,7 +55,9 @@ HD highlights when the original is selected. Choose
    - `Open in new tab` opens the source URL in a new tab; in the native app it
      is `Open in browser`.
    - `Download media` saves the source image; in the native app it is
-     `Save or share media` and opens the share sheet. Android app versions
+     `Save or share media` and opens the share sheet. On supported iOS builds,
+     that sheet offers `Save to Photos` for compatible images and videos.
+     Android app versions
      that can save to the phone keep `Download media`, which saves the image
      to the phone's gallery (videos too; other files to Downloads), and add
      `Share media`, which opens the share sheet.

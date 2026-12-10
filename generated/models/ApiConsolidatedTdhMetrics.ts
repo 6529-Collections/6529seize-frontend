@@ -15,25 +15,55 @@ import { ApiConsolidatedTdhView } from '../models/ApiConsolidatedTdhView';
 import { HttpFile } from '../http/http';
 
 export class ApiConsolidatedTdhMetrics {
+    /**
+    * The collector\'s wallets, joined with hyphens.
+    */
     'consolidation_key'?: string;
     'handle'?: string | null;
     'pfp_url'?: string | null;
     'rep_score'?: number | null;
     'cic_score'?: number | null;
     'primary_wallet'?: string | null;
+    /**
+    * The collector\'s wallets or their ENS names, joined with \" - \".
+    */
     'consolidation_display'?: string | null;
+    /**
+    * The tokens held in the `content` collection, or in all four collections without `content`.
+    */
     'balance'?: number;
+    /**
+    * The number of different Meme Cards held.
+    */
     'unique_memes'?: number;
+    /**
+    * The number of Meme Cards, or of the season\'s cards with `content=Memes` and `season`.
+    */
     'unique_memes_total'?: number;
+    /**
+    * The number of full sets of every Meme Card held.
+    */
     'memes_cards_sets'?: number;
+    /**
+    * The collector\'s level.
+    */
     'level'?: number;
+    /**
+    * The collector\'s boosted TDH across all collections.
+    */
     'total_tdh'?: number;
     /**
     * Selected TDH value for the requested tdh_view.
     */
     'tdh'?: number;
     'tdh_view'?: ApiConsolidatedTdhView;
+    /**
+    * The boosted TDH of the `content` collection, or of all collections.
+    */
     'boosted_tdh'?: number;
+    /**
+    * The TDH before boosts of the `content` collection, or of all collections.
+    */
     'unboosted_tdh'?: number;
     /**
     * Daily TDH change for the requested tdh_view.

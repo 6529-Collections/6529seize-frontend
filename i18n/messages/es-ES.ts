@@ -4,6 +4,7 @@ import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.es-ES.json"
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.es-ES.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.es-ES.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.es-ES.json";
+import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork.es-ES.json";
 import { ES_ES_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { ES_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { ES_ES_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -56,6 +57,7 @@ export const ES_ES_MESSAGES = {
   ...delegationTapGuideMessages,
   ...networkTdhConsolidationMessages,
   ...identityMoveMessages,
+  ...safeCollectingNetworkMessages,
   ...ES_SUBMISSION_DISCOVERY_MESSAGES,
   ...ES_ES_DROP_REQUIREMENT_MESSAGES,
   ...ES_ES_DROP_METADATA_MESSAGES,
@@ -291,6 +293,13 @@ export const ES_ES_MESSAGES = {
   "media.download": "Descargar",
   "media.downloading": "Descargando",
   "media.saveOrShareMedia": "Guardar o compartir multimedia",
+  "media.saveToPhotos": "Guardar en Fotos",
+  "media.savedToPhotos": "Guardado en Fotos.",
+  "media.photosAccessDenied":
+    "Permite el acceso a Fotos en los ajustes de iOS para guardar este archivo.",
+  "media.photosSaveFailed":
+    "No se pudo guardar este archivo en Fotos. Inténtalo de nuevo o elige «Guardar en Archivos».",
+  "media.photosDismiss": "Aceptar",
   "saveToDevice.share": "Compartir",
   "saveToDevice.shareNamed": "Compartir {name}",
   "saveToDevice.shareMedia": "Compartir multimedia",

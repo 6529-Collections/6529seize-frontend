@@ -39,7 +39,7 @@ export class ApiNotificationAdditionalContextV2 {
     'submitted_at'?: number;
     'reason'?: ApiVotingCreditReleaseReason;
     /**
-    * Submission title saved before winning or deletion.
+    * Submission title when the credit was released: before a win or deletion, or the edited title after an edit.
     */
     'submission_title'?: string;
     /**
@@ -69,7 +69,10 @@ export class ApiNotificationAdditionalContextV2 {
     'rater_rating'?: number;
     'total'?: number;
     'category'?: string;
-    'vote'?: number;
+    /**
+    * Null for an ALL_DROPS notification.
+    */
+    'vote'?: number | null;
     'vote_change'?: number;
     'total_vote'?: number;
     'reaction'?: string;

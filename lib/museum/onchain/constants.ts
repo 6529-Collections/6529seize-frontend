@@ -1,4 +1,28 @@
 import type { Address, Hex } from "viem";
+import { sepolia } from "viem/chains";
+
+/**
+ * The network the registry runs on, and how the pages name it and link to
+ * it. Every chain ID, RPC request, explorer link and network name the Museum
+ * pages use comes from here, so a move to another network edits this object
+ * and the registry, owner and build in `ONCHAIN_MUSEUM_SOURCE` below.
+ */
+export const ONCHAIN_MUSEUM_NETWORK = {
+  /** The viem chain the registry is read on; its ID is the chain ID checked. */
+  chain: sepolia,
+  rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+  /** The block explorer for registry addresses, transactions and blocks. */
+  explorerUrl: "https://sepolia.etherscan.io",
+  /** The explorer's name as the pages write it. */
+  explorerName: "Sepolia Etherscan",
+  /** The network's name as the pages write it. */
+  name: "Sepolia",
+  /**
+   * A test network: the pages say the registry is a test contract and name
+   * the move to Ethereum mainnet. False hides those sentences.
+   */
+  testnet: true as boolean,
+} as const;
 
 /**
  * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
@@ -21,7 +45,9 @@ const ONCHAIN_MUSEUM_CODE_HASH: Hex =
 /**
  * Every trust anchor of the route, in one place. The registry address and
  * owner are published by the Museum; the code hash and interface ID name the
- * unaudited build the registry runs. The release check follows the registry
+ * unaudited build the registry runs. `readRegistrySnapshot` reads no record
+ * from an address whose code hash, owner or interfaces differ from these, so
+ * the pages show the Museum as unavailable instead. The release check follows the registry
  * rather than a fixed count: at least `releases.min` releases, each sealed,
  * whose counts account for every version the subjects hold. Release 1 holds
  * the whole catalog (3,467 subjects at version 1); later releases add
@@ -29,8 +55,8 @@ const ONCHAIN_MUSEUM_CODE_HASH: Hex =
  * Museum's record on mainnet.
  */
 export const ONCHAIN_MUSEUM_SOURCE = {
-  chainId: 11155111,
-  rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+  chainId: ONCHAIN_MUSEUM_NETWORK.chain.id,
+  rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
   registry: ONCHAIN_MUSEUM_REGISTRY,
   owner: "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68" as Address,
   build: {
