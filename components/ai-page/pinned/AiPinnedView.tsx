@@ -4,28 +4,19 @@ import {
   ChevronDownIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/20/solid";
-import {
-  Fragment,
-  useCallback,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 
 import { formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { AiPinnedFile } from "@/lib/ai-page/pinned";
-import { useOptionalCookieConsent } from "@/components/cookies/CookieConsentContext";
 import AiPinnedCid, { type AiPinnedCopyText } from "./AiPinnedCid";
 import { Badge, Badges, Fact, LINK } from "./AiPinnedParts";
 import {
   AcceptLicense,
   fill,
-  GeoBlocked,
-  placeFor,
+  NotOffered,
   type AiPinnedAcceptText,
-  type AiPinnedGeoText,
-  type Place,
+  type AiPinnedNotOfferedText,
 } from "./AiPinnedGate";
 
 /** One registry entry, as the table, the search and its detail need it. */
@@ -40,13 +31,14 @@ export type AiPinnedRow = {
   readonly licenseUrl: string | null;
   readonly conditional: boolean;
   readonly conditions: string;
-  /** Where the license doesn't apply: "EU", "GB", "KR", "US". */
-  readonly excluded: readonly string[];
-  /** The same, in words, or null. */
+  /** Where the license doesn't apply, in words, or null. Such an entry's
+   * CIDs aren't offered on this site. */
   readonly territories: string | null;
   readonly size: string;
-  readonly filesCid: string;
-  readonly manifestCid: string;
+  /** Null for an entry under a conditional license: its CIDs come from
+   * the files route after the visitor accepts the license. */
+  readonly filesCid: string | null;
+  readonly manifestCid: string | null;
   /** Why 6529 AI doesn't serve it yet, or null. */
   readonly notServed: string | null;
   /** Why it is served on a Mac only, or null. */
@@ -99,7 +91,9 @@ export type AiPinnedText = {
     readonly territories: string;
   };
   readonly accept: AiPinnedAcceptText;
-  readonly geo: AiPinnedGeoText;
+  readonly notOffered: AiPinnedNotOfferedText;
+  /** A file's role in words, by the manifest's role name. */
+  readonly roles: Readonly<Record<string, string>>;
   readonly detail: {
     readonly model: string;
     readonly format: string;
@@ -133,7 +127,13 @@ export type AiPinnedText = {
 type Serve = "any" | "yes" | "no";
 type License = "any" | "permissive" | "conditional";
 type Files = readonly AiPinnedFile[];
-type FilesState = "loading" | "failed" | Files;
+/** What the files route answers for one entry. */
+type Loaded = {
+  readonly filesCid: string;
+  readonly manifestCid: string;
+  readonly files: Files;
+};
+type FilesState = "loading" | "failed" | Loaded;
 
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
@@ -211,7 +211,7 @@ function FileList({
           </tr>
         </thead>
         <tbody>
-          {files.map(([path, role, bytes, cid]) => (
+          {files.files.map(([path, role, bytes, cid]) => (
             <tr
               key={path}
               className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.04]"
@@ -220,7 +220,7 @@ function FileList({
                 {path}
               </td>
               <td className="tw-whitespace-nowrap tw-px-2.5 tw-py-1 tw-text-iron-400 max-sm:tw-hidden">
-                {role}
+                {text.roles[role] ?? role}
               </td>
               <td className="tw-whitespace-nowrap tw-px-2.5 tw-py-1 tw-text-right tw-tabular-nums tw-text-iron-300">
                 {formatBytes(bytes, text.sizes)}
@@ -244,31 +244,59 @@ function FileList({
   );
 }
 
+/** The row's two CIDs: from its props, or from the route once loaded. */
+function cidsOf(
+  row: AiPinnedRow,
+  state: FilesState | undefined
+): { readonly filesCid: string; readonly manifestCid: string } | null {
+  if (row.filesCid && row.manifestCid) {
+    return { filesCid: row.filesCid, manifestCid: row.manifestCid };
+  }
+  return typeof state === "object" ? state : null;
+}
+
+function Gate({
+  row,
+  state,
+  onAccept,
+  text,
+}: {
+  readonly row: AiPinnedRow;
+  readonly state: FilesState | undefined;
+  readonly onAccept: () => void;
+  readonly text: AiPinnedText;
+}) {
+  if (row.territories) {
+    return <NotOffered row={row} text={text.notOffered} linkClass={LINK} />;
+  }
+  let accept: "idle" | "loading" | "failed" = "idle";
+  if (state === "loading" || state === "failed") {
+    accept = state;
+  }
+  return (
+    <AcceptLicense
+      row={row}
+      state={accept}
+      onAccept={onAccept}
+      text={text.accept}
+    />
+  );
+}
+
 function Detail({
   row,
   files,
-  place,
-  locked,
   onAccept,
   text,
 }: {
   readonly row: AiPinnedRow;
   readonly files: FilesState | undefined;
-  readonly place: Place;
-  /** A conditional license not accepted yet: no CIDs, no files. */
-  readonly locked: boolean;
   readonly onAccept: () => void;
   readonly text: AiPinnedText;
 }) {
   const copyLabel = (what: string) =>
     fill(text.copyLabel, { what, name: row.name });
-  const hidden = place !== "allowed" || locked;
-  let gate: ReactNode = null;
-  if (place !== "allowed") {
-    gate = <GeoBlocked row={row} place={place} text={text.geo} />;
-  } else if (locked) {
-    gate = <AcceptLicense row={row} onAccept={onAccept} text={text.accept} />;
-  }
+  const cids = cidsOf(row, files);
   return (
     <div className="tw-flex tw-flex-col tw-gap-4">
       {(row.notServed ?? row.macOnly) && (
@@ -284,18 +312,18 @@ function Detail({
           )}
         </Fact>
         <Fact label={text.detail.format}>{row.format}</Fact>
-        {!hidden && (
+        {cids && (
           <>
             <Fact label={text.table.folder}>
               <AiPinnedCid
-                cid={row.filesCid}
+                cid={cids.filesCid}
                 text={text.copy}
                 label={copyLabel(text.copyWhat.folder)}
               />
             </Fact>
             <Fact label={text.table.manifest}>
               <AiPinnedCid
-                cid={row.manifestCid}
+                cid={cids.manifestCid}
                 text={text.copy}
                 label={copyLabel(text.copyWhat.manifest)}
               />
@@ -350,8 +378,8 @@ function Detail({
           </Fact>
         </div>
       </dl>
-      {hidden ? (
-        gate
+      {cids === null ? (
+        <Gate row={row} state={files} onAccept={onAccept} text={text} />
       ) : (
         <div>
           <h3 className="tw-m-0 tw-mb-2 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
@@ -384,14 +412,9 @@ export default function AiPinnedView({
   const [license, setLicense] = useState<License>("any");
   const [engine, setEngine] = useState("any");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // Each opened entry's CIDs and files, as the files route answered. For a
+  // conditional license, only after the visitor accepted it on this visit.
   const [files, setFiles] = useState<Readonly<Record<string, FilesState>>>({});
-  // Conditional licenses accepted on this visit: their CIDs and files show.
-  const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
-  // The site's country check. Without it, a territory-limited model stays
-  // hidden: "unknown" never counts as allowed.
-  const consent = useOptionalCookieConsent();
-  const country = consent?.country ?? "";
-  const pending = consent?.isCountryPending ?? false;
 
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -402,38 +425,42 @@ export default function AiPinnedView({
       if (license === "permissive" && row.conditional) return false;
       if (engine !== "any" && !row.engines.includes(engine)) return false;
       if (words.length === 0) return true;
-      const cids = row.conditional ? "" : `${row.filesCid} ${row.manifestCid}`;
+      const cids = `${row.filesCid ?? ""} ${row.manifestCid ?? ""}`;
       const haystack =
         `${row.name} ${row.model} ${row.publisher ?? ""} ${row.does} ${row.license} ${cids}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
   }, [rows, query, serve, license, engine]);
 
-  const load = useCallback(async (name: string) => {
+  // A permissive entry: GET. A conditional one: POST, sent only by its
+  // "I accept the license" button.
+  const load = useCallback(async (name: string, accepted: boolean) => {
     setFiles((now) => ({ ...now, [name]: "loading" }));
     try {
       const response = await fetch(
-        `/ai/models/pinned/files/${encodeURIComponent(name)}`
+        `/ai/models/pinned/files/${encodeURIComponent(name)}`,
+        accepted
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ accept: true }),
+            }
+          : undefined
       );
       if (!response.ok) {
         throw new Error(String(response.status));
       }
-      const body = (await response.json()) as { files: Files };
-      setFiles((now) => ({ ...now, [name]: body.files }));
+      const body = (await response.json()) as Loaded;
+      setFiles((now) => ({ ...now, [name]: body }));
     } catch {
       setFiles((now) => ({ ...now, [name]: "failed" }));
     }
   }, []);
 
-  const place = (row: AiPinnedRow) => placeFor(row.excluded, country, pending);
-  const locked = (row: AiPinnedRow) =>
-    row.conditional && !accepted.has(row.name);
-  const hidden = (row: AiPinnedRow) => place(row) !== "allowed" || locked(row);
-
-  const loadOnce = (name: string) => {
-    const state = files[name];
+  const loadOnce = (row: AiPinnedRow, accepted: boolean) => {
+    const state = files[row.name];
     if (state === undefined || state === "failed") {
-      void load(name);
+      void load(row.name, accepted);
     }
   };
 
@@ -443,17 +470,16 @@ export default function AiPinnedView({
       next.delete(row.name);
     } else {
       next.add(row.name);
-      if (!hidden(row)) {
-        loadOnce(row.name);
+      if (!row.conditional) {
+        loadOnce(row, false);
       }
     }
     setOpen(next);
   };
 
   const accept = (row: AiPinnedRow) => {
-    setAccepted((now) => new Set(now).add(row.name));
-    if (place(row) === "allowed") {
-      loadOnce(row.name);
+    if (!row.territories) {
+      loadOnce(row, true);
     }
   };
 
@@ -595,6 +621,7 @@ export default function AiPinnedView({
               {shown.map((row) => {
                 const expanded = open.has(row.name);
                 const id = `pinned-${row.name}`;
+                const cids = cidsOf(row, files[row.name]);
                 return (
                   <Fragment key={row.name}>
                     <tr
@@ -660,7 +687,7 @@ export default function AiPinnedView({
                       >
                         {row.size}
                       </td>
-                      {hidden(row) ? (
+                      {cids === null ? (
                         <td colSpan={2} className={`${cell} max-xl:tw-hidden`}>
                           <button
                             type="button"
@@ -668,18 +695,18 @@ export default function AiPinnedView({
                               event.stopPropagation();
                               openRow(row);
                             }}
-                            className="tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-font-medium tw-text-amber-200 tw-underline tw-decoration-amber-200/40 tw-underline-offset-2 hover:tw-text-amber-100 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-amber-300"
+                            className={`tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-font-medium tw-underline tw-underline-offset-2 focus:tw-outline-none focus-visible:tw-ring-2 ${row.territories ? "tw-text-rose-200 tw-decoration-rose-200/40 hover:tw-text-rose-100 focus-visible:tw-ring-rose-300" : "tw-text-amber-200 tw-decoration-amber-200/40 hover:tw-text-amber-100 focus-visible:tw-ring-amber-300"}`}
                           >
-                            {place(row) === "allowed"
-                              ? text.accept.short
-                              : text.geo.short}
+                            {row.territories
+                              ? text.notOffered.short
+                              : text.accept.short}
                           </button>
                         </td>
                       ) : (
                         <>
                           <td className={`${cell} max-xl:tw-hidden`}>
                             <AiPinnedCid
-                              cid={row.filesCid}
+                              cid={cids.filesCid}
                               short
                               text={text.copy}
                               label={fill(text.copyLabel, {
@@ -690,7 +717,7 @@ export default function AiPinnedView({
                           </td>
                           <td className={`${cell} max-xl:tw-hidden`}>
                             <AiPinnedCid
-                              cid={row.manifestCid}
+                              cid={cids.manifestCid}
                               short
                               text={text.copy}
                               label={fill(text.copyLabel, {
@@ -711,8 +738,6 @@ export default function AiPinnedView({
                           <Detail
                             row={row}
                             files={files[row.name]}
-                            place={place(row)}
-                            locked={locked(row)}
                             onAccept={() => accept(row)}
                             text={text}
                           />

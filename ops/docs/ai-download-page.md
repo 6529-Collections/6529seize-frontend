@@ -101,27 +101,41 @@ issues in their own lead.
   pins on its own IPFS origin. Four counts sit at the top: entries,
   entries 6529 AI can serve, conditional licenses, and the size on the
   origin. Under them is the registry index's CID, with a copy button, the
-  config lines that name it and the 6529-ai commit the data comes from.
-  One table holds the entries. It has a search (name, publisher or CID)
-  and filters for serving, license class and engine. A row gives what the
-  entry does, its engine, license and size, and its folder and manifest
-  CIDs with copy buttons. The CID columns show from 1280 px; a phone keeps
-  the name and size.
-  A conditional license's CIDs and files show only after the visitor
-  presses "I accept the license" on its row, for that visit. The three
-  models whose license doesn't apply in some territories also wait for
-  the site's country check (`policies/country-check`, the one cookie
-  consent uses). Their CIDs stay hidden in those territories, while the
-  check runs, and when it gives no country. This is a notice on the page,
-  not access control: the CIDs are in the public 6529-ai repository. Badges mark the entries 6529
-  AI doesn't serve yet, a Mac-only (MLX) entry, a conditional license and
-  a model whose refusals were removed. A row opens to the model, its
-  format, both CIDs in full, its Hugging Face source at the pinned
-  revision, its license and conditions, and its files with each file's
-  CID. The file list loads when the row first opens, from
-  `/ai/models/pinned/files/<entry>`, built as static JSON. Under the table,
-  the folders on the origin that no entry lists. No IPFS host or gateway
-  is named or linked.
+  config lines that name it, the 6529-ai deploy config they come from,
+  and the 6529-ai commit the data comes from.
+- **Pin them yourself**, on the same page, asks people who only want a
+  download to use Hugging Face, and asks for pinners. The steps use
+  Kubo. Install it and run `ipfs init --profile server` (plain
+  `ipfs init` on a home computer). The page says where Kubo keeps its
+  data and how `IPFS_PATH` moves it. Then `ipfs daemon`, and a button
+  that copies the CIDs of the registry index and of every entry under a
+  permissive license, with their whole folders' size. The last step
+  pins each one, with a command for macOS or Linux and one for Windows
+  PowerShell.
+- The table has a search (name, publisher, or folder or manifest CID)
+  and filters for serving, license class and engine. A row gives what
+  the entry does, its engine, license and size, a link to its Hugging
+  Face source at the pinned revision, and its folder and manifest CIDs
+  with copy buttons. The CID columns show from 1280 px; a phone keeps the
+  name and size. Badges mark the entries 6529 AI doesn't serve yet, a
+  Mac-only (MLX) entry, a conditional license, a license that doesn't
+  apply in some territories, and a model whose refusals were removed. A
+  row opens to the model, its format, both CIDs in full, its source, its
+  license and conditions, and its files with each file's role and CID.
+  Under the table, the folders on the origin that no entry lists. No
+  IPFS host or gateway is named or linked.
+- A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,
+  answered per request. A permissive entry's come with the page and its
+  files load by GET when the row first opens. A conditional entry's CIDs
+  aren't in the page at all, neither its HTML nor its inline data: the
+  row's "I accept the license" button sends a POST with
+  `{"accept": true}`, and the answer is not cached. The acceptance lasts
+  until the page reloads. The three models whose license doesn't apply
+  in some territories get no CIDs from the site: the route refuses them
+  with 451, because the server has no country for the visitor it can
+  trust. Their rows link to Hugging Face instead. The page asks, and can
+  do no more: the registry index lists every entry's CIDs, and anyone can
+  read it.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a
@@ -214,10 +228,14 @@ through `git show`, and computes the index's CID from its bytes. From
 `SPEECH_REFUSALS`, and stops if either names none. The script holds its
 own copy of the service's `modality_of`, which decides the route that
 serves a model, so a change there needs the same change in the script.
-When the registry changes, run `node scripts/ai-page/build-pinned-models.mjs
-<6529-ai checkout> [commit]` and commit both files as written. The commit
-defaults to the checkout's `origin/main`. Prettier
-leaves them as they are.
+Two more lists in the script are hand copies too: `SERVED_ENGINES`, the
+engines 6529 AI runs, and `REFUSALS_REMOVED_NAMES`, the models whose
+refusals were removed under a name that doesn't say so. Each entry also
+gets its whole folder's size from `pins/ipfs.tsv`, since entries that
+share a folder list only their own files. When the registry changes, run
+`node scripts/ai-page/build-pinned-models.mjs <6529-ai checkout> [commit]`
+and commit both files as written. The commit defaults to the checkout's
+`origin/main`. Prettier leaves them as they are.
 
 ## The models data
 

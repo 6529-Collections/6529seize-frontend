@@ -27,6 +27,24 @@ const TWO_DECIMALS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const GITHUB = "https://github.com";
 // Filled in the browser, per model.
 const TERRITORIES_SLOT = "{territories}";
+const SLOT = "\u0000";
+// A 6529-ai deploy config that names the index this way.
+const CONFIG_FILE = "deploy/aws/registry-cpu.toml";
+// The manifest's file roles, as 6529-ai's FILE_ROLES lists them.
+const FILE_ROLES = [
+  "weights",
+  "projector",
+  "text-encoder",
+  "vae",
+  "tokenizer",
+  "config",
+  "chat-template",
+  "license",
+  "notice",
+  "model-card",
+  "conditions",
+  "extra",
+] as const;
 
 function formatTotal(bytes: number): string {
   return bytes >= 1_000_000_000_000
@@ -69,9 +87,16 @@ function territoryWords(excluded: readonly string[]): string | null {
   );
 }
 
-function row(entry: AiPinnedEntry): AiPinnedRow {
+/**
+ * One entry as the client table gets it. A conditional entry's CIDs stay
+ * on the server: the files route sends them after the visitor accepts the
+ * license, so they aren't in the page's props or its inline data.
+ * @api Exported for the page's tests.
+ */
+export function aiPinnedRow(entry: AiPinnedEntry): AiPinnedRow {
   const hf = entry.hf;
   const excluded = entry.license.territories?.excluded ?? [];
+  const open = entry.license.class === "permissive";
   return {
     name: entry.name,
     model: entry.model,
@@ -85,11 +110,10 @@ function row(entry: AiPinnedEntry): AiPinnedRow {
     licenseUrl: entry.license.url,
     conditional: entry.license.class === "conditional",
     conditions: entry.license.summary,
-    excluded,
     territories: territoryWords(excluded),
     size: formatAiFileSize(entry.bytes) ?? "",
-    filesCid: entry.filesCid,
-    manifestCid: entry.manifestCid,
+    filesCid: open ? entry.filesCid : null,
+    manifestCid: open ? entry.manifestCid : null,
     notServed:
       entry.cannotServe && entry.cannotServe !== "macOnly"
         ? t(LOCALE, `ai.pinned.why.${entry.cannotServe}`)
@@ -165,24 +189,24 @@ function viewText(): AiPinnedText {
     accept: {
       title: k("ai.pinned.accept.title"),
       body: t(LOCALE, "ai.pinned.accept.body", { license: "{license}" }),
-      territories: t(LOCALE, "ai.pinned.accept.territories", {
-        territories: TERRITORIES_SLOT,
-      }),
       button: k("ai.pinned.accept.button"),
       short: k("ai.pinned.accept.short"),
+      loading: k("ai.pinned.accept.loading"),
+      failed: k("ai.pinned.accept.failed"),
     },
-    geo: {
-      blocked: t(LOCALE, "ai.pinned.geo.blocked", {
-        license: "{license}",
+    notOffered: {
+      body: t(LOCALE, "ai.pinned.notOffered.body", {
         territories: TERRITORIES_SLOT,
       }),
-      unknown: t(LOCALE, "ai.pinned.geo.unknown", {
-        license: "{license}",
-        territories: TERRITORIES_SLOT,
-      }),
-      pending: k("ai.pinned.geo.pending"),
-      short: k("ai.pinned.geo.short"),
+      hf: k("ai.pinned.notOffered.hf"),
+      short: k("ai.pinned.notOffered.short"),
     },
+    roles: Object.fromEntries(
+      FILE_ROLES.map((role) => [
+        role,
+        t(LOCALE, `ai.pinned.role.${role}` as MessageKey),
+      ])
+    ),
     detail: {
       model: k("ai.pinned.detail.model"),
       format: k("ai.pinned.detail.format"),
@@ -217,6 +241,22 @@ function viewText(): AiPinnedText {
       kb: t(LOCALE, "ai.files.size.kb", { size: "{size}" }),
     },
   };
+}
+
+/** "As 6529-ai's deploy/aws/registry-cpu.toml writes it.", the file a link. */
+function ConfigSource({ url }: { readonly url: string }) {
+  const [before = "", after = ""] = t(LOCALE, "ai.pinned.index.configSource", {
+    file: SLOT,
+  }).split(SLOT);
+  return (
+    <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
+      {before}
+      <a href={url} target="_blank" rel="noopener noreferrer" className={LINK}>
+        {CONFIG_FILE}
+      </a>
+      {after}
+    </p>
+  );
 }
 
 function Stat({
@@ -322,6 +362,9 @@ export default function AiPinnedPage() {
           what={t(LOCALE, "ai.pinned.index.configWhat")}
           code={`[registry]\nindex = "${source.indexCid}"`}
         />
+        <ConfigSource
+          url={`${GITHUB}/${source.repository}/blob/${source.commit}/${CONFIG_FILE}`}
+        />
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
           {t(LOCALE, "ai.pinned.source", {
             repository: source.repository,
@@ -381,7 +424,7 @@ export default function AiPinnedPage() {
 
       <div className="tw-mt-6 tw-min-w-0">
         <AiPinnedView
-          rows={snapshot.entries.map(row)}
+          rows={snapshot.entries.map(aiPinnedRow)}
           engines={engines}
           text={viewText()}
         />

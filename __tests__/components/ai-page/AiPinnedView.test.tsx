@@ -1,0 +1,108 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { isValidElement, type ComponentProps, type ReactNode } from "react";
+
+import AiPinnedPage from "@/components/ai-page/pinned/AiPinnedPage";
+import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
+import { getAiPinnedSnapshot } from "@/lib/ai-page/pinned";
+
+type ViewProps = ComponentProps<typeof AiPinnedView>;
+
+/** The props the page gives the client table. */
+function viewProps(node: ReactNode): ViewProps | null {
+  if (Array.isArray(node)) {
+    for (const child of node as ReactNode[]) {
+      const found = viewProps(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!isValidElement(node)) return null;
+  if (node.type === AiPinnedView) return node.props as ViewProps;
+  return viewProps((node.props as { children?: ReactNode }).children);
+}
+
+describe("AiPinnedView's license gate", () => {
+  const snapshot = getAiPinnedSnapshot();
+  const conditional = snapshot.entries.filter(
+    (e) => e.license.class === "conditional" && !e.license.territories
+  );
+  const first = conditional[0]!;
+  const second = conditional[1]!;
+  const limited = snapshot.entries.find((e) => e.license.territories)!;
+  const props = viewProps(AiPinnedPage())!;
+  const pick = new Set([first.name, second.name, limited.name]);
+  const rows = props.rows.filter((row) => pick.has(row.name));
+  const fetchMock = jest.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string) => {
+      const name = decodeURIComponent(url.split("/").pop()!);
+      const entry = snapshot.entries.find((e) => e.name === name)!;
+      return new Response(
+        JSON.stringify({
+          name,
+          filesCid: entry.filesCid,
+          manifestCid: entry.manifestCid,
+          files: [["model.gguf", "weights", 1000, entry.manifestCid]],
+        }),
+        { status: 200 }
+      );
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  it("loads a conditional entry's CIDs only for the row whose license is accepted", async () => {
+    const user = userEvent.setup();
+    render(<AiPinnedView {...props} rows={rows} />);
+    expect(document.body.textContent).not.toContain(first.manifestCid);
+
+    await user.click(
+      screen.getByRole("button", { name: `Show details: ${first.name}` })
+    );
+    await user.click(
+      screen.getByRole("button", { name: `Show details: ${second.name}` })
+    );
+    // Opening a conditional row asks the server for nothing.
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const detail = document.getElementById(`pinned-${first.name}`)!;
+    await user.click(
+      within(detail).getByRole("button", { name: "I accept the license" })
+    );
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(first.filesCid)
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`/ai/models/pinned/files/${first.name}`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ accept: true });
+    // The other conditional row is still waiting for its own acceptance.
+    expect(document.body.textContent).not.toContain(second.filesCid);
+    expect(
+      within(document.getElementById(`pinned-${second.name}`)!).getByRole(
+        "button",
+        { name: "I accept the license" }
+      )
+    ).toBeTruthy();
+  });
+
+  it("offers no acceptance, and asks for nothing, for a territory-limited entry", async () => {
+    const user = userEvent.setup();
+    render(<AiPinnedView {...props} rows={rows} />);
+    await user.click(
+      screen.getByRole("button", { name: `Show details: ${limited.name}` })
+    );
+    const detail = document.getElementById(`pinned-${limited.name}`)!;
+    expect(
+      within(detail).queryByRole("button", { name: "I accept the license" })
+    ).toBeNull();
+    expect(detail.textContent).toContain("doesn't offer this model's CIDs");
+    expect(
+      within(detail).getByRole("link", { name: /Hugging Face/ })
+    ).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

@@ -145,6 +145,12 @@ for (const line of show("pins/ipfs.tsv").split("\n").slice(1)) {
   folders.set(model, folder);
 }
 
+// A folder's size by its CID. Entries that share a folder list only their
+// own files, and pinning the folder pins all of them.
+const folderByCid = new Map(
+  [...folders.values()].filter((f) => f.dirCid).map((f) => [f.dirCid, f])
+);
+
 const leftOut = new Map(
   show("pins/registry/left-out.tsv")
     .split("\n")
@@ -155,6 +161,16 @@ const leftOut = new Map(
       return [model, reason.join("\t")];
     })
 );
+
+function folderOf(entry) {
+  const folder = folderByCid.get(entry.filesCid);
+  if (!folder) {
+    throw new Error(
+      `${entry.name}: no complete folder ${entry.filesCid} in ipfs.tsv`
+    );
+  }
+  return folder;
+}
 
 const entries = [];
 const files = {};
@@ -187,6 +203,8 @@ for (const entry of index.models) {
     },
     bytes: entry.totalBytes,
     files: manifest.files.length,
+    folderBytes: folderOf(entry).bytes,
+    folderFiles: folderOf(entry).files,
     filesCid: entry.filesCid,
     manifestCid: entry.manifestCid,
     hf: source ? { repo: source.repo, revision: source.revision } : null,

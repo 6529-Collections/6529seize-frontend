@@ -50,6 +50,10 @@ export type AiPinnedEntry = {
   };
   readonly bytes: number;
   readonly files: number;
+  /** The whole folder, which entries sharing it each list only part of:
+   * pinning the folder CID pins all of it. */
+  readonly folderBytes: number;
+  readonly folderFiles: number;
   readonly filesCid: string;
   readonly manifestCid: string;
   readonly hf: { readonly repo: string; readonly revision: string } | null;

@@ -14,7 +14,7 @@ const KUBO_INSTALL = "https://docs.ipfs.tech/install/command-line/";
 /**
  * The CIDs anyone may pin without accepting a license first: the registry
  * index, then the folder and manifest of every entry under a permissive
- * license. A folder two entries share is listed once.
+ * license. A folder two entries share is listed and sized once, whole.
  * @api Exported for the page's tests.
  */
 export function aiPinnedPermissiveCids(snapshot: AiPinnedSnapshot) {
@@ -28,7 +28,7 @@ export function aiPinnedPermissiveCids(snapshot: AiPinnedSnapshot) {
     entries += 1;
     cids.add(entry.filesCid);
     cids.add(entry.manifestCid);
-    folders.set(entry.filesCid, entry.bytes);
+    folders.set(entry.filesCid, entry.folderBytes);
   }
   const bytes = [...folders.values()].reduce((sum, size) => sum + size, 0);
   return { cids: [...cids], entries, bytes };
@@ -75,6 +75,27 @@ export default function AiPinnedPinning({
         </li>
         <li className={step}>
           <div className="tw-flex tw-flex-col tw-gap-2">
+            <span>{t(LOCALE, "ai.pinned.pin.init")}</span>
+            <AiCodeBlock
+              label={t(LOCALE, "ai.pinned.pin.terminal")}
+              what={t(LOCALE, "ai.pinned.pin.initWhat")}
+              code="ipfs init --profile server"
+            />
+            <span className={AI_MUTED}>{t(LOCALE, "ai.pinned.pin.path")}</span>
+          </div>
+        </li>
+        <li className={step}>
+          <div className="tw-flex tw-flex-col tw-gap-2">
+            <span>{t(LOCALE, "ai.pinned.pin.daemon")}</span>
+            <AiCodeBlock
+              label={t(LOCALE, "ai.pinned.pin.terminal")}
+              what={t(LOCALE, "ai.pinned.pin.daemonWhat")}
+              code="ipfs daemon"
+            />
+          </div>
+        </li>
+        <li className={step}>
+          <div className="tw-flex tw-flex-col tw-gap-2">
             <span>
               {t(LOCALE, "ai.pinned.pin.list", {
                 count: formatNumber(LOCALE, cids.length),
@@ -99,9 +120,14 @@ export default function AiPinnedPinning({
           <div className="tw-flex tw-flex-col tw-gap-2">
             <span>{t(LOCALE, "ai.pinned.pin.run")}</span>
             <AiCodeBlock
-              label={t(LOCALE, "ai.pinned.pin.command")}
+              label={t(LOCALE, "ai.pinned.pin.unix")}
               what={t(LOCALE, "ai.pinned.pin.commandWhat")}
               code="xargs -n1 ipfs pin add < cids.txt"
+            />
+            <AiCodeBlock
+              label={t(LOCALE, "ai.pinned.pin.windows")}
+              what={t(LOCALE, "ai.pinned.pin.commandWhat")}
+              code="Get-Content cids.txt | ForEach-Object { ipfs pin add $_ }"
             />
           </div>
         </li>
