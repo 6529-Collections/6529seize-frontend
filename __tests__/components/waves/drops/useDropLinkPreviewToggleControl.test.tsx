@@ -51,6 +51,7 @@ function createDrop(hideLinkPreview = false): ApiDrop {
     rank: null,
     wave: {
       id: "wave-1",
+      chain_id: null,
       name: "Wave",
       picture: null,
       description_drop_id: "description-drop-1",

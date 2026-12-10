@@ -42593,9 +42593,15 @@ components:
       type: object
       required:
         - is_hidden
+        - chain_id
       properties:
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         author:
@@ -42701,6 +42707,7 @@ components:
         - visible
         - is_private
         - stays_on_site
+        - chain_id
       properties:
         stays_on_site:
           type: boolean
@@ -42710,6 +42717,11 @@ components:
             it moves to the 6529 chain.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         group:
@@ -42748,6 +42760,7 @@ components:
         - visible
         - is_private
         - stays_on_site
+        - chain_id
       properties:
         stays_on_site:
           type: boolean
@@ -42757,6 +42770,11 @@ components:
             it moves to the 6529 chain.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         group:
@@ -54683,6 +54701,7 @@ components:
         - pinned
         - identity_wave
         - stays_on_site
+        - chain_id
       properties:
         stays_on_site:
           type: boolean
@@ -55405,6 +55424,7 @@ components:
         - pinned
         - identity_wave
         - stays_on_site
+        - chain_id
       properties:
         stays_on_site:
           type: boolean
@@ -55423,6 +55443,11 @@ components:
           description: Whether conversation links should open in Messages.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         picture:
@@ -55601,9 +55626,15 @@ components:
         - total_drops_count
         - is_private
         - stays_on_site
+        - chain_id
       properties:
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         pfp:
@@ -56378,6 +56409,7 @@ components:
         - created_at
         - capabilities
         - permissions
+        - chain_id
       properties:
         configuration:
           description: Shared wave settings independent of the original competition.
@@ -56390,6 +56422,11 @@ components:
             for chat hubs.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: The object's id on the 6529 chain; null while it is not on the chain.
         name:
           type: string
         picture:

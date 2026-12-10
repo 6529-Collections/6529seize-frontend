@@ -116,6 +116,7 @@ export const buildPreviewDrop = ({
     wave: withStaysOnSite(
       {
         id: wave.id,
+        chain_id: wave.chain_id,
         name: wave.name,
         picture: wave.picture,
         description_drop_id: wave.description_drop.id,

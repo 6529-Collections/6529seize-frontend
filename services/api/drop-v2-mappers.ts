@@ -93,6 +93,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
   withStaysOnSite(
     {
       id: wave.id,
+      chain_id: wave.chain_id,
       name: wave.name,
       picture: wave.pfp ?? null,
       description_drop_id: "",
@@ -133,6 +134,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
 export const createFallbackWaveMin = (waveId: string): ApiWaveMin =>
   ({
     id: waveId,
+    chain_id: null,
     name: waveId,
     picture: null,
     description_drop_id: "",
