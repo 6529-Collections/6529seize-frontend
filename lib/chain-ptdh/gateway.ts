@@ -114,11 +114,23 @@ const HEAD = { at: "head" } as const;
 const lower = (value: string): string => value.toLowerCase();
 const isWallet = (id: Hex): boolean => id.length === 42;
 
-/** Whether `party` is the identity or wallet `id` names. */
-function partyIs(party: PtdhParty, id: Hex): boolean {
-  return isWallet(id)
-    ? party.kind === "wallet" && lower(party.wallet ?? "") === lower(id)
-    : party.kind === "identity" && lower(party.principalId ?? "") === lower(id);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Whether `party` is the identity or wallet `id` names. Anything but a party
+ * object is not.
+ */
+function partyIs(party: unknown, id: Hex): boolean {
+  if (!isRecord(party)) {
+    return false;
+  }
+  const named = isWallet(id) ? party["wallet"] : party["principalId"];
+  return (
+    party["kind"] === (isWallet(id) ? "wallet" : "identity") &&
+    typeof named === "string" &&
+    lower(named) === lower(id)
+  );
 }
 
 /**
@@ -182,19 +194,20 @@ export const ptdhGateway = {
 
   /** What an identity or a wallet gave and holds in all. */
   holder: async (id: Hex, signal?: AbortSignal): Promise<PtdhHolder> => {
-    // A 2xx with no JSON, or JSON with no data, reads as null or undefined.
-    const summary = await chainGatewayGet<PtdhHolder | null | undefined>(
+    // A 2xx with no JSON or no data reads as undefined, and data: null as
+    // null. Anything but an object with a holder object is no answer.
+    const summary = await chainGatewayGet<unknown>(
       `/v1/ptdh/holders/${lower(id)}`,
       { signal, query: HEAD }
     );
-    if (summary === null || summary === undefined) {
+    if (!isRecord(summary) || !isRecord(summary["holder"])) {
       throw new PtdhAnswerError("The 6529 Network sent no answer.");
     }
-    if (!partyIs(summary.holder, id)) {
+    if (!partyIs(summary["holder"], id)) {
       throw new PtdhAnswerError(
         "The 6529 Network answered for another identity or wallet."
       );
     }
-    return summary;
+    return summary as unknown as PtdhHolder;
   },
 };

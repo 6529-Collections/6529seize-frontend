@@ -125,6 +125,13 @@ describe("ptdhGateway.grantsByHolder", () => {
       PtdhAnswerError
     );
   });
+
+  it("refuses a grant with no holder", async () => {
+    gatewayGet.mockResolvedValueOnce([grant({ grantee: null as never })]);
+    await expect(ptdhGateway.grantsByHolder(BOB)).rejects.toBeInstanceOf(
+      PtdhAnswerError
+    );
+  });
 });
 
 describe("ptdhGateway.holder", () => {
@@ -151,9 +158,16 @@ describe("ptdhGateway.holder", () => {
   });
 
   it.each([
-    ["no data", undefined],
-    ["no JSON", null],
-  ])("refuses an answer with %s", async (_, answer) => {
+    ["no JSON or no data", undefined],
+    ["data null", null],
+    ["false", false],
+    ["0", 0],
+    ["an empty string", ""],
+    ["a number", 42],
+    ["an array", []],
+    ["an empty object", {}],
+    ["holder null", { holder: null }],
+  ])("refuses an answer of %s", async (_, answer) => {
     gatewayGet.mockResolvedValueOnce(answer);
     await expect(ptdhGateway.holder(ALICE)).rejects.toThrow(
       new PtdhAnswerError("The 6529 Network sent no answer.")
