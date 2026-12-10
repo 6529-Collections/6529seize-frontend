@@ -1103,8 +1103,8 @@ describe("editing an entry on the 6529 Network", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your entry's text is too long. Shorten it and save again. Nothing was signed."
     );
-    expect(mockRequestAuth).not.toHaveBeenCalled();
     expect(getCreateWaveDropRequest).not.toHaveBeenCalled();
+    expect(mockRequestAuth).not.toHaveBeenCalled();
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
   });
 
