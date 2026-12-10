@@ -51,6 +51,27 @@ export const isOwnProfileRoute = ({
   );
 };
 
+const lowerOrNull = (value: string | null | undefined): string | null =>
+  value ? value.toLowerCase() : null;
+
+/**
+ * Whether the signed-in identity is the page's identity: the same
+ * consolidation key, or the same handle. The Proxy tab uses this one check
+ * for its "you" words and for the older proxies.
+ */
+export const isOwnIdentity = (
+  connectedProfile:
+    | Pick<ApiIdentity, "consolidation_key" | "handle">
+    | null
+    | undefined,
+  profile: Pick<ApiIdentity, "consolidation_key" | "handle">
+): boolean =>
+  !!connectedProfile &&
+  ((!!connectedProfile.consolidation_key &&
+    connectedProfile.consolidation_key === profile.consolidation_key) ||
+    (lowerOrNull(connectedProfile.handle) !== null &&
+      lowerOrNull(connectedProfile.handle) === lowerOrNull(profile.handle)));
+
 export const getProfileViewerContext = ({
   connectedProfile,
   handleOrWallet,
