@@ -496,8 +496,14 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       // masonic sets pointer-events: none on the grid just after each scroll,
       // so a tap right after scrolling a card into view can miss. Retry it.
       await expect(async () => {
-        if (!(await openOriginal.isVisible())) await activate(trigger);
-        await expect(openOriginal).toBeVisible({ timeout: 1_000 });
+        // A desktop click toggles the menu, so only click when it is closed.
+        const open = mobile
+          ? await openOriginal.isVisible()
+          : (await trigger.getAttribute("aria-expanded")) === "true";
+        if (!open) await activate(trigger);
+        await expect(openOriginal).toBeVisible({
+          timeout: mobile ? 1_000 : 3_000,
+        });
       }).toPass({ timeout: 10_000 });
       const expected = [
         "Open original Wave",
