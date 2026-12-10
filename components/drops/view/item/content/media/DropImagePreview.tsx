@@ -21,7 +21,6 @@ import {
   forwardRef,
   useCallback,
   useEffect,
-  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
@@ -287,14 +286,16 @@ const GifPosterPreview = forwardRef<
     "loading" | "ready" | "failed"
   >("loading");
   const [animationReady, setAnimationReady] = useState(false);
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const { onError } = props;
+  const handleMotionChange = useCallback(
+    (reducedMotion: boolean) => {
+      if (reducedMotion && posterStatus === "failed") onError?.();
+    },
+    [onError, posterStatus]
+  );
+  const prefersReducedMotion = usePrefersReducedMotion(handleMotionChange);
   if (prefersReducedMotion && animationReady) setAnimationReady(false);
   const showAnimation = animationReady && !prefersReducedMotion;
-
-  const reportUnavailable = useEffectEvent(() => props.onError?.());
-  useEffect(() => {
-    if (prefersReducedMotion && posterStatus === "failed") reportUnavailable();
-  }, [posterStatus, prefersReducedMotion]);
 
   return (
     <>
@@ -315,7 +316,10 @@ const GifPosterPreview = forwardRef<
             setPosterStatus("ready");
             props.onLoad?.(event);
           }}
-          onError={() => setPosterStatus("failed")}
+          onError={() => {
+            setPosterStatus("failed");
+            if (prefersReducedMotion) onError?.();
+          }}
         />
       )}
       {posterStatus !== "loading" && !prefersReducedMotion && (

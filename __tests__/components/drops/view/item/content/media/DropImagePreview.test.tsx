@@ -45,10 +45,22 @@ jest.mock(
   })
 );
 
-const mockReducedMotion = jest.mocked(usePrefersReducedMotion);
+let reducedMotion = false;
+let onMotionChange: ((matches: boolean) => void) | undefined;
+
 beforeEach(() => {
-  mockReducedMotion.mockReturnValue(false);
+  reducedMotion = false;
+  onMotionChange = undefined;
+  jest.mocked(usePrefersReducedMotion).mockImplementation((onChange) => {
+    onMotionChange = onChange;
+    return reducedMotion;
+  });
 });
+
+function setReducedMotion(matches: boolean) {
+  reducedMotion = matches;
+  onMotionChange?.(matches);
+}
 
 const original = "https://d3lqz0a4bldqgf.cloudfront.net/drops/author/file.jpg";
 const preview = (size: string) =>
@@ -312,12 +324,12 @@ it("keeps the poster visible when a restarted animation is pending or fails", ()
   fireEvent.load(firstAnimation);
   expect(screen.getByAltText("Artwork")).toBe(firstAnimation);
 
-  mockReducedMotion.mockReturnValue(true);
+  setReducedMotion(true);
   rerender(<DropImagePreview {...props} />);
   expect(screen.getByAltText("Artwork")).toBe(poster);
   expect(firstAnimation).not.toBeInTheDocument();
 
-  mockReducedMotion.mockReturnValue(false);
+  setReducedMotion(false);
   rerender(<DropImagePreview {...props} />);
   const restartedAnimation = screen.getByAltText("");
   expect(restartedAnimation).not.toBe(firstAnimation);
@@ -346,12 +358,12 @@ it("reports an unavailable preview when reduced motion removes its only renditio
   expect(screen.getByAltText("Artwork")).toBeVisible();
   expect(onLoad).toHaveBeenCalledTimes(1);
 
-  mockReducedMotion.mockReturnValue(true);
+  setReducedMotion(true);
   rerender(<DropImagePreview {...props} />);
   expect(screen.queryByAltText("Artwork")).not.toBeInTheDocument();
   expect(onError).toHaveBeenCalledTimes(1);
 
-  mockReducedMotion.mockReturnValue(false);
+  setReducedMotion(false);
   rerender(<DropImagePreview {...props} />);
   fireEvent.load(screen.getByAltText(""));
   expect(screen.getByAltText("Artwork")).toBeVisible();

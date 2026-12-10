@@ -669,6 +669,12 @@ for (const {
       } else if (animationAvailable) {
         releaseAnimation();
         await expect(image).toHaveAttribute("src", animation);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect
+          .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+          .toBe(new URL(poster, page.url()).href);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await expect(image).toHaveAttribute("src", animation);
       } else {
         const failedAnimation = page.waitForResponse(smallerAnimation);
         releaseAnimation();
