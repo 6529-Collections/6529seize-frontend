@@ -411,7 +411,7 @@ const MAX_EDIT_LINKS = 64;
  * 0x0617, P61 "Submission edits: rule version 16"), at the head; null when
  * no edit replaced it. The record must be the one asked for.
  */
-export async function readEntryEditedTo(
+async function readEntryEditedTo(
   entryId: Hex,
   signal?: AbortSignal
 ): Promise<Hex | null> {
@@ -440,7 +440,7 @@ export async function readEntryEditedTo(
  * the entry itself when no edit replaced it. A link back to an entry
  * already read, or a chain longer than any edit window holds, stops it.
  */
-export async function latestEntryVersion(
+async function latestEntryVersion(
   entryId: Hex,
   signal?: AbortSignal
 ): Promise<{ readonly latest: Hex; readonly versions: readonly Hex[] }> {
@@ -473,7 +473,7 @@ export async function latestEntryVersion(
  * e''), and `edited` lists the versions an edit replaced, in order. An
  * entry never edited costs no extra read.
  */
-export interface EntryVersions {
+interface EntryVersions {
   readonly first: ChainEntry;
   readonly latest: ChainEntry;
   readonly edited: readonly Hex[];

@@ -7,15 +7,12 @@ import {
 import { ChainCodecError, ChainResultCode } from "@/lib/chain/codec/errors";
 import { encodeType, hashStruct, typeHash } from "@/lib/chain/codec/eip712";
 import { primaryStruct } from "@/lib/chain/codec/envelope";
+import { objectId } from "@/lib/chain/codec/ids";
 import { OpType, SUBMISSION_EDIT } from "@/lib/chain/codec/ops";
 import { checkBodyRules } from "@/lib/chain/codec/rules";
 import { verifyDraft } from "@/lib/chain-identity/operation";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
-import {
-  createdEntryId,
-  editedEntryId,
-  submissionEdit,
-} from "@/lib/chain-waves/entryOps";
+import { createdEntryId, submissionEdit } from "@/lib/chain-waves/entryOps";
 import {
   EDIT_CONTENT_CID,
   EDIT_MANIFEST_HASH,
@@ -196,6 +193,6 @@ describe("submissionEdit", () => {
 
   it("names the new entry as a create does: ObjectId(txId, 0, ENTRY)", () => {
     const txId: Hex = `0x${"7e".repeat(32)}`;
-    expect(editedEntryId(txId)).toBe(createdEntryId(txId));
+    expect(createdEntryId(txId)).toBe(objectId(txId, 0, 0x0603));
   });
 });

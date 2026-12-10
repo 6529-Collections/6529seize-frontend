@@ -11,7 +11,7 @@ const count = (locale: SupportedLocale, value: number | bigint): string =>
   new Intl.NumberFormat(locale).format(value);
 
 /** "9 minutes left", "1 minute left". */
-export function editTimeLeft(locale: SupportedLocale, minutes: number): string {
+function editTimeLeft(locale: SupportedLocale, minutes: number): string {
   return minutes === 1
     ? "1 minute left"
     : `${count(locale, minutes)} minutes left`;

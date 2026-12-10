@@ -9,7 +9,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import { usableSessionKey } from "@/lib/chain-identity/session";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
-import { editedEntryId } from "@/lib/chain-waves/entryOps";
+import { createdEntryId } from "@/lib/chain-waves/entryOps";
 import {
   EDIT_IN_DESKTOP,
   writeChainEntryEdit,
@@ -188,7 +188,7 @@ describe("writeChainEntryEdit", () => {
     expect(run.mock.calls.at(-1)?.[4]).toBe("included");
     expect(receipt).toMatchObject({
       txId: TX,
-      entryId: editedEntryId(TX),
+      entryId: createdEntryId(TX),
       replacedEntryId: E,
     });
   });

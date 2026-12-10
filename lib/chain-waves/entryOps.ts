@@ -96,12 +96,10 @@ export function submissionEdit(
   });
 }
 
-/** The entry a SUBMISSION_CREATE makes: `ObjectId(txId, 0, 0x0603)`. */
+/**
+ * The entry a SUBMISSION_CREATE makes: `ObjectId(txId, 0, 0x0603)`. A
+ * SUBMISSION_EDIT names the entry it puts in the old one's place (e') the
+ * same way.
+ */
 export const createdEntryId = (txId: Hex): Hex =>
   objectId(txId, 0, ObjectKind.ENTRY);
-
-/**
- * The entry a SUBMISSION_EDIT puts in the old one's place, e' =
- * `ObjectId(txId, 0, 0x0603)`, as a new entry is named.
- */
-export const editedEntryId = createdEntryId;

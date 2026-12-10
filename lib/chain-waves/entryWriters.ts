@@ -30,7 +30,6 @@ import {
 } from "./entryManifest";
 import {
   createdEntryId,
-  editedEntryId,
   submissionCreate,
   submissionEdit,
   submissionWithdraw,
@@ -593,7 +592,7 @@ export async function writeChainEntryEdit(
   const dueAt = resultDueAt(decision);
   const endMs = dueAt === null ? windowEndMs : Math.min(windowEndMs, dueAt);
   const receiptOf = (txId: Hex): ChainEntryEditReceipt => ({
-    entryId: editedEntryId(txId),
+    entryId: createdEntryId(txId),
     replacedEntryId: current.entryId,
     txId,
     decisionId: decision.decisionId,

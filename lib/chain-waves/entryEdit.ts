@@ -74,7 +74,7 @@ const lower = (value: string): string => value.toLowerCase();
  * clock a little off, and from that time on the chain refuses an edit
  * (RESULT_PENDING) and still takes its fee.
  */
-export const RESULT_MARGIN_MS = 60_000;
+const RESULT_MARGIN_MS = 60_000;
 
 /**
  * When the decision next counts its result (ms): a ranked decision with a
@@ -164,7 +164,7 @@ export const canEditEntry = (gate: EntryEditGate): boolean =>
   editRefusalOf(gate) === null;
 
 /** What an edit keeps of one part when the author picks no new file. */
-export interface KeptEntryPart {
+interface KeptEntryPart {
   readonly media: readonly ApiCreateDropMedia[];
   readonly attachments: readonly ApiDropAttachmentReference[];
 }
@@ -349,7 +349,7 @@ export function withUntouchedWords(
 }
 
 /** One of the viewer's Vote records in a decision, as the chain holds it. */
-export interface HeldVoteRecord {
+interface HeldVoteRecord {
   readonly entryId: string;
   readonly value: string;
 }

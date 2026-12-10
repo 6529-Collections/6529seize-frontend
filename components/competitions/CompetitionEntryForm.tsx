@@ -156,7 +156,7 @@ function isSameIdentity(
  * in this form: the entry as it stands fills it in, and its media stay
  * unless the author replaces them.
  */
-export interface CompetitionEntryEdit {
+interface CompetitionEntryEdit {
   /** The drop the entry is, showing its latest version. */
   readonly drop: ApiDrop;
   /**
