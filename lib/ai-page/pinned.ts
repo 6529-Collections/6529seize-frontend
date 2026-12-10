@@ -90,7 +90,7 @@ export function getAiPinnedSnapshot(): AiPinnedSnapshot {
 }
 
 /** Whether 6529 AI serves the entry somewhere: a Mac-only model counts. */
-export function aiPinnedServes(entry: AiPinnedEntry): boolean {
+function aiPinnedServes(entry: AiPinnedEntry): boolean {
   return entry.cannotServe === null || entry.cannotServe === "macOnly";
 }
 

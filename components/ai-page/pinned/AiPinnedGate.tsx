@@ -5,7 +5,7 @@
  * check can't tell where the visitor is.
  */
 
-export type AiPinnedGateRow = {
+type AiPinnedGateRow = {
   readonly license: string;
   /** Where the license doesn't apply, in words, or null. */
   readonly territories: string | null;

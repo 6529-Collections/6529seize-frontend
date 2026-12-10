@@ -15,6 +15,7 @@ const KUBO_INSTALL = "https://docs.ipfs.tech/install/command-line/";
  * The CIDs anyone may pin without accepting a license first: the registry
  * index, then the folder and manifest of every entry under a permissive
  * license. A folder two entries share is listed once.
+ * @api Exported for the page's tests.
  */
 export function aiPinnedPermissiveCids(snapshot: AiPinnedSnapshot) {
   const cids = new Set<string>([snapshot.source.indexCid]);
@@ -42,6 +43,7 @@ export default function AiPinnedPinning({
   readonly formatTotal: (bytes: number) => string;
 }) {
   const { cids, entries, bytes } = aiPinnedPermissiveCids(snapshot);
+  const converted = snapshot.entries.filter((entry) => entry.converted).length;
   const step = "tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200";
   return (
     <section
@@ -54,6 +56,9 @@ export default function AiPinnedPinning({
         </h2>
         <p className={`${AI_MUTED} tw-m-0`}>
           {t(LOCALE, "ai.pinned.pin.lead")}
+        </p>
+        <p className={`${AI_MUTED} tw-m-0`}>
+          {t(LOCALE, "ai.pinned.pin.disk")}
         </p>
       </div>
       <ol className="tw-m-0 tw-flex tw-list-decimal tw-flex-col tw-gap-4 tw-pl-5">
@@ -102,6 +107,11 @@ export default function AiPinnedPinning({
         </li>
       </ol>
       <p className={`${AI_MUTED} tw-m-0`}>{t(LOCALE, "ai.pinned.pin.one")}</p>
+      <p className={`${AI_MUTED} tw-m-0`}>
+        {t(LOCALE, "ai.pinned.pin.hfConverted", {
+          count: formatNumber(LOCALE, converted),
+        })}
+      </p>
       <p className={`${AI_MUTED} tw-m-0`}>
         {t(LOCALE, "ai.pinned.pin.conditional")}
       </p>

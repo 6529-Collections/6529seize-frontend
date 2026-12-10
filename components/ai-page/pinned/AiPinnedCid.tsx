@@ -9,7 +9,10 @@ export type AiPinnedCopyText = {
   readonly failed: string;
 };
 
-/** A CID's first 8 and last 6 characters, as a table cell has room for. */
+/**
+ * A CID's first 8 and last 6 characters, as a table cell has room for.
+ * @api Exported for the page's tests.
+ */
 export function shortCid(cid: string): string {
   return cid.length > 18 ? `${cid.slice(0, 8)}…${cid.slice(-6)}` : cid;
 }

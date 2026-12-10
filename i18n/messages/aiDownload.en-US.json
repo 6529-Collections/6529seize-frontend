@@ -406,7 +406,7 @@
   "ai.pinned.geo.pending": "Checking where you are…",
   "ai.pinned.geo.short": "Not available here",
   "ai.pinned.pin.title": "Pin them yourself",
-  "ai.pinned.pin.lead": "Every IPFS node that pins these CIDs is one more place 6529 AI, and anyone else, can fetch the models from. You need an always-on computer with the disk space for what you pin.",
+  "ai.pinned.pin.lead": "Only want to download a model? Get it from Hugging Face: every row links to it, and Hugging Face has more bandwidth than we do, and a bigger budget to pay for it. What helps 6529 AI is more pinners. Each IPFS node that pins these CIDs is one more place 6529 AI, and anyone else, can fetch the models from.",
   "ai.pinned.pin.install": "Install Kubo, the IPFS node 6529 AI uses, and start it.",
   "ai.pinned.pin.installLink": "Install Kubo",
   "ai.pinned.pin.list": "Copy the {count} CIDs of the registry index and of the {entries} entries under permissive licenses, {size} in all, and save them in a file named cids.txt.",
@@ -416,5 +416,9 @@
   "ai.pinned.pin.command": "Terminal",
   "ai.pinned.pin.commandWhat": "the command that pins every CID in cids.txt",
   "ai.pinned.pin.one": "To pin one model, copy its folder CID and manifest CID from its row, and run ipfs pin add with each.",
-  "ai.pinned.pin.conditional": "Entries under conditional licenses aren't in the list. Their conditions bind whoever pins them, so open the row, read the conditions and accept the license before you copy its CIDs."
+  "ai.pinned.pin.conditional": "Entries under conditional licenses aren't in the list. Their conditions bind whoever pins them, so open the row, read the conditions and accept the license before you copy its CIDs.",
+  "ai.pinned.table.hf": "Hugging Face",
+  "ai.pinned.table.hfLabel": "{name} on Hugging Face, at the revision pinned here",
+  "ai.pinned.pin.hfConverted": "Hugging Face holds each model's source files at the revision pinned here. For the {count} entries 6529 converted, such as to GGUF, the files differ from the source's, and so do their CIDs.",
+  "ai.pinned.pin.disk": "You need a computer that stays on, with the disk space for what you pin."
 }

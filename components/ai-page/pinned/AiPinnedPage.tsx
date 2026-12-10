@@ -144,6 +144,8 @@ function viewText(): AiPinnedText {
     none: k("ai.pinned.filter.none"),
     table: {
       name: k("ai.pinned.table.name"),
+      hf: k("ai.pinned.table.hf"),
+      hfLabel: t(LOCALE, "ai.pinned.table.hfLabel", { name: "{name}" }),
       does: k("ai.pinned.table.does"),
       license: k("ai.pinned.table.license"),
       size: k("ai.pinned.table.size"),

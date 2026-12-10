@@ -90,6 +90,13 @@ describe("/ai/models/pinned", () => {
     const limited = conditional.filter((e) => e.license.territories);
     expect(limited.length).toBeGreaterThan(0);
     expect(html).toContain("Not available here");
+    // Every row links its Hugging Face source at the pinned revision.
+    for (const entry of snapshot.entries) {
+      expect(html).toContain(
+        `href="https://huggingface.co/${entry.hf!.repo}/tree/${entry.hf!.revision}"`
+      );
+    }
+    expect(html).toContain("Only want to download a model?");
     // Every other row shows its own CIDs.
     for (const entry of snapshot.entries) {
       if (entry.license.class !== "permissive") continue;

@@ -80,6 +80,9 @@ export type AiPinnedText = {
   readonly none: string;
   readonly table: {
     readonly name: string;
+    readonly hf: string;
+    /** "{name} on Hugging Face …". */
+    readonly hfLabel: string;
     readonly does: string;
     readonly license: string;
     readonly size: string;
@@ -623,6 +626,20 @@ export default function AiPinnedView({
                           <span className="md:tw-hidden">{row.does}</span>
                           <span className="max-md:tw-hidden">{row.model}</span>
                         </span>
+                        {row.sourceUrl && (
+                          <a
+                            href={row.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={fill(text.table.hfLabel, {
+                              name: row.name,
+                            })}
+                            onClick={(event) => event.stopPropagation()}
+                            className="tw-ml-[1.375rem] tw-inline-flex tw-min-h-6 tw-items-center tw-text-xs tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-2 hover:tw-decoration-primary-300 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+                          >
+                            {text.table.hf}
+                          </a>
+                        )}
                         <Badges row={row} text={text.badge} />
                       </td>
                       <td
