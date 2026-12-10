@@ -350,7 +350,7 @@ export function withUntouchedWords(
   now: readonly string[]
 ): ApiCreateDropRequest {
   const kept = entryWordsKept(drop, start, now);
-  if (kept === null || kept.length !== request.parts.length) {
+  if (kept?.length !== request.parts.length) {
     return request;
   }
   return {
