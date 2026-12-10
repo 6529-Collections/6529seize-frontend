@@ -98,6 +98,32 @@ describe("AiPinnedView's license gate", () => {
     ).toBeTruthy();
   });
 
+  it("announces each loading text in an output element", async () => {
+    // A fetch that never answers keeps both loading texts on screen.
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    const open = props.rows.find((row) => row.filesCid)!;
+    const user = userEvent.setup();
+    render(<AiPinnedView {...props} rows={[open, ...rows]} />);
+    await user.click(
+      screen.getByRole("button", { name: `Show details: ${open.name}` })
+    );
+    await user.click(
+      screen.getByRole("button", { name: `Show details: ${first.name}` })
+    );
+    await user.click(
+      within(document.getElementById(`pinned-${first.name}`)!).getByRole(
+        "button",
+        { name: "I accept the license" }
+      )
+    );
+    for (const text of ["Loading the files…", "Loading the CIDs…"]) {
+      const found = screen.getAllByText(text);
+      expect(found.map((element) => element.tagName)).toEqual(
+        found.map(() => "OUTPUT")
+      );
+    }
+  });
+
   it("offers no acceptance, and asks for nothing, for a territory-limited entry", async () => {
     const user = userEvent.setup();
     render(<AiPinnedView {...props} rows={rows} />);

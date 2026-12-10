@@ -168,9 +168,9 @@ function FileList({
 }) {
   if (files === undefined || files === "loading") {
     return (
-      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
+      <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-400">
         {text.detail.loading}
-      </p>
+      </output>
     );
   }
   if (files === "failed") {

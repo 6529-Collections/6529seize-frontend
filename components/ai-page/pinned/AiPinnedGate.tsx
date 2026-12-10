@@ -65,9 +65,9 @@ export function AcceptLicense({
           {text.button}
         </button>
         {state === "loading" && (
-          <span role="status" className="tw-text-sm tw-text-iron-300">
+          <output className="tw-text-sm tw-text-iron-300">
             {text.loading}
-          </span>
+          </output>
         )}
         {state === "failed" && (
           <span role="alert" className="tw-text-sm tw-text-rose-300">
