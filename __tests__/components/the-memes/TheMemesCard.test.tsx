@@ -88,9 +88,9 @@ const nft: ApiMemesExtendedData = {
   scaled: "https://example.com/scaled.jpg",
   image: "https://example.com/image.jpg",
   animation: "",
-  metadata: {
+  metadata: JSON.stringify({
     image: "https://example.com/image.jpg",
-  },
+  }),
   market_cap: 10,
   floor_price: 0.5,
   floor_price_from: null,
@@ -124,7 +124,6 @@ const nft: ApiMemesExtendedData = {
   percent_unique_not_burnt: 0.5,
   percent_unique_not_burnt_rank: 1,
   compressed_animation: null,
-  has_distribution: 1,
   season: 1,
   meme: 1,
   meme_name: "Test Meme",

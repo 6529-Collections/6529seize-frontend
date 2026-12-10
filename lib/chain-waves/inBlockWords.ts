@@ -9,6 +9,7 @@ export type InBlockWrite =
   | "rating"
   | "entry"
   | "withdrawal"
+  | "edit"
   | "decision";
 
 const WRITE_KEY = {
@@ -17,6 +18,7 @@ const WRITE_KEY = {
   rating: "chainIdentity.waves.inBlock.write.rating",
   entry: "chainIdentity.waves.inBlock.write.entry",
   withdrawal: "chainIdentity.waves.inBlock.write.withdrawal",
+  edit: "chainIdentity.waves.inBlock.write.edit",
   decision: "chainIdentity.waves.inBlock.write.decision",
 } as const;
 

@@ -68,6 +68,7 @@ import { ImageNode } from "../lexical/nodes/ImageNode";
 import CreateDropParts from "./storm/CreateDropParts";
 import CreateDropActionsRow from "./CreateDropActionsRow";
 import { IMAGE_TRANSFORMER } from "../lexical/transformers/ImageTransformer";
+import { EMOJI_TRANSFORMER } from "../lexical/transformers/EmojiTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS } from "../lexical/transformers/markdownTransformers";
 import EnterKeyPlugin from "../lexical/plugins/enter/EnterKeyPlugin";
 import AutoFocusPlugin from "../lexical/plugins/AutoFocusPlugin";
@@ -78,6 +79,7 @@ import PlainTextPastePlugin from "../lexical/plugins/PlainTextPastePlugin";
 import { exportDropMarkdown } from "@/components/waves/drops/normalizeDropMarkdown";
 import EditablePlugin from "../lexical/plugins/EditablePlugin";
 import RootBlockGuardPlugin from "../lexical/plugins/RootBlockGuardPlugin";
+import DraftReadyPlugin from "../lexical/plugins/DraftReadyPlugin";
 
 export interface CreateDropContentHandles {
   clearEditorState: () => void;
@@ -100,6 +102,10 @@ const CreateDropContent = forwardRef<
     readonly onDrop?: (() => void) | undefined;
     readonly onEditorState: (editorState: EditorState) => void;
     readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+    /** Takes the editor's start once, before any input; see DraftReadyPlugin. */
+    readonly onInitialEditorState?:
+      | ((editorState: EditorState) => void)
+      | undefined;
     readonly onReferencedNft: (referencedNft: ReferencedNft) => void;
     readonly onMentionedUser: (
       mentionedUser: Omit<MentionedUser, "current_handle">
@@ -126,6 +132,7 @@ const CreateDropContent = forwardRef<
       missingMetadata,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onReferencedNft,
       onMentionedUser,
       onMentionedWave,
@@ -171,6 +178,7 @@ const CreateDropContent = forwardRef<
                 HASHTAG_TRANSFORMER,
                 WAVE_MENTION_TRANSFORMER,
                 IMAGE_TRANSFORMER,
+                EMOJI_TRANSFORMER,
               ])
           : null),
       onError(error: Error): void {
@@ -255,6 +263,7 @@ const CreateDropContent = forwardRef<
         HASHTAG_TRANSFORMER,
         WAVE_MENTION_TRANSFORMER,
         IMAGE_TRANSFORMER,
+        EMOJI_TRANSFORMER,
       ]);
       setCharsCount(markdown.length);
     }, [editorState]);
@@ -366,6 +375,9 @@ const CreateDropContent = forwardRef<
                 onChange={onEditorStateChange}
                 ignoreHistoryMergeTagChange={false}
               />
+              {onInitialEditorState && (
+                <DraftReadyPlugin onReady={onInitialEditorState} />
+              )}
               <RootBlockGuardPlugin />
               <NewMentionsPlugin
                 waveId={waveId}

@@ -46,6 +46,9 @@ interface CreateDropFullProps {
   readonly onViewChange: (newV: CreateDropViewType) => void;
   readonly onEditorState: (editorState: EditorState | null) => void;
   readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+  readonly onInitialEditorState?:
+    | ((editorState: EditorState) => void)
+    | undefined;
   readonly onMentionedUser: (
     newUser: Omit<MentionedUser, "current_handle">
   ) => void;
@@ -83,6 +86,7 @@ const CreateDropFull = forwardRef<CreateDropFullHandles, CreateDropFullProps>(
       onViewChange,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onMentionedUser,
       onMentionedWave,
       onReferencedNft,
@@ -128,6 +132,7 @@ const CreateDropFull = forwardRef<CreateDropFullHandles, CreateDropFullProps>(
           onMetadataRemove={onMetadataRemove}
           onEditorState={onEditorState}
           onUploadEditorStateChange={onUploadEditorStateChange}
+          onInitialEditorState={onInitialEditorState}
           onMentionedUser={onMentionedUser}
           onMentionedWave={onMentionedWave}
           onReferencedNft={onReferencedNft}
@@ -159,6 +164,7 @@ const CreateDropFull = forwardRef<CreateDropFullHandles, CreateDropFullProps>(
           missingMetadata={missingMetadata}
           onEditorState={onEditorState}
           onUploadEditorStateChange={onUploadEditorStateChange}
+          onInitialEditorState={onInitialEditorState}
           onMetadataEdit={onMetadataEdit}
           onMetadataRemove={onMetadataRemove}
           onMentionedUser={onMentionedUser}

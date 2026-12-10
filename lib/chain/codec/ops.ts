@@ -57,6 +57,8 @@ export const OpType = {
   SUBMISSION_CREATE: 0x0604,
   SUBMISSION_WITHDRAW: 0x0605,
   VOTE_SET: 0x0606,
+  /** P61 "Submission edits", rule version 16: an entry's author edits it. */
+  SUBMISSION_EDIT: 0x060c,
   DECISION_CREATE: 0x0610,
   DECISION_ARCHIVE: 0x0611,
   RATING_SET: 0x0701,
@@ -169,6 +171,17 @@ export const SUBMISSION_CREATE_BODY = struct("SubmissionCreateBody", [
   ["contentCid", cidBytes],
 ]);
 
+/**
+ * P61 "Submission edits: rule version 16", opVersion 1: fields 1 and 2 are
+ * SUBMISSION_WITHDRAW's, 3 and 4 SUBMISSION_CREATE's.
+ */
+export const SUBMISSION_EDIT_BODY = struct("SubmissionEditBody", [
+  ["entryId", bytes32],
+  ["expectedVersion", u32],
+  ["manifestHash", bytes32],
+  ["contentCid", cidBytes],
+]);
+
 /** P40 §8.6, opVersion 1. */
 export const VOTE_SET_BODY = struct("VoteSetBody", [
   ["competitionId", bytes32],
@@ -208,6 +221,7 @@ export type IdentityCreateBody = ValueOf<typeof IDENTITY_CREATE_BODY>;
 export type CapabilityGrantBody = ValueOf<typeof CAPABILITY_GRANT_BODY>;
 export type WaveCreateBody = ValueOf<typeof WAVE_CREATE_BODY>;
 export type SubmissionCreateBody = ValueOf<typeof SUBMISSION_CREATE_BODY>;
+export type SubmissionEditBody = ValueOf<typeof SUBMISSION_EDIT_BODY>;
 export type VoteSetBody = ValueOf<typeof VOTE_SET_BODY>;
 export type DecisionCreateBody = ValueOf<typeof DECISION_CREATE_BODY>;
 export type RatingSetBody = ValueOf<typeof RATING_SET_BODY>;
@@ -242,6 +256,11 @@ export const SUBMISSION_CREATE = operation(
   "SubmissionCreate",
   SUBMISSION_CREATE_BODY
 );
+export const SUBMISSION_EDIT = operation(
+  "SUBMISSION_EDIT",
+  "SubmissionEdit",
+  SUBMISSION_EDIT_BODY
+);
 export const VOTE_SET = operation("VOTE_SET", "VoteSet", VOTE_SET_BODY);
 export const DECISION_CREATE = operation(
   "DECISION_CREATE",
@@ -256,6 +275,7 @@ export const OPERATIONS: readonly OperationSchema[] = [
   CAPABILITY_GRANT,
   WAVE_CREATE,
   SUBMISSION_CREATE,
+  SUBMISSION_EDIT,
   VOTE_SET,
   DECISION_CREATE,
   RATING_SET,

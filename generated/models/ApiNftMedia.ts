@@ -13,19 +13,30 @@
 
 import { HttpFile } from '../http/http';
 
+/**
+* One media item from a collection. The fields depend on the collection. The Memes, gradients and Meme Lab rows carry every field and have a numeric `id`. ReMemes rows have a text `id` and no `animation_compact`. NextGen rows have no `id` and no `animation_compact`.
+*/
 export class ApiNftMedia {
     /**
-    * The unique identifier for the NFT media
+    * The token id. An integer for The Memes, gradients and Meme Lab, a string for ReMemes, and absent for NextGen.
     */
-    'id': string;
+    'id'?: any | null;
     /**
     * The URL of the NFT image
     */
     'image': string;
     /**
-    * The URL of the NFT animation, if available
+    * The URL of a smaller version of the image
     */
-    'animation': string;
+    'image_compact': string;
+    /**
+    * The URL of the NFT animation, or null when there is none
+    */
+    'animation': string | null;
+    /**
+    * The URL of a smaller version of the animation, or null when there is none
+    */
+    'animation_compact'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -35,7 +46,7 @@ export class ApiNftMedia {
         {
             "name": "id",
             "baseName": "id",
-            "type": "string",
+            "type": "any",
             "format": ""
         },
         {
@@ -45,8 +56,20 @@ export class ApiNftMedia {
             "format": ""
         },
         {
+            "name": "image_compact",
+            "baseName": "image_compact",
+            "type": "string",
+            "format": ""
+        },
+        {
             "name": "animation",
             "baseName": "animation",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "animation_compact",
+            "baseName": "animation_compact",
             "type": "string",
             "format": ""
         }    ];
