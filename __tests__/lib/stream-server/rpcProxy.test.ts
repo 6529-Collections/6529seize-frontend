@@ -438,7 +438,8 @@ describe("refuseStreamRpcRequest: what a call runs", () => {
       [STREAM, calldata(stream6529Abi, "ownerOf", [1n])],
       [STREAM, calldata(stream6529Abi, "tokenURI", [1n])],
       [LISTED_TOKEN, READ],
-      [REGISTRY, calldata(independentStreamRegistryAbi, "templateOf", [ACCOUNT])],
+      // templateOf names a deployer, which must be a Stream contract.
+      [REGISTRY, calldata(independentStreamRegistryAbi, "templateOf", [DEPLOYER])],
       [OPEN_GATE, calldata(sepoliaOpenGateAbi, "SEPOLIA_CHAIN_ID")],
     ];
     for (const [to, data] of reads) await expect(call(to, data)).resolves.toBeNull();
