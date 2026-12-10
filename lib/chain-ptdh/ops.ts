@@ -55,11 +55,15 @@ const SCOPE_REFUSED = "The 6529 Network doesn't take what this grant covers.";
  * (MAX_GRANTEES_WITH_WALLETS).
  *
  * These caps hold for one wallet signature (keyType 1) with fee mode 3, no
- * sponsor and no wallet rules. There they are at or under the room the node's
- * page allows, where 19 identities and 1 wallet still fit, so they never let
- * through a grant that is too big. Co-signers, wallet rules or a sponsor take
- * work too and leave room for fewer holders. A form that signs that way must
- * size the grant by its signers, as the node's page does.
+ * sponsor and no wallet rules, and a scope with at most one wave or decision,
+ * the scopes the node's page builds. There they are at or under the room the
+ * node's page allows, where 19 identities and 1 wallet still fit. Each further
+ * wave or decision key costs work for every holder: the chain's own fits table
+ * takes only 8 wallet holders with 8 keys. Co-signers, wallet rules or a
+ * sponsor take work too and leave room for fewer holders. A form that signs
+ * that way, or with a wider scope, must size the grant by its signers and its
+ * scope. Past maxTxWork, /v1/draft refuses the grant before anything is
+ * signed.
  */
 const MAX_HOLDERS_WITH_WALLETS = 18;
 

@@ -149,4 +149,14 @@ describe("ptdhGateway.holder", () => {
       PtdhAnswerError
     );
   });
+
+  it.each([
+    ["no data", undefined],
+    ["no JSON", null],
+  ])("refuses an answer with %s", async (_, answer) => {
+    gatewayGet.mockResolvedValueOnce(answer);
+    await expect(ptdhGateway.holder(ALICE)).rejects.toThrow(
+      new PtdhAnswerError("The 6529 Network sent no answer.")
+    );
+  });
 });
