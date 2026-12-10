@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useChainRuleVersionQuery } from "@/components/chain-identity/chainRuleVersion";
 import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -39,11 +39,9 @@ export function ChainEntryEditSlot({ drop }: { readonly drop: ExtendedDrop }) {
   const takesEdits =
     ruleVersion !== null && ruleVersion >= SUBMISSION_EDIT_RULE_VERSION;
   const [tookEdits, setTookEdits] = useState(false);
-  useEffect(() => {
-    if (takesEdits) {
-      setTookEdits(true);
-    }
-  }, [takesEdits]);
+  if (takesEdits && !tookEdits) {
+    setTookEdits(true);
+  }
   const visible = enabled && (takesEdits || tookEdits);
   const isReady = editPanel.useIsReady({ enabled: visible });
   if (!visible || !isReady) {
