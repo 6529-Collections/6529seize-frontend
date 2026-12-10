@@ -108,7 +108,9 @@ Actions:
 - `Revoke Grant`
   - confirmation modal confirms rewind behavior,
   - sets grant `valid_to` to grant start (treated as never existing); a
-    `Pending` grant that has not started gets `valid_to` set to now.
+    grant with no start (a `Pending` grant) gets its `created_at`,
+  - keeps that date 1 ms below the grant's own `valid_to` when it would not
+    be earlier, since grant creation once took end dates already past.
 
 The API accepts only an end date earlier than the grant's current end, so an
 owner can stop or revoke a grant but not lengthen it.

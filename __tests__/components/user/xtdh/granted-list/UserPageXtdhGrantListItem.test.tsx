@@ -31,6 +31,9 @@ jest.mock("@/services/api/common-api", () => ({
 
 type Grant = ApiXTdhGrantsPage["data"][number];
 
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.now();
+
 const mockContract: ContractOverview = {
   address: "0x1234567890abcdef1234567890abcdef12345678",
   name: "CRYPTOPUNKS",
@@ -151,11 +154,10 @@ describe("UserPageXtdhGrantListItem", () => {
       offersStop: false,
     },
   ])("offers Stop on $state: $offersStop", ({ endsInDays, offersStop }) => {
-    const day = 24 * 60 * 60 * 1000;
     const grant = createGrant({
       status: ApiXTdhGrantStatus.Granted,
-      valid_from: Date.now() - 10 * day,
-      valid_to: Date.now() + endsInDays * day,
+      valid_from: Date.now() - 10 * DAY,
+      valid_to: Date.now() + endsInDays * DAY,
     });
     renderWithProviders(
       <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
@@ -172,18 +174,48 @@ describe("UserPageXtdhGrantListItem", () => {
   });
 
   it.each([
-    { state: "a pending grant that has not started", valid_from: null },
-    { state: "a running grant", valid_from: 1_700_000_000_000 },
+    {
+      state: "a pending grant with no end date",
+      dates: { valid_from: null, valid_to: null, created_at: NOW - DAY },
+      sends: NOW - DAY,
+    },
+    {
+      state: "a pending grant whose end date has passed",
+      dates: {
+        valid_from: null,
+        valid_to: NOW - DAY,
+        created_at: NOW - 3 * DAY,
+      },
+      sends: NOW - 3 * DAY,
+    },
+    {
+      state: "a pending grant made with an end date already past",
+      dates: {
+        valid_from: null,
+        valid_to: NOW - 2 * DAY,
+        created_at: NOW - DAY,
+      },
+      sends: NOW - 2 * DAY - 1,
+    },
+    {
+      state: "a running grant",
+      dates: {
+        valid_from: NOW - 5 * DAY,
+        valid_to: NOW + DAY,
+        created_at: NOW - 6 * DAY,
+      },
+      sends: NOW - 5 * DAY,
+    },
   ])(
-    "revokes $state with an end date no later than now",
-    async ({ valid_from }) => {
+    "revokes $state with an end date the API takes",
+    async ({ dates, sends }) => {
       const user = userEvent.setup();
       const grant = createGrant({
         status:
-          valid_from === null
+          dates.valid_from === null
             ? ApiXTdhGrantStatus.Pending
             : ApiXTdhGrantStatus.Granted,
-        valid_from,
+        ...dates,
       });
       renderWithProviders(
         <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
@@ -193,18 +225,28 @@ describe("UserPageXtdhGrantListItem", () => {
       const confirm = screen.getAllByRole("button", { name: "Revoke Grant" });
       await user.click(confirm.at(-1)!);
 
-      // The API takes only an end date earlier than the grant's current one;
-      // no end date would ask for a grant without an end.
       await waitFor(() => expect(mockCommonApiPost).toHaveBeenCalledTimes(1));
       const validTo = mockCommonApiPost.mock.calls[0][0].body.valid_to;
-      expect(typeof validTo).toBe("number");
-      expect(validTo).toBeLessThanOrEqual(Date.now());
-      if (valid_from !== null) {
-        expect(validTo).toBe(valid_from);
-      }
+      expect(apiTakesRevoke(grant, validTo, Date.now())).toBe(true);
+      expect(validTo).toBe(sends);
     }
   );
 });
+
+/**
+ * The API's rule for a grant update: the new end date is earlier than the
+ * current one, and a revoke inserts no replacement grant, which the API adds
+ * when the new end is more than a day after the start (or after now, for a
+ * grant with no start).
+ */
+function apiTakesRevoke(grant: Grant, validTo: number, now: number): boolean {
+  const earlier = grant.valid_to === null || validTo < grant.valid_to;
+  const replaces =
+    grant.valid_from === null
+      ? validTo - now > DAY
+      : validTo - grant.valid_from > DAY;
+  return earlier && !replaces;
+}
 
 function createGrant(overrides: Partial<Grant> = {}): Grant {
   return {

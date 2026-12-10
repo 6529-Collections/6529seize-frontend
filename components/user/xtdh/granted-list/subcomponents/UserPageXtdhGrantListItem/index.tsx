@@ -24,6 +24,22 @@ import { GrantTokensPanel } from "./subcomponents/GrantTokensPanel";
 import type { TokenPanelState, UserPageXtdhGrantListItemProps } from "./types";
 import { useGrantItemViewModel } from "./useGrantItemViewModel";
 
+/**
+ * The end date Revoke sends: the grant's start, or for a pending grant with
+ * no start, its creation time. The API takes only an end date earlier than
+ * the current one, and grant creation once took end dates already past, so
+ * the result also stays 1 ms below the grant's own end date.
+ */
+function revokeEndDate(
+  grant: Pick<
+    UserPageXtdhGrantListItemProps["grant"],
+    "valid_from" | "valid_to" | "created_at"
+  >
+): number {
+  const start = grant.valid_from ?? grant.created_at;
+  return grant.valid_to === null ? start : Math.min(start, grant.valid_to - 1);
+}
+
 export function UserPageXtdhGrantListItem({
   grant,
   isSelf,
@@ -91,8 +107,7 @@ export function UserPageXtdhGrantListItem({
       await commonApiPost({
         endpoint: `xtdh/grants/${grant.id}`,
         body: {
-          // A pending grant has not started: end it now.
-          valid_to: grant.valid_from ?? Date.now(),
+          valid_to: revokeEndDate(grant),
         },
       });
     },
