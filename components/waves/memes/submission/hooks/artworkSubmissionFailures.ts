@@ -1,4 +1,5 @@
 import "@/i18n/namespaces/entry-edit";
+import { chainRefusalName } from "@/components/chain-identity/chainErrorMessage";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import { isRejectedCompetitionCommand } from "@/helpers/competition.helpers";
 import {
@@ -33,8 +34,20 @@ export const chainEntryFailure = (
 };
 
 /**
+ * The 6529 Network's refusals of an edit that close the form for saving,
+ * as the codes 6529.io's own refusals of an edit use.
+ */
+const CHAIN_EDIT_CLOSED_CODES: Readonly<Record<string, string>> = {
+  EDIT_WINDOW_CLOSED: "COMPETITION_ENTRY_EDIT_WINDOW_CLOSED",
+  ENTRY_NOT_ACTIVE: "COMPETITION_ENTRY_EDIT_NOT_ACTIVE",
+  NOT_AUTHORIZED_FOR_OBJECT: "COMPETITION_ENTRY_EDIT_NOT_AUTHOR",
+  PARTICIPATION_CLOSED: "COMPETITION_PARTICIPATION_CLOSED",
+};
+
+/**
  * How a failed edit reads in the form: a declined signature calmly, a known
- * refusal in plain words, anything else without the server's own text.
+ * refusal in plain words (the 6529 Network's for an entry there), anything
+ * else without the server's own text.
  */
 export function getEditFailure(
   locale: ReturnType<typeof useBrowserLocale>,
@@ -57,6 +70,15 @@ export function getEditFailure(
       message: t(locale, "memes.entryEdit.signingFailed"),
       code: null,
     };
+  const chainReason = chainWriteFailure(locale, error, "", "edit");
+  if (chainReason !== "") {
+    const name = chainRefusalName(error);
+    return {
+      phase: "error",
+      message: chainReason,
+      code: (name === null ? undefined : CHAIN_EDIT_CLOSED_CODES[name]) ?? null,
+    };
+  }
   // A refusal (4xx) saved nothing; anything else might have, and an edit
   // the server accepted but couldn't be read back did.
   const fallback =

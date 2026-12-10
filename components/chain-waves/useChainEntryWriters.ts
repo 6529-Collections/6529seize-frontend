@@ -22,7 +22,9 @@ import {
 } from "@/lib/chain-waves/entryManifest";
 import {
   writeChainEntry,
+  writeChainEntryEdit,
   writeChainWithdrawal,
+  type ChainEntryEditReceipt,
   type ChainEntryReceipt,
   type ChainEntryStage,
   type ChainWalletPrompt,
@@ -50,6 +52,23 @@ export interface ChainEntryWriters {
   }) => Promise<ChainEntryReceipt>;
   /** Withdraws the viewer's own entry, the one a drop is. */
   readonly withdrawEntry: (input: { readonly dropId: string }) => Promise<void>;
+  /**
+   * Edits the viewer's own entry, the one a drop is, with a create-drop
+   * request's new content (rule version 16). `consent` as for an entry.
+   */
+  readonly editEntry: (input: {
+    readonly dropId: string;
+    /** The entry version the form was filled from. */
+    readonly openedOn: Hex;
+    readonly request: ApiCreateDropRequest;
+    readonly consent: (
+      fields: EntryFields,
+      prompt: ChainWalletPrompt
+    ) => Promise<EntryConsent | null>;
+    /** The wallet signs through 6529 Desktop's browser forwarding. */
+    readonly inDesktop?: boolean | undefined;
+    readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  }) => Promise<ChainEntryEditReceipt>;
 }
 
 /**
@@ -70,7 +89,11 @@ export function useChainEntryWriters(): ChainEntryWriters | null {
     if (writeCheck !== "known") {
       const refuse = (): Promise<never> =>
         Promise.reject(wavesMoveWriteRefusal(locale, writeCheck));
-      return { submitEntry: refuse, withdrawEntry: refuse };
+      return {
+        submitEntry: refuse,
+        withdrawEntry: refuse,
+        editEntry: refuse,
+      };
     }
     if (!active || !config) {
       return null;
@@ -82,6 +105,8 @@ export function useChainEntryWriters(): ChainEntryWriters | null {
         writeChainEntry(config, connectedWallet(), input),
       withdrawEntry: async ({ dropId }) =>
         writeChainWithdrawal(config, connectedWallet(), { dropId }),
+      editEntry: async (input) =>
+        writeChainEntryEdit(config, connectedWallet(), input),
     };
   }, [active, config, locale, signer, writeCheck]);
 }
@@ -96,6 +121,42 @@ export type ChainEntrySubmit = (input: {
    */
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
 }) => Promise<ChainEntryReceipt>;
+
+type SignCompetition = ReturnType<typeof useCompetitionSignatureFor>;
+
+/**
+ * The consent the wave asks for an entry's content: for a 6529.io
+ * competition, its ENTRY_CREATE signature when it requires one; else the
+ * drop signature the request already carries. An edit's new content takes
+ * the same consent as a new entry's.
+ */
+const entryConsent =
+  (
+    competition: ApiCompetition | null,
+    sign: SignCompetition,
+    request: ApiCreateDropRequest,
+    terms: string | null
+  ) =>
+  async (
+    fields: EntryFields,
+    prompt: ChainWalletPrompt
+  ): Promise<EntryConsent | null> => {
+    if (!competition) {
+      return dropConsent(request, terms);
+    }
+    if (!competition.participation.signature_required) {
+      return null;
+    }
+    const signature = await prompt(() =>
+      sign("ENTRY_CREATE", competitionEntryPayload(fields), null, null)
+    );
+    return competitionConsent({
+      signature,
+      terms: competition.participation.terms ?? null,
+      configVersion: competition.config_version,
+      isSafeSignature: request.is_safe_signature ?? false,
+    });
+  };
 
 /**
  * Submits an entry to the 6529 Network with the consent the wave asks for:
@@ -118,23 +179,48 @@ export function useChainEntrySubmit(
       competitionId: competition?.id ?? null,
       competitionChainId: apiChainId(competition),
       onStage,
-      consent: async (fields, prompt) => {
-        if (!competition) {
-          return dropConsent(request, terms);
-        }
-        if (!competition.participation.signature_required) {
-          return null;
-        }
-        const signature = await prompt(() =>
-          sign("ENTRY_CREATE", competitionEntryPayload(fields), null, null)
-        );
-        return competitionConsent({
-          signature,
-          terms: competition.participation.terms ?? null,
-          configVersion: competition.config_version,
-          isSafeSignature: request.is_safe_signature ?? false,
-        });
-      },
+      consent: entryConsent(competition, sign, request, terms),
+    });
+}
+
+export type ChainEntryEdit = (input: {
+  /** The drop the entry is. */
+  readonly dropId: string;
+  /**
+   * The entry version the form was filled from: nothing is signed once a
+   * later version replaced it.
+   */
+  readonly openedOn: Hex;
+  /** The entry's new content, as a create-drop request. */
+  readonly request: ApiCreateDropRequest;
+  /** The terms the author accepted, for a wave without a competition. */
+  readonly terms: string | null;
+  /** The wallet signs through 6529 Desktop's browser forwarding. */
+  readonly inDesktop?: boolean | undefined;
+  readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+}) => Promise<ChainEntryEditReceipt>;
+
+/**
+ * Edits an entry on the 6529 Network: its new content takes the consent a
+ * new entry in the wave takes (entryConsent). Null unless entries go to
+ * the 6529 Network now.
+ */
+export function useChainEntryEdit(
+  competition: ApiCompetition | null
+): ChainEntryEdit | null {
+  const writers = useChainEntryWriters();
+  const sign = useCompetitionSignatureFor(competition);
+  if (!writers) {
+    return null;
+  }
+  return ({ dropId, openedOn, request, terms, inDesktop, onStage }) =>
+    writers.editEntry({
+      dropId,
+      openedOn,
+      request,
+      inDesktop,
+      onStage,
+      consent: entryConsent(competition, sign, request, terms),
     });
 }
 
