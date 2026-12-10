@@ -77,21 +77,18 @@ export function editorStartOf(
 
 /**
  * Whether the words an edit sends keep a drop's size limits, as the editor
- * checks a new entry's: each part's, and the drop's in all. A part the
- * author left as it was sends the entry's own words, not the editor's
- * (wordsSent). The entry's kept media stand in only for the words or file
- * a new entry needs, never for these limits.
+ * checks a new entry's: each part's, and the drop's in all. `now` holds
+ * each part's words as the editor has them; a part the author left as it
+ * was sends the entry's own words instead (wordsSent). The entry's kept
+ * media stand in only for the words or file a new entry needs, never for
+ * these limits.
  */
 export function editWithinDropLimits(
-  snapshot: CreateDropConfig,
+  now: readonly string[],
   drop: ApiDrop,
   start: readonly string[] | null | undefined
 ): boolean {
-  const words = wordsSent(
-    drop,
-    start ?? null,
-    snapshot.parts.map((part) => part.content ?? "")
-  );
+  const words = wordsSent(drop, start ?? null, now);
   const total = words.reduce((sum, content) => sum + content.length, 0);
   return (
     words.every(isDropPartWithinLimits) && total <= MAX_DROP_STORM_UTF16_UNITS

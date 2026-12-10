@@ -444,7 +444,7 @@ describe("words an edit left as they were", () => {
     ]);
   });
 
-  it("checks a drop's size limits on the entry's own words in a part the author left as it was", () => {
+  it("measures the size limits on the entry's own words in a part the author left as it was", () => {
     const drop = {
       parts: [{ part_id: 1, content: "Entry words  " }],
     } as unknown as ApiDrop;
@@ -457,5 +457,10 @@ describe("words an edit left as they were", () => {
     ]);
     // With no start the request stands as the editor wrote it.
     expect(wordsSent(drop, null, ["Entry words"])).toEqual(["Entry words"]);
+    // So it does with a part added: no part counts as left as it was.
+    expect(wordsSent(drop, ["Entry words"], ["Entry words", "Added"])).toEqual([
+      "Entry words",
+      "Added",
+    ]);
   });
 });

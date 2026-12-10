@@ -42,7 +42,10 @@ let mockEditorSnapshot: typeof mockSnapshot | null = null;
 // An editor that reports no change by itself: the test reports each one
 // through the draft context the editor last rendered with.
 let mockQuietEditor = false;
-let mockLatestDraft: { readonly onChange: () => void } | null = null;
+let mockLatestDraft: {
+  readonly onChange: () => void;
+  readonly withinLimits?: ((words: readonly string[]) => boolean) | undefined;
+} | null = null;
 const mockSaveReceipt = jest.fn();
 const mockDropEditorProps = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -1072,9 +1075,9 @@ describe("editing an entry on the 6529 Network", () => {
     }) as never;
 
   it("an edit of the title alone is checked on the entry's own words, which go out, though the editor's are past a drop's size limits", async () => {
-    // The editor writes words back as its own markdown: here it escapes
-    // each star, so its words are past a part's 25,000 characters, while
-    // the entry's own are within them.
+    // Say the editor writes the words back longer than the entry has them:
+    // here a backslash before each star, so its words are past a part's
+    // 25,000 characters, while the entry's own are within them.
     const ownWords = "*".repeat(20_000);
     editorShows("\\*".repeat(20_000));
     renderEdit(9, entryWith(ownWords));
@@ -1106,6 +1109,37 @@ describe("editing an entry on the 6529 Network", () => {
     expect(getCreateWaveDropRequest).not.toHaveBeenCalled();
     expect(mockRequestAuth).not.toHaveBeenCalled();
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
+  });
+
+  it("the editor's Save gate measures the words an edit sends: the entry's own in a part the author left as it was", () => {
+    // Say the editor writes the words back longer than the entry has them.
+    editorShows("\\*".repeat(20_000));
+    renderEdit(9, entryWith("*".repeat(20_000)));
+    const measure = mockLatestDraft?.withinLimits;
+    // Left as it was: the entry's own 20,000 characters go out.
+    expect(measure?.(["\\*".repeat(20_000)])).toBe(true);
+    // Changed: the editor's 40,001 go out, past a part's 25,000.
+    expect(measure?.([`${"\\*".repeat(20_000)}!`])).toBe(false);
+  });
+
+  it("signs nothing for parts each within a part's 25,000 characters but past the drop's 50,000 in all", async () => {
+    editorShows("The entry's words");
+    renderEdit();
+    // The author makes three parts of 20,000 characters: 60,000 in all.
+    mockEditorSnapshot = {
+      ...mockSnapshot,
+      parts: ["a", "b", "c"].map((letter) => ({
+        content: letter.repeat(20_000),
+        media: [],
+        quoted_drop: null,
+      })),
+    };
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your entry's text is too long. Shorten it and save again. Nothing was signed."
+    );
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
   });
 
   it("offers no save once the window is over", () => {
