@@ -23,7 +23,8 @@ and one prefix compare.
 ## Location in the Site
 
 - The `xTDH grants` card, first on `/open-data`. Its title links to the
-  fixed link, and the four day links sit below it.
+  fixed link, and the four day links sit below it. Like the other Open Data
+  file links, they open in a new tab.
 - The links also work when opened directly.
 
 ## Timing
@@ -50,10 +51,16 @@ Each is a 404 with one line of plain text:
 
 - The links always lead to the production files, on staging too, and the
   staging access gate doesn't apply to them.
-- A redirect doesn't check that the file exists. If a day's dump failed, its
-  link leads to the media host's own not-found answer.
+- A redirect doesn't check that the file exists. If a day's file is missing
+  or late, from 01:30 UTC that day both its day link and the fixed link lead
+  to the media host's error answer until the file is there.
+- If the 14 December file is never written, no later day takes over. The
+  fixed link then stays broken until a code change, such as removing
+  14 December from the list of days.
 
 ## Related Pages
 
 - [Open Data Hub](feature-open-data-hub.md)
-- Code: `lib/open-data/xtdhGrantsFile.ts` and `proxy.ts`
+- Code: `lib/open-data/xtdhGrantsFile.ts` (the days and paths),
+  `lib/open-data/xtdhGrantsResponse.ts` (the answers) and `proxy.ts`
+- [CloudFront page cache](../developer/cloudfront-page-cache.md)

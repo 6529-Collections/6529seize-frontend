@@ -4,25 +4,26 @@
 import {
   isXtdhGrantsPath,
   xtdhGrantsPathResponse,
-} from "@/lib/open-data/xtdhGrantsFile";
+} from "@/lib/open-data/xtdhGrantsResponse";
 
 const FILE_URL =
   "https://d3lqz0a4bldqgf.cloudfront.net/db-dumps/production/xtdh-grants-";
 const NEWEST = "/open-data/xtdh-grants.csv";
 const dayPath = (file: string) => `/open-data/xtdh-grants/${file}`;
+const NO_STORE = "private, no-cache, no-store, max-age=0, must-revalidate";
 
 const at = (iso: string) => new Date(iso);
 
 function expectRedirect(response: Response, day: string) {
   expect(response.status).toBe(307);
   expect(response.headers.get("Location")).toBe(`${FILE_URL}${day}.csv`);
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(response.headers.get("Cache-Control")).toBe(NO_STORE);
 }
 
 async function expectNotFound(response: Response, message: string) {
   expect(response.status).toBe(404);
   expect(response.headers.get("Location")).toBeNull();
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(response.headers.get("Cache-Control")).toBe(NO_STORE);
   expect(response.headers.get("Content-Type")).toBe(
     "text/plain; charset=utf-8"
   );

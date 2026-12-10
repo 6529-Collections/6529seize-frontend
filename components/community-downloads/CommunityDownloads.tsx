@@ -43,8 +43,9 @@ function DownloadCard({ href, title, icon }: DownloadCardProps) {
   );
 }
 
-// Plain <a> links: each one redirects to a CSV on the media host, so
-// next/link would have no page to prefetch.
+// Plain <a> links that open in a new tab, like the other Open Data file
+// links: each one redirects to a CSV on the media host, so next/link would
+// have no page to prefetch.
 function XtdhGrantsCard() {
   return (
     <section
@@ -54,6 +55,8 @@ function XtdhGrantsCard() {
       <h2 id="xtdh-grants-title" className="tw-m-0 tw-text-lg">
         <a
           href={XTDH_GRANTS_NEWEST_PATH}
+          target="_blank"
+          rel="noopener noreferrer"
           className="tw-flex tw-items-center tw-gap-4 tw-font-semibold tw-text-white tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-text-iron-100"
         >
           <span className="tw-flex tw-h-10 tw-w-10 tw-shrink-0 tw-items-center tw-justify-center">
@@ -66,15 +69,17 @@ function XtdhGrantsCard() {
         </a>
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        Every xTDH grant as a CSV file, one file a day from 11 to 14 December
-        2026, each out after 01:30 UTC. The xTDH grants link always gives the
-        newest file.
+        From 11 to 14 December 2026, a CSV file of every xTDH grant comes out
+        each day after 01:30 UTC. The title link always leads to the newest
+        file.
       </p>
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
         {XTDH_GRANTS_FILE_DAYS.map((day) => (
           <li key={day}>
             <a
               href={xtdhGrantsDayPath(day)}
+              target="_blank"
+              rel="noopener noreferrer"
               className="tw-text-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-text-primary-300"
             >
               {xtdhGrantsDayLabel(day)}

@@ -341,7 +341,7 @@ describe("proxy", () => {
       expect(response).toBeInstanceOf(Response);
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toBe(`${FILE_URL}${day}.csv`);
-      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("cache-control")).toContain("no-store");
       expect(fetchMock).not.toHaveBeenCalled();
       expect(mockNext).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
@@ -364,6 +364,7 @@ describe("proxy", () => {
       expect(response.headers.get("content-type")).toBe(
         "text/plain; charset=utf-8"
       );
+      expect(response.headers.get("cache-control")).toContain("no-store");
       expect(fetchMock).not.toHaveBeenCalled();
       expect(mockNext).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();

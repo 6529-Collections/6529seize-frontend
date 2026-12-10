@@ -70,6 +70,10 @@ describe("CommunityDownloads", () => {
       ["13 December", "/open-data/xtdh-grants/2026-12-13.csv"],
       ["14 December", "/open-data/xtdh-grants/2026-12-14.csv"],
     ]);
+    for (const link of links) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
     expect(screen.getAllByRole("link")[0]).toBe(links[0]);
   });
 });

@@ -26,7 +26,7 @@ import {
 import {
   isXtdhGrantsPath,
   xtdhGrantsPathResponse,
-} from "@/lib/open-data/xtdhGrantsFile";
+} from "@/lib/open-data/xtdhGrantsResponse";
 import { handleValidatorPageGate } from "@/lib/validator-page/proxyGate";
 import { isE2eeFlagEnabled } from "@/config/e2eeFlag";
 import { publicEnv } from "./config/env";
