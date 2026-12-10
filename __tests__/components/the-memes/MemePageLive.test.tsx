@@ -216,7 +216,7 @@ function createMeta(): ApiMemesExtendedData {
     total_volume_last_7_days: 0,
     total_volume_last_1_month: 0,
     total_volume: 0,
-    has_distribution: true,
+    has_distribution: 1,
     highest_offer: 0,
     highest_offer_from: null,
     boosted_tdh: 0,
