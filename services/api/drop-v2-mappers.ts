@@ -50,7 +50,7 @@ export const mapIdentityOverviewToProfileMin = (
 
   return {
     id: identity.id,
-    chain_id: identity.chain_id,
+    chain_id: identity.chain_id ?? null,
     ...(identity.is_anonymous ? { is_anonymous: true } : {}),
     handle: identity.handle ?? null,
     pfp: identity.pfp ?? null,

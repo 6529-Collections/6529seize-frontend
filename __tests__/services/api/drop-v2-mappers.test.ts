@@ -61,6 +61,35 @@ describe("mapApiWaveOverviewToApiWaveMin", () => {
     expect(profile.is_anonymous).toBe(true);
     expect(profile.primary_address).toBe("");
   });
+
+  it("keeps a V2 drop author's chain id", () => {
+    const chainId = `0x${"a".repeat(64)}`;
+    const identity = {
+      id: "author-profile",
+      chain_id: chainId,
+      handle: "author",
+      primary_address: "0xauthor",
+      level: 1,
+      classification: ApiProfileClassification.Pseudonym,
+      badges: { artist_of_main_stage_submissions: 0, artist_of_memes: 0 },
+    };
+
+    expect(mapIdentityOverviewToProfileMin(identity).chain_id).toBe(chainId);
+  });
+
+  it("gives a V2 drop author without a chain id a null chain id", () => {
+    const identity = {
+      id: "author-profile",
+      handle: "author",
+      primary_address: "0xauthor",
+      level: 1,
+      classification: ApiProfileClassification.Pseudonym,
+      badges: { artist_of_main_stage_submissions: 0, artist_of_memes: 0 },
+    } as Parameters<typeof mapIdentityOverviewToProfileMin>[0];
+
+    expect(mapIdentityOverviewToProfileMin(identity).chain_id).toBeNull();
+  });
+
   it("preserves no-negative vote waves from V2 overviews", () => {
     const result = mapApiWaveOverviewToApiWaveMin(
       createWaveOverview({ forbid_negative_votes: true })
