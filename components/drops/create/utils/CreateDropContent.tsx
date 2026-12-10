@@ -78,6 +78,7 @@ import PlainTextPastePlugin from "../lexical/plugins/PlainTextPastePlugin";
 import { exportDropMarkdown } from "@/components/waves/drops/normalizeDropMarkdown";
 import EditablePlugin from "../lexical/plugins/EditablePlugin";
 import RootBlockGuardPlugin from "../lexical/plugins/RootBlockGuardPlugin";
+import DraftReadyPlugin from "../lexical/plugins/DraftReadyPlugin";
 
 export interface CreateDropContentHandles {
   clearEditorState: () => void;
@@ -100,6 +101,10 @@ const CreateDropContent = forwardRef<
     readonly onDrop?: (() => void) | undefined;
     readonly onEditorState: (editorState: EditorState) => void;
     readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+    /** Takes the editor's start once, before any input; see DraftReadyPlugin. */
+    readonly onInitialEditorState?:
+      | ((editorState: EditorState) => void)
+      | undefined;
     readonly onReferencedNft: (referencedNft: ReferencedNft) => void;
     readonly onMentionedUser: (
       mentionedUser: Omit<MentionedUser, "current_handle">
@@ -126,6 +131,7 @@ const CreateDropContent = forwardRef<
       missingMetadata,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onReferencedNft,
       onMentionedUser,
       onMentionedWave,
@@ -366,6 +372,9 @@ const CreateDropContent = forwardRef<
                 onChange={onEditorStateChange}
                 ignoreHistoryMergeTagChange={false}
               />
+              {onInitialEditorState && (
+                <DraftReadyPlugin onReady={onInitialEditorState} />
+              )}
               <RootBlockGuardPlugin />
               <NewMentionsPlugin
                 waveId={waveId}
