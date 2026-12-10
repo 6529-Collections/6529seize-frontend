@@ -169,6 +169,7 @@ describe("profileAndConsolidationsToProfileMin", () => {
     const res = profileAndConsolidationsToProfileMin({ profile })!;
     expect(res).toEqual({
       id: "1",
+      chain_id: null,
       handle: "user",
       pfp: "img",
       banner1_color: null,
@@ -187,5 +188,18 @@ describe("profileAndConsolidationsToProfileMin", () => {
       is_wave_creator: undefined,
       artist_of_prevote_cards: undefined,
     });
+  });
+
+  it("keeps the identity's chain id", () => {
+    const chainId = `0x${"c".repeat(64)}`;
+    const profile = {
+      id: "1",
+      chain_id: chainId,
+      handle: "user",
+      primary_wallet: "0x1",
+    } as any;
+    expect(profileAndConsolidationsToProfileMin({ profile })?.chain_id).toBe(
+      chainId
+    );
   });
 });

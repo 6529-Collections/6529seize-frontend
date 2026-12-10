@@ -208,19 +208,24 @@ afterEach(() => jest.useRealTimers());
 it.each([
   {
     enabled: true,
-    group: { id: "chat-club", name: "Chat Club", is_hidden: true },
+    group: {
+      chain_id: null,
+      id: "chat-club",
+      name: "Chat Club",
+      is_hidden: true,
+    },
     expected:
       "Chat is limited to its selected group. Submission group access is public. Voting access is separate.",
   },
   {
     enabled: true,
-    group: { is_hidden: true },
+    group: { chain_id: null, is_hidden: true },
     expected:
       "Chat is limited to its selected group. Submission group access is public. Voting access is separate.",
   },
   {
     enabled: false,
-    group: { is_hidden: true },
+    group: { chain_id: null, is_hidden: true },
     expected:
       "Chat is disabled. Submission group access is public. Voting access is separate.",
   },

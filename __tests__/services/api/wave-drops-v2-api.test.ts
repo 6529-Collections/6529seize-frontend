@@ -133,6 +133,7 @@ describe("fetchDropReactionDetailsV2", () => {
 
 const identity = {
   id: "author-id",
+  chain_id: null,
   handle: "author",
   primary_address: "0xauthor",
   pfp: "author.png",

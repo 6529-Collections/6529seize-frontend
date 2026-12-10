@@ -15,6 +15,10 @@ import { HttpFile } from '../http/http';
 
 export class ApiWaveSearchAuthor {
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'handle': string;
     'pfp': string | null;
 
@@ -26,6 +30,12 @@ export class ApiWaveSearchAuthor {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

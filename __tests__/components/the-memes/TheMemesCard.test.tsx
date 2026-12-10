@@ -76,6 +76,7 @@ const nft: ApiMemesExtendedData = {
   mint_date: new Date("2024-01-02T00:00:00.000Z"),
   mint_price: 0.06529,
   supply: 1000,
+  edition_size_floor: 1000,
   name: "Test Meme",
   collection: "The Memes",
   token_type: ApiMemesExtendedDataTokenTypeEnum.Erc1155,

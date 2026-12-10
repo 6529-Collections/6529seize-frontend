@@ -117,6 +117,7 @@ export const buildPreviewDrop = ({
     wave: withStaysOnSite(
       {
         id: wave.id,
+        chain_id: wave.chain_id,
         name: wave.name,
         picture: wave.picture,
         description_drop_id: wave.description_drop.id,
@@ -148,6 +149,7 @@ export const buildPreviewDrop = ({
     ) as ApiWaveMin,
     author: {
       id: connectedProfile?.id ?? "preview-user",
+      chain_id: connectedProfile?.chain_id ?? null,
       handle: connectedProfile?.handle ?? "preview-user",
       pfp: connectedProfile?.pfp ?? null,
       banner1_color: getBannerColorValue(connectedProfile?.banner1),

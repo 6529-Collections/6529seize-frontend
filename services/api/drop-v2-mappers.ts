@@ -50,6 +50,7 @@ export const mapIdentityOverviewToProfileMin = (
 
   return {
     id: identity.id,
+    chain_id: identity.chain_id ?? null,
     ...(identity.is_anonymous ? { is_anonymous: true } : {}),
     handle: identity.handle ?? null,
     pfp: identity.pfp ?? null,
@@ -93,6 +94,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
   withStaysOnSite(
     {
       id: wave.id,
+      chain_id: wave.chain_id,
       name: wave.name,
       picture: wave.pfp ?? null,
       description_drop_id: "",
@@ -133,6 +135,7 @@ export const mapApiWaveOverviewToApiWaveMin = (
 export const createFallbackWaveMin = (waveId: string): ApiWaveMin =>
   ({
     id: waveId,
+    chain_id: null,
     name: waveId,
     picture: null,
     description_drop_id: "",
@@ -226,6 +229,7 @@ const mapReplyToDropPreview = (
   rank: null,
   author: {
     id: replyToDrop.author?.handle ?? "",
+    chain_id: null,
     ...(replyToDrop.author?.is_anonymous ? { is_anonymous: true } : {}),
     handle: replyToDrop.author?.handle ?? null,
     pfp: replyToDrop.author?.pfp ?? null,

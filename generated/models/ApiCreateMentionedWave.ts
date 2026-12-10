@@ -19,7 +19,7 @@ export class ApiCreateMentionedWave {
     */
     'wave_name_in_content': string;
     /**
-    * The linked wave. It must exist and be one the author can read, or the drop returns 404.
+    * The linked wave. It must exist and be one the author can read, or the drop returns 404. In a request, also takes the chain id (0x + 64 hex digits) of the wave.
     */
     'wave_id': string;
 
