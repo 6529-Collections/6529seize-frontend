@@ -7,7 +7,7 @@ The `xTDH` tab at `/{user}/xtdh` has two views:
 - `Granted`: grants created by the viewed profile.
 - `Received`: collections, tokens, and contributors sending xTDH to the viewed profile.
 
-xTDH is ending. New grants have stopped, and on Thursday 17 December 2026,
+xTDH is ending. New grants have stopped, and on Monday 14 December 2026,
 6529.io removes every xTDH balance and publishes one file with every
 identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH. A notice
 at the top of the tab says this and that a grantor can still stop or revoke a

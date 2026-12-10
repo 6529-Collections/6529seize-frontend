@@ -72,7 +72,7 @@ describe("UserPageXtdh", () => {
     } as ApiIdentity;
     render(<UserPageXtdh profile={profile} />);
     expect(
-      screen.getByRole("region", { name: "xTDH ends on Thursday 17 December" })
+      screen.getByRole("region", { name: "xTDH ends on Monday 14 December" })
     ).toHaveTextContent("New xTDH grants have stopped");
     expect(
       screen.queryByRole("button", { name: "Grant" })

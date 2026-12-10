@@ -11,7 +11,7 @@ This view includes:
 - grant token-disclosure panels,
 - owner-only grant actions (`Stop` and `Revoke`).
 
-New grants have stopped, and xTDH ends on 17 December 2026. The
+New grants have stopped, and xTDH ends on 14 December 2026. The
 `Create New Grant` flow is gone; owners can still stop or revoke existing
 grants.
 

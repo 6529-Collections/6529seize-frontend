@@ -155,12 +155,12 @@ describe("buildXtdhRecordCsv", () => {
     const lines = csvLines({
       ...emptySource,
       gaps: [
-        "6529.io listed 1 of the 2 grants it counted.",
+        "When this file was made, 6529.io listed 1 of the 2 grants it counted.",
         "6529.io listed 3 of the 4 tokens with xTDH it counted in C.",
       ],
     });
     expect(lines.slice(1, 3)).toEqual([
-      `note,"${XTDH_RECORD_NOTE} 6529.io listed 1 of the 2 grants it counted. 6529.io listed 3 of the 4 tokens with xTDH it counted in C."`,
+      `note,"${XTDH_RECORD_NOTE} When this file was made, 6529.io listed 1 of the 2 grants it counted. 6529.io listed 3 of the 4 tokens with xTDH it counted in C."`,
       XTDH_RECORD_COLUMNS.join(","),
     ]);
   });

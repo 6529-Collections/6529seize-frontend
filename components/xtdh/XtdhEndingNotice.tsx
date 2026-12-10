@@ -9,7 +9,7 @@ import "@/i18n/namespaces/xtdh-ending";
 import XtdhRecordDownload from "./record/XtdhRecordDownload";
 
 /**
- * Says that xTDH is ending: new grants have stopped, and on 17 December the
+ * Says that xTDH is ending: new grants have stopped, and on 14 December the
  * balances leave 6529.io. Shown on every xTDH page. A signed-in identity
  * also gets its xTDH record to download.
  */

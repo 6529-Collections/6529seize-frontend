@@ -278,7 +278,7 @@ function numberCell(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(6))) : "";
 }
 
-/** A UTC time to the second, such as 2026-12-17T00:00:00Z. */
+/** A UTC time to the second, such as 2026-12-14T00:00:00Z. */
 function utcTime(millis: number): string {
   return new Date(millis).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
