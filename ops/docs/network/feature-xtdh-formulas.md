@@ -22,7 +22,9 @@ received from grants, granted out, and added to your total.
 1. A notice that xTDH ends on Thursday 17 December 2026 and new grants have
    stopped. A grantor can still stop or revoke a grant they made. That day
    6529.io removes every xTDH balance and publishes one file with every
-   identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH.
+   identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH. A
+   signed-in identity also gets `Download my xTDH record`; see
+   [xTDH Record Download](../profiles/tabs/feature-xtdh-tab.md#xtdh-record-download).
 2. A short xTDH intro with a `TDH` link to `/network/tdh`.
 3. Produced xTDH rules and formula.
 4. Received xTDH grant rules, including denominator behavior.

@@ -5,9 +5,12 @@ import { useId } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
+import XtdhRecordDownload from "./record/XtdhRecordDownload";
+
 /**
  * Says that xTDH is ending: new grants have stopped, and on 17 December the
- * balances leave 6529.io. Shown on every xTDH page.
+ * balances leave 6529.io. Shown on every xTDH page. A signed-in identity
+ * also gets its xTDH record to download.
  */
 export default function XtdhEndingNotice({
   className = "",
@@ -36,6 +39,7 @@ export default function XtdhEndingNotice({
         <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
           {t(locale, "xtdh.ending.body")}
         </p>
+        <XtdhRecordDownload />
       </div>
     </section>
   );

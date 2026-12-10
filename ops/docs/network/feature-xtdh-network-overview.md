@@ -11,7 +11,9 @@ It shows network-wide xTDH stats, then lets users drill down:
 Below the page heading, a notice says xTDH ends on Thursday 17 December 2026
 and new grants have stopped. A grantor can still stop or revoke a grant they
 made. That day 6529.io removes every xTDH balance and publishes one file with
-every identity's final xTDH.
+every identity's final xTDH. A signed-in identity also gets
+`Download my xTDH record`; see
+[xTDH Record Download](../profiles/tabs/feature-xtdh-tab.md#xtdh-record-download).
 
 ## Location in the Site
 

@@ -3062,6 +3062,10 @@ const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
 const XTDH_ENDING_MESSAGES = objectMessages("xtdh.ending", {
   heading: "xTDH ends on Thursday 17 December",
   body: "New xTDH grants have stopped, and on 17 December we remove every xTDH balance from 6529.io. That day we also publish one file with every identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH. You can still stop or revoke a grant you made.",
+  downloadLine: "Download your xTDH record before then.",
+  downloadAction: "Download my xTDH record",
+  downloadPreparing: "Preparing your record…",
+  downloadError: "Couldn't make your xTDH record. Try again.",
 } as const);
 
 const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {

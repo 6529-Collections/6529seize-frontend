@@ -3161,7 +3161,9 @@
         "what is xtdh",
         "what is x tdh",
         "xtdh grants",
-        "xTDH grants"
+        "xTDH grants",
+        "xtdh record",
+        "download xtdh record"
       ],
       "keywords": [
         "xtdh",
@@ -3191,6 +3193,7 @@
         "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
         "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
         "xTDH is ending. New xTDH grants have stopped, and 6529.io no longer offers a way to create one. A grantor can still stop or revoke a grant they made. On Thursday 17 December 2026, 6529.io removes every xTDH balance and publishes one file with every identity's final xTDH. Proxy TDH on the 6529 chain replaces xTDH.",
+        "Signed in, the xTDH ending notice adds Download my xTDH record. It saves a CSV with your xTDH totals, every grant you made with its status, rate and dates, and the xTDH on each token you hold. Grant status and dates are as of the download. xTDH amounts and rates come from the last daily xTDH run, which counts up to 00:00 UTC.",
         "A grant sends part of an identity's future xTDH to all tokens in an external ERC-721 collection or to a selected subset of tokens. An existing grant keeps giving until the grantor stops or revokes it, until its own end date, or until xTDH ends on 17 December 2026, whichever comes first.",
         "If you own a token with an active grant, you receive your share of that grant while you own the token.",
         "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
@@ -7329,6 +7332,7 @@
         "Profile xTDH lives at /{user}/xtdh.",
         "The tab has received and granted views where available.",
         "The tab's label is xTDH. A notice at the top says xTDH ends on Thursday 17 December 2026, that new grants have stopped and that a grantor can still stop or revoke a grant they made.",
+        "Signed in, the xTDH ending notice adds Download my xTDH record. It saves a CSV with your xTDH totals, every grant you made with its status, rate and dates, and the xTDH on each token you hold. Grant status and dates are as of the download. xTDH amounts and rates come from the last daily xTDH run, which counts up to 00:00 UTC.",
         "In owner mode, Stop Grant and Revoke Grant appear on Pending and Granted grants, except that a grant whose end date has passed has no Stop Grant. There is no Grant button or grant form, and Outbound is a plain stat.",
         "Granted and Received use text buttons without a background, with compact text below medium widths and larger text on desktop. Granted status filters use rounded pills on all screen sizes."
       ],
