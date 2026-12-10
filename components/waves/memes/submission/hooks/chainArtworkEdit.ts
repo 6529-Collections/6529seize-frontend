@@ -60,12 +60,6 @@ export interface PhaseChangeCallbacks {
     | undefined;
 }
 
-interface PhaseCallbacks {
-  onPhaseChange?:
-    | ((phase: SubmissionPhase, error?: string) => void)
-    | undefined;
-}
-
 /**
  * Sends an entry to the 6529 Network. The consent and the entry carry the
  * artist's own wallet signatures; no 6529.io sign-in is needed to send them.
@@ -161,11 +155,11 @@ export async function sendChainEdit({
   readonly data: ApiCreateDropRequest;
   readonly signerAddress: string;
   readonly inDesktop: boolean;
-  readonly callbacks: PhaseCallbacks | undefined;
+  readonly callbacks: PhaseChangeCallbacks | undefined;
   readonly locale: Locale;
   readonly updatePhase: (
     phase: SubmissionPhase,
-    callbacks?: PhaseCallbacks
+    callbacks?: PhaseChangeCallbacks
   ) => void;
   readonly queryClient: ReturnType<typeof useQueryClient>;
 }): Promise<ChainSubmittedArtwork> {
