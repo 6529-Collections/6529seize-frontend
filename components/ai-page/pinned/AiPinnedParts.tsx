@@ -20,7 +20,7 @@ export function Badge({
   };
   return (
     <span
-      className={`tw-inline-flex tw-items-center tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-px-2 tw-py-px tw-text-[11px] tw-font-medium tw-leading-4 ${tones[tone]}`}
+      className={`tw-inline-flex tw-max-w-full tw-items-center tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-px tw-text-[11px] tw-font-medium tw-leading-4 ${tones[tone]}`}
     >
       {children}
     </span>

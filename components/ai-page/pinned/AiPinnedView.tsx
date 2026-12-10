@@ -651,7 +651,7 @@ export default function AiPinnedView({
                             {row.name}
                           </span>
                         </button>
-                        <span className="tw-block tw-truncate tw-pl-[1.375rem] tw-text-xs tw-text-iron-500">
+                        <span className="tw-line-clamp-1 tw-break-words tw-pl-[1.375rem] tw-text-xs tw-text-iron-500">
                           {row.publisher ? `${row.publisher} · ` : ""}
                           <span className="md:tw-hidden">{row.does}</span>
                           <span className="max-md:tw-hidden">{row.model}</span>
