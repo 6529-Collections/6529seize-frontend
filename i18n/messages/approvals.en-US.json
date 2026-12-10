@@ -49,7 +49,7 @@
   "approvals.review.body": "The contract can never be changed after it is deployed. The time to find a flaw is now, before Ethereum mainnet.",
   "approvals.review.study": "{link}. What the contract does, who can call it, what the 6529 Network reads, and what could go wrong.",
   "approvals.review.studyLink": "Read the study guide",
-  "approvals.review.code": "{link}. An order for reading the code, the tests and the claims. It takes about an hour.",
+  "approvals.review.code": "{link}. An order for reading the code, the tests and the claims.",
   "approvals.review.codeLink": "Review the code",
   "approvals.review.test": "{link}. Approve a test action from your own Safe on Sepolia.",
   "approvals.review.testLink": "Test it on Sepolia",
