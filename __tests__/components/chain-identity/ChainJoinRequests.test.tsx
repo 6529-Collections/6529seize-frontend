@@ -2011,6 +2011,9 @@ describe("handing a join to the page once a block took it", () => {
     const { move, hearing } = hearMoves();
     const refusal =
       "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
     try {
       await signIntoBlock(12, controlRead({ readHeight: 11 }));
       await waitFor(() => expect(hearing()).toBe(2));
@@ -2033,11 +2036,17 @@ describe("handing a join to the page once a block took it", () => {
         })
       );
       await moveOn(15_000);
+      // Once the read at 12 reaches the card, its waiting line shows.
+      expect(await screen.findByText(waitingLine)).toBeInTheDocument();
       // The read 30 seconds on, at 13, no longer lists it.
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({ readHeight: 13 })
       );
       await moveOn(15_000);
+      // Once the read at 13 reaches the card, the waiting line goes.
+      await waitFor(() =>
+        expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+      );
       expect(
         screen.queryByText("Joining tester_one didn't go through.")
       ).not.toBeInTheDocument();
@@ -2134,6 +2143,9 @@ describe("handing a join to the page once a block took it", () => {
     const { move, hearing } = hearMoves();
     const refusal =
       "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows.";
+    // The waiting line, not the note before signing ("cancels it first").
+    const waitingLine =
+      /^This wallet joins tester_one on .+ cancels it\. If this wallet/;
     try {
       await sendAgainIntoBlock();
       await waitFor(() => expect(hearing()).toBe(1));
@@ -2156,11 +2168,17 @@ describe("handing a join to the page once a block took it", () => {
         })
       );
       await moveOn(15_000);
+      // Once the read at 12 reaches the card, its waiting line shows.
+      expect(await screen.findByText(waitingLine)).toBeInTheDocument();
       // The read 30 seconds after Send again, at 13, no longer lists it.
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({ readHeight: 13 })
       );
       await moveOn(15_000);
+      // Once the read at 13 reaches the card, the waiting line goes.
+      await waitFor(() =>
+        expect(screen.queryByText(waitingLine)).not.toBeInTheDocument()
+      );
       expect(
         screen.queryByText("Joining tester_one didn't go through.")
       ).not.toBeInTheDocument();
