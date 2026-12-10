@@ -44,7 +44,6 @@ const TAB_DEFINITIONS = [
     id: "xtdh",
     titleKey: "user.profile.tabs.xtdh",
     route: "xtdh",
-    badgeKey: "user.profile.tabs.badges.beta",
   },
   {
     id: "subscriptions",

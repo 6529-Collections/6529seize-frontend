@@ -8,6 +8,11 @@ Parent: [Network Index](README.md)
 It shows network-wide xTDH stats, then lets users drill down:
 `Collections -> Tokens -> Contributors -> Grant details`.
 
+Below the page heading, a notice says xTDH ends on Monday 14 December 2026
+and new grants have stopped. A grantor can still stop or revoke a grant they
+made. That day 6529.io removes every xTDH balance and publishes one file with
+every identity's final xTDH.
+
 ## Location in the Site
 
 - Route: `/xtdh`
@@ -83,8 +88,8 @@ Notes:
 
 ## Limitations / Notes
 
-- `/xtdh` is read-only. Grant creation/editing is handled on profile xTDH
-  routes.
+- `/xtdh` is read-only. New grants have stopped; owners stop or revoke their
+  existing grants on profile xTDH routes.
 - Metrics and lists come from live backend calculations and can change between
   refreshes.
 - Deep links support collection + sort/group state, not token/grant detail

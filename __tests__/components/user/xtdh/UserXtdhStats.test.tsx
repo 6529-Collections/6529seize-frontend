@@ -1,29 +1,28 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { UserXtdhStats } from "@/components/user/xtdh/UserXtdhStats";
 
-describe("UserXtdhStats owner shortcut", () => {
-  it("describes its grant destination and keeps the existing handler", () => {
-    const onOutboundClick = jest.fn();
-    render(
-      <UserXtdhStats
-        generationRate={100}
-        incomingRate={20}
-        unusedRate={30}
-        onOutboundClick={onOutboundClick}
-      />
-    );
-    const shortcut = screen.getByRole("button", { name: "Outbound" });
-    expect(shortcut).toHaveAccessibleDescription("Create New Grant");
-    fireEvent.click(shortcut);
-    expect(onOutboundClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the shortcut absent without owner access", () => {
+describe("UserXtdhStats", () => {
+  it("shows the rates without a shortcut to make a grant", () => {
     render(
       <UserXtdhStats generationRate={100} incomingRate={20} unusedRate={30} />
     );
+    // Outbound is generation minus unused; net adds inbound and takes
+    // outbound away: 100 + 20 - 70.
+    expect(screen.getByText("Generating").parentElement).toHaveTextContent(
+      "Generating100/day"
+    );
+    expect(screen.getByText("Inbound").parentElement).toHaveTextContent(
+      "Inbound20/day"
+    );
+    expect(screen.getByText("Outbound").parentElement).toHaveTextContent(
+      "Outbound70/day"
+    );
+    expect(screen.getByText("Net").parentElement).toHaveTextContent(
+      "Net50/day"
+    );
     expect(
-      screen.queryByRole("button", { name: "Outbound" })
-    ).not.toBeInTheDocument();
+      screen.getByRole("progressbar", { name: "Granted Rate" })
+    ).toHaveAttribute("aria-valuetext", "70 / 100 xTDH");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

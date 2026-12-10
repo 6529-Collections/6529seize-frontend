@@ -4,6 +4,7 @@ import { GRANTED_TABS } from "../constants";
 import type { GrantedTab } from "../types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/xtdh";
 
 interface UserPageXtdhGrantedListTabsProps {
   readonly idPrefix: string;

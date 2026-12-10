@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/about-tech";
 import { ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS } from "../AboutLayout";
 
 import {
