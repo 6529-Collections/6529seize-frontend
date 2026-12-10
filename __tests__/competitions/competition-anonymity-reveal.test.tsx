@@ -31,6 +31,7 @@ import { invalidateCompetitionAuthors } from "@/services/api/competitions-api";
 let mockListener: (event: unknown) => void;
 const mockCompetition: ApiCompetition = {
   id: "competition",
+  chain_id: null,
   wave_id: "wave",
   title: "Anonymous art",
   description: null,
@@ -149,6 +150,7 @@ const author = (entryId: string, revealed = false): ApiProfileMin => ({
 });
 const drop = (entryId: string, revealed = false, waveId = "wave"): ApiDrop => ({
   id: `drop-${entryId}`,
+  chain_id: null,
   serial_no: 1,
   drop_type: revealed ? ApiDropType.Winner : ApiDropType.Participatory,
   rank: revealed ? 1 : null,
@@ -209,6 +211,7 @@ const context = (
 ): ApiCompetitionEntryContext => ({
   entry: {
     id: entryId,
+    chain_id: null,
     wave_id: "wave",
     competition_id: "competition",
     drop_id: `drop-${entryId}`,

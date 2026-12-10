@@ -220,6 +220,7 @@ const mapReplyToDropPreview = (
   replyToDrop: ApiReplyToDropV2
 ): ApiDropWithoutWave => ({
   id: replyToDrop.id,
+  chain_id: replyToDrop.chain_id,
   serial_no: replyToDrop.serial_no ?? 0,
   drop_type: ApiDropType.Chat,
   rank: null,

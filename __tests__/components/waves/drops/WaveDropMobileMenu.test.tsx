@@ -140,6 +140,7 @@ const authenticatedAuth = {
 
 const dropFixture = {
   id: "1",
+  chain_id: null,
   serial_no: 1,
   drop_type: ApiDropType.Chat,
   rank: null,

@@ -34690,6 +34690,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - chain_id
         - wave_id
         - type
         - title
@@ -35259,6 +35260,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - chain_id
         - wave_id
         - competition_id
         - drop_id
@@ -35280,6 +35282,13 @@ components:
         id:
           type: string
           format: uuid
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain.
         wave_id:
           type: string
         competition_id:
@@ -35469,6 +35478,7 @@ components:
         - competition_id
         - entry_id
         - drop_id
+        - chain_id
         - rating
         - real_time_rating
         - rank
@@ -35482,6 +35492,13 @@ components:
           format: uuid
         drop_id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain.
         rating:
           type: integer
           format: int64
@@ -38569,6 +38586,7 @@ components:
       type: object
       required:
         - id
+        - chain_id
         - serial_no
         - drop_type
         - wave
@@ -38614,6 +38632,14 @@ components:
             voter count is then unknown, not zero. Omitted by older servers.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain. For a drop it is the chain id of the drop's competition
+            entry, so it is null for a drop that is not an entry.
         client_drop_id:
           type: string
           format: uuid
@@ -40144,6 +40170,7 @@ components:
       type: object
       required:
         - id
+        - chain_id
         - serial_no
         - is_signed
         - parts_count
@@ -40173,6 +40200,14 @@ components:
             $ref: "#/components/schemas/ApiMemeCollaboratorProfile"
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain. For a drop it is the chain id of the drop's competition
+            entry, so it is null for a drop that is not an entry.
         serial_no:
           type: integer
           format: int64
@@ -40450,6 +40485,7 @@ components:
       type: object
       required:
         - id
+        - chain_id
         - serial_no
         - drop_type
         - author
@@ -40493,6 +40529,14 @@ components:
             voter count is then unknown, not zero. Omitted by older servers.
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain. For a drop it is the chain id of the drop's competition
+            entry, so it is null for a drop that is not an entry.
         serial_no:
           description: Sequence number of the drop in Seize
           type: number
@@ -52062,9 +52106,18 @@ components:
       type: object
       required:
         - id
+        - chain_id
       properties:
         id:
           type: string
+        chain_id:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+          description: >-
+            The object's id on the 6529 chain; null while it is not on the
+            chain. For a drop it is the chain id of the drop's competition
+            entry, so it is null for a drop that is not an entry.
         serial_no:
           type: integer
           format: int64

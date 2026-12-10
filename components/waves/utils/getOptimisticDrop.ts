@@ -81,6 +81,7 @@ export const getOptimisticDrop = (
 
   return {
     id: getOptimisticDropId(),
+    chain_id: null,
     // The server copy echoes it, which settles this pending send exactly.
     ...(dropRequest.client_drop_id
       ? { client_drop_id: dropRequest.client_drop_id }

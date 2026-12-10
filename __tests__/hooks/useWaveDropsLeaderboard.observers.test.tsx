@@ -52,6 +52,7 @@ const wave: ApiWaveMin = {
 };
 const drop: ApiDropWithoutWave = {
   id: "surviving-drop",
+  chain_id: null,
   serial_no: 1,
   drop_type: ApiDropType.Participatory,
   rank: 1,

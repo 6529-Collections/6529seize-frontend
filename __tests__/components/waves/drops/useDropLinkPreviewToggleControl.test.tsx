@@ -46,6 +46,7 @@ type TestDropUpdate = (draft: TestDropDraft) => TestDropDraft;
 function createDrop(hideLinkPreview = false): ApiDrop {
   return {
     id: "drop-1",
+    chain_id: null,
     serial_no: 1,
     drop_type: ApiDropType.Chat,
     rank: null,

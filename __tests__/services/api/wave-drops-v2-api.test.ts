@@ -168,6 +168,7 @@ const wave = {
 
 const createDrop = (partsCount: number) => ({
   id: "drop-1",
+  chain_id: null,
   serial_no: 1,
   created_at: 1000,
   updated_at: null,

@@ -110,6 +110,7 @@ export const buildPreviewDrop = ({
     stableKey: id,
     stableHash: id,
     id,
+    chain_id: null,
     serial_no: now,
     drop_type: ApiDropType.Participatory,
     rank: null,
