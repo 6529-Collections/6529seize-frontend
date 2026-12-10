@@ -139,9 +139,9 @@ issues in their own lead.
   row opens to the model, its format, both CIDs in full, its source, its
   license and conditions, and its files with each file's role and CID.
   Under the table, the folders on the origin that no entry lists. No
-  IPFS host or gateway is named or linked. No CID that only the models
-  the site doesn't offer hold is shown: not their folders, manifests or
-  own files, nor the registry index. A file they share with an open
+  IPFS host or gateway is named or linked. No CID held only by the
+  models the site doesn't offer is shown: not their folders, manifests
+  or own files, nor the registry index. A file they share with an open
   entry, such as the Qwen2.5-VL 7B text encoder that HunyuanVideo-1.5
   shares with two Apache-2.0 models, shows in those models' rows.
 - A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,

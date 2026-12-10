@@ -101,12 +101,12 @@ describe("/ai/models/pinned", () => {
   );
   // The CIDs only the territory-limited models hold (their folders,
   // manifests and files), and the registry index, which lists them.
-  const reachesLimited = new Set([
+  const onlyLimited = new Set([
     snapshot.source.indexCid,
     ...limited.flatMap(allCidsOf).filter((cid) => !heldByOthers.has(cid)),
   ]);
   const carried = (text: string) =>
-    [...reachesLimited].filter((cid) => text.includes(cid));
+    [...onlyLimited].filter((cid) => text.includes(cid));
 
   it("holds the registry snapshot it was built from", () => {
     expect(snapshot.schema).toBe("6529.io.ai-pinned-models.v1");
@@ -200,22 +200,57 @@ describe("/ai/models/pinned", () => {
     }
   });
 
+  it("hides every CID only the territory-limited models hold, and subtracts only the shared encoder", () => {
+    // A floor under the computed set: a subtraction that took too much
+    // would leave every check that uses the set passing.
+    expect(limited).toHaveLength(3);
+    expect(onlyLimited.size).toBe(20);
+    expect(onlyLimited.has(snapshot.source.indexCid)).toBe(true);
+    for (const entry of limited) {
+      expect(onlyLimited.has(entry.filesCid)).toBe(true);
+      expect(onlyLimited.has(entry.manifestCid)).toBe(true);
+    }
+    const shared = [...new Set(limited.flatMap(allCidsOf))].filter((cid) =>
+      heldByOthers.has(cid)
+    );
+    expect(shared).toHaveLength(1);
+    const sharedFiles = limited.flatMap((entry) =>
+      FILES[entry.name]!.filter((row) => row[3] === shared[0]).map(
+        (row) => row[0]
+      )
+    );
+    expect(sharedFiles).toEqual([
+      expect.stringMatching(/qwen_2\.5_vl_7b\.safetensors$/),
+    ]);
+  });
+
   it("answers no other entry with a CID only the territory-limited models hold", async () => {
     const answered: string[] = [];
+    const statuses = new Set<number>();
     for (const entry of snapshot.entries) {
       if (entry.license.territories) continue;
-      const response =
-        entry.license.class === "permissive"
-          ? await getFiles(entry.name)
-          : await postFiles(entry.name, JSON.stringify({ accept: true }));
-      expect(response.status).toBe(200);
-      answered.push(JSON.stringify(await response.json()));
+      const open = entry.license.class === "permissive";
+      // GET, an accepting POST and a POST without the acceptance, with
+      // every answer scanned, refusals included.
+      const responses = [
+        [await getFiles(entry.name), open ? 200 : 403],
+        [await postFiles(entry.name, ACCEPT), 200],
+        [await postFiles(entry.name, "{}"), 400],
+      ] as const;
+      for (const [response, status] of responses) {
+        expect(response.status).toBe(status);
+        statuses.add(status);
+        answered.push(await response.text());
+      }
     }
-    expect(answered).toHaveLength(snapshot.entries.length - limited.length);
+    expect(answered).toHaveLength(
+      3 * (snapshot.entries.length - limited.length)
+    );
+    expect([...statuses].sort((a, b) => a - b)).toEqual([200, 400, 403]);
     expect(carried(answered.join("\n"))).toEqual([]);
   });
 
-  it("renders every entry and no CID that reaches a territory-limited model", () => {
+  it("renders every entry and no CID only the territory-limited models hold", () => {
     const html = renderToStaticMarkup(<AiPinnedModelsRoute />);
     expect(html).toContain("Pinned models");
     expect(carried(html)).toEqual([]);

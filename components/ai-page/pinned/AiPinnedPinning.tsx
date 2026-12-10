@@ -156,7 +156,7 @@ export default function AiPinnedPinning({
             { label: unix, code: "xargs -n1 ipfs pin add < cids.txt" },
             {
               label: windows,
-              code: "Get-Content cids.txt | ForEach-Object { ipfs pin add $_ }",
+              code: "Get-Content cids.txt | ForEach-Object { if ($_) { ipfs pin add $_ } }",
             },
           ]}
         />
