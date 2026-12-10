@@ -116,6 +116,33 @@ describe("chainEntryEditRoute", () => {
     expect(gateway.getDecision).not.toHaveBeenCalled();
   });
 
+  it("says the 6529 Network couldn't be read when its rule version read fails, and to try again", async () => {
+    onChain({ [E]: entry(E) });
+    ruleVersion.mockResolvedValue(null);
+
+    const error = await route(E).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ChainOperationError);
+    expect(error).toMatchObject({
+      reason: "rejected",
+      resultName: null,
+      message:
+        "The 6529 Network couldn't be read just now. Nothing was signed. Try again.",
+    });
+  });
+
+  it("says the 6529 Network doesn't take edits yet at a rule version before 16", async () => {
+    onChain({ [E]: entry(E) });
+    ruleVersion.mockResolvedValue(15);
+
+    await expect(route(E)).rejects.toMatchObject({
+      reason: "rejected",
+      resultName: "UNKNOWN_VERSION",
+      message:
+        "The 6529 Network doesn't take entry edits yet. Try again once it does.",
+    });
+  });
+
   it("names the chain's refusal once the 15 minutes are over", async () => {
     onChain({ [E]: entry(E) });
     clock.mockImplementation(() => CREATED_MS + 900_000);

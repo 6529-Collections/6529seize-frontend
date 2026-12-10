@@ -70,6 +70,8 @@ export const EDIT_WORDS = {
     "Your last edit isn't on this page yet, so you can't edit again until it shows here. Reload the page to check.",
   unread:
     "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
+  networkUnread:
+    "The 6529 Network couldn't be read just now. Nothing was signed. Try again.",
   notInGroup:
     "You aren't in the group that can enter this decision, so you can't edit this entry.",
   fromEntry:

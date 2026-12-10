@@ -7,6 +7,7 @@ import { editRefusalOf } from "@/lib/chain-waves/entryEdit";
 import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
 import { EDIT_RESULT_SOON } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import { EDIT_WORDS } from "./chainEntryEditWords";
 import { editRefusalWords } from "./chainWavesErrorMessage";
 
 /**
@@ -14,7 +15,8 @@ import { editRefusalWords } from "./chainWavesErrorMessage";
  * Network: "chain" for a NATIVE entry the signed-in identity may edit now
  * (`editRefusalOf`), "imported" for an entry brought over from 6529.io,
  * which no edit can change. A native entry that can't be edited now throws
- * the chain's refusal, named, before anything is made or signed. An edited
+ * the chain's refusal, named, before anything is made or signed; a rule
+ * version that couldn't be read says so instead. An edited
  * entry's drop keeps its first version's id, so the latest version is the
  * one checked.
  */
@@ -33,6 +35,11 @@ export async function chainEntryEditRoute(
     wavesGateway.getDecision(entry.decisionId, signal),
     chainGateway.getIdentityByWallet(wallet as Hex, signal),
   ]);
+  if (ruleVersion === null) {
+    // A read that failed isn't the chain refusing edits: trying again can
+    // help. Nothing is made or signed.
+    throw new ChainOperationError("rejected", EDIT_WORDS.networkUnread);
+  }
   const refusal = editRefusalOf({
     ruleVersion,
     viewer: identity?.principalId ?? null,
