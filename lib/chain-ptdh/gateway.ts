@@ -182,11 +182,15 @@ export const ptdhGateway = {
 
   /** What an identity or a wallet gave and holds in all. */
   holder: async (id: Hex, signal?: AbortSignal): Promise<PtdhHolder> => {
-    const summary = await chainGatewayGet<PtdhHolder | null>(
+    // A 2xx with no JSON, or JSON with no data, reads as null or undefined.
+    const summary = await chainGatewayGet<PtdhHolder | null | undefined>(
       `/v1/ptdh/holders/${lower(id)}`,
       { signal, query: HEAD }
     );
-    if (summary === null || !partyIs(summary.holder, id)) {
+    if (summary === null || summary === undefined) {
+      throw new PtdhAnswerError("The 6529 Network sent no answer.");
+    }
+    if (!partyIs(summary.holder, id)) {
       throw new PtdhAnswerError(
         "The 6529 Network answered for another identity or wallet."
       );
