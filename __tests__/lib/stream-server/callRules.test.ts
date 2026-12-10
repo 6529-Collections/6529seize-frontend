@@ -175,15 +175,20 @@ const EXPLICIT_CALLS: readonly {
  * Independent edition auction with the uniform auction's ABI, read the
  * token contracts' module slots with the directory's ABI (network.ts), and
  * read content state on the Independent registry with the package registry's
- * ABI (the SDK's reads/creation.js readContentState).
+ * ABI (the SDK's reads/creation.js readContentState). TARGETS_ONLY narrows a
+ * pair of ABIs to the functions that reach the second contract.
  */
 const TARGETS_OF: Readonly<Record<string, readonly string[]>> = {
-  // The SDK's readContentState reads isBarred and releasedTo on the Independent registry too.
   packageRegistryAbi: ["independentStreamRegistryAbi"],
   stream6529Abi: ["independentStream6529Abi"],
   streamEditions6529Abi: ["independentStreamEditions6529Abi"],
   uniformEditionAuctionAbi: ["independentEditionAuctionAbi"],
   streamDirectory6529Abi: ["stream6529Abi", "streamEditions6529Abi"],
+};
+
+/** readContentState sends only isBarred and releasedTo to the Independent registry; preview goes to the package registry. */
+const TARGETS_ONLY: Readonly<Record<string, readonly string[]>> = {
+  "packageRegistryAbi independentStreamRegistryAbi": ["isBarred", "releasedTo"],
 };
 
 // lib/stream-server is left out: its reads go to the RPC directly, never through the relay.
@@ -367,7 +372,11 @@ describe("refuseCalldata", () => {
     }
     for (const pair of [...sent]) {
       const [abi = "", name = ""] = pair.split(".");
-      for (const target of TARGETS_OF[abi] ?? []) if (functions(abiNamed(target), name).length) sent.add(`${target}.${name}`);
+      for (const target of TARGETS_OF[abi] ?? []) {
+        const only = TARGETS_ONLY[`${abi} ${target}`];
+        if (only && !only.includes(name)) continue;
+        if (functions(abiNamed(target), name).length) sent.add(`${target}.${name}`);
+      }
     }
     const reads: string[] = [];
     const writes: string[] = [];
