@@ -114,6 +114,12 @@ jest.mock("@/lib/chain-waves/optimistic", () => ({
   whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
     mockWhenIndexHasRead(txId, onPhase),
 }));
+// The latest version of an entry, as the 6529 Network reads it.
+const mockLatestEntry = jest.fn();
+jest.mock("@/lib/chain-waves/entryGateway", () => ({
+  ...jest.requireActual("@/lib/chain-waves/entryGateway"),
+  resolveLatestEntry: (dropId: unknown) => mockLatestEntry(dropId),
+}));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
   isChainIdentityActive: jest.fn(() => false),
@@ -770,6 +776,8 @@ describe("editing an entry on the 6529 Network", () => {
       .mockResolvedValue({ entryId: "0xedited", txId: "0xtx" });
     mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
     mockHeldEntry.mockReset().mockReturnValue(null);
+    // The version the form opened on is still the latest.
+    mockLatestEntry.mockReset().mockResolvedValue({ entryId: "0xlatest" });
     mockDraftStart.mockClear();
     onEdited.mockClear();
     jest.mocked(createCompetitionEntry).mockClear();
@@ -1140,6 +1148,22 @@ describe("editing an entry on the 6529 Network", () => {
     );
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
     expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
+  it("uploads nothing once an edit made elsewhere replaced the version the form was filled from", async () => {
+    renderEdit();
+    mockRequestAuth.mockClear();
+    jest.mocked(getCreateWaveDropRequest).mockClear();
+    // Another device's edit made a later version since the form opened.
+    mockLatestEntry.mockResolvedValue({ entryId: "0xother" });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version."
+    );
+    expect(mockLatestEntry).toHaveBeenCalledWith("0xentry");
+    expect(getCreateWaveDropRequest).not.toHaveBeenCalled();
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
   });
 
   it("offers no save once the window is over", () => {

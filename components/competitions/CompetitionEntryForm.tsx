@@ -84,6 +84,7 @@ import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
 import {
+  assertNoEditSince,
   editorStartOf,
   editWithinDropLimits,
   KeptMediaChoice,
@@ -350,6 +351,8 @@ export default function CompetitionEntryForm({
       if (!sendsWithinLimits(now)) {
         throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
       }
+      // No sign-in or upload once another edit replaced the opened version.
+      if (edit) await assertNoEditSince(edit);
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
       if (edit && editChainEntry) {

@@ -65,8 +65,8 @@ const onChain = (
   });
 };
 
-const route = (dropId: string) =>
-  chainEntryEditRoute(new QueryClient(), dropId, WALLET);
+const route = (dropId: string, openedOn: Hex | null = null) =>
+  chainEntryEditRoute(new QueryClient(), dropId, WALLET, openedOn);
 
 let clock: jest.SpyInstance<number, []>;
 
@@ -107,6 +107,28 @@ describe("chainEntryEditRoute", () => {
 
     await expect(route(E)).resolves.toBe("chain");
     expect(gateway.getEntry).toHaveBeenCalledWith(E1, undefined);
+    // A form filled from that latest version goes on.
+    await expect(route(E, E1)).resolves.toBe("chain");
+  });
+
+  it("refuses a form filled from a version an edit has since replaced, before reading anything else", async () => {
+    onChain(
+      {
+        [E]: entry(E, { status: "edited", version: 2 }),
+        [E1]: entry(E1),
+      },
+      { [E]: E1 }
+    );
+
+    await expect(route(E, E)).rejects.toMatchObject({
+      reason: "rejected",
+      resultName: "STALE_VERSION",
+      message:
+        "This entry changed since you opened it. Nothing was signed. Reload the page to edit its latest version.",
+    });
+    expect(ruleVersion).not.toHaveBeenCalled();
+    expect(gateway.getDecision).not.toHaveBeenCalled();
+    expect(chainGateway.getIdentityByWallet).not.toHaveBeenCalled();
   });
 
   it("leaves an entry brought over from 6529.io off the chain's edit", async () => {

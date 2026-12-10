@@ -973,10 +973,12 @@ describe("editing an entry on the 6529 Network", () => {
         submitOptions
       );
     });
+    // The route checks the version the form was filled from.
     expect(mockEditRoute).toHaveBeenCalledWith(
       expect.anything(),
       "0xdrop",
-      "0xabc"
+      "0xabc",
+      "0xlatest"
     );
     expect(mockChainEntryEdit).toHaveBeenCalledTimes(1);
     const input = mockChainEntryEdit.mock.calls[0][0];

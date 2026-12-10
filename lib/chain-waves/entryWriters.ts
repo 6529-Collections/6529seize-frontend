@@ -406,7 +406,7 @@ const EDIT_STALE =
  * from this tab or any other, would be undone by content built on the
  * older one. Nothing is signed.
  */
-function assertOpenedOn(entry: ChainEntry, openedOn: Hex): void {
+export function assertOpenedOn(entry: ChainEntry, openedOn: Hex): void {
   if (lower(entry.entryId) !== lower(openedOn)) {
     throw new ChainOperationError("rejected", EDIT_STALE, "STALE_VERSION");
   }
