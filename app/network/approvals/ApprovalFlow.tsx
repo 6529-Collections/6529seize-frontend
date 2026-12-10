@@ -15,7 +15,10 @@ import { t } from "@/i18n/messages";
 interface FlowStep {
   readonly key: "owners" | "record" | "read" | "act";
   readonly icon: ComponentType<SVGProps<SVGSVGElement>>;
-  /** Whether the step works today. `approvals.flow.notLive` names the rest. */
+  /**
+   * Whether the step works today. A step that is not live carries the
+   * `approvals.flow.notLiveLabel` label, and `approvals.flow.notLive` names it.
+   */
   readonly live: boolean;
 }
 
@@ -29,9 +32,12 @@ const FLOW_STEPS: readonly FlowStep[] = [
 const STEP_CARD =
   "tw-relative tw-flex tw-items-start tw-gap-4 tw-rounded-xl tw-border tw-bg-iron-900/50 tw-p-5 @[56rem]/flow:tw-flex-col @[56rem]/flow:tw-gap-3";
 const LIVE_STEP_BORDER = "tw-border-solid tw-border-iron-800";
-// A step that is not live yet has a dashed outline. The line under the flow
-// says the same in words, so the outline is never the only sign.
+// A step that is not live yet has a dashed outline and a label in words under
+// its title. The line under the flow says the same, so neither the outline nor
+// a colour is ever the only sign.
 const PENDING_STEP_BORDER = "tw-border-dashed tw-border-iron-600";
+const PENDING_STEP_LABEL =
+  "tw-mb-0 tw-mt-1.5 tw-w-fit tw-rounded-full tw-border tw-border-dashed tw-border-iron-500 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-200";
 // The arrow sits in the gap after a step: below it in the stacked layout, to
 // its right in the row layout.
 const STEP_ARROW =
@@ -73,6 +79,11 @@ export default function ApprovalFlow({
               <p className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
                 {t(locale, `approvals.flow.${key}.title`)}
               </p>
+              {!live && (
+                <p className={PENDING_STEP_LABEL}>
+                  {t(locale, "approvals.flow.notLiveLabel")}
+                </p>
+              )}
               <p className={`${TDH_TEXT} tw-mt-1`}>
                 {t(locale, `approvals.flow.${key}.body`)}
               </p>

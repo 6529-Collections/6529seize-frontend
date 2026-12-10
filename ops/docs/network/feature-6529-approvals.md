@@ -4,10 +4,10 @@ Parent: [Network Index](README.md)
 
 ## Overview
 
-`/network/approvals` explains how a Safe, a wallet that several people control
-together, signs on the 6529 Network. The Safe approves one action on Ethereum
-by calling the 6529 Approvals contract, and the 6529 Network accepts that
-approval as the Safe's signature.
+`/network/approvals` explains the way planned for a Safe, a wallet run by a
+contract on Ethereum, to sign on the 6529 Network. In that plan the Safe
+approves one action on Ethereum by calling the 6529 Approvals contract, and
+the 6529 Network takes that approval as the Safe's signature.
 
 The page is static. It states what exists on 10 December 2026: the contract is
 on Sepolia for testing, it is not on Ethereum mainnet, and the 6529 Network
@@ -34,11 +34,11 @@ this way today, which agrees with the Safe statements on
 ## Reading the Page
 
 1. Read the heading and the one-line summary:
-   `How a Safe signs on the 6529 Network.`
+   `How a Safe will sign on the 6529 Network.`
 2. Follow the four-step flow under the summary: the owners agree, the Safe
    records its approval on Ethereum, the 6529 Network reads the record, and the
-   action happens. The line under the flow says that steps 3 and 4 are not live
-   yet.
+   action happens. Steps 3 and 4 carry the label `Not live yet`, and the line
+   under the flow says the same.
 3. Read the sections below the flow in order, or stop after `Where it stands`.
 4. To ask a question or comment, follow the link to the Ministry of
    Validation wave in `Questions and feedback`.
@@ -48,21 +48,33 @@ this way today, which agrees with the Safe statements on
 1. Flow: an ordered list named `How an approval travels`, with a number, an
    icon, a title and one sentence for each step. The steps stack on a narrow
    column and sit in one row on a wide one. Steps 3 and 4 have a dashed
-   outline, and the line under the flow says in words that they are not live.
+   outline and the label `Not live yet` under the title. The label is visible
+   text, so a screen reader reads it in order. The line under the flow says
+   again that steps 3 and 4 are not live.
 2. `Why it is needed`: a Safe has no key of its own, so it cannot sign the way
-   a single wallet does. Any other wallet that is a contract works the same
-   way.
-3. `What a Safe can do with it`: name a delegate (marked not available yet),
-   sign one action of its own, name validator keys, and vote on a network
-   proposal. A closing sentence covers a Safe that was consolidated with other
-   wallets on 6529.io when identities moved to the 6529 Network, on
-   30 November 2026.
-4. `What the contract can and cannot do`: it only writes down approvals, only
-   a Safe can approve for itself, an approval covers one action on one 6529
-   network, and nobody controls the contract. The last line says that a record
-   cannot be erased or changed, so check an approval before the Safe signs it.
+   a wallet with a key does. 6529 Approvals is the way planned for it, and for
+   any other wallet that is a contract.
+3. `What a Safe can do with it`: four things, once the 6529 Network reads
+   approvals. They are to name a delegate, sign one action of its own, name
+   validator keys, and vote on a network proposal. Naming a delegate also
+   waits for delegate rules, which the 6529 Network does not run yet. A
+   closing sentence covers a Safe that was consolidated with other wallets on
+   6529.io when identities moved to the 6529 Network, on 30 November 2026.
+4. `What the contract can and cannot do`: six limits, in this order.
+   1. It only writes down approvals.
+   2. Only a Safe can approve for itself.
+   3. Whoever can make the Safe act can approve anything for it, and an
+      approval does not expire on its own.
+   4. An approval covers one action on one 6529 network, the main network or
+      a test network.
+   5. Nobody controls the contract.
+   6. A record cannot be erased or changed, so check an approval before the
+      Safe signs it.
 5. `Where it stands`: the status on 10 December 2026, with a link to the
-   contract on Sepolia. The last line reads `The source is not public yet.`
+   contract on Sepolia. One line gives the reviews: reviewers who wrote none
+   of the code reviewed the first version six times and this version once,
+   and there has been no external audit. The last line reads
+   `The source is not public yet.`
 6. `Questions and feedback`: one sentence with a link to the Ministry of
    Validation wave.
 7. `Technical facts`: the size of the contract and what it records about its
@@ -88,8 +100,9 @@ this way today, which agrees with the Safe statements on
   page does not scroll sideways.
 - The link to the Sepolia explorer opens in a new tab, and says so to a
   screen reader. The link to the Ministry of Validation wave stays in the app.
-- With styles off, the flow is a numbered list and the contract facts are a
-  table with a caption, a header row and a header cell in each row.
+- With styles off, the flow is a numbered list, and steps 3 and 4 still read
+  `Not live yet`. The contract facts are a table with a caption, a header row
+  and a header cell in each row.
 
 ## Failure and Recovery
 
@@ -106,6 +119,13 @@ this way today, which agrees with the Safe statements on
   `app/network/approvals/approvalsRepo.ts` is `null`. Set it to the repository
   URL to show the source link in `Where it stands` and the `Help review it`
   section in place of `Questions and feedback`.
+- Set the URL only when the `main` branch of the public repository holds
+  version 2 of the contract, the code at the address the page shows. That
+  branch must also hold `STUDY.md`, `REVIEWING.md`, `TESTING.md` and
+  `SECURITY.md`, written for version 2. The page links to those four files on
+  `main`.
+- `__tests__/app/network/approvals.test.tsx` pins the value to `null`. Change
+  that test in the same commit that sets the URL.
 - The copy is in `en-US`. Other locales read the same copy; see the
   [fallback record](../../workstreams/i18n-fallbacks/approvals-page.md).
 - The page does not connect a wallet and sends no transaction.

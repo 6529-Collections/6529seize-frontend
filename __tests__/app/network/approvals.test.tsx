@@ -40,6 +40,9 @@ const STEP_TITLES = [
   "The 6529 Network reads the record",
   "The action happens",
 ];
+const NOT_LIVE_LABEL = "Not live yet";
+const REVIEWS_LINE =
+  "Reviewers who wrote none of the code reviewed the first version six times and this version once. It has had no external audit.";
 const SOURCE_NOT_PUBLIC = "The source is not public yet.";
 const SOURCE_PUBLIC = "The code, the tests and the reviews are public.";
 
@@ -96,7 +99,7 @@ describe("ApprovalsPage", () => {
           screen.getByRole("heading", { level: 1, name: "6529 Approvals" })
         ).toBeInTheDocument();
         expect(
-          screen.getByText("How a Safe signs on the 6529 Network.")
+          screen.getByText("How a Safe will sign on the 6529 Network.")
         ).toBeInTheDocument();
 
         expect(
@@ -123,6 +126,10 @@ describe("ApprovalsPage", () => {
         STEP_TITLES.forEach((title, index) => {
           expect(steps[index]).toHaveTextContent(title);
         });
+        // Steps 3 and 4 are not live, and each says so in words inside its card.
+        expect(
+          steps.map((step) => within(step).queryByText(NOT_LIVE_LABEL) !== null)
+        ).toEqual([false, false, true, true]);
 
         // One icon for each step and an arrow after each step but the last,
         // all decorative.
@@ -159,7 +166,16 @@ describe("ApprovalsPage", () => {
         );
         expect(
           screen.getByRole("region", { name: "What a Safe can do with it" })
-        ).toHaveTextContent("Name a delegate. Not available yet.");
+        ).toHaveTextContent(
+          "Name a delegate. This one also waits for delegate rules, which the 6529 Network does not run yet."
+        );
+      });
+
+      it("says who reviewed the contract, and that it has had no audit", () => {
+        render(<ApprovalsPage />);
+
+        const status = screen.getByRole("region", { name: STATUS_SECTION });
+        expect(within(status).getByText(REVIEWS_LINE)).toBeInTheDocument();
       });
 
       it("says identity, and never profile", () => {
@@ -172,14 +188,19 @@ describe("ApprovalsPage", () => {
         expect(article).not.toHaveTextContent(/profile/i);
       });
 
-      it("ends the limits with the line that a record is permanent", () => {
+      it("lists six limits, with who can approve third and the permanent record last", () => {
         render(<ApprovalsPage />);
 
         const limits = within(
           screen.getByRole("region", { name: LIMITS_SECTION })
-        ).getAllByRole("listitem");
-        expect(limits).toHaveLength(5);
-        expect(limits[4]).toHaveTextContent(
+        )
+          .getAllByRole("listitem")
+          .map((limit) => limit.textContent);
+        expect(limits).toHaveLength(6);
+        expect(limits[2]).toBe(
+          "Whoever can make your Safe act can approve anything for it: enough of its owners, or a module they added. An approval does not expire on its own."
+        );
+        expect(limits[5]).toBe(
           "A record cannot be erased or changed, by anyone. Check what an approval says before the Safe signs it."
         );
       });
@@ -335,12 +356,22 @@ describe("ApprovalsPage", () => {
     });
   });
 
+  it("ships with the source link off", () => {
+    // Reads the real module, not the mock above. This expectation changes in
+    // the same commit that sets the URL.
+    const actual = jest.requireActual<
+      typeof import("@/app/network/approvals/approvalsRepo")
+    >("@/app/network/approvals/approvalsRepo");
+
+    expect(actual.APPROVALS_REPO_URL).toBeNull();
+  });
+
   it("uses its own title, description and canonical path in its metadata", () => {
     const metadata = generateMetadata();
 
     expect(metadata.title).toBe("6529 Approvals");
     expect(metadata.description).toContain(
-      "How a Safe, a wallet that several people control together, signs on the 6529 Network by recording its approval on Ethereum."
+      "How a Safe will sign on the 6529 Network: it records its approval on Ethereum, and the 6529 Network reads the record. Not live yet."
     );
     expect(JSON.stringify(metadata)).toContain("/network/approvals");
   });
