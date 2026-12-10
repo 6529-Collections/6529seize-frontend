@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/subscription-rollover";
 import {
   getDropdownTriggerClasses,
   getEmbeddedDropdownClasses,

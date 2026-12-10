@@ -7,6 +7,7 @@ import { commonApiPost } from "@/services/api/common-api";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/subscription-rollover";
 import { formatInteger } from "@/i18n/format";
 import SubscriptionSettingToggle from "./SubscriptionSettingToggle";
 

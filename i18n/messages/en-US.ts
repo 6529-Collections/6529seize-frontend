@@ -4646,11 +4646,6 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
     "Subscription quantity for {title} #{token}",
-  "subscriptions.upcoming.estimatedEligibility": "Estimated x{count}",
-  "subscriptions.upcoming.eligibilityPending": "Eligibility pending",
-  "subscriptions.upcoming.requestedQuantity": "Requested",
-  "subscriptions.upcoming.requestedQuantityForCard":
-    "Requested quantity for {title} #{token}",
   "subscriptions.history.viewTransaction": "View transaction on Etherscan",
   "subscriptions.history.meme": "Meme",
   "subscriptions.history.contract": "Contract {address}",
@@ -4699,14 +4694,6 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.all": "All eligible",
   "subscriptions.settings.loading": "Loading settings",
   "subscriptions.settings.eligibilityBadge": "Eligibility x{count}",
-  "subscriptions.settings.eligibilityRollover":
-    "Cards {first}–{last} x{count} · Card {from} onward est. x{current}",
-  "subscriptions.settings.eligibilityRolloverLastOpeningCard":
-    "Card {last} x{count} · Card {from} onward est. x{current}",
-  "subscriptions.settings.eligibilityRolloverPending":
-    "Cards {first}–{last} x{count} · Card {from} onward {pending}",
-  "subscriptions.settings.eligibilityRolloverLastOpeningCardPending":
-    "Card {last} x{count} · Card {from} onward {pending}",
   "subscriptions.settings.allDescription":
     "You will receive all editions you are eligible for",
   "subscriptions.settings.oneDescription": "You will receive only one edition",
