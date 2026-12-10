@@ -146,7 +146,8 @@ const stagedPrompt =
  * block holds it. A wait that ends after the signature reads as pending,
  * not as a failure: the write is out. Decisions use it too. `onSigned`
  * hears the transaction and its expiresAt (ms, null when its draft gives
- * none) once the wallet signs, before it is sent.
+ * none) once the wallet signs, before it is sent. `beforeSign` runs once
+ * the draft is back, before the wallet opens: its refusal signs nothing.
  */
 export async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
@@ -155,6 +156,7 @@ export async function sendWalletWrite(
     pending,
     onStage,
     onSigned,
+    beforeSign,
     signal,
     about,
   }: {
@@ -167,6 +169,7 @@ export async function sendWalletWrite(
     readonly onSigned?:
       | ((txId: Hex, expiresAt: number | null) => void)
       | undefined;
+    readonly beforeSign?: (() => Promise<void>) | undefined;
     readonly signal: AbortSignal | undefined;
     readonly about: InBlockAbout;
   }
@@ -181,6 +184,10 @@ export async function sendWalletWrite(
     signer: {
       keyType: signing.signer.keyType,
       sign: async (draft) => {
+        // Only when given, so the other writes ask the wallet as before.
+        if (beforeSign) {
+          await beforeSign();
+        }
         onStage?.("wallet");
         const signature = await signing.signer.sign(draft);
         signed.txId = draft.txId;
@@ -477,7 +484,8 @@ function assertEntryEditable(
 
 /**
  * The wallet's signer, which signs only a draft that expires by the
- * window's end: a gateway that drafts a later expiresAt gets no signature.
+ * window's end: a gateway that drafts a later expiresAt gets no signature,
+ * and nor does a draft whose expiresAt has already come.
  */
 function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
   return {
@@ -486,7 +494,11 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
       keyType: signing.signer.keyType,
       sign: async (draft) => {
         const expiresAt = draftExpiresAt(draft);
-        if (expiresAt === null || expiresAt > endMs) {
+        if (
+          expiresAt === null ||
+          expiresAt > endMs ||
+          expiresAt <= Date.now()
+        ) {
           throw new ChainOperationError("draft_mismatch", EDIT_DRAFT_TOO_LATE);
         }
         return signing.signer.sign(draft);
@@ -507,8 +519,11 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
  * session key: the chain refuses
  * an edit from one. In 6529 Desktop, whose wallet doesn't sign an edit,
  * it stops before anything is read or signed. It signs nothing once a
- * version other than `openedOn` is the latest, before the consent and
- * again just before the draft.
+ * version other than `openedOn` is the latest, before the consent, just
+ * before the draft, and once the draft is back, before the wallet opens:
+ * the latest version, its version number, the window and the result time
+ * are read and checked again then, and a draft whose expiresAt has come
+ * is not signed.
  */
 export async function writeChainEntryEdit(
   config: Config,
@@ -591,6 +606,19 @@ export async function writeChainEntryEdit(
   assertNoResultSoon(decision, Date.now());
   const dueAt = resultDueAt(decision);
   const endMs = dueAt === null ? windowEndMs : Math.min(windowEndMs, dueAt);
+  // Read and checked again once the draft is back, before the wallet opens:
+  // an edit from elsewhere can land, the 15 minutes end, or the result time
+  // come near while the draft is made. Nothing is signed then.
+  const beforeWallet = async (): Promise<void> => {
+    const latest = await resolveLatestEntry(input.dropId, signal);
+    assertOpenedOn(latest, input.openedOn);
+    if (latest.version !== current.version) {
+      throw new ChainOperationError("rejected", EDIT_STALE, "STALE_VERSION");
+    }
+    assertEntryEditable(latest, author.principalId, Date.now());
+    assertTakingEdits(decision, Date.now());
+    assertNoResultSoon(decision, Date.now());
+  };
   const receiptOf = (txId: Hex): ChainEntryEditReceipt => ({
     entryId: createdEntryId(txId),
     replacedEntryId: current.entryId,
@@ -617,6 +645,7 @@ export async function writeChainEntryEdit(
       pending: (txId) =>
         new ChainEntryPendingError(EDIT_PENDING, receiptOf(txId)),
       onStage: input.onStage,
+      beforeSign: beforeWallet,
       signal,
       // The wave, as an entry: every page of this browser holds it there.
       about: { scope: input.request.wave_id },
