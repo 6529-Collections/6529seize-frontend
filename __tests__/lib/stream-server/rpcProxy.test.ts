@@ -486,6 +486,29 @@ describe("refuseStreamRpcRequest: contract calls", () => {
     );
   });
 
+  it("accepts call data only as whole hex bytes, as the earlier pattern did, and refuses long odd input at once", async () => {
+    const HEX_BYTES_REFUSAL = "A call's data must be hex bytes.";
+    // The pattern the check replaced, kept here to show both accept and refuse the same strings.
+    const earlierPattern = /^0x(?:[0-9a-fA-F]{2})*$/;
+    const cases = ["0x", READ, READ.toUpperCase().replace("0X", "0x"), "0x1", "0x123", "0xzz", "0X00", "00", "0x00 ", "0x0g", `${READ}0`];
+    for (const data of cases) {
+      const refusal = await refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data }]));
+      expect([data, refusal === HEX_BYTES_REFUSAL]).toEqual([data, !earlierPattern.test(data)]);
+    }
+    // Odd-length hex of a few hundred kilobytes: the input a repeated-group pattern would backtrack over.
+    const long = `0x${"a".repeat(400_001)}`;
+    const started = performance.now();
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: long }]))).resolves.toBe(HEX_BYTES_REFUSAL);
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: `${long}a!` }]))).resolves.toBe(
+      HEX_BYTES_REFUSAL
+    );
+    expect(performance.now() - started).toBeLessThan(1000);
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, input: "0x123" }]))).resolves.toBe(
+      HEX_BYTES_REFUSAL
+    );
+    await expect(refuseStreamRpcRequest(request("eth_call", [{ to: STREAM, data: 5 }]))).resolves.toBe(HEX_BYTES_REFUSAL);
+  });
+
   it("refuses a call without a target", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", []))).resolves.toBe("A call needs { to, data }.");
     await expect(refuseStreamRpcRequest(request("eth_call", [{ data: READ }]))).resolves.toBe(
