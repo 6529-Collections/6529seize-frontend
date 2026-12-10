@@ -169,7 +169,8 @@ const TARGETS_OF: Readonly<Record<string, readonly string[]>> = {
   streamDirectory6529Abi: ["stream6529Abi", "streamEditions6529Abi"],
 };
 
-const PAGE_ROOTS = ["lib/stream", "lib/stream-server", "components/stream-sepolia", "components/stream", "app/stream", "app/(stream-sepolia)"];
+// lib/stream-server is left out: its reads go to the RPC directly, never through the relay.
+const PAGE_ROOTS = ["lib/stream", "components/stream-sepolia", "components/stream", "app/stream", "app/(stream-sepolia)"];
 const SDK_DIST = path.join(path.dirname(require.resolve("@6529-collections/stream-sdk/package.json")), "dist");
 
 // Only the fixed PAGE_ROOTS and the SDK's dist folder, and the names listed in them, reach fs here.
