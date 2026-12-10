@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ErrorBoundary } from "react-error-boundary";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import HomeHowToStart from "@/components/home/newcomer/HomeHowToStart";
@@ -55,7 +56,9 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
       {showNewcomerIntro && <HomeHowToStart />}
       <HomePageTextSection />
       <NextMintLeadingSection />
-      <ExploreWavesSection />
+      <ErrorBoundary fallback={null}>
+        <ExploreWavesSection />
+      </ErrorBoundary>
     </div>
   );
 }
