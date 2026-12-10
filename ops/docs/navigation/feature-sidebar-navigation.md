@@ -143,7 +143,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/the-memes`, `/6529-gradient`, `/nextgen`, `/meme-lab`, `/rememes`,
   `/stream`, `/nft-activity`, `/meme-calendar`.
 - `NFTs > 6529 Stream` appears after `ReMemes` and before `NFT Activity` on
-  every host. It opens `/stream`, a short notice that 6529 Stream is being
+  every host. It opens `/stream`, the 6529 Stream auctions on the Sepolia test
+  network. Where Stream is off, `/stream` shows a short notice that it is being
   rebuilt, with a link to the 6529-works repository.
 - Open `Waves` routes:
   use the primary `Waves` row for `/waves`; use `Discover Waves` in the Waves

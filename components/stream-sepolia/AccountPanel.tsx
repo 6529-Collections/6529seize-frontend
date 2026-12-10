@@ -222,11 +222,10 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
       <p id={`${uid}-check-hint`} className={HINT}>
         {t(locale, "streamSepolia.account.checkWalletHelp")}
       </p>
-      {answer ? (
-        <p role="status" className="tw-m-0 tw-mt-2 tw-text-sm tw-font-semibold tw-text-iron-100">
-          {answer}
-        </p>
-      ) : null}
+      {/* Always mounted, so a screen reader announces the answer when its text appears. */}
+      <p role="status" className={answer ? "tw-m-0 tw-mt-2 tw-text-sm tw-font-semibold tw-text-iron-100" : "tw-m-0"}>
+        {answer}
+      </p>
       {wallet && check.isError ? <LoadFailed error={check.error} onRetry={() => void check.refetch()} /> : null}
     </div>
   );
@@ -308,11 +307,10 @@ function OtherAccount({ viewer, nested = false }: { readonly viewer: Address; re
       <p id={`${uid}-root-hint`} className={HINT}>
         {t(locale, "streamSepolia.account.otherRootHelp")}
       </p>
-      {notice ? (
-        <p role="status" className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-300">
-          {notice}
-        </p>
-      ) : null}
+      {/* Always mounted, so a screen reader announces the notice when its text appears. */}
+      <p role="status" className={notice ? "tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-300" : "tw-m-0"}>
+        {notice}
+      </p>
       {root && account.isError ? <LoadFailed error={account.error} onRetry={() => void account.refetch()} /> : null}
       {account.data && (account.data.viewerIsWallet || account.data.viewerCanCancel) ? (
         <div className="tw-mt-4">

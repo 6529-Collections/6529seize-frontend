@@ -2,6 +2,7 @@ import {
   defineInstance,
   sepoliaR10,
   signingDomains,
+  type StreamGovernance,
   type StreamInstance as SdkStreamInstance,
   type StreamProtocol,
 } from "@6529-collections/stream-sdk";
@@ -13,6 +14,18 @@ import {
   sourceCommit as r9SourceCommit,
   startBlock as r9StartBlock,
 } from "./generated/r9/addresses";
+import {
+  addresses as r11AddressesWithGate,
+  record as r11Record,
+  sourceCommit as r11SourceCommit,
+  startBlock as r11StartBlock,
+} from "./generated/r11/addresses";
+import {
+  addresses as r12AddressesWithGate,
+  record as r12Record,
+  sourceCommit as r12SourceCommit,
+  startBlock as r12StartBlock,
+} from "./generated/r12/addresses";
 
 /**
  * 6529 Stream contract instances on Sepolia, keyed by the short name the pages
@@ -28,6 +41,11 @@ interface StreamInstance {
   readonly name: StreamInstanceName;
   /** The deployment record file in the contracts repository. */
   readonly record: string;
+  /**
+   * The contracts commit that holds the record, when it is not the source
+   * commit (a record is committed after its deployment). Default: sourceCommit.
+   */
+  readonly recordCommit?: string | undefined;
   /** The first block to scan for this instance's events. */
   readonly startBlock: bigint;
   /** The contracts commit the instance was deployed from (for links to the source). */
@@ -106,13 +124,114 @@ const SEPOLIA_R9 = defineInstance(sepoliaR10, {
   },
 });
 
+const { openGate: r11OpenGate, ...r11Addresses } = r11AddressesWithGate;
+
+/**
+ * r11 was deployed from 6529-stream at aa6fa59b, which changes no ABI and no
+ * signing domain from r10 (each contract's eip712Domain reads the same names
+ * and versions on chain), and its vault init code hash equals r10's
+ * (SplitLedger.walletInitCodeHash read on chain). So it is r10's SDK instance
+ * at r11's addresses. Its network and delegation contract are r10's, as its
+ * genesis file names them, and its genesis policy (roles, holders, settings,
+ * wiring) is r10's file unchanged, so its governance table is r10's with each
+ * contract's address moved to r11's. Its English auctions run 24 hours, read
+ * from the chain like every other setting.
+ */
+/** r10's governance table with each r10 contract address replaced by the same contract's address on a later instance. */
+function governanceAt(name: string, addresses: Readonly<Record<string, string>>): StreamGovernance {
+  const moved = new Map<string, Address>();
+  for (const [key, address] of Object.entries(sepoliaR10.addresses)) {
+    const next = addresses[key];
+    if (typeof address === "string" && typeof next === "string") moved.set(address.toLowerCase(), next as Address);
+  }
+  const at = (address: Address): Address => {
+    const next = moved.get(address.toLowerCase());
+    if (!next) throw new Error(`No ${name} address for r10's ${address}`);
+    return next;
+  };
+  const governance = sepoliaR10.governance;
+  return {
+    ...governance,
+    functions: governance.functions.map((entry) => ({ ...entry, address: at(entry.address) })),
+    settings: governance.settings.map((entry) => ({ ...entry, address: at(entry.address) })),
+  };
+}
+
+const SEPOLIA_R11 = defineInstance(sepoliaR10, {
+  name: "sepolia-r11",
+  chainId: sepoliaR10.chainId,
+  startBlock: r11StartBlock,
+  network: sepoliaR10.network,
+  addresses: r11Addresses,
+  openGate: r11OpenGate,
+  sourceCommit: r11SourceCommit,
+  governance: governanceAt("r11", r11Addresses),
+});
+
+const { openGate: r12OpenGate, ...r12Addresses } = r12AddressesWithGate;
+
+/**
+ * r12 was deployed from 6529-stream at 75eb6977. Against the SDK 0.2.0 ABIs
+ * (r10's, which r11 kept) its ABIs add two errors
+ * (StreamTerms.IndependentStreamModuleMissing and WorkRules.NotRecordsModule)
+ * and change no function or event, and no signing domain changes (each
+ * contract's eip712Domain reads r10's names and versions on chain); its vault
+ * init code hash is r10's. Its source differs from r11's (aa6fa59b) in
+ * ClaimRouter, RevenueEscrow, TokenTransfer, WorkRules, UniformEditionAuction
+ * and StreamTerms, three of their interfaces and three READMEs. The pages show those two reverts
+ * with the generic error text. Its network, delegation contract and deployer
+ * are r11's, and its genesis file is r11's with only the description changed,
+ * so like r11 it is r10's SDK instance and governance table at its own
+ * addresses.
+ */
+const SEPOLIA_R12 = defineInstance(sepoliaR10, {
+  name: "sepolia-r12",
+  chainId: sepoliaR10.chainId,
+  startBlock: r12StartBlock,
+  network: sepoliaR10.network,
+  addresses: r12Addresses,
+  openGate: r12OpenGate,
+  sourceCommit: r12SourceCommit,
+  governance: governanceAt("r12", r12Addresses),
+});
+
 function addressesOf(sdk: SdkStreamInstance): StreamInstance["addresses"] {
   return { ...sdk.addresses, openGate: sdk.openGate ?? undefined };
 }
 
-type StreamInstanceName = "r10" | "r9";
+type StreamInstanceName = "r12" | "r11" | "r10" | "r9";
 
 const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
+  r12: {
+    name: "r12",
+    record: r12Record,
+    // The 6529-stream main commit that added the record (PR 176).
+    recordCommit: "8aea15321d080b431456e74aa4d682dfa1f4ec17",
+    startBlock: r12StartBlock,
+    sourceCommit: r12SourceCommit,
+    curatedCreationOpen: true,
+    rescuedToMuseum: true,
+    itemPreview: true,
+    signedReleases: true,
+    independentCollaborators: true,
+    sdk: SEPOLIA_R12,
+    addresses: addressesOf(SEPOLIA_R12),
+  },
+  r11: {
+    name: "r11",
+    record: r11Record,
+    // The 6529-stream main commit that added the record (PR 166).
+    recordCommit: "9b89829d087dc721ed4530af1873053533c4f860",
+    startBlock: r11StartBlock,
+    sourceCommit: r11SourceCommit,
+    curatedCreationOpen: true,
+    rescuedToMuseum: true,
+    itemPreview: true,
+    signedReleases: true,
+    independentCollaborators: true,
+    sdk: SEPOLIA_R11,
+    addresses: addressesOf(SEPOLIA_R11),
+  },
   r10: {
     name: "r10",
     record: sepoliaR10.record,
@@ -144,18 +263,18 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
 };
 
 /** The current instance. Older ones stay readable so works made there can still be seen. */
-export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r10";
+export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r12";
 
 /** Every instance this site can read, current and older. */
 export function allStreamInstances(): readonly StreamInstance[] {
   return Object.values(STREAM_INSTANCES);
 }
-export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r9"];
+export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r11", "r10", "r9"];
 
 const STORAGE_KEY = "stream-sepolia-instance";
 
 export function isInstanceName(value: unknown): value is StreamInstanceName {
-  return value === "r10" || value === "r9";
+  return value === "r12" || value === "r11" || value === "r10" || value === "r9";
 }
 
 /** The visitor's choice, kept per browser; anything unreadable means the default. */

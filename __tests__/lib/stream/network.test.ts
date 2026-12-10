@@ -23,11 +23,23 @@ function scheduled(operationId: Hex, nonce: number) {
   return { operationId, nonce, schedule: 1_000, caller: STREAM, target: STREAM, data: "0x" as Hex };
 }
 
-describe("the governance table (the SDK's sepolia-r10 table)", () => {
-  const { governance } = sepoliaR10;
+describe("the governance table (the SDK's sepolia-r10 table at r12's addresses)", () => {
+  const { governance } = getStreamInstance().sdk;
 
-  it("is the table the network view reads on r10", () => {
-    expect(getStreamInstance().sdk.governance).toBe(governance);
+  it("is r10's table with every function and setting moved to the same contract on r12", () => {
+    expect(getStreamInstance().name).toBe("r12");
+    expect(governance.roles).toBe(sepoliaR10.governance.roles);
+    expect(governance.holdersAtGenesis).toBe(sepoliaR10.governance.holdersAtGenesis);
+    expect(governance.functions).toHaveLength(sepoliaR10.governance.functions.length);
+    expect(governance.settings).toHaveLength(sepoliaR10.governance.settings.length);
+    const r10ByAddress = new Map(Object.entries(sepoliaR10.addresses).map(([key, address]) => [address.toLowerCase(), key]));
+    governance.functions.forEach((entry, index) => {
+      const before = sepoliaR10.governance.functions[index];
+      if (!before) throw new Error(`r10's table has no function ${index}`);
+      expect({ ...entry, address: undefined }).toEqual({ ...before, address: undefined });
+      const key = r10ByAddress.get(before.address.toLowerCase()) as keyof typeof sepoliaR10.addresses;
+      expect(isAddressEqual(entry.address, getStreamInstance().addresses[key] as Address)).toBe(true);
+    });
   });
 
   it("has 113 functions, every role known, each selector derived from its signature and each wait its role's delay", () => {

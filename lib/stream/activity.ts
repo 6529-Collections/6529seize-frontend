@@ -9,7 +9,7 @@ import {
 import { getAbiItem, type Address } from "viem";
 
 import { artistIdFor } from "./accounts";
-import { getStreamClient } from "./clientSource";
+import { getStreamClient, getStreamLogClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import {
   AUCTION_OPENED,
@@ -43,10 +43,17 @@ export interface IndependentContract {
   readonly partner: Address | null;
 }
 
-/** The Independent Stream contracts a wallet deployed, with their listing. */
+/**
+ * The Independent Stream contracts a wallet deployed, with their listing.
+ * Each token's own reads (name, stream) go through the unbatched client: the
+ * relay refuses a token register would not list, and inside a multicall batch
+ * that refusal would fail every read sharing the batch, this page's other
+ * reads included. Unbatched, a refused token only loses its name or partner.
+ */
 export async function readMyCollections(viewer: Address): Promise<IndependentContract[]> {
   const instance = getStreamInstance();
   const client = getStreamClient();
+  const tokenClient = getStreamLogClient();
   const [one, editions] = await Promise.all([
     scanLogs({ address: instance.addresses.independent721Deployer, event: DEPLOYED, args: { caller: viewer } }),
     scanLogs({ address: instance.addresses.independentEditionsDeployer, event: DEPLOYED, args: { caller: viewer } }),
@@ -64,13 +71,13 @@ export async function readMyCollections(viewer: Address): Promise<IndependentCon
           functionName: "listingOf",
           args: [entry.token],
         }),
-        client
+        tokenClient
           .readContract({ address: entry.token, abi: streamAbi, functionName: "name" })
           .catch(() => ""),
       ]);
       let partner: Address | null = isZeroAddress(listing.partner) ? null : listing.partner;
       if (entry.editions && !partner) {
-        partner = await client
+        partner = await tokenClient
           .readContract({ address: entry.token, abi: streamEditionsAbi, functionName: "stream" })
           .catch(() => null);
       }

@@ -29,7 +29,7 @@ export function getStreamClient(): PublicClient {
   return current().read();
 }
 
-/** The client for event log scans. */
+/** The client for event log scans, and for reads that must not share a multicall batch (it does not batch). */
 export function getStreamLogClient(): PublicClient {
   return current().logs();
 }

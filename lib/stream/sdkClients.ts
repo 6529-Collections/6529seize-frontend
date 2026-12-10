@@ -1,5 +1,5 @@
 import type { StreamClients } from "@6529-collections/stream-sdk";
-import { createWalletClient, custom, numberToHex } from "viem";
+import { createClient, custom, numberToHex } from "viem";
 
 import { getStreamClient, STREAM_CHAIN } from "./clientSource";
 import type { CreateIo, SigningIo } from "./create";
@@ -12,12 +12,13 @@ import type { CreateIo, SigningIo } from "./create";
  * simulates and waits for each receipt on the shared read client.
  *
  * The wallet client only names the account and the chain the SDK checks
- * before each step; it never sends. The site's sender passes the chain to the
+ * before each step; it never sends, so it is a bare client without viem's
+ * wallet actions (which would otherwise sit in modules the site root shares). The site's sender passes the chain to the
  * wallet with every transaction, so a wallet on another network is refused
  * there.
  */
 export function streamClientsFor(io: CreateIo | SigningIo): StreamClients {
-  const wallet = createWalletClient({
+  const wallet = createClient({
     account: io.account,
     chain: STREAM_CHAIN,
     transport: custom({

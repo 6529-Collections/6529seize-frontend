@@ -16,7 +16,6 @@ import { getStreamClient } from "@/lib/stream/client";
 import {
   bidStanding,
   clearingCandidates,
-  raiseTargetStep,
   unitsByStepFrom,
   type BidStanding,
 } from "@/lib/stream/editions";
@@ -33,6 +32,7 @@ import { TxAction } from "./TxAction";
 import { useEditionCloseOffset, useNow } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 import { BidComposer } from "./EditionBidComposer";
+import { RaiseAction } from "./EditionRaiseAction";
 
 
 /** "Winning" while bidding is open; "Won" once the result is final. */
@@ -452,40 +452,6 @@ function YourBids({
       </ul>
       </WalletGate>
     </section>
-  );
-}
-
-function RaiseAction({ detail, bid }: { readonly detail: EditionDetail; readonly bid: EditionBidRow }) {
-  const locale = useBrowserLocale();
-  const step = raiseTargetStep({
-    prices: detail.prices,
-    unitsByStep: unitsByStepFrom(detail.lowStep, detail.unitsByStep),
-    cap: detail.sale.maxCount,
-    marginShare: detail.sale.terms.marginShare,
-    fromStep: bid.step,
-    quantity: bid.quantity,
-  });
-  if (step === null) return null;
-  const price = detail.prices[step] ?? 0n;
-  const extra = (price - (detail.prices[bid.step] ?? 0n)) * BigInt(bid.quantity);
-  const doneText = t(locale, "streamSepolia.ed.raiseDone", { price: formatEth(price, locale) });
-  return (
-    <TxAction
-      variant="secondary"
-      label={t(locale, "streamSepolia.ed.raise", { price: formatEth(price, locale) })}
-      description={t(locale, "streamSepolia.ed.raiseHelp", {
-        amount: formatEth(extra, locale),
-        count: formatCount(bid.quantity, locale),
-      })}
-      doneText={doneText}
-      request={() => (streamTx({
-        address: detail.auctionAddress,
-        abi: editionAuctionAbi,
-        functionName: "raise",
-        args: [detail.saleId, bid.bidId, BigInt(step)],
-        value: extra,
-      }))}
-    />
   );
 }
 

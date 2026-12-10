@@ -4,45 +4,52 @@ import {
   decodeFunctionData,
   isAddress,
   multicall3Abi,
+  parseAbi,
   zeroAddress,
+  type Abi,
   type Address,
   type Hex,
 } from "viem";
 
 import { getStreamRpcUrl } from "@/config/streamRpcEnv";
-import { independentRegistryAbi } from "@/lib/stream/abis";
+import { independentDeployerAbi, independentRegistryAbi } from "@/lib/stream/abis";
 import { allStreamInstances } from "@/lib/stream/instances";
 
+import { abisForRecordName, LISTED_TOKEN_ABIS, refuseCalldata } from "./callRules";
 import { getStreamServerClient } from "./client";
 
 /**
  * The relay behind /api/stream/rpc. It answers the Stream pages' Sepolia
  * reads and nothing else: read methods only; contract calls and log scans
  * only against the instances' own contracts (or tokens their Independent
- * registry lists); log scans in bounded block ranges; capped request and
+ * registry lists, or that an instance's deployer made and register would
+ * list); log scans in bounded block ranges; capped request and
  * response sizes; one request per call.
  */
 
-/** The read methods a Stream page may ask for. Nothing that sends or signs. */
-const READ_METHODS = new Set([
+/**
+ * The read methods the Stream pages send through the relay, and no others.
+ * Nothing that sends or signs. Add a method only with the page that needs it.
+ */
+export const STREAM_RPC_METHODS: readonly string[] = [
   "eth_chainId",
   "eth_blockNumber",
   "eth_call",
-  "eth_estimateGas",
-  "eth_getBalance",
-  "eth_getCode",
   "eth_getLogs",
   "eth_getBlockByNumber",
-  "eth_getBlockByHash",
   "eth_getTransactionByHash",
   "eth_getTransactionReceipt",
   "eth_gasPrice",
-  "eth_maxPriorityFeePerGas",
-  "eth_feeHistory",
-]);
+];
+const READ_METHODS = new Set(STREAM_RPC_METHODS);
 
-/** Methods whose first parameter is a call ({ to, data }) that must target a Stream contract. */
-const CALL_METHODS = new Set(["eth_call", "eth_estimateGas"]);
+/**
+ * A block read by number must lie this close to the head. Viem's receipt wait
+ * reads the newest block by number to spot a replaced transaction; every other
+ * block read asks for "latest".
+ */
+const BLOCK_WINDOW_BEHIND = 64n;
+const BLOCK_WINDOW_AHEAD = 16n;
 
 /** A request body larger than this is refused (an art upload's eth_call is the largest). */
 export const MAX_REQUEST_BYTES = 512 * 1024;
@@ -50,6 +57,15 @@ export const MAX_REQUEST_BYTES = 512 * 1024;
 export const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 /** The widest log scan, in blocks; the pages scan in windows of 45,000. */
 export const MAX_LOG_RANGE = 50_000n;
+
+/**
+ * The gas every relayed eth_call runs with, at most (a multicall counts as one
+ * call). The heaviest page write on Sepolia r11 is a ContentStore writeChunk
+ * at 38,356,636 gas (tx 0x7a7b5cf9…96d7, measured 2026-12-10); an Independent
+ * deploy is next at 23,025,286. This bounds what any call, including a
+ * receiver's callback, can compute.
+ */
+export const STREAM_CALL_GAS_CAP = 40_000_000n;
 
 const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 
@@ -71,56 +87,180 @@ function idOf(value: unknown): RpcId {
   return typeof value === "string" || typeof value === "number" ? value : null;
 }
 
-/** Every address that appears anywhere in an instance's description, lower-cased. */
-function addressesIn(value: unknown, into: Set<string>): void {
-  if (typeof value === "string") {
-    if (isAddress(value, { strict: false })) into.add(value.toLowerCase());
-  } else if (Array.isArray(value)) {
-    for (const item of value) addressesIn(item, into);
-  } else if (typeof value === "object" && value !== null) {
-    for (const item of Object.values(value)) addressesIn(item, into);
-  }
-}
+let knownTargets: ReadonlyMap<string, readonly Abi[]> | null = null;
 
-let knownTargets: ReadonlySet<string> | null = null;
-
-/** The instances' own contracts (and Multicall3), read once from lib/stream/instances. */
-function instanceTargets(): ReadonlySet<string> {
+/**
+ * The instances' own contracts and Multicall3, read once from lib/stream/instances:
+ * each instance's `addresses` (the deployment's contracts, from the Stream
+ * module to the open gate) and nothing else. The governing multisig is not a
+ * target: a Safe's simulateAndRevert would run any code it is given.
+ */
+function instanceTargets(): ReadonlyMap<string, readonly Abi[]> {
   if (!knownTargets) {
-    const set = new Set<string>([MULTICALL3.toLowerCase()]);
-    for (const instance of allStreamInstances()) addressesIn(instance.sdk, set);
-    knownTargets = set;
+    const map = new Map<string, Abi[]>([[MULTICALL3.toLowerCase(), []]]);
+    for (const instance of allStreamInstances()) {
+      for (const [name, address] of Object.entries(instance.addresses)) {
+        if (typeof address !== "string" || !isAddress(address, { strict: false })) continue;
+        const abis = map.get(address.toLowerCase()) ?? [];
+        const abi = abisForRecordName(name);
+        if (abi && !abis.includes(abi)) abis.push(abi);
+        map.set(address.toLowerCase(), abis);
+      }
+    }
+    knownTargets = map;
   }
   return knownTargets;
 }
 
-/** Tokens an instance's Independent registry lists, remembered for ten minutes. */
-const registryAnswers = new Map<string, { readonly listed: boolean; readonly until: number }>();
-const REGISTRY_TTL_MS = 10 * 60_000;
-const MAX_REGISTRY_ANSWERS = 2_000;
+/** The ABIs a Stream target's calldata is checked against: its record name's, or a listed token's. */
+function abisAt(address: string): readonly Abi[] {
+  return instanceTargets().get(address.toLowerCase()) ?? LISTED_TOKEN_ABIS;
+}
 
-async function listedByRegistry(target: string): Promise<boolean> {
-  const cached = registryAnswers.get(target);
+/**
+ * Independent Stream tokens: a token is one when an instance's Independent
+ * registry has a listing for it (listingOf(token).status is not NONE, which
+ * also covers a delisted token whose history the pages still read), or when
+ * one of the instance's Independent deployers made it (deployed(token)) and it
+ * passes the checks register makes before it lists a token, so the create run
+ * can read and register a token it has just deployed. The deployers are
+ * permissionless, so deployed() alone would admit a token built with a
+ * caller-chosen directory, whose code its reads then run.
+ *
+ * Sources, 6529-stream at 75eb6977 (the r12 source commit; src/independent and
+ * IIndependentStreamRegistry.sol are unchanged from aa6fa59b, r11's):
+ * IIndependentStreamRegistry.sol Status { NONE, ACTIVE, DELISTED } and the
+ * Listing struct; IndependentStreamRegistry.sol:525-530 listingOf;
+ * IndependentStreamDeployer.sol:24 `deployed`, set by anyone's deploy (lines
+ * 50-70); register's checks at IndependentStreamRegistry.sol:298-316.
+ *
+ * Answers are remembered: a yes for ten minutes, a no for fifteen seconds, so
+ * a token deployed a moment ago is found on the next call.
+ */
+const tokenAnswers = new Map<string, { readonly listed: boolean; readonly until: number }>();
+const LISTED_TTL_MS = 10 * 60_000;
+const UNLISTED_TTL_MS = 15_000;
+const MAX_TOKEN_ANSWERS = 2_000;
+const LISTING_NONE = 0;
+const LISTING_ACTIVE = 1;
+const FORM_ERC721 = 0;
+const TEMPLATE_APPROVED = 1;
+const INDEPENDENT_DEPLOYER_NAMES = ["independent721Deployer", "independentEditionsDeployer"] as const;
+/**
+ * The token views register reads: IIndependentStreamMembership.directory and
+ * artistId, IStream.facts, IEditions.stream. On a token a Stream deployer made
+ * each is an immutable of the deployer's template code.
+ */
+const freshTokenAbi = parseAbi([
+  "function directory() view returns (address)",
+  "function artistId() view returns (uint256)",
+  "function facts() view returns (address)",
+  "function stream() view returns (address)",
+]);
+
+/**
+ * Whether a token a Stream deployer made passes the checks register makes
+ * before it lists a token (IndependentStreamRegistry.sol:298-316):
+ * - the deployer's template is APPROVED (:299-301);
+ * - the token's directory() is the registry's (:303);
+ * - its artist's account is not delisted (:305-306);
+ * - a 1/1's facts() is the registry's (:309);
+ * - an editions contract's stream() is a 1/1 listed ACTIVE, as an ERC-721,
+ *   under the same artist, whose account is not delisted, and with no editions
+ *   yet (:311-316).
+ * register's other checks are the consent signature and its deadline.
+ */
+async function passesRegisterChecks(
+  registry: Address,
+  deployerName: (typeof INDEPENDENT_DEPLOYER_NAMES)[number],
+  deployer: Address,
+  token: Address
+): Promise<boolean> {
+  const client = getStreamServerClient();
+  const [template, directory, tokenDirectory, artistId] = await Promise.all([
+    client.readContract({
+      address: registry,
+      abi: independentRegistryAbi,
+      functionName: "templateOf",
+      args: [deployer],
+    }),
+    client.readContract({ address: registry, abi: independentRegistryAbi, functionName: "directory" }),
+    client.readContract({ address: token, abi: freshTokenAbi, functionName: "directory" }),
+    client.readContract({ address: token, abi: freshTokenAbi, functionName: "artistId" }),
+  ]);
+  if (template.status !== TEMPLATE_APPROVED) return false;
+  if (directory.toLowerCase() !== tokenDirectory.toLowerCase()) return false;
+  const delisted = await client.readContract({
+    address: registry,
+    abi: independentRegistryAbi,
+    functionName: "isAccountDelisted",
+    args: [artistId],
+  });
+  if (delisted) return false;
+  if (deployerName === "independent721Deployer") {
+    const [facts, tokenFacts] = await Promise.all([
+      client.readContract({ address: registry, abi: independentRegistryAbi, functionName: "facts" }),
+      client.readContract({ address: token, abi: freshTokenAbi, functionName: "facts" }),
+    ]);
+    return facts.toLowerCase() === tokenFacts.toLowerCase();
+  }
+  const partner = await client.readContract({ address: token, abi: freshTokenAbi, functionName: "stream" });
+  const listing = await client.readContract({
+    address: registry,
+    abi: independentRegistryAbi,
+    functionName: "listingOf",
+    args: [partner],
+  });
+  // The partner's account is the token's (same artistId), read above.
+  return (
+    listing.status === LISTING_ACTIVE &&
+    listing.form === FORM_ERC721 &&
+    listing.artistId === artistId &&
+    listing.partner.toLowerCase() === zeroAddress
+  );
+}
+
+async function listedInInstance(
+  instance: ReturnType<typeof allStreamInstances>[number],
+  target: Address
+): Promise<boolean> {
+  const client = getStreamServerClient();
+  const registry = instance.sdk.addresses.independentRegistry as Address | undefined;
+  const reads: Promise<boolean>[] = [];
+  if (registry) {
+    reads.push(
+      client
+        .readContract({ address: registry, abi: independentRegistryAbi, functionName: "listingOf", args: [target] })
+        .then((listing) => listing.status !== LISTING_NONE)
+    );
+  }
+  for (const name of INDEPENDENT_DEPLOYER_NAMES) {
+    // An older instance's record may lack a deployer.
+    const deployer: unknown = instance.addresses[name];
+    if (!registry || typeof deployer !== "string" || !isAddress(deployer, { strict: false })) continue;
+    reads.push(
+      client
+        .readContract({ address: deployer, abi: independentDeployerAbi, functionName: "deployed", args: [target] })
+        .then((deployed) => deployed && passesRegisterChecks(registry, name, deployer, target))
+    );
+  }
+  // A failed read counts as no: the token is refused, never let through.
+  const answers = await Promise.all(reads.map((read) => read.catch(() => false)));
+  return answers.includes(true);
+}
+
+async function isIndependentToken(target: string): Promise<boolean> {
+  const cached = tokenAnswers.get(target);
   if (cached && cached.until > Date.now()) return cached.listed;
   let listed = false;
   for (const instance of allStreamInstances()) {
-    const registry = instance.sdk.addresses.independentRegistry as Address | undefined;
-    if (!registry) continue;
-    const template = await getStreamServerClient()
-      .readContract({
-        address: registry,
-        abi: independentRegistryAbi,
-        functionName: "templateOf",
-        args: [target as Address],
-      })
-      .catch(() => zeroAddress);
-    if (template !== zeroAddress) {
+    if (await listedInInstance(instance, target as Address)) {
       listed = true;
       break;
     }
   }
-  if (registryAnswers.size >= MAX_REGISTRY_ANSWERS) registryAnswers.clear();
-  registryAnswers.set(target, { listed, until: Date.now() + REGISTRY_TTL_MS });
+  if (tokenAnswers.size >= MAX_TOKEN_ANSWERS) tokenAnswers.clear();
+  tokenAnswers.set(target, { listed, until: Date.now() + (listed ? LISTED_TTL_MS : UNLISTED_TTL_MS) });
   return listed;
 }
 
@@ -129,38 +269,125 @@ async function isStreamTarget(address: unknown): Promise<boolean> {
   if (typeof address !== "string" || !isAddress(address, { strict: false })) return false;
   const target = address.toLowerCase();
   if (instanceTargets().has(target)) return true;
-  return listedByRegistry(target);
+  return isIndependentToken(target);
 }
 
-/** The targets inside a Multicall3 call; every one must itself be a Stream target. */
-function multicallTargets(data: unknown): readonly Address[] | null {
+/** A Stream contract a call's argument may name: a Stream target other than Multicall3. */
+async function isStreamContract(address: unknown): Promise<boolean> {
+  if (typeof address === "string" && address.toLowerCase() === MULTICALL3.toLowerCase()) return false;
+  return isStreamTarget(address);
+}
+
+/**
+ * The calls inside a Multicall3 aggregate3 call; every one must itself be a
+ * Stream read. Viem's multicall3Abi decodes only aggregate3, getEthBalance
+ * and getCurrentBlockTimestamp; the last two carry no call list, and any other
+ * selector does not decode, so both are refused.
+ */
+function multicallCalls(data: unknown): readonly { readonly target: unknown; readonly callData: unknown }[] | null {
   if (typeof data !== "string" || !data.startsWith("0x")) return null;
   try {
     const decoded = decodeFunctionData({ abi: multicall3Abi, data: data as Hex });
-    const calls = decoded.args[0];
+    const calls: unknown = decoded.args?.[0];
     if (!Array.isArray(calls)) return null;
-    return calls.map((call) => (call as { target: Address }).target);
+    return calls.map((call) => {
+      const { target, callData } = call as { readonly target?: unknown; readonly callData?: unknown };
+      return { target, callData };
+    });
   } catch {
     return null;
   }
+}
+
+/** The fields of an eth_call object that are checked and relayed; every other field is dropped. */
+interface CheckedCall {
+  readonly to?: string;
+  readonly data?: string;
+  readonly from?: string;
+  readonly value?: string;
+  readonly gas?: string;
+}
+
+const HEX_DATA = /^0x(?:[0-9a-fA-F]{2})*$/;
+const HEX_QUANTITY = /^0x[0-9a-fA-F]{1,64}$/;
+
+function isHexQuantity(value: unknown): boolean {
+  return value === undefined || (typeof value === "string" && HEX_QUANTITY.test(value));
+}
+
+/**
+ * The call object that goes upstream, rebuilt from the fields checked here, or
+ * why it is refused. `input` is accepted only as the same bytes as `data`, or
+ * in its place: an RPC given both runs `input`, so a different `input` would
+ * run calldata nobody checked.
+ */
+function checkedCall(raw: unknown): CheckedCall | string {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return "A call needs { to, data }.";
+  const { to, data, input, from, value, gas } = raw as Readonly<Record<string, unknown>>;
+  if (input !== undefined && data !== undefined) {
+    const same = typeof input === "string" && typeof data === "string" && input.toLowerCase() === data.toLowerCase();
+    if (!same) return "A call's input must be the same as its data.";
+  }
+  const calldata = data ?? input;
+  if (calldata !== undefined && (typeof calldata !== "string" || !HEX_DATA.test(calldata))) {
+    return "A call's data must be hex bytes.";
+  }
+  if (from !== undefined && (typeof from !== "string" || !isAddress(from, { strict: false }))) {
+    return "A call's from must be an address.";
+  }
+  if (!isHexQuantity(value) || !isHexQuantity(gas)) return "A call's value and gas must be hex quantities.";
+  const checked: { to?: string; data?: string; from?: string; value?: string; gas?: string } = {};
+  if (typeof to === "string") checked.to = to;
+  if (typeof calldata === "string") checked.data = calldata;
+  if (typeof from === "string") checked.from = from;
+  if (typeof value === "string") checked.value = value;
+  // Every call goes up with a gas limit, the caller's own if lower than the cap.
+  const capped = typeof gas === "string" && BigInt(gas) < STREAM_CALL_GAS_CAP ? BigInt(gas) : STREAM_CALL_GAS_CAP;
+  checked.gas = `0x${capped.toString(16)}`;
+  return checked;
 }
 
 async function refuseCall(params: readonly unknown[]): Promise<Refusal> {
   // [call, block tag] only: a third parameter (a state override) could replace a
   // Stream contract's code with the caller's own and run it on our RPC.
   if (params.length > 2) return "A call takes only { to, data } and a block tag; state overrides are refused.";
-  if (params.length === 2 && typeof params[1] !== "string") return "A call's block must be a tag or a block number.";
-  const raw: unknown = params[0];
-  if (typeof raw !== "object" || raw === null) return "A call needs { to, data }.";
-  const call = raw as { readonly to?: unknown; readonly data?: unknown; readonly input?: unknown };
+  const blockRefusal = await refuseCallBlock(params[1]);
+  if (blockRefusal) return blockRefusal;
+  const call = checkedCall(params[0]);
+  if (typeof call === "string") return call;
   if (!(await isStreamTarget(call.to))) return "The call does not target a 6529 Stream contract.";
-  if (typeof call.to === "string" && call.to.toLowerCase() === MULTICALL3.toLowerCase()) {
-    const targets = multicallTargets(call.data ?? call.input);
-    if (!targets) return "Multicall3 is relayed only for aggregate3 reads.";
-    for (const target of targets) {
-      if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
-    }
+  if (call.to?.toLowerCase() !== MULTICALL3.toLowerCase()) {
+    return refuseCalldata(abisAt(call.to ?? ""), call.data, false, isStreamContract, call.from);
   }
+  const calls = multicallCalls(call.data);
+  if (!calls) return "Multicall3 is relayed only for aggregate3 reads.";
+  for (const { target, callData } of calls) {
+    // Multicall3 is a Stream target only at the top level: nested, it would relay any call again.
+    if (typeof target === "string" && target.toLowerCase() === MULTICALL3.toLowerCase()) {
+      return "A multicall may not call Multicall3 again.";
+    }
+    if (!(await isStreamTarget(target))) return "A call inside the multicall does not target a 6529 Stream contract.";
+    const refusal = await refuseCalldata(abisAt(target as string), callData as string | undefined, true, isStreamContract);
+    if (refusal) return `Inside the multicall: ${refusal}`;
+  }
+  return null;
+}
+
+/**
+ * A call's block: "latest" (or none), or a block number from the instances'
+ * first block to just past the head, the rule a block read follows ahead.
+ * "earliest", "pending", other tags and EIP-1898 objects (a block hash) are
+ * refused. The pages read "latest", and re-simulate a sent transaction at its
+ * receipt's block.
+ */
+async function refuseCallBlock(block: unknown): Promise<Refusal> {
+  if (block === undefined || block === "latest") return null;
+  if (typeof block !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(block)) {
+    return "A call's block must be \"latest\" or a block number.";
+  }
+  const number = BigInt(block);
+  if (number < earliestStartBlock()) return "A call cannot read before the instances' first block.";
+  if (number > (await headBlock()) + BLOCK_WINDOW_AHEAD) return "A call's block is too far past the head.";
   return null;
 }
 
@@ -187,6 +414,21 @@ function earliestStartBlock(): bigint {
     if (earliest === null || start < earliest) earliest = start;
   }
   return earliest ?? 0n;
+}
+
+/** A block read: "latest", or a block number near the head (the 4 MiB answer cap limits the reply). */
+async function refuseBlockRead(params: readonly unknown[]): Promise<Refusal> {
+  if (params.length > 2) return "A block read takes a block and a transactions flag only.";
+  if (params.length === 2 && typeof params[1] !== "boolean") return "A block read's second parameter must be true or false.";
+  const tag: unknown = params[0];
+  if (tag === "latest") return null;
+  if (typeof tag !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(tag)) return "A block read must ask for \"latest\" or a block number.";
+  const block = BigInt(tag);
+  const head = await headBlock();
+  if (block < head - BLOCK_WINDOW_BEHIND || block > head + BLOCK_WINDOW_AHEAD) {
+    return `A block read must be within ${BLOCK_WINDOW_BEHIND.toString()} blocks of the head.`;
+  }
+  return null;
 }
 
 async function refuseLogScan(params: readonly unknown[]): Promise<Refusal> {
@@ -261,8 +503,9 @@ export function parseStreamRpcRequest(text: string): Parsed {
 
 /** Why a parsed request may not be relayed, or null when it may. */
 export async function refuseStreamRpcRequest(request: StreamRpcRequest): Promise<Refusal> {
-  if (CALL_METHODS.has(request.method)) return refuseCall(request.params);
+  if (request.method === "eth_call") return refuseCall(request.params);
   if (request.method === "eth_getLogs") return refuseLogScan(request.params);
+  if (request.method === "eth_getBlockByNumber") return refuseBlockRead(request.params);
   return null;
 }
 
@@ -325,6 +568,14 @@ function errorOf(error: unknown): { readonly code: number; readonly message: str
   return { code: typeof code === "number" ? code : -32603, message: withoutUrls(text).slice(0, 300) };
 }
 
+/** The parameters sent upstream: an eth_call goes as the call object rebuilt from its checked fields. */
+function relayedParams(request: StreamRpcRequest): readonly unknown[] {
+  if (request.method !== "eth_call") return request.params;
+  const call = checkedCall(request.params[0]);
+  if (typeof call === "string") throw new TypeError(call);
+  return [call, ...request.params.slice(1)];
+}
+
 export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Record<string, unknown>> {
   const receiptKey =
     request.method === "eth_getTransactionReceipt" && typeof request.params[0] === "string"
@@ -336,7 +587,7 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
   try {
     const result: unknown = await getStreamServerClient().request({
       method: request.method,
-      params: request.params,
+      params: relayedParams(request),
     } as never);
     if (JSON.stringify(result ?? null).length > MAX_RESPONSE_BYTES) {
       return { jsonrpc: "2.0", id: request.id, error: { code: -32603, message: "The answer is too large to relay." } };
@@ -351,8 +602,10 @@ export async function forwardStreamRpc(request: StreamRpcRequest): Promise<Recor
     // browser decodes them as it would from any RPC.
     const failure = errorOf(error);
     const raw = (error as { cause?: { data?: unknown } }).cause?.data ?? (error as { data?: unknown }).data;
-    // Only revert data (a hex string) is relayed; text, objects and arrays could carry the URL.
-    const data = typeof raw === "string" && /^0x[0-9a-fA-F]*$/.test(raw) ? raw : undefined;
+    // Only revert data (a hex string, within the answer cap) is relayed; text,
+    // objects and arrays could carry the URL.
+    const data =
+      typeof raw === "string" && raw.length <= MAX_RESPONSE_BYTES && /^0x[0-9a-fA-F]*$/.test(raw) ? raw : undefined;
     return { jsonrpc: "2.0", id: request.id, error: data === undefined ? failure : { ...failure, data } };
   }
 }

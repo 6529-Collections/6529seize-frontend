@@ -1,11 +1,6 @@
 import type { SaleSummary } from "./reads";
 import { AUCTION_STATE, isZeroAddress } from "./state";
 
-/**
- * How the works page orders sales: live sales first, then sold works, then
- * works that ended without a buyer, then ended sales anyone can finish.
- */
-
 /** Names operators gave flow and probe runs ("r1 flows #3", "Copy Test"). */
 const TEST_NAME = /(?:^r\d+\b)|(?:\b(?:test|tests|flow|flows|probe|smoke)\b)/i;
 

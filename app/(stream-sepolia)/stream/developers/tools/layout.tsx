@@ -15,8 +15,8 @@ import "@/i18n/namespaces/stream";
 import "@/i18n/namespaces/stream-sepolia";
 
 /**
- * The 6529 Stream Sepolia test pages. They exist only where the site's wallet
- * stack includes Sepolia (staging and local testing), never in production.
+ * The 6529 Stream Sepolia test pages. They exist only where STREAM_ENABLED is
+ * on, which also adds Sepolia to the site's wallet stack.
  */
 export default function StreamSepoliaLayout({ children }: { readonly children: ReactNode }) {
   if (publicEnv.STREAM_ENABLED !== true) {

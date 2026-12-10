@@ -7,7 +7,7 @@ import type { Address } from "viem";
 import { EditionPanel } from "@/components/stream-sepolia/EditionPanel";
 import { formatClock, formatCount, formatEth } from "@/components/stream-sepolia/format";
 import { CARD, LABEL, OneOfOnePanel } from "@/components/stream-sepolia/OneOfOnePanel";
-import { StreamIdentity } from "@/components/stream-sepolia/StreamIdentity";
+import { StreamArtist, StreamIdentity } from "@/components/stream-sepolia/StreamIdentity";
 import { StreamLoading } from "@/components/stream-sepolia/StreamLoading";
 import { WorkFacts } from "@/components/stream-sepolia/WorkFacts";
 import { ServerChainClockProvider, useNow } from "@/components/stream-sepolia/useStreamData";
@@ -199,7 +199,7 @@ function WorkBody({ work, from }: { readonly work: StreamWork; readonly from?: S
             </h1>
             <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
               {tRich(locale, "streamSepolia.work.by", {
-                artist: <StreamIdentity key="artist" address={work.work.artist} />,
+                artist: <StreamArtist key="artist" address={work.work.artist} recordName={work.work.artistName} />,
               })}
             </p>
             {work.work.description ? (

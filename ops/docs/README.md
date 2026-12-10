@@ -138,8 +138,9 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/meme-lab`, `/meme-lab/collection/{collection}`, `/meme-lab/{id}`,
   `/meme-lab/{id}/distribution`, `/rememes`, `/rememes/add`,
   `/rememes/{contract}/{id}`, `/meme-calendar`
-- 6529 Stream rebuild notice: `/stream`. Former `/reviews/6529-stream`
-  links redirect there.
+- 6529 Stream on Sepolia: `/stream`, `/stream/works`, `/stream/editions`,
+  `/stream/about`, `/stream/developers`. Former `/reviews/6529-stream` links
+  redirect to `/stream`.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to

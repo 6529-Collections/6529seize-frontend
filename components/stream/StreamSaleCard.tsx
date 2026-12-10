@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { formatCount, formatDuration, formatEth } from "@/components/stream-sepolia/format";
-import { useStreamName } from "@/components/stream-sepolia/StreamIdentity";
+import { useStreamArtistName } from "@/components/stream-sepolia/StreamIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -71,7 +71,7 @@ export function StreamSaleCard({
 }) {
   const locale = useBrowserLocale();
   const title = saleTitle(sale, locale);
-  const artist = useStreamName(sale.artist);
+  const artist = useStreamArtistName(sale.artist, sale.artistName);
   const status = statusOverride ?? saleStatus(sale, now, locale);
   return (
     <li className="tw-flex tw-min-w-0">

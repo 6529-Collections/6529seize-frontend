@@ -11,8 +11,8 @@ import { publicEnv } from "@/config/env";
 
 /**
  * The 6529 Stream collection pages, in the site's collection shell. They run
- * where the build's wallet stack includes Sepolia (staging and local testing);
- * elsewhere /stream keeps its placeholder and the work pages are not found.
+ * where STREAM_ENABLED is on (production and staging); elsewhere /stream keeps
+ * its placeholder and the work pages are not found.
  */
 export default function StreamLayout({ children }: { readonly children: ReactNode }) {
   if (publicEnv.STREAM_ENABLED !== true) return children;

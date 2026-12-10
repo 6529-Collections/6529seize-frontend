@@ -105,7 +105,7 @@ export default function StreamDevelopersPage() {
             </span>
           </li>
           <li>
-            <a href={`${CONTRACTS_REPO}/blob/${instance.sourceCommit}/${instance.record}`} className={LINK} target="_blank" rel="noreferrer">
+            <a href={`${CONTRACTS_REPO}/blob/${instance.recordCommit ?? instance.sourceCommit}/${instance.record}`} className={LINK} target="_blank" rel="noreferrer">
               {t(locale, "stream.dev.record")}
             </a>
           </li>

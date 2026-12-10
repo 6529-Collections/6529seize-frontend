@@ -131,7 +131,8 @@ describe("curatedPreflight: an image already minted", () => {
 
   function chain(answers: { minted: bigint; mintedItem: Hex | Error; releasedTo?: bigint; barred?: boolean }) {
     mockClient.simulateContract.mockResolvedValue({});
-    mockClient.readContract.mockImplementation(({ functionName }: { functionName: string }) => {
+    // Two collections; the shared test collection is ID 2, whether the instance pins it or the scan finds it.
+    mockClient.readContract.mockImplementation(({ functionName, args }: { functionName: string; args?: readonly unknown[] }) => {
       switch (functionName) {
         case "attestationOf":
           return Promise.resolve(ATTESTATION);
@@ -140,9 +141,9 @@ describe("curatedPreflight: an image already minted", () => {
         case "itemHashOf":
           return answers.mintedItem instanceof Error ? Promise.reject(answers.mintedItem) : Promise.resolve(answers.mintedItem);
         case "collectionCount":
-          return Promise.resolve(1n);
+          return Promise.resolve(2n);
         case "collectionOf":
-          return Promise.resolve({ name: "6529 Stream test works" });
+          return Promise.resolve({ name: args?.[0] === 2n ? "6529 Stream test works" : "Open gate" });
         case "artistIdOf":
           return Promise.resolve(0n);
         case "cc0TextFileId":

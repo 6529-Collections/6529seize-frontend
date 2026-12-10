@@ -13,7 +13,7 @@ const STREAM_WORKS_REPOSITORY_URL =
 const STREAM_LINK_CLASS =
   "tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 tw-transition-colors hover:tw-text-primary-400 hover:tw-decoration-primary-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F] motion-reduce:tw-transition-none";
 
-/** Where the build has no Sepolia (production), /stream keeps this placeholder. */
+/** Where STREAM_ENABLED is off, /stream keeps this placeholder. */
 function StreamPlaceholder() {
   return (
     <main className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-px-4 tw-pb-12 tw-pt-10 tw-text-iron-100 sm:tw-px-6 sm:tw-pt-12 lg:tw-px-8">
