@@ -97,28 +97,57 @@ it("makes every page available by scrolling, without navigation or zoom controls
   expect(screen.getByText("Page 20 of 20")).toBeInTheDocument();
 });
 it("keeps separate reader instances independent", async () => {
-  render(
-    <>
-      <section aria-label="First">
-        <PdfAttachmentReader url="https://example.test/a.pdf" />
-      </section>
-      <section aria-label="Second">
-        <PdfAttachmentReader url="https://example.test/b.pdf" />
-      </section>
-    </>
-  );
-  const first = within(screen.getByRole("region", { name: "First" }));
-  const second = within(screen.getByRole("region", { name: "Second" }));
-  await first.findByText("Page 1 of 20");
-  await second.findByText("Page 1 of 20");
-  const scroller = first.getByRole("region", { name: "PDF pages" });
-  Object.defineProperties(scroller, {
-    clientHeight: { value: 600 },
-    scrollHeight: { value: 6000 },
-  });
-  fireEvent.scroll(scroller, { target: { scrollTop: 5400 } });
-  expect(first.getByText("Page 20 of 20")).toBeInTheDocument();
-  expect(second.getByText("Page 1 of 20")).toBeInTheDocument();
+  // jsdom lays nothing out, so every page would sit at the top, on the
+  // reading line, and a reader nobody scrolled would read as the last page.
+  // Stack the pages 300px apart, as a browser does.
+  const rects = jest
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      const top = (Number(this.dataset["pdfPage"] ?? 1) - 1) * 300;
+      return {
+        x: 0,
+        y: top,
+        top,
+        left: 0,
+        right: 320,
+        bottom: top + 300,
+        width: 320,
+        height: 300,
+        toJSON: () => ({}),
+      };
+    });
+  try {
+    render(
+      <>
+        <section aria-label="First">
+          <PdfAttachmentReader url="https://example.test/a.pdf" />
+        </section>
+        <section aria-label="Second">
+          <PdfAttachmentReader url="https://example.test/b.pdf" />
+        </section>
+      </>
+    );
+    const first = within(screen.getByRole("region", { name: "First" }));
+    const second = within(screen.getByRole("region", { name: "Second" }));
+    await first.findByText("Page 1 of 20");
+    await second.findByText("Page 1 of 20");
+    // Each reader sets its page on the next animation frame. Let that frame
+    // run first, so the test doesn't pass only by being quicker than it.
+    await act(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    );
+    const scroller = first.getByRole("region", { name: "PDF pages" });
+    Object.defineProperties(scroller, {
+      clientHeight: { value: 600 },
+      scrollHeight: { value: 6000 },
+    });
+    fireEvent.scroll(scroller, { target: { scrollTop: 5400 } });
+    expect(first.getByText("Page 20 of 20")).toBeInTheDocument();
+    expect(second.getByText("Page 1 of 20")).toBeInTheDocument();
+  } finally {
+    rects.mockRestore();
+  }
 });
 it("shows the complete single-page document without extra controls", async () => {
   mockPageCount = 1;
