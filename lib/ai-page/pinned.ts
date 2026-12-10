@@ -42,7 +42,11 @@ export type AiPinnedEntry = {
     readonly name: string | null;
     readonly url: string | null;
     readonly summary: string;
-    readonly territories: unknown;
+    /** Where the license doesn't apply, for serving or for pinning. */
+    readonly territories: {
+      readonly appliesTo: readonly string[];
+      readonly excluded: readonly string[];
+    } | null;
   };
   readonly bytes: number;
   readonly files: number;

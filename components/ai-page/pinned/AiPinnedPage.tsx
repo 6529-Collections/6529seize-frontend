@@ -24,6 +24,8 @@ import AiPinnedView, {
 const LOCALE = DEFAULT_LOCALE;
 const TWO_DECIMALS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const GITHUB = "https://github.com";
+// Filled in the browser, per model.
+const TERRITORIES_SLOT = "{territories}";
 
 function formatTotal(bytes: number): string {
   return bytes >= 1_000_000_000_000
@@ -53,8 +55,22 @@ function does(entry: AiPinnedEntry): string {
   });
 }
 
+/** "the European Union, the United Kingdom and South Korea". */
+function territoryWords(excluded: readonly string[]): string | null {
+  if (excluded.length === 0) {
+    return null;
+  }
+  return formatList(
+    LOCALE,
+    excluded.map((code) =>
+      t(LOCALE, `ai.pinned.territory.${code}` as MessageKey)
+    )
+  );
+}
+
 function row(entry: AiPinnedEntry): AiPinnedRow {
   const hf = entry.hf;
+  const excluded = entry.license.territories?.excluded ?? [];
   return {
     name: entry.name,
     model: entry.model,
@@ -68,6 +84,8 @@ function row(entry: AiPinnedEntry): AiPinnedRow {
     licenseUrl: entry.license.url,
     conditional: entry.license.class === "conditional",
     conditions: entry.license.summary,
+    excluded,
+    territories: territoryWords(excluded),
     size: formatAiFileSize(entry.bytes) ?? "",
     filesCid: entry.filesCid,
     manifestCid: entry.manifestCid,
@@ -137,6 +155,30 @@ function viewText(): AiPinnedText {
       notServed: k("ai.pinned.badge.notServed"),
       macOnly: k("ai.pinned.badge.macOnly"),
       refusals: k("ai.pinned.badge.refusals"),
+      territories: t(LOCALE, "ai.pinned.badge.territories", {
+        territories: TERRITORIES_SLOT,
+      }),
+    },
+    accept: {
+      title: k("ai.pinned.accept.title"),
+      body: t(LOCALE, "ai.pinned.accept.body", { license: "{license}" }),
+      territories: t(LOCALE, "ai.pinned.accept.territories", {
+        territories: TERRITORIES_SLOT,
+      }),
+      button: k("ai.pinned.accept.button"),
+      short: k("ai.pinned.accept.short"),
+    },
+    geo: {
+      blocked: t(LOCALE, "ai.pinned.geo.blocked", {
+        license: "{license}",
+        territories: TERRITORIES_SLOT,
+      }),
+      unknown: t(LOCALE, "ai.pinned.geo.unknown", {
+        license: "{license}",
+        territories: TERRITORIES_SLOT,
+      }),
+      pending: k("ai.pinned.geo.pending"),
+      short: k("ai.pinned.geo.short"),
     },
     detail: {
       model: k("ai.pinned.detail.model"),

@@ -106,7 +106,14 @@ issues in their own lead.
   and filters for serving, license class and engine. A row gives what the
   entry does, its engine, license and size, and its folder and manifest
   CIDs with copy buttons. The CID columns show from 1280 px; a phone keeps
-  the name and size. Badges mark the entries 6529
+  the name and size.
+  A conditional license's CIDs and files show only after the visitor
+  presses "I accept the license" on its row, for that visit. The three
+  models whose license doesn't apply in some territories also wait for
+  the site's country check (`policies/country-check`, the one cookie
+  consent uses). Their CIDs stay hidden in those territories, while the
+  check runs, and when it gives no country. This is a notice on the page,
+  not access control: the CIDs are in the public 6529-ai repository. Badges mark the entries 6529
   AI doesn't serve yet, a Mac-only (MLX) entry, a conditional license and
   a model whose refusals were removed. A row opens to the model, its
   format, both CIDs in full, its Hugging Face source at the pinned

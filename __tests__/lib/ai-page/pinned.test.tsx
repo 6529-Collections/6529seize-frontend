@@ -46,6 +46,22 @@ describe("/ai/models/pinned", () => {
     expect(html).not.toMatch(/https?:\/\/[^"]*ipfs/i);
     expect(html).not.toMatch(/gateway\.|\.ipfs\.|dweb\.link/i);
     expect(metadata.robots).toMatchObject({ index: false });
+    // Case 1: a conditional license's CIDs wait for its acceptance.
+    // Case 2: with no country known, a territory-limited model stays hidden.
+    const conditional = snapshot.entries.filter(
+      (entry) => entry.license.class === "conditional"
+    );
+    expect(conditional.length).toBeGreaterThan(0);
+    for (const entry of conditional) {
+      expect(html).not.toContain(entry.manifestCid);
+    }
+    const limited = conditional.filter((e) => e.license.territories);
+    expect(limited.length).toBeGreaterThan(0);
+    expect(html).toContain("Not available here");
+    const open = snapshot.entries.find(
+      (entry) => entry.license.class === "permissive"
+    )!;
+    expect(html).toContain(open.manifestCid.slice(0, 8));
   });
 
   it("serves one entry's files and refuses an unknown name", async () => {
