@@ -580,6 +580,7 @@ it.each([
     fireEvent.click(
       await screen.findByRole("button", { name: "Automatic launch progress" })
     );
+    fireEvent.click(screen.getByText("Phase 0 setup").closest("summary")!);
     expect(screen.getByText("Initialized on-chain")).toBeVisible();
     if (explorer)
       expect(
@@ -1546,6 +1547,7 @@ it("groups phase actions and shows independent errors, skips and later pending w
       kind: ActionKind.Airdrop,
       state: ActionState.Pending,
       observed: false,
+      attempt_error: "Signer is unavailable",
       retry_at: retryAt,
       wallet_blocked: true,
     },
@@ -1579,21 +1581,75 @@ it("groups phase actions and shows independent errors, skips and later pending w
   fireEvent.click(
     await screen.findByRole("button", { name: "Automatic launch progress" })
   );
-  const opening = screen.getByRole("region", { name: "Phase 0 setup" });
-  expect(within(opening).getByText("Initialized on-chain")).toBeVisible();
+  const openingSummary = screen.getByText("Phase 0 setup").closest("summary")!;
+  const opening = openingSummary.closest("details")!;
+  expect(opening).not.toHaveAttribute("open");
+  expect(openingSummary).toHaveTextContent("Blocked · 1 of 3 complete");
+  expect(within(opening).getByText("Initialized on-chain")).not.toBeVisible();
   expect(screen.getAllByText(/Next attempt/)).toHaveLength(1);
   const postMint = screen.getByText("Post-mint").closest("details")!;
   expect(postMint).not.toHaveAttribute("open");
   expect(within(postMint).getByText("Pay Artist")).toBeInTheDocument();
-  expect(within(opening).getByRole("alert")).toHaveTextContent(
-    "Insufficient gas funds"
-  );
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Insufficient gas funds");
+  expect(alert).toHaveTextContent("Signer is unavailable");
+  expect(opening).not.toContainElement(alert);
   expect(screen.getByText("Phase 1").closest("summary")).toHaveTextContent(
     "Pending"
   );
+  const pause = screen.getByRole("button", { name: "Pause automation" });
+  expect(pause).toBeVisible();
+  expect(opening).not.toContainElement(pause);
+  fireEvent.click(openingSummary);
+  expect(within(opening).getByText("Initialized on-chain")).toBeVisible();
+  fireEvent.click(openingSummary);
+  expect(opening).not.toHaveAttribute("open");
+});
+
+it("updates the collapsed Phase 0 row when a batched airdrop finishes", async () => {
+  const current = launch(true);
+  const initialization = current.actions[0]!;
+  const hash = `0x${"a".repeat(64)}`;
+  Object.assign(initialization, { hash });
+  const airdrop = {
+    ...initialization,
+    kind: ActionKind.Airdrop,
+    label: "Team airdrops",
+    hash: null,
+  };
+  current.actions.push(
+    { ...airdrop, id: "team-1", state: ActionState.Confirmed },
+    { ...airdrop, id: "team-2", state: ActionState.Pending }
+  );
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  const { client } = renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  const summary = screen.getByText("Phase 0 setup").closest("summary")!;
+  const opening = summary.closest("details")!;
+  expect(summary).toHaveTextContent("1 of 2 complete");
   expect(
-    screen.getByRole("button", { name: "Pause automation" })
-  ).toBeInTheDocument();
+    within(opening).getByRole("link", { name: "View transaction" })
+  ).not.toBeVisible();
+
+  act(() => {
+    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+      ...current,
+      actions: current.actions.map((action) => ({
+        ...action,
+        state: ActionState.Confirmed,
+      })),
+    });
+  });
+  await waitFor(() => expect(summary).toHaveTextContent("Completed"));
+  expect(opening).not.toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(
+    within(opening).getByRole("link", { name: "View transaction" })
+  ).toHaveAttribute("href", `https://etherscan.io/tx/${hash}`);
 });
 
 it("shows the current phase first and only one future retry in the expanded panel", async () => {
@@ -1647,6 +1703,7 @@ it("shows the current phase first and only one future retry in the expanded pane
     await screen.findByRole("button", { name: "Automatic launch progress" })
   );
   expect(screen.getAllByText(/^Next attempt · /)).toHaveLength(1);
+  fireEvent.click(screen.getByText("Phase 0 setup").closest("summary")!);
   expect(screen.getByText("Waiting for initialization")).toBeVisible();
   const later = screen.getByText("Phase 1").closest("details");
   expect(later).not.toHaveAttribute("open");
@@ -1748,9 +1805,14 @@ it.each([
     fireEvent.click(phase.querySelector("summary")!);
     if (state === ActionState.Confirmed)
       expect(within(phase).getByText("Completed manually")).toBeVisible();
-    expect(
-      within(phase).getByRole("link", { name: "View transaction" })
-    ).toHaveAttribute("href", `https://etherscan.io/tx/${manualHash}`);
+    const receipt = within(phase).getByRole("link", {
+      name: "View transaction",
+    });
+    expect(receipt).toHaveAttribute(
+      "href",
+      `https://etherscan.io/tx/${manualHash}`
+    );
+    expect(receipt.parentElement).toHaveTextContent("Phase configuration");
   }
 );
 
