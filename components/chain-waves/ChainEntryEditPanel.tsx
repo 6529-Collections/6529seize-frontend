@@ -22,6 +22,7 @@ import {
   assertInSubmitGroup,
   readEntryVersions,
 } from "@/lib/chain-waves/entryGateway";
+import { SUBMISSION_EDIT_RULE_VERSION } from "@/lib/chain-waves/entryEdit";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
 import { EDIT_IN_DESKTOP } from "@/lib/chain-waves/entryWriters";
 import {
@@ -38,8 +39,11 @@ import { useEntryEditMinutes } from "./useEntryEditMinutes";
 
 export interface ChainEntryEditPanelProps {
   readonly drop: ExtendedDrop;
-  /** The chain's rule version, 16 or later. */
-  readonly ruleVersion: number;
+  /**
+   * The chain's rule version, 16 or later, or null while a read after
+   * one that said so fails.
+   */
+  readonly ruleVersion: number | null;
   /** The signed-in identity wrote the drop, as 6529.io says. */
   readonly isAuthor: boolean;
 }
@@ -274,7 +278,7 @@ function ChainEntryEditAction({
   readonly edited: boolean;
   readonly decision: ChainDecision | null;
   readonly viewer: Hex | null;
-  readonly ruleVersion: number;
+  readonly ruleVersion: number | null;
 }) {
   const locale = useBrowserLocale();
   const inDesktop = useIsDesktopBrowserWallet();
@@ -288,8 +292,11 @@ function ChainEntryEditAction({
   // That version's content, which the competition form keeps files from.
   const [openedFields, setOpenedFields] = useState<EntryFields | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // While the rule version can't be read Edit waits, but a form already
+  // open keeps its window: it opened on a version that takes edits, and
+  // the chain's version never goes back.
   const minutesLeft = useEntryEditMinutes({
-    ruleVersion,
+    ruleVersion: ruleVersion ?? (open ? SUBMISSION_EDIT_RULE_VERSION : null),
     viewer,
     entry,
     decision,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useChainRuleVersionQuery } from "@/components/chain-identity/chainRuleVersion";
 import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -24,7 +25,9 @@ const LoadedEditPanel = editPanel.Loaded;
  * Where an entry on the 6529 Network shows its Edit action (to its author,
  * for 15 minutes from its first submission) and, once edited, that it was
  * and the votes it reset for the viewer. Nothing before rule version 16,
- * nor outside a wave that moved there.
+ * nor outside a wave that moved there. Once the page has read 16 or later
+ * it stays, so a failed read of the version later doesn't close a form
+ * the author has open: Edit waits until the version reads again.
  */
 export function ChainEntryEditSlot({ drop }: { readonly drop: ExtendedDrop }) {
   const active = useChainWavesActive();
@@ -33,10 +36,15 @@ export function ChainEntryEditSlot({ drop }: { readonly drop: ExtendedDrop }) {
   const enabled =
     active && moved && isEntryDrop(drop) && !drop.id.startsWith("temp-");
   const ruleVersion = useChainRuleVersionQuery(enabled);
-  const visible =
-    enabled &&
-    ruleVersion !== null &&
-    ruleVersion >= SUBMISSION_EDIT_RULE_VERSION;
+  const takesEdits =
+    ruleVersion !== null && ruleVersion >= SUBMISSION_EDIT_RULE_VERSION;
+  const [tookEdits, setTookEdits] = useState(false);
+  useEffect(() => {
+    if (takesEdits) {
+      setTookEdits(true);
+    }
+  }, [takesEdits]);
+  const visible = enabled && (takesEdits || tookEdits);
   const isReady = editPanel.useIsReady({ enabled: visible });
   if (!visible || !isReady) {
     return null;

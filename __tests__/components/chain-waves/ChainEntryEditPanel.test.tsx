@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Hex } from "viem";
 import ChainEntryEditPanel from "@/components/chain-waves/ChainEntryEditPanel";
+import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
 import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -35,8 +36,25 @@ jest.mock("@/lib/chain-waves/gateway", () => ({
 jest.mock("@/components/chain-waves/useChainViewer", () => ({
   useChainViewer: () => mockViewerWallet,
 }));
+// The window's minutes; none while the chain's rule version is unknown.
 jest.mock("@/components/chain-waves/useEntryEditMinutes", () => ({
-  useEntryEditMinutes: () => 9,
+  useEntryEditMinutes: ({
+    ruleVersion,
+  }: {
+    readonly ruleVersion: number | null;
+  }) => (ruleVersion === null ? 0 : 9),
+}));
+// Where the slot reads the rule version, and what else it checks.
+jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
+  ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
+  useChainRuleVersionQuery: () => mockRuleVersion,
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => true,
+  useWaveMovedToChain: () => true,
+}));
+jest.mock("@/hooks/drops/useDropInteractionRules", () => ({
+  useDropInteractionRules: () => ({ isAuthor: true }),
 }));
 jest.mock("@/components/chain-waves/entryEditForm", () => ({
   entryEditFormOf: () => mockForm,
@@ -63,17 +81,21 @@ jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => ({
   __esModule: true,
   default: () => null,
 }));
-// The form the panel opens, showing the version it was filled from and
-// the attached files that version's content keeps.
+// The form the panel opens, showing the version it was filled from, the
+// attached files that version's content keeps and the minutes left, with
+// a title to type in and a way to close it.
 jest.mock("@/components/competitions/CompetitionEntryForm", () => ({
   __esModule: true,
   default: ({
     edit,
+    onClose,
   }: {
     edit: {
       openedOn: string;
+      minutesLeft: number;
       latest: { parts?: { attachments?: { attachment_id: string }[] }[] };
     };
+    onClose: () => void;
   }) => (
     <>
       <p>Edit form from {edit.openedOn}</p>
@@ -84,6 +106,11 @@ jest.mock("@/components/competitions/CompetitionEntryForm", () => ({
           .map((file) => file.attachment_id)
           .join(",")}
       </p>
+      <p>Minutes left: {edit.minutesLeft}</p>
+      <input aria-label="Entry title" />
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
     </>
   ),
 }));
@@ -103,6 +130,8 @@ const inSubmitGroup = assertInSubmitGroup as jest.Mock;
 let mockViewerWallet: string | null = null;
 // The steps the entry was made with.
 let mockForm: "competition" | "memes" = "competition";
+// The rule version the slot reads; null when the read fails.
+let mockRuleVersion: number | null = 16;
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -198,6 +227,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockViewerWallet = null;
   mockForm = "competition";
+  mockRuleVersion = 16;
   getDecision.mockResolvedValue(null);
   inSubmitGroup.mockResolvedValue(undefined);
 });
@@ -338,5 +368,47 @@ describe("ChainEntryEditPanel", () => {
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     ).toBeInTheDocument();
     expect(screen.queryByText(EDIT_WORDS.notInGroup)).not.toBeInTheDocument();
+  });
+});
+
+describe("ChainEntryEditSlot", () => {
+  const renderSlot = (drop: never) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const slot = () => (
+      <QueryClientProvider client={client}>
+        <ChainEntryEditSlot drop={drop} />
+      </QueryClientProvider>
+    );
+    const view = render(slot());
+    return { reread: () => view.rerender(slot()) };
+  };
+
+  it("keeps an open form and the title typed in it when a later read of the rule version fails, and offers no Edit until it reads again", async () => {
+    neverEdited("The first title");
+    const slot = renderSlot(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    fireEvent.change(screen.getByLabelText("Entry title"), {
+      target: { value: "A new title" },
+    });
+
+    mockRuleVersion = null;
+    slot.reread();
+    expect(screen.getByLabelText("Entry title")).toHaveValue("A new title");
+    expect(screen.getByText("Minutes left: 9")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+
+    mockRuleVersion = 16;
+    slot.reread();
+    expect(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
   });
 });
