@@ -64,8 +64,12 @@ import {
  *
  * Residual: a simulated page write can still deliver to a contract the caller
  * names, with its compute capped by gas and its volume by the per-client rate
- * limit. Those writes drop the receiver's data; the one that returns it
- * (claimDelivery) delivers only to the call's own from. Addresses inside
+ * limit. Those writes drop the receiver's data (a failed ETH send reverts with
+ * ClaimFailed or ETHTransferFailed and the address alone); the ones that
+ * return it (claimDelivery, and the edition auctions' claimBid) deliver only
+ * to the call's own from. A listed token's tokenURI or uri runs the artist's
+ * renderer, whose return and revert data come back, within the gas cap
+ * (core/StreamBase.sol:283-297, core/EditionsBase.sol:224-227). Addresses inside
  * `bytes` arguments are not checked: the deploy config, whose addresses the
  * token constructors only store (IndependentStream6529.sol:67-85,
  * IndependentStreamEditions6529.sol:47-58, core/StreamBase.sol:71-78,
@@ -179,12 +183,20 @@ function isRefusedEverywhere(name: string): boolean {
  * Page writes that hand a token to an address and pass its receiver's revert
  * data back, by the argument that names that address. The address must be the
  * call's own `from`, so a caller cannot simulate delivery to a contract of its
- * choosing and read the answer. EnglishAuction.claimDelivery calls the token's
- * safeTransferFrom to `to` (6529-stream src/sales/EnglishAuction.sol:424-438
- * at aa6fa59b, the r11 source commit).
+ * choosing and read the answer. The pages always claim to the connected wallet.
+ * Sources, 6529-stream at aa6fa59b (the r11 source commit):
+ * - EnglishAuction.claimDelivery calls the token's safeTransferFrom to `to`
+ *   (src/sales/EnglishAuction.sol:424-438).
+ * - The edition auctions' claimBid mints the won copies to `to`
+ *   (src/sales/UniformEditionAuction.sol:497-511 and 1000, shared by
+ *   IndependentEditionAuction) through ERC-1155 _mint (core/EditionsBase.sol:105),
+ *   whose receiver check rethrows the receiver's revert data (OpenZeppelin
+ *   v5.7.0 ERC1155Utils.checkOnERC1155Received, lines 39-45).
  */
 const DELIVERS_TO_CALLER: ReadonlyMap<Abi, ReadonlyMap<string, string>> = new Map([
   [englishAuctionAbi as Abi, new Map([["claimDelivery", "to"]])],
+  [uniformEditionAuctionAbi as Abi, new Map([["claimBid", "to"]])],
+  [independentEditionAuctionAbi as Abi, new Map([["claimBid", "to"]])],
 ]);
 
 /**

@@ -3,35 +3,8 @@
  */
 jest.mock("server-only", () => ({}), { virtual: true });
 
-import {
-  accessManagerAbi,
-  accountsAbi,
-  assetAllowlistAbi,
-  consolidationAdapterAbi,
-  contentStoreAbi,
-  economicsResolverAbi,
-  englishAuctionAbi,
-  governedVaultAbi,
-  independentEditionAuctionAbi,
-  independentStream6529Abi,
-  independentStreamDeployerAbi,
-  independentStreamEditions6529Abi,
-  independentStreamRegistryAbi,
-  packageRegistryAbi,
-  revenueEscrowAbi,
-  saleStarterAbi,
-  sepoliaOpenGateAbi,
-  splitLedgerAbi,
-  statementLogAbi,
-  stream6529Abi,
-  streamDirectory6529Abi,
-  streamEditions6529Abi,
-  streamTermsAbi,
-  streamWorkFacts6529Abi,
-  uniformEditionAuctionAbi,
-  workDeliveryAbi,
-  workRulesAbi,
-} from "@6529-collections/stream-sdk/abis";
+import { sepoliaR10 } from "@6529-collections/stream-sdk";
+import * as sdkAbis from "@6529-collections/stream-sdk/abis";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -39,172 +12,237 @@ import { encodeFunctionData, zeroAddress, type Abi, type AbiFunction, type AbiPa
 
 import { ACCOUNT_PARAMETERS, refuseCalldata, STREAM_WRITES } from "@/lib/stream-server/callRules";
 
+const {
+  accessManagerAbi,
+  accountsAbi,
+  englishAuctionAbi,
+  governedVaultAbi,
+  independentStreamRegistryAbi,
+  splitLedgerAbi,
+  stream6529Abi,
+  streamEditions6529Abi,
+} = sdkAbis;
+
 const STREAM = "0x1111111111111111111111111111111111111111";
 const STRANGER = "0x4444444444444444444444444444444444444444";
 const ACCOUNT = "0x7777777777777777777777777777777777777777";
 const isTarget = async (address: unknown) => typeof address === "string" && address.toLowerCase() === STREAM;
 
+/** An SDK ABI by its export name. */
+function abiNamed(name: string): Abi {
+  const abi = (sdkAbis as unknown as Readonly<Record<string, Abi | undefined>>)[name];
+  if (!abi) throw new Error(`no SDK ABI ${name}`);
+  return abi;
+}
+
 /**
- * Every read the pages and the SDK make, by ABI: the function names in
- * lib/stream, components/stream-sepolia, components/stream, app/stream and
- * the SDK's reads and actions (functionName literals and reads.ts
- * read("…")), plus the network settings getters, kept where the ABI has them
- * as view or pure.
+ * Every (contract ABI, view function) the pages and the SDK send, as the
+ * coverage test below finds them: each call site's ABI and function, the
+ * EXPLICIT_CALLS, the network settings getters, and the TARGETS_OF expansion.
  */
 const PAGE_READS: Readonly<Record<string, readonly string[]>> = {
   accessManagerAbi: ["getSchedule", "getTargetFunctionRole", "hasRole", "network", "pendingNetwork"],
   accountsAbi: [
-    "activeAuthorityOf", "artist", "artistIdOf", "changeDigest", "changeNonce", "isPayoutAllowed",
-    "isWallet", "payoutAddress", "pendingChange", "stream",
+    "activeAuthorityOf", "artist", "artistIdOf", "changeDigest", "changeNonce", "isPayoutAllowed", "isWallet",
+    "payoutAddress", "pendingChange",
   ],
   assetAllowlistAbi: ["incrementFloor", "isActive", "openingBid"],
   consolidationAdapterAbi: ["isConsolidated"],
-  contentStoreAbi: ["chunkPointer", "fileInfo", "isComplete", "read"],
-  economicsResolverAbi: ["cc0TextFileId", "economics", "museum", "networkFeeRecipient"],
+  contentStoreAbi: ["chunkHash", "chunkPointer", "fileInfo", "isComplete", "read", "readChunk"],
+  economicsResolverAbi: ["economics", "museum", "networkFeeRecipient"],
   englishAuctionAbi: [
-    "RESTART_DELAY", "allowlist", "auction", "auctionClock", "claimable", "config", "economics",
-    "minimumBid", "paused", "pendingDelivery", "refusableAt", "stream",
+    "RESTART_DELAY", "allowlist", "auction", "auctionClock", "claimable", "config", "minimumBid", "paused",
+    "pendingDelivery", "refusableAt",
   ],
   governedVaultAbi: ["destination"],
   independentEditionAuctionAbi: [
-    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "config",
-    "economics", "endTimes", "ladder", "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
-    "stream",
+    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "endTimes", "ladder",
+    "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
   ],
   independentStream6529Abi: [
-    "artistId", "balanceOf", "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf",
-    "moduleDelay", "moduleOf", "name", "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo",
-    "tokenOfContent", "tokenURI", "workOf",
+    "artistId", "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay",
+    "moduleOf", "name", "ownerOf", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
   ],
   independentStreamDeployerAbi: ["deployed"],
-  independentStreamEditions6529Abi: [
-    "artistId", "balanceOf", "contractURI", "editionOf", "isMinter", "moduleOf", "name", "rebindDelay",
-    "royaltyInfo", "stream", "uri",
-  ],
-  independentStreamRegistryAbi: [
-    "economics", "isActive", "isBarred", "itemOf", "listingOf", "listingSubject", "preview", "releasedTo",
-    "templateOf",
-  ],
+  independentStreamEditions6529Abi: ["balanceOf", "editionOf", "isMinter", "rebindDelay", "stream", "uri"],
+  independentStreamRegistryAbi: ["itemOf", "listingOf", "listingSubject"],
   packageRegistryAbi: [
-    "acceptanceDigest", "acceptedAs", "cc0TextFileId", "economics", "isBarred", "isMoveNonceUsed",
-    "moveDigest", "packageOf", "preview", "releasedTo", "stream",
+    "acceptanceDigest", "acceptedAs", "isBarred", "isMoveNonceUsed", "moveDigest", "packageOf", "preview",
+    "releasedTo",
   ],
   revenueEscrowAbi: ["expirableAt", "owed"],
-  sepoliaOpenGateAbi: ["attestationOf", "oneItemPackage", "stream"],
-  splitLedgerAbi: [
-    "isWallet", "network", "nonceUsed", "releasable", "releaseDigest", "released", "walletFor",
-  ],
-  statementLogAbi: ["chainOf", "latestDisputeOutcome", "nonceUsed"],
+  sepoliaOpenGateAbi: ["attestationOf", "oneItemPackage"],
+  splitLedgerAbi: ["isWallet", "nonceUsed", "releasable", "releaseDigest", "released", "walletFor"],
+  statementLogAbi: ["chainOf", "latestDisputeOutcome"],
   stream6529Abi: [
-    "balanceOf", "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay",
-    "moduleOf", "name", "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent",
-    "tokenURI", "workOf",
+    "collectionCount", "collectionOf", "contractURI", "isMinter", "itemHashOf", "moduleDelay", "moduleOf", "name",
+    "ownerOf", "pendingModule", "rescueDelay", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
   ],
-  streamDirectory6529Abi: ["moduleDelay", "moduleOf", "payoutAddress", "pendingModule", "unclaimedPeriod"],
+  streamDirectory6529Abi: ["moduleDelay", "moduleOf", "pendingModule", "unclaimedPeriod"],
   streamEditions6529Abi: [
-    "balanceOf", "contractURI", "editionOf", "isMinter", "moduleDelay", "moduleOf", "name", "pendingModule",
-    "rebindDelay", "royaltyInfo", "stream", "uri",
+    "balanceOf", "editionOf", "isMinter", "moduleDelay", "moduleOf", "pendingModule", "rebindDelay", "stream", "uri",
   ],
-  streamTermsAbi: ["stream"],
   streamWorkFacts6529Abi: ["cc0TextFileId", "factsOf"],
   uniformEditionAuctionAbi: [
-    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "config",
-    "economics", "endTimes", "ladder", "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
-    "stream",
+    "CLOSE_OFFSET", "abandonable", "auction", "bidOf", "bidOutcome", "claimable", "clearing", "endTimes", "ladder",
+    "paused", "quote", "settlementOrderFor", "stepPrice", "stepTotals",
   ],
   workDeliveryAbi: ["locators"],
   workRulesAbi: ["finalizeNoticeAt", "renouncedPowers", "versionOf", "workStateHash"],
 };
 
-/** Every write the pages simulate, by ABI: exactly what STREAM_WRITES lists. */
-const PAGE_WRITES: readonly (readonly [Abi, readonly string[]])[] = [
-  [accountsAbi, ["cancelChange", "executeChange", "stageChange"]],
-  [contentStoreAbi, ["registerManifest", "writeChunk"]],
-  [
-    englishAuctionAbi,
-    ["bid", "claim", "claimDelivery", "restart", "sendRescuedToMuseum", "settle", "settleOrRefund", "start", "withdrawBid"],
+/** Every (contract ABI, write) the pages simulate: exactly what STREAM_WRITES lists. */
+const PAGE_WRITES: Readonly<Record<string, readonly string[]>> = {
+  accountsAbi: ["cancelChange", "executeChange", "stageChange"],
+  contentStoreAbi: ["registerManifest", "writeChunk"],
+  englishAuctionAbi: [
+    "bid", "claim", "claimDelivery", "restart", "sendRescuedToMuseum", "settle", "settleOrRefund", "start",
+    "withdrawBid",
   ],
-  [uniformEditionAuctionAbi, ["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"]],
-  [independentEditionAuctionAbi, ["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"]],
-  [independentStreamDeployerAbi, ["deploy"]],
-  [independentStreamRegistryAbi, ["approveItem", "register"]],
-  [sepoliaOpenGateAbi, ["createCollection"]],
-  [packageRegistryAbi, ["acceptPackage", "registerPackage", "revokeMove"]],
-  [saleStarterAbi, ["start"]],
-  [splitLedgerAbi, ["release", "releaseWithAuthorization", "revokeNonce"]],
-  [streamWorkFacts6529Abi, ["markOnChainComplete", "open"]],
-  [workRulesAbi, ["finalize", "setRecord"]],
-];
-
-const ABIS: Readonly<Record<string, Abi>> = {
-  accessManagerAbi,
-  accountsAbi,
-  assetAllowlistAbi,
-  consolidationAdapterAbi,
-  contentStoreAbi,
-  economicsResolverAbi,
-  englishAuctionAbi,
-  governedVaultAbi,
-  independentEditionAuctionAbi,
-  independentStream6529Abi,
-  independentStreamDeployerAbi,
-  independentStreamEditions6529Abi,
-  independentStreamRegistryAbi,
-  packageRegistryAbi,
-  revenueEscrowAbi,
-  sepoliaOpenGateAbi,
-  splitLedgerAbi,
-  statementLogAbi,
-  stream6529Abi,
-  streamDirectory6529Abi,
-  streamEditions6529Abi,
-  streamTermsAbi,
-  streamWorkFacts6529Abi,
-  uniformEditionAuctionAbi,
-  workDeliveryAbi,
-  workRulesAbi,
+  independentEditionAuctionAbi: ["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"],
+  independentStreamDeployerAbi: ["deploy"],
+  independentStreamRegistryAbi: ["approveItem", "register"],
+  packageRegistryAbi: ["acceptPackage", "registerPackage", "revokeMove"],
+  saleStarterAbi: ["start"],
+  sepoliaOpenGateAbi: ["createCollection"],
+  splitLedgerAbi: ["release", "releaseWithAuthorization", "revokeNonce"],
+  streamWorkFacts6529Abi: ["markOnChainComplete", "open"],
+  uniformEditionAuctionAbi: ["abandon", "bid", "claim", "claimBid", "open", "raise", "settle"],
+  workRulesAbi: ["finalize", "setRecord"],
 };
 
 /**
- * SDK actions whose function the relay does not simulate: no page imports
- * them (the pages' startCuratedSale and startIndependentSale are their own, in
- * lib/stream). forward is refused everywhere.
+ * Writes only the SDK sends, by (ABI, function), with the SDK action that sends
+ * each. No page imports these actions (the pages' startCuratedSale and
+ * startIndependentSale are their own, in lib/stream), and the relay does not
+ * simulate them. forward is refused everywhere.
  */
 const SDK_ONLY: Readonly<Record<string, string>> = {
-  addLocator: "addLocator",
-  attestComplete: "attestFileComplete",
-  claimBidFor: "claimEditionBidFor",
-  expire: "expireEscrow",
-  flush: "flushEscrow",
-  forward: "forwardVault",
-  releaseTo: "releaseFromVaultTo",
-  renounce: "renouncePowers",
-  startWithBid: "startCuratedSale startIndependentSale",
+  "claimRouterAbi.claim": "claimMany",
+  "contentStoreAbi.attestComplete": "attestFileComplete",
+  "englishAuctionAbi.startWithBid": "startCuratedSale startIndependentSale",
+  "governedVaultAbi.forward": "forwardVault",
+  "independentEditionAuctionAbi.claimBidFor": "claimEditionBidFor",
+  "revenueEscrowAbi.expire": "expireEscrow",
+  "revenueEscrowAbi.flush": "flushEscrow",
+  "splitLedgerAbi.releaseTo": "releaseFromVaultTo",
+  "uniformEditionAuctionAbi.claimBidFor": "claimEditionBidFor",
+  "workDeliveryAbi.addLocator": "addLocator",
+  "workRulesAbi.renounce": "renouncePowers",
+};
+
+/**
+ * Call sites whose function or ABI is a variable, so the scan cannot read
+ * them: each file, the sites it holds, and the (ABI, functions) they send. The
+ * coverage test asserts this list matches the unreadable sites exactly.
+ */
+const EXPLICIT_CALLS: readonly {
+  readonly file: string;
+  readonly sites: readonly string[];
+  readonly abi: string;
+  readonly functions: readonly string[];
+}[] = [
+  {
+    // anyone(functionName): the calls anyone may make on a 1/1 sale.
+    file: "components/stream-sepolia/OneOfOnePanel.tsx",
+    sites: ["settle"],
+    abi: "englishAuctionAbi",
+    functions: ["settle", "settleOrRefund", "restart", "withdrawBid", "sendRescuedToMuseum"],
+  },
+  // readModules: each holder's moduleDelay, with the holder's own ABI.
+  { file: "lib/stream/network.ts", sites: ["moduleDelay"], abi: "stream6529Abi", functions: ["moduleDelay"] },
+  { file: "lib/stream/network.ts", sites: [], abi: "streamEditions6529Abi", functions: ["moduleDelay"] },
+  { file: "lib/stream/network.ts", sites: [], abi: "streamDirectory6529Abi", functions: ["moduleDelay"] },
+];
+
+/**
+ * Contracts a code ABI's calls also reach, read there by another ABI with the
+ * same function: the pages read Independent tokens with the Stream token ABIs
+ * (the relay checks a listed token against the Independent ABIs), call the
+ * Independent edition auction with the uniform auction's ABI, and read the
+ * token contracts' module slots with the directory's ABI (network.ts).
+ */
+const TARGETS_OF: Readonly<Record<string, readonly string[]>> = {
+  stream6529Abi: ["independentStream6529Abi"],
+  streamEditions6529Abi: ["independentStreamEditions6529Abi"],
+  uniformEditionAuctionAbi: ["independentEditionAuctionAbi"],
+  streamDirectory6529Abi: ["stream6529Abi", "streamEditions6529Abi"],
 };
 
 const PAGE_ROOTS = ["lib/stream", "lib/stream-server", "components/stream-sepolia", "components/stream", "app/stream", "app/(stream-sepolia)"];
 const SDK_DIST = path.join(path.dirname(require.resolve("@6529-collections/stream-sdk/package.json")), "dist");
 
-// Only the fixed PAGE_ROOTS and SDK dist folders, and the names listed in them, reach fs here.
-function sourceFiles(dir: string, deep: boolean): string[] {
+// Only the fixed PAGE_ROOTS and the SDK's dist folder, and the names listed in them, reach fs here.
+function sourceFiles(dir: string): string[] {
   // eslint-disable-next-line security/detect-non-literal-fs-filename
-  if (!fs.existsSync(dir)) return [];
+  if (!fs.existsSync(dir)) throw new Error(`missing source root ${dir}`);
   // eslint-disable-next-line security/detect-non-literal-fs-filename
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) return deep ? sourceFiles(file, deep) : [];
-    return /\.(tsx?|js)$/.test(entry.name) ? [file] : [];
+    // The SDK's generated ABIs hold no calls.
+    if (entry.isDirectory()) return entry.name === "generated" ? [] : sourceFiles(file);
+    return /\.(tsx?|js)$/.test(entry.name) && !entry.name.endsWith(".d.ts") ? [file] : [];
   });
 }
 
-/** The function names a file sends: functionName literals and reads.ts-style read("…") calls. */
-function functionNamesIn(file: string): string[] {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
-  const text = fs.readFileSync(file, "utf8");
-  return [
-    ...[...text.matchAll(/functionName:\s*"([A-Za-z0-9_]+)"/g)].map((match) => match[1] ?? ""),
-    ...[...text.matchAll(/\bread(?:<[^()]*>)?\("([A-Za-z0-9_]+)"/g)].map((match) => match[1] ?? ""),
-  ];
+/** lib/stream/abis.ts's export names, mapped to the SDK's. */
+function abiAliases(): Readonly<Record<string, string>> {
+  const aliases: Record<string, string> = {};
+  for (const match of fs.readFileSync("lib/stream/abis.ts", "utf8").matchAll(/export \{ (\w+)(?: as (\w+))? \}/g)) {
+    aliases[match[2] ?? match[1] ?? ""] = match[1] ?? "";
+  }
+  return aliases;
+}
+
+interface Scan {
+  /** (ABI, function) pairs found, as "abi.function". */
+  readonly pairs: Set<string>;
+  /** Sites whose ABI the scan cannot read, as "file function". */
+  readonly unread: Set<string>;
+}
+
+/**
+ * The (ABI, function) of each call site: a functionName literal, its ABI the
+ * call object's nearest `abi: X`, or the nearest `...helper` spread whose last
+ * definition before the call names the ABI; and reads.ts-style read("…")
+ * calls, whose ABI is the last `const read = …` helper's.
+ */
+function scan(files: readonly string[], base: string): Scan {
+  const aliases = abiAliases();
+  const known = (abi: string | null | undefined) => (abi ? (aliases[abi] ?? (/^\w+Abi$/.test(abi) ? abi : null)) : null);
+  const pairs = new Set<string>();
+  const unread = new Set<string>();
+  for (const file of files) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const text = fs.readFileSync(file, "utf8");
+    const rel = path.relative(base, file).split(path.sep).join("/");
+    for (const match of text.matchAll(/functionName:\s*"(\w+)"/g)) {
+      const index = match.index ?? 0;
+      const marks = [...text.slice(Math.max(0, index - 600), index).matchAll(/\babi:\s*([\w.]+)|\.\.\.(\w+)/g)];
+      const last = marks.at(-1);
+      let abi: string | null = last?.[1] ?? null;
+      if (last?.[2]) {
+        const helper = new RegExp(String.raw`(?:const|let|function)\s+${last[2]}\b[\s\S]{0,400}?\babi:\s*(\w+)`, "g");
+        abi = [...text.slice(0, index).matchAll(helper)].at(-1)?.[1] ?? null;
+      }
+      const resolved = known(abi);
+      if (resolved) pairs.add(`${resolved}.${match[1]}`);
+      else unread.add(`${rel} ${match[1]}`);
+    }
+    for (const match of text.matchAll(/\bread(?:<[^()]*>)?\("(\w+)"/g)) {
+      const helpers = [...text.slice(0, match.index ?? 0).matchAll(/const read = [\s\S]*?abi:\s*(\w+)/g)];
+      const resolved = known(helpers.at(-1)?.[1]);
+      if (resolved) pairs.add(`${resolved}.${match[1]}`);
+      else unread.add(`${rel} read ${match[1]}`);
+    }
+  }
+  return { pairs, unread };
+}
+
+function isView(abi: string, name: string): boolean {
+  const items = functions(abiNamed(abi), name);
+  expect(items.length).toBeGreaterThan(0);
+  return items.every((item) => item.stateMutability === "view" || item.stateMutability === "pure");
 }
 
 /**
@@ -247,7 +285,7 @@ describe("refuseCalldata", () => {
   it("passes every read the pages make, alone and inside a multicall", async () => {
     let count = 0;
     for (const [abiName, names] of Object.entries(PAGE_READS)) {
-      const abi = ABIS[abiName] as Abi;
+      const abi = abiNamed(abiName);
       for (const name of names) {
         for (const data of encoded(abi, name)) {
           await expect(refuseCalldata([abi], data, false, isTarget)).resolves.toBeNull();
@@ -256,11 +294,13 @@ describe("refuseCalldata", () => {
         }
       }
     }
-    expect(count).toBeGreaterThan(150);
+    expect(count).toBeGreaterThan(140);
   });
 
   it("passes every write the pages simulate, and lists exactly those writes", async () => {
-    for (const [abi, names] of PAGE_WRITES) {
+    expect(STREAM_WRITES.size).toBe(Object.keys(PAGE_WRITES).length);
+    for (const [abiName, names] of Object.entries(PAGE_WRITES)) {
+      const abi = abiNamed(abiName);
       expect([...(STREAM_WRITES.get(abi) ?? [])].sort()).toEqual([...names].sort());
       for (const name of names) {
         for (const data of encoded(abi, name)) {
@@ -270,27 +310,47 @@ describe("refuseCalldata", () => {
         }
       }
     }
-    expect(STREAM_WRITES.size).toBe(PAGE_WRITES.length);
   });
 
-  it("covers every function the pages and the SDK send", () => {
-    const covered = new Set([...Object.values(PAGE_READS).flat(), ...PAGE_WRITES.flatMap(([, names]) => names)]);
-    const pageFiles = PAGE_ROOTS.flatMap((root) => sourceFiles(root, true));
+  it("lists exactly the (contract, function) pairs the pages and the SDK send", () => {
+    const repo = process.cwd();
+    const pageFiles = PAGE_ROOTS.flatMap((root) => sourceFiles(path.join(repo, root)));
+    const sdkFiles = sourceFiles(SDK_DIST);
     expect(pageFiles.length).toBeGreaterThan(100);
-    const pageNames = new Set(pageFiles.flatMap(functionNamesIn));
-    expect([...pageNames].filter((name) => !covered.has(name))).toEqual([]);
-    const sdkFiles = [
-      ...sourceFiles(path.join(SDK_DIST, "reads"), true),
-      ...sourceFiles(path.join(SDK_DIST, "actions"), true),
-      ...sourceFiles(SDK_DIST, false),
-    ];
-    const sdkNames = new Set(sdkFiles.flatMap(functionNamesIn));
-    expect(sdkNames.size).toBeGreaterThan(100);
-    expect([...sdkNames].filter((name) => !covered.has(name) && !(name in SDK_ONLY))).toEqual([]);
+    expect(sdkFiles.length).toBeGreaterThan(30);
+    const pages = scan(pageFiles, repo);
+    const sdk = scan(sdkFiles, path.dirname(SDK_DIST));
+    // Every site the scan cannot read is an EXPLICIT_CALLS site, and every listed site exists.
+    expect([...pages.unread, ...sdk.unread].sort()).toEqual(
+      EXPLICIT_CALLS.flatMap((entry) => entry.sites.map((site) => `${entry.file} ${site}`)).sort()
+    );
+    const sent = new Set([...pages.pairs, ...sdk.pairs]);
+    for (const entry of EXPLICIT_CALLS) for (const name of entry.functions) sent.add(`${entry.abi}.${name}`);
+    for (const setting of sepoliaR10.governance.settings) {
+      const contract = setting.contract.charAt(0).toLowerCase() + setting.contract.slice(1);
+      sent.add(`${contract}Abi.${setting.getter.replace("()", "")}`);
+    }
+    for (const pair of [...sent]) {
+      const [abi = "", name = ""] = pair.split(".");
+      for (const target of TARGETS_OF[abi] ?? []) if (functions(abiNamed(target), name).length) sent.add(`${target}.${name}`);
+    }
+    const reads: string[] = [];
+    const writes: string[] = [];
+    for (const pair of sent) {
+      const [abi = "", name = ""] = pair.split(".");
+      if (isView(abi, name)) reads.push(pair);
+      else if (!(pair in SDK_ONLY)) writes.push(pair);
+    }
+    const listed = (table: Readonly<Record<string, readonly string[]>>) =>
+      Object.entries(table).flatMap(([abi, names]) => names.map((name) => `${abi}.${name}`)).sort();
+    expect(reads.sort()).toEqual(listed(PAGE_READS));
+    expect(writes.sort()).toEqual(listed(PAGE_WRITES));
+    // Every SDK-only pair is one the SDK sends.
+    for (const pair of Object.keys(SDK_ONLY)) expect(sent.has(pair)).toBe(true);
     // No page imports an SDK action the relay does not simulate.
     const sdkOnlyActions = new Set(Object.values(SDK_ONLY).flatMap((names) => names.split(" ")));
     for (const file of pageFiles) {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename
+      // eslint-disable-next-line security/detect-non-literal-fs-filename
       const text = fs.readFileSync(file, "utf8");
       for (const match of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"@6529-collections\/stream-sdk[^"]*"/g)) {
         const imported = (match[1] ?? "").split(",").map((name) => name.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0] ?? "");
@@ -337,6 +397,16 @@ describe("refuseCalldata", () => {
     ).resolves.toBeNull();
     await expect(refuseCalldata([englishAuctionAbi], claimDelivery(STRANGER), false, isTarget, ACCOUNT)).resolves.toBe(refused);
     await expect(refuseCalldata([englishAuctionAbi], claimDelivery(ACCOUNT), false, isTarget)).resolves.toBe(refused);
+  });
+
+  it("simulates the edition auctions' claimBid only to the call's own from", async () => {
+    const refused = "The relay simulates claimBid only to the call's own from.";
+    for (const abi of [sdkAbis.uniformEditionAuctionAbi, sdkAbis.independentEditionAuctionAbi] as Abi[]) {
+      const claimBid = (to: string) => encodeFunctionData({ abi, functionName: "claimBid", args: [1n, 2n, to as Hex] } as never);
+      await expect(refuseCalldata([abi], claimBid(ACCOUNT), false, isTarget, ACCOUNT)).resolves.toBeNull();
+      await expect(refuseCalldata([abi], claimBid(STRANGER), false, isTarget, ACCOUNT)).resolves.toBe(refused);
+      await expect(refuseCalldata([abi], claimBid(ACCOUNT), false, isTarget)).resolves.toBe(refused);
+    }
   });
 
   it("refuses transfers, forwards and execute everywhere", async () => {
