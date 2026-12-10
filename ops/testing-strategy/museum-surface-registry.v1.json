@@ -223,7 +223,7 @@
       "surface_ids": ["museum.home"]
     },
     {
-      "file": "app/museum/network/_home/HomeMechanism.tsx",
+      "file": "app/museum/network/_home/HomeLoop.tsx",
       "surface_ids": ["museum.home"]
     },
     {
@@ -251,7 +251,23 @@
       "surface_ids": ["museum.home"]
     },
     {
-      "file": "app/museum/network/_home/mechanismGeometry.ts",
+      "file": "app/museum/network/_home/loop/LoopProof.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/LoopStations.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/loopParts.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/loopText.ts",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loopModel.ts",
       "surface_ids": ["museum.home"]
     },
     {

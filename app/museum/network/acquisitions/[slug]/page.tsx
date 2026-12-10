@@ -57,6 +57,7 @@ import {
   formatEthExact,
   fundingTotalWei,
   groupedSteps,
+  groupLinks,
   hasFunding,
   PATH_KEYS,
   paymentsOf,
@@ -332,20 +333,6 @@ function fundingFacts(
     });
   }
   return facts;
-}
-
-/**
- * The links of a group of steps: each step's record (the selection that
- * authorized a work) named for its work, else the work itself.
- */
-function groupLinks(group: StepGroup): CatalogueLink[] {
-  return group.steps.flatMap((step) => {
-    if (step.work === null)
-      return step.evidence === null ? [] : [step.evidence];
-    return [
-      { label: step.work.label, href: step.evidence?.href ?? step.work.href },
-    ];
-  });
 }
 
 /** One row of the ledger: a step, or several of one kind on one day. */
