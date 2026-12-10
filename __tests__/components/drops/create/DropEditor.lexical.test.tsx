@@ -244,6 +244,21 @@ describe("emoji codes in the drop editor", () => {
     expect(wordsSent(editor, entry, onReady)).toEqual([":smile:"]);
   });
 
+  it("sends an untouched part's own bytes when the editor writes its words differently", async () => {
+    // The editor drops the two spaces that end the first line and writes
+    // the lines as two paragraphs, so its words differ from the entry's.
+    const words = "A line  \nnext :smile:";
+    const entry = entryWith(words);
+    const { editor, onReady } = renderEditor(entry);
+    expect(await screen.findByText(SMILE)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(wordsAtSave(editor)).toEqual(["A line\n\nnext :smile:"])
+    );
+    // The start the editor reported reads the same, so the part is
+    // untouched and goes out as the entry has it.
+    expect(wordsSent(editor, entry, onReady)).toEqual([words]);
+  });
+
   it("keeps an emoji code in words the author adds to", async () => {
     const { editor } = renderEditor(entryWith("Hello :smile: world"));
     expect(await screen.findByText(SMILE)).toBeInTheDocument();
