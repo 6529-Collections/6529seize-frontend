@@ -171,11 +171,14 @@ const SEPOLIA_R11 = defineInstance(sepoliaR10, {
 const { openGate: r12OpenGate, ...r12Addresses } = r12AddressesWithGate;
 
 /**
- * r12 was deployed from 6529-stream at 75eb6977. Against r11's source it adds
- * two errors (StreamTerms.IndependentStreamModuleMissing and
- * WorkRules.NotRecordsModule) and changes no function, event or signing
- * domain (each contract's eip712Domain reads r10's names and versions on
- * chain); its vault init code hash is r10's. The pages show those two reverts
+ * r12 was deployed from 6529-stream at 75eb6977. Against the SDK 0.2.0 ABIs
+ * (r10's, which r11 kept) its ABIs add two errors
+ * (StreamTerms.IndependentStreamModuleMissing and WorkRules.NotRecordsModule)
+ * and change no function or event, and no signing domain changes (each
+ * contract's eip712Domain reads r10's names and versions on chain); its vault
+ * init code hash is r10's. Its source differs from r11's (aa6fa59b) in
+ * ClaimRouter, RevenueEscrow, TokenTransfer, WorkRules, UniformEditionAuction
+ * and StreamTerms, three of their interfaces and three READMEs. The pages show those two reverts
  * with the generic error text. Its network, delegation contract and deployer
  * are r11's, and its genesis file is r11's with only the description changed,
  * so like r11 it is r10's SDK instance and governance table at its own

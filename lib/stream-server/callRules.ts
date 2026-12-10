@@ -77,7 +77,8 @@ import {
  * core/EditionsBase.sol:57-62, IndependentStreamMembership.sol:37-43), and a
  * walletProof's ERC-1271 signer, which SignatureVerifier.sol:114-123 calls
  * within the gas cap and reads only as a yes or no, so none of its revert
- * data comes back.
+ * data comes back. These lines are at 6529-stream 75eb6977 (r12's source); none
+ * of these files changed from aa6fa59b (r11's).
  */
 
 /** Each deployment record name's ABI; names without an ABI (renderer, dependency registry, entropy module, governance configurator) take no calls. */
@@ -185,11 +186,12 @@ function isRefusedEverywhere(name: string): boolean {
  * data back, by the argument that names that address. The address must be the
  * call's own `from`, so a caller cannot simulate delivery to a contract of its
  * choosing and read the answer. The pages always claim to the connected wallet.
- * Sources, 6529-stream at aa6fa59b (the r11 source commit):
+ * Sources, 6529-stream at 75eb6977 (the r12 source commit):
  * - EnglishAuction.claimDelivery calls the token's safeTransferFrom to `to`
- *   (src/sales/EnglishAuction.sol:424-438).
+ *   (src/sales/EnglishAuction.sol:424-438, unchanged from aa6fa59b, r11's).
  * - The edition auctions' claimBid mints the won copies to `to`
- *   (src/sales/UniformEditionAuction.sol:497-511 and 1000, shared by
+ *   (src/sales/UniformEditionAuction.sol:500-514 and 1003, 497-511 and 1000
+ *   at aa6fa59b, where three comment lines were added above; shared by
  *   IndependentEditionAuction) through ERC-1155 _mint (core/EditionsBase.sol:105),
  *   whose receiver check rethrows the receiver's revert data (OpenZeppelin
  *   v5.7.0 ERC1155Utils.checkOnERC1155Received, lines 39-45).
@@ -219,7 +221,8 @@ const ZERO_MEANS_ETH: ReadonlySet<string> = new Set(["asset", "currency"]);
  * ETH or a token is paid. Every other address argument names a contract the
  * function may call, and must be a Stream target or zero. `deployer` is not
  * here: IndependentStreamRegistry.register calls `j.deployer.deployed(token)`
- * (6529-stream src/independent/IndependentStreamRegistry.sol:302 at aa6fa59b).
+ * (6529-stream src/independent/IndependentStreamRegistry.sol:302 at 75eb6977,
+ * unchanged from aa6fa59b).
  * `minter` is a storage key (Registry.sol:547 saleContractOf, core/Modules.sol:109
  * minterOf) and `partner` is only hashed (Registry.sol:334 listingSubject).
  */

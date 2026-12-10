@@ -13,9 +13,16 @@ describe("the r12 instance", () => {
   });
 
   // The relay's targets are each instance's addresses (lib/stream-server/rpcProxy.ts instanceTargets).
-  it("has exactly its record's addresses, and none of another instance's", () => {
-    const own = lower(Object.values(r12?.addresses ?? {}));
-    expect(own).toEqual(lower(Object.values(r12Generated)));
+  // generated/r12/addresses.ts is written from the r12 record and the flows file's open gate.
+  it("holds exactly its generated addresses, key by key, and none of another instance's", () => {
+    const byKey = (addresses: object) =>
+      Object.fromEntries(
+        Object.entries(addresses)
+          .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+          .map(([key, address]) => [key, address.toLowerCase()])
+      );
+    expect(byKey(r12?.addresses ?? {})).toEqual(byKey(r12Generated));
+    const own = lower(Object.values(r12Generated));
     expect(own.size).toBe(Object.keys(r12Generated).length);
     for (const other of instances) {
       if (other.name === "r12") continue;
