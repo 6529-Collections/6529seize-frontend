@@ -1929,6 +1929,16 @@ describe("handing a join to the page once a block took it", () => {
       expect(
         screen.queryByText("Waiting for a block.")
       ).not.toBeInTheDocument();
+      // A block took it after all: what Send again gave shows again.
+      await move("in_block");
+      expect(
+        await screen.findByText("Done. Final in a few minutes.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "The 6529 Network refused the join. tester_one has as many wallets as the 6529 Network allows."
+        )
+      ).not.toBeInTheDocument();
     } finally {
       jest.useRealTimers();
       hearNothing();
