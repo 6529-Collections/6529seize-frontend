@@ -6,6 +6,7 @@ import {
   formatEthFromWei,
   fundingTotalWei,
   groupedSteps,
+  groupLinks,
   hasFunding,
   orderedSteps,
   paymentsOf,
@@ -218,6 +219,22 @@ describe("the ledger of how the works came", () => {
         steps: [paid("a", null), step("paid", null, { amountWei: "1" })],
       })
     ).toBe("2 payments");
+  });
+
+  it("counts every transfer of a day and links only those that name one work", () => {
+    const link = (id: string) => ({
+      label: id,
+      href: `/museum/network/works/${id}`,
+    });
+    // One transaction moved three works; another moved one.
+    const [received] = groupedSteps([
+      step("received", "2026-11-29T10:17:11Z", {
+        works: [link("w1"), link("w2"), link("w3")],
+      }),
+      step("received", "2026-11-29T10:20:00Z", { work: link("w4") }),
+    ]);
+    expect(stepGroupCount(locale, received!)).toBe("2 transfers to the Museum");
+    expect(groupLinks(received!)).toEqual([link("w4")]);
   });
 
   it("gives a payment's amount in full, as the Funding section does", () => {

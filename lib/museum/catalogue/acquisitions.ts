@@ -179,18 +179,19 @@ function acquisitionSteps(
       amountWei: null,
     });
   }
-  // A payment or transfer names its work first among what it is about: the
-  // work itself, or an object of the lot, which stands for its work (release
-  // 3's receipts are each about one object).
-  const workFor = (record: Rec): CatalogueLink | null =>
-    context.view
-      .aboutOf(record)
-      .map((item) => {
+  // A payment or transfer concerns every work it is about: the work itself,
+  // or an object of the lot, which stands for its work. A receipt is about
+  // every object its transaction moved, so it can concern many works.
+  const worksFor = (record: Rec): CatalogueLink[] =>
+    uniqueBy(
+      context.view.aboutOf(record).flatMap((item) => {
         const work = workOf(context.view, item, context.workRecords);
-        return workLink(work?.subjectId ?? item.subjectId);
-      })
-      .find((link): link is CatalogueLink => link !== null) ?? null;
-  steps.push(...eventSteps(events, workFor));
+        const link = workLink(work?.subjectId ?? item.subjectId);
+        return link === null ? [] : [link];
+      }),
+      (link) => link.href
+    );
+  steps.push(...eventSteps(events, worksFor));
   // Only a deed of gift transfers title. A statement of a gift of funds, or
   // a purchasing agent's statement, moves none.
   for (const statement of statements) {

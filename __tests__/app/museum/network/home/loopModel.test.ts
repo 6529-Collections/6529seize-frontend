@@ -6,11 +6,14 @@ import {
   loopStories,
   loopWays,
   openingStory,
+  othersArrived,
   recordExcerpt,
   storyOf,
   tokenParts,
 } from "@/app/museum/network/_home/loopModel";
 import { decisionsByHref } from "@/app/museum/network/_home/homeModel";
+import { eventSteps } from "@/lib/museum/catalogue/events";
+import type { Rec } from "@/lib/museum/catalogue/recordFields";
 import type {
   AcquisitionPath,
   Catalogue,
@@ -352,6 +355,94 @@ describe("storyOf", () => {
     expect(result?.received?.hash).toBe("0xbb");
     // The face counts every transfer into the Safe, the other works' too.
     expect(result?.arrivals).toHaveLength(3);
+  });
+
+  it("finds the work's transfer among the works one transfer moved, and counts arrivals by work", () => {
+    const work = loopWork("w2");
+    const link = (id: string) => ({
+      label: id,
+      href: `/museum/network/works/${id}`,
+    });
+    // One transaction moved three works of the lot, another moved one more.
+    const steps = [
+      step("received", {
+        transactionHash: "0x01",
+        works: [link("w1"), link("w2"), link("w3")],
+      }),
+      step("received", { transactionHash: "0x02", work: link("w4") }),
+    ];
+    const result = story(work, { steps });
+    expect(result?.received?.hash).toBe("0x01");
+    expect(result?.transactions.map((item) => item.hash)).toEqual(["0x01"]);
+    // Four works arrived that day, in two transactions.
+    expect(result?.arrivals).toHaveLength(4);
+    expect(story(loopWork("w4"), { steps })?.received?.hash).toBe("0x02");
+  });
+
+  it("gives every work of a gift its own transfer when 160 works arrive in 48 transactions", () => {
+    // 160 works delivered on one day in 48 transactions, one moving 24 and
+    // 19 moving one, as the Assembly Collection's were. The other 28
+    // transactions' sizes are made up here: 23 moving four, 5 moving five.
+    // Each receipt is about every work it moved.
+    const sizes = [
+      24,
+      ...Array(19).fill(1),
+      ...Array(23).fill(4),
+      ...Array(5).fill(5),
+    ];
+    expect(sizes).toHaveLength(48);
+    const works = Array.from({ length: 160 }, (_, index) =>
+      loopWork(`6529NM.2026.007.${String(index + 1).padStart(3, "0")}`)
+    );
+    const moved = new Map<string, string>();
+    let next = 0;
+    const receipts = sizes.map((size, index) => {
+      const hash = `0x${(index + 1).toString(16).padStart(64, "0")}`;
+      for (const work of works.slice(next, next + size))
+        moved.set(hash, `${moved.get(hash) ?? ""} ${work.href}`);
+      next += size;
+      return {
+        subjectId: `0x${(index + 1).toString(16).padStart(64, "a")}`,
+        profile: {
+          kind: "transfer",
+          body: { when: "2026-11-29T10:17:11Z", transaction: hash },
+        },
+      } as unknown as Rec;
+    });
+    expect(next).toBe(160);
+    const steps = eventSteps(receipts, (record) => {
+      const hash = (record.profile?.body as { transaction: string })
+        .transaction;
+      const hrefs = (moved.get(hash) ?? "").trim().split(" ");
+      return works
+        .filter((work) => hrefs.includes(work.href))
+        .map((work) => ({ label: work.title, href: work.href }));
+    });
+    const gift = acquisitionOf("assembly", "gift", works, [vote], { steps });
+    const catalogue = catalogueOf([gift], [vote]);
+    const stories = works.map((work) =>
+      storyOf(catalogue, gift, work, decisionsByHref([vote]))
+    );
+    for (const [index, result] of stories.entries()) {
+      const href = works[index]!.href;
+      // Its own transfer, found among the works that transaction moved.
+      expect(result?.received).not.toBeNull();
+      expect(moved.get(result!.received!.hash)).toContain(href);
+      // The face: "This work and 159 others arrived on 29 November 2026".
+      expect(othersArrived(result!, result!.received!.date)).toBe(159);
+    }
+    // Here .149 is named only in a receipt about five works, .146 to .150.
+    const own = stories[148];
+    const receipt = steps.find(
+      (item) => item.transactionHash === own?.received?.hash
+    );
+    expect(receipt?.work).toBeNull();
+    expect(receipt?.works?.map((link) => link.href)).toEqual(
+      works.slice(145, 150).map((work) => work.href)
+    );
+    expect(own?.transactions.map((item) => item.hash)).toEqual([
+      own?.received?.hash,
+    ]);
   });
 
   it("takes none of several transfers that name no work for the work's own", () => {

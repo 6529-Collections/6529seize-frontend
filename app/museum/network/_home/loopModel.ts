@@ -163,7 +163,11 @@ export interface LoopStory {
    * the only one there is. Null when the records do not say which it is.
    */
   readonly received: LoopTransaction | null;
-  /** The day of each of the acquisition's transfers into the Safe, this work's included. */
+  /**
+   * The day each of the acquisition's works arrived in the Safe, this work's
+   * included: once per work and day. A transfer that names no work counts as
+   * one.
+   */
   readonly arrivals: readonly string[];
   /** The donor's signed deed of gift, when there is one. */
   readonly deed: {
@@ -361,6 +365,16 @@ function paidAmount(acquisition: CatalogueAcquisition): string | null {
   return amounts.length === 1 ? (amounts[0] ?? null) : null;
 }
 
+/** Every work a step concerns: one, several, or none. */
+function worksOf(step: PathStep): readonly CatalogueLink[] {
+  return step.works ?? (step.work === null ? [] : [step.work]);
+}
+
+/** True when a step names this work among the works it concerns. */
+function concerns(step: PathStep, work: CatalogueWork): boolean {
+  return worksOf(step).some((link) => link.href === work.href);
+}
+
 /** True when a transfer into the Safe names this work. */
 function namesTransfer(
   acquisition: CatalogueAcquisition,
@@ -370,8 +384,43 @@ function namesTransfer(
     (step) =>
       step.step === "received" &&
       step.transactionHash !== null &&
-      step.work?.href === work.href
+      concerns(step, work)
   );
+}
+
+/**
+ * How many other works arrived on the day given: the count the funds
+ * station puts beside "This work".
+ */
+export function othersArrived(story: LoopStory, day: string | null): number {
+  if (day === null) return 0;
+  const arrived = story.arrivals.filter(
+    (arrival) => arrival.slice(0, 10) === day.slice(0, 10)
+  ).length;
+  return Math.max(arrived - 1, 0);
+}
+
+/**
+ * The day each work of the acquisition arrived in the Safe, once per work
+ * and day. A transfer that names no work counts as one arrival.
+ */
+function arrivalsOf(acquisition: CatalogueAcquisition): string[] {
+  const seen = new Set<string>();
+  const days: string[] = [];
+  acquisition.steps.forEach((step, index) => {
+    if (step.step !== "received") return;
+    if (step.transactionHash === null || step.date === null) return;
+    const works = worksOf(step);
+    const keys =
+      works.length === 0 ? [`step:${index}`] : works.map((link) => link.href);
+    for (const key of keys) {
+      const id = `${step.date.slice(0, 10)} ${key}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      days.push(step.date);
+    }
+  });
+  return days;
 }
 
 /**
@@ -385,9 +434,10 @@ function transactionsFor(
   const named = namesTransfer(acquisition, work);
   return acquisition.steps.flatMap((step) => {
     if (step.transactionHash === null) return [];
-    if (step.work !== null && step.work.href !== work.href) return [];
+    const works = worksOf(step);
+    if (works.length > 0 && !concerns(step, work)) return [];
     if (step.step !== "paid" && step.step !== "received") return [];
-    if (named && step.step === "received" && step.work === null) return [];
+    if (named && step.step === "received" && works.length === 0) return [];
     return [
       {
         step: step.step,
@@ -491,13 +541,7 @@ export function storyOf(
     namesTransfer(acquisition, work) || transfers.length === 1
       ? (transfers.at(-1) ?? null)
       : null;
-  const arrivals = acquisition.steps.flatMap((step) =>
-    step.step === "received" &&
-    step.transactionHash !== null &&
-    step.date !== null
-      ? [step.date]
-      : []
-  );
+  const arrivals = arrivalsOf(acquisition);
   // Only a deed of gift transfers title; a statement of a gift of funds does not.
   const statement =
     acquisition.statements.find(
