@@ -973,10 +973,12 @@ describe("editing an entry on the 6529 Network", () => {
         submitOptions
       );
     });
+    // The route checks the version the form was filled from.
     expect(mockEditRoute).toHaveBeenCalledWith(
       expect.anything(),
       "0xdrop",
-      "0xabc"
+      "0xabc",
+      "0xlatest"
     );
     expect(mockChainEntryEdit).toHaveBeenCalledTimes(1);
     const input = mockChainEntryEdit.mock.calls[0][0];
@@ -1038,6 +1040,39 @@ describe("editing an entry on the 6529 Network", () => {
     expect(mockChainEntryEdit).not.toHaveBeenCalled();
     // An entry on the 6529 Network: the wave didn't move away from it.
     expect(result.current.submissionErrorCode).toBeNull();
+    expect(result.current.submissionError).toBe(
+      "To edit this entry, open it and use its Edit button. Nothing was uploaded or signed."
+    );
+  });
+
+  it("checks a form the panel opened for another drop as one it didn't open", async () => {
+    // The panel that filled this form did it for another drop.
+    const { result } = setupHook(defaultCompetition, {
+      dropId: "0xother",
+      entryId: "0xlatest",
+    });
+    await act(async () => {
+      await result.current.submitArtwork(
+        {
+          ...submissionData,
+          externalMedia: undefined,
+          imageFile: new File(["art"], "art.png", { type: "image/png" }),
+          editTarget,
+        },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    // The route checks no version the form was filled from.
+    expect(mockEditRoute).toHaveBeenCalledWith(
+      expect.anything(),
+      "0xdrop",
+      "0xabc",
+      null
+    );
+    expect(multiPartUpload).not.toHaveBeenCalled();
+    expect(mockChainEntryEdit).not.toHaveBeenCalled();
     expect(result.current.submissionError).toBe(
       "To edit this entry, open it and use its Edit button. Nothing was uploaded or signed."
     );

@@ -8,7 +8,9 @@ import {
 } from "@/helpers/waves/drop-content-limits";
 import { IDENTITY_SUBMISSION_METADATA_KEY } from "@/helpers/waves/identity-submission-metadata";
 import { type keptEntryParts, wordsSent } from "@/lib/chain-waves/entryEdit";
+import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
 import type { EntryFields } from "@/lib/chain-waves/entryManifest";
+import { assertOpenedOn } from "@/lib/chain-waves/entryWriters";
 import type { Hex } from "viem";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 
@@ -77,25 +79,33 @@ export function editorStartOf(
 
 /**
  * Whether the words an edit sends keep a drop's size limits, as the editor
- * checks a new entry's: each part's, and the drop's in all. A part the
- * author left as it was sends the entry's own words, not the editor's
- * (wordsSent). The entry's kept media stand in only for the words or file
- * a new entry needs, never for these limits.
+ * checks a new entry's: each part's, and the drop's in all. `now` holds
+ * each part's words as the editor has them; a part the author left as it
+ * was sends the entry's own words instead (wordsSent). The entry's kept
+ * media stand in only for the words or file a new entry needs, never for
+ * these limits.
  */
 export function editWithinDropLimits(
-  snapshot: CreateDropConfig,
+  now: readonly string[],
   drop: ApiDrop,
   start: readonly string[] | null | undefined
 ): boolean {
-  const words = wordsSent(
-    drop,
-    start ?? null,
-    snapshot.parts.map((part) => part.content ?? "")
-  );
+  const words = wordsSent(drop, start ?? null, now);
   const total = words.reduce((sum, content) => sum + content.length, 0);
   return (
     words.every(isDropPartWithinLimits) && total <= MAX_DROP_STORM_UTF16_UNITS
   );
+}
+
+/**
+ * Throws the chain's STALE_VERSION once a version other than the one the
+ * form opened on is the latest: an edit made elsewhere since. The form
+ * checks it before anything is uploaded or signed.
+ */
+export async function assertNoEditSince(
+  edit: CompetitionEntryEdit
+): Promise<void> {
+  assertOpenedOn(await resolveLatestEntry(edit.drop.id), edit.openedOn);
 }
 
 /** The nominee an entry names in its metadata, as the identity search shows one. */

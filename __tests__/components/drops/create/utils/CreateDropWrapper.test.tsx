@@ -1089,5 +1089,116 @@ describe("CreateDropWrapper Authentication Validation", () => {
         })
       );
     });
+
+    it("lets an embedder measure the words each part sends, in place of its own check", async () => {
+      mockMarkdown = "a".repeat(25_001);
+      mockUseSeizeConnectContext.mockReturnValue({
+        isAuthenticated: true,
+        hasValidWalletAuth: true,
+        address: "0x1234567890123456789012345678901234567890",
+        isSafeWallet: false,
+      });
+      const withinLimits = jest.fn<boolean, [readonly string[]]>(() => true);
+      const setDrop = jest.fn();
+      const setIsStormMode = jest.fn();
+      const component = React.createRef<CreateDropWrapperHandles>();
+      const { getByTestId } = render(
+        <QueryClientProvider client={queryClient}>
+          <CreateDropDraftContext.Provider
+            value={{ ...draftContext, withinLimits }}
+          >
+            <CreateDropWrapper
+              ref={component}
+              {...defaultProps}
+              setDrop={setDrop}
+              setIsStormMode={setIsStormMode}
+              viewType={CreateDropViewType.FULL}
+            />
+          </CreateDropDraftContext.Provider>
+        </QueryClientProvider>
+      );
+
+      // Past a part's 25,000 characters by the editor's own check, and
+      // within them by the embedder's, which counts.
+      fireEvent.click(getByTestId("set-full-editor-state"));
+      await waitFor(() => {
+        expect(getByTestId("create-drop-full")).toHaveAttribute(
+          "data-can-submit",
+          "true"
+        );
+      });
+      expect(getByTestId("create-drop-full")).toHaveAttribute(
+        "data-can-add-part",
+        "true"
+      );
+      expect(withinLimits).toHaveBeenLastCalledWith(["a".repeat(25_001)]);
+      fireEvent.click(getByTestId("add-full-part"));
+      expect(setIsStormMode).toHaveBeenCalledWith(true);
+      let requestResult: unknown;
+      act(() => {
+        requestResult = component.current!.requestDrop();
+      });
+      expect(requestResult).not.toBeNull();
+
+      // Short words the embedder's measure refuses stay refused.
+      withinLimits.mockReturnValue(false);
+      mockMarkdown = "short";
+      fireEvent.click(getByTestId("set-full-editor-state"));
+      await waitFor(() => {
+        expect(getByTestId("create-drop-full")).toHaveAttribute(
+          "data-can-submit",
+          "false"
+        );
+        expect(getByTestId("create-drop-full")).toHaveAttribute(
+          "data-can-add-part",
+          "false"
+        );
+      });
+    });
+
+    it("measures again once the editor reports its start", async () => {
+      mockMarkdown = "a".repeat(25_001);
+      mockUseSeizeConnectContext.mockReturnValue({
+        isAuthenticated: true,
+        hasValidWalletAuth: true,
+        address: "0x1234567890123456789012345678901234567890",
+        isSafeWallet: false,
+      });
+      // A measure that needs the start the editor reports.
+      let started = false;
+      const { getByTestId } = render(
+        <QueryClientProvider client={queryClient}>
+          <CreateDropDraftContext.Provider
+            value={{
+              ...draftContext,
+              onReady: () => {
+                started = true;
+              },
+              withinLimits: () => started,
+            }}
+          >
+            <CreateDropWrapper
+              {...defaultProps}
+              viewType={CreateDropViewType.FULL}
+            />
+          </CreateDropDraftContext.Provider>
+        </QueryClientProvider>
+      );
+
+      fireEvent.click(getByTestId("set-full-editor-state"));
+      await waitFor(() => {
+        expect(getByTestId("create-drop-full")).toHaveAttribute(
+          "data-can-submit",
+          "false"
+        );
+      });
+      fireEvent.click(getByTestId("report-full-start"));
+      await waitFor(() => {
+        expect(getByTestId("create-drop-full")).toHaveAttribute(
+          "data-can-submit",
+          "true"
+        );
+      });
+    });
   });
 });

@@ -84,6 +84,7 @@ import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { t, type MessageKey } from "@/i18n/messages";
 import { COMPETITION_BUTTON, COMPETITION_INPUT } from "./CompetitionState";
 import {
+  assertNoEditSince,
   editorStartOf,
   editWithinDropLimits,
   KeptMediaChoice,
@@ -225,6 +226,10 @@ export default function CompetitionEntryForm({
     if (!edit || editorStartWords.current !== undefined) return;
     editorStartWords.current = editorStartWordsOf(shown.parts, edit.drop);
   };
+  // The words an edit sends keep a drop's size limits: the editor's Save
+  // gate and Save measure them (a part left as it was sends the entry's).
+  const sendsWithinLimits = (now: readonly string[]) =>
+    !edit || editWithinDropLimits(now, edit.drop, editorStartWords.current);
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
     fingerprint: string;
@@ -265,20 +270,17 @@ export default function CompetitionEntryForm({
   const metadataValid = requirements.every((item) =>
     metadata[item.name]?.trim()
   );
+  // Whether the editor keeps a metadata row: no field of this form shows it.
+  const editorKeeps = (key: string) =>
+    (!identitySubmission || !isReservedIdentitySubmissionMetadataKey(key)) &&
+    !requirements.some((requirement) => requirement.name === key);
   // The editor starts from the entry: its words, quotes, references, and
   // the metadata that no field of this form shows.
   const editorStart = edit
     ? editorStartOf(
         edit.drop,
         edit.drop.metadata
-          .filter(
-            (item) =>
-              (!identitySubmission ||
-                !isReservedIdentitySubmissionMetadataKey(item.data_key)) &&
-              !requirements.some(
-                (requirement) => requirement.name === item.data_key
-              )
-          )
+          .filter((item) => editorKeeps(item.data_key))
           .map((item) => ({
             data_key: item.data_key,
             data_value: item.data_value,
@@ -300,6 +302,7 @@ export default function CompetitionEntryForm({
     if (busy || !ready) return;
     const snapshot = editor.current?.getDropSnapshot();
     if (!snapshot || hasPendingInlineImageUploadDrop(snapshot)) return;
+    const now = snapshot.parts.map((part) => part.content ?? "");
     setBusy(true);
     setFailed(null);
     setChainFailure(null);
@@ -319,14 +322,7 @@ export default function CompetitionEntryForm({
         // holds the one the edit started from.
         title: title.trim() || (edit ? null : (content.title ?? null)),
         metadata: [
-          ...content.metadata.filter(
-            (item) =>
-              (!identitySubmission ||
-                !isReservedIdentitySubmissionMetadataKey(item.data_key)) &&
-              !requirements.some(
-                (requirement) => requirement.name === item.data_key
-              )
-          ),
+          ...content.metadata.filter((item) => editorKeeps(item.data_key)),
           ...(identitySubmission && selectedIdentity
             ? [
                 {
@@ -352,23 +348,22 @@ export default function CompetitionEntryForm({
         throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
       }
       // Kept media never let the words that go out past a drop's size limits.
-      if (
-        edit &&
-        !editWithinDropLimits(snapshot, edit.drop, editorStartWords.current)
-      ) {
+      if (!sendsWithinLimits(now)) {
         throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
       }
+      // No sign-in or upload once another edit replaced the opened version.
+      if (edit) await assertNoEditSince(edit);
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
       if (edit && editChainEntry) {
-        // The new content takes a new entry's steps. Attached files stay, and
-        // the media too, unless Replace or a new file takes their place. Words
-        // the author left as they were go out as the entry has them.
+        // The new content takes a new entry's steps. Attached files always
+        // stay; the media stay unless Replace or a new file takes their place.
+        // Words the author left as they were go out as the entry has them.
         const built = withUntouchedWords(
           withKeptEntryLinks(await buildDrop(), edit.drop),
           edit.drop,
           editorStartWords.current ?? null,
-          snapshot.parts.map((part) => part.content ?? "")
+          now
         );
         const hasNewMedia = built.parts.some((part) => part.media.length > 0);
         const keepsMediaNow = !replaceMedia && !hasNewMedia;
@@ -613,6 +608,7 @@ export default function CompetitionEntryForm({
                 initialDrop: editorStart,
                 onChange: () => undefined,
                 onReady: recordEditorStart,
+                withinLimits: sendsWithinLimits,
                 label: EDIT_WORDS.textField,
                 errorId,
                 invalid: false,

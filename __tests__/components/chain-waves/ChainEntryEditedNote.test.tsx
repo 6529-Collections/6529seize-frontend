@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import type { Hex } from "viem";
 import ChainEntryEditedNote from "@/components/chain-waves/ChainEntryEditedNote";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readEntryVersions } from "@/lib/chain-waves/entryGateway";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -15,6 +17,34 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
 }));
 jest.mock("@/lib/chain-waves/gateway", () => ({
   wavesGateway: { getEntry: jest.fn(), getVoterVotes: jest.fn() },
+}));
+type Listener = (
+  record: InBlockRecord,
+  previous: InBlockRecord["phase"],
+  local: boolean,
+  wasRefused: boolean
+) => void;
+// Who hears the moves of this browser's writes: each test tells them.
+const mockListeners = new Set<Listener>();
+// Who hears the list of followed writes change, and the list they read.
+// A write final already when it returned goes through the real watch.
+const mockChangeListeners = new Set<() => void>();
+let mockFollowed: readonly InBlockRecord[] = [];
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  ...jest.requireActual("@/lib/chain-waves/inBlockWatch"),
+  subscribeInBlock: (listener: Listener) => {
+    mockListeners.add(listener);
+    return () => {
+      mockListeners.delete(listener);
+    };
+  },
+  subscribeInBlockChanges: (listener: () => void) => {
+    mockChangeListeners.add(listener);
+    return () => {
+      mockChangeListeners.delete(listener);
+    };
+  },
+  followedInBlock: () => mockFollowed,
 }));
 
 const DECISION: Hex = `0x${"d1".repeat(32)}`;
@@ -62,6 +92,9 @@ const editedTwice = (last: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockListeners.clear();
+  mockChangeListeners.clear();
+  mockFollowed = [];
 });
 
 describe("an edited entry's versions", () => {
@@ -140,7 +173,7 @@ describe("the Edited record", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    return render(
       <QueryClientProvider client={client}>
         <ChainEntryEditedNote
           decisionId={DECISION}
@@ -150,6 +183,60 @@ describe("the Edited record", () => {
       </QueryClientProvider>
     );
   };
+
+  /** A write of this browser that moved, as the in-block watch tells it. */
+  const moved = (
+    primaryType: string,
+    phase: InBlockRecord["phase"],
+    resultName: string | null = null
+  ): InBlockRecord => ({
+    txId: `0x${"7e".repeat(32)}`,
+    primaryType,
+    expiresAt: 0,
+    height: 100,
+    block: null,
+    phase,
+    resultName,
+    scope: null,
+    amount: null,
+    wallet: null,
+    seenAt: 0,
+    misses: 0,
+    lapses: 0,
+  });
+
+  const hearMove = (record: InBlockRecord, previous: InBlockRecord["phase"]) =>
+    act(() => {
+      for (const listener of mockListeners) {
+        listener(record, previous, true, false);
+      }
+    });
+
+  /** The list of followed writes changed: it is now `followed`. */
+  const hearChange = (followed: readonly InBlockRecord[]) =>
+    act(() => {
+      mockFollowed = followed;
+      for (const listener of mockChangeListeners) {
+        listener();
+      }
+    });
+
+  /** Lets any read again start: one would start at once. */
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  const HUNDRED_RESET =
+    "This entry was edited, so your 100 votes on it were reset. You can use them again.";
+
+  /** The viewer's votes the gateway reads: `value` on e, or none. */
+  const votesOn = (value: string | null) =>
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: value === null ? [] : [{ entryId: E, value, updatedHeight: 10 }],
+    });
 
   it("says Edited, and the votes reset on every version an edit replaced", async () => {
     editedTwice();
@@ -190,5 +277,197 @@ describe("the Edited record", () => {
       await screen.findByText(/changed it in the 15 minutes/)
     ).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("reads the reset votes again once a vote from this browser is in a block", async () => {
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [{ entryId: E, value: "100", updatedHeight: 10 }],
+    });
+    await renderNote([E]);
+    expect(
+      await screen.findByText(
+        "This entry was edited, so your 100 votes on it were reset. You can use them again."
+      )
+    ).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    // The new vote's walk released them: the viewer's votes no longer
+    // have them.
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [],
+    });
+    hearMove(moved("VoteSet", "in_block"), "waiting");
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads nothing again for a write that isn't a vote, or a vote a block refused", async () => {
+    getVoterVotes.mockResolvedValue({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [],
+    });
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    hearMove(moved("SubmissionCreate", "final"), "in_block");
+    hearMove(moved("VoteSet", "in_block", "OVER_CREDIT"), "waiting");
+    // A read again would start at once; wait a moment all the same.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the reset votes again when a vote first shows in a block, and once more when that block is final", async () => {
+    votesOn("100");
+    await renderNote([E]);
+    expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    votesOn(null);
+    // The vote's first block adds it to the list: no phase moves.
+    hearChange([moved("VoteSet", "in_block")]);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    // The list changes again with the vote in the same block: no read.
+    hearChange([moved("VoteSet", "in_block")]);
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    // Its block is final: the list loses it, and the move says so. A node
+    // behind the block may have answered the read before.
+    hearChange([]);
+    hearMove(moved("VoteSet", "final"), "in_block");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(3);
+  });
+
+  it.each<[string, InBlockRecord["phase"], string | null, number]>([
+    ["moves to waiting", "waiting", null, 100],
+    ["moves to lapsed", "lapsed", null, 100],
+    ["moves to failed", "failed", "OVER_CREDIT", 100],
+    ["is refused in a later block", "in_block", "OVER_CREDIT", 101],
+  ])(
+    "reads the reset votes again when a vote it read for a block %s",
+    async (_how, phase, resultName, height) => {
+      votesOn("100");
+      await renderNote([E]);
+      expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+      await waitFor(() => expect(mockListeners.size).toBe(1));
+      // The row's move. A refusal comes in a later block (height 101).
+      const left = { ...moved("VoteSet", phase, resultName), height };
+      // Another vote, which it never read for a block: no read.
+      const otherVote: Hex = `0x${"7d".repeat(32)}`;
+      hearMove({ ...left, txId: otherVote }, "in_block");
+      await settle();
+      expect(getVoterVotes).toHaveBeenCalledTimes(1);
+      votesOn(null);
+      hearChange([moved("VoteSet", "in_block")]);
+      await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+      expect(getVoterVotes).toHaveBeenCalledTimes(2);
+      // The block it was read for wasn't kept, or a block refused it: the
+      // head no longer holds the walk that released the reset votes.
+      votesOn("100");
+      hearMove(left, "in_block");
+      expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+      expect(getVoterVotes).toHaveBeenCalledTimes(3);
+    }
+  );
+
+  it("reads the reset votes again when a vote whose block wasn't kept is back in that block", async () => {
+    votesOn(null);
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    hearChange([moved("VoteSet", "in_block")]);
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+    hearMove(moved("VoteSet", "waiting"), "in_block");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(3);
+    // Nodes on either side of a new block can answer differently for a
+    // moment: the block was kept after all.
+    hearMove(moved("VoteSet", "in_block"), "waiting");
+    await settle();
+    expect(getVoterVotes).toHaveBeenCalledTimes(4);
+  });
+
+  it("reads the reset votes again for a vote that was final already when it returned", async () => {
+    votesOn("100");
+    await renderNote([E]);
+    expect(await screen.findByText(HUNDRED_RESET)).toBeInTheDocument();
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    votesOn(null);
+    // Through the real watch, which follows no such write.
+    const voteTx: Hex = `0x${"7f".repeat(32)}`;
+    const finalStatus = { status: "final", height: 120 } as const;
+    act(() => {
+      followInBlock(voteTx, "VoteSet", Date.now() + 60_000, finalStatus);
+    });
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(getVoterVotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows no writes for a page with no viewer", async () => {
+    votesOn("100");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChainEntryEditedNote
+          decisionId={DECISION}
+          edited={[E]}
+          viewer={null}
+        />
+        <ChainEntryEditedNote
+          decisionId={DECISION}
+          edited={[E]}
+          viewer={VIEWER}
+        />
+      </QueryClientProvider>
+    );
+    // The note with a viewer follows them; the one without would have by now.
+    await waitFor(() => expect(mockListeners.size).toBeGreaterThan(0));
+    await settle();
+    expect(mockListeners.size).toBe(1);
+    expect(mockChangeListeners.size).toBe(1);
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops following writes when it unmounts", async () => {
+    votesOn(null);
+    const view = await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    expect(mockChangeListeners.size).toBe(1);
+    view.unmount();
+    expect(mockListeners.size).toBe(0);
+    expect(mockChangeListeners.size).toBe(0);
+  });
+
+  it("reads the reset votes again when a vote first shows in a block before the first read returns", async () => {
+    const SIXTY_RESET =
+      "This entry was edited, so your 60 votes on it were reset. You can use them again.";
+    votesOn("60");
+    // The first read is still out when the vote's first block comes.
+    let answerFirst: (votes: unknown) => void = () => undefined;
+    const firstRead = new Promise((resolve) => {
+      answerFirst = resolve;
+    });
+    getVoterVotes.mockReturnValueOnce(firstRead);
+    await renderNote([E]);
+    await waitFor(() => expect(mockListeners.size).toBe(1));
+    expect(getVoterVotes).toHaveBeenCalledTimes(1);
+    hearChange([moved("VoteSet", "in_block")]);
+    // That read went out before the block: the note reads again.
+    await waitFor(() => expect(getVoterVotes).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(SIXTY_RESET)).toBeInTheDocument();
+    // The first read returns late, with the number from before the vote.
+    answerFirst({
+      decisionId: DECISION,
+      voter: VIEWER,
+      votes: [{ entryId: E, value: "100", updatedHeight: 10 }],
+    });
+    await settle();
+    expect(screen.queryByText(HUNDRED_RESET)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(SIXTY_RESET);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

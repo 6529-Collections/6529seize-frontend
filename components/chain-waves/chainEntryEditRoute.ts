@@ -5,7 +5,10 @@ import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { editRefusalOf } from "@/lib/chain-waves/entryEdit";
 import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
-import { EDIT_RESULT_SOON } from "@/lib/chain-waves/entryWriters";
+import {
+  assertOpenedOn,
+  EDIT_RESULT_SOON,
+} from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { EDIT_WORDS } from "./chainEntryEditWords";
 import { editRefusalWords } from "./chainWavesErrorMessage";
@@ -18,17 +21,22 @@ import { editRefusalWords } from "./chainWavesErrorMessage";
  * the chain's refusal, named, before anything is made or signed; a rule
  * version that couldn't be read says so instead. An edited
  * entry's drop keeps its first version's id, so the latest version is the
- * one checked.
+ * one checked. Given `openedOn`, the version the form was filled from, a
+ * later version throws the chain's STALE_VERSION before any other read.
  */
 export async function chainEntryEditRoute(
   client: QueryClient,
   dropId: string,
   wallet: string,
+  openedOn: Hex | null = null,
   signal?: AbortSignal
 ): Promise<"chain" | "imported"> {
   const entry = await resolveLatestEntry(dropId, signal);
   if (entry.origin !== "native") {
     return "imported";
+  }
+  if (openedOn !== null) {
+    assertOpenedOn(entry, openedOn);
   }
   const [ruleVersion, decision, identity] = await Promise.all([
     fetchChainRuleVersion(client),

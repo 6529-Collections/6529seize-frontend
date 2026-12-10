@@ -72,7 +72,7 @@ jest.mock("@/hooks/useWaveData", () => ({
   useWaveData: () => ({ data: { id: "wave-1" } }),
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
-  useCompetitionHub: () => ({ data: {} }),
+  useCompetitionHub: () => mockHub,
 }));
 jest.mock("@/contexts/CompetitionContext", () => ({
   CompetitionProvider: ({ children }: { children: unknown }) => children,
@@ -132,6 +132,12 @@ let mockViewerWallet: string | null = null;
 let mockForm: "competition" | "memes" = "competition";
 // The rule version the slot reads; null when the read fails.
 let mockRuleVersion: number | null = 16;
+// The competition's read, which the form opens with.
+let mockHub: {
+  readonly data: object | undefined;
+  readonly isError?: boolean;
+  readonly isFetching?: boolean;
+} = { data: {} };
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -232,6 +238,7 @@ beforeEach(() => {
   mockViewerWallet = null;
   mockForm = "competition";
   mockRuleVersion = 16;
+  mockHub = { data: {} };
   getDecision.mockResolvedValue(null);
   inSubmitGroup.mockResolvedValue(undefined);
 });
@@ -278,6 +285,7 @@ describe("ChainEntryEditPanel", () => {
     expect(screen.getByText(`Edit form from ${E1}`)).toBeInTheDocument();
     expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
     expect(screen.queryByText(EDIT_WORDS.behind)).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("reads a never-edited entry's content for the competition form, and opens the form with its attached files", async () => {
@@ -289,6 +297,7 @@ describe("ChainEntryEditPanel", () => {
     expect(getDoc).toHaveBeenCalledWith(document.contentCid, expect.anything());
     expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
     expect(screen.getByText("Files kept: file-1")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("holds Edit on a never-edited entry whose content couldn't be read, so no edit leaves its files out", async () => {
@@ -373,6 +382,61 @@ describe("ChainEntryEditPanel", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(EDIT_WORDS.notInGroup)).not.toBeInTheDocument();
   });
+
+  it("says the competition couldn't be loaded after Edit, and Cancel closes it so Edit can try again", async () => {
+    neverEdited("The first title");
+    mockHub = { data: undefined, isError: true };
+    renderPanel(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      EDIT_WORDS.competitionUnread
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: EDIT_WORDS.cancel }));
+    expect(
+      screen.getByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // The second Edit reads it again: the first read's error isn't shown.
+    mockHub = { data: undefined, isError: true, isFetching: true };
+    fireEvent.click(screen.getByRole("button", { name: EDIT_WORDS.action }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps an open form and says nothing of it when a later competition read fails", async () => {
+    neverEdited("The first title");
+    // A read that fails after one that worked keeps its data.
+    mockHub = { data: {}, isError: true };
+    renderPanel(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    expect(screen.getByText(`Edit form from ${E}`)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("says the competition is loading after Edit, and Cancel closes it", async () => {
+    neverEdited("The first title");
+    mockHub = { data: undefined, isFetching: true };
+    renderPanel(dropShowing("The first title"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: EDIT_WORDS.action })
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      EDIT_WORDS.competitionReading
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: EDIT_WORDS.cancel }));
+    expect(
+      screen.getByRole("button", { name: EDIT_WORDS.action })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
 });
 
 describe("ChainEntryEditSlot", () => {
@@ -395,6 +459,7 @@ describe("ChainEntryEditSlot", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Entry title"), {
       target: { value: "A new title" },
     });

@@ -451,29 +451,17 @@ const CreateDropWrapper = forwardRef<
         files.length > 0 ||
         (drop?.parts.length ?? 0) > 0) &&
       !getHasPendingInlineImageUpload() &&
-      !getIsDropLimit() &&
-      !getIsPartLimit() &&
+      !getIsOverLimit() &&
       !missingMedia.length &&
       !missingMetadata.length &&
       !!(drop?.parts.length ? getCanSubmitStorm() : true);
-
-    const canSubmit = getCanSubmit();
 
     const getHaveMarkdownOrFile = () =>
       !!getMarkdown()?.trim() || !!files.length;
     const getCanAddPart = () =>
       getHaveMarkdownOrFile() &&
       !getHasPendingInlineImageUpload() &&
-      !getIsDropLimit() &&
-      !getIsPartLimit();
-    const canAddPart = getCanAddPart();
-
-    useEffect(() => {
-      if (!onCanSubmitChange) {
-        return;
-      }
-      onCanSubmitChange(canSubmit);
-    }, [canSubmit]);
+      !getIsOverLimit();
 
     const createDropContentFullRef = useRef<CreateDropFullHandles | null>(null);
     const createDropContendCompactRef = useRef<CreateDropCompactHandles | null>(
@@ -595,11 +583,37 @@ const CreateDropWrapper = forwardRef<
       };
     };
     const getDropSnapshot = (): CreateDropConfig => snapshotOf(editorState);
+    // An embedder that sends other words than the editor's measures them
+    // itself: an edit sends the entry's own in a part left as it was.
+    const withinLimits = draftContext?.withinLimits;
+    const getIsOverLimit = () =>
+      withinLimits
+        ? !withinLimits(
+            getDropSnapshot().parts.map((part) => part.content ?? "")
+          )
+        : getIsDropLimit() || getIsPartLimit();
+
+    const canSubmit = getCanSubmit();
+    const canAddPart = getCanAddPart();
+
+    useEffect(() => {
+      if (!onCanSubmitChange) {
+        return;
+      }
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent, react-you-might-not-need-an-effect/no-pass-data-to-parent -- parents enable their own submit button from canSubmit; this call only moved below the limit check that canSubmit now uses.
+      onCanSubmitChange(canSubmit);
+    }, [canSubmit, onCanSubmitChange]);
+
     // The editor's start goes only to an embedder that asks for it, built
     // from the state the editor reports rather than this render's state.
+    // A render follows, so a measure that needs the start runs again.
+    const [, setStartReported] = useState(false);
     const onDraftReady = draftContext?.onReady;
     const onInitialEditorState = onDraftReady
-      ? (state: EditorState) => onDraftReady(snapshotOf(state))
+      ? (state: EditorState) => {
+          onDraftReady(snapshotOf(state));
+          setStartReported(true);
+        }
       : undefined;
 
     const onDropPart = (): CreateDropConfig | null => {
@@ -609,7 +623,7 @@ const CreateDropWrapper = forwardRef<
       if (getHasPendingInlineImageUpload()) {
         return getDropSnapshot();
       }
-      if (getIsDropLimit() || getIsPartLimit()) {
+      if (getIsOverLimit()) {
         return null;
       }
       const currentDrop = getDropSnapshot();
@@ -638,7 +652,7 @@ const CreateDropWrapper = forwardRef<
       if (getHasPendingInlineImageUpload()) {
         return getDropSnapshot();
       }
-      if (getIsDropLimit() || getIsPartLimit()) {
+      if (getIsOverLimit()) {
         return null;
       }
       setIsStormMode(true);

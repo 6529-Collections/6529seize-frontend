@@ -136,6 +136,33 @@ const refusalOf = async (promise: Promise<unknown>) => {
   return error as ChainOperationError;
 };
 
+// The signer the edit gave the chain, the wallet's own signer inside it,
+// and a draft back from the gateway that expires at `expiresAt`.
+const lastSigner = () => run.mock.calls.at(-1)?.[2];
+const walletSign = () =>
+  (walletSigner as jest.Mock).mock.results.at(-1)?.value.sign as jest.Mock;
+const draftUntil = (expiresAt: number) => ({
+  txId: TX,
+  typedData: { message: { header: { expiresAt } } },
+});
+
+/** A counted decision whose next result is at `nextResultTime`. */
+const countedAt = (nextResultTime: number) =>
+  gateway.getDecision.mockResolvedValue({
+    decisionId: DECISION,
+    waveId: WAVE,
+    configVersion: 3,
+    status: "published",
+    due: false,
+    kind: "rank",
+    nextResultTime,
+    config: {
+      participationStart: "0",
+      participationEnd: "0",
+      firstResult: "1",
+    },
+  } as never);
+
 let now = CREATED_MS + 60_000;
 let clock: jest.SpyInstance<number, []>;
 
@@ -407,9 +434,107 @@ describe("writeChainEntryEdit", () => {
       "Something went wrong preparing your edit. Nothing was signed. Try again."
     );
     await refusalOf(signer.sign(draft(null)));
+    // Nor one whose expiresAt has already come.
+    await refusalOf(signer.sign(draft(now)));
     expect(inner).not.toHaveBeenCalled();
     await signer.sign(draft(WINDOW_END));
     expect(inner).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the latest version again once the draft is back: an edit that landed since opens no wallet", async () => {
+    const onStage = jest.fn();
+    await writeChainEntryEdit(config, WALLET, {
+      dropId: E,
+      openedOn: E,
+      request: request(),
+      consent: jest.fn().mockResolvedValue(null),
+      onStage,
+    });
+    // Another device's edit makes e' while the draft is made. e' is at the
+    // version number e was at, so only its id tells them apart.
+    onChain(
+      {
+        [E]: entry(E, { status: "edited", version: 3 }),
+        [E1]: entry(E1, { version: 2 }),
+      },
+      { [E]: E1 }
+    );
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(WINDOW_END)));
+    expect(refusal.resultName).toBe("STALE_VERSION");
+    expect(walletSign()).not.toHaveBeenCalled();
+    // The stage never said the wallet was asked.
+    expect(onStage).not.toHaveBeenCalledWith("wallet");
+  });
+
+  it("opens no wallet when the entry's version moved since the draft", async () => {
+    await edit();
+    onChain({ [E]: entry(E, { version: 5 }) });
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(WINDOW_END)));
+    expect(refusal.resultName).toBe("STALE_VERSION");
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("checks the edit window again once the draft is back", async () => {
+    await edit();
+    // The 15 minutes end before the wallet opens.
+    now = WINDOW_END;
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(WINDOW_END)));
+    expect(refusal.resultName).toBe("EDIT_WINDOW_CLOSED");
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("checks again once the draft is back that the decision takes entries, and opens no wallet once it stops", async () => {
+    gateway.getDecision.mockResolvedValue({
+      decisionId: DECISION,
+      waveId: WAVE,
+      configVersion: 3,
+      status: "published",
+      due: false,
+      config: {
+        participationStart: "0",
+        participationEnd: String(now + 10_000),
+      },
+    } as never);
+    await edit();
+    // The decision's period ends before the wallet opens, well inside the
+    // 15 minutes.
+    now += 20_000;
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(WINDOW_END)));
+    expect(refusal.message).toBe(
+      "This decision isn't taking entries right now, so its entries can't be edited."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("checks the result time again once the draft is back, and opens no wallet within a minute of it", async () => {
+    const resultAt = now + 300_000;
+    countedAt(resultAt);
+    await edit();
+    // The wallet would open 50 seconds before the result time.
+    now += 250_000;
+    const refusal = await refusalOf(lastSigner().sign(draftUntil(resultAt)));
+    expect(refusal.resultName).toBe("RESULT_PENDING");
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("asks for no draft when the result time comes within a minute while the author consents", async () => {
+    countedAt(now + 300_000);
+    // The author takes 250 seconds to consent: 50 are left.
+    const consent = jest.fn(async () => {
+      now += 250_000;
+      return null;
+    });
+    const refusal = await refusalOf(
+      writeChainEntryEdit(config, WALLET, {
+        dropId: E,
+        openedOn: E,
+        request: request(),
+        consent,
+      })
+    );
+    expect(consent).toHaveBeenCalled();
+    expect(refusal.resultName).toBe("RESULT_PENDING");
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("stops in 6529 Desktop before anything is read or signed", async () => {

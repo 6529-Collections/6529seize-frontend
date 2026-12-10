@@ -332,6 +332,12 @@ function ChainEntryEditAction({
   }
   const close = () => setOpen(false);
   const held = HELD_WORDS[hold] ?? null;
+  // The form waits for the competition: Cancel shows while it is read and
+  // once its read failed. A read that fails after one that worked keeps
+  // its data, and the form stays.
+  const hubMissing = open && form === "competition" && !hub.data;
+  // Failed, and not being read again.
+  const hubUnread = hub.isError && !hub.isFetching;
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
       {minutesLeft > 0 && hold === "none" && (
@@ -395,6 +401,28 @@ function ChainEntryEditAction({
             }}
           />
         </CompetitionProvider>
+      )}
+      {hubMissing && (
+        <>
+          {hubUnread ? (
+            <p role="alert" className="tw-m-0 tw-text-sm tw-text-red">
+              {EDIT_WORDS.competitionUnread}
+            </p>
+          ) : (
+            <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+              {EDIT_WORDS.competitionReading}
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            className="tw-w-fit"
+            onClick={close}
+          >
+            {EDIT_WORDS.cancel}
+          </Button>
+        </>
       )}
     </div>
   );

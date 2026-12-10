@@ -236,17 +236,23 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
     if (!submitChainEntry) {
       return null;
     }
+    // The version the entry's panel filled the form from: only that panel
+    // opens an edit on the 6529 Network, so a form opened anywhere else
+    // says where the entry is edited. The route refuses it once another
+    // version is the latest, before anything is uploaded.
+    const filledFrom =
+      openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
     const route = editChainEntry
-      ? await chainEntryEditRoute(queryClient, editTarget.dropId, signerAddress)
+      ? await chainEntryEditRoute(
+          queryClient,
+          editTarget.dropId,
+          signerAddress,
+          filledFrom
+        )
       : "imported";
     if (route !== "chain" || !editChainEntry) {
       throw waveMovedRefusal(locale);
     }
-    // The version the entry's panel filled the form from: only that panel
-    // opens an edit on the 6529 Network, so a form opened anywhere else
-    // says where the entry is edited.
-    const filledFrom =
-      openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
     if (filledFrom === null) {
       throw new ChainOperationError("rejected", EDIT_WORDS.fromEntry);
     }
