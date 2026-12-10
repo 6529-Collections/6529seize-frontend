@@ -32,6 +32,7 @@ import { useActiveWaveManager } from "./hooks/useActiveWaveManager";
 import useEnhancedWavesListCore from "./hooks/useEnhancedWavesListCore";
 import { useRecentDirectMessagePrefetch } from "./hooks/useRecentDirectMessagePrefetch";
 import { useWaveDataManager } from "./hooks/useWaveDataManager";
+import { useWaveReactionsOnBlockChange } from "./hooks/useWaveReactionsOnBlockChange";
 import type { Listener as WaveMessagesListener } from "./hooks/useWaveMessagesStore";
 import useWaveMessagesStore from "./hooks/useWaveMessagesStore";
 import { useWaveRealtimeUpdater } from "./hooks/useWaveRealtimeUpdater";
@@ -202,6 +203,7 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
     canonicalUnreadByWaveId: dmUnreadByWaveId,
   });
   const waveMessagesStore = useWaveMessagesStore();
+  useWaveReactionsOnBlockChange(waveMessagesStore);
   const websocketStatus = useWebsocketStatus();
   const prevIsActiveRef = useRef(isActive);
   // When the lists and active wave last resynced (from any trigger), and

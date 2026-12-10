@@ -113,21 +113,35 @@ function getPrefersReducedMotionSnapshot(): boolean {
   return globalThis.window?.matchMedia?.(REDUCED_MOTION_QUERY).matches ?? false;
 }
 
-function subscribePrefersReducedMotion(onStoreChange: () => void) {
+function subscribePrefersReducedMotion(
+  onStoreChange: () => void,
+  onPreferenceChange?: (matches: boolean) => void
+) {
   const query = globalThis.window?.matchMedia?.(REDUCED_MOTION_QUERY);
   if (!query) {
     return () => undefined;
   }
 
-  query.addEventListener("change", onStoreChange);
+  const handleChange = (event: MediaQueryListEvent) => {
+    onPreferenceChange?.(event.matches);
+    onStoreChange();
+  };
+  query.addEventListener("change", handleChange);
   return () => {
-    query.removeEventListener("change", onStoreChange);
+    query.removeEventListener("change", handleChange);
   };
 }
 
-export function usePrefersReducedMotion(): boolean {
+export function usePrefersReducedMotion(
+  onPreferenceChange?: (matches: boolean) => void
+): boolean {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribePrefersReducedMotion(onStoreChange, onPreferenceChange),
+    [onPreferenceChange]
+  );
   return useSyncExternalStore(
-    subscribePrefersReducedMotion,
+    subscribe,
     getPrefersReducedMotionSnapshot,
     () => false
   );
