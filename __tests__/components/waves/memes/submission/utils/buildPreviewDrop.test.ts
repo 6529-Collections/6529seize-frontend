@@ -6,6 +6,7 @@ describe("buildPreviewDrop", () => {
     const previewDrop = buildPreviewDrop({
       wave: {
         id: "wave-1",
+        chain_id: `0x${"ab".repeat(32)}`,
         name: "Preview Wave",
         picture: null,
         description_drop: { id: "drop-description-1" },
@@ -42,6 +43,7 @@ describe("buildPreviewDrop", () => {
     expect(previewDrop.rating_prediction).toBe(69420);
     expect(previewDrop.raters_count).toBe(69);
     expect(previewDrop.wave).not.toHaveProperty("stays_on_site");
+    expect(previewDrop.wave.chain_id).toBe(`0x${"ab".repeat(32)}`);
   });
 
   it("copies the additional action declaration and plan into the preview drop", () => {
