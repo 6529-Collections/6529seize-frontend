@@ -285,7 +285,7 @@ async function openOwnerProfile(page: Page) {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   });
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
 }
 
@@ -3536,7 +3536,7 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
     });
     await expect(
-      page.getByRole("navigation", { name: "Profile sections" })
+      page.getByRole("navigation", { name: "Identity sections" })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Edit REP category/ })

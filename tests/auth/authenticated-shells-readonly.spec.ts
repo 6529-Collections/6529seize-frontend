@@ -107,7 +107,7 @@ async function expectAnyVisible(
 
 async function expectProfileShell(page: Page, activeTab: string | RegExp) {
   const profileSections = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
 
   await expect(profileSections).toBeVisible();

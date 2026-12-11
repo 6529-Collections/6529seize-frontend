@@ -1203,10 +1203,10 @@ const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
 );
 
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
-  navigationLabel: "Profile sections",
-  loading: "Loading profile section…",
-  scrollLeft: "Scroll profile sections left",
-  scrollRight: "Scroll profile sections right",
+  navigationLabel: "Identity sections",
+  loading: "Loading identity section…",
+  scrollLeft: "Scroll identity sections left",
+  scrollRight: "Scroll identity sections right",
   identity: "Identity",
   brain: "Brain",
   curation: "Curation",

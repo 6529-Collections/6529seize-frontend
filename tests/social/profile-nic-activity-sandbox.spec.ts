@@ -179,7 +179,7 @@ async function selectNic(page: Page, width: number) {
 async function openProfileInApp(page: Page) {
   await page.goto("/playwright/curations", { waitUntil: "domcontentloaded" });
   const profileTabs = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
   const subscriptions = profileTabs.getByRole("link", {
     name: "Subscriptions",
@@ -189,7 +189,7 @@ async function openProfileInApp(page: Page) {
     // positioned after hydration, so it can signal the same ready nav.
     await expect(
       page
-        .getByRole("navigation", { name: "Profile sections" })
+        .getByRole("navigation", { name: "Identity sections" })
         .locator('[data-profile-tabs-scroll] > div > span[aria-hidden="true"]')
     ).toHaveCSS("opacity", "1");
     await expect(subscriptions).toHaveCount(0);
@@ -243,7 +243,7 @@ test.describe("Profile NIC activity @local-only", () => {
         direction.boundingBox(),
         filter.boundingBox(),
         page
-          .getByRole("navigation", { name: "Profile sections" })
+          .getByRole("navigation", { name: "Identity sections" })
           .boundingBox(),
       ]);
       if (!tabsBox || !filterBox || !row)
