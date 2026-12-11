@@ -160,8 +160,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, `/network/tdh/historic-boosts`, and
-  `/network/tdh/consolidation` (`Wallet Consolidation`).
+  `/network/nerd`, `/network/tdh/historic-boosts`,
+  `/network/tdh/consolidation` (`Wallet Consolidation`), and `/network/approvals`.
 - Open `About > About 6529 > 6529 Apps` for the combined 6529 Mobile and 6529
   Desktop download page at `/about/6529-apps`.
 - Open `Drop Forge` from its standalone row after `About` when the current
