@@ -226,6 +226,15 @@ async function answerGateway(page: Page, state: { failGave: boolean }) {
  * /network/proxy-tdh with its picture first.
  */
 test.describe("Proxy TDH @auth @local-only", () => {
+  // The first tests open these routes on a fresh dev server.
+  test.use({
+    devRoutes: [
+      "/playwright/proxy-tdh",
+      "/playwright/proxy",
+      "/network/proxy-tdh",
+    ],
+  });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
