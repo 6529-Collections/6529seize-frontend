@@ -125,25 +125,61 @@ function centredSide(a: number, n: number): number {
   return Math.sign(Math.sin(a));
 }
 
+/** How much further out a runner's labels sit, clear of its dots. */
+const RUNNER_PAD = 10;
+
 /**
- * Where a bead's address and its tag go: over a bead above the hub (the
- * tag over the address), under one below it, otherwise beside it.
+ * Where a bead's address and its tags go: over a bead above the hub (the
+ * tags over the address), under one below it, otherwise beside it. A
+ * wallet that runs validators has a bigger bead and dots, so its labels
+ * sit `pad` further out.
  */
-function beadLabel(x: number, y: number, a: number, n: number) {
+function beadLabel(x: number, y: number, a: number, n: number, pad: number) {
   const side = centredSide(a, n);
   if (side === -1) {
-    return { anchor: "middle" as const, lx: x, ly: y - 16, tagY: y - 32 };
+    return {
+      anchor: "middle" as const,
+      lx: x,
+      ly: y - 16 - pad,
+      tagY: y - 32 - pad,
+      step: -16,
+    };
   }
   if (side === 1) {
-    return { anchor: "middle" as const, lx: x, ly: y + 26, tagY: y + 42 };
+    return {
+      anchor: "middle" as const,
+      lx: x,
+      ly: y + 26 + pad,
+      tagY: y + 42 + pad,
+      step: 16,
+    };
   }
   const right = Math.cos(a) >= 0;
   return {
     anchor: right ? ("start" as const) : ("end" as const),
-    lx: right ? x + 20 : x - 20,
+    lx: right ? x + 20 + pad : x - 20 - pad,
     ly: y + 4,
     tagY: y + 20,
+    step: 16,
   };
+}
+
+/** Room over or under the ring for a centred bead's labels. */
+function centredRoom(
+  side: number,
+  wallets: readonly string[],
+  angles: readonly number[],
+  tagLines: (wallet: string) => number,
+  runs: (wallet: string) => boolean
+): number {
+  const n = wallets.length;
+  const rooms = wallets
+    .filter((_, i) => centredSide(angles[i] ?? 0, n) === side)
+    .map(
+      (wallet) =>
+        46 + (runs(wallet) ? RUNNER_PAD : 0) + 16 * Math.max(0, tagLines(wallet) - 1)
+    );
+  return Math.max(24, ...rooms);
 }
 
 /** The wide ring, for the header's right column. */
@@ -163,17 +199,29 @@ function IdentityRingFigure({
   const rx = ringRx(n);
   const ry = ringRy(n);
   const angles = wallets.map((_, i) => beadAngle(i, n));
+  const tags = n <= 6;
+  const runsOf = (wallet: string) => validators > 0 && same(wallet, standsFor);
+  const tagLines = (wallet: string) =>
+    tags
+      ? Number(same(wallet, primary)) + Number(runsOf(wallet))
+      : 0;
   // A bead straight above or below the hub carries its labels over or
-  // under it: two lines of room there, otherwise room for validator dots.
-  const top = angles.some((a) => centredSide(a, n) === -1) ? 46 : 24;
-  const bottom = angles.some((a) => centredSide(a, n) === 1) ? 46 : 24;
+  // under it: room for them there, otherwise room for validator dots.
+  const top = centredRoom(-1, wallets, angles, tagLines, runsOf);
+  const bottom = centredRoom(1, wallets, angles, tagLines, runsOf);
   const cy = n === 1 ? R + 8 : ry + top;
   const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
   const cx = W / 2;
-  const tags = n <= 6;
   const caption = ringCaption(locale, level, n, validators);
   const markLabel = t(locale, "validatorMark.label");
   const primaryWord = t(locale, "identityPage.ring.primary");
+  const runsWords = t(
+    locale,
+    validators === 1
+      ? "identityPage.wallets.runs.one"
+      : "identityPage.wallets.runs.other",
+    { count: formatInteger(locale, validators) }
+  );
   const beads = wallets.map((wallet, i) => {
     const a = angles[i] ?? 0;
     return { wallet, a, x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
@@ -203,9 +251,18 @@ function IdentityRingFigure({
         const dy = y - cy;
         const d = Math.hypot(dx, dy) || 1;
         const isPrimary = same(wallet, primary);
-        const runs = validators > 0 && same(wallet, standsFor);
-        const { anchor, lx, ly, tagY } = beadLabel(x, y, a, n);
+        const runs = runsOf(wallet);
+        const { anchor, lx, ly, tagY, step } = beadLabel(
+          x,
+          y,
+          a,
+          n,
+          runs ? RUNNER_PAD : 0
+        );
         const tag = isPrimary && tags ? primaryWord : null;
+        // The wallet that runs the validators: its bead is the validator
+        // mark, one dot per validator beside it, and the words under it.
+        const runsTag = runs && tags ? runsWords : null;
         return (
           <g key={wallet} data-wallet={wallet}>
             <line
@@ -217,40 +274,45 @@ function IdentityRingFigure({
               strokeWidth={1.5}
             />
             {runs
-              ? satellites(x, y, a, validators, 17).map((dot, i) => (
+              ? satellites(x, y, a, validators, 19).map((dot, i) => (
                   <circle
                     key={i}
                     cx={dot.cx.toFixed(1)}
                     cy={dot.cy.toFixed(1)}
-                    r={2.6}
+                    r={3.2}
                     className="tw-fill-primary-300"
                   />
                 ))
               : null}
-            <circle
-              cx={x.toFixed(1)}
-              cy={y.toFixed(1)}
-              r={8}
-              className={
-                isPrimary
-                  ? "tw-fill-iron-100 tw-stroke-iron-100"
-                  : "tw-fill-black tw-stroke-iron-300"
-              }
-              strokeWidth={2}
-            />
             {runs ? (
               <RingValidatorMark
-                x={x + 9}
-                y={y + 9}
-                size={14}
+                x={x}
+                y={y}
+                size={22}
                 label={markLabel}
               />
-            ) : null}
+            ) : (
+              <circle
+                cx={x.toFixed(1)}
+                cy={y.toFixed(1)}
+                r={8}
+                className={
+                  isPrimary
+                    ? "tw-fill-iron-100 tw-stroke-iron-100"
+                    : "tw-fill-black tw-stroke-iron-300"
+                }
+                strokeWidth={2}
+              />
+            )}
             <text
               x={lx.toFixed(1)}
               y={ly.toFixed(1)}
               textAnchor={anchor}
-              className="tw-fill-iron-300 tw-font-mono"
+              className={
+                runs
+                  ? "tw-fill-iron-100 tw-font-mono"
+                  : "tw-fill-iron-300 tw-font-mono"
+              }
               fontSize={12}
             >
               {shortWallet(wallet)}
@@ -264,6 +326,18 @@ function IdentityRingFigure({
                 fontSize={12}
               >
                 {tag}
+              </text>
+            ) : null}
+            {runsTag ? (
+              <text
+                x={lx.toFixed(1)}
+                y={(tag ? tagY + step : tagY).toFixed(1)}
+                textAnchor={anchor}
+                className="tw-fill-primary-300 tw-font-semibold"
+                fontSize={12}
+                data-ring-runs=""
+              >
+                {runsTag}
               </text>
             ) : null}
           </g>
@@ -365,37 +439,33 @@ function IdentityRingRow({
         return (
           <g key={wallet} data-wallet={wallet}>
             {runs
-              ? satellites(x, cy, -Math.PI / 2, validators, 13).map(
+              ? satellites(x, cy, -Math.PI / 2, validators, 15).map(
                   (dot, j) => (
                     <circle
                       key={j}
                       cx={dot.cx.toFixed(1)}
                       cy={dot.cy.toFixed(1)}
-                      r={2.2}
+                      r={2.6}
                       className="tw-fill-primary-300"
                     />
                   )
                 )
               : null}
-            <circle
-              cx={x}
-              cy={cy}
-              r={7}
-              className={
-                isPrimary
-                  ? "tw-fill-iron-100 tw-stroke-iron-100"
-                  : "tw-fill-black tw-stroke-iron-300"
-              }
-              strokeWidth={2}
-            />
             {runs ? (
-              <RingValidatorMark
-                x={x + 8}
-                y={cy + 8}
-                size={12}
-                label={markLabel}
+              <RingValidatorMark x={x} y={cy} size={20} label={markLabel} />
+            ) : (
+              <circle
+                cx={x}
+                cy={cy}
+                r={7}
+                className={
+                  isPrimary
+                    ? "tw-fill-iron-100 tw-stroke-iron-100"
+                    : "tw-fill-black tw-stroke-iron-300"
+                }
+                strokeWidth={2}
               />
-            ) : null}
+            )}
           </g>
         );
       })}
