@@ -58,6 +58,15 @@ describe("the identity page's words", () => {
     expect(on).toContain("identityPage.coming.validatingToday");
   });
 
+  it("say what is coming in the same words as the validator app", () => {
+    expect(messages["identityPage.coming.pictures"]).toBe(
+      "Upload your own picture and banner."
+    );
+    expect(messages["identityPage.coming.shared"]).toBe(
+      "About, website, classification and statements shared between validators"
+    );
+  });
+
   it("leave out of the end list what the shown tab lists itself", () => {
     const keys = (tab: string) =>
       comingItems(false, tab).map((item) => item.key);
