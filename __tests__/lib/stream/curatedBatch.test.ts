@@ -347,12 +347,17 @@ describe("kept signatures", () => {
     serve(chain);
     const { io } = wallet(chain, runs);
     await signCurated(runs, io, { start: true });
-    for (const name of ["rejected", "replaced"]) {
+    // A send the wallet rejected, one it replaced, and one the page lost track of: none is a refusal.
+    const kept = ["rejected", "replaced", "outcomeUnknown"];
+    for (const name of kept) {
       io.send.mockRejectedValueOnce(new StreamTxError(name));
       await expect(sendCurated(runs, io, { start: true })).rejects.toMatchObject({ errorName: name });
       expect(runs[0]!.heldAcceptance).toBeDefined();
       expect(runs[0]!.heldMove).toBeDefined();
     }
+    // Each try reached the wallet once, with the signatures it already had.
+    expect(io.send).toHaveBeenCalledTimes(kept.length);
+    expect(io.signTypedData).toHaveBeenCalledTimes(2);
     io.send.mockRejectedValueOnce(new StreamTxError("InvalidSignature"));
     await expect(sendCurated(runs, io, { start: true })).rejects.toMatchObject({ errorName: "InvalidSignature" });
     expect(runs[0]!.heldAcceptance).toBeUndefined();

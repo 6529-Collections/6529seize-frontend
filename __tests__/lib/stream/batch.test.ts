@@ -373,7 +373,7 @@ describe("sendInRounds", () => {
     const refused = jest.fn((_request: StreamTxRequest) => Promise.reject(new StreamTxError("InvalidSignature")));
     await expect(sendInRounds({ send: refused, mode: "all", plan, onRefusal })).rejects.toThrow();
     expect(onRefusal).toHaveBeenCalledTimes(1);
-    for (const name of ["rejected", "replaced"]) {
+    for (const name of ["rejected", "replaced", "outcomeUnknown"]) {
       onRefusal.mockClear();
       const notSent = jest.fn((_request: StreamTxRequest) => Promise.reject(new StreamTxError(name)));
       await expect(sendInRounds({ send: notSent, mode: "all", plan, onRefusal })).rejects.toThrow();
