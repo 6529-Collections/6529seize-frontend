@@ -1,0 +1,384 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import {
+  IDENTITY_PAGE_FIXTURE as fixture,
+  routeIdentityPageGateway,
+} from "../support/identityPageGateway";
+import {
+  getSandboxApiOrigin,
+  hideNextDevOverlay,
+  useLocalSandboxMutationGuard,
+} from "../support/localSandbox";
+
+// The sandbox API's identity page answers, also served in the browser so
+// the browser's reads always match this file.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const identityPageApi = require("../support/identityPageSandbox.cjs") as {
+  handleIdentityPageRead: (
+    pathname: string,
+    url: URL,
+    res: unknown,
+    write: (res: unknown, payload: unknown) => boolean
+  ) => boolean;
+};
+
+/**
+ * The identity page on made-up identities, every tab, at 1440 and 390 CSS
+ * pixels: "northlight" on its own page and seen signed out, and
+ * "quietharbor", which runs no validators, seen by northlight. Each tab is
+ * checked for console errors, horizontal overflow, requests to hosts other
+ * than this machine, and text under 12 px, and saved as a full-page and a
+ * first-screen picture. 6529.io has one (dark) theme.
+ */
+
+test.describe.configure({ mode: "serial" });
+useLocalSandboxMutationGuard(
+  test,
+  "PLAYWRIGHT_AUTH_SANDBOX",
+  "The identity page renders run against the local sandbox only."
+);
+
+const RENDER_DIR =
+  process.env["IDENTITY_PAGE_RENDER_DIR"] ??
+  path.join(process.cwd(), "test-results", "identity-page-renders");
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+
+type Scenario = {
+  readonly name: string;
+  readonly handle: string;
+  /** The signed-in wallet; null: signed out. */
+  readonly session: string | null;
+  readonly own: boolean;
+};
+
+const SCENARIOS: readonly Scenario[] = [
+  {
+    name: "northlight-own",
+    handle: north.handle,
+    session: north.primary,
+    own: true,
+  },
+  {
+    name: "northlight-signed-out",
+    handle: north.handle,
+    session: null,
+    own: false,
+  },
+  {
+    name: "quietharbor-seen-by-northlight",
+    handle: quiet.handle,
+    session: north.primary,
+    own: false,
+  },
+];
+
+const WIDTHS = [
+  { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
+  { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
+] as const;
+
+async function seedSession(context: BrowserContext, wallet: string) {
+  const jwt = [
+    Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
+      "base64url"
+    ),
+    Buffer.from(
+      JSON.stringify({ sub: wallet, role: null, exp: 2000000000 })
+    ).toString("base64url"),
+    "",
+  ].join(".");
+  await context.addInitScript(
+    ({ address, jwt, profileId, handle }) => {
+      document.cookie = "essential-cookies-consent=true; path=/";
+      document.cookie = "performance-cookies-consent=false; path=/";
+      localStorage.setItem("6529-wallet-active-address", address);
+      localStorage.setItem(
+        "6529-wallet-accounts",
+        JSON.stringify([
+          {
+            address,
+            jwt,
+            role: null,
+            refreshToken: null,
+            authSessionVersion: "v2",
+            profileId,
+            profileHandle: handle,
+          },
+        ])
+      );
+    },
+    { address: wallet, jwt, profileId: north.profileId, handle: north.handle }
+  );
+}
+
+async function seedSignedOut(context: BrowserContext) {
+  await context.addInitScript(() => {
+    document.cookie = "essential-cookies-consent=true; path=/";
+    document.cookie = "performance-cookies-consent=false; path=/";
+  });
+}
+
+/** Visible text in `root` set under 12 px, as "size: text". */
+async function smallText(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((rootSelector) => {
+    const found: string[] = [];
+    for (const root of document.querySelectorAll(rootSelector)) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent?.trim();
+        const element = node.parentElement;
+        if (!text || !element) continue;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const hidden =
+          rect.width === 0 ||
+          rect.height === 0 ||
+          style.visibility === "hidden" ||
+          style.clip === "rect(0px, 0px, 0px, 0px)" ||
+          element.closest("[aria-hidden='true'],svg") !== null;
+        const size = Number.parseFloat(style.fontSize);
+        if (!hidden && size < 12) {
+          found.push(`${size}px: ${text.slice(0, 60)}`);
+        }
+      }
+    }
+    return [...new Set(found)];
+  }, selector);
+}
+
+async function routeIdentityPageApi(page: Page, baseURL: string | undefined) {
+  const origin = getSandboxApiOrigin(baseURL);
+  await page.route(`${origin}/api/**`, async (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    const url = new URL(request.url());
+    let body: unknown;
+    const handled = identityPageApi.handleIdentityPageRead(
+      url.pathname,
+      url,
+      null,
+      (_res, payload) => {
+        body = payload;
+        return true;
+      }
+    );
+    if (!handled) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      headers: {
+        "access-control-allow-origin": new URL(baseURL!).origin,
+        "access-control-allow-credentials": "true",
+      },
+      json: body,
+    });
+  });
+}
+
+/** Fails with the console errors when the page shows its error screen. */
+async function expectNoErrorScreen(page: Page, consoleErrors: string[]) {
+  const crashed = await page
+    .getByText("Welcome to the 6529 Page of Doom")
+    .isVisible()
+    .catch(() => false);
+  if (crashed) {
+    writeIndex(
+      `  error screen at ${page.url()}: ${consoleErrors.join(" || ")}`
+    );
+  }
+  expect(crashed, consoleErrors.join(" || ")).toBe(false);
+}
+
+/** The parts of the page this change adds. */
+const ADDED =
+  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain]";
+
+async function settle(page: Page) {
+  await page.waitForLoadState("load");
+  await expect(page.locator("[data-identity-coming]")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  // Let images and fonts finish before the pictures.
+  await page
+    .waitForLoadState("networkidle", { timeout: 10_000 })
+    .catch(() => {});
+}
+
+function writeIndex(line: string) {
+  fs.mkdirSync(RENDER_DIR, { recursive: true });
+  fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
+}
+
+for (const width of WIDTHS) {
+  test.describe(`at ${width.name}`, () => {
+    test.use({
+      viewport: width.viewport,
+      isMobile: width.mobile,
+      hasTouch: width.mobile,
+      deviceScaleFactor: 1,
+    });
+
+    for (const scenario of SCENARIOS) {
+      test(`${scenario.name}: every tab`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        test.setTimeout(30 * 60_000);
+        const consoleErrors: string[] = [];
+        const outsideHosts = new Set<string>();
+        const unknownGatewayPaths: string[] = [];
+        const tabFailures: string[] = [];
+        page.on("console", (message) => {
+          if (message.type() === "error") {
+            consoleErrors.push(message.text().slice(0, 1500));
+          }
+        });
+        page.on("pageerror", (error) => {
+          consoleErrors.push(`page error: ${error.message.slice(0, 300)}`);
+        });
+        await page.route("**/*", async (route) => {
+          const host = new URL(route.request().url()).hostname;
+          if (LOCAL_HOSTS.has(host)) {
+            await route.fallback();
+            return;
+          }
+          outsideHosts.add(host);
+          await route.abort("blockedbyclient");
+        });
+        await routeIdentityPageApi(page, baseURL);
+        await routeIdentityPageGateway(page, unknownGatewayPaths);
+        await hideNextDevOverlay(context);
+        if (scenario.session) {
+          await seedSession(context, scenario.session);
+        } else {
+          await seedSignedOut(context);
+        }
+
+        await page.goto(`/${scenario.handle}`, { timeout: 120_000 });
+        await settle(page);
+        await expectNoErrorScreen(page, consoleErrors);
+        expect(await page.evaluate(() => window.innerWidth)).toBe(
+          width.viewport.width
+        );
+
+        const tabs = page.locator("[data-profile-tabs-scroll] a[href]");
+        const hrefs = [
+          ...new Set(
+            (
+              await tabs.evaluateAll((links) =>
+                links.map((link) => link.getAttribute("href") ?? "")
+              )
+            ).filter(Boolean)
+          ),
+        ];
+        const tabNames = await tabs.evaluateAll((links) =>
+          links.map((link) => link.textContent?.trim() ?? "")
+        );
+        writeIndex(
+          `# ${scenario.name} at ${width.name}: tabs ${tabNames.join(", ")}`
+        );
+        // Validators shows on every identity's page, for every visitor.
+        expect(hrefs.some((href) => href.endsWith("/validators"))).toBe(true);
+        // The fixtures turn the xTDH switch on: no xTDH tab or figure.
+        expect(hrefs.some((href) => href.endsWith("/xtdh"))).toBe(false);
+
+        try {
+          for (const href of hrefs) {
+            const tab =
+              href.split("?")[0]!.split("/").filter(Boolean)[1] ?? "identity";
+            await test
+              .step(tab, async () => {
+                if (href !== hrefs[0] || tab !== "identity") {
+                  await page.goto(href, { timeout: 240_000 });
+                  await settle(page);
+                  await expectNoErrorScreen(page, consoleErrors);
+                }
+                await expect(page.locator("body")).not.toContainText("xTDH");
+                if (tab === "wallets") {
+                  await expect(
+                    page.locator("[data-wallet-shortcuts]")
+                  ).toHaveCount(scenario.own ? 1 : 0);
+                }
+                if (tab === "validators") {
+                  await expect(
+                    page.locator("[data-validator-count]")
+                  ).toHaveAttribute(
+                    "data-validator-count",
+                    scenario.handle === north.handle ? "2" : "0"
+                  );
+                }
+                await expect(
+                  page.locator("[data-identity-needs-you]")
+                ).toHaveCount(scenario.own ? 1 : 0);
+
+                const small = await smallText(page, ADDED);
+                const pageSmall = await smallText(
+                  page,
+                  "main[data-profile-shell]"
+                );
+                await expectNoHorizontalOverflow(page);
+                const base = `${scenario.name}-${width.name}-${tab}`;
+                fs.mkdirSync(RENDER_DIR, { recursive: true });
+                await page.screenshot({
+                  path: path.join(RENDER_DIR, `${base}-full.png`),
+                  fullPage: true,
+                  animations: "disabled",
+                });
+                await page.screenshot({
+                  path: path.join(RENDER_DIR, `${base}-first.png`),
+                  animations: "disabled",
+                });
+                writeIndex(
+                  [
+                    `${base}-full.png ${base}-first.png`,
+                    `url=${href}`,
+                    `console_errors=${consoleErrors.length}`,
+                    `outside_hosts=${outsideHosts.size}`,
+                    `added_text_under_12px=${small.length}`,
+                    ...small.map((entry) => `  added ${entry}`),
+                    `page_text_under_12px=${pageSmall.length}`,
+                    ...pageSmall.map((entry) => `  page ${entry}`),
+                  ].join(" | ")
+                );
+                expect
+                  .soft(small, `added text under 12 px on ${base}`)
+                  .toEqual([]);
+              })
+              .catch((error: unknown) => {
+                tabFailures.push(`${tab}: ${String(error).slice(0, 600)}`);
+                writeIndex(`  failed ${tab}: ${String(error).slice(0, 600)}`);
+              });
+          }
+        } finally {
+          writeIndex(
+            `# ${scenario.name} at ${width.name}: console errors ${
+              consoleErrors.length
+            }; outside hosts ${[...outsideHosts].join(", ") || "none"}; gateway paths without a fixture answer ${
+              unknownGatewayPaths.length
+                ? [...new Set(unknownGatewayPaths)].join(", ")
+                : "none"
+            }`
+          );
+          for (const error of new Set(consoleErrors)) {
+            writeIndex(`  console: ${error.replaceAll("\n", " ")}`);
+          }
+        }
+        expect.soft(tabFailures, "tabs that failed").toEqual([]);
+        expect.soft(consoleErrors, "console errors").toEqual([]);
+        expect.soft([...outsideHosts], "requests to outside hosts").toEqual([]);
+      });
+    }
+  });
+}

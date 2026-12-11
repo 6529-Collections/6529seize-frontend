@@ -107,6 +107,16 @@ const isChainInBlockSandbox =
   process.env.PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX === "1";
 const CHAIN_IN_BLOCK_GATEWAY = "http://localhost:4398";
 const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
+// The identity page pack: two made-up identities on the API, and a chain
+// gateway address where nothing listens; the spec answers it in the browser.
+// The identity move is done, chain identity is on, and the page's two
+// switches (the Transactions shortcuts, xTDH hidden) are on.
+const isIdentityPageSandbox =
+  process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
+const identityPageSandbox = isIdentityPageSandbox
+  ? require("./identityPageSandbox.cjs")
+  : null;
+const identityPageFixture = require("./identityPageFixture.json");
 const e2eeSandboxApi = isE2eeSandbox
   ? require("./e2ee/e2eeSandboxApi.cjs").createE2eeSandboxApi({ corsHeaders })
   : null;
@@ -3320,6 +3330,17 @@ function handleMockApiRead(method, pathname, url, res) {
     });
   }
 
+  if (
+    identityPageSandbox?.handleIdentityPageRead(
+      pathname,
+      url,
+      res,
+      writeJsonResponse
+    )
+  ) {
+    return true;
+  }
+
   return (
     handleSharedPostFeedRead(pathname, url, res) ||
     handleCommunityMemberRead(pathname, url, res) ||
@@ -3695,6 +3716,17 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-01-02T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+        }
+      : {}),
+    ...(isIdentityPageSandbox
+      ? {
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: identityPageFixture.gateway,
+          NEXT_PUBLIC_CHAIN_NETWORK_ID: identityPageFixture.networkId,
+          NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+          NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
+          NEXT_PUBLIC_IDENTITY_PAGE_HIDE_XTDH: "true",
         }
       : {}),
     // Sandbox packs run the staging chat configuration (gap-only sync and

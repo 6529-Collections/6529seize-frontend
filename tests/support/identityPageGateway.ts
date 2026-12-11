@@ -1,0 +1,372 @@
+import type { Page, Route } from "@playwright/test";
+import {
+  keyAuthAtKey,
+  keyAuthKey,
+  validatorAuthKey,
+} from "@/lib/identity-page/validatorKeys";
+import fixture from "./identityPageFixture.json";
+
+/**
+ * The identity page sandbox's 6529 chain gateway, answered in the browser:
+ * "northlight" with three wallets, two validators, $fake6529 waiting and a
+ * shared wallet's payment; "quietharbor" with two wallets and no
+ * validators. Every handle, wallet, key and id is made up.
+ */
+
+const CORS = { "access-control-allow-origin": "*" };
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+const ONE = 10n ** 18n;
+/** Days are UTC days from 1 Jan 1970. */
+const FIRST_DAY = 20_745;
+const SECOND_DAY = 20_769;
+
+const units = (whole: string) => {
+  const [int = "0", fraction = ""] = whole.split(".");
+  return (
+    BigInt(int) * ONE +
+    BigInt(fraction.padEnd(18, "0").slice(0, 18))
+  ).toString();
+};
+
+const chainIdentity = (
+  principalId: string,
+  handle: string,
+  wallets: readonly string[],
+  extra: Record<string, unknown>
+) => ({
+  principalId,
+  kind: "identity",
+  status: "active",
+  handle,
+  anchor: wallets[0],
+  primary: wallets[0],
+  wallets,
+  profile: null,
+  mergedInto: null,
+  merge: null,
+  hasPolicy: false,
+  validatorSeat: null,
+  seatDefault: null,
+  ...extra,
+});
+
+const NORTHLIGHT = chainIdentity(
+  north.principalId,
+  north.handle,
+  [north.primary, north.validatorWallet, north.madeWallet],
+  {
+    createdHeight: north.createdHeight,
+    hasPolicy: true,
+    validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
+    seatDefault: { account: north.validatorWallet },
+    level: { level: 134, tdh: "91204330", tdhDay: 20_791 },
+    rep: { total: "4952507", raters: 497 },
+    nic: { total: "2818500", raters: 141 },
+  }
+);
+
+const QUIETHARBOR = chainIdentity(
+  quiet.principalId,
+  quiet.handle,
+  quiet.wallets,
+  {
+    createdHeight: quiet.createdHeight,
+    level: { level: 61, tdh: "1211820", tdhDay: 20_791 },
+    rep: { total: "318400", raters: 64 },
+    nic: { total: "142000", raters: 23 },
+  }
+);
+
+const IDENTITY_BY_WALLET = new Map<string, unknown>([
+  ...NORTHLIGHT.wallets.map((wallet) => [wallet, NORTHLIGHT] as const),
+  ...QUIETHARBOR.wallets.map((wallet) => [wallet, QUIETHARBOR] as const),
+]);
+
+const BLOCK_TIMES = new Map<number, number>([
+  [north.createdHeight, north.createdMs],
+  [quiet.createdHeight, quiet.createdMs],
+]);
+
+const pubkey = (code: string) => `0x${"8b".repeat(44)}${code}`;
+const keyId = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
+
+const VALIDATOR_KEYS = [
+  { id: keyId(0x9f3a), code: "9f3a2c71", day: FIRST_DAY },
+  { id: keyId(0xc7d2), code: "c7d2e9a4", day: SECOND_DAY },
+];
+
+/** The chain state the Validators tab reads, by key. */
+const STATE = new Map<string, Record<string, unknown>>([
+  [
+    validatorAuthKey(north.validatorWallet),
+    {
+      authVersion: 1,
+      authDay: FIRST_DAY,
+      wallet: north.validatorWallet,
+      machineGroup: 0,
+      keys: 2,
+      listed: 2,
+      candidateAt: "0",
+      weight: "3200",
+      weightDay: 20_791,
+      authorizedMs: String(FIRST_DAY * 86_400_000),
+      lastVoteMs: "1796025600000",
+    },
+  ],
+  ...VALIDATOR_KEYS.flatMap((key, index) => [
+    [keyAuthAtKey(north.validatorWallet, index), { keyId: key.id }] as const,
+    [
+      keyAuthKey(key.id),
+      {
+        account: north.validatorWallet,
+        pubkey: pubkey(key.code),
+        share: 5000,
+        status: 1,
+        changedDay: key.day,
+        index,
+      },
+    ] as const,
+  ]),
+]);
+
+const BALANCES: Record<string, string> = {
+  [north.primary]: "12480.5",
+  [north.validatorWallet]: "3200",
+  [north.madeWallet]: "0",
+  [quiet.wallets[0]!]: "840",
+  [quiet.wallets[1]!]: "0",
+};
+
+const currency = (wallet: string) => ({
+  assetId: `0x${"00".repeat(31)}01`,
+  amount: units(BALANCES[wallet] ?? "0"),
+  kind: 1,
+  kindName: "currency",
+  symbol: "$fake6529",
+  decimals: 18,
+});
+
+const ASSETS: Record<string, unknown[]> = {
+  [north.primary]: [
+    currency(north.primary),
+    {
+      assetId: `0x${"00".repeat(31)}21`,
+      amount: "120",
+      kind: 2,
+      kindName: "token",
+      symbol: "GOLD",
+      decimals: 0,
+    },
+    {
+      assetId: `0x${"00".repeat(31)}22`,
+      amount: "45",
+      kind: 2,
+      kindName: "token",
+      symbol: "POOL",
+      decimals: 1,
+    },
+  ],
+};
+
+const HOLDINGS: Record<string, unknown[]> = {
+  [north.primary]: [
+    { workId: `0x${"a1".repeat(32)}`, quantity: 5 },
+    { workId: `0x${"a2".repeat(32)}`, quantity: 3 },
+  ],
+};
+
+const HELD: Record<string, unknown[]> = {
+  [north.validatorWallet]: [
+    {
+      pendingId: `0x${"e1".repeat(32)}`,
+      amount: units("25"),
+      expiresAt: 1797000000000,
+    },
+  ],
+};
+
+/** Answers a gateway path; undefined: not one this fixture knows. */
+export function gatewayAnswer(pathname: string): unknown {
+  const path = pathname.toLowerCase();
+  let match = /^\/v1\/identities\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) return IDENTITY_BY_WALLET.get(match[1]!) ?? null;
+  match = /^\/v1\/identities\/by-handle\/([^/]+)$/.exec(path);
+  if (match) {
+    return match[1] === north.handle
+      ? NORTHLIGHT
+      : match[1] === quiet.handle
+        ? QUIETHARBOR
+        : null;
+  }
+  // The Proxy tab: neither identity has given or holds proxy TDH.
+  if (/^\/v1\/ptdh\/grants\/by-(grantor|grantee)\/0x[0-9a-f]+$/.test(path)) {
+    return [];
+  }
+  match = /^\/v1\/blocks\/(\d+)$/.exec(path);
+  if (match) {
+    const time = BLOCK_TIMES.get(Number(match[1]));
+    return time
+      ? { height: Number(match[1]), slot: 0, time, root: null }
+      : null;
+  }
+  match = /^\/v1\/state\/(0x[0-9a-f]+)$/.exec(path);
+  if (match) {
+    const valueFields = STATE.get(match[1]!) ?? null;
+    return { key: match[1], value: valueFields ? "0x01" : null, valueFields };
+  }
+  match = /^\/v1\/assets\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    const wallet = match[1]!;
+    return ASSETS[wallet] ?? (wallet in BALANCES ? [currency(wallet)] : []);
+  }
+  match = /^\/v1\/holdings\/by-wallet\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    const holdings = HOLDINGS[match[1]!] ?? [];
+    return { count: holdings.length, more: false, next: null, holdings };
+  }
+  match = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    return { address: match[1], waitingForYou: HELD[match[1]!] ?? [] };
+  }
+  match = /^\/v1\/policy\/by-member\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) {
+    return match[1] === north.primary
+      ? [
+          {
+            account: north.sharedWallet,
+            kind: "shared",
+            handle: null,
+            member: true,
+            inWaitingChange: false,
+            classes: [],
+          },
+        ]
+      : [];
+  }
+  if (path === `/v1/shared/${north.sharedWallet}/proposals`) {
+    return [
+      {
+        proposalId: `0x${"5a".repeat(32)}`,
+        status: "open",
+        memberApprovals: 2,
+        approvals: 1,
+        expiresMs: 1797000000000,
+      },
+    ];
+  }
+  if (path === `/v1/policy/${north.principalId}`) {
+    return {
+      account: north.principalId,
+      kind: "identity",
+      status: "active",
+      policy: {
+        version: 1,
+        members: [north.primary, north.validatorWallet],
+        rules: [],
+        recovery: true,
+      },
+      pending: null,
+    };
+  }
+  if (path === `/v1/identities/${north.principalId}/keys`) {
+    const key = (n: number, live: boolean) => ({
+      keyId: keyId(0xd000 + n),
+      keyType: "session",
+      publicKey: `0x${"4c".repeat(32)}`,
+      status: "active",
+      grant: { live, budgets: [], status: "active", expiresAt: 1797000000000 },
+    });
+    return {
+      principalId: north.principalId,
+      timeMs: 1796025600000,
+      keys: [key(1, true), key(2, false)],
+      more: false,
+    };
+  }
+  if (path === `/v1/works/by-identity/${north.principalId}`) {
+    return { works: [{ workId: `0x${"b1".repeat(32)}` }] };
+  }
+  if (path === `/v1/collections/by-identity/${north.principalId}`) {
+    return { collections: [{ collectionId: `0x${"c1".repeat(32)}` }] };
+  }
+  if (
+    path === `/v1/works/by-identity/${quiet.principalId}` ||
+    path === `/v1/collections/by-identity/${quiet.principalId}`
+  ) {
+    return { works: [], collections: [] };
+  }
+  return undefined;
+}
+
+/** The control read, which the gateway sends without the data envelope. */
+function controlAnswer(path: string): unknown {
+  const match = /^\/v1\/identities\/(0x[0-9a-f]{64})\/control$/.exec(path);
+  if (!match) return undefined;
+  const identity =
+    match[1] === north.principalId
+      ? NORTHLIGHT
+      : match[1] === quiet.principalId
+        ? QUIETHARBOR
+        : null;
+  if (!identity) return null;
+  return {
+    data: {
+      principalId: identity.principalId,
+      controlRule: true,
+      decides: true,
+      policyInForce: identity === NORTHLIGHT,
+      tdhDay: 20_791,
+      wallets: identity.wallets.map((wallet, index) => ({
+        wallet,
+        standing: index < 2 ? "senior" : "junior",
+      })),
+      seniors: Math.min(identity.wallets.length, 2),
+      atOnceSigners: 2,
+      memberChangeDelayMs: 7 * 86_400_000,
+      pending: [],
+      lapsed: [],
+    },
+    read: { height: 2410 },
+  };
+}
+
+/**
+ * Answers every gateway request in the browser; records any path this
+ * fixture doesn't know, and answers it as "not found".
+ */
+export async function routeIdentityPageGateway(
+  page: Page,
+  unknownPaths: string[]
+): Promise<void> {
+  await page.route(`${fixture.gateway}/**`, async (route: Route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...CORS,
+          "access-control-allow-headers": "*",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+        },
+      });
+      return;
+    }
+    const url = new URL(request.url());
+    const path = url.pathname.toLowerCase();
+    const control = controlAnswer(path);
+    if (control !== undefined) {
+      await route.fulfill({ headers: CORS, json: control });
+      return;
+    }
+    const data = gatewayAnswer(path);
+    if (data === undefined) {
+      unknownPaths.push(`${request.method()} ${url.pathname}`);
+      await route.fulfill({ headers: CORS, json: { data: null } });
+      return;
+    }
+    await route.fulfill({ headers: CORS, json: { data } });
+  });
+}
+
+export const IDENTITY_PAGE_FIXTURE = fixture;
