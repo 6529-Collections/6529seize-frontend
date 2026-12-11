@@ -23,7 +23,7 @@ const digits = (value: unknown): value is string =>
   typeof value === "string" && /^\d+$/.test(value);
 const isWord = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value);
-export const isAddress = (value: unknown): value is string =>
+const isAddress = (value: unknown): value is string =>
   typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value);
 const count = (value: unknown): number | null => {
   const n =
@@ -135,7 +135,7 @@ function heldItem(
 /** The most items one claim takes (P61 1.10), when the read doesn't say. */
 const CLAIM_MAX = 16;
 
-export function heldFacts(data: unknown): HeldFacts | null {
+function heldFacts(data: unknown): HeldFacts | null {
   if (
     !isRecord(data) ||
     typeof data["usedChain"] !== "boolean" ||
@@ -239,7 +239,7 @@ function moneyAlone(nodes: readonly unknown[], own: number): boolean {
   );
 }
 
-export function walletRulesFacts(
+function walletRulesFacts(
   data: unknown,
   wallet: string
 ): WalletRulesFacts | null {
@@ -324,7 +324,7 @@ function byLeft(a: bigint, b: bigint): number {
 const slotOk = (value: unknown): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
 
-export function coversOf(data: unknown): readonly Cover[] | null {
+function coversOf(data: unknown): readonly Cover[] | null {
   if (!isRecord(data) || !Array.isArray(data["allowances"])) {
     return null;
   }

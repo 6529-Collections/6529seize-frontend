@@ -41,17 +41,17 @@ import {
 const ZERO32: Hex = `0x${"00".repeat(32)}`;
 
 /** The window a draft has when none is asked (chain-api draft.rs VALID_MS). */
-export const DRAFT_VALID_MS = 3_600_000;
+const DRAFT_VALID_MS = 3_600_000;
 /** How far the node's time may be from this computer's clock. */
-export const CLOCK_ROOM_MS = 600_000;
+const CLOCK_ROOM_MS = 600_000;
 /**
  * The node's fee limit is 2.25 times its worst case (node-api
  * transfer_most); the page takes up to FEE_ROOM times that.
  */
-export const FEE_ROOM = 4n;
+const FEE_ROOM = 4n;
 
 /** The nonce lanes each operation here goes on (the validator's LANES). */
-export const LANES: Readonly<Record<string, readonly number[]>> = {
+const LANES: Readonly<Record<string, readonly number[]>> = {
   BALANCE_TRANSFER: [0, 3],
   PENDING_CLAIM: [0],
 };
@@ -163,7 +163,7 @@ const sameFields = (list: unknown, want: Fields): boolean =>
  * lower case, structs by their fields in order, lists item by item; null
  * for a value that isn't of its type.
  */
-export function canonValue(
+function canonValue(
   type: string,
   value: unknown,
   types: PinnedTypes
@@ -680,11 +680,11 @@ function deepFreeze<T>(value: T): T {
 }
 
 /** Plain words for a draft that isn't the change asked for. */
-export const MISMATCH_WORDS =
+const MISMATCH_WORDS =
   "The 6529 Network gateway prepared something other than what you asked for. Nothing was signed.";
 
 /** Plain words for clocks more than ten minutes apart. */
-export const clockWords = (minutes: number): string =>
+const clockWords = (minutes: number): string =>
   `This computer's clock is about ${minutes} minute${minutes === 1 ? "" : "s"} off from the 6529 Network's. Set this computer's time, then try again.`;
 
 /**

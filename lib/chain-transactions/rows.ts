@@ -26,7 +26,7 @@ export interface TxRow {
   readonly where: RowWhere;
 }
 
-export interface TxGroup {
+interface TxGroup {
   readonly id: string;
   readonly label: MessageKey;
   readonly rows: readonly TxRow[];

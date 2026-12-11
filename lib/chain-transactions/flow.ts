@@ -25,7 +25,7 @@ import type { Cover } from "./reads";
  */
 
 /** What the page shows for the fee, from a draft of the same change. */
-export interface DraftFee {
+interface DraftFee {
   /** The fee at the head's fees for the work it may use: "about". */
   readonly about: bigint;
   /** The limit the wallet signs: "at most". */
@@ -46,7 +46,7 @@ export function draftFee(draft: ChainDraft): DraftFee | null {
 }
 
 /** Whether the draft says this allowance pays its fee. */
-export function sponsorPays(draft: ChainDraft, cover: Cover): boolean {
+function sponsorPays(draft: ChainDraft, cover: Cover): boolean {
   const payer = draft.feePayer as
     | { readonly kind?: unknown; readonly allowanceId?: unknown }
     | null
@@ -59,7 +59,7 @@ export function sponsorPays(draft: ChainDraft, cover: Cover): boolean {
 }
 
 /** The draft request for `ask`. */
-export const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
+const draftRequest = (ask: DraftAsk): ChainDraftRequest =>
   ({
     opType: ask.opType,
     opVersion: ask.opVersion,

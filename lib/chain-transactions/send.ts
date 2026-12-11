@@ -55,7 +55,7 @@ function groupsOk(text: string): boolean {
 }
 
 /** What parseAmount gives: base units, or the problem in words. */
-export type ParsedAmount =
+type ParsedAmount =
   | { readonly units: bigint }
   | { readonly problem: MessageKey };
 
@@ -127,7 +127,7 @@ const short = (address: string): string =>
   `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 /** What the page read for the recipient as typed. */
-export interface RecipientReads {
+interface RecipientReads {
   /** The handle's identity: undefined while asked, null for none. */
   readonly handle?: ChainIdentity | "unknown" | null | undefined;
   /** What a 64-digit account is, by its identity read. */
@@ -149,7 +149,7 @@ export interface Recipient {
 }
 
 /** "Goes to 0x…, @h's primary wallet", with why where it has several. */
-export function handleWords(handle: string, identity: ChainIdentity): Say {
+function handleWords(handle: string, identity: ChainIdentity): Say {
   const n = identity.wallets.length;
   const to = lower(identity.primary);
   if (n < 2) {
