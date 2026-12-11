@@ -20,7 +20,7 @@ short sections.
   until an end date, that it votes with for you. Either of you can end it at
   any time.
 - Lead: "Proxy TDH lets other identities use your TDH for you. It lasts until
-  a date set when it's granted, and either side can end it sooner."
+  its end date, and either side can end it sooner."
 - What it is: you choose who holds proxy TDH, how much, what it covers and
   until when. The TDH stays yours. The identity that holds it can use it
   only for what you chose, until that date.

@@ -30,6 +30,9 @@ const CAROL: Hex = `0x${"0c".repeat(32)}`;
 const WALLET: Hex = `0x1234${"00".repeat(16)}abcd`;
 const DAY_MS = 86_400_000;
 const JAN_9_2027 = Date.UTC(2027, 0, 9) / DAY_MS;
+/** Words that would call proxy TDH a gift: the tab says "granted". */
+const GIFT_WORDS =
+  /\b(give|gives|given|giving|gave|giver|givers|gift|gifts)\b/i;
 
 const PROFILE = {
   handle: "alice",
@@ -113,7 +116,7 @@ describe("UserPageProxyTdh", () => {
     renderTab();
     expect(
       screen.getByText(
-        "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner."
+        "Proxy TDH lets other identities use your TDH for you. It lasts until its end date, and either side can end it sooner."
       )
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -138,9 +141,7 @@ describe("UserPageProxyTdh", () => {
     expect(
       screen.getByText("No one has granted alice proxy TDH.")
     ).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(
-      /\b(give[sn]?|gave|giver)\b/i
-    );
+    expect(document.body.textContent).not.toMatch(GIFT_WORDS);
   });
 
   it("speaks to the viewer on their own identity", async () => {
@@ -157,9 +158,7 @@ describe("UserPageProxyTdh", () => {
     expect(
       screen.getByText("No one has granted you proxy TDH.")
     ).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(
-      /\b(give[sn]?|gave|giver)\b/i
-    );
+    expect(document.body.textContent).not.toMatch(GIFT_WORDS);
   });
 
   it("speaks to a visitor as one when neither side has a consolidation key", async () => {
@@ -271,6 +270,8 @@ describe("UserPageProxyTdh", () => {
     expect(
       within(gave).getByRole("button", { name: "Hide ended" })
     ).toHaveAttribute("aria-expanded", "true");
+    // The rows and their statuses, once shown, use no gift words either.
+    expect(document.body.textContent).not.toMatch(GIFT_WORDS);
   });
 
   it("never tells another identity's visitor about their votes", async () => {

@@ -20,7 +20,7 @@
   "proxyTdh.status.ended": "Ended",
   "proxyTdh.status.endedVotes": "Ended. Your votes count again after the next daily TDH update",
   "proxyTdh.tab.heading": "Proxy TDH",
-  "proxyTdh.tab.intro": "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner.",
+  "proxyTdh.tab.intro": "Proxy TDH lets other identities use your TDH for you. It lasts until its end date, and either side can end it sooner.",
   "proxyTdh.tab.loading": "Reading proxy TDH from the 6529 Network…",
   "proxyTdh.tab.readError": "Couldn't read proxy TDH from the 6529 Network.",
   "proxyTdh.tab.retry": "Try again",

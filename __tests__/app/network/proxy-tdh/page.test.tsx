@@ -40,7 +40,7 @@ describe("/network/proxy-tdh", () => {
     render(<ProxyTdhNetworkPage />);
     expect(
       screen.getByText(
-        "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner."
+        "Proxy TDH lets other identities use your TDH for you. It lasts until its end date, and either side can end it sooner."
       )
     ).toBeInTheDocument();
     expect(
@@ -67,7 +67,9 @@ describe("/network/proxy-tdh", () => {
   it("never calls proxy TDH a loan or a gift", () => {
     const { container } = render(<ProxyTdhNetworkPage />);
     expect(container.textContent).not.toMatch(/\b(lend|lent|loan|lending)\b/i);
-    expect(container.textContent).not.toMatch(/\b(give[sn]?|gave|giver)\b/i);
+    expect(container.textContent).not.toMatch(
+      /\b(give|gives|given|giving|gave|giver|givers|gift|gifts)\b/i
+    );
   });
 
   it("has its own title and description", () => {

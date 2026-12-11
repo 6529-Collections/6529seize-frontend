@@ -22,7 +22,7 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 ## What the Tab Shows
 
 - An intro: "Proxy TDH lets other identities use your TDH for you. It lasts
-  until a date set when it's granted, and either side can end it sooner."
+  until its end date, and either side can end it sooner."
 - Two lists. On your own identity they are `Proxy TDH you granted` and
   `Proxy TDH you hold`. On another identity they are
   `Proxy TDH <name> granted` and `Proxy TDH <name> holds`.

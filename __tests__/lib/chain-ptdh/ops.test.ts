@@ -459,12 +459,47 @@ describe("ptdhGrantRequest", () => {
           grantInput({
             grantees: [holderWallet(HOLDER_WALLET.toLowerCase())],
             amounts: [1n],
-            // Refused even when the read didn't list it.
-            grantorWallets: [],
+            grantorWallets: [HOLDER_WALLET.toUpperCase().replace("0X", "0x")],
           })
         ),
       "Holder 1: you can't grant proxy TDH to your own identity or its wallets.",
       { holder: "1" },
+    ],
+    [
+      "a wallet list that is empty",
+      () => ptdhGrantRequest(grantor, grantInput({ grantorWallets: [] })),
+      "This wallet isn't listed as one of your identity's wallets. Try again, or sign with one that is.",
+      {},
+    ],
+    [
+      "a wallet list read for another identity",
+      () =>
+        ptdhGrantRequest(
+          grantor,
+          grantInput({ grantorWallets: [HOLDER_WALLET] })
+        ),
+      "This wallet isn't listed as one of your identity's wallets. Try again, or sign with one that is.",
+      {},
+    ],
+    [
+      "a wallet list with padded text in it",
+      () =>
+        ptdhGrantRequest(
+          grantor,
+          grantInput({ grantorWallets: [WALLET, ` ${GRANTOR_OTHER_WALLET}`] })
+        ),
+      "Your identity's wallets couldn't be read. Try again.",
+      {},
+    ],
+    [
+      "a wallet list with a key id in it",
+      () =>
+        ptdhGrantRequest(
+          grantor,
+          grantInput({ grantorWallets: [WALLET, `0x${"5e".repeat(32)}`] })
+        ),
+      "Your identity's wallets couldn't be read. Try again.",
+      {},
     ],
     [
       "another of the grantor's wallets as a holder, in any case",

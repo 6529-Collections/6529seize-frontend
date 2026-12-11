@@ -31,7 +31,8 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * is the grantor's own identity, the wallet that signs or another of the
  * grantor's wallets, which the chain refuses only after it has charged the
  * fee. The caller reads the grantor's wallets from the 6529 Network for the
- * grant (`grantorWallets`), as the node's page does.
+ * grant (`grantorWallets`), as the node's page does; a list without the
+ * wallet that signs, or with an entry that isn't a wallet, is refused.
  * An id repeated in a scope is dropped instead, as the node's page does. The
  * end day must be 2 to 366 days after the TDH day in force, which the
  * caller reads from the 6529 Network for the grant (`tdhDay`).
@@ -105,7 +106,12 @@ export interface PtdhGrantInput {
   /**
    * The grantor identity's wallets, as read from the 6529 Network for this
    * grant. A wallet holder among them is refused: the chain refuses it
-   * (0x280D) only after it has charged the fee.
+   * (0x280D) only after it has charged the fee. The list must hold the
+   * wallet that signs, since the chain takes a grant only from a wallet
+   * bound to the grantor: one without it (empty, read for another identity
+   * or before the wallet joined) is refused, as is an entry that isn't a
+   * wallet. A wallet bound after the read, while the one that signs is
+   * listed, isn't caught: a grant to it still costs the fee.
    */
   readonly grantorWallets: readonly string[];
 }
@@ -225,6 +231,32 @@ const SELF_HOLDER =
   "you can't grant proxy TDH to your own identity or its wallets.";
 
 /**
+ * The grantor's wallets as key ids: each entry a wallet, and the wallet
+ * that signs among them (see PtdhGrantInput.grantorWallets). Otherwise the
+ * list can't be trusted to name every wallet a holder mustn't be.
+ */
+function grantorWalletKeys(
+  signer: string,
+  wallets: readonly string[]
+): Set<Hex> {
+  const keys = new Set<Hex>();
+  for (const value of wallets) {
+    const wallet = walletOf(value);
+    if (wallet === null) {
+      throw refused("Your identity's wallets couldn't be read. Try again.");
+    }
+    keys.add(addressKeyId(wallet));
+  }
+  const own = walletOf(signer);
+  if (own === null || !keys.has(addressKeyId(own))) {
+    throw refused(
+      "This wallet isn't listed as one of your identity's wallets. Try again, or sign with one that is."
+    );
+  }
+  return keys;
+}
+
+/**
  * 1 to maxGranteesPerTx holders, or to 18 once any is a wallet, each well
  * formed, named once, and neither the grantor's identity nor one of its
  * wallets, the one that signs included (0x280D at the handler). The caps
@@ -234,15 +266,9 @@ function granteeBodies(
   parties: readonly PtdhParty[],
   grantor: {
     readonly principal: Hex;
-    readonly wallets: readonly (string | null)[];
+    readonly walletKeys: ReadonlySet<Hex>;
   }
 ): PtdhGrantee[] {
-  const ownWallets = new Set(
-    grantor.wallets
-      .map(walletOf)
-      .filter((wallet): wallet is Hex => wallet !== null)
-      .map(addressKeyId)
-  );
   const withWallet = parties.some((party) => party.kind === "wallet");
   const most = withWallet
     ? Math.min(MAX_HOLDERS_WITH_WALLETS, PTDH_PARAMS.MAX_GRANTEES_PER_TX)
@@ -267,7 +293,7 @@ function granteeBodies(
     const own =
       grantee.kind === PTDH_GRANTEE_KIND.IDENTITY
         ? grantee.id === grantor.principal
-        : ownWallets.has(grantee.id);
+        : grantor.walletKeys.has(grantee.id);
     if (own) {
       throw refused(`Holder ${holder}: ${SELF_HOLDER}`, { holder });
     }
@@ -342,7 +368,7 @@ export function ptdhGrantRequest(
   const endDay = endDayOf(input.endDay, input.tdhDay);
   const grantees = granteeBodies(input.grantees, {
     principal,
-    wallets: [actor.signer.address, ...input.grantorWallets],
+    walletKeys: grantorWalletKeys(actor.signer.address, input.grantorWallets),
   });
   const amounts = amountValues(input.amounts, grantees.length);
   const body: PtdhGrantBody = { scope, endDay, grantees, amounts };
