@@ -130,10 +130,10 @@ issues in their own lead.
      PowerShell.
 - The table has a search (name, publisher, or folder or manifest CID)
   and filters for serving, license class and engine. A row gives what
-  the entry does, its engine, license and size, a link to its Hugging
-  Face source at the pinned revision, and its folder and manifest CIDs
-  with copy buttons. The CID columns show from 1280 px; a phone keeps the
-  name and size. Badges mark the entries 6529 AI doesn't serve yet, a
+  the entry does, its engine, license and size, and its folder and
+  manifest CIDs with copy buttons. When the entry's weights name a
+  Hugging Face source, the row also links to it at the pinned revision. The CID columns
+  show from 1280 px; a phone keeps the name and size. Badges mark the entries 6529 AI doesn't serve yet, a
   Mac-only (MLX) entry, a conditional license, a license that doesn't
   apply in some territories, and a model whose refusals were removed. A
   row opens to the model, its format, both CIDs in full, its source, its
@@ -154,7 +154,8 @@ issues in their own lead.
   until the page reloads. An entry whose license doesn't apply in some
   territories gets no CIDs from the site, whatever its license class:
   the route refuses it with 451, because the site can't reliably tell
-  where a visitor is. Its row links to Hugging Face instead. The page
+  where a visitor is. Its row links to Hugging Face instead, and a test
+  checks that each of these rows keeps its link. The page
   asks, and can do no more: the registry index lists every entry's
   CIDs, and anyone can read it.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
