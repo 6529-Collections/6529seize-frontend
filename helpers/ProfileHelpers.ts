@@ -2,6 +2,7 @@ import { ProfileConnectedStatus } from "@/entities/IProfile";
 import type { ProfileMinWithoutSubs } from "./ProfileTypes";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 type ProfileIdentityForOwnership =
   | Pick<ApiIdentity, "normalised_handle" | "wallets">
@@ -177,6 +178,7 @@ export const profileAndConsolidationsToProfileMin = ({
           is_wave_creator: profile.is_wave_creator,
           artist_of_prevote_cards: profile.artist_of_prevote_cards,
           profile_wave_id: profile.profile_wave_id,
+          ...pickValidatorSince(profile),
           classification: profile.classification,
           sub_classification: profile.sub_classification,
         };

@@ -46,6 +46,10 @@ export class ApiProfileMin {
     'artist_of_prevote_cards': Array<number>;
     'profile_wave_id': string | null;
     'is_wave_creator': boolean;
+    /**
+    * Start of the first UTC day one of the identity\'s wallets was a 6529 Network validator, in milliseconds since the epoch. Present only while the identity is a validator.
+    */
+    'validator_since'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -195,6 +199,12 @@ export class ApiProfileMin {
             "baseName": "is_wave_creator",
             "type": "boolean",
             "format": ""
+        },
+        {
+            "name": "validator_since",
+            "baseName": "validator_since",
+            "type": "number",
+            "format": "int64"
         }    ];
 
     static getAttributeTypeMap() {
