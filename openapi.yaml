@@ -15293,6 +15293,12 @@ paths:
       security:
         - {}
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        handler:
+          import: "@/api/community-members/user-groups.handlers"
+          name: handleGetGroupById
       parameters:
         - name: group_id
           in: path
