@@ -41,8 +41,11 @@ this way today, which agrees with the Safe statements on
    under the flow says the same. That line also says that steps 1 and 2 work
    only on Sepolia, an Ethereum test network, for now.
 3. Read the sections below the flow in order, or stop after `Where it stands`.
-4. To ask a question or comment, follow the link to the Ministry of
-   Validation wave in `Questions and feedback`.
+4. To review the contract, follow the links in `Help review it` to the study
+   guide, the reviewing guide and the Sepolia testing guide on GitHub.
+5. To report what you find, post in the Ministry of Validation wave or open
+   an issue on GitHub. Report a vulnerability privately, by the route in the
+   security policy.
 
 ## Page Sections
 
@@ -75,9 +78,14 @@ this way today, which agrees with the Safe statements on
    contract on Sepolia. One line gives the reviews: reviewers who wrote none
    of the code reviewed the first version six times and this version once,
    and there has been no external audit. The last line reads
-   `The source is not public yet.`
-6. `Questions and feedback`: one sentence with a link to the Ministry of
-   Validation wave.
+   `The code, the tests and the reviews are public.` and links to the
+   repository on GitHub with `Read them on GitHub`.
+6. `Help review it`: one sentence on why to review before Ethereum mainnet,
+   then three links to files of the repository: `Read the study guide`
+   (`STUDY.md`), `Review the code` (`REVIEWING.md`) and `Test it on Sepolia`
+   (`TESTING.md`). Under `Where to send what you find`, one sentence links to
+   the Ministry of Validation wave, to the repository's issues and to its
+   security policy (`SECURITY.md`).
 7. `Technical facts`: the size of the contract and what it records about its
    caller. A table captioned `The contract on Sepolia` follows, with the
    network, the address, the code hash, the deployment date and block, the
@@ -90,17 +98,20 @@ this way today, which agrees with the Safe statements on
   built.
 - A reader wants the contract's address and code hash: both are in the
   `Technical facts` table, in full.
-- A reader has a question or a comment: `Questions and feedback` links to the
-  Ministry of Validation wave.
-- A reader looks for the source: `Where it stands` says that it is not public
-  yet. The page shows no link to it.
+- A reader has a question or a comment: `Where to send what you find` links
+  to the Ministry of Validation wave and to the repository's issues.
+- A reader looks for the source: `Where it stands` links to the repository on
+  GitHub, and `Help review it` links to its guides.
+- A reader has found a vulnerability: `Where to send what you find` links to
+  the security policy, which says how to report it.
 
 ## Edge Cases
 
 - On a 375px screen the address and the code hash wrap inside the table. The
   page does not scroll sideways.
-- The link to the Sepolia explorer opens in a new tab, and says so to a
-  screen reader. The link to the Ministry of Validation wave stays in the app.
+- The links to the Sepolia explorer and to GitHub open in a new tab, and say
+  so to a screen reader. The link to the Ministry of Validation wave stays in
+  the app.
 - With styles off, the flow is a numbered list, and steps 3 and 4 still read
   `Not live yet`. The contract facts are a table with a caption, a header row
   and a header cell in each row.
@@ -108,18 +119,21 @@ this way today, which agrees with the Safe statements on
 ## Failure and Recovery
 
 - The page loads no data, so it has no loading, empty or error state.
-- The Sepolia explorer is an outside site. When it is unavailable, the page
-  still shows the contract's address and code hash.
+- The Sepolia explorer and GitHub are outside sites. When one is unavailable,
+  the page still shows the contract's address and code hash.
 
 ## Limitations / Notes
 
 - The status line, the dates, the address, the code hash and the block number
   are fixed text and values. Update the page when the contract moves to another
   network or the 6529 Network starts to read approvals.
-- The page shows no link to the source while `APPROVALS_REPO_URL` in
-  `app/network/approvals/approvalsRepo.ts` is `null`. Set it to the repository
-  URL to show the source link in `Where it stands` and the `Help review it`
-  section in place of `Questions and feedback`.
+- `APPROVALS_REPO_URL` in `app/network/approvals/approvalsRepo.ts` holds the
+  address of the public repository,
+  `https://github.com/6529-Collections/6529chain-approvals`. Set to `null`,
+  the page shows no link to the source: `Where it stands` ends with
+  `The source is not public yet.`, and `Questions and feedback`, one sentence
+  with a link to the Ministry of Validation wave, takes the place of
+  `Help review it`.
 - Set the URL only when the `main` branch of the public repository holds
   version 2 of the contract, the code at the address the page shows. That
   branch must also hold `STUDY.md`, `REVIEWING.md`, `TESTING.md` and
@@ -127,8 +141,8 @@ this way today, which agrees with the Safe statements on
   `main`. `docs/security/reviews.md` on `main` must also list the review of
   version 2, because the page then says that the reviews are public and that
   this version was reviewed once.
-- `__tests__/app/network/approvals.test.tsx` pins the value to `null`. Change
-  that test in the same commit that sets the URL.
+- `__tests__/app/network/approvals.test.tsx` pins the value. Change that test
+  in the same commit that changes the URL.
 - The copy is in `en-US`. Other locales read the same copy; see the
   [fallback record](../../workstreams/i18n-fallbacks/approvals-page.md).
 - The page does not connect a wallet and sends no transaction.

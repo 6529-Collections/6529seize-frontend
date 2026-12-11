@@ -362,14 +362,16 @@ describe("ApprovalsPage", () => {
     });
   });
 
-  it("ships with the source link off", () => {
+  it("ships with the source link on, to the public repository", () => {
     // Reads the real module, not the mock above. This expectation changes in
-    // the same commit that sets the URL.
+    // the same commit that changes the URL.
     const actual = jest.requireActual<
       typeof import("@/app/network/approvals/approvalsRepo")
     >("@/app/network/approvals/approvalsRepo");
 
-    expect(actual.APPROVALS_REPO_URL).toBeNull();
+    expect(actual.APPROVALS_REPO_URL).toBe(
+      "https://github.com/6529-Collections/6529chain-approvals"
+    );
   });
 
   it("uses its own title, description and canonical path in its metadata", () => {
