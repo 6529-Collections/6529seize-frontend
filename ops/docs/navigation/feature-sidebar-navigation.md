@@ -157,6 +157,7 @@ active on every `/ai` page, and is under `Pages` in page search.
 - Open `About > Network & Reputation` routes:
   `/network`, `/network/activity`, `/network/tdh`,
   `/network/xtdh` (`xTDH Overview`), `/xtdh` (`xTDH Allocations Dashboard`),
+  `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
   `/network/nerd`, and
