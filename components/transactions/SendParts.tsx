@@ -10,14 +10,25 @@ import {
 import Button from "@/components/utils/button/Button";
 import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import type { PayAsk } from "@/lib/chain-transactions/ask";
 import type { Quote } from "@/lib/chain-transactions/flow";
-import { fullAddress, type Hold } from "@/lib/chain-transactions/send";
+import {
+  fullAddress,
+  type Hold,
+  type WalletCheck,
+} from "@/lib/chain-transactions/send";
 
-import { SayLine, TX_CARD, TX_LINK, TX_MONO } from "./txUi";
+import {
+  SayLine,
+  TX_CARD,
+  TX_LINK,
+  TX_MONO,
+  WalletCheckFrame,
+  WalletField,
+} from "./txUi";
 import { txKey } from "./useTxBase";
 import type { RequestRead, SendPhase } from "./sendFlow";
 
@@ -292,6 +303,71 @@ export function ConfirmBox({
   );
 }
 
+/**
+ * What to compare in the wallet's signature request before signing, as
+ * the 6529 validator app's Send card says it: the amount as the wallet
+ * writes it, the recipient's end, the sponsorship, and, once the draft is
+ * back, the fee limit as the wallet writes it. Each raw figure has its
+ * plain reading beside it.
+ */
+export function WalletCheckCard({
+  locale,
+  check,
+}: {
+  readonly locale: SupportedLocale;
+  readonly check: WalletCheck;
+}) {
+  const line = (key: MessageKey, values: Record<string, string>) => (
+    <li>
+      {tRich(
+        locale,
+        key,
+        Object.fromEntries(
+          Object.entries(values).map(([name, value]) => [
+            name,
+            name === "field" || name === "raw" || name === "end" ? (
+              <WalletField key={name}>{value}</WalletField>
+            ) : (
+              value
+            ),
+          ])
+        )
+      )}
+    </li>
+  );
+  return (
+    <WalletCheckFrame locale={locale}>
+      {line("transactions.check.amount", {
+        field: "amount",
+        raw: check.amountRaw,
+        amount: check.amount,
+      })}
+      {line("transactions.check.recipient", {
+        field: "recipient",
+        end: check.recipientEnd,
+      })}
+      {check.sponsor !== null &&
+        line("transactions.check.feeMode", {
+          field: "feeMode",
+          end: "1",
+          sponsor: shortHex(check.sponsor.address),
+        })}
+      {check.sponsor !== null &&
+        line("transactions.check.sponsorRef", {
+          field: "sponsorRef",
+          end: check.sponsor.refEnd,
+        })}
+      {check.maxFeeRaw !== null &&
+        check.maxFee !== null &&
+        line("transactions.check.maxFee", {
+          field: "maxFee",
+          raw: check.maxFeeRaw,
+          amount: check.maxFee,
+        })}
+    </WalletCheckFrame>
+  );
+}
+
 const SIGN_WORDS: Readonly<Record<SendPhase["kind"], MessageKey>> = {
   idle: "transactions.send.sign",
   confirm: "transactions.send.sign",
@@ -310,7 +386,6 @@ export function SignButton({
   readonly phase: SendPhase;
   readonly ready: boolean;
 }) {
-  const busy = phase.kind === "signing" || phase.kind === "sending";
   return (
     <div>
       <Button
@@ -318,17 +393,17 @@ export function SignButton({
         size="lg"
         type="submit"
         disabled={!ready}
-        loading={busy}
+        loading={phase.kind === "signing" || phase.kind === "sending"}
         fullWidth
       >
         {t(locale, SIGN_WORDS[phase.kind])}
       </Button>
-      {busy && (
+      {phase.kind === "signing" && (
         <p
           role="status"
           className="tw-mb-0 tw-mt-2 tw-text-sm tw-text-iron-300"
         >
-          {t(locale, SIGN_WORDS[phase.kind])}
+          {t(locale, "transactions.signingNote")}
         </p>
       )}
     </div>

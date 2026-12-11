@@ -20,6 +20,7 @@ import {
 import {
   answerTxGateway,
   FULL_ADDRESS,
+  LISTED_OPS,
   NEW_ADDRESS,
   NORTHLIGHT,
   QUIETHARBOR,
@@ -242,20 +243,41 @@ for (const width of WIDTHS) {
       for (const group of [
         "Money",
         "Identity",
-        "Votes and ratings",
+        "Waves, votes and ratings",
         "Proxy TDH",
         "Validators",
+        "Wallet safety and shared wallets",
+        "NFTs, tokens and the market",
+        "6529 AI",
       ]) {
         await expect(
           main.getByRole("heading", { name: group, exact: true })
         ).toBeVisible();
       }
+      // Every operation GET /v1/ops lists has a row; none falls to the
+      // plain "other" line.
+      for (const op of LISTED_OPS) {
+        await expect(
+          main.locator(`[data-op="${op.name}"]`).first()
+        ).toBeAttached();
+      }
+      await expect(main.locator("[data-other]")).toHaveCount(0);
+      await expect(
+        main.getByRole("heading", { name: "Other transactions" })
+      ).toHaveCount(0);
       await expect(
         main.getByRole("link", { name: /^Send \$fake6529/ })
       ).toHaveAttribute("href", "/transactions/send");
       await expect(
-        main.getByText("In the 6529 validator app").first()
+        main.getByText(/^The 6529 validator app is the program that runs/)
       ).toBeVisible();
+      await expect(
+        main.getByRole("link", { name: "Get the validator app" })
+      ).toHaveAttribute("href", "/validator");
+      const tagged = main
+        .getByRole("link", { name: "In the 6529 validator app" })
+        .first();
+      await expect(tagged).toHaveAttribute("href", "/validator");
       await expect(main.getByText(/xTDH/)).toHaveCount(0);
       await expect(main.getByText(/\bprofile\b/i)).toHaveCount(0);
       await checkPage(page, setup, width.viewport.width);
@@ -331,14 +353,16 @@ for (const width of WIDTHS) {
         )
       ).toBeVisible({ timeout: UI_TIMEOUT });
       await amount.fill("12");
+      // Rule version 16's figures: 342 bytes and a maxWork of 374,600 at
+      // the floors, 0.0065408, and 9/4 of that at most, 0.0147168.
       await expect(main.locator("[data-fee]")).toContainText(
-        "About 0.0006 $fake6529, at most 0.00135",
+        "About 0.006541 $fake6529, at most 0.014717",
         {
           timeout: UI_TIMEOUT,
         }
       );
       await expect(main.locator("[data-in-wallet]")).toContainText(
-        "In this wallet: 120.5 $fake6529. The most you can send now is 120.49865."
+        "In this wallet: 120.5 $fake6529. The most you can send now is 120.485283."
       );
       await expect(main.locator("[data-hold]")).toContainText(
         "12 $fake6529 arrives at once."
@@ -375,7 +399,7 @@ for (const width of WIDTHS) {
       await amount.fill("120.5");
       await expect(
         main.getByText(
-          "This wallet holds 120.5 $fake6529. With the fee at its most, this needs 120.50135."
+          "This wallet holds 120.5 $fake6529. With the fee at its most, this needs 120.5147168 $fake6529."
         )
       ).toBeVisible({ timeout: UI_TIMEOUT });
       await expect(
@@ -427,8 +451,8 @@ for (const width of WIDTHS) {
         main.getByRole("button", { name: "Sign and send" })
       ).toBeDisabled();
 
-      // A first-time address is shown in full and asked about before the
-      // wallet opens.
+      // An address outside the identity's own wallets is shown in full and
+      // asked about before the wallet opens.
       await to.fill(NEW_ADDRESS);
       await expect(hold).toBeVisible({ timeout: UI_TIMEOUT });
       await main.getByRole("button", { name: "Sign and send" }).click();
@@ -442,7 +466,7 @@ for (const width of WIDTHS) {
         page,
         width.name,
         "send-first-time",
-        "Send to an address this wallet hasn't sent to: shown in full and asked about before the wallet opens."
+        "Send to an address outside the identity's own wallets: shown in full and asked about before the wallet opens."
       );
       await confirm.getByRole("button", { name: "Change it" }).click();
       await expect(confirm).toHaveCount(0);
@@ -484,14 +508,40 @@ for (const width of WIDTHS) {
       await expect(
         main.getByText("Approve it in your wallet…").first()
       ).toBeVisible();
+      // Before the draft is back: the lines to find in the wallet's prompt,
+      // each raw value with its plain reading, and no fee limit yet.
+      const card = main.locator("[data-wallet-check]");
+      await expect(card).toContainText(
+        "amount reads 12000000000000000000. That's 12 $fake6529, written with all 18 decimal places."
+      );
+      await expect(card).toContainText(
+        `recipient ends in ${QUIETHARBOR.wallets[0].slice(-8)}.`
+      );
+      await expect(card).not.toContainText("maxFee");
       await render(
         page,
         width.name,
         "send-signing",
-        "Send at Sign: the wallet is asked to approve; nothing is sent until it does."
+        "Send at Sign: the wallet is asked to approve, with the lines to find in its prompt; nothing is sent until it does."
       );
+      // The wallet's prompt stays up while the page is read.
+      const releaseWallet = setup.wallet.holdTypedData();
       setup.state.hold = null;
       release();
+      // The draft is back and checked: the card reads the message the
+      // wallet now shows, its fee limit too.
+      await expect(card).toContainText(
+        "maxFee reads 14716800000000000. That's the most the fee can be, 0.0147168 $fake6529.",
+        { timeout: UI_TIMEOUT }
+      );
+      const cardText = await card.innerText();
+      await render(
+        page,
+        width.name,
+        "send-check",
+        "Send with the wallet's prompt up: each line the prompt shows, raw, with its plain reading, the fee limit from the draft included."
+      );
+      releaseWallet();
 
       await expect(page).toHaveURL(/\/transactions\/0x[0-9a-f]{64}$/, {
         timeout: UI_TIMEOUT,
@@ -503,11 +553,12 @@ for (const width of WIDTHS) {
       await expect(
         main.getByRole("heading", { name: "12 $fake6529 to @quietharbor" })
       ).toBeVisible();
-      // The chain's part first: kind, state, block and fee paid.
+      // The chain's part first: kind, state, block and fee paid (342 bytes
+      // and 169,900 RU at the floors, 0.0032656).
       const chain = main.locator("[data-chain]");
       await expect(chain.getByText("A transfer of $fake6529")).toBeVisible();
       await expect(chain.getByText("1,204")).toBeVisible();
-      await expect(chain.getByText("0.0006 $fake6529")).toBeVisible();
+      await expect(chain.getByText("0.003266 $fake6529")).toBeVisible();
       await expect(chain.getByText(txId)).toBeVisible();
       const signedPart = main.locator("[data-signed]");
       await expect(
@@ -538,7 +589,7 @@ for (const width of WIDTHS) {
       });
       await expect(chain.getByText("A transfer of $fake6529")).toBeVisible();
       await expect(chain.getByText("1,204")).toBeVisible();
-      await expect(chain.getByText("0.0006 $fake6529")).toBeVisible();
+      await expect(chain.getByText("0.003266 $fake6529")).toBeVisible();
       await expect(
         main.getByText(
           "The amount and recipient show in the browser that signed it."
@@ -559,10 +610,20 @@ for (const width of WIDTHS) {
       const signed = setup.wallet.typedDataSignatures("BalanceTransfer");
       expect(signed).toHaveLength(1);
       const body = signed[0]?.message["body"] as Record<string, unknown>;
+      const header = signed[0]?.message["header"] as Record<string, unknown>;
       expect(body["amount"]).toBe(units("12"));
       expect(String(body["recipient"])).toBe(
         `0x${"00".repeat(12)}${QUIETHARBOR.wallets[0].slice(2)}`
       );
+      // The card shown with the prompt up named the fields of the message
+      // the wallet was given, value for value.
+      expect(cardText).toContain(`amount reads ${String(body["amount"])}.`);
+      expect(cardText).toContain(
+        `recipient ends in ${String(body["recipient"]).slice(-8)}.`
+      );
+      expect(cardText).toContain(`maxFee reads ${String(header["maxFee"])}.`);
+      expect(header["feeMode"]).toBe(3);
+      expect(cardText).not.toContain("feeMode");
       expect(setup.state.submits).toHaveLength(1);
       const answered = setup.state.answered.at(-1);
       expect(answered?.txId).toBe(txId);
@@ -594,12 +655,26 @@ for (const width of WIDTHS) {
       ).toBeEnabled();
       const probe = setup.state.drafts.find((d) => d["feeMode"] === 1);
       expect(probe?.["sponsorRef"]).toBeTruthy();
+      // The card names the two header lines a sponsored prompt adds.
+      const card = main.locator("[data-wallet-check]");
+      await expect(card).toContainText(
+        "feeMode reads 1: 0x2d6a9f…7c9d04's sponsorship pays the fee."
+      );
+      await expect(card).toContainText(
+        `sponsorRef ends in ${String(probe?.["sponsorRef"]).toLowerCase().slice(-4)}: that sponsorship.`
+      );
+      await render(
+        page,
+        width.name,
+        "send-sponsored",
+        "Send with a sponsorship: the fee paid by the sponsor, and the two lines its wallet prompt adds."
+      );
 
       // The second wallet, locked.
       setup.state.second = "locked";
       await from.selectOption(NORTHLIGHT.second);
       await expect(
-        main.getByText("This wallet is locked, so it can't send now.")
+        main.getByText("This wallet is locked, so it can't send on its own now.")
       ).toBeVisible({
         timeout: UI_TIMEOUT,
       });
@@ -629,7 +704,7 @@ for (const width of WIDTHS) {
       await main.getByLabel("Amount").fill("4");
       await expect(
         main.getByText(
-          /This is more than the 3 \$fake6529 this wallet can send alone today/
+          /This is more than the 3 \$fake6529 this wallet can send on its own today/
         )
       ).toBeVisible({
         timeout: UI_TIMEOUT,
@@ -638,7 +713,7 @@ for (const width of WIDTHS) {
         main.getByRole("button", { name: "Sign and send" })
       ).toBeDisabled();
       await main.getByLabel("Amount").fill("3");
-      await expect(main.getByText(/can send alone today/)).toHaveCount(0);
+      await expect(main.getByText(/can send on its own today/)).toHaveCount(0);
     });
 
     test("Claim: picks the soonest, takes the fee from what is claimed, and says where it arrived", async ({
@@ -664,16 +739,18 @@ for (const width of WIDTHS) {
       for (const box of await main.getByRole("checkbox").all()) {
         await expect(box).toBeChecked();
       }
-      // Three items: the claim's start and three items of work.
+      // Three items: 360 bytes and a maxWork of 376,900 (the claim's start,
+      // three items and the margin) at the floors, 0.0066064, and 9/4 of
+      // that at most, 0.0148644.
       await expect(main.locator("[data-fee]")).toContainText(
-        "About 0.000969 $fake6529, at most 0.002181",
+        "About 0.006607 $fake6529, at most 0.014865",
         {
           timeout: UI_TIMEOUT,
         }
       );
       await connect(page);
       await expect(main.locator('[data-claim="check"]')).toContainText(
-        `About 172.499031 $fake6529 arrives in ${short(setup.me)}.`
+        `About 172.493393 $fake6529 arrives in ${short(setup.me)}.`
       );
       await checkPage(page, setup, width.viewport.width);
       await render(
@@ -684,7 +761,8 @@ for (const width of WIDTHS) {
       );
 
       await main.getByRole("checkbox").nth(2).uncheck();
-      await expect(main.locator("[data-fee]")).toContainText("About 0.000737", {
+      // Two items: 328 bytes and 353,700, 0.006184.
+      await expect(main.locator("[data-fee]")).toContainText("About 0.006184", {
         timeout: UI_TIMEOUT,
       });
       const draft = setup.state.drafts.at(-1);
@@ -692,8 +770,33 @@ for (const width of WIDTHS) {
       expect(
         (draft?.["body"] as { pendingIds: string[] }).pendingIds
       ).toHaveLength(2);
+      // Before Sign: each id's end with its transfer, in the wallet's order.
+      const card = main.locator("[data-wallet-check]");
+      const ids = card.locator("[data-check-id]");
+      await expect(ids).toHaveCount(2);
+      await expect(ids.nth(0)).toContainText(
+        "00000001: 25 $fake6529 from @quietharbor"
+      );
+      await expect(ids.nth(1)).toContainText(
+        "00000002: 7.5 $fake6529 from 0x8f3e1d…4a6e18"
+      );
+      await expect(card).not.toContainText("maxFee");
 
+      const releaseWallet = setup.wallet.holdTypedData();
       await main.getByRole("button", { name: "Sign and claim" }).click();
+      await expect(card).toContainText(
+        "maxFee reads 13914000000000000. That's the most the fee can be, 0.013914 $fake6529.",
+        { timeout: UI_TIMEOUT }
+      );
+      const cardIds = await ids.allInnerTexts();
+      const cardText = await card.innerText();
+      await render(
+        page,
+        width.name,
+        "claim-check",
+        "Claim with the wallet's prompt up: each pendingId's end with its transfer, in the prompt's order, and the fee limit from the draft."
+      );
+      releaseWallet();
       await expect(page).toHaveURL(/\/transactions\/0x[0-9a-f]{64}$/, {
         timeout: UI_TIMEOUT,
       });
@@ -704,8 +807,20 @@ for (const width of WIDTHS) {
       ).toBeVisible({
         timeout: UI_TIMEOUT,
       });
-      expect(setup.wallet.typedDataSignatures("PendingClaim")).toHaveLength(1);
+      const signed = setup.wallet.typedDataSignatures("PendingClaim");
+      expect(signed).toHaveLength(1);
       expect(setup.state.submits).toHaveLength(1);
+      // The card named the message the wallet was given, in its order.
+      const message = signed[0]?.message as {
+        header: Record<string, unknown>;
+        body: { pendingIds: string[] };
+      };
+      expect(cardIds.map((line) => line.slice(0, 8))).toEqual(
+        message.body.pendingIds.map((id) => id.slice(-8))
+      );
+      expect(cardText).toContain(
+        `maxFee reads ${String(message.header["maxFee"])}.`
+      );
     });
 
     test("Claim: nothing waiting is one sentence", async ({

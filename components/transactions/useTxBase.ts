@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { useAccount } from "wagmi";
@@ -10,9 +10,12 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { readHeld, readNetwork, readOps } from "@/lib/chain-transactions/reads";
+import { earlierWaits, type Say } from "@/lib/chain-transactions/send";
 import {
+  openFrom,
   recordsSnapshot,
   subscribeRecords,
+  txStateOf,
   type TxRecord,
 } from "@/lib/chain-transactions/status";
 
@@ -93,4 +96,31 @@ export function useHeld(address: string | null, enabled = true) {
     staleTime: 15_000,
     refetchInterval: 30_000,
   });
+}
+
+/**
+ * Send's and Claim's check 9 for `wallet`: whether a transaction this
+ * browser sent from it still waits for a block (earlierWaits), read from
+ * the chain every few seconds while one may.
+ */
+export function useEarlierWaiting(wallet: Hex | null, now: number): Say | null {
+  const records = useTxRecords();
+  const open =
+    wallet === null || records === null ? [] : openFrom(records, wallet, now);
+  const reads = useQueries({
+    queries: open.map((record) => ({
+      queryKey: txKey("tx", record.txId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        chainGateway.readTx(record.txId, signal),
+      refetchInterval: 4_000,
+    })),
+  });
+  return earlierWaits(
+    open.map((record, i) => {
+      const data = reads[i]?.data;
+      return data === undefined
+        ? undefined
+        : txStateOf(data, record.expiresAt, now);
+    })
+  );
 }

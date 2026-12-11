@@ -17,10 +17,11 @@ import {
 } from "@/components/chain-identity/chainIdentityUi";
 import Button from "@/components/utils/button/Button";
 import { useSetTitle } from "@/contexts/TitleContext";
+import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -28,10 +29,13 @@ import {
   claimAsk,
   claimAskProblem,
   claimCheck,
+  claimSignedCheck,
+  claimWalletCheck,
   defaultPick,
   senderAddress,
   soonestFirst,
   type ClaimCheck,
+  type ClaimWalletCheck,
 } from "@/lib/chain-transactions/claim";
 import {
   draftChecked,
@@ -40,6 +44,7 @@ import {
   type Quote,
 } from "@/lib/chain-transactions/flow";
 import type { HeldItem, OpsFacts } from "@/lib/chain-transactions/reads";
+import type { Say } from "@/lib/chain-transactions/send";
 import {
   keepRecord,
   markReplaced,
@@ -55,12 +60,15 @@ import {
   TxFrame,
   TxSignIn,
   TxStatus,
+  WalletCheckFrame,
+  WalletField,
 } from "./txUi";
-import { txKey, useHeld, useTxBase } from "./useTxBase";
+import { txKey, useEarlierWaiting, useHeld, useTxBase } from "./useTxBase";
 
 type Phase =
   | { readonly kind: "idle" }
-  | { readonly kind: "signing" }
+  /** The wallet is open; `check` is what to compare in its request. */
+  | { readonly kind: "signing"; readonly check: ClaimWalletCheck }
   | { readonly kind: "sending" }
   | { readonly kind: "error"; readonly text: string };
 
@@ -135,6 +143,70 @@ interface ClaimPlan {
   readonly shown: Quote;
   readonly ops: OpsFacts;
   readonly networkId: Hex;
+  /** Each chosen transfer, for the card that says what to compare. */
+  readonly picked: readonly HeldItem[];
+}
+
+/** What to compare in the wallet for `plan`, before its draft is back. */
+const planCheck = (plan: ClaimPlan): ClaimWalletCheck =>
+  claimWalletCheck(plan.ids, plan.picked);
+
+/**
+ * What to compare in the wallet's request for a claim, as the 6529
+ * validator app's Claim table says it: each pendingId's end, with its
+ * transfer, in the wallet's order, and, once the draft is back, the fee
+ * limit with its plain reading.
+ */
+function ClaimCheckCard({
+  locale,
+  check,
+  senderName,
+}: {
+  readonly locale: SupportedLocale;
+  readonly check: ClaimWalletCheck;
+  readonly senderName: (other: string) => string;
+}) {
+  return (
+    <WalletCheckFrame locale={locale}>
+      <li>
+        {tRich(
+          locale,
+          check.ids.length === 1
+            ? "transactions.check.pendingIdsOne"
+            : "transactions.check.pendingIdsMany",
+          {
+            field: <WalletField key="field">pendingIds</WalletField>,
+            count: check.ids.length,
+          }
+        )}
+        <ul className="tw-mb-0 tw-mt-1 tw-list-none tw-pl-0">
+          {check.ids.map((id) => (
+            <li key={id.end} data-check-id="">
+              {tRich(locale, "transactions.check.pendingId", {
+                end: <WalletField key="end">{id.end}</WalletField>,
+                what:
+                  id.item === null
+                    ? ""
+                    : t(locale, "transactions.claim.item", {
+                        amount: formatFake6529(locale, id.item.amount),
+                        sender: senderName(id.item.other),
+                      }),
+              })}
+            </li>
+          ))}
+        </ul>
+      </li>
+      {check.maxFeeRaw !== null && check.maxFee !== null && (
+        <li>
+          {tRich(locale, "transactions.check.maxFee", {
+            field: <WalletField key="field">maxFee</WalletField>,
+            raw: <WalletField key="raw">{check.maxFeeRaw}</WalletField>,
+            amount: check.maxFee,
+          })}
+        </li>
+      )}
+    </WalletCheckFrame>
+  );
 }
 
 /** Drafts, checks, signs and sends the claim; goes to its record. */
@@ -157,7 +229,7 @@ async function signClaim(
     });
     return;
   }
-  setPhase({ kind: "signing" });
+  setPhase({ kind: "signing", check: planCheck(plan) });
   let txId: Hex | null = null;
   try {
     const checked = await draftChecked(ask, {
@@ -169,6 +241,13 @@ async function signClaim(
       clock: Date.now(),
     });
     txId = checked.txId;
+    // The card now reads the message the wallet is given, its fee limit too.
+    setPhase({
+      kind: "signing",
+      check:
+        claimSignedCheck(checked.typedData.message, plan.picked) ??
+        planCheck(plan),
+    });
     await signAndSubmit(config, plan.wallet, checked, () => {
       setPhase({ kind: "sending" });
       // What was signed, from the wallet's checked copy of the draft.
@@ -342,11 +421,13 @@ function claimPlan(input: {
   readonly shown: Quote | null;
   readonly ops: OpsFacts | null | undefined;
   readonly networkId: Hex | null | undefined;
+  readonly earlier: Say | null;
 }): ClaimPlan | null {
   const { wallet, check, shown, ops, networkId } = input;
   if (
     wallet === null ||
     input.connected !== wallet ||
+    input.earlier !== null ||
     !check.ok ||
     shown === null ||
     ops === null ||
@@ -363,6 +444,7 @@ function claimPlan(input: {
     shown,
     ops,
     networkId,
+    picked: input.picked,
   };
 }
 
@@ -389,6 +471,7 @@ export default function ClaimScreen() {
   const router = useRouter();
   const config = useConfig();
   const { ready, open, wallet, connected, ops, network } = useTxBase();
+  const now = useMinuteClock();
   const held = useHeld(wallet, open);
   const facts =
     typeof held.data === "object" && held.data !== null ? held.data : null;
@@ -408,6 +491,7 @@ export default function ClaimScreen() {
   const check = claimCheck(picked, shown?.most ?? null, max, (ms) =>
     formatUtcDateTime(locale, ms)
   );
+  const earlier = useEarlierWaiting(wallet, now);
   const busy = phase.kind === "signing" || phase.kind === "sending";
   const plan = busy
     ? null
@@ -419,6 +503,7 @@ export default function ClaimScreen() {
         shown,
         ops: ops.data,
         networkId: network.data,
+        earlier,
       });
 
   const frame = (body: ReactNode) => (
@@ -532,6 +617,21 @@ export default function ClaimScreen() {
         />
       </div>
 
+      {phase.kind === "signing" && (
+        <ClaimCheckCard
+          locale={locale}
+          check={phase.check}
+          senderName={senderName}
+        />
+      )}
+      {plan !== null && (phase.kind === "idle" || phase.kind === "error") && (
+        <ClaimCheckCard
+          locale={locale}
+          check={planCheck(plan)}
+          senderName={senderName}
+        />
+      )}
+      <SayLine locale={locale} say={earlier} />
       <TxConnectLine locale={locale} wallet={wallet} connected={connected} />
       <Button
         variant="primary"
@@ -543,6 +643,11 @@ export default function ClaimScreen() {
       >
         {t(locale, BUTTON[phase.kind])}
       </Button>
+      {phase.kind === "signing" && (
+        <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "transactions.signingNote")}
+        </p>
+      )}
       {phase.kind === "error" && (
         <p
           role="alert"

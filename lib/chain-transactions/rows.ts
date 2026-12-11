@@ -2,12 +2,15 @@ import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 
 /**
- * The Transactions page's rows: every operation the chain runs, grouped as
- * the 6529 validator app's Transactions page groups them (transactions.js
- * and its families), one line each. A row shows only while GET /v1/ops
- * lists its operation. Each row opens a screen here, links to the page on
- * 6529.io that makes the change, or says where it is done instead, with no
- * button.
+ * The Transactions page's rows, built from the chain's own list of the
+ * operations it runs (GET /v1/ops), as the 6529 validator app's
+ * Transactions page builds its entries (transactions.js pageGroups): every
+ * operation the list names gets its rows, grouped by what it changes, one
+ * line each, and an operation this page has no row for still gets one
+ * plain line under "Other transactions", so a new one never disappears.
+ * Each row opens a screen here, links to the page on 6529.io that makes the
+ * change, or says where it is made instead: in the 6529 validator app, by
+ * the validators themselves, or nowhere on 6529.io yet.
  */
 
 export type RowWhere =
@@ -15,7 +18,9 @@ export type RowWhere =
   | { readonly kind: "link"; readonly href: string }
   | { readonly kind: "onPages" }
   | { readonly kind: "coming" }
-  | { readonly kind: "validatorApp" };
+  | { readonly kind: "validatorApp" }
+  | { readonly kind: "validators" }
+  | { readonly kind: "notYet" };
 
 export interface TxRow {
   readonly id: string;
@@ -23,6 +28,8 @@ export interface TxRow {
   readonly op: string;
   readonly name: MessageKey;
   readonly line: MessageKey;
+  /** The values the name takes: an operation with no row of its own. */
+  readonly values?: Readonly<Record<string, string>>;
   readonly where: RowWhere;
 }
 
@@ -37,9 +44,15 @@ const link = (href: string): RowWhere => ({ kind: "link", href });
 /** Done on each identity's own page, so no one link serves. */
 const ON_PAGES: RowWhere = { kind: "onPages" };
 const COMING: RowWhere = { kind: "coming" };
+/** Made in the 6529 validator app, which the row links to (/validator). */
 const APP: RowWhere = { kind: "validatorApp" };
+/** Sent by the validators that run the network, not by a person's wallet. */
+const VALIDATORS: RowWhere = { kind: "validators" };
+/** No screen on 6529.io makes it yet. */
+const NOT_YET: RowWhere = { kind: "notYet" };
 
 const IDENTITY_PAGE = "/network/identity";
+const PROXY_TDH = "/network/proxy-tdh";
 const WAVES = "/waves";
 
 const row = (
@@ -61,16 +74,22 @@ const group = (id: string, rows: readonly TxRow[]): TxGroup => ({
   rows,
 });
 
-export const TX_GROUPS: readonly TxGroup[] = [
+const TX_GROUPS: readonly TxGroup[] = [
   group("money", [
     row("money", "send", "BALANCE_TRANSFER", screen("/transactions/send")),
     row("money", "claim", "PENDING_CLAIM", screen("/transactions/claim")),
     row("money", "ask", "BALANCE_TRANSFER", screen("/transactions/ask")),
     row("money", "escrowHold", "ESCROW_CREATE", APP),
     row("money", "escrowPrize", "ESCROW_CREATE", APP),
-    row("money", "escrowAct", "ESCROW_RELEASE", APP),
+    row("money", "escrowFund", "ESCROW_FUND", APP),
+    row("money", "escrowRelease", "ESCROW_RELEASE", APP),
+    row("money", "escrowRefund", "ESCROW_REFUND", APP),
+    row("money", "escrowCancel", "ESCROW_CANCEL", APP),
     row("money", "sponsor", "FEE_SPONSOR_SET", APP),
     row("money", "sponsorEnd", "FEE_SPONSOR_REVOKE", APP),
+    row("money", "delay", "PAYMENT_HOLD", NOT_YET),
+    row("money", "awardsHow", "AWARD_DELIVERY_SET", NOT_YET),
+    row("money", "awardsClaim", "AWARD_CLAIM", NOT_YET),
     row("money", "cancel", "NONCE_SKIP", APP),
   ]),
   group("identity", [
@@ -80,70 +99,160 @@ export const TX_GROUPS: readonly TxGroup[] = [
     row("identity", "join", "IDENTITY_JOIN", link(IDENTITY_PAGE)),
     row("identity", "remove", "IDENTITY_REMOVE", link(IDENTITY_PAGE)),
     row("identity", "delegate", "DELEGATION_SET", link(IDENTITY_PAGE)),
-    row("identity", "detail", "PROFILE_STATEMENT_SET", APP),
-    row("identity", "merge", "IDENTITY_MERGE", APP),
-    row("identity", "release", "HANDLE_RELEASE", APP),
+    row("identity", "leave", "IDENTITY_EXIT", APP),
+    row("identity", "revoke", "DELEGATION_REVOKE", APP),
+    row("identity", "manager", "DELEGATION_MANAGER_SET", APP),
+    row("identity", "managerEnd", "DELEGATION_MANAGER_REVOKE", APP),
     row("identity", "renounce", "DELEGATION_RENOUNCE", APP),
+    row("identity", "detail", "PROFILE_STATEMENT_SET", APP),
+    row("identity", "detailRemove", "PROFILE_STATEMENT_REMOVE", APP),
+    row("identity", "merge", "IDENTITY_MERGE", APP),
+    row("identity", "mergeStep", "IDENTITY_MERGE_STEP", APP),
+    row("identity", "release", "HANDLE_RELEASE", APP),
+    row("identity", "control", "ACCOUNT_CONTROL_CHANGE", NOT_YET),
+    row("identity", "keep", "IDENTITY_KEEP", NOT_YET),
+    row("identity", "leaveEarlier", "IDENTITY_LEAVE", NOT_YET),
   ]),
   group("votes", [
     row("votes", "rate", "RATING_SET", ON_PAGES),
     row("votes", "vote", "VOTE_SET", link(WAVES)),
     row("votes", "entry", "SUBMISSION_CREATE", link(WAVES)),
+    row("votes", "withdraw", "SUBMISSION_WITHDRAW", NOT_YET),
+    row("votes", "voteRelease", "VOTE_RELEASE", NOT_YET),
     row("votes", "settle", "SETTLEMENT_REQUEST", APP),
+    row("votes", "ballot", "POLL_BALLOT_SET", NOT_YET),
+    row("votes", "poll", "POLL_CREATE", NOT_YET),
+    row("votes", "decision", "DECISION_CREATE", NOT_YET),
+    row("votes", "decisionOpen", "DECISION_OPEN", NOT_YET),
+    row("votes", "pause", "WAVE_PAUSE_SET", NOT_YET),
+    row("votes", "pauseEnd", "WAVE_PAUSE_REMOVE", NOT_YET),
+    row("votes", "decisionArchive", "DECISION_ARCHIVE", NOT_YET),
+    row("votes", "wave", "WAVE_CREATE", NOT_YET),
+    row("votes", "waveRules", "WAVE_POLICY_REPLACE", NOT_YET),
+    row("votes", "waveClose", "WAVE_CLOSE", NOT_YET),
+    row("votes", "moderate", "MODERATION_DECIDE", NOT_YET),
+    row("votes", "role", "ROLE_GRANT", NOT_YET),
+    row("votes", "roleEnd", "ROLE_REVOKE", NOT_YET),
+    row("votes", "group", "GROUP_CREATE", NOT_YET),
+    row("votes", "groupChange", "GROUP_REPLACE", NOT_YET),
   ]),
   group("tdh", [
-    row("tdh", "grant", "PTDH_GRANT", link("/network/proxy-tdh")),
-    row("tdh", "revoke", "PTDH_REVOKE", link("/network/proxy-tdh")),
+    row("tdh", "grant", "PTDH_GRANT", link(PROXY_TDH)),
+    row("tdh", "revoke", "PTDH_REVOKE", link(PROXY_TDH)),
+    row("tdh", "endDate", "PTDH_END_SET", APP),
     row("tdh", "rate", "PTDH_RATE", APP),
-  ]),
-  group("validators", [
-    row("validators", "enroll", "VALIDATOR_ENROLL", APP),
-    row("validators", "seat", "VALIDATOR_SEAT_SET", APP),
-    row("validators", "exit", "VALIDATOR_EXIT", APP),
   ]),
   group("wallet", [
     row("wallet", "lock", "WALLET_LOCK", APP),
     row("wallet", "rules", "POLICY_SET", APP),
-    row("wallet", "shared", "SHARED_CREATE", APP),
+    row("wallet", "stop", "POLICY_CANCEL", APP),
     row("wallet", "recovery", "RECOVERY_START", APP),
+    row("wallet", "shared", "SHARED_CREATE", APP),
+    row("wallet", "propose", "PROPOSAL_CREATE", APP),
+    row("wallet", "approve", "PROPOSAL_APPROVE", APP),
+    row("wallet", "execute", "PROPOSAL_EXECUTE", APP),
+    row("wallet", "permit", "CAPABILITY_GRANT", NOT_YET),
+    row("wallet", "permitAccept", "CAPABILITY_ACCEPT", NOT_YET),
+    row("wallet", "permitEnd", "CAPABILITY_REVOKE", NOT_YET),
   ]),
   group("assets", [
     row("assets", "nftSend", "NFT_TRANSFER", APP),
     row("assets", "nftClaim", "RECEIPT_ACCEPT", APP),
-    row("assets", "work", "WORK_CREATE", APP),
-    row("assets", "mint", "NFT_MINT", APP),
     row("assets", "sell", "ORDER_CREATE", APP),
     row("assets", "buy", "ORDER_FILL", APP),
+    row("assets", "sellCancel", "ORDER_CANCEL", APP),
+    row("assets", "nftBurn", "NFT_BURN", APP),
+    row("assets", "collection", "COLLECTION_CREATE", APP),
+    row("assets", "work", "WORK_CREATE", APP),
+    row("assets", "accept", "CREATOR_ACCEPT", APP),
+    row("assets", "edition", "CLASS_ADD", APP),
+    row("assets", "mint", "NFT_MINT", APP),
+    row("assets", "token", "ASSET_CREATE", APP),
+    row("assets", "tokenMint", "ASSET_MINT", APP),
+    row("assets", "tokenBurn", "ASSET_BURN", NOT_YET),
   ]),
   group("ai", [
     row("ai", "pay", "CHANNEL_OPEN", COMING),
+    row("ai", "payClaim", "CHANNEL_CLAIM", NOT_YET),
+    row("ai", "payClose", "CHANNEL_CLOSE_COOP", NOT_YET),
     row("ai", "provider", "PROVIDER_REGISTER", APP),
+    row("ai", "providerChange", "PROVIDER_UPDATE", APP),
+    row("ai", "serving", "SERVING_GRANT", APP),
     row("ai", "model", "MODEL_REGISTER", APP),
+    row("ai", "modelWithdraw", "MODEL_WITHDRAW", APP),
+    row("ai", "champion", "CHAMPION_CREATE", NOT_YET),
+    row("ai", "championChange", "CHAMPION_UPDATE", NOT_YET),
+    row("ai", "store", "STORE_ROOT_SET", NOT_YET),
+  ]),
+  group("validators", [
+    row("validators", "enroll", "VALIDATOR_ENROLL", APP),
+    row("validators", "seat", "VALIDATOR_SEAT_SET", APP),
+    row("validators", "payout", "PAYOUT_SET", NOT_YET),
+    row("validators", "exit", "VALIDATOR_EXIT", APP),
+    row("validators", "configure", "VALIDATOR_CONFIGURE", VALIDATORS),
+    row("validators", "report", "MISBEHAVIOR_SUBMIT", VALIDATORS),
+    row("validators", "ethBlock", "EXTERNAL_CHECKPOINT_SUBMIT", VALIDATORS),
+    row("validators", "ethProof", "EXTERNAL_INPUT_SUBMIT", VALIDATORS),
+    row("validators", "upgrade", "PROTOCOL_UPGRADE_SCHEDULE", VALIDATORS),
+    row("validators", "upgradeCancel", "PROTOCOL_UPGRADE_CANCEL", VALIDATORS),
   ]),
 ];
 
-/** The groups with only the rows whose operation the chain runs now. */
-export function runningGroups(
-  names: ReadonlySet<string>,
-  groups: readonly TxGroup[] = TX_GROUPS
-): TxGroup[] {
-  return groups
-    .map((g) => ({ ...g, rows: g.rows.filter((r) => names.has(r.op)) }))
-    .filter((g) => g.rows.length > 0);
+/** Every operation some row here names. */
+const ROW_OPS: ReadonlySet<string> = new Set(
+  TX_GROUPS.flatMap((g) => g.rows.map((r) => r.op))
+);
+
+/** An operation's name in words: "ESCROW_FUND" as "Escrow fund". */
+function nameWords(op: string): string {
+  const words = op.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** One plain line for an operation the page has no row for. */
+const otherRow = (op: string): TxRow => ({
+  id: op,
+  op,
+  name: "transactions.rows.other.name",
+  line: "transactions.rows.other.line",
+  values: { name: nameWords(op) },
+  where: NOT_YET,
+});
+
+/**
+ * The groups for the operations the chain runs now (\`names\`, from GET
+ * /v1/ops): each group with the rows whose operation is listed, then any
+ * listed operation no row names, one plain line each, under "Other
+ * transactions". Empty groups are left out.
+ */
+function runningGroups(names: ReadonlySet<string>): TxGroup[] {
+  const groups = TX_GROUPS.map((g) => ({
+    ...g,
+    rows: g.rows.filter((r) => names.has(r.op)),
+  }));
+  const others = [...names]
+    .filter((op) => !ROW_OPS.has(op))
+    .sort()
+    .map(otherRow);
+  return [...groups, group("other", others)].filter((g) => g.rows.length > 0);
 }
 
 /**
  * The groups the page offers: the running rows, without Claim where the
- * chain holds no transfers now (`holdsNow` false; null when unread).
+ * chain holds no transfers now (\`holdsNow\` false; null when unread).
  */
 export function offeredGroups(
   names: ReadonlySet<string>,
   holdsNow: boolean | null
 ): TxGroup[] {
+  const groups = runningGroups(names);
   if (holdsNow !== false) {
-    return runningGroups(names);
+    return groups;
   }
-  const running = new Set(names);
-  running.delete("PENDING_CLAIM");
-  return runningGroups(running);
+  return groups
+    .map((g) => ({
+      ...g,
+      rows: g.rows.filter((r) => !(g.id === "money" && r.id === "claim")),
+    }))
+    .filter((g) => g.rows.length > 0);
 }

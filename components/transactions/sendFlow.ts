@@ -36,9 +36,12 @@ import {
   addressFacts,
   checkRecipient,
   handleOf,
+  signedCheck,
   transferAsk,
+  walletCheck,
   type Hold,
   type Recipient,
+  type WalletCheck,
 } from "@/lib/chain-transactions/send";
 import {
   keepRecord,
@@ -58,7 +61,8 @@ import { txKey, useHeld } from "./useTxBase";
 export type SendPhase =
   | { readonly kind: "idle" }
   | { readonly kind: "confirm" }
-  | { readonly kind: "signing" }
+  /** The wallet is open; `check` is what to compare in its request. */
+  | { readonly kind: "signing"; readonly check: WalletCheck }
   | { readonly kind: "sending" }
   | { readonly kind: "error"; readonly text: string };
 
@@ -305,6 +309,14 @@ async function afterRefusal(
   setPhase({ kind: "error", text: signErrorText(locale, error, "send") });
 }
 
+/** What to compare in the wallet for `plan`, before its draft is back. */
+export const planCheck = (plan: SendPlan): WalletCheck =>
+  walletCheck({
+    amount: plan.amount,
+    to: plan.to,
+    cover: plan.shown.cover,
+  });
+
 /** Drafts, checks, signs and sends the transfer; goes to its record. */
 export async function signTransfer(
   plan: SendPlan,
@@ -318,7 +330,7 @@ export async function signTransfer(
     currencyAsset: plan.facts.currencyAsset,
     cover: plan.shown.cover,
   });
-  setPhase({ kind: "signing" });
+  setPhase({ kind: "signing", check: planCheck(plan) });
   let txId: Hex | null = null;
   try {
     const checked = await draftChecked(ask, {
@@ -330,6 +342,13 @@ export async function signTransfer(
       clock: Date.now(),
     });
     txId = checked.txId;
+    // The card now reads the message the wallet is given, its fee limit too.
+    setPhase({
+      kind: "signing",
+      check:
+        signedCheck(checked.typedData.message, plan.shown.cover) ??
+        planCheck(plan),
+    });
     await signAndSubmit(deps.config, plan.from, checked, () => {
       setPhase({ kind: "sending" });
       // What was signed, from the wallet's checked copy of the draft.

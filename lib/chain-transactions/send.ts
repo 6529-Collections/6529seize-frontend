@@ -7,6 +7,7 @@ import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk } from "./checkedDraft";
 import type { Cover, HeldFacts, WalletRulesFacts } from "./reads";
+import type { TxState } from "./status";
 
 /**
  * Send's checks, as the 6529 validator app's Send makes them (send.js
@@ -313,11 +314,15 @@ export interface Hold {
 
 /**
  * Send's check 5: held transfers. `to` and `from` are the two held reads
- * (undefined while asked, null where the gateway has none), `now` the
- * time the page counts from, `date` how the page writes a date.
+ * (undefined while asked, null where the gateway has none), `claimRuns`
+ * whether GET /v1/ops lists PENDING_CLAIM, `now` the time the page counts
+ * from, `date` how the page writes a date. Where the chain holds
+ * transfers and the gateway has no held read, Sign waits, as held.js holdOf
+ * does: the page can't tell whether this one would wait or pass a limit.
  */
 export function holdOf(input: {
   readonly amount: bigint;
+  readonly claimRuns: boolean;
   readonly toHeld: HeldFacts | "unknown" | null | undefined;
   readonly fromHeld: HeldFacts | "unknown" | null | undefined;
   readonly to: string;
@@ -328,7 +333,16 @@ export function holdOf(input: {
   const what = plainAmount(amount);
   const off: Hold = { state: "off", block: false, note: null, until: null };
   if (R === null) {
-    return off;
+    return input.claimRuns
+      ? {
+          state: "unknown",
+          block: true,
+          note: say("dim", "transactions.send.hold.unknownTo", {
+            amount: what,
+          }),
+          until: null,
+        }
+      : off;
   }
   if (R === undefined || F === undefined) {
     return {
@@ -487,8 +501,12 @@ export function mostToSend(
 
 /**
  * Send's check 8: the wallet's own rules and the identity's kind, one line
- * each, and whether Sign can be offered at all. A transfer the rules hold
- * for another signer, a recovery code or a proposal is done elsewhere.
+ * each, and whether Sign can be offered at all, on the chain's own path
+ * (chain-tx wallet_rules.rs judge): a key that alone meets MONEY pays any
+ * amount, with no daily limit and no lock check; else a key that alone
+ * meets EVERYDAY pays, while the wallet isn't locked, up to what is left
+ * of the daily limit; else another signer must sign too. What needs
+ * another signer, a recovery code or a proposal is done elsewhere.
  */
 export function walletRulesLine(input: {
   readonly rules: WalletRulesFacts | "unknown" | null | undefined;
@@ -505,17 +523,19 @@ export function walletRulesLine(input: {
   if (rules === "unknown") {
     return say("bad", "transactions.send.rules.unread");
   }
+  if (rules.moneyAlone) {
+    return null;
+  }
+  if (!rules.everydayAlone) {
+    return say("bad", "transactions.send.rules.cosign");
+  }
   if (rules.locked) {
     return say("bad", "transactions.send.rules.locked");
   }
-  if (rules.needsOthers) {
-    return say("bad", "transactions.send.rules.cosign");
+  if (rules.dailyLeft === null) {
+    return say("bad", "transactions.send.rules.unread");
   }
-  if (
-    rules.dailyLeft !== null &&
-    input.amount !== null &&
-    input.amount > rules.dailyLeft
-  ) {
+  if (input.amount !== null && input.amount > rules.dailyLeft) {
     return say("bad", "transactions.send.rules.daily", {
       left: plainAmount(rules.dailyLeft),
     });
@@ -555,4 +575,120 @@ export function transferAsk(input: {
       ? {}
       : { feeMode: 1 as const, sponsorRef: input.cover.allowanceId }),
   };
+}
+
+/**
+ * What the wallet's signature request shows, to compare before signing, as
+ * the 6529 validator app's Send card says it (send.js checkCard): the
+ * amount as the wallet writes it, in base units with all 18 decimal
+ * places, and its plain reading; the recipient's last 8 characters (the
+ * wallet writes the address with 24 zeros in front); when a sponsorship
+ * pays, fee mode 1 and the end of its ID; and, once the draft is back, the
+ * fee limit as the wallet writes it, with its plain reading. Before the
+ * draft there is no limit to compare: the validator app's card shows none
+ * either.
+ */
+export interface WalletCheck {
+  readonly amountRaw: string;
+  readonly amount: string;
+  readonly recipientEnd: string;
+  readonly sponsor: {
+    readonly address: string;
+    readonly refEnd: string;
+  } | null;
+  /** The signed maxFee; null until the draft is back. */
+  readonly maxFeeRaw: string | null;
+  readonly maxFee: string | null;
+}
+
+/** The card for a transfer not drafted yet: no fee limit to compare. */
+export function walletCheck(input: {
+  readonly amount: bigint;
+  readonly to: string;
+  readonly cover: Cover | null;
+}): WalletCheck {
+  return {
+    amountRaw: input.amount.toString(),
+    amount: plainAmount(input.amount),
+    recipientEnd: lower(input.to).slice(-8),
+    sponsor:
+      input.cover === null
+        ? null
+        : {
+            address: lower(input.cover.sponsor),
+            refEnd: lower(input.cover.allowanceId).slice(-4),
+          },
+    maxFeeRaw: null,
+    maxFee: null,
+  };
+}
+
+const record = (value: unknown): Readonly<Record<string, unknown>> | null =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Readonly<Record<string, unknown>>)
+    : null;
+const units = (value: unknown): bigint | null =>
+  typeof value === "string" && /^\d{1,39}$/.test(value) ? BigInt(value) : null;
+const word = (value: unknown): string | null =>
+  typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value)
+    ? lower(value)
+    : null;
+
+/**
+ * The card read from the typed data's message the wallet is given, so
+ * each line is the field the wallet shows: body.amount, body.recipient,
+ * header.feeMode and header.sponsorRef, header.maxFee. `cover` names the
+ * sponsorship the page chose; the card names it only while the message
+ * is in fee mode 1 with that sponsorship's ID. Null for a message that
+ * isn't a transfer's.
+ */
+export function signedCheck(
+  message: Readonly<Record<string, unknown>>,
+  cover: Cover | null
+): WalletCheck | null {
+  const header = record(message["header"]);
+  const body = record(message["body"]);
+  const amount = units(body?.["amount"]);
+  const recipient = word(body?.["recipient"]);
+  const maxFee = units(header?.["maxFee"]);
+  const sponsorRef = word(header?.["sponsorRef"]);
+  const feeMode = header?.["feeMode"];
+  if (amount === null || recipient === null || maxFee === null) {
+    return null;
+  }
+  const sponsored =
+    feeMode === 1 && cover !== null && sponsorRef === lower(cover.allowanceId);
+  if (feeMode === 1 && !sponsored) {
+    return null;
+  }
+  return {
+    amountRaw: amount.toString(),
+    amount: plainAmount(amount),
+    recipientEnd: recipient.slice(-8),
+    sponsor: sponsored
+      ? { address: lower(cover.sponsor), refEnd: sponsorRef.slice(-4) }
+      : null,
+    maxFeeRaw: maxFee.toString(),
+    maxFee: plainAmount(maxFee),
+  };
+}
+
+/**
+ * Send's check 9: a transaction this browser sent from the same wallet
+ * that no block holds yet. The gateway drafts at the chain's next number
+ * for the wallet and doesn't count waiting transactions, so one signed now
+ * would take the same number, and only one of the two could go through.
+ * `states`: the state of each transaction this browser sent from the
+ * wallet that hasn't expired, undefined while it is read.
+ */
+export function earlierWaits(
+  states: readonly (TxState | undefined)[]
+): Say | null {
+  if (states.includes("waiting")) {
+    return say("bad", "transactions.send.earlier.waiting");
+  }
+  if (states.includes(undefined)) {
+    return say("dim", "transactions.send.earlier.checking");
+  }
+  return null;
 }

@@ -6,10 +6,10 @@ Parent: [Network Index](README.md)
 
 `/transactions` lists every transaction the 6529 Network runs, grouped, one
 line each. A wallet signs each one. Three have their own screens here:
-Send, Claim and Request money. Each one opens a screen of its own, links to
-the page on 6529.io that makes the change, or says where it is done instead
-("In the 6529 validator app", "Coming", or "On each identity's page"), with
-no button.
+Send, Claim and Ask for $fake6529. Each one opens a screen of its own, links
+to the page on 6529.io that makes the change, or says where it is done
+instead ("In the 6529 validator app", "Coming", "On each identity's page",
+"Sent by validators" or "Not on 6529.io yet"), with no button.
 
 The page is behind the build switch `NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE`.
 Without it, every `/transactions` route is not found and the menus don't show
@@ -23,10 +23,16 @@ it.
 
 ## The Page
 
-- A line shows only while the 6529 Network runs its transaction (`GET
-  /v1/ops`). Claim shows only where the network holds transfers now.
-- Groups: Money, Identity, Votes and ratings, Proxy TDH, Validators, Wallet
-  safety and shared wallets, NFTs and the market, and 6529 AI.
+- The lines are built from the network's own list (`GET /v1/ops`), read live:
+  a line shows only while the network runs its transaction, and every
+  transaction the list names gets a line. One the page has no line for gets
+  a plain one under `Other transactions`, by its name or its code, marked
+  "Not on 6529.io yet". Claim shows only where the network holds transfers
+  now.
+- Groups: Money, Identity, Waves, votes and ratings, Proxy TDH, Validators,
+  Wallet safety and shared wallets, NFTs, tokens and the market, and 6529 AI.
+- One line above the groups says what the 6529 validator app is, with a link
+  to `/validator`. Each "In the 6529 validator app" mark links there too.
 - When transfers wait for the signed-in wallet, a strip at the top says how
   many and links to Claim.
 - `Transactions sent from this browser` lists the last transactions this
@@ -45,17 +51,30 @@ it.
 - An address that has never signed on the network: the transfer waits for it
   to claim it, and comes back after the network's waiting period, with the
   date. Under the network's least held amount it arrives at once. An address
-  with as many transfers waiting as the network holds is refused.
+  with as many transfers waiting as the network holds is refused. Where the
+  network runs Claim but the gateway can't say whether the address has used
+  it, Sign waits.
 - Amount: the amount plus the fee at its most must fit in the wallet. The
   screen shows what the wallet holds and the most it can send, and the fee as
   "about" and "at most". A sponsorship that covers the wallet's transfers pays
   the fee once a draft shows it does.
-- Wallet rules: a locked wallet can't send. Above a daily limit, or for a
-  shared wallet, one line says to use the 6529 validator app or 6529 Desktop.
+- Wallet rules, as the network judges them: a wallet whose own key alone
+  meets its MONEY rule sends any amount. One whose key alone meets only its
+  EVERYDAY rule sends up to what is left of its daily limit, and nothing
+  while it is locked. Above that, for a wallet that needs another signer, or
+  for a shared wallet, one line says to use the 6529 validator app.
+- A transaction this browser sent from the same wallet that no block holds
+  yet holds Sign until it is in one: the next would take the same number.
 - An address outside the identity's wallets is shown in full and asked about
   ("Is this the right address?") before the wallet opens.
 - At Sign, the screen drafts the transfer again, checks the whole draft
-  against what was entered, and the wallet signs the page's own copy.
+  against what was entered and against the network the site is built for
+  (`NEXT_PUBLIC_CHAIN_NETWORK_ID`), and the wallet signs the page's own copy.
+- While the wallet's prompt is up, a card lists the lines to find in it:
+  `amount` raw, with its plain reading; the end of `recipient`; `feeMode`
+  and the end of `sponsorRef` when a sponsorship pays; and, once the draft is
+  back, `maxFee` raw with its plain reading. The card reads these from the
+  message the wallet is given.
 
 ## Claim
 
@@ -64,9 +83,11 @@ it.
   chosen first, up to 16 a claim.
 - The fee comes out of what is claimed. Transfers too small to cover it are
   refused before signing.
+- The same card lists each `pendingIds` entry's end with its transfer, in the
+  order the wallet shows them, and the draft's `maxFee`.
 - Nothing waiting is one sentence.
 
-## Request Money
+## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the
   request with one signature: no fee, nothing sent. It is open for 24 hours.

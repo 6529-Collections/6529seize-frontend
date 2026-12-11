@@ -5,6 +5,8 @@ import {
   chainGatewayGet,
   type ChainIdentity,
 } from "@/lib/chain-identity/gateway";
+import { chainNetworkId } from "@/lib/chain-identity/network";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 
 /**
  * The chain reads the Transactions page uses, each checked into a plain
@@ -36,8 +38,28 @@ export interface OpsFacts {
   readonly ruleVersion: number;
   readonly currencyAsset: Hex;
   readonly maxValidityMs: number;
-  /** The operations it runs, by name. */
+  /**
+   * The operations it runs, by name; one the list gives no name is kept
+   * by its code ("0x0b02"), so the page still shows a line for it.
+   */
   readonly names: ReadonlySet<string>;
+}
+
+/** An operation row's name, else its code as four hex digits; else null. */
+function opName(row: unknown): string | null {
+  if (!isRecord(row)) {
+    return null;
+  }
+  if (typeof row["name"] === "string" && row["name"] !== "") {
+    return row["name"];
+  }
+  const code = row["opType"];
+  return typeof code === "number" &&
+    Number.isInteger(code) &&
+    code >= 0 &&
+    code <= 0xffff
+    ? `0x${code.toString(16).padStart(4, "0")}`
+    : null;
 }
 
 export function opsFacts(data: unknown): OpsFacts | null {
@@ -48,9 +70,10 @@ export function opsFacts(data: unknown): OpsFacts | null {
   const maxValidityMs = count(data["maxValidityMs"]);
   const rows = Array.isArray(data["ops"]) ? data["ops"] : [];
   const names = new Set(
-    rows.flatMap((row) =>
-      isRecord(row) && typeof row["name"] === "string" ? [row["name"]] : []
-    )
+    rows.flatMap((row) => {
+      const name = opName(row);
+      return name === null ? [] : [name];
+    })
   );
   if (ruleVersion === null || maxValidityMs === null) {
     return null;
@@ -67,11 +90,21 @@ export async function readOps(signal?: AbortSignal): Promise<OpsFacts | null> {
   return opsFacts(await chainGatewayGet<unknown>("/v1/ops", { signal }));
 }
 
-/** The network the gateway's head names, from its status read. */
+/**
+ * The network every draft here must be for, as the site's identity screens
+ * take it (chainNetworkId): the build's NEXT_PUBLIC_CHAIN_NETWORK_ID when
+ * it names one, and only without it the network the gateway's node reads.
+ * Null when neither names one.
+ */
 export async function readNetwork(signal?: AbortSignal): Promise<Hex | null> {
-  const status = await chainGateway.getStatus(signal);
-  const network = status?.head?.network ?? status?.finalized?.network;
-  return isWord(network) ? (lower(network) as Hex) : null;
+  try {
+    return await chainNetworkId(signal);
+  } catch (error) {
+    if (error instanceof ChainOperationError) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /** One held transfer, for its recipient or its sender. */
@@ -201,34 +234,47 @@ export async function readHeld(
 
 /** A wallet's own rules on the chain (GET /v1/wallets/{w}), as Send reads them. */
 export interface WalletRulesFacts {
-  /** A lock in force: the wallet sends nothing. */
+  /** A lock in force: the wallet's everyday signer can't pay alone. */
   readonly locked: boolean;
-  /** Members other than the wallet itself must sign its MONEY changes. */
-  readonly needsOthers: boolean;
-  /** What its daily limit lets it send now; null when it has none. */
+  /**
+   * The wallet's own key alone meets its MONEY rule: it pays any amount,
+   * locked or not, with no daily limit.
+   */
+  readonly moneyAlone: boolean;
+  /**
+   * The wallet's own key alone meets its EVERYDAY rule: while not locked,
+   * it pays up to what is left of the daily limit.
+   */
+  readonly everydayAlone: boolean;
+  /** What is left of the daily limit now; null when the read didn't say. */
   readonly dailyLeft: bigint | null;
-  readonly dailyLimit: bigint | null;
   /** A change of its rules or a recovery is waiting. */
   readonly waiting: boolean;
   /** Its members' addresses, the keys that sign for it. */
   readonly members: readonly string[];
 }
 
+/** The rule classes a transfer reads (chain-tx shared.rs class). */
 const MONEY = 1;
+const EVERYDAY = 4;
 /** A rule's member node (chain-tx shared.rs node::MEMBER). */
 const NODE_MEMBER = 1;
 
 /**
- * Whether MONEY's rule is met by the wallet alone: its run is one member
- * node, the wallet's own (member `own`). Anything else needs another signer.
+ * Whether a class's rule is met by the wallet alone: its run is one member
+ * node, the wallet's own (member `own`). No rule, or any other run, is
+ * read as needing another signer, so the page never offers a transfer the
+ * chain would refuse (wallet_rules.rs meets_minimal is false for a class
+ * with no rule).
  */
-function moneyAlone(nodes: readonly unknown[], own: number): boolean {
-  const money = nodes.filter((n) => isRecord(n) && n["class"] === MONEY);
-  if (money.length === 0) {
-    return true;
-  }
-  const only = money[0];
-  if (money.length > 1 || !isRecord(only) || own < 0) {
+function aloneMeets(
+  nodes: readonly unknown[],
+  ruleClass: number,
+  own: number
+): boolean {
+  const run = nodes.filter((n) => isRecord(n) && n["class"] === ruleClass);
+  const only = run[0];
+  if (run.length !== 1 || !isRecord(only) || own < 0) {
     return false;
   }
   const arg = only["arg"];
@@ -255,20 +301,15 @@ function walletRulesFacts(
       typeof m["address"] === "string" &&
       lower(m["address"]) === lower(wallet)
   );
-  const alone = moneyAlone(nodes, own);
   const lock = isRecord(data["lock"]) ? data["lock"] : null;
   const everyday = isRecord(data["everyday"]) ? data["everyday"] : null;
-  const limit =
-    everyday && digits(everyday["dailyLimit"])
-      ? BigInt(everyday["dailyLimit"])
-      : null;
   const left =
     everyday && digits(everyday["left"]) ? BigInt(everyday["left"]) : null;
   return {
     locked: lock !== null && lock["live"] !== false,
-    needsOthers: !alone,
-    dailyLimit: limit !== null && limit > 0n ? limit : null,
-    dailyLeft: limit !== null && limit > 0n ? left : null,
+    moneyAlone: aloneMeets(nodes, MONEY, own),
+    everydayAlone: aloneMeets(nodes, EVERYDAY, own),
+    dailyLeft: left,
     waiting: data["pending"] !== null && data["pending"] !== undefined,
     members: members.flatMap((m) =>
       isRecord(m) && isAddress(m["address"]) ? [lower(m["address"])] : []

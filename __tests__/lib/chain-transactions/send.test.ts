@@ -14,6 +14,7 @@ import {
   checkAmount,
   checkRecipient,
   checksumOk,
+  earlierWaits,
   fullAddress,
   handleOf,
   holdOf,
@@ -21,6 +22,7 @@ import {
   parseAmount,
   plainAmount,
   transferAsk,
+  walletCheck,
   walletRulesLine,
   type FeeQuote,
 } from "@/lib/chain-transactions/send";
@@ -279,7 +281,13 @@ describe("4: what the address is", () => {
 });
 
 describe("5: held transfers", () => {
-  const base = { amount: 5n * UNIT, to: OTHER, now: 1_000, date };
+  const base = {
+    amount: 5n * UNIT,
+    claimRuns: true,
+    to: OTHER,
+    now: 1_000,
+    date,
+  };
 
   it("holds Sign while either read is asked", () => {
     expect(holdOf({ ...base, toHeld: undefined, fromHeld: held() }).block).toBe(
@@ -290,8 +298,17 @@ describe("5: held transfers", () => {
     );
   });
 
-  it("is off where the gateway has no held read, or the chain holds nothing", () => {
-    expect(holdOf({ ...base, toHeld: null, fromHeld: null }).state).toBe("off");
+  it("holds Sign where the chain runs claims and the gateway has no held read (404)", () => {
+    const hold = holdOf({ ...base, toHeld: null, fromHeld: null });
+    expect(hold.state).toBe("unknown");
+    expect(hold.block).toBe(true);
+    expect(hold.note?.key).toBe("transactions.send.hold.unknownTo");
+  });
+
+  it("is off where the chain runs no claims and has no held read, or holds nothing", () => {
+    expect(
+      holdOf({ ...base, claimRuns: false, toHeld: null, fromHeld: null }).state
+    ).toBe("off");
     expect(
       holdOf({ ...base, toHeld: held({ holdsNow: false }), fromHeld: held() })
         .state
@@ -366,65 +383,55 @@ describe("5: held transfers", () => {
   });
 });
 
-describe("8: the wallet's rules", () => {
+describe("8: the wallet's rules, on the chain's own path (wallet_rules.rs judge)", () => {
+  // The wallet's key alone meets EVERYDAY, not MONEY: the two-signer
+  // policy, with a daily limit.
   const rules = (over: Partial<WalletRulesFacts> = {}): WalletRulesFacts => ({
     locked: false,
-    needsOthers: false,
-    dailyLeft: null,
-    dailyLimit: null,
+    moneyAlone: false,
+    everydayAlone: true,
+    dailyLeft: 3n * UNIT,
     waiting: false,
-    members: [FROM],
+    members: [FROM, OTHER],
     ...over,
   });
+  const line = (over: Partial<WalletRulesFacts>, amount = UNIT) =>
+    walletRulesLine({ rules: rules(over), identityKind: "identity", amount });
 
   it("has nothing to say for a wallet without rules", () => {
     expect(
       walletRulesLine({ rules: null, identityKind: "identity", amount: UNIT })
     ).toBeNull();
-    expect(
-      walletRulesLine({
-        rules: rules(),
-        identityKind: "identity",
-        amount: UNIT,
-      })
-    ).toBeNull();
   });
 
-  it.each([
-    ["locked", { locked: true }, "transactions.send.rules.locked"],
-    [
-      "needing other signers",
-      { needsOthers: true },
-      "transactions.send.rules.cosign",
-    ],
-  ])("refuses a wallet %s", (_name, over, key) => {
-    expect(
-      walletRulesLine({
-        rules: rules(over),
-        identityKind: "identity",
-        amount: UNIT,
-      })?.key
-    ).toBe(key);
+  it("lets a key that alone meets MONEY pay any amount, locked or not, with no daily limit", () => {
+    expect(line({ moneyAlone: true }, 1_000n * UNIT)).toBeNull();
+    expect(line({ moneyAlone: true, locked: true, dailyLeft: 0n })).toBeNull();
   });
 
-  it("points above the daily limit to the validator app or Desktop", () => {
-    const line = walletRulesLine({
-      rules: rules({ dailyLimit: 10n * UNIT, dailyLeft: 3n * UNIT }),
-      identityKind: "identity",
-      amount: 4n * UNIT,
-    });
-    expect(line).toEqual({
+  it("sends a wallet whose key alone meets neither rule to its other signers", () => {
+    expect(line({ everydayAlone: false })?.key).toBe(
+      "transactions.send.rules.cosign"
+    );
+  });
+
+  it("refuses EVERYDAY's payment while the wallet is locked", () => {
+    expect(line({ locked: true })?.key).toBe("transactions.send.rules.locked");
+  });
+
+  it("points above what is left of the daily limit to the validator app", () => {
+    expect(line({}, 4n * UNIT)).toEqual({
       tone: "bad",
       key: "transactions.send.rules.daily",
       values: { left: "3" },
     });
-    expect(
-      walletRulesLine({
-        rules: rules({ dailyLimit: 10n * UNIT, dailyLeft: 3n * UNIT }),
-        identityKind: "identity",
-        amount: 3n * UNIT,
-      })
-    ).toBeNull();
+    expect(line({}, 3n * UNIT)).toBeNull();
+  });
+
+  it("holds Sign when the read gave no daily figure", () => {
+    expect(line({ dailyLeft: null })?.key).toBe(
+      "transactions.send.rules.unread"
+    );
   });
 
   it("says where a shared wallet sends", () => {
@@ -484,5 +491,53 @@ describe("the transfer asked for", () => {
     });
     expect(ask.feeMode).toBe(1);
     expect(ask.sponsorRef).toBe(cover.allowanceId);
+  });
+});
+
+describe("the check card before the draft is back", () => {
+  it("names the amount raw and plain, and the recipient's end, with no fee limit yet", () => {
+    expect(
+      walletCheck({ amount: 12n * UNIT + 5n, to: OTHER, cover: null })
+    ).toEqual({
+      amountRaw: "12000000000000000005",
+      amount: "12.000000000000000005",
+      recipientEnd: "22222222",
+      sponsor: null,
+      maxFeeRaw: null,
+      maxFee: null,
+    });
+  });
+
+  it("names the sponsor and the end of the allowance a sponsored prompt shows", () => {
+    const cover = {
+      allowanceId: `0x${"5a".repeat(30)}7E41`,
+      sponsor: "0x2D6A9F3B8E1C7D5A4F0E9B2C6D8A1F3E5B7C9D04",
+    } as unknown as Cover;
+    expect(walletCheck({ amount: UNIT, to: OTHER, cover }).sponsor).toEqual({
+      address: "0x2d6a9f3b8e1c7d5a4f0e9b2c6d8a1f3e5b7c9d04",
+      refEnd: "7e41",
+    });
+  });
+});
+
+describe("9: a transaction this browser sent from the wallet that no block holds yet", () => {
+  it("holds Sign while one waits, since the next would take the same number", () => {
+    expect(earlierWaits(["final", "waiting"])).toEqual({
+      tone: "bad",
+      key: "transactions.send.earlier.waiting",
+    });
+  });
+
+  it("says it is checking while a state is read", () => {
+    expect(earlierWaits(["final", undefined])?.key).toBe(
+      "transactions.send.earlier.checking"
+    );
+  });
+
+  it("has nothing to say once each is in a block, settled or gone", () => {
+    expect(earlierWaits([])).toBeNull();
+    expect(
+      earlierWaits(["in_block", "final", "failed", "dropped", "expired"])
+    ).toBeNull();
   });
 });

@@ -51,6 +51,22 @@ export function txStateOf(
   }
 }
 
+/**
+ * The records this browser kept of transactions `wallet` signed that a
+ * block may still take: not replaced, and not past their expiry at `now`.
+ */
+export const openFrom = (
+  records: readonly TxRecord[],
+  wallet: string,
+  now: number
+): TxRecord[] =>
+  records.filter(
+    (r) =>
+      r.from === wallet.toLowerCase() &&
+      r.replaced !== true &&
+      now < r.expiresAt
+  );
+
 /** Whether the state can still change. */
 export const isSettled = (state: TxState): boolean =>
   state === "final" ||

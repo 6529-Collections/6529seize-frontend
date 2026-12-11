@@ -9,6 +9,7 @@ import {
   isSettled,
   keepRecord,
   markReplaced,
+  openFrom,
   placeGone,
   readRecords,
   recordOf,
@@ -183,6 +184,36 @@ describe("the record this browser keeps", () => {
       JSON.stringify([record(4, { amount: "12 $fake6529" }), record(5)])
     );
     expect(readRecords().map((r) => r.signedAt)).toEqual([5]);
+  });
+
+  it("finds the wallet's own transactions a block may still take: not replaced, not expired", () => {
+    const records = [
+      record(1),
+      record(2, { replaced: true }),
+      record(3, { expiresAt: 100 }),
+      record(4, { from: "0x3333333333333333333333333333333333333333" }),
+      record(5, { kind: "claim", items: 2 }),
+    ];
+    expect(
+      openFrom(
+        records,
+        "0x1111111111111111111111111111111111111111",
+        1_000
+      ).map((r) => r.signedAt)
+    ).toEqual([1, 5]);
+    // The wallet as the page may hold it, checksummed.
+    expect(
+      openFrom(
+        records,
+        "0x1111111111111111111111111111111111111111"
+          .toUpperCase()
+          .replace("0X", "0x"),
+        1_000
+      )
+    ).toHaveLength(2);
+    expect(
+      openFrom(records, "0x1111111111111111111111111111111111111111", 4_000_000)
+    ).toEqual([]);
   });
 });
 

@@ -8,7 +8,7 @@ import "@/i18n/namespaces/transactions";
 
 import type { DraftAsk } from "./checkedDraft";
 import type { HeldItem } from "./reads";
-import type { Say } from "./send";
+import { plainAmount, type Say } from "./send";
 
 /**
  * Claim's checks, as the 6529 validator app's Claim makes them (held.js):
@@ -24,7 +24,6 @@ import type { Say } from "./send";
 const ZERO32: Hex = `0x${"00".repeat(32)}`;
 const lower = (value: string): string => value.toLowerCase();
 
-/** What can be claimed: a transfer holding more than 0. */
 /**
  * The address a held transfer came from: its sender as an address, or as
  * an address word (twelve zero bytes, then the address); null otherwise.
@@ -37,6 +36,7 @@ export function senderAddress(sender: string): Hex | null {
   return /^0x0{24}[0-9a-f]{40}$/.test(s) ? `0x${s.slice(26)}` : null;
 }
 
+/** What can be claimed: a transfer holding more than 0. */
 export const claimable = (items: readonly HeldItem[]): HeldItem[] =>
   items.filter((item) => item.amount > 0n);
 
@@ -118,6 +118,82 @@ export function claimCheck(
 export const claimBody = (ids: readonly string[]): { pendingIds: Hex[] } => ({
   pendingIds: [...new Set(ids.map(lower))].sort() as Hex[],
 });
+
+/**
+ * What the wallet's signature request shows for a claim, to compare before
+ * signing, as the 6529 validator app's Claim table says it (held.js
+ * check): each pendingId's last 8 characters, in the order the body and
+ * the wallet list them, with the transfer it is; and, once the draft is
+ * back, the fee limit as the wallet writes it, base units with all 18
+ * decimal places, with its plain reading.
+ */
+export interface ClaimWalletCheck {
+  readonly ids: readonly {
+    readonly end: string;
+    readonly item: HeldItem | null;
+  }[];
+  /** The signed maxFee; null until the draft is back. */
+  readonly maxFeeRaw: string | null;
+  readonly maxFee: string | null;
+}
+
+const endsOf = (pendingIds: readonly string[], items: readonly HeldItem[]) => {
+  const byId = new Map(items.map((item) => [lower(item.pendingId), item]));
+  return pendingIds.map((id) => ({
+    end: lower(id).slice(-8),
+    item: byId.get(lower(id)) ?? null,
+  }));
+};
+
+/** The card for a claim not drafted yet: the body's order, no fee limit. */
+export function claimWalletCheck(
+  ids: readonly string[],
+  items: readonly HeldItem[]
+): ClaimWalletCheck {
+  return {
+    ids: endsOf(claimBody(ids).pendingIds, items),
+    maxFeeRaw: null,
+    maxFee: null,
+  };
+}
+
+/**
+ * The card read from the typed data's message the wallet is given:
+ * body.pendingIds in its own order and header.maxFee. Null for a message
+ * that isn't a claim's.
+ */
+export function claimSignedCheck(
+  message: Readonly<Record<string, unknown>>,
+  items: readonly HeldItem[]
+): ClaimWalletCheck | null {
+  const header = message["header"];
+  const body = message["body"];
+  const ids =
+    typeof body === "object" && body !== null
+      ? (body as Readonly<Record<string, unknown>>)["pendingIds"]
+      : undefined;
+  const fee =
+    typeof header === "object" && header !== null
+      ? (header as Readonly<Record<string, unknown>>)["maxFee"]
+      : undefined;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    !ids.every(
+      (id) => typeof id === "string" && /^0x[0-9a-fA-F]{64}$/.test(id)
+    ) ||
+    typeof fee !== "string" ||
+    !/^\d{1,39}$/.test(fee)
+  ) {
+    return null;
+  }
+  const maxFee = BigInt(fee);
+  return {
+    ids: endsOf(ids as string[], items),
+    maxFeeRaw: maxFee.toString(),
+    maxFee: plainAmount(maxFee),
+  };
+}
 
 /** PENDING_CLAIM of `ids` by `wallet` for itself, lane 0, no sponsor. */
 export function claimAsk(wallet: string, ids: readonly string[]): DraftAsk {

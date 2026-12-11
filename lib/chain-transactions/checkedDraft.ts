@@ -13,7 +13,11 @@ import {
 } from "@/lib/chain/codec/ops";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
-import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  digestOf,
+  expectedNetworkId,
+} from "@/lib/chain-identity/operation";
 import {
   pinnedTypes,
   type PinnedTypes,
@@ -30,9 +34,10 @@ import {
  * copy, frozen.
  *
  * The site's base check (`verifyDraft` in lib/chain-identity/operation.ts)
- * stays as it is for the identity screens. This one adds what it leaves
- * out: the exact keys of the message, header and body, the type list, the
- * domain and a network that must be named, authRef, the fee mode and its
+ * stays as it is for the identity screens. This one holds its network pin
+ * (NEXT_PUBLIC_CHAIN_NETWORK_ID) and adds what it leaves out: the exact
+ * keys of the message, header and body, the type list, the domain and a
+ * network that must be named, authRef, the fee mode and its
  * sponsor, ethRef, the rule version, the lane each operation may use, a fee
  * limit no higher than the page showed, the work limit, the time window and
  * the clocks.
@@ -516,6 +521,16 @@ function domainProblems(
     domain["version"] !== "1"
   ) {
     return ["it isn't for the 6529 network"];
+  }
+  // The build's network, when it names one, as the site's own draft check
+  // holds it (verifyDraft): never only the network the drafting gateway
+  // names.
+  const pinned = expectedNetworkId();
+  if (
+    pinned !== null &&
+    (typeof domain["salt"] !== "string" || lower(domain["salt"]) !== pinned)
+  ) {
+    return ["it isn't for the network this site is built for"];
   }
   return ctx.networkId !== null &&
     typeof domain["salt"] === "string" &&

@@ -9,7 +9,7 @@ import { shortHex } from "@/components/chain-identity/chainIdentityUi";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { offeredGroups, type TxRow } from "@/lib/chain-transactions/rows";
 import type { TxRecord } from "@/lib/chain-transactions/status";
@@ -19,8 +19,14 @@ import { useHeld, useTxBase, useTxRecords } from "./useTxBase";
 
 const ROW =
   "tw-flex tw-items-start tw-gap-3 tw-rounded-lg tw-px-3 tw-py-3 tw-no-underline";
-const TAG =
-  "tw-shrink-0 tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-border-white/10 tw-px-2.5 tw-py-0.5 tw-text-xs tw-text-iron-300";
+/** A row with a tag: the tag under the line on a phone, beside it wider. */
+const TAGGED_ROW =
+  "tw-flex tw-flex-col tw-items-start tw-gap-2 tw-rounded-lg tw-px-3 tw-py-3 sm:tw-flex-row sm:tw-gap-3";
+const TAG_SHAPE =
+  "tw-shrink-0 tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-px-2.5 tw-py-0.5 tw-text-xs";
+const TAG = `${TAG_SHAPE} tw-border-white/10 tw-text-iron-300`;
+const TAG_LINK = `${TAG_SHAPE} tw-border-primary-300/40 tw-text-primary-300 tw-no-underline hover:tw-border-primary-300 hover:tw-text-primary-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`;
+const VALIDATOR_PAGE = "/validator";
 
 function RowBody({
   locale,
@@ -32,7 +38,7 @@ function RowBody({
   return (
     <span className="tw-min-w-0 tw-flex-1">
       <span className="tw-block tw-text-[15px] tw-font-semibold tw-leading-6 tw-text-iron-50">
-        {t(locale, row.name)}
+        {t(locale, row.name, row.values ?? {})}
       </span>
       <span className="tw-mt-0.5 tw-block tw-text-sm tw-leading-6 tw-text-iron-400">
         {t(locale, row.line)}
@@ -54,6 +60,7 @@ function Row({
       <Link
         href={where.href}
         data-row={row.id}
+        data-op={row.op}
         className={`${ROW} hover:tw-bg-white/[0.04] focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
       >
         <RowBody locale={locale} row={row} />
@@ -64,11 +71,22 @@ function Row({
       </Link>
     );
   }
-  const tag = `transactions.where.${where.kind}` as const;
+  const tag = t(locale, `transactions.where.${where.kind}`);
   return (
-    <div data-row={row.id} className={ROW}>
+    <div
+      data-row={row.id}
+      data-op={row.op}
+      data-other={row.values === undefined ? undefined : ""}
+      className={TAGGED_ROW}
+    >
       <RowBody locale={locale} row={row} />
-      <span className={TAG}>{t(locale, tag)}</span>
+      {where.kind === "validatorApp" ? (
+        <Link href={VALIDATOR_PAGE} className={TAG_LINK}>
+          {tag}
+        </Link>
+      ) : (
+        <span className={TAG}>{tag}</span>
+      )}
     </div>
   );
 }
@@ -188,6 +206,15 @@ export default function TransactionsPage() {
         </div>
       )}
       <Recent locale={locale} records={records ?? []} />
+      <p className="tw-mb-6 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+        {tRich(locale, "transactions.page.validatorApp", {
+          link: (
+            <Link key="link" href={VALIDATOR_PAGE} className={TX_LINK}>
+              {t(locale, "transactions.page.validatorAppLink")}
+            </Link>
+          ),
+        })}
+      </p>
       <div className="tw-flex tw-flex-col tw-gap-6">
         {groups.map((g) => (
           <section

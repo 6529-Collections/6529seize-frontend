@@ -49,10 +49,12 @@ import {
   SendFee,
   SignButton,
   TotalLine,
+  WalletCheckCard,
 } from "./SendParts";
 import {
   answerOf,
   pickFrom,
+  planCheck,
   SEND_IDLE,
   signTransfer,
   useBalances,
@@ -71,7 +73,7 @@ import {
   TxSignIn,
   TxStatus,
 } from "./txUi";
-import { txKey, useHeld, useTxBase } from "./useTxBase";
+import { txKey, useEarlierWaiting, useHeld, useTxBase } from "./useTxBase";
 
 type HeldRead = UseQueryResult<HeldFacts | "unknown" | null>;
 
@@ -81,6 +83,7 @@ function holdFor(input: {
   readonly units: bigint | null;
   readonly toHeld: HeldRead;
   readonly fromHeld: HeldRead;
+  readonly claimRuns: boolean;
   readonly now: number;
   readonly locale: SupportedLocale;
 }): Hold | null {
@@ -92,6 +95,7 @@ function holdFor(input: {
     amount: units,
     toHeld: answerOf(input.toHeld),
     fromHeld: answerOf(input.fromHeld),
+    claimRuns: input.claimRuns,
     to,
     now: input.now,
     date: (ms) => formatUtcDateTime(locale, ms),
@@ -106,6 +110,7 @@ function sendPlan(input: {
   readonly units: bigint | null;
   readonly hold: Hold | null;
   readonly rulesSay: Say | null;
+  readonly earlier: Say | null;
   readonly shown: Quote | null;
   readonly facts: OpsFacts;
   readonly networkId: Hex | null;
@@ -119,6 +124,7 @@ function sendPlan(input: {
     hold === null ||
     hold.block ||
     input.rulesSay !== null ||
+    input.earlier !== null ||
     shown === null ||
     networkId === null
   ) {
@@ -380,6 +386,7 @@ function SendForm({
     units: amount.units,
     toHeld,
     fromHeld,
+    claimRuns: facts.names.has("PENDING_CLAIM"),
     now,
     locale,
   });
@@ -388,6 +395,7 @@ function SendForm({
     identityKind: me.kind,
     amount: amount.units,
   });
+  const earlier = useEarlierWaiting(from, now);
   const busy = phase.kind === "signing" || phase.kind === "sending";
   const plan = busy
     ? null
@@ -398,6 +406,7 @@ function SendForm({
         units: amount.units,
         hold,
         rulesSay,
+        earlier,
         shown,
         facts,
         networkId,
@@ -499,6 +508,13 @@ function SendForm({
           <TotalLine locale={locale} units={amount.units} shown={shown} />
         )}
 
+        {phase.kind === "signing" && (
+          <WalletCheckCard locale={locale} check={phase.check} />
+        )}
+        {plan !== null && (phase.kind === "idle" || phase.kind === "error") && (
+          <WalletCheckCard locale={locale} check={planCheck(plan)} />
+        )}
+        <SayLine locale={locale} say={earlier} />
         {phase.kind === "confirm" && plan !== null ? (
           <ConfirmBox
             locale={locale}

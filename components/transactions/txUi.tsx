@@ -57,6 +57,44 @@ export function SayLine({
   );
 }
 
+/** An EIP-712 field's name, or a figure, as the wallet writes it. */
+export const WalletField = ({ children }: { readonly children: string }) => (
+  <code className={`${TX_MONO} tw-text-iron-50`}>{children}</code>
+);
+
+/**
+ * The card that says what to compare in the wallet's signature request
+ * before signing: its heading and lede, then the lines it is given.
+ */
+export function WalletCheckFrame({
+  locale,
+  children,
+}: {
+  readonly locale: SupportedLocale;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby="tx-wallet-check"
+      data-wallet-check=""
+      className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/[0.06] tw-p-4"
+    >
+      <h2
+        id="tx-wallet-check"
+        className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50"
+      >
+        {t(locale, "transactions.check.head")}
+      </h2>
+      <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-300">
+        {t(locale, "transactions.check.lede")}
+      </p>
+      <ol className="tw-mb-0 tw-mt-3 tw-flex tw-list-decimal tw-flex-col tw-gap-2 tw-pl-5 tw-text-sm tw-leading-6 tw-text-iron-200">
+        {children}
+      </ol>
+    </section>
+  );
+}
+
 /** A Transactions page: its title, its one-line lede and a way back. */
 export function TxFrame({
   locale,

@@ -9,6 +9,8 @@ import {
   claimAskProblem,
   claimBody,
   claimCheck,
+  claimSignedCheck,
+  claimWalletCheck,
   defaultPick,
   senderAddress,
   soonestFirst,
@@ -16,6 +18,7 @@ import {
 import { draftFee, quote, type Drafter } from "@/lib/chain-transactions/flow";
 import type { HeldItem } from "@/lib/chain-transactions/reads";
 import type { ChainDraft } from "@/lib/chain-identity/gateway";
+import { nodeDraft } from "@/tests/support/transactionsGateway";
 
 /**
  * Claim (the validator app's held.js Claim, P61 1.10): what can be
@@ -219,5 +222,61 @@ describe("a claim is signed by the wallet for itself", () => {
     expect(
       claimAskProblem({ principal: null, body: { pendingIds: seventeen } })?.key
     ).toBe("transactions.claim.check.tooMany");
+  });
+});
+
+describe("the claim's check card, against the message the wallet is given", () => {
+  const items = [item(3, 25n * UNIT, 10), item(1, 7n * UNIT, 20)];
+  // The draft as the node writes it at rule version 16 (the sandbox's
+  // gateway, built on the page's own codec): u64 and up as strings.
+  const message = nodeDraft(
+    {
+      opType: "PENDING_CLAIM",
+      signer: WALLET,
+      body: claimBody([id(3), id(1)]),
+    },
+    1_800_000_000_000
+  ).typedData.message as unknown as {
+    header: Record<string, unknown>;
+    body: { pendingIds: string[] };
+  };
+
+  it("lists each pendingId's end in the message's order, with its transfer, and the draft's maxFee", () => {
+    const check = claimSignedCheck(message, items);
+    expect(check?.ids.map((i) => i.end)).toEqual(
+      message.body.pendingIds.map((p) => p.slice(-8))
+    );
+    expect(check?.ids.map((i) => i.item?.amount)).toEqual([
+      7n * UNIT,
+      25n * UNIT,
+    ]);
+    // Two items: 328 bytes and a maxWork of 353,700 at the floors, and
+    // 9/4 of that, raw as the wallet shows it and read plainly.
+    expect(message.header["maxFee"]).toBe("13914000000000000");
+    expect(check?.maxFeeRaw).toBe("13914000000000000");
+    expect(check?.maxFee).toBe("0.013914");
+  });
+
+  it("before the draft is back, lists the body's order and no fee limit", () => {
+    expect(claimWalletCheck([id(3), id(1)], items)).toEqual({
+      ids: [
+        { end: "00000001", item: items[1] },
+        { end: "00000003", item: items[0] },
+      ],
+      maxFeeRaw: null,
+      maxFee: null,
+    });
+  });
+
+  it("reads nothing from a message that isn't a claim's", () => {
+    expect(
+      claimSignedCheck({ header: message.header, body: {} }, items)
+    ).toBeNull();
+    expect(
+      claimSignedCheck(
+        { ...message, header: { ...message.header, maxFee: 13914 } },
+        items
+      )
+    ).toBeNull();
   });
 });

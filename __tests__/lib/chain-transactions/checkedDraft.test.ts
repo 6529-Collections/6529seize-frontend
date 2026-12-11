@@ -3,10 +3,12 @@
  */
 import type { Hex } from "viem";
 
+import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import { toHex } from "@/lib/chain/codec/ce";
 import { encodeUnsignedTx, txHeader, txIdOf } from "@/lib/chain/codec/envelope";
 import { BALANCE_TRANSFER, PENDING_CLAIM } from "@/lib/chain/codec/ops";
 import type { ChainDraft, ChainTypedData } from "@/lib/chain-identity/gateway";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError, digestOf } from "@/lib/chain-identity/operation";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
@@ -16,6 +18,25 @@ import {
   type DraftAsk,
   type DraftCheckContext,
 } from "@/lib/chain-transactions/checkedDraft";
+import { readNetwork } from "@/lib/chain-transactions/reads";
+
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        ...(globalThis as { __testPublicEnv?: object }).__testPublicEnv,
+      };
+    },
+  };
+});
+
+afterEach(() => {
+  setTestPublicEnv({});
+  jest.restoreAllMocks();
+});
 
 /**
  * The whole-draft check (Send's item 9, and Claim's): a draft the node
@@ -475,5 +496,40 @@ describe("a draft that isn't what was asked is refused before signing", () => {
     expect(refused(draft, claim)).toContain(
       "it claims other transfers than the ones you chose"
     );
+  });
+});
+
+describe("the network pin", () => {
+  const ask = sendAsk();
+  const PINNED: Hex = `0x${"0".repeat(60)}6531`;
+  const gatewayNames = (network: Hex) =>
+    jest.spyOn(chainGateway, "getStatus").mockResolvedValue({
+      head: { network },
+      finalized: { network },
+    } as Awaited<ReturnType<typeof chainGateway.getStatus>>);
+
+  it("refuses a draft for the gateway's network when the build pins another", () => {
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: PINNED });
+    // The page was told the gateway's network, and the draft is for it.
+    expect(draftProblems(nodeDraft(ask), ask, ctx)).toContain(
+      "it isn't for the network this site is built for"
+    );
+  });
+
+  it("passes a draft for the pinned network", () => {
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK });
+    expect(draftProblems(nodeDraft(ask), ask, ctx)).toEqual([]);
+  });
+
+  it("takes the build's network over the gateway's", async () => {
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: PINNED });
+    const status = gatewayNames(NETWORK);
+    await expect(readNetwork()).resolves.toBe(PINNED);
+    expect(status).not.toHaveBeenCalled();
+  });
+
+  it("takes the gateway's network only when the build names none", async () => {
+    gatewayNames(NETWORK);
+    await expect(readNetwork()).resolves.toBe(NETWORK);
   });
 });
