@@ -172,7 +172,7 @@ export const scopeWords = (
 /**
  * A grant's status. A grant that covers votes starts after the next daily
  * TDH update; one for ratings only is active at once (the chain never
- * makes it pending), so it never shows the pending words. For the giver,
+ * makes it pending), so it never shows the pending words. For the grantor,
  * an ended grant that covered votes says when those votes count again.
  */
 export function statusWords(
@@ -194,7 +194,7 @@ export function statusWords(
 }
 
 /**
- * Who gave or holds a grant, as the node names them: the handle when the
+ * Who made or holds a grant, as the node names them: the handle when the
  * page knows it, else "identity 0x1234…abcd" or "wallet 0x1234…abcd".
  */
 export function partyWords(
@@ -220,7 +220,7 @@ export function partyWords(
   );
 }
 
-/** The identity that gave a grant. */
+/** The identity that made a grant. */
 export const giverWords = (
   locale: SupportedLocale,
   grant: Pick<PtdhGrant, "grantor">,

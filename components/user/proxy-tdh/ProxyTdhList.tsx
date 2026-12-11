@@ -27,7 +27,7 @@ interface ProxyTdhListProps {
   readonly empty: string;
   readonly grants: readonly PtdhGrant[];
   readonly handles: Readonly<Record<string, string>>;
-  /** Whether the viewer gave these grants, so ended ones say when votes return. */
+  /** Whether the viewer made these grants, so ended ones say when votes return. */
   readonly viewerIsGiver: boolean;
 }
 
@@ -106,7 +106,7 @@ export default function ProxyTdhList({
   );
 }
 
-/** "to" the holder on the giver's list; "from" the giver on the holder's. */
+/** "to" the holder on the grantor's list; "from" the grantor on the holder's. */
 function sideWords(
   locale: SupportedLocale,
   side: ProxyTdhSide,

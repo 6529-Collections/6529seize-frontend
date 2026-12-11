@@ -26,7 +26,7 @@ describe("/network/proxy-tdh", () => {
     expect(heading.nextElementSibling).toBe(diagram);
     expect(
       screen.getByRole("img", {
-        name: "Your TDH goes as proxy TDH, with an amount and an end date, to another identity that votes with it for you. Either of you can end it.",
+        name: "You grant another identity proxy TDH: an amount of your TDH, until an end date, that it votes with for you. Either of you can end it.",
       })
     ).toBeInTheDocument();
     expect(screen.getByTestId("contents-dropdown")).toHaveAttribute(
@@ -40,7 +40,7 @@ describe("/network/proxy-tdh", () => {
     render(<ProxyTdhNetworkPage />);
     expect(
       screen.getByText(
-        "Proxy TDH lets other identities use your TDH for you. It lasts until a date the giver sets, and either side can end it sooner."
+        "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner."
       )
     ).toBeInTheDocument();
     expect(
@@ -64,9 +64,10 @@ describe("/network/proxy-tdh", () => {
     ).toBeInTheDocument();
   });
 
-  it("never calls proxy TDH a loan", () => {
+  it("never calls proxy TDH a loan or a gift", () => {
     const { container } = render(<ProxyTdhNetworkPage />);
     expect(container.textContent).not.toMatch(/\b(lend|lent|loan|lending)\b/i);
+    expect(container.textContent).not.toMatch(/\b(give[sn]?|gave|giver)\b/i);
   });
 
   it("has its own title and description", () => {

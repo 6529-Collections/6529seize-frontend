@@ -40,7 +40,7 @@ function grant(overrides: Partial<PtdhGrant>): PtdhGrant {
   };
 }
 
-/** `count` grants given by `grantor`, indexes from `from`. */
+/** `count` grants made by `grantor`, indexes from `from`. */
 const givenPage = (from: number, count: number, grantor: Hex = ALICE) =>
   Array.from({ length: count }, (_, i) =>
     grant({ grantId: word(from + i), index: from + i, grantor })
@@ -77,7 +77,7 @@ describe("ptdhGateway.grantsByGiver", () => {
     );
   });
 
-  it("refuses a grant given by someone else", async () => {
+  it("refuses a grant made by someone else", async () => {
     gatewayGet.mockResolvedValueOnce([
       ...givenPage(0, 1),
       ...givenPage(1, 1, BOB),

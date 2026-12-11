@@ -113,13 +113,15 @@ describe("UserPageProxyTdh", () => {
     renderTab();
     expect(
       screen.getByText(
-        "Proxy TDH lets other identities use your TDH for you. It lasts until a date the giver sets, and either side can end it sooner."
+        "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner."
       )
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Reading proxy TDH from the 6529 Network…"
     );
-    expect(await screen.findByText("Proxy TDH alice gave")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Proxy TDH alice granted")
+    ).toBeInTheDocument();
     expect(read).toHaveBeenCalledWith(
       { handle: "alice", wallets: [WALLET] },
       expect.anything()
@@ -130,34 +132,44 @@ describe("UserPageProxyTdh", () => {
     read.mockResolvedValue(lists());
     renderTab();
     expect(
-      await screen.findByText("alice hasn't given any proxy TDH.")
+      await screen.findByText("alice hasn't granted any proxy TDH.")
     ).toBeInTheDocument();
     expect(screen.getByText("Proxy TDH alice holds")).toBeInTheDocument();
     expect(
-      screen.getByText("No one has given alice proxy TDH.")
+      screen.getByText("No one has granted alice proxy TDH.")
     ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(
+      /\b(give[sn]?|gave|giver)\b/i
+    );
   });
 
   it("speaks to the viewer on their own identity", async () => {
     mockConnected = { handle: "Alice", consolidation_key: "other-key" };
     read.mockResolvedValue(lists());
     renderTab();
-    expect(await screen.findByText("Proxy TDH you gave")).toBeInTheDocument();
     expect(
-      screen.getByText("You haven't given any proxy TDH.")
+      await screen.findByText("Proxy TDH you granted")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You haven't granted any proxy TDH.")
     ).toBeInTheDocument();
     expect(screen.getByText("Proxy TDH you hold")).toBeInTheDocument();
     expect(
-      screen.getByText("No one has given you proxy TDH.")
+      screen.getByText("No one has granted you proxy TDH.")
     ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(
+      /\b(give[sn]?|gave|giver)\b/i
+    );
   });
 
   it("speaks to a visitor as one when neither side has a consolidation key", async () => {
     mockConnected = { handle: "bob", consolidation_key: "" };
     read.mockResolvedValue(lists());
     renderTab({ ...PROFILE, consolidation_key: "" } as ApiIdentity);
-    expect(await screen.findByText("Proxy TDH alice gave")).toBeInTheDocument();
-    expect(screen.queryByText("Proxy TDH you gave")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Proxy TDH alice granted")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Proxy TDH you granted")).not.toBeInTheDocument();
   });
 
   it("says when the identity has none on the 6529 Network", async () => {
@@ -168,7 +180,9 @@ describe("UserPageProxyTdh", () => {
         "alice has no identity on the 6529 Network yet, so there is no proxy TDH to show."
       )
     ).toBeInTheDocument();
-    expect(screen.queryByText("Proxy TDH alice gave")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Proxy TDH alice granted")
+    ).not.toBeInTheDocument();
   });
 
   it("shows a failed read with a retry, never as an empty list", async () => {
@@ -179,13 +193,13 @@ describe("UserPageProxyTdh", () => {
       "Couldn't read proxy TDH from the 6529 Network."
     );
     expect(
-      screen.queryByText("alice hasn't given any proxy TDH.")
+      screen.queryByText("alice hasn't granted any proxy TDH.")
     ).not.toBeInTheDocument();
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByText("alice hasn't given any proxy TDH.")
+      await screen.findByText("alice hasn't granted any proxy TDH.")
     ).toBeInTheDocument();
   });
 
@@ -208,7 +222,7 @@ describe("UserPageProxyTdh", () => {
     );
   });
 
-  it("names a holder wallet and a giver with no handle", async () => {
+  it("names a holder wallet and a grantor with no handle", async () => {
     read.mockResolvedValue(
       lists({
         holds: [
@@ -228,7 +242,7 @@ describe("UserPageProxyTdh", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps ended grants behind Show ended, with the giver's vote words", async () => {
+  it("keeps ended grants behind Show ended, with the grantor's vote words", async () => {
     mockConnected = { handle: "alice", consolidation_key: "alice-key" };
     read.mockResolvedValue(
       lists({

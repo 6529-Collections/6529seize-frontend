@@ -62,7 +62,7 @@ describe("readProxyTdh", () => {
     expect(byHolder).not.toHaveBeenCalled();
   });
 
-  it("reads what the identity gave and what it and each wallet hold", async () => {
+  it("reads what the identity granted and what it and each wallet hold", async () => {
     findIdentity.mockResolvedValue({ principalId: ALICE, wallets: [WALLET] });
     const older = grant({ grantId: word(1), index: 0 });
     const newer = grant({

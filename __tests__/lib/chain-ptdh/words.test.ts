@@ -168,7 +168,7 @@ describe("statusWords", () => {
     );
   });
 
-  it("tells the giver when votes count again after a grant for votes ends", () => {
+  it("tells the grantor when votes count again after a grant for votes ends", () => {
     expect(statusWords(EN, grantOf("ended", { decisions: true }), true)).toBe(
       "Ended. Your votes count again after the next daily TDH update"
     );

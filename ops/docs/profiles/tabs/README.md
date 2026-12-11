@@ -39,7 +39,7 @@ owned by:
   older proxies with their accept, reject and revoke actions, at
   `/{user}/proxy`.
 - [Proxy TDH in the Proxy Tab](feature-proxy-tdh-tab.md): the proxy TDH an
-  identity gave and holds on the 6529 Network.
+  identity granted and holds on the 6529 Network.
 - [Profile Subscriptions Tab](feature-subscriptions-tab.md): subscription
   balance/settings/top-up/upcoming/history at `/{user}/subscriptions`.
 

@@ -5,7 +5,7 @@ Parent: [Profiles Tabs](README.md)
 ## Overview
 
 The first section of the `Proxy` tab at `/{user}/proxy` lists the proxy TDH an
-identity gave and the proxy TDH it holds on the 6529 Network. Every visitor
+identity granted and the proxy TDH it holds on the 6529 Network. Every visitor
 sees it. It only reads; nothing is signed here. On your own identity, the
 [older proxies](feature-proxy-tab.md) follow it.
 
@@ -22,13 +22,13 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 ## What the Tab Shows
 
 - An intro: "Proxy TDH lets other identities use your TDH for you. It lasts
-  until a date the giver sets, and either side can end it sooner."
-- Two lists. On your own identity they are `Proxy TDH you gave` and
-  `Proxy TDH you hold`. On another identity they are `Proxy TDH <name> gave`
-  and `Proxy TDH <name> holds`.
+  until a date set when it's granted, and either side can end it sooner."
+- Two lists. On your own identity they are `Proxy TDH you granted` and
+  `Proxy TDH you hold`. On another identity they are
+  `Proxy TDH <name> granted` and `Proxy TDH <name> holds`.
 - Each row shows:
   - the amount in whole TDH, such as `12,000 TDH`;
-  - `to <holder>` or `from <giver>`. A known handle links to its identity
+  - `to <holder>` or `from <grantor>`. A known handle links to its identity
     page. Otherwise the row says `identity 0x1234…abcd` or
     `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
     on its own adds `held by wallet 0x1234…abcd`;
@@ -40,7 +40,7 @@ sees it. It only reads; nothing is signed here. On your own identity, the
   - `Starts after the next daily TDH update`, only for a proxy that covers
     votes. A proxy for ratings only is active at once.
   - `Ended`.
-  - For the giver, on their own identity:
+  - For the grantor, on their own identity:
     `Ended. Your votes count again after the next daily TDH update`, until
     those votes count again.
 - Active and starting proxies come first. Ended ones sit behind
@@ -51,9 +51,10 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - It finds the identity on the 6529 Network by the page's handle, as long as
   that identity also holds one of the page's wallets, else by the page's
   wallets.
-- It reads, at the chain head, every page of the proxy TDH the identity gave,
-  the proxy TDH it holds, and the proxy TDH each of its wallets holds on its
-  own. Each row is checked against the identity or wallet it was read for.
+- It reads, at the chain head, every page of the proxy TDH the identity
+  granted, the proxy TDH it holds, and the proxy TDH each of its wallets
+  holds on its own. Each row is checked against the identity or wallet it
+  was read for.
 
 ## States
 
@@ -61,6 +62,6 @@ sees it. It only reads; nothing is signed here. On your own identity, the
 - A failed read: `Couldn't read proxy TDH from the 6529 Network.` with
   `Try again`. It never shows an empty list in place of an error.
 - No identity on the 6529 Network yet: the tab says so.
-- Empty lists: `You haven't given any proxy TDH.`,
-  `No one has given you proxy TDH.`, or the same with the identity's name.
+- Empty lists: `You haven't granted any proxy TDH.`,
+  `No one has granted you proxy TDH.`, or the same with the identity's name.
 - Only ended proxies: `None of it is active now.` above `Show ended (N)`.

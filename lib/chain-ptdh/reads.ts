@@ -10,7 +10,7 @@ import { ptdhGateway, type PtdhGrant } from "./gateway";
 interface ProxyTdhLists {
   /** Null when the identity has no identity on the 6529 Network yet. */
   readonly principalId: Hex | null;
-  /** The proxy TDH it gave, newest first. */
+  /** The proxy TDH it granted, newest first. */
   readonly gave: readonly PtdhGrant[];
   /**
    * The proxy TDH it holds, its own and its wallets' each, latest end date
@@ -64,9 +64,9 @@ async function handlesOf(
 }
 
 /**
- * Reads the proxy TDH an identity gave and holds. The principal id comes
- * from the chain's identity read, never from the proxy TDH summary, which
- * answers zeros for an id nobody has.
+ * Reads the proxy TDH an identity granted and holds. The principal id
+ * comes from the chain's identity read, never from the proxy TDH summary,
+ * which answers zeros for an id nobody has.
  */
 export async function readProxyTdh(
   target: ChainRatingTarget,

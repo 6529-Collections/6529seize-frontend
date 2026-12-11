@@ -9,7 +9,7 @@ import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 
 export type PtdhStatus = "pending" | "active" | "ended";
 
-/** Who gave or holds proxy TDH: an identity, or one wallet on its own. */
+/** Who granted or holds proxy TDH: an identity, or one wallet on its own. */
 export interface PtdhParty {
   readonly kind: "identity" | "wallet";
   readonly principalId: Hex | null;
@@ -44,7 +44,7 @@ export interface PtdhScope {
 
 export interface PtdhGrant {
   readonly grantId: Hex;
-  /** Its place in the giver's list, the by-giver pages' cursor. */
+  /** Its place in the grantor's list, the by-grantor pages' cursor. */
   readonly index: number;
   readonly grantor: Hex;
   readonly grantee: PtdhParty;
@@ -65,9 +65,10 @@ export interface PtdhGrant {
 }
 
 /**
- * What an identity or a wallet gave and holds in all. The node answers this
- * for any well-formed id, with zeros for one that has none, so a zero
- * summary never says whether an identity exists.
+ * What an identity or a wallet granted and holds in all (the node's `gave`
+ * and `holds`). The node answers this for any well-formed id, with zeros
+ * for one that has none, so a zero summary never says whether an identity
+ * exists.
  */
 export interface PtdhHolder {
   readonly holder: PtdhParty;
@@ -171,7 +172,7 @@ async function allGrants(
 }
 
 export const ptdhGateway = {
-  /** The grants an identity gave, oldest first. */
+  /** The grants an identity made, oldest first. */
   grantsByGiver: (principalId: Hex, signal?: AbortSignal) =>
     allGrants(
       `/v1/ptdh/grants/by-grantor/${lower(principalId)}`,
@@ -192,7 +193,7 @@ export const ptdhGateway = {
       signal
     ),
 
-  /** What an identity or a wallet gave and holds in all. */
+  /** What an identity or a wallet granted and holds in all. */
   holder: async (id: Hex, signal?: AbortSignal): Promise<PtdhHolder> => {
     // A 2xx with no JSON or no data reads as undefined, and data: null as
     // null. Anything but an object with a holder object is no answer.

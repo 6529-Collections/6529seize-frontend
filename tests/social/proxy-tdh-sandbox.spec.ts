@@ -182,7 +182,7 @@ async function answerOlderProxies(
   return release;
 }
 
-/** Answers the gateway reads the tab makes; `failGave` fails the giver's list. */
+/** Answers the gateway reads the tab makes; `failGave` fails the grantor's list. */
 async function answerGateway(page: Page, state: { failGave: boolean }) {
   // Anything else the page asks the gateway: not found.
   await page.route(`${GATEWAY}/**`, (route) =>
@@ -219,7 +219,7 @@ async function answerGateway(page: Page, state: { failGave: boolean }) {
 /**
  * The proxy TDH section of the identity page's Proxy tab, reached through
  * the old /{user}/proxy-tdh route, in a build with a chain gateway. It reads
- * answers given here: what the signed-in identity gave and holds, the ended
+ * answers set here: what the signed-in identity granted and holds, the ended
  * proxy behind its toggle, and a failed read with Try again. The build runs
  * past the identity freeze, so Older proxies below it keeps only the actions
  * proxy TDH doesn't replace, and hides once none are left. Then
@@ -242,7 +242,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     );
   });
 
-  test("lists what the identity gave and holds, with ended proxies behind a toggle", async ({
+  test("lists what the identity granted and holds, with ended proxies behind a toggle", async ({
     page,
   }) => {
     await answerGateway(page, { failGave: false });
@@ -252,7 +252,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
 
     const tab = page.getByTestId("proxy-tdh-tab");
     await expect(
-      tab.getByRole("heading", { name: "Proxy TDH you gave", exact: true })
+      tab.getByRole("heading", { name: "Proxy TDH you granted", exact: true })
     ).toBeVisible();
 
     const gave = tab.getByTestId("proxy-tdh-gave");
@@ -329,7 +329,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       page
         .getByTestId("proxy-tdh-tab")
-        .getByRole("heading", { name: "Proxy TDH you gave", exact: true })
+        .getByRole("heading", { name: "Proxy TDH you granted", exact: true })
     ).toBeVisible();
     const older = page.getByTestId("older-proxies");
     await expect(
@@ -376,7 +376,7 @@ test.describe("Proxy TDH @auth @local-only", () => {
     await expect(
       page
         .getByTestId("proxy-tdh-tab")
-        .getByRole("heading", { name: "Proxy TDH you gave", exact: true })
+        .getByRole("heading", { name: "Proxy TDH you granted", exact: true })
     ).toBeVisible();
   });
 

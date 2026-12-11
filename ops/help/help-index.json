@@ -12384,7 +12384,8 @@
         "proxy tdh votes",
         "someone votes for me",
         "vote for someone else",
-        "give my tdh to someone"
+        "give my tdh to someone",
+        "grant proxy tdh to someone"
       ],
       "keywords": [
         "proxy",
@@ -12398,12 +12399,12 @@
         "identity"
       ],
       "facts": [
-        "Proxy TDH lets other identities use your TDH for you. It lasts until a date the giver sets, and either side can end it sooner.",
-        "/network/proxy-tdh explains proxy TDH. It opens with one picture: your TDH goes, as proxy TDH with an amount and an end date, to another identity that votes with it for you.",
-        "The giver chooses who gets proxy TDH, how much, what it covers and until when. The TDH stays the giver's. The identity that holds it can use it only for what the giver chose, until that date.",
+        "Proxy TDH lets other identities use your TDH for you. It lasts until a date set when it's granted, and either side can end it sooner.",
+        "/network/proxy-tdh explains proxy TDH. It opens with one picture: you grant another identity proxy TDH, an amount of your TDH until an end date, that it votes with for you.",
+        "You choose who holds proxy TDH, how much, what it covers and until when. The TDH stays yours. The identity that holds it can use it only for what you chose, until that date.",
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
-        "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes ends, the giver's votes count again after the next daily TDH update.",
+        "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
         "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
       ],
       "canonical_path": "/network/proxy-tdh",
@@ -12428,6 +12429,7 @@
         "proxy tdh tab",
         "my proxy tdh",
         "proxy tdh i gave",
+        "proxy tdh i granted",
         "proxy tdh i hold",
         "who holds my tdh"
       ],
@@ -12437,14 +12439,15 @@
         "proxy",
         "tdh",
         "gave",
+        "granted",
         "holds",
         "ended"
       ],
       "facts": [
-        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity gave and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
-        "On your own identity the lists are Proxy TDH you gave and Proxy TDH you hold. On another identity they are Proxy TDH <name> gave and Proxy TDH <name> holds.",
-        "Each row shows the amount in whole TDH, who holds it or gave it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
-        "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you gave says your votes count again after the next daily TDH update, until they do.",
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
         "Ended proxies sit behind Show ended (N).",
         "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
       ],

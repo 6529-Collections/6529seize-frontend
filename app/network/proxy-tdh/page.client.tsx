@@ -68,8 +68,8 @@ export default function ProxyTdhNetworkPage() {
 }
 
 /**
- * The picture: your TDH goes, as proxy TDH with an amount and an end date,
- * to another identity that votes with it for you; either side can end it.
+ * The picture: you grant another identity proxy TDH, an amount of your TDH
+ * until an end date, that it votes with for you; either side can end it.
  */
 function ProxyTdhDiagram({ locale }: { readonly locale: SupportedLocale }) {
   const say = (name: string) => t(locale, key(`diagram.${name}`));
