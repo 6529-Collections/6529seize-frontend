@@ -249,7 +249,7 @@ describe("a draft of what was asked", () => {
     const ask = sendAsk();
     const draft = nodeDraft(ask, {
       typedExtra: (typed) => {
-        const { name, version, salt } = typed.domain as Record<string, unknown>;
+        const { name, version, salt } = typed.domain;
         return { ...typed, domain: { salt, version, name } };
       },
     });
