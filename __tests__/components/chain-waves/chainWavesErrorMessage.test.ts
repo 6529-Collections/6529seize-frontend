@@ -3,6 +3,7 @@ import {
   chainWriteDetails,
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
+import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 
 const CHARGED = "The change didn't go through, and its fee was still charged.";
@@ -32,6 +33,32 @@ describe("chainWavesErrorMessage", () => {
       expect(chainWavesErrorMessage("en-US", refused(name))).toBe(
         `${CHARGED} ${sentence}`
       );
+    }
+  );
+
+  it.each([
+    ["an edit", "edit"],
+    ["a vote", "vote"],
+    ["an entry", "entry"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says the 6529 Network doesn't take %s its rules don't run, whether the node won't draft it or refuses it signed, and charged nothing",
+    (_label, write) => {
+      const notDrafted = new ChainGatewayError(
+        422,
+        "not_admitted",
+        "rule version 16 doesn't run operation 0x060c version 1"
+      );
+      const refusedSigned = new ChainGatewayError(
+        422,
+        "inadmissible",
+        "0x0106 UNKNOWN_OP, detail 0"
+      );
+      for (const refused of [notDrafted, refusedSigned]) {
+        expect(chainWavesErrorMessage("en-US", refused, write)).toBe(
+          "The 6529 Network doesn't take this change yet."
+        );
+      }
     }
   );
 

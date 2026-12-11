@@ -384,7 +384,7 @@ export default async function proxy(req: NextRequest) {
     // so they are answered here, before the staging gate, and add no route.
     // Every other path pays only isXtdhGrantsPath's string compares.
     if (isXtdhGrantsPath(req.nextUrl.pathname)) {
-      return xtdhGrantsPathResponse(req.nextUrl.pathname, new Date());
+      return await xtdhGrantsPathResponse(req.nextUrl.pathname, new Date());
     }
 
     const redirectResponse = handleRedirects(req);

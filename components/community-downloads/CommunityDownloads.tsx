@@ -70,8 +70,8 @@ function XtdhGrantsCard() {
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         From 11 to 14 December 2026, a CSV file of every xTDH grant comes out
-        each day after 01:30 UTC. The title link always leads to the newest
-        file.
+        each day after the xTDH update. The title link always leads to the
+        newest file.
       </p>
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
         {XTDH_GRANTS_FILE_DAYS.map((day) => (
