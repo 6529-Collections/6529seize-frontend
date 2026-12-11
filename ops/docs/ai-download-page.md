@@ -163,13 +163,14 @@ issues in their own lead.
   member states plus Réunion, Guadeloupe, Martinique, French Guiana,
   Mayotte, Saint-Martin and Åland. "US" covers the United States plus
   Puerto Rico, Guam, the US Virgin Islands, American Samoa, the
-  Northern Mariana Islands and the US Minor Outlying Islands. These
-  answers are never cached and vary by the country header. Where the
-  license doesn't apply, the row says which country the site found and
-  links to Hugging Face, and a test checks that each of these rows keeps
-  its link. If the check fails, the row offers "Check again". The page
-  asks, and can do no more: the registry index lists every entry's CIDs,
-  and anyone can read it.
+  Northern Mariana Islands and the US Minor Outlying Islands. "GB"
+  covers the United Kingdom plus Gibraltar, Jersey, Guernsey and the
+  Isle of Man. These answers are never cached and vary by the country
+  header. Where the license doesn't apply, the row says which country
+  the site found and links to Hugging Face, and a test checks that each
+  of these rows keeps its link. If the check fails, the row offers
+  "Check again". The page asks, and can do no more: the registry index
+  lists every entry's CIDs, and anyone can read it.
 
   Only production has the country behaviour. Staging and a local
   server have none, so the three rows there say the site couldn't tell

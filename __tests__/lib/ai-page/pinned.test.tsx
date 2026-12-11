@@ -536,6 +536,25 @@ describe("/ai/models/pinned/files/[name]", () => {
       expect([code, aiPinnedCountryAllows(us, code)]).toEqual([code, false]);
       expect([code, aiPinnedCountryAllows(eu, code)]).toEqual([code, true]);
     }
+    // Gibraltar and the Crown Dependencies: refused where GB is excluded
+    // (all three models), allowed for a license excluding only EU or US.
+    const only = (excluded: string[]): AiPinnedEntry => ({
+      ...eu,
+      license: {
+        ...eu.license,
+        territories: { appliesTo: ["serve", "pin"], excluded },
+      },
+    });
+    for (const code of ["GI", "JE", "GG", "IM"]) {
+      for (const entry of limited) {
+        const allows = aiPinnedCountryAllows(entry, code);
+        expect([entry.name, code, allows]).toEqual([entry.name, code, false]);
+      }
+      for (const excluded of [["EU"], ["US"]]) {
+        const allows = aiPinnedCountryAllows(only(excluded), code);
+        expect([excluded, code, allows]).toEqual([excluded, code, true]);
+      }
+    }
   });
 
   it("excludes only codes the country check can match", () => {

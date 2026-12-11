@@ -141,7 +141,7 @@ export const AI_PINNED_EU = [
 
 /**
  * Places a license's territory may cover that geolocation codes on their
- * own. A license excluding the EU or the US is refused in these too, so
+ * own. A license excluding the EU, the US or GB is refused in these too, so
  * the site fails closed wherever any part of that territory might apply.
  */
 export const AI_PINNED_TERRITORY_PARTS: ReadonlyMap<string, readonly string[]> =
@@ -151,6 +151,8 @@ export const AI_PINNED_TERRITORY_PARTS: ReadonlyMap<string, readonly string[]> =
     ["EU", [...AI_PINNED_EU, "RE", "GP", "MQ", "GF", "YT", "MF", "AX"]],
     // US territories with codes of their own.
     ["US", ["US", "PR", "GU", "VI", "AS", "MP", "UM"]],
+    // Gibraltar and the Crown Dependencies.
+    ["GB", ["GB", "GI", "JE", "GG", "IM"]],
   ]);
 
 // Codes a geolocation service gives when it can't name a country: unknown,
@@ -166,8 +168,8 @@ export function aiPinnedViewerCountry(header: string | null): string | null {
 /**
  * Whether an entry's license applies in the visitor's country. An entry
  * with no territory limit applies everywhere. One with a limit applies
- * only in a known country outside its excluded list, in which "EU" and
- * "US" stand for every code in AI_PINNED_TERRITORY_PARTS. An unknown
+ * only in a known country outside its excluded list, in which "EU", "US"
+ * and "GB" stand for every code in AI_PINNED_TERRITORY_PARTS. An unknown
  * country is refused.
  */
 export function aiPinnedCountryAllows(
