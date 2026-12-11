@@ -21,6 +21,9 @@ const FAILURE_TTL_MS = 30 * 1000;
  * The longest one refresh may run before it counts as failed. A load sends
  * its RPC requests one after another: the block, the chain and code, the
  * head, the listing, then one Multicall per 60 subjects for their details.
+ * While a release is open, it walks subjects back to the sealed releases:
+ * one round per version walked back, for every subject at once, and
+ * usually one round in all.
  * It then fetches each subject's payload by CID, 24 at a time, and the
  * document texts and media manifests. One RPC request that spends all its
  * retries takes about 79 s (five 15 s attempts and 3.75 s of backoff), and

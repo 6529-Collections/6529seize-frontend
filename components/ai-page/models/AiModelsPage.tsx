@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -9,6 +11,7 @@ import {
   type AiModelSection,
 } from "@/lib/ai-page/models";
 import ValidatorFold from "@/components/validator-page/ValidatorFold";
+import { LINK } from "@/components/validator-page/validatorStyles";
 import AiPageFrame, { AI_MUTED } from "../AiPageFrame";
 import InlineText from "../InlineText";
 import AiModelCard, { formatGB } from "./AiModelCard";
@@ -170,6 +173,11 @@ export default function AiModelsPage({
             ))}
           </ul>
         </ValidatorFold>
+        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6">
+          <Link href="/ai/models/pinned" className={LINK}>
+            {t(LOCALE, "ai.models.pinnedLink")}
+          </Link>
+        </p>
       </div>
       <div className="tw-mt-8 tw-min-w-0">
         <AiModelsView

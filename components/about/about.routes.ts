@@ -150,6 +150,7 @@ const ABOUT_CONTENTS_NAV_GROUPS: readonly AboutContentsNavGroup[] = [
       descriptionId: "xtdh",
     }),
     aboutRouteItem("xtdh-allocations", "/xtdh", "xtdhAllocations"),
+    aboutRouteItem("network-proxy-tdh", "/network/proxy-tdh", "proxyTdh"),
     aboutRouteItem("network-wave-score", "/network/wave-score", "waveScore"),
     aboutRouteItem("rep-categories", "/rep/categories", "repCategories", {
       activePathPrefixes: ["/rep/categories/"],

@@ -1,8 +1,9 @@
 /**
  * The EIP-712 types of the operations this site signs, pinned here from the
- * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16) so the
- * digest a wallet or session key signs never depends on types the gateway
- * sends. A draft whose txId is not the digest under these types is refused.
+ * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16 and
+ * P65) so the digest a wallet or session key signs never depends on types
+ * the gateway sends. A draft whose txId is not the digest under these types
+ * is refused.
  */
 
 type Field = readonly [name: string, type: string];
@@ -112,7 +113,7 @@ const WAVES_BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["entryId", "bytes32"],
     ["expectedVersion", "uint32"],
   ],
-  // Rule version 16 (P61 "Submission edits"): withdrawal's fields, then
+  // Rule version 17 (P61 "Submission edits"): withdrawal's fields, then
   // the new content's as SUBMISSION_CREATE has them.
   SubmissionEdit: [
     ["entryId", "bytes32"],
@@ -302,8 +303,16 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["memo", "bytes32"],
   ],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
-  // votes and polls (lib/chain-waves); and rule version 16's entry edit.
+  // votes and polls (lib/chain-waves); and rule version 17's entry edit.
   ...WAVES_BODIES,
+  // Rule version 10 (P65, proxy TDH): a grant and its end (lib/chain-ptdh).
+  PtdhGrant: [
+    ["scope", "GrantScope"],
+    ["endDay", "uint32"],
+    ["grantees", "PtdhGrantee[]"],
+    ["amounts", "uint64[]"],
+  ],
+  PtdhRevoke: [["grantIds", "bytes32[]"]],
 };
 
 const NESTED: Readonly<Record<string, readonly Field[]>> = {
@@ -317,6 +326,17 @@ const NESTED: Readonly<Record<string, readonly Field[]>> = {
     ["limit", "uint128"],
   ],
   ...WAVES_NESTED,
+  GrantScope: [
+    ["flags", "uint8"],
+    ["categories", "bytes32[]"],
+    ["repWaves", "bytes32[]"],
+    ["waves", "bytes32[]"],
+    ["decisions", "bytes32[]"],
+  ],
+  PtdhGrantee: [
+    ["kind", "uint8"],
+    ["id", "bytes32"],
+  ],
 };
 
 export type PinnedTypes = Record<string, { name: string; type: string }[]>;

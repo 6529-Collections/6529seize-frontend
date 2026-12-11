@@ -38,6 +38,7 @@ reference routes, and the 6529 Approvals page.
 
 - [xTDH Network Overview](feature-xtdh-network-overview.md)
 - [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
+- [Proxy TDH](feature-proxy-tdh.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [TDH Historic Boosts](feature-tdh-historic-boosts.md)
 - [Wallet Consolidation](feature-tdh-consolidation.md)

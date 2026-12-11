@@ -101,7 +101,7 @@ Scope:
     - `Brain` needs Waves enabled.
     - The iOS app hides `Subscriptions`. On the web and Android, the tab
       appears after the page loads.
-    - `Proxy` is visible only on your own profile.
+    - `Proxy` is visible to every visitor where the build has a chain gateway, otherwise only on your own identity.
   - Action: retest with expected account and device context.
 
 - Symptom: tab URL opens, then moves to another tab.
