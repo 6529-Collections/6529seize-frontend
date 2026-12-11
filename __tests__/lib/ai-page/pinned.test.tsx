@@ -558,20 +558,33 @@ describe("/ai/models/pinned/files/[name]", () => {
   });
 
   it("excludes only codes the country check can match", () => {
-    // An exclusion written as, say, "UK" would refuse no real visitor:
-    // each must be a group the check expands or an ISO region code.
+    // An exclusion the header can never carry would refuse no real
+    // visitor: each must be a group the check expands, or a code the
+    // header reader accepts, ICU names, and Intl.Locale keeps as is
+    // (so an alias, which it canonicalizes, fails).
     const regions = new Intl.DisplayNames(["en"], { type: "region" });
+    const isRegion = (code: string) =>
+      aiPinnedViewerCountry(code) === code &&
+      regions.of(code) !== code &&
+      new Intl.Locale(`und-${code}`).region === code;
+    const known = (code: string) =>
+      AI_PINNED_TERRITORY_PARTS.has(code) || isRegion(code);
+    // The guard itself: codes no header names fail it.
+    for (const code of ["XX", "ZZ", "gb", "G", "GBR"]) {
+      expect([code, known(code)]).toEqual([code, false]);
+    }
     for (const entry of limited) {
       for (const code of entry.license.territories!.excluded) {
-        const known =
-          AI_PINNED_TERRITORY_PARTS.has(code) ||
-          (/^[A-Z]{2}$/.test(code) && regions.of(code) !== code);
-        expect([entry.name, code, known]).toEqual([entry.name, code, true]);
+        expect([entry.name, code, known(code)]).toEqual([
+          entry.name,
+          code,
+          true,
+        ]);
       }
     }
     for (const parts of AI_PINNED_TERRITORY_PARTS.values()) {
       for (const code of parts) {
-        expect([code, regions.of(code) !== code]).toEqual([code, true]);
+        expect([code, isRegion(code)]).toEqual([code, true]);
       }
     }
   });

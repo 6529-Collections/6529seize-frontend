@@ -180,13 +180,16 @@ issues in their own lead.
   After each production deploy that touches this route, run one probe
   from a host in the United States:
 
-  ```
-  curl -sS -H 'CloudFront-Viewer-Country: JP' https://6529.io/ai/models/pinned/files/minimax-h3
+  ```sh
+  curl -sS -w '\n%{http_code}\n' -H 'CloudFront-Viewer-Country: JP' https://6529.io/ai/models/pinned/files/minimax-h3
   ```
 
-  It must answer 451 with `"country":"US"`: CloudFront replaced the
-  value the visitor sent. A 403 with `"JP"` means a visitor can choose
-  their country; revert the route at once.
+  It must print 451 and a body with `"country":"US"`: CloudFront
+  replaced the value the visitor sent. A 403 with `"JP"` means a visitor
+  can choose their country; revert the route at once. A 451 with
+  `"country":null` means the header was missing or joined with another
+  value: the offer then works for no one, so check that the behaviour is
+  still on the path.
 
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so

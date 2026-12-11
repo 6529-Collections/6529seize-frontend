@@ -241,6 +241,9 @@ describe("AiPinnedView's license gate", () => {
       ).toBeTruthy()
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Focus stays in the row's gate, not lost to the page.
+    expect(document.activeElement).not.toBe(document.body);
+    expect(detail.contains(document.activeElement)).toBe(true);
   });
 
   it("checks again from the CID cell's button on an open row whose check failed", async () => {

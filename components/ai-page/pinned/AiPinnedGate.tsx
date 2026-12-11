@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 
@@ -207,52 +207,68 @@ export function Gate({
   readonly text: AiPinnedGateText;
   readonly linkClass: string;
 }) {
-  let note: string | undefined;
-  if (row.territories) {
-    if (where === undefined || where === "checking") {
-      return (
-        <output className="tw-text-sm tw-text-iron-300">
-          {text.where.checking}
-        </output>
-      );
-    }
-    if (where === "failed") {
-      return (
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-          <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
-            {text.notOffered.failed}
-          </p>
-          <button type="button" onClick={onCheck} className={BUTTON}>
-            {text.where.retry}
-          </button>
-        </div>
-      );
-    }
-    const country = countryName(where.country);
-    if (!where.allowed) {
-      return (
-        <NotOffered
-          row={row}
-          country={country}
-          text={text.notOffered}
-          linkClass={linkClass}
-        />
-      );
-    }
-    note = fill(text.where.here, { country: country ?? "" });
-  }
+  // A territory-limited gate keeps one focusable wrapper through the
+  // check, so "Check again" can hand focus to it before it unmounts.
+  const region = useRef<HTMLDivElement>(null);
+  const retry = () => {
+    region.current?.focus();
+    onCheck();
+  };
   let accept: "idle" | "loading" | "failed" = "idle";
   if (state === "loading" || state === "failed") {
     accept = state;
   }
+  if (!row.territories) {
+    return (
+      <AcceptLicense
+        row={row}
+        state={accept}
+        onAccept={onAccept}
+        text={text.accept}
+      />
+    );
+  }
+  let body: ReactNode;
+  if (where === undefined || where === "checking") {
+    body = (
+      <output className="tw-text-sm tw-text-iron-300">
+        {text.where.checking}
+      </output>
+    );
+  } else if (where === "failed") {
+    body = (
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
+          {text.notOffered.failed}
+        </p>
+        <button type="button" onClick={retry} className={BUTTON}>
+          {text.where.retry}
+        </button>
+      </div>
+    );
+  } else {
+    const country = countryName(where.country);
+    body = where.allowed ? (
+      <AcceptLicense
+        row={row}
+        state={accept}
+        onAccept={onAccept}
+        text={text.accept}
+        note={fill(text.where.here, { country: country ?? "" })}
+      />
+    ) : (
+      <NotOffered
+        row={row}
+        country={country}
+        text={text.notOffered}
+        linkClass={linkClass}
+      />
+    );
+  }
   return (
-    <AcceptLicense
-      row={row}
-      state={accept}
-      onAccept={onAccept}
-      text={text.accept}
-      note={note}
-    />
+    <div ref={region} tabIndex={-1} className="focus:tw-outline-none">
+      {body}
+    </div>
   );
 }
 
