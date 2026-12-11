@@ -17,6 +17,9 @@ import { HttpFile } from '../http/http';
 export class ApiGroupCicFilter {
     'min': number | null;
     'max': number | null;
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'user_identity': string | null;
     'direction': ApiGroupFilterDirection | null;
 

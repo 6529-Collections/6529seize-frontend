@@ -86,6 +86,7 @@ let publicWavePreviewReads = 0;
 let sandboxDropReaction = null;
 let sandboxWaveGuidelinesEnabled = false;
 let sandboxArtistActivityEnabled = false;
+let sandboxValidatorSince = null;
 let sandboxCollectedStatsEnabled = false;
 let sandboxSharedPostsEnabled = false;
 let sandboxSharedPostFeedEnabled = false;
@@ -2692,6 +2693,19 @@ function handleDiagnostics(method, pathname, url, res) {
     writeJson(res, 200, { ok: true });
     return true;
   }
+  if (pathname === "/__composer-sandbox/validator-since") {
+    if (method === "DELETE") {
+      sandboxValidatorSince = null;
+      writeJson(res, 200, { ok: true });
+      return true;
+    }
+    if (method === "POST") {
+      const value = Number(url.searchParams.get("value"));
+      sandboxValidatorSince = Number.isFinite(value) ? value : null;
+      writeJson(res, 200, { ok: true });
+      return true;
+    }
+  }
   if (
     pathname === "/__composer-sandbox/public-preview" &&
     isSafeReadMethod(method)
@@ -2717,6 +2731,7 @@ function handleDiagnostics(method, pathname, url, res) {
     sandboxDropReaction = null;
     sandboxWaveGuidelinesEnabled = false;
     sandboxArtistActivityEnabled = false;
+    sandboxValidatorSince = null;
     sandboxCollectedStatsEnabled = false;
     sandboxSharedPostsEnabled = false;
     sandboxSharedPostFeedEnabled = false;
@@ -2902,6 +2917,18 @@ const mockApiExactReadRoutes = new Map([
   ["/api/feed", () => []],
 ]);
 
+function localWaveWithId(waveId) {
+  if (waveId === localWave.id) return localWave;
+  return {
+    ...localWave,
+    id: waveId,
+    description_drop: {
+      ...localWave.description_drop,
+      wave: { ...localWave.description_drop.wave, id: waveId },
+    },
+  };
+}
+
 const mockApiPatternReadRoutes = [
   // Empty, deterministic holdings keep owner/visitor Collected QA local.
   {
@@ -3035,12 +3062,21 @@ const mockApiPatternReadRoutes = [
       normalised_handle: "following-artist-0",
       query: "following-artist-0",
       artist_of_prevote_cards: sandboxArtistActivityEnabled ? [1] : [],
+      ...(sandboxValidatorSince === null
+        ? {}
+        : { validator_since: sandboxValidatorSince }),
       wallets: [],
       primary_wallet: "0x0000000000000000000000000000000000000001",
       primary_address: "0x0000000000000000000000000000000000000001",
     }),
   },
-  { pattern: /^\/api\/waves\/[^/]+$/, response: () => localWave },
+  {
+    pattern: /^\/api\/waves\/[^/]+$/,
+    // Answer with the requested id, as the API does: the wave page
+    // redirects when the loaded wave's id differs from the one in the URL.
+    response: (pathname) =>
+      localWaveWithId(decodeURIComponent(pathname.slice("/api/waves/".length))),
+  },
   {
     pattern: /^\/api\/v2\/waves\/[^/]+\/drops$/,
     response: () => ({ wave: localWaveOverview, drops: [currentLocalDrop()] }),

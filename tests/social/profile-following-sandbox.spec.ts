@@ -151,6 +151,47 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
     }
   );
 
+  test(
+    "wraps a long Validator since date instead of overflowing narrow screens",
+    { tag: "@guest" },
+    async ({ page, baseURL, request }) => {
+      const api = getSandboxApiOrigin(baseURL);
+      // September 30 is the longest date the header line can print.
+      const validatorSince = Date.UTC(2026, 8, 30);
+      expect(
+        (
+          await request.post(
+            `${api}/__composer-sandbox/validator-since?value=${validatorSince}`
+          )
+        ).ok()
+      ).toBe(true);
+      try {
+        await page.goto("/following-artist-0");
+        const line = page.getByText("Validator since September 30, 2026", {
+          exact: true,
+        });
+        const badge = page.getByRole("img", {
+          name: "Validator since: September 30, 2026",
+          exact: true,
+        });
+        for (const width of [320, 390, 768, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          await expect(line).toBeVisible();
+          await expect(badge.first()).toBeVisible();
+          await expectNoHorizontalOverflow(page);
+          if (width >= 768) {
+            // Wide screens keep the line on one 16px line.
+            expect((await line.boundingBox())?.height ?? 0).toBeLessThanOrEqual(
+              20
+            );
+          }
+        }
+      } finally {
+        await request.delete(`${api}/__composer-sandbox/validator-since`);
+      }
+    }
+  );
+
   test("keeps artist artwork alerts separate from Follow and persists toggles", async ({
     page,
     baseURL,
