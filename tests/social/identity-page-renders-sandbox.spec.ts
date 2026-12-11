@@ -220,7 +220,7 @@ async function expectNoErrorScreen(page: Page, consoleErrors: string[]) {
 
 /** The parts of the page this change adds. */
 const ADDED =
-  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-header-details],[data-runs-validators],[data-wallet-rules]";
+  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-tdh-day],[data-header-website],[data-runs-validators],[data-wallet-rules]";
 
 async function settle(page: Page) {
   await page.waitForLoadState("load");
@@ -333,33 +333,22 @@ for (const width of WIDTHS) {
                   await expect(
                     page.locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own ? 1 : 0);
+                  // Each identity has one wallet that runs validators.
                   await expect(
                     page.locator("[data-runs-validators]")
-                  ).toHaveCount(scenario.handle === north.handle ? 1 : 0);
+                  ).toHaveCount(1);
                   if (scenario.own) {
                     // Signed in with the primary: the identity's own
-                    // actions, and the primary's card open on its rules.
+                    // actions are here.
                     await expect(
                       page.getByText("Add a wallet", { exact: true }).first()
-                    ).toBeVisible();
-                    await page
-                      .locator(
-                        `button[aria-controls="consolidated-address-panel-${north.primary}"]`
-                      )
-                      .first()
-                      .click();
-                    await expect(
-                      page.locator(`[data-wallet-rules="${north.primary}"]`)
                     ).toBeVisible();
                   }
                 }
                 if (tab === "validators") {
                   await expect(
                     page.locator("[data-validator-count]")
-                  ).toHaveAttribute(
-                    "data-validator-count",
-                    scenario.handle === north.handle ? "2" : "0"
-                  );
+                  ).toHaveAttribute("data-validator-count", "2");
                 }
                 await expect(
                   page.locator("[data-identity-needs-you]")
@@ -370,6 +359,22 @@ for (const width of WIDTHS) {
                   page,
                   "main[data-profile-shell]"
                 );
+                if (tab === "wallets" && scenario.own) {
+                  // The primary's card open on its daily limit and
+                  // recovery. The card's own labels are 6529.io's, so only
+                  // the added rules are measured.
+                  await page
+                    .locator(
+                      `button[aria-controls="consolidated-address-panel-${north.primary}"]`
+                    )
+                    .first()
+                    .click();
+                  const rules = page.locator(
+                    `[data-wallet-rules="${north.primary}"]`
+                  );
+                  await expect(rules).toBeVisible();
+                  small.push(...(await smallText(page, "[data-wallet-rules]")));
+                }
                 await expectNoHorizontalOverflow(page);
                 const base = `${scenario.name}-${width.name}-${tab}`;
                 fs.mkdirSync(RENDER_DIR, { recursive: true });
