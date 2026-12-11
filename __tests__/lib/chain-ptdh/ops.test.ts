@@ -87,6 +87,8 @@ const WAVE_B: Hex = `0x${"0b".repeat(32)}`;
 const HOLDER_WALLET = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
 /** Another wallet of the giver's, beside the one that signs. */
 const GIVER_OTHER_WALLET = "0x00000000000000000000000000000000000000Ce";
+/** The TDH day in force on the day of the grants. */
+const TDH_DAY = 20_700;
 
 const grantInput = (patch: Partial<PtdhGrantInput> = {}): PtdhGrantInput => ({
   scope: {
@@ -97,6 +99,7 @@ const grantInput = (patch: Partial<PtdhGrantInput> = {}): PtdhGrantInput => ({
     decisions: [],
   },
   endDay: 20_800,
+  tdhDay: TDH_DAY,
   grantees: [identity("2b"), holderWallet(HOLDER_WALLET)],
   amounts: [5_000n, 7n],
   giverWallets: [WALLET, GIVER_OTHER_WALLET],
@@ -205,6 +208,17 @@ describe("ptdhGrantRequest", () => {
     const op = ptdhGrantRequest(giver, grantInput({ grantees, amounts: [1n] }));
     expect(op.request.body["grantees"]).toHaveLength(18);
   });
+
+  it.each([2, 366])(
+    "takes an end day %i days after the TDH day in force",
+    (days) => {
+      const op = ptdhGrantRequest(
+        giver,
+        grantInput({ endDay: TDH_DAY + days })
+      );
+      expect(op.request.body["endDay"]).toBe(TDH_DAY + days);
+    }
+  );
 
   it("drops an id repeated in a scope and sorts each list, as the node's page does", () => {
     const op = ptdhGrantRequest(
@@ -478,6 +492,24 @@ describe("ptdhGrantRequest", () => {
       "an end day past uint32",
       () => ptdhGrantRequest(giver, grantInput({ endDay: 2 ** 32 })),
       "That end date isn't one the 6529 Network takes.",
+      {},
+    ],
+    [
+      "an end day 1 day after the TDH day in force",
+      () => ptdhGrantRequest(giver, grantInput({ endDay: TDH_DAY + 1 })),
+      "A grant ends 2 to 366 days from today.",
+      { least: String(TDH_DAY + 2), most: String(TDH_DAY + 366) },
+    ],
+    [
+      "an end day 367 days after the TDH day in force",
+      () => ptdhGrantRequest(giver, grantInput({ endDay: TDH_DAY + 367 })),
+      "A grant ends 2 to 366 days from today.",
+      { least: String(TDH_DAY + 2), most: String(TDH_DAY + 366) },
+    ],
+    [
+      "a TDH day that isn't a day number",
+      () => ptdhGrantRequest(giver, grantInput({ tdhDay: Number.NaN })),
+      "Today's date on the 6529 Network isn't known yet.",
       {},
     ],
     [

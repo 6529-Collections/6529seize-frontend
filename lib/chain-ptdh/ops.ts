@@ -33,11 +33,17 @@ import type { PtdhParty, PtdhScope } from "./gateway";
  * fee. The caller reads the giver's wallets from the 6529 Network for the
  * grant (`giverWallets`), as the node's page does.
  * An id repeated in a scope is dropped instead, as the node's page does. The
- * end day must be 2 to 366 days after the TDH day in force; that depends on
- * the day, so the caller checks it, and here it is only a uint32 above 0.
+ * end day must be 2 to 366 days after the TDH day in force, which the
+ * caller reads from the 6529 Network for the grant (`tdhDay`).
  */
 
 const UINT32_MAX = 0xffff_ffff;
+/**
+ * A grant's end day, in days after the TDH day in force N: from N + 2 to
+ * N + 366 (chain-exec `ptdh/r2.rs` end_day_ok, chain-tx MAX_END_DAYS), else
+ * the chain refuses it with 0x280C.
+ */
+const END_DAYS = { least: 2, most: 366 } as const;
 const UINT64_MAX = (1n << 64n) - 1n;
 const WORD = /^0x[0-9a-f]{64}$/;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
@@ -85,6 +91,13 @@ export interface PtdhGrantInput {
   readonly scope: GrantScope;
   /** The day the grant ends, as a TDH day number. */
   readonly endDay: number;
+  /**
+   * The TDH day in force, as read from the 6529 Network for this grant (an
+   * identity's control read gives it as `tdhDay`). The end day must be 2 to
+   * 366 days after it: the chain refuses another (0x280C) only after it has
+   * charged the fee.
+   */
+  readonly tdhDay: number;
   /** The holders: identities, or wallets on their own. */
   readonly grantees: readonly PtdhParty[];
   /** One amount for every holder, or one for each in the holders' order. */
@@ -287,6 +300,28 @@ function amountValues(amounts: readonly bigint[], holders: number): bigint[] {
 }
 
 /**
+ * A grant's end day: a uint32 from END_DAYS.least to END_DAYS.most days
+ * after the TDH day in force (`tdhDay`), which must be a day number itself.
+ */
+function endDayOf(endDay: number, tdhDay: number): number {
+  if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
+    throw refused("That end date isn't one the 6529 Network takes.");
+  }
+  if (!Number.isInteger(tdhDay) || tdhDay < 0 || tdhDay > UINT32_MAX) {
+    throw refused("Today's date on the 6529 Network isn't known yet.");
+  }
+  const least = tdhDay + END_DAYS.least;
+  const most = tdhDay + END_DAYS.most;
+  if (endDay < least || endDay > most) {
+    throw refused(
+      `A grant ends ${END_DAYS.least} to ${END_DAYS.most} days from today.`,
+      { least: String(least), most: String(most) }
+    );
+  }
+  return endDay;
+}
+
+/**
  * PTDH_GRANT: the identity gives proxy TDH to each holder, from a wallet.
  * The chain refuses it from a session key and without an identity.
  */
@@ -302,10 +337,7 @@ export function ptdhGrantRequest(
     throw refused("Proxy TDH is given with a wallet, not a session key.");
   }
   const scope = scopeBody(input.scope);
-  const { endDay } = input;
-  if (!Number.isInteger(endDay) || endDay < 1 || endDay > UINT32_MAX) {
-    throw refused("That end date isn't one the 6529 Network takes.");
-  }
+  const endDay = endDayOf(input.endDay, input.tdhDay);
   const grantees = granteeBodies(input.grantees, {
     principal,
     wallets: [actor.signer.address, ...input.giverWallets],
