@@ -221,12 +221,13 @@ key), from the drop menu and the mobile menu:
 - The network refuses a disqualification in a block from a published
   decision's next result time until that result is counted, and still takes
   the fee. Less than a minute before that time, the page refuses before
-  anything is signed. Otherwise, when that time is within the gateway's
-  hour, the draft expires at that time, as an entry edit's does, and a draft
-  the gateway gives a later expiry isn't signed. A block holds a draft only
-  before it expires, so every draft the page signs has at least a minute to
-  land, and none can land after the result time. An ended or archived
-  decision counts no results, so its result time limits nothing.
+  anything is signed. Otherwise the draft expires at that time, or an hour
+  after the page asks for it when that comes first. The page always sets
+  this expiry itself, as it does for an entry edit, and a draft the gateway
+  gives a later expiry isn't signed. A block holds a draft only before it
+  expires, so every draft the page signs has at least a minute to land, and
+  none can land after the result time. An ended or archived decision counts
+  no results, so its result time limits nothing.
 - Once a block holds it, a toast says `Entry disqualified.` and the wave's
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.

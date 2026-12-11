@@ -525,7 +525,7 @@ describe("disqualifyChainEntry near a result time", () => {
   const RESULT_SOON =
     "This decision counts its next result in less than a minute, too soon for a disqualification to reach a block before it. Nothing was signed. Try again after that result is counted.";
   const LATE_DRAFT =
-    "The 6529 Network gateway drafted this disqualification to expire after the decision's next result. Nothing was signed. Try again.";
+    "The 6529 Network gateway drafted this disqualification to expire later than the page asked. Nothing was signed. Try again.";
 
   /** A published rank decision that counts its next result at `at`. */
   const resultAt = (at: number, overrides: Record<string, unknown> = {}) =>
@@ -618,14 +618,23 @@ describe("disqualifyChainEntry near a result time", () => {
     ["at the end of the gateway's hour", NOW + HOUR],
     ["beyond the gateway's hour", NOW + 2 * HOUR],
   ])(
-    "leaves the gateway's hour to a draft whose result is %s",
+    "drafts to expire after the gateway's hour, not later, when the result is %s",
     async (_name, at) => {
       gateway.getDecision.mockResolvedValue(resultAt(at));
       run.mockResolvedValueOnce(inBlock);
       await disqualifyChainEntry(config, WALLET, input());
-      expect(sentRequest()).not.toHaveProperty("expiresAt");
+      expect(sentRequest()?.expiresAt).toBe(NOW + HOUR);
     }
   );
+
+  it("refuses a draft that expires after the gateway's hour, before the wallet signs, when the result is later", async () => {
+    gateway.getDecision.mockResolvedValue(resultAt(NOW + 2 * HOUR));
+    draftExpiring(NOW + HOUR + 1);
+    await expect(disqualifyChainEntry(config, WALLET, input())).rejects.toThrow(
+      LATE_DRAFT
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
 
   it("refuses a draft that expires after the result time, before the wallet signs", async () => {
     const at = NOW + 30 * MINUTE;
@@ -661,4 +670,13 @@ describe("disqualifyChainEntry near a result time", () => {
       expect(sentRequest()).not.toHaveProperty("expiresAt");
     }
   );
+
+  it("leaves the expiry to the gateway for a published decision that counts no result", async () => {
+    gateway.getDecision.mockResolvedValue(
+      resultAt(NOW + 1_000, { config: { firstResult: "0" } })
+    );
+    run.mockResolvedValueOnce(inBlock);
+    await disqualifyChainEntry(config, WALLET, input());
+    expect(sentRequest()).not.toHaveProperty("expiresAt");
+  });
 });
