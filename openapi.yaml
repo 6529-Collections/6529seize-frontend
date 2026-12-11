@@ -17589,6 +17589,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNftLinkResponse"
+        "400":
+          description: The `url` query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market-depth/{contract}/{token_id}:
     get:
       tags:
