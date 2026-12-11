@@ -143,8 +143,9 @@ const isCounting = (decision: ChainDecision): boolean =>
  * Whether a published decision counts its next result within a minute of
  * `nowMs` (entryEdit.ts's RESULT_MARGIN_MS). From that time until the
  * result is counted the chain refuses a disqualification in a block
- * (RESULT_PENDING) and still takes its fee. An ENDED or ARCHIVED decision
- * counts no results.
+ * (RESULT_PENDING) and still takes its fee. An ENDED decision counts no
+ * more results, and an ARCHIVED one none after its last count, which
+ * isCounting covers.
  */
 const resultSoon = (decision: ChainDecision, nowMs: number): boolean =>
   decision.status === "published" && isResultDueSoon(decision, nowMs);
@@ -160,8 +161,9 @@ const resultSoon = (decision: ChainDecision, nowMs: number): boolean =>
  * expiry, so this one can't land after the result time, whatever either
  * clock says. resultSoon has already refused one with less than a minute
  * left. Null when the decision has no result time, or counts no more
- * results: an ENDED or ARCHIVED one counts none, so its stale result time
- * limits nothing.
+ * results: an ENDED one counts none, and an ARCHIVED one none after its
+ * last count, which isCounting refuses until it ends. Either way its
+ * stale result time limits nothing.
  */
 function disqualifyExpiresAt(
   decision: ChainDecision,

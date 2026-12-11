@@ -270,8 +270,10 @@ key), from the drop menu and the mobile menu:
   this expiry itself, as it does for an entry edit, and a draft the gateway
   gives a later expiry isn't signed. A block holds a draft only before it
   expires, so every draft the page signs has at least a minute to land, and
-  none can land after the result time. An ended or archived decision counts
-  no results, so its result time limits nothing.
+  none can land after the result time. An ended decision counts no more
+  results. An archived one counts at most the result that was due when it
+  was archived, and the page refuses while it does, as above. So neither
+  one's result time limits the expiry.
 - Once a block holds it, a toast says `Entry disqualified.` and the wave's
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.
@@ -286,6 +288,7 @@ Wave and decision settings other than a decision's pauses and archive, new
 waves and decisions, and new polls stay paused until their own changes reach
 this site. So does deleting someone else's entry: a wave manager or moderator
 disqualifies it instead.
+
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
