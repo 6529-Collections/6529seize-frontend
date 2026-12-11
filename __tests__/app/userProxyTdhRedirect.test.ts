@@ -40,6 +40,17 @@ describe("/{user}/proxy-tdh", () => {
     expect(new URL(target, "https://6529.io").origin).toBe("https://6529.io");
   });
 
+  it("stays on the site when the decoded segment starts with a backslash", async () => {
+    // "/%5Cexample.com/proxy-tdh" arrives as user "\example.com", and
+    // browsers read "/\" as "//".
+    await ProxyTdhRedirectPage({
+      params: Promise.resolve({ user: "\\example.com" }),
+    });
+    expect(redirectMock).toHaveBeenCalledWith("/%5Cexample.com/proxy");
+    const [[target]] = redirectMock.mock.calls as [[string]];
+    expect(new URL(target, "https://6529.io").origin).toBe("https://6529.io");
+  });
+
   it("is a 404 without a user", async () => {
     await expect(ProxyTdhRedirectPage({})).rejects.toThrow(
       "NEXT_HTTP_ERROR_FALLBACK;404"

@@ -149,10 +149,42 @@ describe("ptdhGateway.grantsByGiver", () => {
       "a family that isn't true or false",
       withScope({ ...SCOPE, families: { ...SCOPE.families, rep: "yes" } }),
     ],
+    [
+      "a category name that isn't a string",
+      withScope({ ...SCOPE, repCategories: [{ id: word(7), name: 7 }] }),
+    ],
+    ["no unlimited flag", withScope({ ...SCOPE, unlimited: undefined })],
+    ["a flag that's the string false", withScope({ ...SCOPE, nic: "false" })],
+    ["no all-decisions flag", withScope({ ...SCOPE, allDecisions: undefined })],
+    ["an any-category flag of 0", withScope({ ...SCOPE, repAnyCategory: 0 })],
+    ["no any-wave flag", withScope({ ...SCOPE, waveRepAnyWave: undefined })],
+    ["no votes-ended flag", grant({ votesEnded: undefined as never })],
+    ["a votes-ended flag of 'false'", grant({ votesEnded: "false" as never })],
     ["no grantee", grant({ grantee: null as never })],
+    [
+      "a grantee that's neither an identity nor a wallet",
+      grant({
+        grantee: { kind: "group", principalId: BOB, wallet: null } as never,
+      }),
+    ],
+    [
+      "a principal id that isn't a string",
+      grant({
+        grantee: { kind: "identity", principalId: 7, wallet: null } as never,
+      }),
+    ],
+    [
+      "a wallet that isn't a string",
+      grant({
+        grantee: { kind: "wallet", principalId: null, wallet: 7 } as never,
+      }),
+    ],
     ["an unknown status", grant({ status: "paused" as never })],
     ["an amount that isn't a string", grant({ amount: 100 as never })],
     ["no grantor", grant({ grantor: undefined as never })],
+    ["a grant id that isn't a string", grant({ grantId: 1 as never })],
+    ["an index that isn't a number", grant({ index: "0" as never })],
+    ["an end day that isn't a number", grant({ endDay: null as never })],
     ["a row that isn't an object", "grant" as unknown as PtdhGrant],
   ])("refuses a grant with %s", async (_, row) => {
     gatewayGet.mockResolvedValueOnce([...givenPage(0, 1), row]);

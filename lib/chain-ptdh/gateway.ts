@@ -126,12 +126,25 @@ const isStringOrNull = (value: unknown): boolean =>
   value === null || isString(value);
 const isStringList = (value: unknown): boolean =>
   Array.isArray(value) && value.every(isString);
+const isBoolean = (value: unknown): value is boolean =>
+  typeof value === "boolean";
 
 const STATUSES: readonly unknown[] = ["pending", "active", "ended"];
+const SCOPE_FLAGS = [
+  "unlimited",
+  "allDecisions",
+  "repAnyCategory",
+  "nic",
+  "waveRepAnyWave",
+] as const;
 const SCOPE_LISTS = ["waveRepWaves", "waves", "decisions"] as const;
 const FAMILIES = ["rep", "nic", "waveRep", "decisions"] as const;
 
-/** Whether `scope` has the lists and families a grant's words are read from. */
+/**
+ * Whether `scope` has the flags, lists and families a grant's words are read
+ * from. A flag must be true or false: a missing one, or the string "false",
+ * would change the words.
+ */
 function isScope(scope: unknown): boolean {
   if (!isRecord(scope)) {
     return false;
@@ -139,6 +152,7 @@ function isScope(scope: unknown): boolean {
   const categories = scope["repCategories"];
   const families = scope["families"];
   return (
+    SCOPE_FLAGS.every((key) => isBoolean(scope[key])) &&
     Array.isArray(categories) &&
     categories.every(
       (category) =>
@@ -148,13 +162,14 @@ function isScope(scope: unknown): boolean {
     ) &&
     SCOPE_LISTS.every((key) => isStringList(scope[key])) &&
     isRecord(families) &&
-    FAMILIES.every((key) => typeof families[key] === "boolean")
+    FAMILIES.every((key) => isBoolean(families[key]))
   );
 }
 
 /**
  * Whether `row` is a grant the page can show: the fields it pages, sorts and
- * words it by, a grantee party, and a scope with its lists and families.
+ * words it by, a grantee party, and a scope with its flags, lists and
+ * families.
  */
 function isGrant(row: unknown): row is PtdhGrant {
   if (!isRecord(row)) {
@@ -168,6 +183,7 @@ function isGrant(row: unknown): row is PtdhGrant {
     STATUSES.includes(row["status"]) &&
     isString(row["amount"]) &&
     typeof row["endDay"] === "number" &&
+    isBoolean(row["votesEnded"]) &&
     isRecord(grantee) &&
     (grantee["kind"] === "identity" || grantee["kind"] === "wallet") &&
     isStringOrNull(grantee["principalId"]) &&
