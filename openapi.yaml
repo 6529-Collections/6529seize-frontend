@@ -11653,7 +11653,6 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
       responses:
         "200":
           description: successful operation
@@ -11662,7 +11661,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiCompleteMultipartUploadResponse"
         "400":
-          description: "`media_upload_id` is not a UUID."
+          description: "The route refuses the request: `media_upload_id` is not a UUID."
           content:
             application/json:
               schema:
@@ -14891,7 +14890,7 @@ paths:
           in: query
           required: false
           schema:
-            type: integer
+            type: number
             format: int64
         - name: include_profile_groups
           description: Include pure profile groups in search results
@@ -14911,8 +14910,8 @@ paths:
                   $ref: "#/components/schemas/ApiGroupFull"
         "400":
           description: >-
-            A filter is not valid: `created_at_less_than` is not an integer or
-            `include_profile_groups` is not a boolean.
+            The route refuses the request: `created_at_less_than` is not a
+            whole number, or `include_profile_groups` is not a boolean.
           content:
             application/json:
               schema:
