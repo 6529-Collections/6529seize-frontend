@@ -145,6 +145,8 @@ function leaveNote(
   input: {
     readonly rejoinWaitMs: number | null;
     readonly nowMs: number;
+    /** What it does to signing rules that name it; null: nothing. */
+    readonly rules: string | null;
   }
 ): string {
   const effect =
@@ -153,26 +155,42 @@ function leaveNote(
       : t(locale, "chainIdentity.wallets.leaveNote", {
           date: formatUtcDateTime(locale, input.nowMs + input.rejoinWaitMs),
         });
-  return `${effect} ${t(locale, "chainIdentity.wallets.leaveAfter")}`;
+  return [effect, input.rules, t(locale, "chainIdentity.wallets.leaveAfter")]
+    .filter((part) => part !== null)
+    .join(" ");
 }
 
 /**
- * The identity's wallets: IDENTITY_REMOVE for this wallet itself, unless it
- * is the last (the 6529 Network takes a removal only from the wallet being
- * removed), and IDENTITY_JOIN, which this wallet signs first and 6529.io's
- * relay holds until the new wallet signs, on this device or another.
+ * The identity's policy as a page read it, for Add a wallet and Leave this
+ * identity under a policy in force: still being read, not read, or read.
  */
-type PolicyJoin = "none" | "reading" | "alone" | "needsOthers";
+export type PolicyGate =
+  | { readonly status: "reading" | "error" }
+  | {
+      readonly status: "read";
+      /** Bound members that meet the policy rule alone. */
+      readonly joinsAlone: readonly string[];
+      /** The members the policy in force names, and whether each is bound. */
+      readonly members: readonly {
+        readonly address: string;
+        readonly bound: boolean;
+      }[];
+      /** The members a waiting change to the policy names. */
+      readonly waitingNames: readonly string[];
+    };
+
+type PolicyJoin = "none" | "reading" | "error" | "alone" | "needsOthers";
 
 /** Under a policy in force, whether this section can offer `wallet` a join. */
 function policyJoinOf(
   policyInForce: boolean,
-  joinsAlone: readonly string[] | null | undefined,
+  policy: PolicyGate | undefined,
   wallet: string
 ): PolicyJoin {
   if (!policyInForce) return "none";
-  if (joinsAlone === null) return "reading";
-  return (joinsAlone ?? []).some((item) => sameWallet(item, wallet))
+  if (policy === undefined) return "needsOthers";
+  if (policy.status !== "read") return policy.status;
+  return policy.joinsAlone.some((item) => sameWallet(item, wallet))
     ? "alone"
     : "needsOthers";
 }
@@ -186,6 +204,108 @@ function addBodyKeyOf(policyJoin: PolicyJoin) {
   return null;
 }
 
+/** What Add a wallet says in place of its form under a policy, if anything. */
+function joinRulesHint(
+  locale: SupportedLocale,
+  policyJoin: PolicyJoin
+): string | null {
+  if (policyJoin === "needsOthers") {
+    return t(locale, "chainIdentity.wallets.addNeedsRules");
+  }
+  if (policyJoin === "error") {
+    return t(locale, "chainIdentity.wallets.rulesReadError");
+  }
+  return null;
+}
+
+type PolicyLeave =
+  | "none"
+  | "reading"
+  | "error"
+  | "unnamed"
+  | "alone"
+  | "needsOthers";
+
+/**
+ * Under a policy in force, whether `wallet` can leave by signing alone. The
+ * chain takes a wallet's leaving as a change to the rules when the policy in
+ * force or its waiting change names it, and then only with the rules met;
+ * a wallet neither names still leaves alone (chain-tx envelope.rs,
+ * `self_removal_governed`).
+ */
+function policyLeaveOf(
+  policyInForce: boolean,
+  policy: PolicyGate | undefined,
+  wallet: string
+): PolicyLeave {
+  if (!policyInForce) return "none";
+  if (policy === undefined) return "needsOthers";
+  if (policy.status !== "read") return policy.status;
+  const names = (list: readonly string[]) =>
+    list.some((item) => sameWallet(item, wallet));
+  if (names(policy.waitingNames)) return "needsOthers";
+  if (!names(policy.members.map((member) => member.address))) {
+    return "unnamed";
+  }
+  return names(policy.joinsAlone) ? "alone" : "needsOthers";
+}
+
+const LEAVE_OFFERED: ReadonlySet<PolicyLeave> = new Set([
+  "none",
+  "unnamed",
+  "alone",
+]);
+
+/** The line under the wallets about leaving, if any. */
+function leaveHintOf(
+  locale: SupportedLocale,
+  policyLeave: PolicyLeave
+): string | null {
+  switch (policyLeave) {
+    case "none":
+      return t(locale, "chainIdentity.wallets.leaveHint");
+    case "unnamed":
+    case "alone":
+      return t(locale, "chainIdentity.wallets.leaveHintUnderRules");
+    case "needsOthers":
+      return t(locale, "chainIdentity.wallets.leaveNeedsRules");
+    case "error":
+      return t(locale, "chainIdentity.wallets.rulesReadError");
+    case "reading":
+      return null;
+  }
+}
+
+/**
+ * What leaving does to signing rules that name this wallet: the chain makes
+ * each rule need every member still bound, and drops a waiting weakening or
+ * recovery; with no member left bound, the rules end (chain-exec bindings,
+ * CHAIN-SPEC 1.9's unbinding rule).
+ */
+function leaveRulesNote(
+  locale: SupportedLocale,
+  policyLeave: PolicyLeave,
+  policy: PolicyGate | undefined,
+  wallet: string
+): string | null {
+  if (policyLeave !== "alone" || policy?.status !== "read") return null;
+  const stays = policy.members.some(
+    (member) => member.bound && !sameWallet(member.address, wallet)
+  );
+  return t(
+    locale,
+    stays
+      ? "chainIdentity.wallets.leaveRulesChange"
+      : "chainIdentity.wallets.leaveRulesEnd"
+  );
+}
+
+/**
+ * The identity's wallets: IDENTITY_REMOVE for this wallet itself, unless it
+ * is the last (the 6529 Network takes a removal only from the wallet being
+ * removed), and IDENTITY_JOIN, which this wallet signs first and 6529.io's
+ * relay holds until the new wallet signs, on this device or another.
+ */
 export default function ChainIdentityWallets({
   wallet,
   config,
@@ -194,7 +314,7 @@ export default function ChainIdentityWallets({
   onChanged,
   onIncluded,
   compact,
-  joinsAlone,
+  policyRead,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
@@ -223,13 +343,13 @@ export default function ChainIdentityWallets({
       }
     | undefined;
   /**
-   * Under a policy in force: the wallets that approve a new wallet by
-   * themselves, from the identity's policy, or null while it is read. A
-   * join's signers must meet the policy's rule and this section collects
-   * one wallet's signature, so it offers a join only to such a wallet; not
-   * given, it offers none under a policy.
+   * The identity's policy, for Add a wallet and Leave under a policy in
+   * force. A change the rules govern needs their signers, and this section
+   * collects one wallet's signature, so under a policy it offers a join or
+   * a leave only where this wallet's signature alone does; not given, it
+   * offers neither under a policy.
    */
-  readonly joinsAlone?: readonly string[] | null | undefined;
+  readonly policyRead?: PolicyGate | undefined;
 }) {
   const locale = useBrowserLocale();
   const { requestAuth } = useAuth();
@@ -312,9 +432,15 @@ export default function ChainIdentityWallets({
   // In place of the form: the join already started, or why none can start.
   const policyJoin = policyJoinOf(
     control.data?.policyInForce === true,
-    joinsAlone,
+    policyRead,
     wallet
   );
+  const policyLeave = policyLeaveOf(
+    control.data?.policyInForce === true,
+    policyRead,
+    wallet
+  );
+  const leaveHintText = leaveHintOf(locale, policyLeave);
   const waitingHint = waiting
     ? t(locale, "chainIdentity.wallets.oneAtATime", {
         wallet: shortHex(waiting.joiningWallet),
@@ -322,10 +448,7 @@ export default function ChainIdentityWallets({
     : blockedText;
   // Under a policy whose rule needs more than this wallet, no join starts
   // here: this page can't collect the other approvals.
-  const joinHint =
-    policyJoin === "needsOthers"
-      ? t(locale, "chainIdentity.wallets.addNeedsRules")
-      : waitingHint;
+  const joinHint = joinRulesHint(locale, policyJoin) ?? waitingHint;
   const addBodyKey = addBodyKeyOf(policyJoin);
   const joinNoteKey =
     waitDate === null
@@ -339,9 +462,11 @@ export default function ChainIdentityWallets({
     blockedText === null &&
     (policyJoin === "none" || policyJoin === "alone");
   // Only this wallet can leave, and never as the identity's last wallet.
-  const canLeave =
+  const mayLeave =
     identity.wallets.length > 1 &&
     identity.wallets.some((item) => sameWallet(item, wallet));
+  // Under a policy, only where this wallet's signature alone does.
+  const canLeave = mayLeave && LEAVE_OFFERED.has(policyLeave);
 
   // A wallet free to join waits on the control read too before Add.
   const readinessText =
@@ -375,7 +500,11 @@ export default function ChainIdentityWallets({
     !compact?.listedElsewhere.some((listed) => sameWallet(listed, item));
 
   // Shown only while the wallet is asked to confirm leaving.
-  const leaveText = leaveNote(locale, { rejoinWaitMs, nowMs });
+  const leaveText = leaveNote(locale, {
+    rejoinWaitMs,
+    nowMs,
+    rules: leaveRulesNote(locale, policyLeave, policyRead, wallet),
+  });
 
   const startJoin = () => {
     if (!canJoin) {
@@ -475,9 +604,9 @@ export default function ChainIdentityWallets({
           </li>
         ))}
       </ul>
-      {canLeave && (
+      {mayLeave && leaveHintText !== null && (
         <p id="chain-identity-leave-hint" className={CHAIN_HINT_CLASS}>
-          {t(locale, "chainIdentity.wallets.leaveHint")}
+          {leaveHintText}
         </p>
       )}
       <ChainActionStatus

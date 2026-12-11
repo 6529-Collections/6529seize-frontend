@@ -9,7 +9,9 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Config } from "wagmi";
-import ChainIdentityWallets from "@/components/chain-identity/ChainIdentityWallets";
+import ChainIdentityWallets, {
+  type PolicyGate,
+} from "@/components/chain-identity/ChainIdentityWallets";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { chainRelay } from "@/lib/chain-identity/relay";
@@ -99,7 +101,7 @@ function renderWallets(
   rejoinWaitMs: number | null = DAY,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   compact?: { heading: string; listedElsewhere: string[] },
-  joinsAlone?: readonly string[] | null
+  policyRead?: PolicyGate
 ) {
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -112,7 +114,7 @@ function renderWallets(
       rejoinWaitMs={rejoinWaitMs}
       onChanged={jest.fn()}
       {...(compact ? { compact } : {})}
-      {...(joinsAlone === undefined ? {} : { joinsAlone })}
+      {...(policyRead === undefined ? {} : { policyRead })}
     />,
     { wrapper: Wrapper }
   );
@@ -356,6 +358,28 @@ it("keeps the wallet being added fixed while the fee is shown", async () => {
   expect(input).toBeDisabled();
 });
 
+/** A made-up third wallet, for a policy of three. */
+const THIRD_WALLET = `0x${"3d".repeat(20)}`;
+
+/**
+ * A policy read as the identity page passes it: members, all bound unless
+ * named in `unbound`, those that approve alone, and a waiting change's.
+ */
+const readPolicy = (
+  joinsAlone: readonly string[],
+  members: readonly string[] = [IDENTITY_WALLET, OTHER_WALLET],
+  waitingNames: readonly string[] = [],
+  unbound: readonly string[] = []
+): PolicyGate => ({
+  status: "read",
+  joinsAlone: joinsAlone.map((item) => item.toLowerCase()),
+  members: members.map((address) => ({
+    address: address.toLowerCase(),
+    bound: !unbound.includes(address),
+  })),
+  waitingNames: waitingNames.map((item) => item.toLowerCase()),
+});
+
 /** A wallet as the identity page's Each wallet rows show it. */
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
@@ -502,9 +526,13 @@ describe("under the identity control rule", () => {
       })
     );
     // This wallet approves a new wallet alone under the policy.
-    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, undefined, [
-      IDENTITY_WALLET,
-    ]);
+    renderWallets(
+      [IDENTITY_WALLET, OTHER_WALLET],
+      DAY,
+      undefined,
+      undefined,
+      readPolicy([IDENTITY_WALLET])
+    );
     await typeFreeWallet();
     expect(screen.getByRole("button", { name: "Add wallet" })).toBeEnabled();
     expect(
@@ -657,7 +685,7 @@ describe("under the identity control rule", () => {
         DAY,
         undefined,
         undefined,
-        [IDENTITY_WALLET]
+        readPolicy([IDENTITY_WALLET])
       );
       expect(
         await screen.findByText((text) => text.startsWith(body))
@@ -681,16 +709,21 @@ describe("under the identity control rule", () => {
     [
       "a policy, and this wallet approves alone",
       true,
-      [IDENTITY_WALLET],
+      readPolicy([IDENTITY_WALLET]),
       "form",
     ],
-    ["a policy, and this wallet needs others", true, [OTHER_WALLET], "line"],
-    ["a policy, and no wallet approves alone", true, [], "line"],
+    [
+      "a policy, and this wallet needs others",
+      true,
+      readPolicy([OTHER_WALLET]),
+      "line",
+    ],
+    ["a policy, and no wallet approves alone", true, readPolicy([]), "line"],
     ["a policy, and no policy read given", true, undefined, "line"],
     ["no policy", false, undefined, "today"],
   ] as const)(
     "offers Add a wallet as the rules allow: %s",
-    async (_case, policyInForce, joinsAlone, shown) => {
+    async (_case, policyInForce, policyRead, shown) => {
       gateway["getIdentityControl"]!.mockResolvedValue(
         controlRead({ decides: !policyInForce, policyInForce })
       );
@@ -699,7 +732,7 @@ describe("under the identity control rule", () => {
         DAY,
         undefined,
         undefined,
-        joinsAlone
+        policyRead
       );
       await waitFor(() =>
         expect(gateway["getIdentityControl"]).toHaveBeenCalled()
@@ -733,13 +766,9 @@ describe("under the identity control rule", () => {
     gateway["getIdentityControl"]!.mockResolvedValue(
       controlRead({ decides: false, policyInForce: true })
     );
-    renderWallets(
-      [IDENTITY_WALLET, OTHER_WALLET],
-      DAY,
-      undefined,
-      undefined,
-      null
-    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, undefined, {
+      status: "reading",
+    });
     await waitFor(() =>
       expect(gateway["getIdentityControl"]).toHaveBeenCalled()
     );
@@ -751,6 +780,153 @@ describe("under the identity control rule", () => {
     expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
     expect(screen.queryByText(NEEDS_RULES)).not.toBeInTheDocument();
   });
+
+  const READ_ERROR =
+    "This page couldn't read your signing rules. It asks again in a moment.";
+  it("says the rules couldn't be read, not what they decide, when the policy read fails", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ decides: false, policyInForce: true })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, undefined, {
+      status: "error",
+    });
+    // Once for Add a wallet, once for Leave.
+    expect(await screen.findAllByText(READ_ERROR)).toHaveLength(2);
+    expect(screen.queryByText(NEEDS_RULES)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Leave this identity" })
+    ).not.toBeInTheDocument();
+  });
+
+  const LEAVE_NEEDS_RULES =
+    "Your signing rules decide who approves this. This page can't collect those approvals yet.";
+  it.each([
+    [
+      "a member that approves alone, which no waiting change names",
+      readPolicy([IDENTITY_WALLET]),
+      true,
+    ],
+    [
+      "a member that approves alone, which a waiting change names",
+      readPolicy([IDENTITY_WALLET], undefined, [IDENTITY_WALLET]),
+      false,
+    ],
+    [
+      "a member of a 2 of 3 rule, which needs others",
+      readPolicy([], [IDENTITY_WALLET, OTHER_WALLET, THIRD_WALLET]),
+      false,
+    ],
+    [
+      "a wallet no rule names",
+      readPolicy([OTHER_WALLET], [OTHER_WALLET, THIRD_WALLET]),
+      true,
+    ],
+    [
+      "a wallet only a waiting change names",
+      readPolicy([OTHER_WALLET], [OTHER_WALLET], [IDENTITY_WALLET]),
+      false,
+    ],
+    ["no policy read given", undefined, false],
+  ] as const)(
+    "under a policy, offers Leave only where this wallet's signature does: %s",
+    async (_case, policyRead, offered) => {
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ decides: false, policyInForce: true })
+      );
+      renderWallets(
+        [IDENTITY_WALLET, OTHER_WALLET],
+        DAY,
+        undefined,
+        undefined,
+        policyRead
+      );
+      await waitFor(() =>
+        expect(gateway["getIdentityControl"]).toHaveBeenCalled()
+      );
+      if (offered) {
+        expect(
+          await screen.findByRole("button", { name: "Leave this identity" })
+        ).toBeInTheDocument();
+        expect(screen.queryByText(LEAVE_NEEDS_RULES)).not.toBeInTheDocument();
+        return;
+      }
+      expect(await screen.findByText(LEAVE_NEEDS_RULES)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Leave this identity" })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it("shows no Leave while the policy is read", async () => {
+    gateway["getIdentityControl"]!.mockResolvedValue(
+      controlRead({ decides: false, policyInForce: true })
+    );
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, undefined, undefined, {
+      status: "reading",
+    });
+    await waitFor(() =>
+      expect(gateway["getIdentityControl"]).toHaveBeenCalled()
+    );
+    expect(
+      await screen.findByText((text) =>
+        text.startsWith("Your signing rules say which of these wallets sign.")
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Leave this identity" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(LEAVE_NEEDS_RULES)).not.toBeInTheDocument();
+  });
+
+  const RULES_CHANGE =
+    "Leaving changes your signing rules. Until you set new ones, each change they cover needs every wallet they name that stays. A rules change or recovery waiting to take effect is dropped.";
+  it.each([
+    [
+      "a member, with another member staying",
+      readPolicy([IDENTITY_WALLET]),
+      RULES_CHANGE,
+    ],
+    [
+      "the last bound member",
+      readPolicy([IDENTITY_WALLET], undefined, [], [OTHER_WALLET]),
+      "Leaving ends your signing rules: any one of your identity's wallets signs on its own again. A rules change or recovery waiting to take effect is dropped.",
+    ],
+    [
+      "a wallet no rule names",
+      readPolicy([OTHER_WALLET], [OTHER_WALLET, THIRD_WALLET]),
+      null,
+    ],
+  ] as const)(
+    "says before leaving what it does to the signing rules: %s",
+    async (_case, policyRead, words) => {
+      gateway["getIdentityControl"]!.mockResolvedValue(
+        controlRead({ decides: false, policyInForce: true })
+      );
+      renderWallets(
+        [IDENTITY_WALLET, OTHER_WALLET],
+        DAY,
+        undefined,
+        undefined,
+        policyRead
+      );
+      // Once the control read is in, the hint says the rules let it leave.
+      await screen.findByText((text) =>
+        text.startsWith("Your signing rules let this wallet leave")
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Leave this identity" })
+      );
+      const note = await screen.findByText((text) =>
+        text.startsWith("Once this wallet leaves")
+      );
+      if (words === null) {
+        expect(note.textContent).not.toContain("signing rules");
+      } else {
+        expect(note.textContent).toContain(words);
+      }
+    }
+  );
 
   it("says no wallet can start a change while none is long-standing", async () => {
     gateway["getIdentityControl"]!.mockResolvedValue(

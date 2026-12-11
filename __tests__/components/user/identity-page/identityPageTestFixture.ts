@@ -123,6 +123,11 @@ export const NORTH_CONTROL: IdentityControlRead = {
   devices: 2,
   autoApprove: 1,
   joinsAlone: [hex(north.primary), hex(north.validatorWallet)],
+  policyMembers: [
+    { address: hex(north.primary), bound: true },
+    { address: hex(north.validatorWallet), bound: true },
+  ],
+  waitingNames: [],
 };
 
 /** A settled react-query result for a mocked hook. */

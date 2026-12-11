@@ -290,13 +290,26 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(tagsOf(north.madeWallet)).toEqual([]);
   });
 
+  it("tells Add a wallet and Leave the policy read failed, when it did", () => {
+    jest
+      .mocked(useIdentityControl)
+      .mockReturnValue({ data: undefined, isError: true } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["policyRead"]).toEqual({ status: "error" });
+  });
+
   it("tells Add a wallet which wallets approve a new one alone, from the policy read", () => {
     jest
       .mocked(useIdentityControl)
       .mockReturnValue(settled(NORTH_CONTROL) as never);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
     expect(useIdentityControl).toHaveBeenLastCalledWith(north.principalId);
-    expect(mockChainWallets?.["joinsAlone"]).toEqual(NORTH_CONTROL.joinsAlone);
+    expect(mockChainWallets?.["policyRead"]).toEqual({
+      status: "read",
+      joinsAlone: NORTH_CONTROL.joinsAlone,
+      members: NORTH_CONTROL.policyMembers,
+      waitingNames: [],
+    });
   });
 
   it("tells Add a wallet the policy is still read while it is", () => {
@@ -304,7 +317,7 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       .mocked(useIdentityControl)
       .mockReturnValue({ data: undefined, isPending: true } as never);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
-    expect(mockChainWallets?.["joinsAlone"]).toBeNull();
+    expect(mockChainWallets?.["policyRead"]).toEqual({ status: "reading" });
   });
 
   it("titles the wallet changes Add or remove wallets and leaves the tags of the listed wallets to their rows", () => {

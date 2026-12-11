@@ -6,7 +6,9 @@ import type { Hex } from "viem";
 import { useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import ChainIdentityWallets from "@/components/chain-identity/ChainIdentityWallets";
+import ChainIdentityWallets, {
+  type PolicyGate,
+} from "@/components/chain-identity/ChainIdentityWallets";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
@@ -24,6 +26,7 @@ import { isSenior } from "@/lib/chain-identity/controlChanges";
 import type { ChainIdentityControl } from "@/lib/chain-identity/gateway";
 import type {
   ChainIdentityRead,
+  IdentityControlRead,
   WalletHoldings,
   WalletRules,
 } from "@/lib/identity-page/chainReads";
@@ -207,6 +210,22 @@ function ManageLinks() {
  * Signed in with one of the identity's wallets, they are here; signed in
  * with another wallet, a line says which wallet to use.
  */
+/** The policy read as Add a wallet and Leave take it. */
+function policyGateOf(read: {
+  readonly data?: IdentityControlRead | undefined;
+  readonly isError: boolean;
+}): PolicyGate {
+  if (read.data) {
+    return {
+      status: "read",
+      joinsAlone: read.data.joinsAlone,
+      members: read.data.policyMembers,
+      waitingNames: read.data.waitingNames,
+    };
+  }
+  return { status: read.isError ? "error" : "reading" };
+}
+
 function ManageWallets({
   name,
   wallets,
@@ -246,7 +265,7 @@ function ManageWallets({
         identity={identity}
         rejoinWaitMs={null}
         onChanged={onChanged}
-        joinsAlone={policy.isPending ? null : (policy.data?.joinsAlone ?? [])}
+        policyRead={policyGateOf(policy)}
         compact={{
           heading: t(locale, "identityPage.wallets.manageHeading"),
           listedElsewhere,

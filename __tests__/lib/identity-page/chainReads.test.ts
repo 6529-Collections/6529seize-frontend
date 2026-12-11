@@ -588,6 +588,35 @@ describe("the identity page's chain reads", () => {
     expect(none.rules).toBeNull();
     expect(none.devices).toBe(0);
     expect(none.joinsAlone).toEqual([]);
+    expect(read.policyMembers).toEqual([
+      { address: north.primary.toLowerCase(), bound: true },
+      { address: north.validatorWallet.toLowerCase(), bound: true },
+    ]);
+    expect(read.waitingNames).toEqual([]);
+    expect(none.policyMembers).toEqual([]);
+  });
+
+  it("reads the members a waiting change to the policy names", async () => {
+    const waiting = `0x${"d4".repeat(20)}`;
+    get.mockImplementation(async (path: string) => {
+      const answer = gatewayAnswer(path) as { policy?: object } | null;
+      if (path === `/v1/policy/${north.principalId}` && answer?.policy) {
+        return {
+          ...answer,
+          pending: {
+            kind: "weakening",
+            appliesAtMs: "1797600000000",
+            policy: {
+              ...answer.policy,
+              members: [{ index: 0, address: waiting, bound: true }],
+            },
+          },
+        } as never;
+      }
+      return (answer ?? null) as never;
+    });
+    const read = await readIdentityControl(north.principalId as `0x${string}`);
+    expect(read.waitingNames).toEqual([waiting]);
   });
 
   // Made-up members: one bound, one not, one named only by the money rule.

@@ -609,6 +609,27 @@ export interface IdentityControlRead {
    * Empty with no policy.
    */
   readonly joinsAlone: readonly string[];
+  /** The members the policy in force names, and whether each is bound. */
+  readonly policyMembers: readonly PolicyMember[];
+  /** The members a waiting change to the policy names. */
+  readonly waitingNames: readonly string[];
+}
+
+/** A member of a policy, by address, and whether it is bound. */
+export interface PolicyMember {
+  readonly address: string;
+  readonly bound: boolean;
+}
+
+/** A policy's members, as the policy route gives them. */
+function policyMembersOf(policy: unknown): readonly PolicyMember[] {
+  if (!isRecord(policy) || !Array.isArray(policy["members"])) return [];
+  return policy["members"].filter(isRecord).flatMap((member) => {
+    const address = asText(member["address"]);
+    return address
+      ? [{ address: address.toLowerCase(), bound: member["bound"] === true }]
+      : [];
+  });
 }
 
 /**
@@ -646,6 +667,7 @@ export async function readIdentityControl(
         readonly rules?: unknown;
         readonly recovery?: unknown;
       } | null;
+      readonly pending?: unknown;
     } | null>(`/v1/policy/${p}`, { signal, query: HEAD, nullOn404: true }),
     chainGatewayGet<{
       readonly keys?: readonly {
@@ -670,6 +692,10 @@ export async function readIdentityControl(
     devices: active.length,
     autoApprove: active.filter((key) => key.grant?.live === true).length,
     joinsAlone: joinsAloneOf(policy?.policy),
+    policyMembers: policyMembersOf(policy?.policy),
+    waitingNames: policyMembersOf(
+      isRecord(policy?.pending) ? policy.pending["policy"] : null
+    ).map((member) => member.address),
   };
 }
 
