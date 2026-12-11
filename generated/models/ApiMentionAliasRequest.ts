@@ -18,6 +18,9 @@ export class ApiMentionAliasRequest {
     * Up to 15 alias characters, optionally prefixed with @.
     */
     'alias': string;
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'member_profile_ids': Set<string>;
 
     static readonly discriminator: string | undefined = undefined;

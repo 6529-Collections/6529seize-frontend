@@ -128,6 +128,7 @@ const emptyProfile = ({
   readonly subscribedActions?: ApiProfileMin["subscribed_actions"];
 }): ApiProfileMin => ({
   id,
+  chain_id: null,
   handle,
   pfp,
   banner1_color: null,

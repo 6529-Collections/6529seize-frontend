@@ -535,7 +535,7 @@ describe("wave-rules.helpers", () => {
   it("keeps hidden scope groups private and non-interactive", () => {
     expect(
       getScopeRuleValue({
-        scope: { group: { is_hidden: true } },
+        scope: { group: { chain_id: null, is_hidden: true } },
         fallback: "Anyone",
       })
     ).toEqual({
@@ -560,6 +560,7 @@ describe("wave-rules.helpers", () => {
         scope: {
           group: {
             id: "dm-1",
+            chain_id: null,
             name: "Private conversation",
             is_hidden: false,
             is_direct_message: true,
@@ -576,7 +577,7 @@ describe("wave-rules.helpers", () => {
     expect(
       getScopeRuleValue({
         scope: {
-          group: { is_hidden: false },
+          group: { chain_id: null, is_hidden: false },
         },
         fallback: "Anyone",
       })
@@ -593,6 +594,7 @@ describe("wave-rules.helpers", () => {
           scope: {
             group: {
               id: "artists & curators",
+              chain_id: null,
               ...(name ? { name } : {}),
               is_hidden: false,
             },

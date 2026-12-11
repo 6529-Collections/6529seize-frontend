@@ -48,6 +48,10 @@ export class ApiDropV2 {
     */
     'collaborators'?: Array<ApiMemeCollaboratorProfile>;
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain. For a drop it is the chain id of the drop\'s competition entry, so it is null for a drop that is not an entry.
+    */
+    'chain_id': string | null;
     'serial_no': number;
     'created_at': number;
     'updated_at'?: number;
@@ -115,6 +119,12 @@ export class ApiDropV2 {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

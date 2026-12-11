@@ -3076,6 +3076,47 @@
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
     },
     {
+      "id": "network.approvals",
+      "kind": "route",
+      "title": "6529 Approvals",
+      "aliases": [
+        "6529 approvals",
+        "approvals contract",
+        "how a safe signs on the 6529 network",
+        "safe signing on the 6529 network",
+        "multisig on the 6529 network",
+        "contract wallet signing",
+        "safe validator keys",
+        "safe network proposal vote",
+        "review the approvals contract"
+      ],
+      "keywords": [
+        "approvals",
+        "safe",
+        "multisig",
+        "contract wallet",
+        "ethereum",
+        "sepolia",
+        "validator keys",
+        "review"
+      ],
+      "facts": [
+        "The 6529 Approvals page at /network/approvals explains how a Safe will sign on the 6529 Network. This is not live yet: the 6529 Network does not read approvals today. The plan has four steps. Enough of the Safe's owners sign. The Safe records its approval on Ethereum by calling the 6529 Approvals contract. Validators read the record once Ethereum has made it final, about 22 minutes later. The 6529 Network then treats the record as the Safe's signature on that one action.",
+        "As of 10 December 2026, 6529 Approvals is on Sepolia, an Ethereum test network, for testing. It is not on Ethereum mainnet, and the 6529 Network does not read approvals yet, so a Safe cannot sign on the 6529 Network this way today.",
+        "Not live yet: the 6529 Network does not read approvals today. Once it does, each approval is one Ethereum transaction from the Safe, for one action on one 6529 network, the main network or a test network. A Safe will be able to sign one action of its own (move its balance, claim an award, or choose the wallet that receives its mints and airdrops), name validator keys that validate with the Safe's own TDH, or vote on a network proposal with the Safe's own TDH. Naming a delegate that acts for the Safe also waits for delegate rules, which the 6529 Network does not run yet.",
+        "The 6529 Approvals contract only writes down approvals. It cannot take or send funds and never asks for access to tokens. Nobody can approve for a Safe except that Safe. The contract has no owner and no admin, and once deployed it can never be changed. Whoever can make a Safe act can approve anything for it: enough of its owners, a module they added, or whoever set the Safe up. A record cannot be erased or changed, and an approval does not expire on its own.",
+        "Reviewers who wrote none of the code reviewed the first version of the contract six times and the second version once. It has had no external audit. Its source is not public yet, so the page links to no source repository. For questions and feedback, the page points to the Ministry of Validation wave.",
+        "The Technical facts section of the page lists the contract on Sepolia: address 0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e, code hash 0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff, deployed on 10 December 2026 at block 12,310,538, compiled with Solidity 0.8.37, under the MIT license."
+      ],
+      "canonical_path": "/network/approvals",
+      "related_paths": ["/safe-collecting", "/network/identity", "/validator"],
+      "tags": ["network", "approvals", "safe", "validator"],
+      "source_refs": [
+        "ops/docs/network/feature-6529-approvals.md",
+        "app/network/approvals/approvalsRepo.ts"
+      ]
+    },
+    {
       "id": "network.definitions",
       "kind": "glossary",
       "title": "Network definitions",

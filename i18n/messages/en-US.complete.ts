@@ -1,5 +1,6 @@
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
+import { APPROVALS_MESSAGES } from "@/i18n/namespaces/approvals";
 import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-wallet-network";
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
 import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
@@ -51,6 +52,7 @@ export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
   ...STREAM_NAMESPACE_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
+  ...APPROVALS_MESSAGES,
   ...ARTWORK_DOCUMENTATION_MESSAGES,
   ...BOT_GRANT_MESSAGES,
   ...BROWSER_WALLET_NETWORK_MESSAGES,

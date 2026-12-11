@@ -82,6 +82,7 @@ export const getOptimisticDrop = (
 
   return {
     id: getOptimisticDropId(),
+    chain_id: null,
     // The server copy echoes it, which settles this pending send exactly.
     ...(dropRequest.client_drop_id
       ? { client_drop_id: dropRequest.client_drop_id }
@@ -93,6 +94,7 @@ export const getOptimisticDrop = (
       : {}),
     wave: {
       id: wave.id,
+      chain_id: wave.chain_id ?? null,
       name: wave.name,
       pinned: wave.pinned,
       picture: wave.picture ?? "",
@@ -127,6 +129,7 @@ export const getOptimisticDrop = (
     } as ApiWaveMinWithChatLinkSettings,
     author: {
       id: connectedProfile.id,
+      chain_id: connectedProfile.chain_id ?? null,
       handle: connectedProfile.handle,
       active_main_stage_submission_ids:
         connectedProfile.active_main_stage_submission_ids,

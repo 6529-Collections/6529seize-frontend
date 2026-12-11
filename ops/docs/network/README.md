@@ -1,7 +1,7 @@
 # Network
 
-Network docs cover network scoring, leaderboards, health, and TDH/xTDH
-reference routes.
+Network docs cover network scoring, leaderboards, health, TDH/xTDH
+reference routes, and the 6529 Approvals page.
 
 ## Overview
 
@@ -11,8 +11,8 @@ reference routes.
   `/network/tdh/formal`, `/network/tdh/implementations`,
   `/network/tdh/verification`, `/network/tdh/verification/{cycleDay}`,
   `/network/tdh/historic-boosts`, `/network/tdh/consolidation`,
-  `/network/definitions`, and
-  `/network/levels`.
+  `/network/definitions`,
+  `/network/levels`, and `/network/approvals`.
 - Adjacent xTDH routes owned here: `/network/xtdh` (rules reference) and
   `/xtdh` (live allocations dashboard).
 - Retired route: `/network/prenodes` redirects permanently to `/validator`.
@@ -52,6 +52,10 @@ reference routes.
 - [TDH Versions and Boosts](feature-tdh-historic-boosts.md)
 - [TDH Glossary](feature-tdh-glossary.md)
 - [Wallet Consolidation](feature-tdh-consolidation.md)
+
+### Contract Wallets
+
+- [6529 Approvals](feature-6529-approvals.md)
 
 ## Flows
 

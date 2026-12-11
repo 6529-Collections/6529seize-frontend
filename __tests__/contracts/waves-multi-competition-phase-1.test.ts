@@ -97,6 +97,7 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
   it("compiles the approved native model without exposing routing internals", () => {
     const competition: ApiCompetition = {
       id: "10000000-0000-4000-8000-000000000001",
+      chain_id: null,
       wave_id: "wave-hub",
       type: ApiCompetitionType.Rank,
       title: "Competition",

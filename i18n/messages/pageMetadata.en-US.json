@@ -18,5 +18,6 @@
   "pageMetadata.openDataRememes.description": "Download dated exports of the ReMemes dataset.",
   "pageMetadata.openDataRoyalties.title": "Royalties | Open Data",
   "pageMetadata.openDataRoyalties.description": "Download dated exports of royalties data.",
-  "pageMetadata.openDataTeam.description": "Download published team data exports from 6529 Open Data."
+  "pageMetadata.openDataTeam.description": "Download published team data exports from 6529 Open Data.",
+  "pageMetadata.approvals.description": "How a Safe will sign on the 6529 Network: it records its approval on Ethereum, and the 6529 Network reads the record. Not live yet."
 }

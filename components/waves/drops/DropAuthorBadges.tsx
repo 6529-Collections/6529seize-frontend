@@ -32,6 +32,7 @@ import { ValidatorBadge } from "./ValidatorBadge";
 interface DropAuthorBadgesProfile {
   readonly is_anonymous?: boolean;
   readonly id?: string | null;
+  readonly chain_id?: string | null;
   readonly handle?: string | null;
   readonly pfp?: string | null;
   readonly banner1_color?: string | null;
@@ -129,6 +130,7 @@ const toApiProfileMin = (
 
   return {
     id: profile.id ?? fallbackId,
+    chain_id: profile.chain_id ?? null,
     handle: profile.handle ?? null,
     pfp: profile.pfp ?? null,
     banner1_color: profile.banner1_color ?? null,

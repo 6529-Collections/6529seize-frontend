@@ -47,6 +47,7 @@ export const STATIC_INDEXABLE_PATHS = [
   "/network/tdh/implementations",
   "/network/tdh/verification",
   "/network/xtdh",
+  "/network/approvals",
   "/about",
   "/about/6529-apps",
   "/about/open-metaverse",
