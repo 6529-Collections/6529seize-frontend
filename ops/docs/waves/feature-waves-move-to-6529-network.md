@@ -194,14 +194,39 @@ once 6529.io's index lists them:
   nothing is sent. Once the identity page takes changes, the message links to
   it.
 
+Disqualifying an entry, signed by the connected wallet (never by the browser
+key), from the drop menu and the mobile menu:
+
+- A wave manager or moderator, as the 6529 Network reads the connected
+  wallet's identity, sees `Disqualify` on someone else's entry in the
+  running. A gateway that doesn't say who moderates still says who manages,
+  and a manager can disqualify. The item isn't offered for a winner, for the
+  viewer's own entry, which its author withdraws instead, or for an entry
+  the page's decision lookup says was withdrawn or disqualified.
+- The dialog asks for a reason of up to 500 characters. The page stores the
+  reason document in the 6529 Network's public document store, then sends
+  `MODERATION_DECIDE` with action 1 (disqualify), the wave's policy version,
+  the entry and its version, and a commitment to that document. A
+  disqualification doesn't end: the entry can't win, and each voter gets
+  their votes on it back with their next vote in the decision.
+- Before the wallet prompt, the page reads the entry, its decision, its wave
+  and the wallet's rights on the network. An entry no longer in the running,
+  a result being counted, a closed wave, or a wallet that neither manages
+  nor moderates the wave gets a line saying so, and nothing is signed. In
+  6529 Desktop the action says it doesn't work there yet.
+- Once a block holds it, a toast says `Entry disqualified.` and the wave's
+  drops reload. The page doesn't remove the entry itself: it shows the entry
+  as 6529.io's index lists it.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP and entries go there from this
 site. Wave settings can't be changed here yet. Chat keeps working. Waves and
 decisions made outside 6529.io show here once their documents reach the 6529
 Network.
 
-Wave and decision settings, deleting someone else's entry, new waves and
-decisions, and new polls stay paused until their own changes reach this site.
+Wave and decision settings, deleting someone else's entry (a wave manager or
+moderator disqualifies it instead), new waves and decisions, and new polls
+stay paused until their own changes reach this site.
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 
@@ -253,6 +278,8 @@ the entry page's lines: the write-check refusals
 menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
 `withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
 recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
+The `Disqualify` item and its dialog (`chainIdentity.waves.disqualify.*`)
+are en-US only, like the rest of the `chainIdentity` namespace.
 
 ## Troubleshooting
 

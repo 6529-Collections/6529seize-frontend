@@ -53,6 +53,7 @@ type ChainWavesWrite =
   | "rating"
   | "entry"
   | "withdrawal"
+  | "disqualify"
   | "edit"
   | "decision";
 
@@ -104,6 +105,20 @@ const BY_WRITE: Readonly<
     NOT_AUTHORIZED_FOR_OBJECT: "Only the entry's author can withdraw it.",
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be withdrawn.",
+  },
+  // MODERATION_DECIDE's checks: 0x1004 for a signer who doesn't moderate
+  // the wave, 0x1001 for the wave's policy or the entry's version, 0x2504
+  // SUBJECT_NOT_IN_WAVE and 0x2609 ENTRY_NOT_ACTIVE.
+  disqualify: {
+    NOT_FOUND: "This entry or its wave isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager or moderator can disqualify an entry here.",
+    STALE_VERSION:
+      "This entry or its wave changed on the 6529 Network since you opened it. Reload the page.",
+    WAVE_CLOSED: "This wave is closed, so its entries can't be disqualified.",
+    SUBJECT_NOT_IN_WAVE: "This entry isn't in this wave.",
+    ENTRY_NOT_ACTIVE:
+      "This entry is no longer in the running, so it can't be disqualified.",
   },
   // SUBMISSION_EDIT (rule version 16): its handler's checks, and the
   // refusals before it that an edit can meet.
