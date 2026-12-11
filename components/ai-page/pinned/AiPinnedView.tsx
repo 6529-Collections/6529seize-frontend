@@ -12,11 +12,12 @@ import type { AiPinnedFile } from "@/lib/ai-page/pinned";
 import AiPinnedCid, { type AiPinnedCopyText } from "./AiPinnedCid";
 import { Badge, Badges, Fact, LINK } from "./AiPinnedParts";
 import {
-  AcceptLicense,
+  aiPinnedGateLabel,
   fill,
-  NotOffered,
-  type AiPinnedAcceptText,
-  type AiPinnedNotOfferedText,
+  Gate,
+  type AiPinnedGateText,
+  type AiPinnedWhere,
+  useAiPinnedWhere,
 } from "./AiPinnedGate";
 
 /** One registry entry, as the table, the search and its detail need it. */
@@ -32,12 +33,13 @@ export type AiPinnedRow = {
   readonly conditional: boolean;
   readonly conditions: string;
   /** Where the license doesn't apply, in words, or null. Such an entry's
-   * CIDs aren't offered on this site. */
+   * CIDs are offered only where the visitor's country allows. */
   readonly territories: string | null;
   readonly size: string;
   /** Null unless the entry is open (permissive, applying everywhere). A
    * conditional entry's come from the files route after the visitor
-   * accepts the license; a territory-limited entry's aren't offered. */
+   * accepts the license, and a territory-limited entry's only where its
+   * license applies. */
   readonly filesCid: string | null;
   readonly manifestCid: string | null;
   /** Why 6529 AI doesn't serve it yet, or null. */
@@ -51,7 +53,7 @@ export type AiPinnedRow = {
   readonly files: string;
 };
 
-export type AiPinnedText = {
+export type AiPinnedText = AiPinnedGateText & {
   readonly label: string;
   readonly search: string;
   readonly serve: {
@@ -91,8 +93,6 @@ export type AiPinnedText = {
     /** "Not licensed in {territories}". */
     readonly territories: string;
   };
-  readonly accept: AiPinnedAcceptText;
-  readonly notOffered: AiPinnedNotOfferedText;
   /** A file's role in words, by the manifest's role name. */
   readonly roles: Readonly<Record<string, string>>;
   readonly detail: {
@@ -256,42 +256,16 @@ function cidsOf(
   return typeof state === "object" ? state : null;
 }
 
-function Gate({
-  row,
-  state,
-  onAccept,
-  text,
-}: {
-  readonly row: AiPinnedRow;
-  readonly state: FilesState | undefined;
-  readonly onAccept: () => void;
-  readonly text: AiPinnedText;
-}) {
-  if (row.territories) {
-    return <NotOffered row={row} text={text.notOffered} linkClass={LINK} />;
-  }
-  let accept: "idle" | "loading" | "failed" = "idle";
-  if (state === "loading" || state === "failed") {
-    accept = state;
-  }
-  return (
-    <AcceptLicense
-      row={row}
-      state={accept}
-      onAccept={onAccept}
-      text={text.accept}
-    />
-  );
-}
-
 function Detail({
   row,
   files,
+  where,
   onAccept,
   text,
 }: {
   readonly row: AiPinnedRow;
   readonly files: FilesState | undefined;
+  readonly where: AiPinnedWhere | undefined;
   readonly onAccept: () => void;
   readonly text: AiPinnedText;
 }) {
@@ -381,7 +355,14 @@ function Detail({
         </div>
       </dl>
       {cids === null ? (
-        <Gate row={row} state={files} onAccept={onAccept} text={text} />
+        <Gate
+          row={row}
+          state={files}
+          where={where}
+          onAccept={onAccept}
+          text={text}
+          linkClass={LINK}
+        />
       ) : (
         <div>
           <h3 className="tw-m-0 tw-mb-2 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
@@ -417,6 +398,8 @@ export default function AiPinnedView({
   // Each opened entry's CIDs and files, as the files route answered. For a
   // conditional license, only after the visitor accepted it on this visit.
   const [files, setFiles] = useState<Readonly<Record<string, FilesState>>>({});
+  // Each opened territory-limited entry's country check.
+  const [where, check] = useAiPinnedWhere();
 
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -476,13 +459,19 @@ export default function AiPinnedView({
       next.add(row.name);
       if (row.filesCid) {
         loadOnce(row, false);
+      } else if (row.territories) {
+        const now = where[row.name];
+        if (now === undefined || now === "failed") {
+          void check(row.name);
+        }
       }
     }
     setOpen(next);
   };
 
   const accept = (row: AiPinnedRow) => {
-    if (!row.territories) {
+    const here = where[row.name];
+    if (!row.territories || (typeof here === "object" && here.allowed)) {
       loadOnce(row, true);
     }
   };
@@ -626,6 +615,7 @@ export default function AiPinnedView({
                 const expanded = open.has(row.name);
                 const id = `pinned-${row.name}`;
                 const cids = cidsOf(row, files[row.name]);
+                const gate = aiPinnedGateLabel(row, where[row.name], text);
                 return (
                   <Fragment key={row.name}>
                     <tr
@@ -699,11 +689,9 @@ export default function AiPinnedView({
                               event.stopPropagation();
                               openRow(row);
                             }}
-                            className={`tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-font-medium tw-underline tw-underline-offset-2 focus:tw-outline-none focus-visible:tw-ring-2 ${row.territories ? "tw-text-rose-200 tw-decoration-rose-200/40 hover:tw-text-rose-100 focus-visible:tw-ring-rose-300" : "tw-text-amber-200 tw-decoration-amber-200/40 hover:tw-text-amber-100 focus-visible:tw-ring-amber-300"}`}
+                            className={`tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-font-medium tw-underline tw-underline-offset-2 focus:tw-outline-none focus-visible:tw-ring-2 ${gate.refused ? "tw-text-rose-200 tw-decoration-rose-200/40 hover:tw-text-rose-100 focus-visible:tw-ring-rose-300" : "tw-text-amber-200 tw-decoration-amber-200/40 hover:tw-text-amber-100 focus-visible:tw-ring-amber-300"}`}
                           >
-                            {row.territories
-                              ? text.notOffered.short
-                              : text.accept.short}
+                            {gate.label}
                           </button>
                         </td>
                       ) : (
@@ -742,6 +730,7 @@ export default function AiPinnedView({
                           <Detail
                             row={row}
                             files={files[row.name]}
+                            where={where[row.name]}
                             onAccept={() => accept(row)}
                             text={text}
                           />

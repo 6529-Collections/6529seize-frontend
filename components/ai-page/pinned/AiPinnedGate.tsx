@@ -1,7 +1,11 @@
+import { useCallback, useState } from "react";
+
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+
 /**
  * What a conditional entry's row on /ai/models/pinned shows in place of its
  * CIDs: the license to accept first, or, for a license that doesn't apply
- * in some territories, why the site doesn't offer them at all.
+ * in the visitor's country, why the site doesn't offer them there.
  */
 
 type AiPinnedGateRow = {
@@ -21,12 +25,50 @@ export type AiPinnedAcceptText = {
   readonly failed: string;
 };
 
+/** A territory-limited entry's country check. */
+export type AiPinnedWhereText = {
+  readonly short: string;
+  readonly checking: string;
+  /** "… {country} …". */
+  readonly here: string;
+};
+
+export type AiPinnedGateText = {
+  readonly accept: AiPinnedAcceptText;
+  readonly notOffered: AiPinnedNotOfferedText;
+  readonly where: AiPinnedWhereText;
+};
+
 export type AiPinnedNotOfferedText = {
-  /** "… {territories} …". */
+  /** "… {territories} … {country} …". */
   readonly body: string;
+  /** "… {territories} …", when the country is unknown. */
+  readonly unknown: string;
+  /** When the country check itself failed. */
+  readonly failed: string;
   readonly hf: string;
   readonly short: string;
 };
+
+/** A territory-limited entry: whether its license applies where the files
+ * route places the visitor, by CloudFront's country header. */
+export type AiPinnedWhere =
+  | "checking"
+  | "failed"
+  | { readonly allowed: boolean; readonly country: string | null };
+
+const REGIONS = new Intl.DisplayNames([DEFAULT_LOCALE], { type: "region" });
+
+function countryName(code: string | null): string | null {
+  if (!code) {
+    return null;
+  }
+  try {
+    return REGIONS.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 
 /** Fills "{name}" slots in a string the server rendered. */
 export const fill = (template: string, values: Record<string, string>) =>
@@ -40,12 +82,15 @@ export function AcceptLicense({
   state,
   onAccept,
   text,
+  note,
 }: {
   readonly row: AiPinnedGateRow;
   /** "loading" while the CIDs come, "failed" when they didn't. */
   readonly state: "idle" | "loading" | "failed";
   readonly onAccept: () => void;
   readonly text: AiPinnedAcceptText;
+  /** A line under the body, such as where the visitor is. */
+  readonly note?: string | undefined;
 }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/30 tw-bg-amber-400/[0.06] tw-p-4">
@@ -55,6 +100,11 @@ export function AcceptLicense({
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200">
         {fill(text.body, { license: row.license })}
       </p>
+      {note && (
+        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+          {note}
+        </p>
+      )}
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
         <button
           type="button"
@@ -81,17 +131,23 @@ export function AcceptLicense({
 
 export function NotOffered({
   row,
+  country,
   text,
   linkClass,
 }: {
   readonly row: AiPinnedGateRow;
+  /** The visitor's country in words, or null if unknown. */
+  readonly country: string | null;
   readonly text: AiPinnedNotOfferedText;
   readonly linkClass: string;
 }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-rose-400/30 tw-bg-rose-400/[0.06] tw-p-4 tw-text-sm tw-leading-6 tw-text-rose-100">
       <p className="tw-m-0">
-        {fill(text.body, { territories: row.territories ?? "" })}
+        {fill(country ? text.body : text.unknown, {
+          territories: row.territories ?? "",
+          country: country ?? "",
+        })}
       </p>
       {row.sourceUrl && (
         <p className="tw-m-0">
@@ -107,4 +163,120 @@ export function NotOffered({
       )}
     </div>
   );
+}
+
+/** The short words in a closed row's CID cells, and whether they refuse. */
+export function aiPinnedGateLabel(
+  row: Pick<AiPinnedGateRow, "territories">,
+  where: AiPinnedWhere | undefined,
+  text: AiPinnedGateText
+): { readonly label: string; readonly refused: boolean } {
+  if (!row.territories) {
+    return { label: text.accept.short, refused: false };
+  }
+  if (typeof where !== "object") {
+    return { label: text.where.short, refused: false };
+  }
+  return where.allowed
+    ? { label: text.accept.short, refused: false }
+    : { label: text.notOffered.short, refused: true };
+}
+
+/**
+ * A closed entry's gate: for a territory-limited one, the country check
+ * first, then the license to accept where it applies.
+ */
+export function Gate({
+  row,
+  state,
+  where,
+  onAccept,
+  text,
+  linkClass,
+}: {
+  readonly row: AiPinnedGateRow;
+  /** The files route's progress, or anything else once loaded. */
+  readonly state: unknown;
+  readonly where: AiPinnedWhere | undefined;
+  readonly onAccept: () => void;
+  readonly text: AiPinnedGateText;
+  readonly linkClass: string;
+}) {
+  let note: string | undefined;
+  if (row.territories) {
+    if (where === undefined || where === "checking") {
+      return (
+        <output className="tw-text-sm tw-text-iron-300">
+          {text.where.checking}
+        </output>
+      );
+    }
+    if (where === "failed") {
+      return (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
+          {text.notOffered.failed}
+        </p>
+      );
+    }
+    const country = countryName(where.country);
+    if (!where.allowed) {
+      return (
+        <NotOffered
+          row={row}
+          country={country}
+          text={text.notOffered}
+          linkClass={linkClass}
+        />
+      );
+    }
+    note = fill(text.where.here, { country: country ?? "" });
+  }
+  let accept: "idle" | "loading" | "failed" = "idle";
+  if (state === "loading" || state === "failed") {
+    accept = state;
+  }
+  return (
+    <AcceptLicense
+      row={row}
+      state={accept}
+      onAccept={onAccept}
+      text={text.accept}
+      note={note}
+    />
+  );
+}
+
+/**
+ * Each opened territory-limited entry's country check, and the call that
+ * starts one. The files route's GET answers 403 where the license applies
+ * (accept it first) and 451 where it doesn't, with the country either way.
+ */
+export function useAiPinnedWhere(): readonly [
+  Readonly<Record<string, AiPinnedWhere>>,
+  (name: string) => Promise<void>,
+] {
+  const [where, setWhere] = useState<Readonly<Record<string, AiPinnedWhere>>>(
+    {}
+  );
+  const check = useCallback(async (name: string) => {
+    setWhere((now) => ({ ...now, [name]: "checking" }));
+    try {
+      const response = await fetch(
+        `/ai/models/pinned/files/${encodeURIComponent(name)}`
+      );
+      if (response.status !== 403 && response.status !== 451) {
+        throw new Error(String(response.status));
+      }
+      const body = (await response.json()) as { country?: unknown };
+      const country = typeof body.country === "string" ? body.country : null;
+      setWhere((now) => ({
+        ...now,
+        [name]: { allowed: response.status === 403, country },
+      }));
+    } catch {
+      setWhere((now) => ({ ...now, [name]: "failed" }));
+    }
+  }, []);
+
+  return [where, check] as const;
 }

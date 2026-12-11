@@ -152,11 +152,18 @@ issues in their own lead.
   row's "I accept the license" button sends a POST with
   `{"accept": true}`, and the answer is not cached. The acceptance lasts
   until the page reloads. An entry whose license doesn't apply in some
-  territories gets no CIDs from the site, whatever its license class:
-  the route refuses it with 451, because the site can't reliably tell
-  where a visitor is. Its row links to Hugging Face instead, and a test
-  checks that each of these rows keeps its link. The page
-  asks, and can do no more: the registry index lists every entry's
+  territories is offered by the visitor's country, whatever its license
+  class. CloudFront sets `CloudFront-Viewer-Country` from the visitor's
+  network address on the files route alone. When the row opens, a GET
+  answers 403 with the country where the license applies and 451 where
+  it doesn't. Where it applies, the row offers the license as for a
+  conditional entry, and the POST answers the CIDs. A missing header, a
+  value that names no country, or an excluded country gets 451, and
+  "EU" in the excluded list stands for each of the 27 member states.
+  These answers are never cached and vary by the country header. Where
+  the license doesn't apply, the row says which country the site found
+  and links to Hugging Face, and a test checks that each of these rows
+  keeps its link. The page asks, and can do no more: the registry index lists every entry's
   CIDs, and anyone can read it.
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so

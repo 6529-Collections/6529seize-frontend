@@ -100,12 +100,77 @@ function aiPinnedServes(entry: AiPinnedEntry): boolean {
 
 /**
  * Whether the page may show an entry's CIDs with no question asked: its
- * license is permissive and applies everywhere. A license that doesn't
- * apply in some territories keeps the CIDs off the site whatever its
- * class, since the site can't reliably tell where a visitor is.
+ * license is permissive and applies everywhere. An entry whose license
+ * doesn't apply in some territories is never open: its row asks the files
+ * route, which offers it only by the visitor's country.
  */
 export function aiPinnedOpen(entry: AiPinnedEntry): boolean {
   return entry.license.class === "permissive" && !entry.license.territories;
+}
+
+/** The European Union's 27 member states, as ISO 3166-1 alpha-2 codes. */
+export const AI_PINNED_EU = [
+  "AT",
+  "BE",
+  "BG",
+  "HR",
+  "CY",
+  "CZ",
+  "DK",
+  "EE",
+  "FI",
+  "FR",
+  "DE",
+  "GR",
+  "HU",
+  "IE",
+  "IT",
+  "LV",
+  "LT",
+  "LU",
+  "MT",
+  "NL",
+  "PL",
+  "PT",
+  "RO",
+  "SK",
+  "SI",
+  "ES",
+  "SE",
+] as const;
+
+// Codes a geolocation service gives when it can't name a country: unknown,
+// anonymous proxies, satellite links, Tor exits, and region blocks.
+const NOT_A_COUNTRY = new Set(["XX", "ZZ", "A1", "A2", "O1", "T1", "EU", "AP"]);
+
+/** The visitor's country from CloudFront's header, or null if unknown. */
+export function aiPinnedViewerCountry(header: string | null): string | null {
+  const code = header?.trim().toUpperCase() ?? "";
+  return /^[A-Z]{2}$/.test(code) && !NOT_A_COUNTRY.has(code) ? code : null;
+}
+
+/**
+ * Whether an entry's license applies in the visitor's country. An entry
+ * with no territory limit applies everywhere. One with a limit applies
+ * only in a known country outside its excluded list, in which "EU" stands
+ * for each member state. An unknown country is refused.
+ */
+export function aiPinnedCountryAllows(
+  entry: AiPinnedEntry,
+  country: string | null
+): boolean {
+  const territories = entry.license.territories;
+  if (!territories) {
+    return true;
+  }
+  if (!country) {
+    return false;
+  }
+  return !territories.excluded.some((code) =>
+    code === "EU"
+      ? (AI_PINNED_EU as readonly string[]).includes(country)
+      : code === country
+  );
 }
 
 export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {

@@ -41,12 +41,23 @@ describe("AiPinnedView's license gate", () => {
   const pick = new Set([first.name, second.name, limited.name]);
   const rows = props.rows.filter((row) => pick.has(row.name));
   const fetchMock = jest.fn();
+  // The files route's answer to a territory-limited entry's GET: 403 where
+  // its license applies, 451 where it doesn't, with the country.
+  let check = { status: 451, country: "DE" as string | null };
 
   beforeEach(() => {
+    check = { status: 451, country: "DE" };
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async (url: string) => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       const name = decodeURIComponent(url.split("/").pop()!);
       const entry = snapshot.entries.find((e) => e.name === name)!;
+      if (entry.license.territories && init?.method !== "POST") {
+        return {
+          ok: false,
+          status: check.status,
+          json: async () => ({ error: "refused", country: check.country }),
+        };
+      }
       // jsdom has no Response: the view reads only ok and json().
       return {
         ok: true,
@@ -147,21 +158,74 @@ describe("AiPinnedView's license gate", () => {
     }
   });
 
-  it("offers no acceptance, and asks for nothing, for a territory-limited entry", async () => {
+  const openLimited = async () => {
     const user = userEvent.setup();
     render(<AiPinnedView {...props} rows={rows} />);
+    expect(screen.getAllByText("Check your country").length).toBeGreaterThan(0);
     await user.click(
       screen.getByRole("button", { name: `Show details: ${limited.name}` })
     );
     const detail = document.getElementById(`pinned-${limited.name}`)!;
+    await waitFor(() =>
+      expect(detail.textContent).not.toContain("Checking whether")
+    );
+    return { user, detail };
+  };
+
+  it("offers no acceptance for a territory-limited entry where its license doesn't apply", async () => {
+    const { detail } = await openLimited();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]![1]).toBeUndefined();
     expect(
       within(detail).queryByRole("button", { name: "I accept the license" })
     ).toBeNull();
-    expect(detail.textContent).toContain("doesn't offer this model's CIDs");
+    expect(detail.textContent).toContain(
+      "Your network address places you in Germany, so this site doesn't offer you its CIDs."
+    );
     expect(
       within(detail).getByRole("link", { name: /Hugging Face/ })
     ).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText("Not offered where you are")).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain(limited.manifestCid);
+  });
+
+  it("says so when the site couldn't tell the visitor's country", async () => {
+    check = { status: 451, country: null };
+    const { detail } = await openLimited();
+    expect(detail.textContent).toContain(
+      "This site couldn't tell your country from your network address"
+    );
+    expect(
+      within(detail).queryByRole("button", { name: "I accept the license" })
+    ).toBeNull();
+  });
+
+  it("offers the license, then the CIDs, where a territory-limited entry's license applies", async () => {
+    check = { status: 403, country: "JP" };
+    const { user, detail } = await openLimited();
+    expect(detail.textContent).toContain(
+      "Your network address places you in Japan, where its license applies."
+    );
+    expect(document.body.innerHTML).not.toContain(limited.manifestCid);
+    await user.click(
+      within(detail).getByRole("button", { name: "I accept the license" })
+    );
+    await waitFor(() =>
+      expect(document.body.innerHTML).toContain(limited.manifestCid)
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]![1]).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ accept: true }),
+    });
+  });
+
+  it("asks to retry when the country check fails", async () => {
+    check = { status: 500, country: null };
+    const { detail } = await openLimited();
+    expect(within(detail).getByRole("alert").textContent).toContain(
+      "couldn't check where you are"
+    );
   });
 
   it("links only the hosts it may from opened rows, and no limited model's CID", async () => {
@@ -181,7 +245,8 @@ describe("AiPinnedView's license gate", () => {
     })) {
       fireEvent.click(button);
     }
-    const open = sample.filter((row) => row.filesCid).length;
+    // Open rows load their files; territory-limited rows check the country.
+    const open = sample.filter((row) => row.filesCid || row.territories).length;
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(open));
     await waitFor(() =>
       expect(document.body.textContent).not.toContain("Loading")

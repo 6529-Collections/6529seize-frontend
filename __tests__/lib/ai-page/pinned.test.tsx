@@ -12,7 +12,10 @@ import { aiPinnedPermissiveCids } from "@/components/ai-page/pinned/AiPinnedPinn
 import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
 import filesFile from "@/lib/ai-page/content/pinned/files.json";
 import {
+  AI_PINNED_EU,
+  aiPinnedCountryAllows,
   aiPinnedOpen,
+  aiPinnedViewerCountry,
   getAiPinnedCounts,
   getAiPinnedSnapshot,
   isAiPinnedEntryName,
@@ -29,13 +32,19 @@ const { GET, POST } = filesRoute;
 const URL_OF = (name: string) =>
   `https://6529.io/ai/models/pinned/files/${name}`;
 const params = (name: string) => ({ params: Promise.resolve({ name }) });
-const getFiles = async (name: string) =>
-  GET(new Request(URL_OF(name)), params(name));
-const postFiles = async (name: string, body: string) =>
+/** CloudFront's header, as it would set it for a visitor's country. */
+const fromCountry = (country?: string): Record<string, string> =>
+  country === undefined ? {} : { "CloudFront-Viewer-Country": country };
+const getFiles = async (name: string, country?: string) =>
+  GET(
+    new Request(URL_OF(name), { headers: fromCountry(country) }),
+    params(name)
+  );
+const postFiles = async (name: string, body: string, country?: string) =>
   POST(
     new Request(URL_OF(name), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...fromCountry(country) },
       body,
     }),
     params(name)
@@ -152,7 +161,10 @@ describe("/ai/models/pinned", () => {
   it("links Hugging Face only through the weights' own source", () => {
     const byName = new Map(snapshot.entries.map((e) => [e.name, e]));
     // Their READMEs name another model: ModernBERT-base, and the L12 size.
-    for (const name of ["gte-modernbert-base-f16", "ms-marco-minilm-l6-v2-f16"]) {
+    for (const name of [
+      "gte-modernbert-base-f16",
+      "ms-marco-minilm-l6-v2-f16",
+    ]) {
       expect(byName.get(name)?.hf).toBeNull();
     }
     expect(snapshot.entries.filter((e) => e.hf)).toHaveLength(245);
@@ -285,7 +297,7 @@ describe("/ai/models/pinned", () => {
       }
     }
     expect(html).toContain("Accept the license first");
-    expect(html).toContain("Not offered on this site");
+    expect(html).toContain("Check your country");
     expect(html).toContain("Only want to download a model?");
     // Every open row shows its own CIDs.
     for (const entry of open) {
@@ -395,7 +407,9 @@ describe("/ai/models/pinned/files/[name]", () => {
     expect(body.files).toHaveLength(conditional.files);
   });
 
-  it("offers a territory-limited entry to no one", async () => {
+  const byLimit = (name: string) => limited.find((e) => e.name === name)!;
+
+  it("refuses a territory-limited entry with no country, an unknown one, or an excluded one", async () => {
     expect(limited).toHaveLength(3);
     // Every CID any limited entry holds, shared ones included, and the
     // index: a refusal carries none of them.
@@ -407,18 +421,121 @@ describe("/ai/models/pinned/files/[name]", () => {
         ...FILES[entry.name]!.map((row) => row[3]),
       ]),
     ];
+    // Every country each entry excludes, "EU" as each member state, and
+    // values that name no country.
+    const refusedIn = (entry: AiPinnedEntry) => [
+      undefined,
+      "",
+      "XX",
+      "A1",
+      "T1",
+      "EU",
+      "usa",
+      "D E",
+      ...entry.license.territories!.excluded.flatMap((code) =>
+        code === "EU" ? [...AI_PINNED_EU] : [code]
+      ),
+    ];
     for (const entry of limited) {
-      // A POST without the acceptance is refused 400 before the
-      // territory check; its body is scanned all the same.
-      for (const [response, status] of [
-        [await getFiles(entry.name), 451],
-        [await postFiles(entry.name, ACCEPT), 451],
-        [await postFiles(entry.name, "{}"), 400],
-      ] as const) {
-        expect(response.status).toBe(status);
-        const text = await response.text();
-        expect(theirs.filter((cid) => text.includes(cid))).toEqual([]);
+      for (const country of refusedIn(entry)) {
+        // A POST without the acceptance is refused 400 before the
+        // territory check; its body is scanned all the same.
+        for (const [response, status] of [
+          [await getFiles(entry.name, country), 451],
+          [await postFiles(entry.name, ACCEPT, country), 451],
+          [await postFiles(entry.name, "{}", country), 400],
+        ] as const) {
+          expect([country, response.status]).toEqual([country, status]);
+          expect(response.headers.get("Cache-Control")).toBe(
+            "private, no-store"
+          );
+          const text = await response.text();
+          expect(theirs.filter((cid) => text.includes(cid))).toEqual([]);
+        }
       }
+    }
+  });
+
+  it("refuses minimax-h3 in the United States and the others only where they exclude", async () => {
+    const minimax = byLimit("minimax-h3");
+    for (const response of [
+      await getFiles(minimax.name, "US"),
+      await postFiles(minimax.name, ACCEPT, "US"),
+    ]) {
+      expect(response.status).toBe(451);
+      expect(await response.json()).toMatchObject({ country: "US" });
+    }
+    for (const name of ["hunyuanocr", "hunyuanvideo-1.5"]) {
+      expect((await postFiles(name, ACCEPT, "US")).status).toBe(200);
+    }
+  });
+
+  it("offers a territory-limited entry where its license applies, after acceptance, by country and uncached", async () => {
+    // Allowed everywhere these name: outside the EU, GB, KR and the US.
+    // NO, CH and IS are in Europe but not the EU.
+    for (const entry of limited) {
+      for (const country of ["JP", "BR", "NO", "ch", " IS "]) {
+        const asked = await getFiles(entry.name, country);
+        expect(asked.status).toBe(403);
+        expect(asked.headers.get("Vary")).toBe("CloudFront-Viewer-Country");
+        const askedText = await asked.text();
+        expect(askedText).not.toContain(entry.filesCid);
+        expect(askedText).not.toContain(entry.manifestCid);
+        expect(JSON.parse(askedText)).toMatchObject({
+          country: country.trim().toUpperCase(),
+        });
+
+        const answered = await postFiles(entry.name, ACCEPT, country);
+        expect(answered.status).toBe(200);
+        expect(answered.headers.get("Cache-Control")).toBe("private, no-store");
+        expect(answered.headers.get("Vary")).toBe("CloudFront-Viewer-Country");
+        const body = (await answered.json()) as {
+          filesCid: string;
+          manifestCid: string;
+          files: unknown[];
+        };
+        expect(body.filesCid).toBe(entry.filesCid);
+        expect(body.manifestCid).toBe(entry.manifestCid);
+        expect(body.files).toHaveLength(entry.files);
+      }
+    }
+  });
+
+  it("checks the European Union by its 27 member states", () => {
+    expect(AI_PINNED_EU).toHaveLength(27);
+    expect(new Set(AI_PINNED_EU).size).toBe(27);
+    const eu = { ...byLimit("hunyuanocr") };
+    for (const code of AI_PINNED_EU) {
+      expect([code, aiPinnedCountryAllows(eu, code)]).toEqual([code, false]);
+    }
+    // Former members, candidates and neighbours stay allowed.
+    for (const code of ["GB", "NO", "CH", "IS", "LI", "TR", "UA", "RS"]) {
+      const allowed = code !== "GB";
+      expect([code, aiPinnedCountryAllows(eu, code)]).toEqual([code, allowed]);
+    }
+    expect(aiPinnedCountryAllows(permissive, null)).toBe(true);
+    expect(aiPinnedCountryAllows(eu, null)).toBe(false);
+  });
+
+  it("reads only a two-letter country from the header", () => {
+    expect(aiPinnedViewerCountry("de")).toBe("DE");
+    expect(aiPinnedViewerCountry(" US ")).toBe("US");
+    for (const value of [
+      null,
+      "",
+      "XX",
+      "ZZ",
+      "A1",
+      "A2",
+      "O1",
+      "T1",
+      "EU",
+      "AP",
+      "USA",
+      "1A",
+      "D-",
+    ]) {
+      expect([value, aiPinnedViewerCountry(value)]).toEqual([value, null]);
     }
   });
 
