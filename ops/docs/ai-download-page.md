@@ -283,7 +283,9 @@ lib/ai-page/content/models/models.json
 lib/ai-page/content/models/published.json`, which reads, for each model,
 the day its repository was made on Hugging Face (the original model's,
 for a quantization, conversion or repackaging) for "Newest first".
-Prettier leaves the three files as they are written.
+Prettier leaves the three files as they are written. One hand edit
+stands until the next build: the license summaries use the words
+6529-ai #60 gave condition bit 0.
 `lib/ai-page/models.ts` reads them and gives the page each model's
 facets for the search and the filter, and its scores in one scale.
 
