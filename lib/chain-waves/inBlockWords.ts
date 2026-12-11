@@ -11,6 +11,8 @@ export type InBlockWrite =
   | "withdrawal"
   | "edit"
   | "decision"
+  | "pause"
+  | "decisionChange"
   | "disqualify";
 
 const WRITE_KEY = {
@@ -21,6 +23,8 @@ const WRITE_KEY = {
   withdrawal: "chainIdentity.waves.inBlock.write.withdrawal",
   edit: "chainIdentity.waves.inBlock.write.edit",
   decision: "chainIdentity.waves.inBlock.write.decision",
+  pause: "chainIdentity.waves.inBlock.write.pause",
+  decisionChange: "chainIdentity.waves.inBlock.write.decisionChange",
   disqualify: "chainIdentity.waves.inBlock.write.disqualify",
 } as const;
 

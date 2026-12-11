@@ -386,6 +386,8 @@
   "chainIdentity.waves.inBlock.write.withdrawal": "Your withdrawal",
   "chainIdentity.waves.inBlock.write.edit": "Your edit",
   "chainIdentity.waves.inBlock.write.decision": "Your decision",
+  "chainIdentity.waves.inBlock.write.pause": "Your pause",
+  "chainIdentity.waves.inBlock.write.decisionChange": "Your decision change",
   "chainIdentity.waves.inBlock.write.disqualify": "Your disqualification",
   "chainIdentity.waves.inBlock.write.change": "Your change",
   "chainIdentity.waves.inBlock.resubmit.inBlockHeading": "Done. Final in a few minutes.",
@@ -429,5 +431,14 @@
   "chainIdentity.waves.decision.leftOutCredit": "{credit} votes (TDH counts instead)",
   "chainIdentity.waves.decision.leftOutAnonymous": "anonymous entries",
   "chainIdentity.waves.decision.leftOutHold": "an approval threshold that has to hold for a time",
-  "chainIdentity.waves.decision.leftOutTimeWeighted": "time-weighted voting"
+  "chainIdentity.waves.decision.leftOutTimeWeighted": "time-weighted voting",
+  "chainIdentity.waves.decisionAdmin.cancelPause": "Cancel the pause",
+  "chainIdentity.waves.decisionAdmin.pauseText": "Results pause about 2 minutes after you confirm, so a block can take the pause before it starts. Entries and voting continue. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.resumeText": "Results count again from the block that takes this change. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.cancelText": "The pause hasn't started yet, so this cancels it. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.archiveNote": "This goes to the 6529 Network. Your wallet signs it, and it has a fee. A result that's already due is still counted.",
+  "chainIdentity.waves.decisionAdmin.done": "Done. It's in a block and becomes final in a few minutes.",
+  "chainIdentity.waves.decisionAdmin.waitCounting": "This decision is counting its result. Pausing and resuming come back once it's counted.",
+  "chainIdentity.waves.decisionAdmin.waitResult": "The next result is counted at {time}. Pausing and resuming come back after that.",
+  "chainIdentity.waves.decisionAdmin.waitSent": "Your pause is waiting for a block. If no block takes it by {time}, it doesn't happen."
 }

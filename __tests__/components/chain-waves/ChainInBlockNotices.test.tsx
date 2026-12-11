@@ -248,3 +248,52 @@ describe("what the sender is told as a write a block took moves on", () => {
     ).toMatchObject({ title: "Your change" });
   });
 });
+
+describe("a decision's pause, resume or archive", () => {
+  const CHARGED =
+    "The change didn't go through, and its fee was still charged.";
+
+  it("names a pause, and words a final refusal in the decision admin sentences", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("failed", {
+          primaryType: "WavePauseSet",
+          resultName: "PAUSE_LIMIT",
+        }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "error",
+      title: "Your pause: Failed",
+      description: `${CHARGED} This decision has as many pauses as the 6529 Network allows.`,
+    });
+  });
+
+  it("names a resume or an archive as a decision change", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("failed", {
+          primaryType: "DecisionArchive",
+          resultName: "DESIGNATED",
+        }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "error",
+      title: "Your decision change: Failed",
+      description: `${CHARGED} This decision is the wave's designated decision, so it can't be archived.`,
+    });
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", { primaryType: "WavePauseRemove" }),
+        "in_block",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your decision change: Waiting for a block" });
+  });
+});
