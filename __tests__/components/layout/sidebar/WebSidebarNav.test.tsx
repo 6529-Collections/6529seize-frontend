@@ -52,7 +52,6 @@ jest.mock("@/hooks/useDropForgePermissions", () => ({
 
 let mockTransactionsOn = false;
 jest.mock("@/lib/identity-page/switches", () => ({
-  isIdentityPageXtdhHidden: () => false,
   isTransactionsPageOn: () => mockTransactionsOn,
 }));
 
