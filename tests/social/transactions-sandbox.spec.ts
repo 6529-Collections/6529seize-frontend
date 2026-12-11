@@ -123,6 +123,10 @@ async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
   await hideNextDevOverlay(context);
   await context.addInitScript(
     ({ address, jwt }) => {
+      // about:blank, between two request links, has no cookies or storage.
+      if (!location.protocol.startsWith("http")) {
+        return;
+      }
       document.cookie = "essential-cookies-consent=true; path=/";
       document.cookie = "performance-cookies-consent=false; path=/";
       localStorage.setItem("6529-dev-auth-test-wallet", address);
@@ -581,7 +585,7 @@ for (const width of WIDTHS) {
       await main.getByLabel("Amount").fill("120.5");
       // The sponsorship pays even a failed transfer's fee: all of it can go.
       await expect(
-        main.getByText(/^Fee paid by 0x2d6a…9d04's sponsorship\.$/)
+        main.getByText(/^Fee paid by 0x2d6a9f…7c9d04's sponsorship\.$/)
       ).toBeVisible({
         timeout: UI_TIMEOUT,
       });
@@ -651,7 +655,7 @@ for (const width of WIDTHS) {
         "25 $fake6529 from @quietharbor"
       );
       await expect(items.nth(1)).toContainText(
-        `7.5 $fake6529 from 0x8f3e…6e18`
+        `7.5 $fake6529 from 0x8f3e1d…4a6e18`
       );
       await expect(items.nth(2)).toContainText(
         "140 $fake6529 from @quietharbor"
