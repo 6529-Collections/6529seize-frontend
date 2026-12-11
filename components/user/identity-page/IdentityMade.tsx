@@ -45,11 +45,24 @@ export default function IdentityMade({
       </p>
     );
   } else {
+    const { works, collections } = made.data;
     body = (
       <p className="tw-m-0 tw-text-base tw-text-iron-100">
         {t(locale, "identityPage.collected.madeCounts", {
-          works: formatInteger(locale, made.data.works),
-          collections: formatInteger(locale, made.data.collections),
+          works: t(
+            locale,
+            works === 1
+              ? "identityPage.collected.works.one"
+              : "identityPage.collected.works.other",
+            { count: formatInteger(locale, works) }
+          ),
+          collections: t(
+            locale,
+            collections === 1
+              ? "identityPage.collected.collections.one"
+              : "identityPage.collected.collections.other",
+            { count: formatInteger(locale, collections) }
+          ),
         })}
       </p>
     );
