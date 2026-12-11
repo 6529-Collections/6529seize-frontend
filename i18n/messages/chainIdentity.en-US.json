@@ -422,5 +422,11 @@
   "chainIdentity.waves.decision.leftOutCredit": "{credit} votes (TDH counts instead)",
   "chainIdentity.waves.decision.leftOutAnonymous": "anonymous entries",
   "chainIdentity.waves.decision.leftOutHold": "an approval threshold that has to hold for a time",
-  "chainIdentity.waves.decision.leftOutTimeWeighted": "time-weighted voting"
+  "chainIdentity.waves.decision.leftOutTimeWeighted": "time-weighted voting",
+  "chainIdentity.waves.decisionAdmin.cancelPause": "Cancel the pause",
+  "chainIdentity.waves.decisionAdmin.pauseText": "Results pause about 2 minutes after you confirm, so a block can take the pause before it starts. Entries and voting continue. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.resumeText": "Results count again from the block that takes this change. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.cancelText": "The pause hasn't started yet, so this cancels it. Your wallet signs it, and it has a fee.",
+  "chainIdentity.waves.decisionAdmin.archiveNote": "This goes to the 6529 Network. Your wallet signs it, and it has a fee. A result that's already due is still counted.",
+  "chainIdentity.waves.decisionAdmin.done": "Done. It's in a block and becomes final in a few minutes."
 }

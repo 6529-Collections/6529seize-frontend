@@ -1,0 +1,325 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Hex } from "viem";
+import type { ReactNode } from "react";
+import { ChainPausedNotice } from "@/components/competitions/ChainDecisionAdmin";
+import CompetitionAdmin from "@/components/competitions/CompetitionAdmin";
+import type { ChainDecisionAdminState } from "@/components/competitions/useChainDecisionAdmin";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  archiveChainDecision,
+  pauseChainDecision,
+  resumeChainDecision,
+} from "@/lib/chain-waves/decisionAdminWriters";
+import type { ChainPause } from "@/lib/chain-waves/gateway";
+import { invalidateCompetition } from "@/services/api/competitions-api";
+
+const DECISION: Hex = `0x${"d4".repeat(32)}`;
+const MOCK_WALLET = "0x1111111111111111111111111111111111111111";
+const NOW = Date.now();
+
+const mockCompetition = {
+  id: "competition",
+  wave_id: "wave",
+  title: "Pick of the week",
+  lifecycle: "PUBLISHED",
+  config_version: 4,
+  permissions: { administer: true, edit_rules_after_activity: false },
+};
+const mockPush = jest.fn();
+const refetch = jest.fn();
+let mockChain: ChainDecisionAdminState;
+
+jest.mock("@/contexts/CompetitionContext", () => ({
+  useCompetition: () => ({ competition: mockCompetition }),
+}));
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => true,
+  useWavesWritesPaused: () => true,
+}));
+jest.mock("@/components/competitions/useChainDecisionAdmin", () => ({
+  useChainDecisionAdmin: () => mockChain,
+}));
+jest.mock("@/components/chain-identity/useChainSigner", () => ({
+  useChainSigner: () => () => MOCK_WALLET,
+}));
+jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
+  useIsDesktopBrowserWallet: () => false,
+}));
+jest.mock("@/lib/chain-waves/decisionAdminWriters", () => ({
+  pauseChainDecision: jest.fn(),
+  resumeChainDecision: jest.fn(),
+  archiveChainDecision: jest.fn(),
+}));
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({ requestAuth: async () => ({ success: true }) }),
+}));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
+  useCompetitionResource: () => ({
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    hasNextPage: false,
+  }),
+}));
+jest.mock("@/helpers/competition.helpers", () => ({
+  newCompetitionRequestKey: () => "request-key",
+  getCompetitionRoute: jest.fn(),
+  getCompetitionsRoute: () => "/waves/wave/decisions",
+}));
+jest.mock("@/services/api/competitions-api", () => ({
+  performCompetitionAction: jest.fn(),
+  invalidateCompetition: jest.fn(),
+}));
+jest.mock("@/components/competitions/CompetitionAppearance", () => () => null);
+jest.mock(
+  "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
+  () =>
+    (props: {
+      children: ReactNode;
+      title: string;
+      message: string;
+      confirmDisabled: boolean;
+      isConfirming: boolean;
+      onConfirm: () => void;
+      onClose: () => void;
+    }) => (
+      <div role="dialog" aria-label={props.title}>
+        <p>{props.message}</p>
+        {props.children}
+        <button
+          disabled={props.confirmDisabled || props.isConfirming}
+          onClick={props.onConfirm}
+        >
+          Confirm
+        </button>
+        <button onClick={props.onClose}>Go back</button>
+      </div>
+    )
+);
+
+const pause = (overrides: Partial<ChainPause> = {}): ChainPause => ({
+  pauseId: 1,
+  start: NOW - 60_000,
+  end: 0,
+  reason: 6,
+  version: 1,
+  status: "active",
+  live: true,
+  ...overrides,
+});
+
+const chainState = (
+  overrides: Partial<ChainDecisionAdminState> = {}
+): ChainDecisionAdminState => ({
+  decisionId: DECISION,
+  decision: {
+    decisionId: DECISION,
+    legacyId: null,
+    waveId: `0x${"22".repeat(32)}`,
+    configVersion: 3,
+    status: "published",
+    kind: "rank",
+    config: {},
+    due: false,
+  } as never,
+  pauses: [],
+  loading: false,
+  error: false,
+  refetch,
+  pausedNow: false,
+  resumable: null,
+  resumeCancels: false,
+  canPause: false,
+  canArchive: false,
+  ...overrides,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockChain = chainState();
+  refetch.mockResolvedValue(undefined);
+  jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
+});
+
+it("shows everyone the pauses the 6529 Network holds, and no actions to a viewer who doesn't manage the wave", () => {
+  mockChain = chainState({ pauses: [pause()], pausedNow: true });
+  render(<CompetitionAdmin paused={false} />);
+  expect(screen.getByText("Paused")).toBeInTheDocument();
+  expect(screen.getByText("Until resumed")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Pause results" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Archive/ })
+  ).not.toBeInTheDocument();
+});
+
+it("pauses with one wallet signature, asking for no written reason", async () => {
+  mockChain = chainState({ canPause: true });
+  jest.mocked(pauseChainDecision).mockResolvedValue({
+    decisionId: DECISION,
+    txId: `0x${"c3".repeat(32)}`,
+    start: NOW + 120_000,
+  });
+  render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent(
+    "Results pause about 2 minutes after you confirm"
+  );
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+  await waitFor(() =>
+    expect(pauseChainDecision).toHaveBeenCalledWith(
+      expect.anything(),
+      MOCK_WALLET,
+      expect.objectContaining({
+        decisionId: DECISION,
+        scope: "wave",
+        inDesktop: false,
+      })
+    )
+  );
+  expect(
+    await screen.findByText(
+      "Done. It's in a block and becomes final in a few minutes."
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(refetch).toHaveBeenCalled();
+  expect(invalidateCompetition).toHaveBeenCalledWith(expect.anything(), {
+    waveId: "wave",
+    competitionId: "competition",
+  });
+});
+
+it("offers to cancel a pause that hasn't started, and to resume one that has", async () => {
+  const scheduled = pause({ start: NOW + 60_000 });
+  mockChain = chainState({
+    pauses: [scheduled],
+    resumable: scheduled,
+    resumeCancels: true,
+  });
+  const { unmount } = render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel the pause" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent(
+    "The pause hasn't started yet, so this cancels it."
+  );
+  unmount();
+
+  mockChain = chainState({
+    pauses: [pause()],
+    pausedNow: true,
+    resumable: pause(),
+  });
+  jest.mocked(resumeChainDecision).mockResolvedValue({
+    decisionId: DECISION,
+    txId: `0x${"c3".repeat(32)}`,
+  });
+  render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Resume results" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(resumeChainDecision).toHaveBeenCalledTimes(1));
+});
+
+it("archives only once the exact name is typed, and says it goes to the 6529 Network", async () => {
+  mockChain = chainState({ canArchive: true });
+  jest.mocked(archiveChainDecision).mockResolvedValue({
+    decisionId: DECISION,
+    txId: `0x${"c3".repeat(32)}`,
+  });
+  render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Archive and stop decision" })
+  );
+  expect(screen.getByRole("dialog")).toHaveTextContent(
+    "This goes to the 6529 Network. Your wallet signs it, and it has a fee."
+  );
+  const confirm = screen.getByRole("button", { name: "Confirm" });
+  expect(confirm).toBeDisabled();
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Decision name to confirm archival" }),
+    { target: { value: "Pick of the week" } }
+  );
+  expect(confirm).toBeEnabled();
+  fireEvent.click(confirm);
+  await waitFor(() => expect(archiveChainDecision).toHaveBeenCalledTimes(1));
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
+it("leaves to the decisions list after archiving a draft", async () => {
+  mockChain = chainState({
+    canArchive: true,
+    decision: { ...chainState().decision, status: "draft" } as never,
+  });
+  jest.mocked(archiveChainDecision).mockResolvedValue({
+    decisionId: DECISION,
+    txId: `0x${"c3".repeat(32)}`,
+  });
+  render(<CompetitionAdmin archiveOnly />);
+  fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Pick of the week" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() =>
+    expect(mockPush).toHaveBeenCalledWith("/waves/wave/decisions")
+  );
+});
+
+it("keeps the dialog open with the reason when the write is refused", async () => {
+  mockChain = chainState({ canPause: true });
+  jest
+    .mocked(pauseChainDecision)
+    .mockRejectedValue(
+      new ChainOperationError(
+        "rejected",
+        "This decision is counting its result. Try again in a few minutes."
+      )
+    );
+  render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This decision is counting its result. Try again in a few minutes."
+  );
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+
+it("closes the dialog and says so when the write was sent but no block held it in time", async () => {
+  mockChain = chainState({ canPause: true });
+  jest
+    .mocked(pauseChainDecision)
+    .mockRejectedValue(
+      new ChainOperationError(
+        "timeout",
+        "Your pause was sent to the 6529 Network but isn't in a block yet."
+      )
+    );
+  render(<CompetitionAdmin paused={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(
+    await screen.findByText(
+      "Your pause was sent to the 6529 Network but isn't in a block yet."
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("says results are paused from the 6529 Network's pauses", () => {
+  mockChain = chainState({ pausedNow: true });
+  const { rerender } = render(<ChainPausedNotice />);
+  expect(
+    screen.getByText(
+      "Results are paused. Entries and voting continue within their configured periods."
+    )
+  ).toBeInTheDocument();
+  mockChain = chainState({ pausedNow: false });
+  rerender(<ChainPausedNotice />);
+  expect(screen.queryByText(/Results are paused/)).not.toBeInTheDocument();
+});

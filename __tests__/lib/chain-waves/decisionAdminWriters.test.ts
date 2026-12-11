@@ -1,0 +1,462 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import { chainGateway } from "@/lib/chain-identity/gateway";
+import {
+  ChainOperationError,
+  runOperation,
+} from "@/lib/chain-identity/operation";
+import { walletSigner } from "@/lib/chain-identity/signers";
+import {
+  archiveChainDecision,
+  PAUSE_LEAD_MS,
+  pauseChainDecision,
+  resumeChainDecision,
+} from "@/lib/chain-waves/decisionAdminWriters";
+import {
+  decisionArchive,
+  wavePauseRemove,
+  wavePauseSet,
+} from "@/lib/chain-waves/decisionOps";
+import { wavesGateway, type ChainPause } from "@/lib/chain-waves/gateway";
+import { VOTER, WALLET } from "./wavesDraftFixture";
+
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  ...jest.requireActual("@/lib/chain-identity/gateway"),
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    readTx: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-waves/gateway", () => ({
+  wavesGateway: {
+    getWave: jest.fn(),
+    getWaveRights: jest.fn(),
+    getDecision: jest.fn(),
+    getDecisionPauses: jest.fn(),
+  },
+}));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  runOperation: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
+}));
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
+  sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
+}));
+
+const config = {} as Config;
+const NOW = 1_797_000_000_000;
+const WAVE: Hex = `0x${"22".repeat(32)}`;
+const DECISION: Hex = `0x${"d4".repeat(32)}`;
+const OTHER: Hex = `0x${"33".repeat(32)}`;
+const TX: Hex = `0x${"c3".repeat(32)}`;
+const SCOPE = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+
+const gateway = wavesGateway as jest.Mocked<typeof wavesGateway>;
+const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
+const run = runOperation as jest.Mock;
+
+const decision = (overrides: Record<string, unknown> = {}) =>
+  ({
+    decisionId: DECISION,
+    legacyId: null,
+    waveId: WAVE,
+    configVersion: 3,
+    status: "published",
+    kind: "rank",
+    counted: true,
+    designation: 0,
+    due: false,
+    config: { firstResult: String(NOW + 86_400_000) },
+    ...overrides,
+  }) as never;
+
+const pause = (overrides: Partial<ChainPause> = {}): ChainPause => ({
+  pauseId: 1,
+  start: NOW - 60_000,
+  end: 0,
+  reason: 6,
+  version: 1,
+  status: "active",
+  live: true,
+  ...overrides,
+});
+
+const pausesAre = (pauses: readonly ChainPause[]) =>
+  gateway.getDecisionPauses.mockResolvedValue({
+    livePauses: pauses.length,
+    pauseSeq: pauses.length,
+    pauses,
+  });
+
+const inBlock = (primaryType: string, expiresAt: number) => ({
+  draft: {
+    txId: TX,
+    typedData: {
+      primaryType,
+      message: { header: { expiresAt: String(expiresAt) } },
+    },
+  },
+  status: { status: "in_block" as const, height: 75_100 },
+});
+
+const managerIs = (isManager: boolean) =>
+  gateway.getWaveRights.mockResolvedValue({
+    waveId: WAVE,
+    principalId: VOTER,
+    active: true,
+    waveOpen: true,
+    isManager,
+  });
+
+let clock: jest.SpyInstance<number, []>;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  clock = jest.spyOn(Date, "now").mockReturnValue(NOW);
+  identityByWallet.mockResolvedValue({ principalId: VOTER, wallets: [WALLET] });
+  gateway.getWave.mockResolvedValue({
+    waveId: WAVE,
+    legacyId: SCOPE,
+    version: 4,
+    controller: VOTER,
+    status: "open",
+    policyVersion: 1,
+  });
+  managerIs(true);
+  gateway.getDecision.mockResolvedValue(decision());
+  pausesAre([]);
+  run.mockReset();
+});
+
+afterEach(() => {
+  clock.mockRestore();
+});
+
+const input = (overrides: Record<string, unknown> = {}) => ({
+  decisionId: DECISION,
+  scope: SCOPE,
+  ...overrides,
+});
+
+describe("the decision admin operations", () => {
+  const actor = { kind: "wallet", address: WALLET } as const;
+
+  it("adds a pause from its start until resumed, reason 6, with the draft expiring at the start", () => {
+    expect(
+      wavePauseSet(VOTER, actor, {
+        decisionId: `0x${"D4".repeat(32)}`,
+        expectedConfigVersion: 3,
+        start: NOW + PAUSE_LEAD_MS,
+      })
+    ).toEqual({
+      primaryType: "WavePauseSet",
+      request: {
+        opType: "WAVE_PAUSE_SET",
+        principal: VOTER,
+        keyType: 1,
+        signer: WALLET.toLowerCase(),
+        expiresAt: NOW + PAUSE_LEAD_MS,
+        body: {
+          decisionId: DECISION.toLowerCase(),
+          expectedConfigVersion: 3,
+          pauseId: 0,
+          expectedPauseVersion: 0,
+          start: String(NOW + PAUSE_LEAD_MS),
+          end: "0",
+          reason: 6,
+        },
+      },
+    });
+  });
+
+  it("removes a pause by its id and version", () => {
+    expect(
+      wavePauseRemove(VOTER, actor, {
+        decisionId: DECISION,
+        pauseId: 2,
+        expectedPauseVersion: 5,
+      }).request.body
+    ).toEqual({ decisionId: DECISION, pauseId: 2, expectedPauseVersion: 5 });
+  });
+
+  it("archives with disposition 1", () => {
+    const archive = decisionArchive(VOTER, actor, {
+      decisionId: DECISION,
+      expectedConfigVersion: 3,
+    });
+    expect(archive.primaryType).toBe("DecisionArchive");
+    expect(archive.request.opType).toBe("DECISION_ARCHIVE");
+    expect(archive.request.body).toEqual({
+      decisionId: DECISION,
+      expectedConfigVersion: 3,
+      disposition: 1,
+    });
+  });
+});
+
+describe("pauseChainDecision", () => {
+  it("signs WAVE_PAUSE_SET with the wallet against the decision's settings version", async () => {
+    const start = NOW + PAUSE_LEAD_MS;
+    run.mockResolvedValueOnce(inBlock("WavePauseSet", start));
+    const onStage = jest.fn();
+
+    await expect(
+      pauseChainDecision(config, WALLET, input({ onStage }))
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX, start });
+
+    const [request, primaryType] = run.mock.calls[0] ?? [];
+    expect(primaryType).toBe("WavePauseSet");
+    expect(request).toMatchObject({
+      opType: "WAVE_PAUSE_SET",
+      principal: VOTER,
+      keyType: 1,
+      signer: WALLET.toLowerCase(),
+      expiresAt: start,
+      body: {
+        decisionId: DECISION,
+        expectedConfigVersion: 3,
+        start: String(start),
+      },
+    });
+    expect(onStage).toHaveBeenCalledWith("preparing");
+  });
+
+  it("refuses a draft that would expire after the pause starts, before the wallet signs", async () => {
+    const start = NOW + PAUSE_LEAD_MS;
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock("WavePauseSet", start + 1).draft);
+      }
+    );
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again."
+    );
+    const wallet = (walletSigner as jest.Mock).mock.results[0]?.value as {
+      sign: jest.Mock;
+    };
+    expect(wallet.sign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an approve decision", { kind: "approve", counted: false }],
+    ["a leaderboard", { counted: false }],
+    ["a draft", { status: "draft" }],
+    ["an ended decision", { status: "ended" }],
+  ])("refuses %s before anything is signed", async (_name, overrides) => {
+    gateway.getDecision.mockResolvedValue(decision(overrides));
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "Only a published rank decision with result times can be paused."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses while a result is being counted", async () => {
+    gateway.getDecision.mockResolvedValue(decision({ due: true }));
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "This decision is counting its result. Try again in a few minutes."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second pause while one lasts until resumed", async () => {
+    pausesAre([pause({ start: NOW + 30_000 })]);
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "This decision already has a pause that lasts until it's resumed."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses once the decision holds 16 pauses not ended", async () => {
+    pausesAre(
+      Array.from({ length: 16 }, (_, index) =>
+        pause({ pauseId: index + 1, end: NOW + 60_000 })
+      )
+    );
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "This decision has as many pauses as the 6529 Network allows."
+    );
+  });
+
+  it("refuses a signer who doesn't manage the wave", async () => {
+    managerIs(false);
+    await expect(pauseChainDecision(config, WALLET, input())).rejects.toThrow(
+      "Only a wave manager can pause, resume or archive a decision here."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses in 6529 Desktop before anything is read or signed", async () => {
+    await expect(
+      pauseChainDecision(config, WALLET, input({ inDesktop: true }))
+    ).rejects.toThrow("don't work in 6529 Desktop yet");
+    expect(identityByWallet).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("reads a pause signed that no block held in time as pending", async () => {
+    run.mockImplementationOnce(
+      async (
+        _request: unknown,
+        _type: unknown,
+        signer: { sign: (draft: unknown) => Promise<unknown> }
+      ) => {
+        await signer.sign(inBlock("WavePauseSet", NOW + PAUSE_LEAD_MS).draft);
+        throw new ChainOperationError("timeout", "Stopped waiting.");
+      }
+    );
+    const failure: unknown = await pauseChainDecision(
+      config,
+      WALLET,
+      input()
+    ).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ChainOperationError);
+    expect(failure).toMatchObject({ reason: "timeout" });
+    expect((failure as Error).message).toContain("isn't in a block yet");
+  });
+});
+
+describe("resumeChainDecision", () => {
+  it("removes the pause holding results, at its version", async () => {
+    pausesAre([
+      pause({ pauseId: 3, start: NOW + 60_000, version: 1 }),
+      pause({ pauseId: 2, start: NOW - 10_000, version: 4 }),
+      pause({ pauseId: 1, start: NOW - 90_000, end: NOW - 20_000 }),
+    ]);
+    run.mockResolvedValueOnce(inBlock("WavePauseRemove", NOW + 600_000));
+
+    await expect(resumeChainDecision(config, WALLET, input())).resolves.toEqual(
+      { decisionId: DECISION, txId: TX }
+    );
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      opType: "WAVE_PAUSE_REMOVE",
+      body: { decisionId: DECISION, pauseId: 2, expectedPauseVersion: 4 },
+    });
+  });
+
+  it("cancels a pause that hasn't started when none holds results", async () => {
+    pausesAre([pause({ pauseId: 5, start: NOW + 60_000, version: 1 })]);
+    run.mockResolvedValueOnce(inBlock("WavePauseRemove", NOW + 600_000));
+    await resumeChainDecision(config, WALLET, input());
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      body: { pauseId: 5, expectedPauseVersion: 1 },
+    });
+  });
+
+  it("resumes an approve decision's imported pause", async () => {
+    gateway.getDecision.mockResolvedValue(
+      decision({ kind: "approve", counted: false })
+    );
+    pausesAre([pause()]);
+    run.mockResolvedValueOnce(inBlock("WavePauseRemove", NOW + 600_000));
+    await expect(resumeChainDecision(config, WALLET, input())).resolves.toEqual(
+      { decisionId: DECISION, txId: TX }
+    );
+  });
+
+  it("refuses when every pause has ended or was removed", async () => {
+    pausesAre([
+      pause({ end: NOW - 1 }),
+      pause({ pauseId: 2, status: "removed", start: NOW + 60_000 }),
+    ]);
+    await expect(resumeChainDecision(config, WALLET, input())).rejects.toThrow(
+      "This decision's results aren't paused."
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("archiveChainDecision", () => {
+  it("lets the wave's controller archive a published decision", async () => {
+    run.mockResolvedValueOnce(inBlock("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(config, WALLET, input())
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX });
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      opType: "DECISION_ARCHIVE",
+      body: { decisionId: DECISION, expectedConfigVersion: 3, disposition: 1 },
+    });
+  });
+
+  it("archives even while a result is due", async () => {
+    gateway.getDecision.mockResolvedValue(decision({ due: true }));
+    run.mockResolvedValueOnce(inBlock("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(config, WALLET, input())
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX });
+  });
+
+  it("lets a manager who isn't the controller archive a draft", async () => {
+    gateway.getWave.mockResolvedValue({
+      waveId: WAVE,
+      legacyId: SCOPE,
+      version: 4,
+      controller: OTHER,
+      status: "open",
+      policyVersion: 1,
+    });
+    gateway.getDecision.mockResolvedValue(decision({ status: "draft" }));
+    run.mockResolvedValueOnce(inBlock("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(config, WALLET, input())
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX });
+  });
+
+  it.each(["published", "ended"])(
+    "refuses a manager who isn't the controller a %s decision",
+    async (status) => {
+      gateway.getWave.mockResolvedValue({
+        waveId: WAVE,
+        legacyId: SCOPE,
+        version: 4,
+        controller: OTHER,
+        status: "open",
+        policyVersion: 1,
+      });
+      gateway.getDecision.mockResolvedValue(decision({ status }));
+      await expect(
+        archiveChainDecision(config, WALLET, input())
+      ).rejects.toThrow(
+        "Only the wave's controller can archive a decision that has been published."
+      );
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses an archived or designated decision", async () => {
+    gateway.getDecision.mockResolvedValue(decision({ status: "archived" }));
+    await expect(archiveChainDecision(config, WALLET, input())).rejects.toThrow(
+      "This decision is already archived."
+    );
+    gateway.getDecision.mockResolvedValue(decision({ designation: 1 }));
+    await expect(archiveChainDecision(config, WALLET, input())).rejects.toThrow(
+      "designated decision"
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("finds an imported decision by its 6529.io id", async () => {
+    const legacy = "5c0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+    gateway.getDecision.mockImplementation(async (id: Hex) =>
+      decision({ decisionId: id })
+    );
+    run.mockResolvedValueOnce(inBlock("DecisionArchive", NOW + 600_000));
+    const receipt = await archiveChainDecision(
+      config,
+      WALLET,
+      input({ decisionId: legacy })
+    );
+    expect(receipt.decisionId).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(gateway.getDecision).toHaveBeenCalledWith(
+      receipt.decisionId,
+      undefined
+    );
+  });
+});

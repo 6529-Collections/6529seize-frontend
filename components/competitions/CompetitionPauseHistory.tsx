@@ -8,22 +8,62 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import type { ChainPause } from "@/lib/chain-waves/gateway";
 import { CompetitionLoadMore } from "./CompetitionLoadMore";
 import { CompetitionState } from "./CompetitionState";
 
+/**
+ * A decision's pauses on the 6529 Network, which the page reads there
+ * instead of from 6529.io once the wave has moved.
+ */
+export interface ChainPauseHistory {
+  readonly pauses: readonly ChainPause[];
+  readonly loading: boolean;
+  readonly error: boolean;
+  readonly retry: () => void;
+}
+
+interface PauseRow {
+  readonly id: string;
+  readonly start: number;
+  readonly end: number | null;
+  readonly reason: string | undefined;
+}
+
 export default function CompetitionPauseHistory({
   action,
+  chain,
 }: {
   readonly action: ReactNode;
+  readonly chain?: ChainPauseHistory | undefined;
 }) {
   const { competition } = useCompetition();
   const locale = useBrowserLocale();
   const query = useCompetitionResource(
     { waveId: competition.wave_id, competitionId: competition.id },
     "pauses",
-    { direction: "DESC" }
+    { direction: "DESC" },
+    chain === undefined
   );
-  const pauses = query.data?.pages.flatMap((page) => page.data) ?? [];
+  // A pause on the 6529 Network keeps a reason code, not words.
+  const pauses: readonly PauseRow[] =
+    chain === undefined
+      ? (query.data?.pages.flatMap((page) => page.data) ?? []).map((pause) => ({
+          id: pause.id,
+          start: pause.start_time,
+          end: pause.end_time,
+          reason: pause.reason?.trim(),
+        }))
+      : chain.pauses.map((pause) => ({
+          id: String(pause.pauseId),
+          start: pause.start,
+          end: pause.end === 0 ? null : pause.end,
+          reason: undefined,
+        }));
+  const loading = chain === undefined ? query.isLoading : chain.loading;
+  const failed = chain === undefined ? query.isError : chain.error;
+  const retry =
+    chain === undefined ? () => void query.refetch() : () => chain.retry();
   const [now, setNow] = useState(Date.now);
   useVisibleInterval(() => setNow(Date.now()), 30_000);
   const date = (value: number) => (
@@ -49,22 +89,22 @@ export default function CompetitionPauseHistory({
         </h2>
         {action}
       </div>
-      {query.isLoading ? (
+      {loading ? (
         <CompetitionState />
       ) : (
         <>
           {pauses.length > 0 ? (
             <ol className="tw-m-0 tw-list-none tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-800/60 tw-p-0">
               {pauses.map((pause) => {
-                const upcoming = pause.start_time > now;
-                const ended = pause.end_time !== null && pause.end_time <= now;
+                const upcoming = pause.start > now;
+                const ended = pause.end !== null && pause.end <= now;
                 let status:
                   | "competitions.pauseActive"
                   | "competitions.pauseScheduled"
                   | "competitions.pauseEnded" = "competitions.pauseActive";
                 if (upcoming) status = "competitions.pauseScheduled";
                 else if (ended) status = "competitions.pauseEnded";
-                const reason = pause.reason?.trim();
+                const reason = pause.reason;
                 return (
                   <li key={pause.id} className="tw-space-y-3 tw-p-4 sm:tw-px-5">
                     <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
@@ -74,11 +114,11 @@ export default function CompetitionPauseHistory({
                         {t(locale, status)}
                       </span>
                       <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-                        {date(pause.start_time)}
+                        {date(pause.start)}
                         <span aria-hidden="true"> – </span>
-                        {pause.end_time === null
+                        {pause.end === null
                           ? t(locale, "competitions.pauseUntilResumed")
-                          : date(pause.end_time)}
+                          : date(pause.end)}
                       </span>
                     </div>
                     <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-leading-6 tw-text-iron-200 [overflow-wrap:anywhere]">
@@ -91,16 +131,14 @@ export default function CompetitionPauseHistory({
               })}
             </ol>
           ) : (
-            !query.isError && (
+            !failed && (
               <p className="tw-m-0 tw-p-4 tw-text-sm tw-text-iron-400 sm:tw-px-5">
                 {t(locale, "competitions.pauseHistoryEmpty")}
               </p>
             )
           )}
-          {query.isError && (
-            <CompetitionState error retry={() => void query.refetch()} />
-          )}
-          {query.hasNextPage && (
+          {failed && <CompetitionState error retry={retry} />}
+          {chain === undefined && query.hasNextPage && (
             <div className="tw-p-4 sm:tw-px-5">
               <CompetitionLoadMore query={query} />
             </div>

@@ -54,7 +54,8 @@ type ChainWavesWrite =
   | "entry"
   | "withdrawal"
   | "edit"
-  | "decision";
+  | "decision"
+  | "decisionAdmin";
 
 /**
  * The sentences that differ by write; other names read as WAVES_REFUSALS
@@ -98,6 +99,24 @@ const BY_WRITE: Readonly<
       "This draft's first result time has passed, so it can't be opened.",
     DECISION_NOT_DRAFT:
       "This draft changed on the 6529 Network since you opened it. Reload the page.",
+  },
+  // WAVE_PAUSE_SET, WAVE_PAUSE_REMOVE and DECISION_ARCHIVE: their
+  // handlers' refusals (P61 1.16), 0x2610 PAUSE_IN_PAST, 0x2611
+  // PAUSE_ENDED, 0x2613 PAUSE_LIMIT and 0x2503 DESIGNATED among them.
+  decisionAdmin: {
+    NOT_FOUND: "This decision or its pause isn't on the 6529 Network.",
+    NOT_AUTHORIZED_FOR_OBJECT:
+      "Only a wave manager can pause, resume or archive a decision here, and only the wave's controller can archive one that has been published.",
+    STALE_VERSION:
+      "This decision changed on the 6529 Network since you opened it. Reload the page.",
+    DECISION_NOT_OPEN:
+      "This decision can't take that change now. Reload the page to see where it stands.",
+    PAUSE_IN_PAST:
+      "The pause's start time came before a block took it, so it didn't go in. Try again.",
+    PAUSE_ENDED: "This pause has already ended.",
+    PAUSE_LIMIT: "This decision has as many pauses as the 6529 Network allows.",
+    DESIGNATED:
+      "This decision is the wave's designated decision, so it can't be archived.",
   },
   withdrawal: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",

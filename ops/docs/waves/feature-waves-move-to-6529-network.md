@@ -194,14 +194,44 @@ once 6529.io's index lists them:
   nothing is sent. Once the identity page takes changes, the message links to
   it.
 
+A decision's pauses and its archive, signed by the connected wallet (never
+by the browser key), from the decision's Settings:
+
+- `Pause history` lists the pauses the 6529 Network holds for the decision,
+  to anyone who can view it. 6529.io doesn't copy pauses made on the
+  network, so the page reads them there, and the paused line on the decision
+  follows them. A pause there keeps a reason code and no words, so each row
+  shows `No reason recorded.`
+- A wave manager, as the network reads the connected wallet's identity, sees
+  `Pause results` on a published rank decision with result times. It sends
+  `WAVE_PAUSE_SET` with no written reason. The pause starts 2 minutes after
+  the page drafts it, and the transaction expires at that start: a block
+  takes it before the pause starts, or none does.
+- While a pause holds results, `Resume results` sends `WAVE_PAUSE_REMOVE`,
+  and results count again from that block. A pause that hasn't started
+  shows `Cancel the pause`, which removes it.
+- `Archive` sends `DECISION_ARCHIVE`. A wave manager can archive a draft, but
+  a published or ended decision needs the wave's controller. The dialog
+  keeps its type-the-name confirmation. The network takes an archive while
+  a result is due, and still counts that result.
+- A draft in a moved wave, one the import brought over included, opens on
+  its own page with `Open the decision (step 2 of 2)`. A wave manager also
+  sees `Archive` above it.
+- Before the wallet prompt, the page reads the decision, its pauses and the
+  wallet's rights on the network. A wallet that doesn't manage the wave, a
+  result being counted, a pause that already runs until resumed, or 16
+  pauses not ended gets a line saying so, and nothing is signed. In 6529
+  Desktop the three actions say they don't work there yet.
+
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP and entries go there from this
 site. Wave settings can't be changed here yet. Chat keeps working. Waves and
 decisions made outside 6529.io show here once their documents reach the 6529
 Network.
 
-Wave and decision settings, deleting someone else's entry, new waves and
-decisions, and new polls stay paused until their own changes reach this site.
+Wave and decision settings other than a decision's pauses and archive,
+deleting someone else's entry, new waves and decisions, and new polls stay
+paused until their own changes reach this site.
 Where something can't be done here yet, the site says so at the control, in
 a wave that moved:
 

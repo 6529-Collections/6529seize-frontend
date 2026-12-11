@@ -1,0 +1,270 @@
+import type { Hex } from "viem";
+import type { Config } from "wagmi";
+import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { decisionArchive, wavePauseRemove, wavePauseSet } from "./decisionOps";
+import {
+  isCountedDecision,
+  pauseBlocked,
+  pauseToResume,
+} from "./decisionPauses";
+import { getCheckedDecision } from "./entryGateway";
+import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
+import { wavesGateway, type ChainDecision, type ChainWave } from "./gateway";
+import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
+
+/**
+ * Pausing, resuming and archiving a decision on the 6529 Network:
+ * WAVE_PAUSE_SET, WAVE_PAUSE_REMOVE and DECISION_ARCHIVE (P61 1.16). Each is
+ * signed by the connected wallet of a wave manager, and an archive of a
+ * decision that isn't a DRAFT by the wave's controller's. Each checks what
+ * the chain would refuse before anything is signed, since a refusal in a
+ * block still takes its fee, and returns once a block holds it; its block
+ * is then followed until final (inBlockWatch.ts).
+ */
+
+/**
+ * How long after the draft a pause added here starts. The chain refuses a
+ * new pause that starts before its block's time, and the draft expires at
+ * the start, so this is the time the wallet and a block have.
+ */
+export const PAUSE_LEAD_MS = 120_000;
+
+const NOT_MANAGER =
+  "Only a wave manager can pause, resume or archive a decision here.";
+const NOT_CONTROLLER =
+  "Only the wave's controller can archive a decision that has been published. A wave manager can archive a draft.";
+const NO_WAVE = "This wave isn't on the 6529 Network.";
+const COUNTING =
+  "This decision is counting its result. Try again in a few minutes.";
+const IN_DESKTOP =
+  "Pausing, resuming and archiving a decision don't work in 6529 Desktop yet. Nothing was signed. Open this decision on 6529.io in your web browser to do it.";
+const NOT_PAUSABLE =
+  "Only a published rank decision with result times can be paused.";
+const ALREADY_PAUSED =
+  "This decision already has a pause that lasts until it's resumed.";
+const PAUSE_LIMIT =
+  "This decision has as many pauses as the 6529 Network allows.";
+const NOT_PAUSED = "This decision's results aren't paused.";
+const ARCHIVED = "This decision is already archived.";
+const DESIGNATED =
+  "This decision is the wave's designated decision, so it can't be archived.";
+const LATE_DRAFT =
+  "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again.";
+const PAUSE_PENDING =
+  "Your pause was sent to the 6529 Network but isn't in a block yet. If no block takes it before it starts, it doesn't happen. Check again in a few minutes.";
+const RESUME_PENDING =
+  "Your resume was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
+const ARCHIVE_PENDING =
+  "Your archive was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
+
+const refuse = (sentence: string): never => {
+  throw new ChainOperationError("rejected", sentence);
+};
+
+const same = (a: Hex, b: Hex): boolean => a.toLowerCase() === b.toLowerCase();
+
+export interface ChainDecisionAdminInput {
+  /** The decision's chain id, or its 6529.io id when it was imported. */
+  readonly decisionId: string;
+  /** 6529.io's id for the wave, which the pages hold the write under. */
+  readonly scope: string;
+  /** The wallet signs through 6529 Desktop's browser forwarding. */
+  readonly inDesktop?: boolean | undefined;
+  readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+}
+
+/** A pause, resume or archive a block holds. */
+export interface ChainDecisionAdminReceipt {
+  readonly decisionId: Hex;
+  readonly txId: Hex;
+}
+
+/** A pause a block holds, and when it starts (ms). */
+export interface ChainPauseReceipt extends ChainDecisionAdminReceipt {
+  readonly start: number;
+}
+
+interface ManagerContext {
+  readonly principalId: Hex;
+  readonly decision: ChainDecision;
+  readonly wave: ChainWave;
+}
+
+/**
+ * The signer's principal, the decision and its wave at the head; throws
+ * unless the signer manages the wave as the chain reads it.
+ */
+async function managerContext(
+  wallet: Hex,
+  input: ChainDecisionAdminInput,
+  signal: AbortSignal | undefined
+): Promise<ManagerContext> {
+  input.onStage?.("preparing");
+  if (input.inDesktop === true) {
+    refuse(IN_DESKTOP);
+  }
+  const author = await identityOfWallet(wallet, signal);
+  const decision = await getCheckedDecision(input.decisionId, signal);
+  const wave = await wavesGateway.getWave(decision.waveId, signal);
+  if (wave === null) {
+    return refuse(NO_WAVE);
+  }
+  const rights = await wavesGateway.getWaveRights(
+    wave.waveId,
+    author.principalId,
+    signal
+  );
+  if (rights?.isManager !== true) {
+    refuse(NOT_MANAGER);
+  }
+  return { principalId: author.principalId, decision, wave };
+}
+
+const pausesOf = async (decisionId: Hex, signal: AbortSignal | undefined) =>
+  (await wavesGateway.getDecisionPauses(decisionId, signal))?.pauses ?? [];
+
+/**
+ * The wallet's signing, refusing a draft that expires after `latestMs`
+ * before the wallet is asked.
+ */
+const expiringBy = (signing: ChainSigning, latestMs: number): ChainSigning => ({
+  ...signing,
+  signer: {
+    ...signing.signer,
+    sign: async (draft) => {
+      const expiresAt = draftExpiresAt(draft);
+      if (expiresAt === null || expiresAt > latestMs) {
+        refuse(LATE_DRAFT);
+      }
+      return signing.signer.sign(draft);
+    },
+  },
+});
+
+/**
+ * Adds a pause to a published decision's results, starting PAUSE_LEAD_MS
+ * from now and lasting until it is resumed. Entries and voting go on.
+ */
+export async function pauseChainDecision(
+  config: Config,
+  wallet: Hex,
+  input: ChainDecisionAdminInput,
+  signal?: AbortSignal
+): Promise<ChainPauseReceipt> {
+  const { principalId, decision } = await managerContext(wallet, input, signal);
+  if (decision.status !== "published" || !isCountedDecision(decision)) {
+    refuse(NOT_PAUSABLE);
+  }
+  if (decision.due) {
+    refuse(COUNTING);
+  }
+  const blocked = pauseBlocked(
+    await pausesOf(decision.decisionId, signal),
+    Date.now()
+  );
+  if (blocked === "open") {
+    refuse(ALREADY_PAUSED);
+  }
+  if (blocked === "limit") {
+    refuse(PAUSE_LIMIT);
+  }
+  const start = Date.now() + PAUSE_LEAD_MS;
+  const sent = await sendWalletWrite(
+    (actor) =>
+      wavePauseSet(principalId, actor, {
+        decisionId: decision.decisionId,
+        expectedConfigVersion: decision.configVersion,
+        start,
+      }),
+    expiringBy(walletSigning(config, wallet), start),
+    {
+      pending: () => new ChainOperationError("timeout", PAUSE_PENDING),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.scope },
+    }
+  );
+  return { decisionId: decision.decisionId, txId: sent.txId, start };
+}
+
+/**
+ * Removes the pause that holds the decision's results (or the next one to
+ * start): results count again from its block's time.
+ */
+export async function resumeChainDecision(
+  config: Config,
+  wallet: Hex,
+  input: ChainDecisionAdminInput,
+  signal?: AbortSignal
+): Promise<ChainDecisionAdminReceipt> {
+  const { principalId, decision } = await managerContext(wallet, input, signal);
+  if (decision.due) {
+    refuse(COUNTING);
+  }
+  const pause = pauseToResume(
+    await pausesOf(decision.decisionId, signal),
+    Date.now()
+  );
+  if (pause === null) {
+    return refuse(NOT_PAUSED);
+  }
+  const sent = await sendWalletWrite(
+    (actor) =>
+      wavePauseRemove(principalId, actor, {
+        decisionId: decision.decisionId,
+        pauseId: pause.pauseId,
+        expectedPauseVersion: pause.version,
+      }),
+    walletSigning(config, wallet),
+    {
+      pending: () => new ChainOperationError("timeout", RESUME_PENDING),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.scope },
+    }
+  );
+  return { decisionId: decision.decisionId, txId: sent.txId };
+}
+
+/**
+ * Archives the decision. A wave manager archives a DRAFT; only the wave's
+ * controller one that is PUBLISHED or ENDED. The chain takes it at any
+ * time: a result already due is still counted afterwards.
+ */
+export async function archiveChainDecision(
+  config: Config,
+  wallet: Hex,
+  input: ChainDecisionAdminInput,
+  signal?: AbortSignal
+): Promise<ChainDecisionAdminReceipt> {
+  const { principalId, decision, wave } = await managerContext(
+    wallet,
+    input,
+    signal
+  );
+  if (decision.status === "archived") {
+    refuse(ARCHIVED);
+  }
+  if (decision.status !== "draft" && !same(wave.controller, principalId)) {
+    refuse(NOT_CONTROLLER);
+  }
+  if ((decision.designation ?? 0) !== 0) {
+    refuse(DESIGNATED);
+  }
+  const sent = await sendWalletWrite(
+    (actor) =>
+      decisionArchive(principalId, actor, {
+        decisionId: decision.decisionId,
+        expectedConfigVersion: decision.configVersion,
+      }),
+    walletSigning(config, wallet),
+    {
+      pending: () => new ChainOperationError("timeout", ARCHIVE_PENDING),
+      onStage: input.onStage,
+      signal,
+      about: { scope: input.scope },
+    }
+  );
+  return { decisionId: decision.decisionId, txId: sent.txId };
+}
