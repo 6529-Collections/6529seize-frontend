@@ -245,6 +245,13 @@ function confirmWhileRead(
   return state.kind === "confirm" && reads !== "in" ? { kind: "idle" } : state;
 }
 
+/** A started join's row, from where the control read stands. */
+const CONTROL_STATUS: Readonly<Record<ReadState, ControlReadStatus>> = {
+  in: "ready",
+  reading: "loading",
+  failed: "failed",
+};
+
 function bothReads(first: ReadState, second: ReadState): ReadState {
   if (first === "failed" || second === "failed") return "failed";
   return first === "reading" || second === "reading" ? "reading" : "in";
@@ -530,10 +537,9 @@ export default function ChainIdentityWallets({
         ? 10_000
         : false,
   });
-  let controlStatus: ControlReadStatus = "ready";
-  if (control.data === undefined) {
-    controlStatus = control.isError ? "failed" : "loading";
-  }
+  // A started join's row words its check from the same read as the
+  // section: a later failed read is failed there too, though cached.
+  const controlStatus = CONTROL_STATUS[controlReadState(control)];
   const start =
     control.data === undefined ? null : joinStart(control.data, wallet, nowMs);
   const blockedText = joinBlockedText(

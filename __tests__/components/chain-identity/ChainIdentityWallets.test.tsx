@@ -14,6 +14,7 @@ import ChainIdentityWallets, {
 } from "@/components/chain-identity/ChainIdentityWallets";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { draftOperation } from "@/lib/chain-identity/operation";
+import { startedJoins } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay } from "@/lib/chain-identity/relay";
 import { checkChainSigner } from "@/lib/chain-identity/signerCheck";
 import {
@@ -108,6 +109,19 @@ jest.mock("@/components/chain-identity/ChainActionStatus", () => {
     return react.createElement(actual.default, props);
   }
   return { __esModule: true, ...actual, default: RecordedStatus };
+});
+// The control status each started join's row was given, in order.
+const mockStartedRows: string[] = [];
+jest.mock("@/components/chain-identity/ChainStartedJoin", () => {
+  const react = jest.requireActual("react");
+  const actual = jest.requireActual(
+    "@/components/chain-identity/ChainStartedJoin"
+  );
+  function RecordedRow(props: { readonly controlStatus?: string }) {
+    mockStartedRows.push(props.controlStatus ?? "ready");
+    return react.createElement(actual.default, props);
+  }
+  return { __esModule: true, ...actual, default: RecordedRow };
 });
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
@@ -217,6 +231,7 @@ beforeEach(() => {
   localStorage.clear();
   mockStatusFrames.length = 0;
   mockPressInUnreadFrame = false;
+  mockStartedRows.length = 0;
   // Signed in to 6529.io as the identity with this wallet, the account on it.
   mockAuth = signedInAs(SIGNED_IN);
   mockAccount = IDENTITY_WALLET;
@@ -1060,6 +1075,29 @@ describe("under the identity control rule", () => {
     ).toEqual([]);
     expectAddHeldBack();
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("gives a started join's row a later failed control read as failed, not the cached read", async () => {
+    startedJoins.save({
+      txId: `0x${"5a".repeat(32)}`,
+      principalId: JOIN_PRINCIPAL,
+      identityWallet: IDENTITY_WALLET,
+      joiningWallet: JOINING_WALLET,
+      expiresAtMs: Date.now() + DAY,
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    renderWallets([IDENTITY_WALLET, OTHER_WALLET], DAY, client);
+    await waitFor(() => expect(mockStartedRows.at(-1)).toBe("ready"));
+    gateway["getIdentityControl"]!.mockRejectedValue(new Error("down"));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(await screen.findByText(UNREAD_LEAVE)).toBeInTheDocument();
+    expect(mockStartedRows.at(-1)).toBe("failed");
+    // The row still stands under Add a wallet's heading.
+    expect(addHeading()).toBeInTheDocument();
   });
 
   it("never shows a draft that was still preparing as a confirm once a read fails", async () => {
