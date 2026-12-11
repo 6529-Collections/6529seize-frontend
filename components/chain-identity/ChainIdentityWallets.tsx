@@ -139,7 +139,11 @@ function joinBlockedText(
   }
 }
 
-/** What leaving does to this wallet, said before it signs. */
+/**
+ * What leaving does, said before the wallet signs, as short paragraphs:
+ * what it does to signing rules that name the wallet first, then to the
+ * wallet, then what comes after.
+ */
 function leaveNote(
   locale: SupportedLocale,
   input: {
@@ -148,16 +152,18 @@ function leaveNote(
     /** What it does to signing rules that name it; null: nothing. */
     readonly rules: string | null;
   }
-): string {
+): readonly string[] {
   const effect =
     input.rejoinWaitMs === null
       ? t(locale, "chainIdentity.wallets.leaveNoteNoWait")
       : t(locale, "chainIdentity.wallets.leaveNote", {
           date: formatUtcDateTime(locale, input.nowMs + input.rejoinWaitMs),
         });
-  return [effect, input.rules, t(locale, "chainIdentity.wallets.leaveAfter")]
-    .filter((part) => part !== null)
-    .join(" ");
+  return [
+    input.rules,
+    effect,
+    t(locale, "chainIdentity.wallets.leaveAfter"),
+  ].filter((part) => part !== null);
 }
 
 /**
@@ -168,6 +174,8 @@ export type PolicyGate =
   | { readonly status: "reading" | "error" }
   | {
       readonly status: "read";
+      /** Whether the policy route gives a policy in force. */
+      readonly inForce: boolean;
       /** Bound members that meet the policy rule alone. */
       readonly joinsAlone: readonly string[];
       /** The members the policy in force names, and whether each is bound. */
@@ -179,17 +187,45 @@ export type PolicyGate =
       readonly waitingNames: readonly string[];
     };
 
+/**
+ * Whether a policy is in force, from one read: the page's policy read when
+ * it gives one, else this section's control read. Until that read is in,
+ * or when it failed, nothing is known, and nothing that depends on it is
+ * offered or said.
+ */
+type RulesInForce = "inForce" | "none" | "reading" | "error";
+
+function rulesInForceOf(
+  policyRead: PolicyGate | undefined,
+  control: {
+    readonly data: { readonly policyInForce: boolean } | null | undefined;
+    readonly isError: boolean;
+  }
+): RulesInForce {
+  if (policyRead !== undefined) {
+    if (policyRead.status !== "read") return policyRead.status;
+    return policyRead.inForce ? "inForce" : "none";
+  }
+  if (control.data) return control.data.policyInForce ? "inForce" : "none";
+  // A failed read, or one that found no identity.
+  return control.isError || control.data === null ? "error" : "reading";
+}
+
 type PolicyJoin = "none" | "reading" | "error" | "alone" | "needsOthers";
 
 /** Under a policy in force, whether this section can offer `wallet` a join. */
 function policyJoinOf(
-  policyInForce: boolean,
+  rules: RulesInForce,
   policy: PolicyGate | undefined,
   wallet: string
 ): PolicyJoin {
-  if (!policyInForce) return "none";
-  if (policy === undefined) return "needsOthers";
-  if (policy.status !== "read") return policy.status;
+  // Without the page's policy read, Add waits on this section's control
+  // read itself: its form shows, and no join starts until that read is in.
+  if (policy === undefined && (rules === "reading" || rules === "error")) {
+    return "none";
+  }
+  if (rules !== "inForce") return rules;
+  if (policy?.status !== "read") return "needsOthers";
   return policy.joinsAlone.some((item) => sameWallet(item, wallet))
     ? "alone"
     : "needsOthers";
@@ -204,15 +240,20 @@ function addBodyKeyOf(policyJoin: PolicyJoin) {
   return null;
 }
 
-/** What Add a wallet says in place of its form under a policy, if anything. */
+/**
+ * What Add a wallet says in place of its form under a policy, if anything.
+ * A failed read is said once in the section: under the wallets, where the
+ * leave line goes, when that line shows.
+ */
 function joinRulesHint(
   locale: SupportedLocale,
-  policyJoin: PolicyJoin
+  policyJoin: PolicyJoin,
+  errorSaidAbove: boolean
 ): string | null {
   if (policyJoin === "needsOthers") {
     return t(locale, "chainIdentity.wallets.addNeedsRules");
   }
-  if (policyJoin === "error") {
+  if (policyJoin === "error" && !errorSaidAbove) {
     return t(locale, "chainIdentity.wallets.rulesReadError");
   }
   return null;
@@ -236,13 +277,12 @@ type PolicyLeave =
  * alone (chain-tx envelope.rs, `self_removal_governed`).
  */
 function policyLeaveOf(
-  policyInForce: boolean,
+  rules: RulesInForce,
   policy: PolicyGate | undefined,
   wallet: string
 ): PolicyLeave {
-  if (!policyInForce) return "none";
-  if (policy === undefined) return "needsOthers";
-  if (policy.status !== "read") return policy.status;
+  if (rules !== "inForce") return rules;
+  if (policy?.status !== "read") return "needsOthers";
   const names = (list: readonly string[]) =>
     list.some((item) => sameWallet(item, wallet));
   if (names(policy.members.map((member) => member.address))) {
@@ -302,25 +342,29 @@ function leaveRulesNote(
 }
 
 /**
- * The section's line on who signs, from the control read. Under a policy in
- * force, its rules say which wallets sign and which approve a new one; where
- * the wallets' standing decides, each wallet signs on its own but only
- * long-standing wallets change the wallets; until the read is in, or where
- * neither decides, any wallet signs.
+ * The section's line on who signs. Under a policy in force, its rules say
+ * which wallets sign and which approve a new one; with none, where the
+ * wallets' standing decides, each wallet signs on its own but only
+ * long-standing wallets change the wallets, and with no control rule any
+ * wallet signs. Until the reads say which, it says only what always holds.
  */
 function bodyKeyOf(
+  rules: RulesInForce,
   control:
-    | { readonly policyInForce: boolean; readonly decides: boolean }
+    | { readonly decides: boolean; readonly controlRule: boolean }
     | null
     | undefined
 ) {
-  if (control?.policyInForce === true) {
+  if (rules === "inForce") {
     return "chainIdentity.wallets.bodyUnderRules" as const;
   }
-  if (control?.decides === true) {
+  if (rules === "none" && control?.decides === true) {
     return "chainIdentity.wallets.bodyControl" as const;
   }
-  return "chainIdentity.wallets.body" as const;
+  if (rules === "none" && control?.controlRule === false) {
+    return "chainIdentity.wallets.body" as const;
+  }
+  return "chainIdentity.wallets.bodyUnread" as const;
 }
 
 /**
@@ -434,6 +478,12 @@ export default function ChainIdentityWallets({
     queryFn: ({ signal }) =>
       chainGateway.getIdentityControl(identity.principalId, signal),
     staleTime: 5_000,
+    // A failed or empty read is asked again in a moment, as this section
+    // says.
+    refetchInterval: (query) =>
+      query.state.status === "error" || query.state.data === null
+        ? 10_000
+        : false,
   });
   let controlStatus: ControlReadStatus = "ready";
   if (control.data === undefined) {
@@ -453,17 +503,14 @@ export default function ChainIdentityWallets({
   const waitDate =
     waits === null ? null : utcDayText(locale, waits.appliesFromMs);
   // In place of the form: the join already started, or why none can start.
-  const policyJoin = policyJoinOf(
-    control.data?.policyInForce === true,
-    policyRead,
-    wallet
-  );
-  const policyLeave = policyLeaveOf(
-    control.data?.policyInForce === true,
-    policyRead,
-    wallet
-  );
+  const rules = rulesInForceOf(policyRead, control);
+  const policyJoin = policyJoinOf(rules, policyRead, wallet);
+  const policyLeave = policyLeaveOf(rules, policyRead, wallet);
   const leaveHintText = leaveHintOf(locale, policyLeave);
+  // Only this wallet can leave, and never as the identity's last wallet.
+  const mayLeave =
+    identity.wallets.length > 1 &&
+    identity.wallets.some((item) => sameWallet(item, wallet));
   const waitingHint = waiting
     ? t(locale, "chainIdentity.wallets.oneAtATime", {
         wallet: shortHex(waiting.joiningWallet),
@@ -471,7 +518,9 @@ export default function ChainIdentityWallets({
     : blockedText;
   // Under a policy whose rule needs more than this wallet, no join starts
   // here: this page can't collect the other approvals.
-  const joinHint = joinRulesHint(locale, policyJoin) ?? waitingHint;
+  const joinHint =
+    joinRulesHint(locale, policyJoin, mayLeave && leaveHintText !== null) ??
+    waitingHint;
   const addBodyKey = addBodyKeyOf(policyJoin);
   const joinNoteKey =
     waitDate === null
@@ -484,10 +533,6 @@ export default function ChainIdentityWallets({
     start !== null &&
     blockedText === null &&
     (policyJoin === "none" || policyJoin === "alone");
-  // Only this wallet can leave, and never as the identity's last wallet.
-  const mayLeave =
-    identity.wallets.length > 1 &&
-    identity.wallets.some((item) => sameWallet(item, wallet));
   // Under a policy, only where this wallet's signature alone does.
   const canLeave = mayLeave && LEAVE_OFFERED.has(policyLeave);
 
@@ -572,7 +617,7 @@ export default function ChainIdentityWallets({
     <ChainSection
       id="chain-identity-wallets"
       heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
-      body={t(locale, bodyKeyOf(control.data))}
+      body={t(locale, bodyKeyOf(rules, control.data))}
     >
       <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
         {identity.wallets.map((item) => (
@@ -671,7 +716,9 @@ export default function ChainIdentityWallets({
             ))}
           </ul>
         )}
-        {joinHint === null && policyJoin !== "reading" ? (
+        {joinHint === null &&
+        policyJoin !== "reading" &&
+        policyJoin !== "error" ? (
           <>
             <label
               htmlFor="chain-identity-join-wallet"
@@ -712,7 +759,7 @@ export default function ChainIdentityWallets({
             </p>
           </>
         ) : (
-          <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
+          joinHint !== null && <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
         )}
         <ChainActionStatus
           state={

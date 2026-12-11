@@ -205,11 +205,6 @@ function ManageLinks() {
   );
 }
 
-/**
- * Add a wallet and Leave this identity: /network/identity's own flows.
- * Signed in with one of the identity's wallets, they are here; signed in
- * with another wallet, a line says which wallet to use.
- */
 /** The policy read as Add a wallet and Leave take it. */
 function policyGateOf(read: {
   readonly data?: IdentityControlRead | undefined;
@@ -218,6 +213,7 @@ function policyGateOf(read: {
   if (read.data) {
     return {
       status: "read",
+      inForce: read.data.rulesInForce,
       joinsAlone: read.data.joinsAlone,
       members: read.data.policyMembers,
       waitingNames: read.data.waitingNames,
@@ -226,6 +222,11 @@ function policyGateOf(read: {
   return { status: read.isError ? "error" : "reading" };
 }
 
+/**
+ * Add a wallet and Leave this identity: /network/identity's own flows.
+ * Signed in with one of the identity's wallets, they are here; signed in
+ * with another wallet, a line says which wallet to use.
+ */
 function ManageWallets({
   name,
   wallets,

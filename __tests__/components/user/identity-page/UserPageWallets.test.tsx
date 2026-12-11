@@ -306,9 +306,23 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(useIdentityControl).toHaveBeenLastCalledWith(north.principalId);
     expect(mockChainWallets?.["policyRead"]).toEqual({
       status: "read",
+      inForce: true,
       joinsAlone: NORTH_CONTROL.joinsAlone,
       members: NORTH_CONTROL.policyMembers,
       waitingNames: [],
+    });
+  });
+
+  it("tells Add a wallet and Leave when the policy read finds no policy in force", () => {
+    jest
+      .mocked(useIdentityControl)
+      .mockReturnValue(
+        settled({ ...NORTH_CONTROL, rulesInForce: false }) as never
+      );
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["policyRead"]).toMatchObject({
+      status: "read",
+      inForce: false,
     });
   });
 
