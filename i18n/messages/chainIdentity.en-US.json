@@ -335,8 +335,8 @@
   "chainIdentity.error.relayNoNetwork": "6529.io couldn't reach the 6529 Network. Try again in a minute.",
   "chainIdentity.error.relayDown": "6529.io isn't answering right now. Try again in a minute.",
   "chainIdentity.error.busy": "The 6529 Network is busy. Try again in a minute.",
-  "chainIdentity.error.catchingUp": "The 6529 Network connection is catching up, so nothing was signed. Try again once it's back.",
-  "chainIdentity.error.catchingUpUnsent": "The 6529 Network connection is catching up, so nothing was sent. Try again once it's back.",
+  "chainIdentity.error.catchingUp": "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.",
+  "chainIdentity.error.catchingUpUnsent": "The 6529 Network connection is catching up, so nothing was sent. Try again once it has caught up.",
   "chainIdentity.chainDelegations.heading": "Delegations on the 6529 Network",
   "chainIdentity.chainDelegations.body": "6529 reads delegations from the 6529 Network. Set and revoke them here. Your wallet signs each change.",
   "chainIdentity.chainDelegations.connect": "Connect a wallet to see its delegations on the 6529 Network.",
@@ -426,5 +426,5 @@
   "chainIdentity.waves.decision.leftOutHold": "an approval threshold that has to hold for a time",
   "chainIdentity.waves.decision.leftOutTimeWeighted": "time-weighted voting",
   "chainIdentity.waves.catchingUp.label": "6529 Network connection",
-  "chainIdentity.waves.catchingUp.notice": "The 6529 Network connection is catching up. Votes, entries and other wave changes can't be sent until it's back. Chat works as usual."
+  "chainIdentity.waves.catchingUp.notice": "The 6529 Network connection is catching up. Votes, entries and other wave changes can't be sent until it has caught up. Chat works as usual."
 }

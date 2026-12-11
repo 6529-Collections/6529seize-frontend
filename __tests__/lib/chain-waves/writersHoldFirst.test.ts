@@ -164,3 +164,58 @@ describe("each waves writer while the gateway catches up", () => {
     }
   );
 });
+
+describe("an entry or edit the composer had already signed", () => {
+  const signedRequest = { ...(request as object), signature: "0xabc" } as never;
+
+  it.each([
+    [
+      "an entry",
+      () =>
+        writeChainEntry(config, WALLET, {
+          request: signedRequest,
+          competitionId: null,
+          consent,
+        }),
+    ],
+    [
+      "an edit",
+      () =>
+        writeChainEntryEdit(config, WALLET, {
+          dropId: ENTRY,
+          openedOn: ENTRY,
+          request: signedRequest,
+          consent,
+        }),
+    ],
+  ])(
+    "holds %s and says nothing was sent, since the drop is signed",
+    async (_write, write) => {
+      const held = write() as Promise<unknown>;
+
+      await expect(held).rejects.toMatchObject({
+        reason: "not_ready",
+        message:
+          "The 6529 Network connection is catching up, so nothing was sent.",
+        values: { held: "before_send" },
+      });
+      expect(mockCalls).toEqual([]);
+      expect(consent).not.toHaveBeenCalled();
+      expect(runOperation).not.toHaveBeenCalled();
+    }
+  );
+
+  it("says nothing was signed for an entry with no signature", async () => {
+    await expect(
+      writeChainEntry(config, WALLET, {
+        request,
+        competitionId: null,
+        consent,
+      })
+    ).rejects.toMatchObject({
+      message:
+        "The 6529 Network connection is catching up, so nothing was signed.",
+      values: {},
+    });
+  });
+});

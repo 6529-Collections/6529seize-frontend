@@ -101,8 +101,14 @@ function walletOf(signing: ChainSigning): Hex | null {
  * comes between them.
  */
 const READY_STANDS_MS = 10_000;
-/** When the gateway last said it was ready, ms. */
+/**
+ * When the gateway last said it was ready, on the page's steady clock
+ * (performance.now), which a change to the computer's clock doesn't move.
+ */
 let readyAt = Number.NEGATIVE_INFINITY;
+/** The readiness reads started, and the latest whose answer counts. */
+let readsStarted = 0;
+let latestCounted = 0;
 
 /**
  * Holds a write while the gateway says it isn't ready: its head is behind
@@ -111,16 +117,22 @@ let readyAt = Number.NEGATIVE_INFINITY;
  * calls it first, before its own reads, the author's consent and any
  * signature, so a held write has asked the wallet for nothing. A status
  * that can't be read holds nothing: a read or draft fails on its own when
- * the gateway is down.
+ * the gateway is down. `signed`: the write arrives with something the
+ * author already signed, such as a drop the composer had signed, so the
+ * hold says nothing was sent.
  */
-export async function assertGatewayReady(signal?: AbortSignal): Promise<void> {
-  await holdUnlessReady(signal, false);
+export async function assertGatewayReady(
+  signal?: AbortSignal,
+  options: { readonly signed?: boolean } = {}
+): Promise<void> {
+  await holdUnlessReady(signal, options.signed === true);
 }
 
 async function holdUnlessReady(
   signal: AbortSignal | undefined,
   beforeSend: boolean
 ): Promise<void> {
+  const read = ++readsStarted;
   let ready: boolean | undefined;
   try {
     ready = (await chainGateway.getReadiness(signal))?.ready;
@@ -130,10 +142,19 @@ async function holdUnlessReady(
     }
     return;
   }
+  // An answer to an older read that comes after a newer one's answer
+  // decides only its own write: the newer answer sets the window.
+  const counts = read > latestCounted;
+  if (counts) {
+    latestCounted = read;
+  }
   if (ready === false) {
-    readyAt = Number.NEGATIVE_INFINITY;
-    // Held at the backstop, a write may already have the author's consent
-    // signed: only the write itself is certainly unsent.
+    if (counts) {
+      readyAt = Number.NEGATIVE_INFINITY;
+    }
+    // Held at the backstop, or after the composer's own signature, a write
+    // may carry something the author signed: only the write itself is
+    // certainly unsent.
     throw new ChainOperationError(
       "not_ready",
       beforeSend
@@ -143,7 +164,9 @@ async function holdUnlessReady(
       beforeSend ? { held: "before_send" } : {}
     );
   }
-  readyAt = Date.now();
+  if (counts) {
+    readyAt = performance.now();
+  }
 }
 
 /**
@@ -151,7 +174,7 @@ async function holdUnlessReady(
  * again unless a check passed within READY_STANDS_MS.
  */
 async function backstopReady(signal: AbortSignal | undefined): Promise<void> {
-  if (Date.now() - readyAt < READY_STANDS_MS) {
+  if (performance.now() - readyAt < READY_STANDS_MS) {
     return;
   }
   await holdUnlessReady(signal, true);

@@ -23,7 +23,7 @@ jest.mock("@/config/env", () => {
 const fetchMock = globalThis.fetch as jest.Mock;
 const BASE = "https://gateway.example.test";
 const NOTICE =
-  "The 6529 Network connection is catching up. Votes, entries and other wave changes can't be sent until it's back. Chat works as usual.";
+  "The 6529 Network connection is catching up. Votes, entries and other wave changes can't be sent until it has caught up. Chat works as usual.";
 
 /** The gateway's answer, as fetch gives it. */
 const answer = (status: number, body: unknown) => ({

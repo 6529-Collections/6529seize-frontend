@@ -80,7 +80,7 @@ describe("chainWavesErrorMessage", () => {
           write
         )
       ).toBe(
-        "The 6529 Network connection is catching up, so nothing was signed. Try again once it's back."
+        "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up."
       );
     }
   );

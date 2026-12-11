@@ -136,9 +136,11 @@ describe("runChainWrite's backstop", () => {
       signing,
       "included"
     );
-  // Past any check an earlier test made, which stands for 10 s.
+  const READY = answer(200, { read: {}, data: { ready: true } });
+  // Past any check an earlier test made, which stands for 10 s on the
+  // page's steady clock.
   const later = () =>
-    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    jest.spyOn(performance, "now").mockReturnValue(performance.now() + 60_000);
 
   beforeEach(() => {
     run.mockResolvedValue({ draft, status: { status: "in_block" } });
@@ -183,5 +185,64 @@ describe("runChainWrite's backstop", () => {
     await expect(write()).resolves.toBe(draft);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads again once a check is 10 s old, even with the computer's clock set back", async () => {
+    fetchMock.mockResolvedValue(READY);
+    await assertGatewayReady();
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() - 3_600_000);
+    later();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    await expect(write()).rejects.toMatchObject({ reason: "not_ready" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("doesn't let an older ready answer that comes last open the window", async () => {
+    let answerOlder!: (value: unknown) => void;
+    let answerNewer!: (value: unknown) => void;
+    fetchMock
+      .mockReturnValueOnce(new Promise((resolve) => (answerOlder = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (answerNewer = resolve)));
+    const older = assertGatewayReady();
+    const newer = assertGatewayReady();
+    answerNewer(NOT_READY);
+    await expect(newer).rejects.toMatchObject({ reason: "not_ready" });
+    answerOlder(READY);
+    await expect(older).resolves.toBeUndefined();
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    await expect(write()).rejects.toMatchObject({ reason: "not_ready" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("assertGatewayReady for a write the author already signed", () => {
+  it("says nothing was sent, since the author's signature exists", async () => {
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    await expect(
+      assertGatewayReady(undefined, { signed: true })
+    ).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network connection is catching up, so nothing was sent.",
+      values: { held: "before_send" },
+    });
+  });
+
+  it("says nothing was signed when the author has signed nothing yet", async () => {
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    const held = assertGatewayReady(undefined, { signed: false });
+    await expect(held).rejects.toBeInstanceOf(ChainOperationError);
+    await expect(held).rejects.toMatchObject({
+      message:
+        "The 6529 Network connection is catching up, so nothing was signed.",
+      values: {},
+    });
   });
 });
