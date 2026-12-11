@@ -44,6 +44,9 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   POLL_CLOSED: "This poll is closed.",
   POLL_CHOICES: "That's more options than this poll allows.",
   POLL_NOT_ELIGIBLE: "You can't answer this poll.",
+  // 0x0106: the node's validator release doesn't run this operation, as
+  // with an entry edit before a release that runs SUBMISSION_EDIT.
+  UNKNOWN_OP: "The 6529 Network doesn't take this change yet.",
 };
 
 /** Which write a refusal answers, for the sentences that differ by write. */

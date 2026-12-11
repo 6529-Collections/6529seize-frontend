@@ -43,8 +43,8 @@ import { useEntryEditMinutes } from "./useEntryEditMinutes";
 export interface ChainEntryEditPanelProps {
   readonly drop: ExtendedDrop;
   /**
-   * The chain's rule version, 16 or later, or null while a read after
-   * one that said so fails.
+   * The chain's rule version, one that takes edits (`chainTakesEdits`: 17
+   * or later), or null while a read after one that said so fails.
    */
   readonly ruleVersion: number | null;
   /** The signed-in identity wrote the drop, as 6529.io says. */

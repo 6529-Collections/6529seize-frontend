@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { Hex } from "viem";
 import ChainEntryEditPanel from "@/components/chain-waves/ChainEntryEditPanel";
 import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
@@ -53,6 +59,16 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
   useChainWavesActive: () => true,
   useWaveMovedToChain: () => true,
 }));
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 jest.mock("@/hooks/drops/useDropInteractionRules", () => ({
   useDropInteractionRules: () => ({ isAuthor: true }),
 }));
@@ -414,5 +430,42 @@ describe("ChainEntryEditSlot", () => {
     expect(
       await screen.findByRole("button", { name: EDIT_WORDS.action })
     ).toBeInTheDocument();
+  });
+});
+
+describe("ChainEntryEditSlot before the chain takes edits", () => {
+  const renderSlot = (drop: never) =>
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ChainEntryEditSlot drop={drop} />
+      </QueryClientProvider>
+    );
+
+  it("shows no Edit at rule version 16, and reads nothing for it", async () => {
+    neverEdited("The first title");
+    mockRuleVersion = 16;
+    renderSlot(dropShowing("The first title"));
+
+    await act(async () => {});
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+    expect(versionsOf).not.toHaveBeenCalled();
+  });
+
+  it("shows no Edit at rule version 17 until a validator release runs SUBMISSION_EDIT", async () => {
+    neverEdited("The first title");
+    mockEditsOnChain = false;
+    renderSlot(dropShowing("The first title"));
+
+    await act(async () => {});
+    expect(
+      screen.queryByRole("button", { name: EDIT_WORDS.action })
+    ).not.toBeInTheDocument();
+    expect(versionsOf).not.toHaveBeenCalled();
   });
 });

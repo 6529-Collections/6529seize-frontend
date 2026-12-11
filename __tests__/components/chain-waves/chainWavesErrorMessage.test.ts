@@ -3,6 +3,7 @@ import {
   chainWriteDetails,
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
+import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 
 const CHARGED = "The change didn't go through, and its fee was still charged.";
@@ -31,6 +32,20 @@ describe("chainWavesErrorMessage", () => {
     (name, sentence) => {
       expect(chainWavesErrorMessage("en-US", refused(name))).toBe(
         `${CHARGED} ${sentence}`
+      );
+    }
+  );
+
+  it.each(["edit", "vote", "entry", "decision"] as const)(
+    "says the 6529 Network doesn't take a %s its validator release doesn't run (0x0106), and charged nothing",
+    (write) => {
+      const refused = new ChainGatewayError(
+        422,
+        "inadmissible",
+        "0x0106 UNKNOWN_OP, detail 0"
+      );
+      expect(chainWavesErrorMessage("en-US", refused, write)).toBe(
+        "The 6529 Network doesn't take this change yet."
       );
     }
   );

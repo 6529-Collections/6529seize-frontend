@@ -5,6 +5,7 @@ import {
   EDIT_WINDOW_MS,
   SUBMISSION_EDIT_RULE_VERSION,
   canEditEntry,
+  chainTakesEdits,
   editExpiresAt,
   editMinutesLeft,
   editRefusalOf,
@@ -17,6 +18,18 @@ import {
 } from "@/lib/chain-waves/entryEdit";
 import type { ChainDecision, ChainEntry } from "@/lib/chain-waves/gateway";
 import { DECISION, ENTRY, VOTER } from "./wavesDraftFixture";
+
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 
 const CREATED_MS = 1_796_400_000_000;
 const OTHER: Hex = `0x${"22".repeat(32)}`;
@@ -69,6 +82,26 @@ describe("the Edit action's gate", () => {
     expect(canEditEntry(gate({ ruleVersion: 15 }))).toBe(false);
     expect(canEditEntry(gate({ ruleVersion: 7 }))).toBe(false);
     expect(canEditEntry(gate({ ruleVersion: null }))).toBe(false);
+  });
+
+  it("offers no Edit at rule version 17 or later until a validator release runs SUBMISSION_EDIT", () => {
+    mockEditsOnChain = false;
+    expect(chainTakesEdits(17)).toBe(false);
+    expect(chainTakesEdits(18)).toBe(false);
+    expect(canEditEntry(gate())).toBe(false);
+    expect(editRefusalOf(gate({ ruleVersion: 18 }))).toBe("UNKNOWN_VERSION");
+
+    mockEditsOnChain = true;
+    expect(chainTakesEdits(16)).toBe(false);
+    expect(chainTakesEdits(17)).toBe(true);
+    expect(chainTakesEdits(null)).toBe(false);
+  });
+
+  it("ships with entry edits off: no validator release runs SUBMISSION_EDIT yet", () => {
+    const release = jest.requireActual<
+      typeof import("@/lib/chain-waves/entryEditRelease")
+    >("@/lib/chain-waves/entryEditRelease");
+    expect(release.SUBMISSION_EDIT_ON_CHAIN).toBe(false);
   });
 
   it("offers no Edit to anyone but the author, nor with no identity", () => {
