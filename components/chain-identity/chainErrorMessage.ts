@@ -231,7 +231,7 @@ function notReadyKey(error: ChainOperationError): MessageKey {
   if (error.values["cause"] === "busy") {
     return unsent
       ? "chainIdentity.error.busyUnsent"
-      : "chainIdentity.error.busy";
+      : "chainIdentity.error.busyUnsigned";
   }
   return unsent
     ? "chainIdentity.error.catchingUpUnsent"
