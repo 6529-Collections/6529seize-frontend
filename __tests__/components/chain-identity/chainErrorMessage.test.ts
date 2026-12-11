@@ -166,6 +166,29 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network can't be reached right now, so nothing was signed. Try again in a few minutes.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network can't be reached right now, so nothing was sent. Try again in a few minutes.",
+    ],
+  ])(
+    "says a write held %s because the gateway can't be reached",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "unreachable",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
   it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
     const notFinal = new ChainOperationError(
       "failed",

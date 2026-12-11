@@ -27,6 +27,19 @@ describe("chainEntryMaySign", () => {
     });
   });
 
+  it("stops an entry before its signature when the gateway can't be reached", async () => {
+    getReadiness.mockRejectedValue(new Error("no answer"));
+
+    await expect(
+      chainEntryMaySign({ toChain: true, locale: "en-US", setToast })
+    ).resolves.toBe(false);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      message:
+        "The 6529 Network can't be reached right now, so nothing was signed. Try again in a few minutes.",
+    });
+  });
+
   it("lets an entry for the 6529 Network go on once the gateway is ready", async () => {
     getReadiness.mockResolvedValue({ ready: true });
 

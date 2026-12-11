@@ -116,10 +116,12 @@ let latestCounted = 0;
  * write could wait minutes for a block or never get one. Each waves writer
  * calls it first, before its own reads, the author's consent and any
  * signature, so a held write has asked the wallet for nothing. A status
- * that can't be read holds nothing: a read or draft fails on its own when
- * the gateway is down. `signed`: the write arrives with something the
- * author already signed, such as a drop the composer had signed, so the
- * hold says nothing was sent.
+ * that can't be read holds the write as well: the gateway's own 503 or 502
+ * when no node answers it, a timeout, or no answer at all. Its sentence
+ * says the 6529 Network can't be reached, not that it is catching up.
+ * `signed`: the write arrives with something the author already signed,
+ * such as a drop the composer had signed, so the hold says nothing was
+ * sent.
  */
 export async function assertGatewayReady(
   signal?: AbortSignal,
@@ -134,13 +136,14 @@ async function holdUnlessReady(
 ): Promise<void> {
   const read = ++readsStarted;
   let ready: boolean | undefined;
+  let unreachable = false;
   try {
     ready = (await chainGateway.getReadiness(signal))?.ready;
   } catch (error) {
     if (signal?.aborted === true) {
       throw error;
     }
-    return;
+    unreachable = true;
   }
   // An answer to an older read that comes after a newer one's answer
   // decides only its own write: the newer answer sets the window.
@@ -148,25 +151,38 @@ async function holdUnlessReady(
   if (counts) {
     latestCounted = read;
   }
-  if (ready === false) {
+  if (unreachable || ready === false) {
     if (counts) {
       readyAt = Number.NEGATIVE_INFINITY;
     }
-    // Held at the backstop, or after the composer's own signature, a write
-    // may carry something the author signed: only the write itself is
-    // certainly unsent.
-    throw new ChainOperationError(
-      "not_ready",
-      beforeSend
-        ? "The 6529 Network connection is catching up, so nothing was sent."
-        : "The 6529 Network connection is catching up, so nothing was signed.",
-      null,
-      beforeSend ? { held: "before_send" } : {}
-    );
+    throw heldError(unreachable, beforeSend);
   }
   if (counts) {
     readyAt = performance.now();
   }
+}
+
+/**
+ * The hold's error. Held at the backstop, or after the composer's own
+ * signature, a write may carry something the author signed: only the
+ * write itself is certainly unsent.
+ */
+function heldError(
+  unreachable: boolean,
+  beforeSend: boolean
+): ChainOperationError {
+  const cause = unreachable
+    ? "The 6529 Network can't be reached right now"
+    : "The 6529 Network connection is catching up";
+  return new ChainOperationError(
+    "not_ready",
+    `${cause}, so nothing was ${beforeSend ? "sent" : "signed"}.`,
+    null,
+    {
+      ...(beforeSend ? { held: "before_send" } : {}),
+      ...(unreachable ? { cause: "unreachable" } : {}),
+    }
+  );
 }
 
 /**

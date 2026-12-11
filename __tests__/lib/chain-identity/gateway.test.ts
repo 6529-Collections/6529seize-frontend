@@ -186,6 +186,19 @@ describe("the node's readiness", () => {
     });
   });
 
+  it.each([
+    ["the gateway's own nodes_unavailable", { error: "nodes_unavailable" }],
+    [
+      "a status that doesn't say not ready",
+      { read: {}, data: { ready: true } },
+    ],
+  ])("refuses a 503 with %s", async (_case, body) => {
+    fetchMock.mockResolvedValue(answer(503, body));
+    await expect(chainGateway.getReadiness()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
   it("keeps the rule version unknown while the node isn't ready", async () => {
     fetchMock.mockResolvedValue(answer(503, notReady));
     await expect(chainGateway.getStatus()).rejects.toBeInstanceOf(

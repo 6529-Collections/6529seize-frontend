@@ -221,6 +221,19 @@ function relayErrorMessage(
 }
 
 /** The reason to show, or null when the person declined in the wallet. */
+/** The sentence for a write held before the 6529 Network took it. */
+function notReadyKey(error: ChainOperationError): MessageKey {
+  const unsent = error.values["held"] === "before_send";
+  if (error.values["cause"] === "unreachable") {
+    return unsent
+      ? "chainIdentity.error.unreachableUnsent"
+      : "chainIdentity.error.unreachable";
+  }
+  return unsent
+    ? "chainIdentity.error.catchingUpUnsent"
+    : "chainIdentity.error.catchingUp";
+}
+
 export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown
@@ -282,12 +295,7 @@ function siteRefusalMessage(
     return t(locale, "chainIdentity.error.notFinalYet");
   }
   if (error.reason === "not_ready") {
-    return t(
-      locale,
-      error.values["held"] === "before_send"
-        ? "chainIdentity.error.catchingUpUnsent"
-        : "chainIdentity.error.catchingUp"
-    );
+    return t(locale, notReadyKey(error));
   }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {

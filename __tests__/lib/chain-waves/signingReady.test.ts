@@ -92,17 +92,51 @@ describe("assertGatewayReady", () => {
   });
 
   it.each([
-    ["another error", () => fetchMock.mockResolvedValue(answer(500, null))],
+    [
+      "the gateway's own 503 when no node answers it",
+      () =>
+        fetchMock.mockResolvedValue(
+          answer(503, {
+            error: "nodes_unavailable",
+            message: "No 6529 Network node answered.",
+          })
+        ),
+    ],
     [
       "a 503 without the node's status",
       () => fetchMock.mockResolvedValue(answer(503, null)),
     ],
-    ["no answer", () => fetchMock.mockRejectedValue(new TypeError("offline"))],
+    [
+      "a 503 whose status doesn't say not ready",
+      () => fetchMock.mockResolvedValue(answer(503, { read: {}, data: {} })),
+    ],
+    [
+      "the gateway's 502 for a node's failed answer",
+      () =>
+        fetchMock.mockResolvedValue(answer(502, { error: "upstream_error" })),
+    ],
+    [
+      "the gateway's 502 for a node's answer too large",
+      () => fetchMock.mockResolvedValue(answer(502, { error: "oversize" })),
+    ],
+    ["another error", () => fetchMock.mockResolvedValue(answer(500, null))],
+    [
+      "a network or CORS failure, or a timeout",
+      () => fetchMock.mockRejectedValue(new TypeError("Failed to fetch")),
+    ],
   ])(
-    "goes on after %s: a read or draft fails on its own when the gateway is down",
+    "holds after %s, and says the 6529 Network can't be reached",
     async (_case, answerWith) => {
       answerWith();
-      await expect(assertGatewayReady()).resolves.toBeUndefined();
+
+      const held = assertGatewayReady();
+      await expect(held).rejects.toBeInstanceOf(ChainOperationError);
+      await expect(held).rejects.toMatchObject({
+        reason: "not_ready",
+        message:
+          "The 6529 Network can't be reached right now, so nothing was signed.",
+        values: { cause: "unreachable" },
+      });
     }
   );
 
@@ -193,6 +227,35 @@ describe("runChainWrite's backstop", () => {
     jest.spyOn(Date, "now").mockReturnValue(Date.now() - 3_600_000);
     later();
     fetchMock.mockReset();
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    await expect(write()).rejects.toMatchObject({ reason: "not_ready" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("holds a write when the gateway can't be reached, and says nothing was sent", async () => {
+    later();
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(write()).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network can't be reached right now, so nothing was sent.",
+      values: { held: "before_send", cause: "unreachable" },
+    });
+    expect(run).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it("reads again after a check that couldn't reach the gateway", async () => {
+    fetchMock.mockResolvedValue(READY);
+    await assertGatewayReady();
+    fetchMock.mockResolvedValueOnce(answer(502, { error: "upstream_error" }));
+    await expect(assertGatewayReady()).rejects.toMatchObject({
+      values: { cause: "unreachable" },
+    });
+    fetchMock.mockClear();
     fetchMock.mockResolvedValue(NOT_READY);
 
     await expect(write()).rejects.toMatchObject({ reason: "not_ready" });

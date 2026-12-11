@@ -448,8 +448,14 @@ async function request<T>(
     return parsed as T;
   }
   if (response.status === 503 && options.bodyOn503 === true) {
+    // Only the node's own not-ready status: the gateway's proxy answers 503
+    // too when no node answers it, with an error and no status.
     const data = (parsed as Envelope<T> | null)?.data;
-    if (data !== undefined && data !== null) {
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      (data as { readonly ready?: unknown }).ready === false
+    ) {
       return data;
     }
   }
