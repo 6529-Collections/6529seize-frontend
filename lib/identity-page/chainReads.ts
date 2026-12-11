@@ -26,6 +26,8 @@ const KEY_NAMED = 1;
 /** The identity read, with the fields this page uses beyond the shared type. */
 export interface ChainIdentityRead extends ChainIdentity {
   readonly createdHeight?: number | null;
+  /** The time of the block that created it, in ms; null or absent when the gateway doesn't give it. */
+  readonly createdMs?: number | null;
   /** The wallet the identity named to stand for it as a validator. */
   readonly validatorSeat?: {
     readonly account: Hex | null;
@@ -74,7 +76,35 @@ export async function readChainIdentityOf(
   return null;
 }
 
-/** A finalized block's time in ms, or null when the node doesn't hold it. */
+/**
+ * When the identity came onto the 6529 chain, in ms: the identity read's
+ * createdMs when it gives one, else the time of the block at its
+ * createdHeight, else null and the page leaves the line out.
+ *
+ * The block read comes second because a gateway keeps only the blocks it
+ * saw finalized since it last started. On a gateway that has run for a
+ * while, an identity's creation block is often older than that, and the
+ * block read answers "not found".
+ */
+export async function readChainSince(
+  identity: ChainIdentityRead,
+  signal?: AbortSignal
+): Promise<number | null> {
+  const created = identity.createdMs;
+  if (typeof created === "number" && Number.isFinite(created)) {
+    return created;
+  }
+  const height = identity.createdHeight;
+  if (typeof height !== "number" || height <= 0) {
+    return null;
+  }
+  return readBlockTime(height, signal);
+}
+
+/**
+ * A finalized block's time in ms, or null when the gateway doesn't hold
+ * it: it keeps only the blocks it saw finalized since it last started.
+ */
 export async function readBlockTime(
   height: number,
   signal?: AbortSignal

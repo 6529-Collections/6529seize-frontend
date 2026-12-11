@@ -6,7 +6,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import {
-  readBlockTime,
+  readChainSince,
   readChainIdentityOf,
   readIdentityControl,
   readIdentityValidators,
@@ -51,13 +51,22 @@ export function useChainIdentityOf(profile: ApiIdentity) {
   });
 }
 
-/** When the identity came onto the chain, from its first block's time. */
+/**
+ * When the identity came onto the chain: the identity read's createdMs,
+ * else its creation block's time; null when neither is known.
+ */
 export function useChainSince(identity: ChainIdentityRead | null | undefined) {
+  const createdMs =
+    typeof identity?.createdMs === "number" ? identity.createdMs : null;
   const height = identity?.createdHeight ?? null;
   return useQuery({
-    queryKey: [...KEY, "block-time", height],
-    queryFn: ({ signal }) => readBlockTime(height ?? 0, signal),
-    enabled: readsChain() && typeof height === "number" && height > 0,
+    queryKey: [...KEY, "chain-since", createdMs, height],
+    queryFn: ({ signal }) =>
+      identity ? readChainSince(identity, signal) : Promise.resolve(null),
+    enabled:
+      readsChain() &&
+      !!identity &&
+      (createdMs !== null || (typeof height === "number" && height > 0)),
     staleTime: Infinity,
   });
 }

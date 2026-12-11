@@ -63,6 +63,7 @@ const NORTHLIGHT = chainIdentity(
   [north.primary, north.validatorWallet, north.madeWallet],
   {
     createdHeight: north.createdHeight,
+    createdMs: north.createdMs,
     hasPolicy: true,
     validatorSeat: { account: north.validatorWallet, setHeight: 1810 },
     seatDefault: { account: north.validatorWallet },
@@ -78,6 +79,7 @@ const QUIETHARBOR = chainIdentity(
   quiet.wallets,
   {
     createdHeight: quiet.createdHeight,
+    createdMs: quiet.createdMs,
     validatorSeat: { account: quiet.wallets[0], setHeight: 13040 },
     seatDefault: { account: quiet.wallets[0] },
     level: { level: 61, tdh: "1211820", tdhDay: TDH_DAY },

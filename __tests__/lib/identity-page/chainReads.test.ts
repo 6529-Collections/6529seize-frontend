@@ -1,6 +1,7 @@
 import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
 import {
   readBlockTime,
+  readChainSince,
   readChainIdentityOf,
   readIdentityControl,
   readIdentityValidators,
@@ -126,6 +127,42 @@ describe("the identity page's chain reads", () => {
     expect(byWallet).toHaveBeenCalledTimes(2);
     expect(
       await readChainIdentityOf(["0x0000000000000000000000000000000000000002"])
+    ).toBeNull();
+  });
+
+  it("takes when the identity came onto the chain from its own read first", async () => {
+    const northlight = await identityOf(north.primary);
+    // A time other than the block's, so the order shows.
+    const own = north.createdMs + 60_000;
+    expect(await readChainSince({ ...northlight, createdMs: own })).toBe(own);
+    expect(get).not.toHaveBeenCalledWith(
+      `/v1/blocks/${north.createdHeight}`,
+      expect.anything()
+    );
+  });
+
+  it("falls back to the creation block's time when the identity read has none", async () => {
+    const northlight = await identityOf(north.primary);
+    expect(await readChainSince({ ...northlight, createdMs: null })).toBe(
+      north.createdMs
+    );
+    expect(get).toHaveBeenCalledWith(
+      `/v1/blocks/${north.createdHeight}`,
+      expect.anything()
+    );
+  });
+
+  it("knows no time when neither gives one, as when the gateway no longer holds the block", async () => {
+    const northlight = await identityOf(north.primary);
+    expect(
+      await readChainSince({ ...northlight, createdMs: null, createdHeight: 5 })
+    ).toBeNull();
+    expect(
+      await readChainSince({
+        ...northlight,
+        createdMs: undefined,
+        createdHeight: null,
+      })
     ).toBeNull();
   });
 
