@@ -163,9 +163,49 @@ wallet:
   release, publishing records into it (up to 20 records per transaction; 15 of
   any size always fit) and sealing it.
 
-Market trades and validator sessions are not sent to the browser: those pages
-show **Continue in your browser** and open the same page on the website, where
-your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
+- Buying one listed item on the Collect market (The Memes, Meme Lab, 6529
+  Gradient or NextGen, priced in ETH or WETH, up to 10 ETH per purchase).
+- Cancelling one of your own Collect market listings or offers.
+- Accepting a WETH offer for one of your 6529 NFTs (also an offer for any
+  token of a collection, filled with yours), when the fees are at most 15% of
+  the offer.
+
+- The approvals the Collect market asks for first, for the OpenSea conduit only:
+  a WETH amount (up to 10 WETH, never unlimited), one 6529 Gradient or NextGen
+  token, or all your The Memes or Meme Lab tokens. The last shows a warning
+  that it covers every token of that collection and needs an **I understand**
+  box.
+
+For a market trade sent this way, your browser wallet sets the network fee, so
+the trade sheet shows the fee and the total as estimates. Once a market
+transaction has been put to your wallet (in any tab of the browser page, before
+or after a reload), or your wallet reported an error for it, the page offers
+neither **Send** nor **Decline** for it again: finish it in your wallet, or
+cancel it in 6529 Desktop.
+
+A market transaction cancelled or timed out in 6529 Desktop counts as possibly
+sent. If your wallet still sends it within 15 minutes while 6529 Desktop runs,
+6529 Desktop reports it: an open trade picks it up, and for a trade that was
+released the sheet shows the transaction and, for a day, does not offer that
+trade again, nor a purchase of the same item by the same wallet from any
+listing. While a reported transaction is not visible on the network yet, the
+sheet waits and checks again every 15 seconds. **Clear Storage & Reload** on the
+website's connection error screen keeps these records and the browser page's
+record of what was put to your wallet.
+Otherwise enter the transaction hash from your wallet's activity. Or, 20 minutes
+after you asked, confirm that your wallet shows no open request and no pending
+transaction for it and use **Check whether anything was sent**: when your
+wallet's transaction count, mined and pending, is the same as when you asked,
+the trade is released. This is a check of one public node's answer, not a
+proof: a request still open in your wallet could send later.
+
+Listing an item and making an offer on the Collect market are signatures, not
+transactions: the browser page asks your wallet to sign the order (see "Market
+listings and offers" below).
+
+Buying several items at once and validator sessions are not sent to the
+browser: those pages show **Continue in your browser** and open the same page on
+the website, where your browser wallet signs directly. NextGen burn-to-mint, a transfer of more than 50
 different The Memes or Meme Lab tokens of one collection, and a transfer to your
 own signed-in address, show **Continue in your browser**
 in place of their send button. In a 6529 Desktop build that does not send these
@@ -195,6 +235,24 @@ For a transaction, the browser page shows:
   of the transaction), a warning when the address is a contract, and a box
   ("I checked that this is the right recipient. Transfers cannot be undone.")
   you tick before **Send in wallet**.
+- For a purchase delivered to another address, a warning that this wallet pays
+  and that address receives the item.
+- For a purchase, the item, what you pay (in ETH, or in WETH taken from your
+  wallet), the seller and what the seller receives, every fee in the price with
+  its share and its recipient's full address, where the item is delivered (a
+  delivery to another address gets the recipient box above), the listing's
+  start and end (Send is not offered outside them), and an **I want to buy this
+  for …** box you tick before **Send in wallet**. 6529 Desktop checks the
+  purchase itself before the page opens: the collection, that every payment is
+  in one currency (ETH or WETH), that the amount sent is exactly the price, and
+  that nothing is added to the listing.
+- For accepting an offer, what you receive (the offer minus every fee, each with
+  its recipient), the offer amount, the buyer's full address, whether it is an
+  offer for any token of a collection, when the offer is valid, and an **I want
+  to sell … and receive …** box you tick before **Send in wallet**.
+- For a cancel, which of your orders it ends (a listing of, or an offer for,
+  which item, its price or amount and copies); it pays nothing but the network
+  fee.
 - For provenance publishing, the release and every record (subject, record
   type, schema, content hash, CID, the version it follows, with 0 marked as a
   new subject, and the effective time the publisher states), the release header
@@ -206,6 +264,28 @@ The request waits for five minutes. With less than 45 seconds left, Send is not
 offered; start again from 6529 Desktop. After you send, the page shows the
 transaction with a link to Etherscan and returns to 6529 Desktop, which checks
 the transaction on chain before it reports success.
+
+## Market listings and offers
+
+The browser page signs a Collect market listing or offer only when it is
+exactly the market's kind of order (Seaport 1.6 on Ethereum, through the
+OpenSea conduit): yours, for one 6529 NFT (The Memes, Meme Lab, 6529 Gradient
+or NextGen), with fixed prices in one currency, fees of at most 15% of the
+price, live now (starting within 10 minutes) and for at most 30 days. An order
+that would only start later is not signed. An offer is in WETH, up to 10 WETH. 6529 Desktop
+checks the same before the page opens. The page shows:
+
+- The item and copies, the price (a listing) or what you offer (an offer), and
+  what the seller receives after fees.
+- Every fee with its share of the price and its recipient's full address,
+  named when the market knows the recipient and marked as unknown otherwise.
+- When the order is valid, and the marketplace contract and conduit with their
+  addresses.
+- That signing costs no gas, and what it allows: until the order ends or you
+  cancel it, anyone can buy at that price, or the owner can accept your offer.
+- An **I want to list this for …** or **I want to offer … for this** box you
+  tick before **Sign in wallet**. An order that has already ended is not
+  offered for signing.
 
 ## Safe transactions for 6529 Provenance
 

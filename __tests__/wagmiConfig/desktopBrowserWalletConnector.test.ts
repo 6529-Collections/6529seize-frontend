@@ -373,6 +373,38 @@ describe("desktopBrowserWalletConnector", () => {
       ).rejects.toMatchObject({ code: -32603 });
     });
 
+    it("passes on the errors 6529 Desktop's forwarding throws with their details", async () => {
+      // Inside 6529 Desktop, runRequest, prepare and onTransactionRefused
+      // come from the forwarding module and throw errors that carry the
+      // shell's answer (services/desktop/forwardedTransactionFailures.ts).
+      const detailed = Object.assign(new Error("forwarded"), {
+        desktopForwarding: { code: "not-signed-in", reason: "signed-out" },
+      });
+      const sending = setup(wallet.address, true);
+      sending.runRequest.mockRejectedValue(detailed);
+      await expect(
+        request(sending.connector, "eth_sendTransaction", [viemTransaction()])
+      ).rejects.toBe(detailed);
+
+      const refusing = setup(wallet.address, true);
+      refusing.prepare.mockImplementation(() => {
+        throw detailed;
+      });
+      await expect(
+        request(refusing.connector, "eth_sendTransaction", [viemTransaction()])
+      ).rejects.toBe(detailed);
+
+      const unsupported = setup(wallet.address, false);
+      unsupported.onTransactionRefused.mockImplementation(() => {
+        throw detailed;
+      });
+      await expect(
+        request(unsupported.connector, "eth_sendTransaction", [
+          viemTransaction(),
+        ])
+      ).rejects.toBe(detailed);
+    });
+
     it("reports the forwarding data cap as a capability per chain", async () => {
       const sending = setup(wallet.address, true);
       const limits = {

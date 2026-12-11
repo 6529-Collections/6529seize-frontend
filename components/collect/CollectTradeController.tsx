@@ -22,6 +22,7 @@ import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import { fetchCollectCapabilities } from "@/services/api/collect-api";
 import {
@@ -50,9 +51,14 @@ import CollectTradeSheet, {
 } from "./CollectTradeSheet";
 import CollectTransactionRecovery from "./CollectTransactionRecovery";
 import { useMarketExecution } from "./useMarketExecution";
+import {
+  forwardedLateSendReason,
+  useForwardedLateMarketSend,
+} from "./useForwardedLateMarketSend";
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { getWebsiteHost } from "@/services/desktop/continueInBrowser";
+import { useDesktopWalletTrades } from "@/hooks/desktop/useDesktopWalletTrades";
 import { useMarketSettlement } from "./useMarketSettlement";
 import { marketReceiptRefreshInterval } from "./market-receipt-refresh";
 import { useCollectOfferIntent } from "./useCollectOfferIntent";
@@ -338,9 +344,24 @@ function CollectTradeControllerContent({
   };
   useMarketSettlement(displayedOperation, onSettled, onMarketChange);
   const execution = useMarketExecution(receiveOperation);
-  // 6529 Desktop's browser forwarding signs no market orders or purchases:
-  // trading continues on the website, with the browser wallet.
-  const forwarding = useIsDesktopBrowserWallet();
+  const lateSend = useForwardedLateMarketSend(
+    displayedOperation,
+    execution.recoverTransaction,
+    {
+      orderHash:
+        expected?.order?.order_hash ?? selectedOrder?.identity.order_hash ?? null,
+      buy:
+        action === "buy" && assetKey !== "" && connection.address
+          ? { assetKey, wallet: connection.address }
+          : null,
+    }
+  );
+  // 6529 Desktop's browser forwarding sends only the trades its market table
+  // lists (until its capabilities are read, none); the others continue on
+  // the website, with the browser wallet.
+  const browserWallet = useIsDesktopBrowserWallet();
+  const desktopTrades = useDesktopWalletTrades(browserWallet);
+  const forwarding = browserWallet && !desktopTrades.includes(action);
   const reasonKey = marketConnectionReason({
     capabilityEnabled:
       capability.data?.actions.some(
@@ -372,8 +393,9 @@ function CollectTradeControllerContent({
   // In 6529 Desktop's browser forwarding, trading happens on the website:
   // the sheet cannot be confirmed and says why, beside the notice's button.
   const disabledReason =
+    forwardedLateSendReason(locale, lateSend) ??
     (forwarding
-      ? t(locale, "desktopWalletRequest.tradeOnWebsite", {
+      ? t(locale, "collectForwarding.tradeOnWebsite", {
           site: getWebsiteHost(),
         })
       : undefined) ??
@@ -513,6 +535,7 @@ function CollectTradeControllerContent({
     profileId: connectedProfile?.id ?? undefined,
     profile: connectedProfile ?? null,
     asset,
+    walletSetsFees: browserWallet,
   });
   const stage = reviewStage(displayedOperation, execution.stage, preparing);
   const recipientUpdate = useCollectRecipientUpdate({
@@ -667,6 +690,11 @@ function CollectTradeControllerContent({
                   }
                   onRecover={(hash) =>
                     execution.recoverTransaction(displayedOperation, hash)
+                  }
+                  onCheckNothingSent={
+                    browserWallet
+                      ? () => execution.releaseForwardedSend(displayedOperation)
+                      : undefined
                   }
                 />
               )}

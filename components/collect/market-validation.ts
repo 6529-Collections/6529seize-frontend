@@ -35,8 +35,8 @@ export const MARKET_ZERO_HASH = `0x${"0".repeat(64)}`;
 export const MARKET_CONDUIT = "0x1e0049783f008a0085193e00003d00cd54003c71";
 export const MARKET_CONDUIT_KEY =
   "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000";
-const MARKET_ZONE = "0x000056f7000000ece9003ca63978907a00ffd100";
-const NFT_TYPES: Readonly<Record<string, number>> = {
+export const MARKET_ZONE = "0x000056f7000000ece9003ca63978907a00ffd100";
+export const NFT_TYPES: Readonly<Record<string, number>> = {
   "0x33fd426905f149f8376e227d0c9d3340aad17af1": 3,
   "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb": 3,
   "0x0c58ef43ff3032005e472cb5709f8908acb00205": 2,

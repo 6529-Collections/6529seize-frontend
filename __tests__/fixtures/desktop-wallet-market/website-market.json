@@ -1,0 +1,176 @@
+{
+  "sha256": "3e67e68a53a78135a5262acae3717af235454d106651b9eaa9982b1688d2b55d",
+  "canonical": {
+    "actions": [
+      "buy",
+      "cancel",
+      "list",
+      "offer",
+      "approve",
+      "accept"
+    ],
+    "chainId": 1,
+    "collections": [
+      {
+        "address": "0x33fd426905f149f8376e227d0c9d3340aad17af1",
+        "itemType": 3,
+        "standard": "erc1155"
+      },
+      {
+        "address": "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
+        "itemType": 3,
+        "standard": "erc1155"
+      },
+      {
+        "address": "0x0c58ef43ff3032005e472cb5709f8908acb00205",
+        "itemType": 2,
+        "standard": "erc721"
+      },
+      {
+        "address": "0x45882f9bc325e14fbb298a1df930c43a874b83ae",
+        "itemType": 2,
+        "standard": "erc721"
+      }
+    ],
+    "conduit": "0x1e0049783f008a0085193e00003d00cd54003c71",
+    "conduitKey": "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000",
+    "currencies": [
+      {
+        "itemType": 0,
+        "symbol": "ETH",
+        "token": "0x0000000000000000000000000000000000000000"
+      },
+      {
+        "itemType": 1,
+        "symbol": "WETH",
+        "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+      }
+    ],
+    "domain": {
+      "name": "Seaport",
+      "version": "1.6"
+    },
+    "functions": {
+      "approve": "approve(address,uint256)",
+      "approveAll": "setApprovalForAll(address,bool)",
+      "buy": "fulfillAdvancedOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)",
+      "cancel": "cancel((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256)[])"
+    },
+    "limits": {
+      "burnAddress": "0x000000000000000000000000000000000000dead",
+      "fillConduitKeys": [
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000"
+      ],
+      "maxBulkProofDepth": 24,
+      "maxCopies": "100000",
+      "maxCriteriaProof": 32,
+      "maxExtraDataBytes": 512,
+      "maxFeeBps": 1500,
+      "maxFeeItems": 15,
+      "maxOrderAmount": "1267650600228229401496703205376",
+      "maxOrderSeconds": 2592000,
+      "maxSpendWei": "10000000000000000000",
+      "orderClockSkewSeconds": 600
+    },
+    "orderTypes": {
+      "ConsiderationItem": [
+        {
+          "name": "itemType",
+          "type": "uint8"
+        },
+        {
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "name": "identifierOrCriteria",
+          "type": "uint256"
+        },
+        {
+          "name": "startAmount",
+          "type": "uint256"
+        },
+        {
+          "name": "endAmount",
+          "type": "uint256"
+        },
+        {
+          "name": "recipient",
+          "type": "address"
+        }
+      ],
+      "OfferItem": [
+        {
+          "name": "itemType",
+          "type": "uint8"
+        },
+        {
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "name": "identifierOrCriteria",
+          "type": "uint256"
+        },
+        {
+          "name": "startAmount",
+          "type": "uint256"
+        },
+        {
+          "name": "endAmount",
+          "type": "uint256"
+        }
+      ],
+      "OrderComponents": [
+        {
+          "name": "offerer",
+          "type": "address"
+        },
+        {
+          "name": "zone",
+          "type": "address"
+        },
+        {
+          "name": "offer",
+          "type": "OfferItem[]"
+        },
+        {
+          "name": "consideration",
+          "type": "ConsiderationItem[]"
+        },
+        {
+          "name": "orderType",
+          "type": "uint8"
+        },
+        {
+          "name": "startTime",
+          "type": "uint256"
+        },
+        {
+          "name": "endTime",
+          "type": "uint256"
+        },
+        {
+          "name": "zoneHash",
+          "type": "bytes32"
+        },
+        {
+          "name": "salt",
+          "type": "uint256"
+        },
+        {
+          "name": "conduitKey",
+          "type": "bytes32"
+        },
+        {
+          "name": "counter",
+          "type": "uint256"
+        }
+      ]
+    },
+    "seaport": "0x0000000000000068f116a894984e2db1123eb395",
+    "v": 1,
+    "zone": "0x000056f7000000ece9003ca63978907a00ffd100"
+  }
+}

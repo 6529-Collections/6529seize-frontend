@@ -11,8 +11,6 @@ import { useQueries, useQueryClient, type Query } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchRecoverableMarketOperation } from "./market-recovery";
-import { fetchRecoverableMarketBatch } from "./market-batch-recovery";
 import {
   recordMarketActivity,
   useMarketActivities,
@@ -20,6 +18,9 @@ import {
 } from "./market-activity-store";
 import { invalidateMarketSettlement } from "./useMarketSettlement";
 import { marketReceiptRefreshInterval } from "./market-receipt-refresh";
+
+/** Recovery loads with the first monitored trade, not with every page. */
+const loadRecovery = () => import("./market-tracker-recovery");
 
 const PENDING = new Set([
   "SUBMITTED",
@@ -99,18 +100,24 @@ function ProfileActivityTracker({
         activity.kind === "BUY_BATCH"
           ? [QueryKey.MARKET_OPERATION, "BUY_BATCH", profileId, activity.id]
           : [QueryKey.MARKET_OPERATION, profileId, activity.id],
-      queryFn: ({
+      queryFn: async ({
         signal,
       }: {
         signal: AbortSignal;
-      }): Promise<ApiMarketOperation | ApiMarketBatchOperation> =>
-        activity.kind === "BUY_BATCH"
-          ? fetchRecoverableMarketBatch(activity.id, activity.profileId, signal)
-          : fetchRecoverableMarketOperation(
+      }): Promise<ApiMarketOperation | ApiMarketBatchOperation> => {
+        const recovery = await loadRecovery();
+        return activity.kind === "BUY_BATCH"
+          ? recovery.fetchRecoverableMarketBatch(
               activity.id,
               activity.profileId,
               signal
-            ),
+            )
+          : recovery.fetchRecoverableMarketOperation(
+              activity.id,
+              activity.profileId,
+              signal
+            );
+      },
       enabled: Boolean(profileId),
       staleTime: PENDING.has(activity.state) ? 5000 : 30_000,
       refetchInterval: (

@@ -1,7 +1,9 @@
 "use client";
 
+import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import type { CollectTradeReview } from "./collect.types";
@@ -24,6 +26,9 @@ export default function CollectOrderSummary({
   readonly actionSlot: ReactNode;
 }) {
   const locale = useBrowserLocale();
+  // In 6529 Desktop's browser forwarding the wallet sets the fee: the
+  // reviewed ceiling is an estimate there.
+  const walletSetsFees = useIsDesktopBrowserWallet();
   const view = review.orderReview;
   if (!view) return null;
   const { operation, walletName } = view;
@@ -187,7 +192,7 @@ export default function CollectOrderSummary({
               {transactions.map((transaction, index) => (
                 <CollectReviewAmountRow
                   key={`${transaction.purpose}-${index}`}
-                  label={`${t(locale, "collect.trade.gasCap")} ${formatDecimalString(locale, String(index + 1))}`}
+                  label={`${t(locale, walletSetsFees ? "collectForwarding.gasEstimate" : "collect.trade.gasCap")} ${formatDecimalString(locale, String(index + 1))}`}
                 >
                   {transaction.gas_reserve_wei ? (
                     <CollectReviewMoney

@@ -1,5 +1,6 @@
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect-forwarding";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { formatEther } from "viem";
@@ -63,7 +64,9 @@ export function marketOperationReview(
   operation: ApiMarketOperation,
   locale: SupportedLocale,
   disabledReason?: string,
-  currentProfileId?: string
+  currentProfileId?: string,
+  /** 6529 Desktop's browser forwarding: the wallet sets the fee, so the reviewed one is an estimate. */
+  walletSetsFees = false
 ): CollectTradeReview {
   const action = operation.kind.toLowerCase() as CollectTradeReview["action"];
   return {
@@ -115,7 +118,7 @@ export function marketOperationReview(
         transaction.gas_reserve_wei
           ? [
               {
-                label: `${t(locale, "collect.trade.gasCap")} ${index + 1}`,
+                label: `${t(locale, walletSetsFees ? "collectForwarding.gasEstimate" : "collect.trade.gasCap")} ${index + 1}`,
                 value: marketAmount(transaction.gas_reserve_wei, MARKET_ZERO),
               },
             ]

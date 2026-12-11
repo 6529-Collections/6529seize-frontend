@@ -206,6 +206,17 @@ describe("desktopBrowserWallet: transactions", () => {
     });
   });
 
+  it.each(["cancelled", "expired"])(
+    "says a %s transaction may still be sent from the browser",
+    async (code) => {
+      bridge.request.mockResolvedValue({ ok: false, code });
+      await runDesktopWalletRequest(TRANSACTION);
+      expect(getDesktopWalletRequestStatus()).toEqual({
+        kind: "transactionEnded",
+      });
+    }
+  );
+
   it("ignores malformed late events", () => {
     watchDesktopWalletStatus();
     for (const event of [

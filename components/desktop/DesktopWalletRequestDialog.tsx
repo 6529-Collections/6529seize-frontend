@@ -30,6 +30,7 @@ const MAX_REOPENS = 3;
 const FINISHED_MESSAGES = {
   cancelled: "desktopWalletRequest.cancelled",
   expired: "desktopWalletRequest.expired",
+  transactionEnded: "desktopWalletRequest.transactionEnded",
   busy: "desktopWalletRequest.busy",
   refused: "desktopWalletRequest.refused",
   transaction: "desktopWalletRequest.transactionNotForwarded",

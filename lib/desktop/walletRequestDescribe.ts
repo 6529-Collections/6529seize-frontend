@@ -57,6 +57,14 @@ import {
   networkOperationTypes,
 } from "@/lib/desktop/wallet-network/table";
 import { checkWalletTransaction } from "@/lib/desktop/wallet-transactions";
+import {
+  checkMarketTransaction,
+  isMarketTransaction,
+  type MarketTrade,
+} from "@/lib/desktop/wallet-market/check";
+import { checkMarketOrder } from "@/lib/desktop/wallet-market/order";
+import { MARKET_ORDER_DOMAIN } from "@/lib/desktop/wallet-market/table";
+import { MARKET_ORDER_TYPES } from "@/components/collect/market-validation";
 import { checkSafeTx } from "@/lib/desktop/wallet-safe-tx/check";
 import {
   describeSafeTx,
@@ -130,6 +138,11 @@ export type WalletRequestDescription =
       /** A pinned Safe's governance transaction, for a Safe signer. */
       readonly kind: "safeTx";
       readonly safeTx: SafeTxDescription;
+    }
+  | {
+      /** A trade on the Collect market (`@/lib/desktop/wallet-market`). */
+      readonly kind: "market";
+      readonly trade: MarketTrade;
     };
 
 export type WalletRequestRefusal =
@@ -139,6 +152,8 @@ export type WalletRequestRefusal =
   | "unknown-typed-data"
   | "unknown-transaction"
   | "transaction-rule"
+  | "market-rule"
+  | "market-clock"
   | "safe-tx-rule"
   | "network-rule"
   | "settle-signer"
@@ -443,7 +458,47 @@ function describeTypedData(
     const safeTx = describePinnedSafeTx(typedData);
     if (safeTx !== null) return safeTx;
   }
+  if (
+    primaryType === "OrderComponents" &&
+    hasSchema(typedData, MARKET_ORDER_DOMAIN, MARKET_ORDER_TYPES)
+  ) {
+    return describeMarketOrder(typedData, address, nowMs);
+  }
   return refuse("unknown-typed-data");
+}
+
+/**
+ * A listing or offer on the Collect market: a Seaport order with the exact
+ * domain and types, checked by the market rules
+ * (`@/lib/desktop/wallet-market`).
+ */
+function describeMarketOrder(
+  typedData: TypedData,
+  address: Address,
+  nowMs: number
+): DescribedWalletRequest {
+  const checked = checkMarketOrder(
+    typedData.message,
+    address,
+    BigInt(Math.floor(nowMs / 1000))
+  );
+  if (!checked.ok) {
+    // Refused only because it would start later than this clock allows:
+    // say so, since a clock that is far behind looks the same.
+    const start = typedData.message["startTime"];
+    const startSeconds =
+      typeof start === "string" && /^\d{1,20}$/.test(start)
+        ? BigInt(start)
+        : null;
+    if (
+      checked.problem === "market-rule" &&
+      startSeconds !== null &&
+      checkMarketOrder(typedData.message, address, startSeconds).ok
+    )
+      return refuse("market-clock");
+    return refuse(checked.problem);
+  }
+  return { ok: true, value: { kind: "market", trade: checked.value } };
 }
 
 /**
@@ -471,14 +526,25 @@ function describePinnedSafeTx(
 }
 
 /**
- * An allow-listed transaction (see `@/lib/desktop/wallet-transactions`),
- * decoded strictly from the request itself; anything else is refused.
+ * An allow-listed transaction (see `@/lib/desktop/wallet-transactions`) or
+ * a trade (see `@/lib/desktop/wallet-market`), decoded strictly from the
+ * request itself; anything else is refused.
  */
 function describeTransaction(
   request: Extract<WalletRequest, { method: "eth_sendTransaction" }>
 ): DescribedWalletRequest {
   const { from, to, data, value } = request.transaction;
   const amount = BigInt(value);
+  // A call to Seaport, or an approval for its conduit, on the market's
+  // chain is a trade, checked by the market rules alone.
+  if (isMarketTransaction(to, data, request.chainId)) {
+    const trade = checkMarketTransaction(
+      { from, to, data, value: amount },
+      request.chainId
+    );
+    if (!trade.ok) return refuse(trade.problem);
+    return { ok: true, value: { kind: "market", trade: trade.value } };
+  }
   const checked = checkWalletTransaction(
     { from, to, data, value: amount },
     request.chainId

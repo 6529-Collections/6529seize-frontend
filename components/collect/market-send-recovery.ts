@@ -1,4 +1,8 @@
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
+import {
+  recordReleasedForwardedSend,
+  releasedForwardedSend,
+} from "./market-forwarded-send";
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import type { ApiMarketTransaction } from "@/generated/models/ApiMarketTransaction";
 import type { ApiMarketSendAttemptRequest } from "@/generated/models/ApiMarketSendAttemptRequest";
@@ -12,6 +16,9 @@ import { isHex, type Hex, type PublicClient } from "viem";
 import { readMarketIntent, saveMarketIntent } from "./market-operation-storage";
 import {
   createMarketSendAttempt,
+  forwardedTransactionHash,
+  isForwardedSendFailure,
+  isForwardedSendNeverAsked,
   isMarketSendRejected,
   marketTransactionDigest,
   type MarketSendAttempt,
@@ -164,13 +171,23 @@ export async function sendReviewedMarketTransaction(options: {
     return { hash, attempt };
   } catch (error) {
     if (!walletRequested || isMarketSendRejected(error)) {
+      if (isForwardedSendFailure(error))
+        recordReleasedForwardedSend(
+          releasedForwardedSend(
+            operation,
+            expected.order?.order_hash ?? null,
+            attempt
+          )
+        );
       try {
         onOperation(
           await rejectUnsentMarketAttempt(
             operation,
             expected,
             attempt,
-            walletRequested ? "USER_REJECTED" : "WALLET_NOT_REQUESTED"
+            walletRequested && !isForwardedSendNeverAsked(error)
+              ? "USER_REJECTED"
+              : "WALLET_NOT_REQUESTED"
           )
         );
       } catch {
@@ -178,6 +195,18 @@ export async function sendReviewedMarketTransaction(options: {
       }
       throw error;
     }
+    // A hash the browser wallet reported through 6529 Desktop, which the app
+    // could not confirm yet: keep it, so the next attempt reconciles it
+    // instead of sending again.
+    const reported = forwardedTransactionHash(error);
+    if (reported)
+      saveMarketIntent(expected.profile_id, operation.id, {
+        request: expected,
+        sendAttempt: attempt,
+        ...(attempt.purpose === "APPROVAL"
+          ? { approvalHash: reported }
+          : { transactionHash: reported }),
+      });
     throw new Error("MARKET_BROADCAST_UNKNOWN");
   }
 }

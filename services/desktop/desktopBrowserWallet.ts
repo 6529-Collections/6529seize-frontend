@@ -74,6 +74,8 @@ type DesktopWalletRequestStatus =
     }
   | { readonly kind: "cancelled" }
   | { readonly kind: "expired" }
+  /** A transaction request ended in the app; the browser may still send it. */
+  | { readonly kind: "transactionEnded" }
   | { readonly kind: "busy" }
   /** The browser page or the app would not sign it: use the website. */
   | { readonly kind: "refused" }
@@ -468,7 +470,11 @@ function transactionStatus(
     : { kind: "transactionUnverified", ...sent };
 }
 
-function finish(response: WalletBridgeResponse): WalletBridgeResponse {
+/** Sets the dialog's message for the owner request's answer. */
+function finish(
+  response: WalletBridgeResponse,
+  transaction: boolean
+): WalletBridgeResponse {
   const forTransaction = transactionStatus(response);
   if (forTransaction) {
     setStatus(forTransaction);
@@ -483,7 +489,14 @@ function finish(response: WalletBridgeResponse): WalletBridgeResponse {
   ) {
     setStatus({ kind: "transaction" });
   } else {
-    setStatus({ kind: FAILURE_STATUS[response.code] ?? "failed" });
+    const kind = FAILURE_STATUS[response.code] ?? "failed";
+    // A transaction that ended in the app may still be sent from the
+    // browser: say so instead of "try again".
+    setStatus(
+      transaction && (kind === "cancelled" || kind === "expired")
+        ? { kind: "transactionEnded" }
+        : { kind }
+    );
   }
   return response;
 }
@@ -515,7 +528,9 @@ export async function runDesktopWalletRequest(
         ? "eth_sendTransaction"
         : "personal_sign"
     );
-    return ownerRequest === id ? finish(response) : response;
+    return ownerRequest === id
+      ? finish(response, request.method === "eth_sendTransaction")
+      : response;
   } finally {
     if (ownerRequest === id) {
       ownerRequest = null;
