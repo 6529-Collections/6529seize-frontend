@@ -6,6 +6,7 @@ import {
   NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES,
   NETWORK_REFERENCE_SECTION_HEADING_CLASSES,
 } from "@/components/network/networkPageLayoutClasses";
+import XtdhEndingNotice from "@/components/xtdh/XtdhEndingNotice";
 import { useSetTitle } from "@/contexts/TitleContext";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -49,6 +50,7 @@ export default function XTDHMainPage() {
               </h1>
             </div>
             <div className={INTRO_CONTENT_CLASSES}>
+              <XtdhEndingNotice />
               <p className="tw-m-0">
                 xTDH is an extension of{" "}
                 <Link
@@ -186,9 +188,11 @@ export default function XTDHMainPage() {
           >
             <p className="tw-m-0">
               You can&apos;t give away xTDH which is already pinned to your
-              identity, but you can give away future xTDH earnings via grants.
-              You can give away it all or some part of it. The total amount you
-              are giving away is calculated like this:
+              identity. Grants give away future xTDH earnings, all of them or
+              part. New grants have stopped. A grant you made keeps giving until
+              you stop or revoke it, until its own end date, or until xTDH ends
+              on 14 December, whichever comes first. To work out the total you
+              are giving away:
             </p>
             <ol className={ORDERED_LIST_CLASSES}>
               <li>
@@ -237,9 +241,11 @@ export default function XTDHMainPage() {
 
           <XtdhReferenceSection id="lost-xtdh" title="Can xTDH ever get lost?">
             <p className="tw-m-0">
-              No. All the produced xTDH always goes to someone. It never
-              vanishes. If a grantee sells their token then the xTDH they had
-              gained goes back to the grantor.
+              Until 14 December, no. All the produced xTDH goes to someone. If a
+              grantee sells their token then the xTDH they had gained goes back
+              to the grantor. On 14 December we remove every xTDH balance from
+              6529.io and publish one file with every identity&apos;s final
+              xTDH.
             </p>
           </XtdhReferenceSection>
         </article>

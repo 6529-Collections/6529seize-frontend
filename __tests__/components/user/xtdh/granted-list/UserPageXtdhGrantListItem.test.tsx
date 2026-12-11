@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { UserPageXtdhGrantListItem } from "@/components/user/xtdh/granted-list/subcomponents/UserPageXtdhGrantListItem";
 import type { ApiXTdhGrantsPage } from "@/generated/models/ApiXTdhGrantsPage";
@@ -19,9 +20,19 @@ jest.mock("@/components/auth/Auth", () => ({
   useAuth: jest.fn().mockReturnValue({ setToast: jest.fn() }),
 }));
 
+const mockCommonApiPost = jest.fn().mockResolvedValue({});
+
+jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
+  commonApiPost: (...args: unknown[]) => mockCommonApiPost(...args),
+}));
+
 // Removed mock for ReactQueryWrapper
 
 type Grant = ApiXTdhGrantsPage["data"][number];
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.now();
 
 const mockContract: ContractOverview = {
   address: "0x1234567890abcdef1234567890abcdef12345678",
@@ -134,7 +145,108 @@ describe("UserPageXtdhGrantListItem", () => {
       "2025-12-04T00:00:00.000Z"
     );
   });
+
+  it.each([
+    { state: "a running grant", endsInDays: 3, offersStop: true },
+    {
+      state: "a grant whose end date has passed",
+      endsInDays: -3,
+      offersStop: false,
+    },
+  ])("offers Stop on $state: $offersStop", ({ endsInDays, offersStop }) => {
+    const grant = createGrant({
+      status: ApiXTdhGrantStatus.Granted,
+      valid_from: Date.now() - 10 * DAY,
+      valid_to: Date.now() + endsInDays * DAY,
+    });
+    renderWithProviders(
+      <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
+    );
+
+    // Stop sends now as the end date, which the API refuses once the grant's
+    // own end date has passed. Revoke stays.
+    expect(screen.queryByRole("button", { name: "Stop Grant" }) !== null).toBe(
+      offersStop
+    );
+    expect(
+      screen.getByRole("button", { name: "Revoke Grant" })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      state: "a pending grant with no end date",
+      dates: { valid_from: null, valid_to: null, created_at: NOW - DAY },
+      sends: NOW - DAY,
+    },
+    {
+      state: "a pending grant whose end date has passed",
+      dates: {
+        valid_from: null,
+        valid_to: NOW - DAY,
+        created_at: NOW - 3 * DAY,
+      },
+      sends: NOW - 3 * DAY,
+    },
+    {
+      state: "a pending grant made with an end date already past",
+      dates: {
+        valid_from: null,
+        valid_to: NOW - 2 * DAY,
+        created_at: NOW - DAY,
+      },
+      sends: NOW - 2 * DAY - 1,
+    },
+    {
+      state: "a running grant",
+      dates: {
+        valid_from: NOW - 5 * DAY,
+        valid_to: NOW + DAY,
+        created_at: NOW - 6 * DAY,
+      },
+      sends: NOW - 5 * DAY,
+    },
+  ])(
+    "revokes $state with an end date the API takes",
+    async ({ dates, sends }) => {
+      const user = userEvent.setup();
+      const grant = createGrant({
+        status:
+          dates.valid_from === null
+            ? ApiXTdhGrantStatus.Pending
+            : ApiXTdhGrantStatus.Granted,
+        ...dates,
+      });
+      renderWithProviders(
+        <UserPageXtdhGrantListItem grant={grant} isSelf={true} />
+      );
+
+      await user.click(screen.getByRole("button", { name: "Revoke Grant" }));
+      const confirm = screen.getAllByRole("button", { name: "Revoke Grant" });
+      await user.click(confirm.at(-1)!);
+
+      await waitFor(() => expect(mockCommonApiPost).toHaveBeenCalledTimes(1));
+      const validTo = mockCommonApiPost.mock.calls[0][0].body.valid_to;
+      expect(apiTakesRevoke(grant, validTo, Date.now())).toBe(true);
+      expect(validTo).toBe(sends);
+    }
+  );
 });
+
+/**
+ * The API's rule for a grant update: the new end date is earlier than the
+ * current one, and a revoke inserts no replacement grant, which the API adds
+ * when the new end is more than a day after the start (or after now, for a
+ * grant with no start).
+ */
+function apiTakesRevoke(grant: Grant, validTo: number, now: number): boolean {
+  const earlier = grant.valid_to === null || validTo < grant.valid_to;
+  const replaces =
+    grant.valid_from === null
+      ? validTo - now > DAY
+      : validTo - grant.valid_from > DAY;
+  return earlier && !replaces;
+}
 
 function createGrant(overrides: Partial<Grant> = {}): Grant {
   return {

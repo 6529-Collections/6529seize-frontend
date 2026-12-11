@@ -9,8 +9,11 @@ This view includes:
 
 - granted-list filtering by status,
 - grant token-disclosure panels,
-- owner-only grant actions (`Stop` and `Revoke`),
-- owner-only `Create New Grant` flow.
+- owner-only grant actions (`Stop` and `Revoke`).
+
+New grants have stopped, and xTDH ends on 14 December 2026. The
+`Create New Grant` flow is gone; owners can still stop or revoke existing
+grants.
 
 Shared tab routing and owner-mode rules are documented in:
 [Profile xTDH Tab](feature-xtdh-tab.md).
@@ -38,11 +41,6 @@ Shared tab routing and owner-mode rules are documented in:
 - Open `/{user}/xtdh?tab=granted` directly.
 - Open `/{user}/xtdh?tab=<active|pending|revoked|failed>` deep links.
 - Switch to `Granted` from `Received`.
-- Use `+ Grant` beside the Granted/Received switch (owner mode only). It uses the
-  same shortcut as Outbound, switches to Granted, scrolls to Create New Grant,
-  and focuses its first input.
-- Use the `Outbound` quick action in the stats header (owner mode only):
-  it switches to `Granted`, then scrolls to `Create New Grant`.
 
 ## User Journey
 
@@ -51,7 +49,7 @@ Shared tab routing and owner-mode rules are documented in:
 3. If in `Active`, optionally choose sub-filter:
    `All`, `Ended`, `Active`, or `Not Started`.
 4. Review grant rows and open token disclosures when needed.
-5. If owner mode is enabled, stop/revoke eligible grants and create new grants.
+5. If owner mode is enabled, stop or revoke eligible grants.
 
 ## Granted List Behavior
 
@@ -104,39 +102,18 @@ Actions:
 
 - `Stop Grant`
   - confirmation modal confirms immediate stop,
-  - sets grant `valid_to` to now.
+  - sets grant `valid_to` to now,
+  - not offered on a grant whose end date has passed, since now is not
+    earlier than that end.
 - `Revoke Grant`
   - confirmation modal confirms rewind behavior,
-  - sets grant `valid_to` to grant start (treated as never existing).
+  - sets grant `valid_to` to grant start (treated as never existing); a
+    grant with no start (a `Pending` grant) gets its `created_at`,
+  - keeps that date 1 ms below the grant's own `valid_to` when it would not
+    be earlier, since grant creation once took end dates already past.
 
-## Create New Grant Flow
-
-`Create New Grant` is owner-only and appears below the granted list.
-
-Flow:
-
-1. Paste the collection's Ethereum contract address, select its ERC-721 result,
-   then choose token scope (`all`, explicit tokens, or ranges). Collection names,
-   ENS names, and marketplace URLs cannot be used for collection lookup.
-2. Enter total xTDH/day amount.
-3. Set validity (`Never expires` or future date/time).
-4. Submit.
-
-Submit stays disabled when:
-
-- collection is missing or invalid,
-- token selection is missing or invalid,
-- amount is missing, non-finite, or non-positive,
-- amount is above available grant rate,
-- expiration is not in the future.
-
-Submit requires wallet authentication.
-Invalid addresses show guidance without starting a lookup. If metadata cannot
-be loaded, use `Try again`. A not-found result or a non-ERC-721 collection
-cannot be selected. Metadata lookup is not a spam or authenticity check; verify
-the contract address independently.
-Success message:
-`Grant submitted. You will see it once processed.`
+The API accepts only an end date earlier than the grant's current end, so an
+owner can stop or revoke a grant but not lengthen it.
 
 ## Failure and Recovery
 
@@ -148,8 +125,6 @@ Success message:
   - later pagination failures do not replace already loaded rows.
     retry by reaching list end again.
 - `Stop`/`Revoke` failures surface as error toasts; retry from the same action.
-- Create-grant auth and submit failures show inline error text; submit can be
-  retried.
 
 ## Limitations / Notes
 

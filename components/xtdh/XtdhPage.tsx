@@ -8,6 +8,7 @@ import { XtdhStats } from "@/components/xtdh/stats";
 import { buildGlobalXtdhStatsContent } from "@/components/xtdh/stats/buildGlobalXtdhStatsContent";
 import { useGlobalTdhStats } from "@/hooks/useGlobalTdhStats";
 
+import XtdhEndingNotice from "./XtdhEndingNotice";
 import XtdhReceivedSection from "./received";
 
 export default function XtdhPage(): ReactElement {
@@ -59,6 +60,7 @@ export default function XtdhPage(): ReactElement {
             xTDH Overview
           </Link>
         </header>
+        <XtdhEndingNotice />
         <div className="tw-mt-2">{statsSection}</div>
       </section>
       <XtdhReceivedSection profileId={null} requireIdentity={false} />

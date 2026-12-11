@@ -1,12 +1,5 @@
 "use client";
 
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
-import {
-  COMPACT_ACTION_BUTTON_CLASS,
-  COMPACT_ACTION_CONTENT_CLASS,
-  COMPACT_ACTION_TOUCH_TARGET_CLASS,
-} from "@/components/utils/button/compactActionButtonStyles";
 import { useCallback, useContext, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -14,11 +7,10 @@ import { AuthContext } from "@/components/auth/Auth";
 import UserPageXtdhGranted from "./UserPageXtdhGranted";
 import UserPageXtdhStatsHeader from "./UserPageXtdhStatsHeader";
 import UserPageXtdhReceived from "@/components/xtdh/user/received";
-import { UserXtdhTestModeBanner } from "./UserXtdhTestModeBanner";
+import XtdhEndingNotice from "@/components/xtdh/XtdhEndingNotice";
 import {
   ArrowUpRightIcon,
   ArrowDownLeftIcon,
-  PlusIcon,
 } from "@heroicons/react/24/outline";
 
 type XtdhViewFilter = "granted" | "received";
@@ -53,7 +45,6 @@ type UserPageXtdhProps = {
 };
 
 export default function UserPageXtdh({ profile }: UserPageXtdhProps) {
-  const locale = useBrowserLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -68,7 +59,8 @@ export default function UserPageXtdh({ profile }: UserPageXtdhProps) {
     [searchParams]
   );
 
-  const canGrant = useMemo(() => {
+  // The owner of these grants, who can still stop or revoke them.
+  const isSelf = useMemo(() => {
     if (!connectedProfile) return false;
     if (activeProfileProxy) return false;
     const connectedHandle = connectedProfile.handle?.toLowerCase() ?? null;
@@ -105,37 +97,13 @@ export default function UserPageXtdh({ profile }: UserPageXtdhProps) {
     [activeFilter, pathname, router, searchParams]
   );
 
-  const handleOutboundClick = useCallback(() => {
-    const scrollToGrant = () => {
-      const section = document.getElementById("create-grant-section");
-      if (section) {
-        section.scrollIntoView({ behavior: "smooth" });
-        const input = section.querySelector("input");
-        if (input) {
-          input.focus();
-        }
-      }
-    };
-
-    if (activeFilter !== "granted") {
-      handleFilterChange("granted");
-      // Wait for the tab change to render the grant form
-      setTimeout(scrollToGrant, 100);
-    } else {
-      scrollToGrant();
-    }
-  }, [activeFilter, handleFilterChange]);
-
   return (
     <div
       className="tailwind-scope tw-group/profile-xtdh tw-flex tw-flex-col tw-gap-6 max-md:[&_dt]:tw-tracking-normal"
       data-typography="profile"
     >
-      <UserXtdhTestModeBanner />
-      <UserPageXtdhStatsHeader
-        profileId={statsProfileId}
-        onOutboundClick={canGrant ? handleOutboundClick : undefined}
-      />
+      <XtdhEndingNotice />
+      <UserPageXtdhStatsHeader profileId={statsProfileId} />
 
       <div className="tw-mt-2">
         <div className="tw-mb-3 tw-flex tw-items-center tw-gap-4 md:tw-gap-6">
@@ -158,32 +126,17 @@ export default function UserPageXtdh({ profile }: UserPageXtdhProps) {
               </button>
             );
           })}
-          {canGrant && (
-            <button
-              type="button"
-              onClick={handleOutboundClick}
-              className={`${COMPACT_ACTION_BUTTON_CLASS} ${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-ml-auto`}
-            >
-              <span
-                className={`${COMPACT_ACTION_CONTENT_CLASS} max-md:tw-text-[13px]`}
-              >
-                <PlusIcon aria-hidden="true" className="tw-size-3.5" />
-                {t(locale, "xtdh.grant.createAction")}
-              </span>
-            </button>
-          )}
         </div>
 
         {activeFilter === "granted" ? (
           <UserPageXtdhGranted
-            canGrant={canGrant}
             grantor={
               profile.query ??
               profile.handle ??
               profile.primary_wallet ??
               profile.consolidation_key
             }
-            isSelf={canGrant}
+            isSelf={isSelf}
           />
         ) : (
           <UserPageXtdhReceived profileId={statsProfileId} />

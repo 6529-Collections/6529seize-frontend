@@ -24,7 +24,7 @@ Profile tab routes live under `/{user}`.
 - `/{user}/curations`: Curation
 - `/{user}/brain`: Brain
 - `/{user}/collected`: Collected
-- `/{user}/xtdh`: xTDH (Beta label in the tab UI)
+- `/{user}/xtdh`: xTDH
 - `/{user}/subscriptions`: Subscriptions
 - `/{user}/proxy`: Proxy
 

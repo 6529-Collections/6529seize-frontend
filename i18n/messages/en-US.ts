@@ -3060,8 +3060,6 @@ const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
 } as const);
 
 const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
   actions: "Grant actions",
   stopAction: "Stop Grant",
   revokeAction: "Revoke Grant",
@@ -3077,7 +3075,6 @@ const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
   perDay: "/day",
   grantedRate: "Granted rate",
   grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
 } as const);
 
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {

@@ -76,5 +76,15 @@ describe("XtdhPage", () => {
     expect(screen.getByText("Granted")).toBeInTheDocument();
     expect(screen.getByText("6")).toBeInTheDocument();
     expect(screen.getByTestId("xtdh-received-section")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "xTDH ends on Monday 14 December" })
+    ).toHaveTextContent("New xTDH grants have stopped");
+    // The page heading comes first, then the notice's own heading.
+    expect(
+      screen
+        .getAllByRole("heading")
+        .slice(0, 2)
+        .map((heading) => heading.textContent)
+    ).toEqual(["xTDH Network Overview", "xTDH ends on Monday 14 December"]);
   });
 });
