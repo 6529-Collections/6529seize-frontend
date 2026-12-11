@@ -11,7 +11,8 @@ Open Data docs cover dataset download routes under `/open-data/*`.
   `/open-data/royalties`.
 - xTDH grants file links: `/open-data/xtdh-grants.csv` and
   `/open-data/xtdh-grants/{day}.csv`, for 11 to 14 December 2026. They
-  redirect to the daily CSV files and aren't pages.
+  redirect to the daily CSV files once they are out, answer a plain 404
+  otherwise, and aren't pages.
 - Entry paths:
   - Web sidebar (desktop and mobile web): `About -> Data & Developer Tools -> Open Data`
   - Native app menu: `About -> Data & Developer Tools -> Open Data`
