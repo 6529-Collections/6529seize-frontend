@@ -36,6 +36,12 @@ const SANDBOX_SCHEDULED_WAVE_DESCRIPTION =
 const SANDBOX_SCHEDULED_OUTCOME_TITLE = "Sandbox manual outcome";
 
 test.describe.configure({ mode: "serial" });
+// `next dev` builds a route on its first request. Build the create page and
+// the wave page before the tests, so their timeouts measure the app's own
+// loading and navigation, not a cold build that can outlast them.
+test.use({
+  devRoutes: ["/waves/create", `/waves/${SANDBOX_CREATED_WAVE_ID}`],
+});
 
 test.describe("Create wave local sandbox @auth @medium @local-only", () => {
   useLocalSandboxMutationGuard(
