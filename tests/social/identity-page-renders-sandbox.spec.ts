@@ -505,6 +505,12 @@ for (const width of WIDTHS) {
                   timeout: 30_000,
                 });
 
+                // The page draws no validator mark of its own: the header's
+                // "Validator since" line says when an identity validates.
+                await expect(
+                  page.getByRole("main").locator("[data-validator-mark]")
+                ).toHaveCount(0);
+
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(
                   page,

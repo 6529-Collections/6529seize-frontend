@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
@@ -177,8 +177,8 @@ describe("UserPageWallets", () => {
     expect(
       screen.getByText("25.00 $fake6529 waiting to claim")
     ).toBeInTheDocument();
-    // The validator mark and its words sit by the address of the wallet
-    // that runs the validators, not by its balance.
+    // The words sit by the address of the wallet that runs the
+    // validators, not by its balance.
     const badges = document.querySelectorAll("[data-runs-validators]");
     expect(badges).toHaveLength(1);
     expect(
@@ -186,15 +186,10 @@ describe("UserPageWallets", () => {
     ).not.toBeNull();
     expect(badges[0]).toHaveTextContent("Runs 2 validators");
     expect(badges[0]?.closest("[data-badge]")).not.toBeNull();
-    // The badge sits inside the card's open button, so its mark is a
-    // picture, never a button of its own.
+    // The badge sits inside the card's open button: words only, never a
+    // button of its own, and no validator mark anywhere on the tab.
     expect(badges[0]?.querySelector("button")).toBeNull();
-    // Its words say what the mark says; a screen reader hears them once.
-    expect(
-      within(badges[0] as HTMLElement).queryByRole("img", {
-        name: "Runs a validator",
-      })
-    ).toBeNull();
+    expect(document.querySelector("[data-validator-mark]")).toBeNull();
     // Someone else's page shows no daily limits.
     expect(screen.queryByText(/a day$/)).not.toBeInTheDocument();
   });

@@ -1,5 +1,4 @@
 {
-  "validatorMark.label": "Runs a validator",
   "identityPage.header.onSiteSince": "On 6529.io since {date}",
   "identityPage.header.onChainSince": "On the chain since {date}",
   "identityPage.ring.level": "Level",

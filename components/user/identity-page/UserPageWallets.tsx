@@ -12,7 +12,6 @@ import ChainIdentityWallets, {
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
-import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -122,10 +121,6 @@ function RunsValidators({ count }: { readonly count: number }) {
       className="tw-inline-flex tw-items-center tw-gap-1.5 tw-font-sans tw-text-xs tw-font-semibold tw-text-primary-300"
       data-runs-validators=""
     >
-      {/* The words beside it say the same, so it is read once. */}
-      <span aria-hidden="true" className="tw-inline-flex">
-        <ValidatorMark size="md" interactive={false} />
-      </span>
       {t(
         locale,
         count === 1

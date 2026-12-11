@@ -48,7 +48,6 @@ import ProfileHeaderRelationshipActions, {
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
 import {
   ChainSinceLine,
-  HeaderValidatorMark,
   IdentityHeaderRing,
 } from "../identity-page/IdentityHeaderChain";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
@@ -319,7 +318,6 @@ function ProfileHeaderContent({
                   defaultBanner2={banner2Color}
                 />
               </UserPageHeaderPfpWrapper>
-              <HeaderValidatorMark profile={profile} />
             </div>
 
             <div

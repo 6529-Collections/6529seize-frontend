@@ -50,7 +50,11 @@ describe("UserPageValidators", () => {
     expect(within(rows[0]!).getByText("Sun 1 Nov 2026")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("c7d2e9a4")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("Thu 12 Nov 2026")).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Runs a validator")).toHaveLength(1);
+    // The tab's heading carries no validator mark of its own.
+    expect(
+      screen.getByRole("heading", { name: "Validators", level: 2 })
+    ).toBeInTheDocument();
+    expect(document.querySelector("[data-validator-mark]")).toBeNull();
   });
 
   it("marks validating today, awards and days as Coming", () => {
@@ -73,7 +77,7 @@ describe("UserPageValidators", () => {
       screen.getByText("quietharbor runs no validator on the 6529 chain.")
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Runs a validator")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-validator-mark]")).toBeNull();
   });
 
   it("says when the identity isn't on the 6529 chain, and when the build reads no chain", () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactElement } from "react";
-import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
@@ -176,12 +175,7 @@ export default function UserPageValidators({
     <div className="tw-space-y-6" data-identity-tab="validators">
       <IdentitySection
         id="identity-validators"
-        heading={
-          <>
-            <span>{t(locale, "identityPage.validators.heading")}</span>
-            {summary.runsValidator ? <ValidatorMark size="lg" /> : null}
-          </>
-        }
+        heading={t(locale, "identityPage.validators.heading")}
       >
         <div className={IDENTITY_CARD_CLASS}>{body}</div>
       </IdentitySection>

@@ -1,6 +1,5 @@
 "use client";
 
-import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { dayMonthYear } from "@/lib/identity-page/dayMonthYear";
@@ -99,22 +98,5 @@ export function IdentityHeaderRing({
       standsFor={summary.standsFor}
       validators={summary.validatorCount}
     />
-  );
-}
-
-/** The validator mark on the header's picture, for an identity that runs one. */
-export function HeaderValidatorMark({
-  profile,
-}: {
-  readonly profile: ApiIdentity;
-}) {
-  const { runsValidator } = useIdentityChainSummary(profile);
-  if (!runsValidator) {
-    return null;
-  }
-  return (
-    <span className="tw-absolute tw-bottom-1 tw-right-1 tw-z-10 tw-flex">
-      <ValidatorMark size="lg" />
-    </span>
   );
 }

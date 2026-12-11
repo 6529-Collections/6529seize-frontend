@@ -31,53 +31,6 @@ const same = (a: string | null, b: string | null) =>
 export const shortWallet = (wallet: string) =>
   wallet.length > 12 ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : wallet;
 
-/** The validator mark drawn in SVG: neutral disc, accent ring, three nodes. */
-function RingValidatorMark({
-  x,
-  y,
-  size,
-  label,
-}: {
-  readonly x: number;
-  readonly y: number;
-  readonly size: number;
-  readonly label: string;
-}) {
-  const r = size / 2;
-  const k = size / 12;
-  return (
-    <g
-      data-validator-mark=""
-      role="img"
-      aria-label={label}
-      transform={`translate(${(x - r).toFixed(1)} ${(y - r).toFixed(1)})`}
-    >
-      <title>{label}</title>
-      <circle
-        cx={r}
-        cy={r}
-        r={r}
-        className="tw-fill-iron-950 tw-stroke-primary-400"
-        strokeWidth={1.2}
-      />
-      <g
-        transform={`translate(${(r - 6 * k * 0.7).toFixed(2)} ${(r - 6 * k * 0.7).toFixed(2)}) scale(${(k * 0.7).toFixed(3)})`}
-      >
-        <path
-          d="M6 3 3 8.6h6L6 3Z"
-          fill="none"
-          className="tw-stroke-iron-200"
-          strokeWidth={1.1}
-          strokeLinejoin="round"
-        />
-        <circle cx={6} cy={3} r={1.7} className="tw-fill-iron-200" />
-        <circle cx={3} cy={8.6} r={1.7} className="tw-fill-iron-200" />
-        <circle cx={9} cy={8.6} r={1.7} className="tw-fill-iron-200" />
-      </g>
-    </g>
-  );
-}
-
 /** One small dot per validator around the bead, on its outer side. */
 function satellites(
   x: number,
@@ -244,7 +197,6 @@ function IdentityRingFigure({
   const cy = n === 1 ? R + 8 : ry + top;
   const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
   const caption = ringCaption(locale, level, n, validators);
-  const markLabel = t(locale, "validatorMark.label");
   const primaryWord = t(locale, "identityPage.ring.primary");
   const runsWords = t(
     locale,
@@ -311,8 +263,8 @@ function IdentityRingFigure({
           runs ? RUNNER_PAD : 0
         );
         const tag = isPrimary && tags ? primaryWord : null;
-        // The wallet that runs the validators: its bead is the validator
-        // mark, one dot per validator beside it, and the words under it.
+        // The wallet that runs the validators: one dot per validator
+        // beside its bead, and the words under it.
         const runsTag = runs && tags ? runsWords : null;
         return (
           <g key={wallet} data-wallet={wallet}>
@@ -335,21 +287,17 @@ function IdentityRingFigure({
                   />
                 ))
               : null}
-            {runs ? (
-              <RingValidatorMark x={x} y={y} size={22} label={markLabel} />
-            ) : (
-              <circle
-                cx={x.toFixed(1)}
-                cy={y.toFixed(1)}
-                r={8}
-                className={
-                  isPrimary
-                    ? "tw-fill-iron-100 tw-stroke-iron-100"
-                    : "tw-fill-black tw-stroke-iron-300"
-                }
-                strokeWidth={2}
-              />
-            )}
+            <circle
+              cx={x.toFixed(1)}
+              cy={y.toFixed(1)}
+              r={8}
+              className={
+                isPrimary
+                  ? "tw-fill-iron-100 tw-stroke-iron-100"
+                  : "tw-fill-black tw-stroke-iron-300"
+              }
+              strokeWidth={2}
+            />
             <text
               x={lx.toFixed(1)}
               y={ly.toFixed(1)}
@@ -441,7 +389,6 @@ function IdentityRingRow({
   const H = hub * 2 + 6;
   const cy = H / 2;
   const caption = ringCaption(locale, level, wallets.length, validators);
-  const markLabel = t(locale, "validatorMark.label");
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -497,21 +444,17 @@ function IdentityRingRow({
                   )
                 )
               : null}
-            {runs ? (
-              <RingValidatorMark x={x} y={cy} size={20} label={markLabel} />
-            ) : (
-              <circle
-                cx={x}
-                cy={cy}
-                r={7}
-                className={
-                  isPrimary
-                    ? "tw-fill-iron-100 tw-stroke-iron-100"
-                    : "tw-fill-black tw-stroke-iron-300"
-                }
-                strokeWidth={2}
-              />
-            )}
+            <circle
+              cx={x}
+              cy={cy}
+              r={7}
+              className={
+                isPrimary
+                  ? "tw-fill-iron-100 tw-stroke-iron-100"
+                  : "tw-fill-black tw-stroke-iron-300"
+              }
+              strokeWidth={2}
+            />
           </g>
         );
       })}

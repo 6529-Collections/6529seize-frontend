@@ -384,6 +384,31 @@ describe("UserPageHeader", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("puts no validator mark on the picture of an identity that validates", () => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <UserPageHeaderClient
+          profile={{ ...profile, validator_since: Date.UTC(2026, 10, 13) }}
+          handleOrWallet="bob"
+          fallbackMainAddress="0x1"
+          defaultBanner1="#000000"
+          defaultBanner2="#111111"
+          initialStatements={[
+            {
+              statement_type: "BIO",
+              statement_group: "GENERAL",
+            } as any,
+          ]}
+          profileEnabledAt="2024-01-01T00:00:00Z"
+          followersCount={5}
+          cmsWebsiteHref={null}
+        />
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId("follow")).toBeInTheDocument();
+    expect(document.querySelector("[data-validator-mark]")).toBeNull();
+  });
+
   it("renders follow button and about section", () => {
     render(
       <AuthContext.Provider value={auth}>

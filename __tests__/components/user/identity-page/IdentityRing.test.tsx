@@ -51,6 +51,45 @@ describe("IdentityRing", () => {
     expect(container.textContent).not.toMatch(/profile/i);
   });
 
+  it("draws the running wallet's bead as plainly as the others, with its validator dots and words", () => {
+    const { container } = render(
+      <IdentityRing
+        name="northlight"
+        level={134}
+        wallets={WALLETS}
+        primary={north.primary}
+        standsFor={north.validatorWallet}
+        validators={2}
+      />
+    );
+    expect(container.querySelector("[data-validator-mark]")).toBeNull();
+    const forms = container.querySelectorAll("[data-identity-ring]");
+    expect(forms).toHaveLength(2);
+    // The bead, apart from the validator dots around it.
+    const beads = (wallet: string, form: Element) =>
+      [...form.querySelectorAll(`[data-wallet="${wallet}"] circle`)].filter(
+        (circle) => !circle.classList.contains("tw-fill-primary-300")
+      );
+    for (const form of forms) {
+      const runner = beads(north.validatorWallet, form);
+      const other = beads(north.madeWallet, form);
+      expect(runner).toHaveLength(1);
+      expect(runner[0]?.getAttribute("r")).toBe(other[0]?.getAttribute("r"));
+      expect(runner[0]?.getAttribute("class")).toBe(
+        other[0]?.getAttribute("class")
+      );
+      // One dot per validator beside it.
+      expect(
+        form.querySelectorAll(
+          `[data-wallet="${north.validatorWallet}"] circle.tw-fill-primary-300`
+        )
+      ).toHaveLength(2);
+    }
+    expect(
+      container.querySelector('[data-identity-ring="wide"] [data-ring-runs]')
+    ).toHaveTextContent("Runs 2 validators");
+  });
+
   it("keeps the validator wallet's words inside the wide ring", () => {
     const { container } = render(
       <IdentityRing
