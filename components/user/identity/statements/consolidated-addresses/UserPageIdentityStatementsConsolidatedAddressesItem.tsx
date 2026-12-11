@@ -220,6 +220,8 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
   isOpen,
   onToggleOpen,
   details,
+  badge,
+  openDetails,
 }: {
   readonly address: ApiWallet;
   readonly primaryAddress: string | null;
@@ -228,6 +230,10 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
   readonly onToggleOpen: () => void;
   /** Shown under the wallet's row: what it holds on the 6529 chain. */
   readonly details?: ReactNode;
+  /** Beside the address: what the wallet does. */
+  readonly badge?: ReactNode;
+  /** At the top of the open card. */
+  readonly openDetails?: ReactNode;
 }) {
   const locale = useBrowserLocale();
   const { setToast } = useAuth();
@@ -468,11 +474,14 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
                 </span>
               )}
               <span
-                className={`tw-block tw-font-mono tw-text-xs tw-font-medium tw-text-iron-400 ${
+                className={`tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-font-mono tw-text-xs tw-font-medium tw-text-iron-400 ${
                   ensName ? "tw-mt-0.5" : ""
                 }`}
               >
-                {address.wallet.slice(0, 6)}…{address.wallet.slice(-4)}
+                <span>
+                  {address.wallet.slice(0, 6)}…{address.wallet.slice(-4)}
+                </span>
+                {badge ?? null}
               </span>
             </span>
           </button>
@@ -608,6 +617,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
             className="tw-px-3 tw-pb-3 tw-pt-1"
           >
             <div className="tw-space-y-2.5">
+              {openDetails ?? null}
               <CopyValueField
                 label={t(
                   locale,

@@ -75,6 +75,8 @@ function sortByPrimary(
 export default function UserPageIdentityStatementsConsolidatedAddresses({
   profile,
   walletDetails,
+  walletBadge,
+  walletOpenDetails,
   heading,
 }: {
   readonly profile: ApiIdentity;
@@ -82,6 +84,10 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
   readonly heading?: ReactNode;
   /** Under each wallet's row: what it holds on the 6529 chain. */
   readonly walletDetails?: ((wallet: string) => ReactNode) | undefined;
+  /** Beside each wallet's address: what it does, such as running validators. */
+  readonly walletBadge?: ((wallet: string) => ReactNode) | undefined;
+  /** At the top of a wallet's card when it opens. */
+  readonly walletOpenDetails?: ((wallet: string) => ReactNode) | undefined;
 }) {
   const locale = useBrowserLocale();
   const { limits } = useConsolidationPolicy();
@@ -161,6 +167,8 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
             canEdit={canEdit}
             isOpen={expandedWallet === wallet.wallet.toLowerCase()}
             details={walletDetails?.(wallet.wallet.toLowerCase())}
+            badge={walletBadge?.(wallet.wallet.toLowerCase())}
+            openDetails={walletOpenDetails?.(wallet.wallet.toLowerCase())}
             onToggleOpen={() => {
               const normalizedWallet = wallet.wallet.toLowerCase();
               setExpandedWallet((current) =>

@@ -220,7 +220,7 @@ async function expectNoErrorScreen(page: Page, consoleErrors: string[]) {
 
 /** The parts of the page this change adds. */
 const ADDED =
-  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain]";
+  "[data-identity-tab],[data-identity-header-ring],[data-identity-needs-you],[data-identity-coming],[data-chain-since],[data-identity-made],[data-wallet-chain],[data-raters],[data-header-details],[data-runs-validators],[data-wallet-rules]";
 
 async function settle(page: Page) {
   await page.waitForLoadState("load");
@@ -333,6 +333,25 @@ for (const width of WIDTHS) {
                   await expect(
                     page.locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own ? 1 : 0);
+                  await expect(
+                    page.locator("[data-runs-validators]")
+                  ).toHaveCount(scenario.handle === north.handle ? 1 : 0);
+                  if (scenario.own) {
+                    // Signed in with the primary: the identity's own
+                    // actions, and the primary's card open on its rules.
+                    await expect(
+                      page.getByText("Add a wallet", { exact: true }).first()
+                    ).toBeVisible();
+                    await page
+                      .locator(
+                        `button[aria-controls="consolidated-address-panel-${north.primary}"]`
+                      )
+                      .first()
+                      .click();
+                    await expect(
+                      page.locator(`[data-wallet-rules="${north.primary}"]`)
+                    ).toBeVisible();
+                  }
                 }
                 if (tab === "validators") {
                   await expect(

@@ -13,6 +13,7 @@ import {
   readMade,
   readWaitingApprovals,
   readWalletHoldings,
+  readWalletRules,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
 
@@ -85,6 +86,17 @@ export function useWalletHoldings(wallets: readonly string[]) {
         wallets.map((wallet) => readWalletHoldings(wallet as Hex, signal))
       ),
     enabled: readsChain() && wallets.length > 0,
+    staleTime: STALE_MS,
+  });
+}
+
+/** Each wallet's daily limit and recovery, on your own page only. */
+export function useWalletRules(wallets: readonly string[], enabled: boolean) {
+  return useQuery({
+    queryKey: [...KEY, "rules", wallets.join(",")],
+    queryFn: ({ signal }) =>
+      Promise.all(wallets.map((wallet) => readWalletRules(wallet, signal))),
+    enabled: readsChain() && enabled && wallets.length > 0,
     staleTime: STALE_MS,
   });
 }

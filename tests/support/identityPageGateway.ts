@@ -186,6 +186,47 @@ const HELD: Record<string, unknown[]> = {
   ],
 };
 
+const rule = (cls: number) => ({ class: cls, op: 1, inputs: [], arg: "0x00" });
+const member = (kind: number, id: string) => ({ kind, id });
+
+/**
+ * Each wallet's own rules, as the validator page's made-up identity has
+ * them: the primary sends up to 100 a day, with a recovery code and one
+ * recovery contact; the wallet made on a computer up to 250, with a
+ * recovery code; the validator's wallet has no rules of its own.
+ */
+const WALLET_RULES: Record<string, unknown> = {
+  [north.primary]: {
+    wallet: north.primary,
+    policy: {
+      members: [
+        member(1, north.primary),
+        member(1, `0x${"c0de".repeat(10)}`),
+        member(3, `0x${"4e1f".repeat(10)}`),
+      ],
+      nodes: [1, 2, 3, 4, 5].map(rule),
+      dailyLimit: units("100"),
+      recoveryDelayDays: 7,
+    },
+    lock: null,
+    pending: null,
+  },
+  [north.madeWallet]: {
+    wallet: north.madeWallet,
+    policy: {
+      members: [
+        member(1, `0x${"9a55".repeat(10)}`),
+        member(1, `0x${"c0d2".repeat(10)}`),
+      ],
+      nodes: [1, 2, 3, 4, 5].map(rule),
+      dailyLimit: units("250"),
+      recoveryDelayDays: 7,
+    },
+    lock: null,
+    pending: null,
+  },
+};
+
 /** Answers a gateway path; undefined: not one this fixture knows. */
 export function gatewayAnswer(pathname: string): unknown {
   const path = pathname.toLowerCase();
@@ -225,6 +266,8 @@ export function gatewayAnswer(pathname: string): unknown {
     const holdings = HOLDINGS[match[1]!] ?? [];
     return { count: holdings.length, more: false, next: null, holdings };
   }
+  match = /^\/v1\/wallets\/(0x[0-9a-f]{40})$/.exec(path);
+  if (match) return WALLET_RULES[match[1]!] ?? null;
   match = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
   if (match) {
     return { address: match[1], waitingForYou: HELD[match[1]!] ?? [] };

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
 import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
 import { sumDecimals } from "@/lib/identity-page/sumDecimals";
@@ -7,6 +8,7 @@ import {
   useChainIdentityOf,
   useIdentityValidators,
   useWalletHoldings,
+  useWalletRules,
 } from "@/components/user/identity-page/useIdentityChain";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import {
@@ -19,6 +21,10 @@ import {
 } from "./identityPageTestFixture";
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: jest.fn(() => ({ address: undefined })),
+}));
+jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: () => true }));
 jest.mock("@/lib/identity-page/switches", () => ({
   isTransactionsPageOn: jest.fn(() => false),
   isIdentityPageXtdhHidden: jest.fn(() => false),
@@ -43,14 +49,20 @@ jest.mock(
     default: ({
       profile,
       walletDetails,
+      walletBadge,
+      walletOpenDetails,
     }: {
       profile: { wallets: { wallet: string }[] };
       walletDetails?: (wallet: string) => React.ReactNode;
+      walletBadge?: (wallet: string) => React.ReactNode;
+      walletOpenDetails?: (wallet: string) => React.ReactNode;
     }) => (
       <ul>
         {profile.wallets.map(({ wallet }) => (
           <li key={wallet} data-wallet={wallet}>
+            <span data-badge="">{walletBadge?.(wallet)}</span>
             {walletDetails?.(wallet)}
+            {walletOpenDetails?.(wallet)}
           </li>
         ))}
       </ul>
@@ -63,6 +75,7 @@ jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   useChainIdentityOf: jest.fn(),
   useIdentityValidators: jest.fn(),
   useWalletHoldings: jest.fn(),
+  useWalletRules: jest.fn(),
 }));
 
 const transactionsOn = jest.mocked(isTransactionsPageOn);
@@ -85,6 +98,25 @@ beforeEach(() => {
   jest
     .mocked(useWalletHoldings)
     .mockReturnValue(settled(NORTH_HOLDINGS) as never);
+  jest.mocked(useWalletRules).mockReturnValue(
+    settled([
+      {
+        wallet: north.primary,
+        dailyLimit: "100",
+        recovery: true,
+        contacts: 1,
+      },
+      {
+        wallet: north.validatorWallet,
+        dailyLimit: null,
+        recovery: false,
+        contacts: 0,
+      },
+    ]) as never
+  );
+  jest
+    .mocked(useSeizeConnectContext)
+    .mockReturnValue({ address: undefined } as never);
 });
 
 describe("WalletShortcuts", () => {
@@ -117,22 +149,55 @@ describe("UserPageWallets", () => {
   it("shows the total and each wallet's $fake6529, holdings and what waits", () => {
     signedInAs(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
-    expect(screen.getByText("15,680.5 $fake6529")).toBeInTheDocument();
-    expect(screen.getByText("12,480.5")).toBeInTheDocument();
-    expect(screen.getByText("3,200")).toBeInTheDocument();
+    expect(screen.getByText("15,680.50 $fake6529")).toBeInTheDocument();
+    expect(screen.getByText("12,480.50")).toBeInTheDocument();
+    expect(screen.getByText("3,200.00")).toBeInTheDocument();
+    expect(screen.getByText("0.00")).toBeInTheDocument();
     expect(
-      screen.getByText("8 pieces of 2 works · 120 GOLD")
+      screen.getByText("8 NFTs on the 6529 chain, from 2 works · 120 GOLD")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("25 $fake6529 waiting to claim")
+      screen.getByText("25.00 $fake6529 waiting to claim")
     ).toBeInTheDocument();
-    // The validator mark sits on the wallet that stands for the identity.
-    const standing = document.querySelector(
-      `[data-wallet="${north.validatorWallet}"]`
-    );
+    // The validator mark and its words sit by the address of the wallet
+    // that runs the validators, not by its balance.
+    const badges = document.querySelectorAll("[data-runs-validators]");
+    expect(badges).toHaveLength(1);
     expect(
-      standing?.querySelector("[aria-label='Runs a validator'], [role='img']")
+      badges[0]?.closest(`[data-wallet="${north.validatorWallet}"]`)
     ).not.toBeNull();
+    expect(badges[0]).toHaveTextContent("Runs 2 validators");
+    expect(badges[0]?.closest("[data-badge]")).not.toBeNull();
+    // Someone else's page shows no daily limits.
+    expect(screen.queryByText(/a day$/)).not.toBeInTheDocument();
+  });
+
+  it("signed in with one of your wallets: Add a wallet, Leave this identity, and each wallet's rules read-only", () => {
+    signedInAs("northlight");
+    jest
+      .mocked(useSeizeConnectContext)
+      .mockReturnValue({ address: north.primary } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    for (const name of ["Add a wallet", "Leave this identity"]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        "/network/identity#chain-identity-wallets"
+      );
+    }
+    expect(screen.queryByText(/^Connect one of/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Can send up to 100.00 $fake6529 a day")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Recovery set · 1 recovery contact")
+    ).toBeInTheDocument();
+    expect(screen.getByText("No daily limit yet")).toBeInTheDocument();
+    expect(screen.getByText("No recovery set")).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        "You change a wallet's daily limit and recovery in the validator app."
+      ).length
+    ).toBeGreaterThan(0);
   });
 
   it("offers no shortcuts or wallet changes on someone else's identity, switch on or off", () => {

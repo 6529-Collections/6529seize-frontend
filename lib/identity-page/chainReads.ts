@@ -260,6 +260,54 @@ async function readHeld(wallet: Hex, signal?: AbortSignal): Promise<string> {
   return unitsToDecimal(total.toString(), 18);
 }
 
+/** A wallet's own rules on the 6529 chain, shown read-only here. */
+export interface WalletRules {
+  readonly wallet: string;
+  /** What it can send a day; null: it has no rules of its own. */
+  readonly dailyLimit: string | null;
+  /** Whether a recovery code can replace its key. */
+  readonly recovery: boolean;
+  /** How many recovery contacts it has. */
+  readonly contacts: number;
+}
+
+/** A rule's class that recovers the wallet (RECOVERY). */
+const RULE_RECOVERY = 3;
+/** Member kinds that are recovery contacts (HELPER, HELPER_ACCOUNT). */
+const CONTACT_KINDS = new Set([3, 4]);
+
+export async function readWalletRules(
+  wallet: string,
+  signal?: AbortSignal
+): Promise<WalletRules> {
+  const read = await chainGatewayGet<{
+    readonly policy?: {
+      readonly members?: readonly { readonly kind?: unknown }[];
+      readonly nodes?: readonly { readonly class?: unknown }[];
+      readonly dailyLimit?: unknown;
+    } | null;
+  } | null>(`/v1/wallets/${lower(wallet)}`, {
+    signal,
+    query: HEAD,
+    nullOn404: true,
+  });
+  const policy = read?.policy ?? null;
+  if (!policy) {
+    return { wallet, dailyLimit: null, recovery: false, contacts: 0 };
+  }
+  const limit = asText(policy.dailyLimit) ?? asNumber(policy.dailyLimit);
+  return {
+    wallet,
+    dailyLimit: limit === null ? null : unitsToDecimal(String(limit), 18),
+    recovery: (policy.nodes ?? []).some(
+      (node) => asNumber(node.class) === RULE_RECOVERY
+    ),
+    contacts: (policy.members ?? []).filter((member) =>
+      CONTACT_KINDS.has(asNumber(member.kind) ?? 0)
+    ).length,
+  };
+}
+
 /** A shared wallet's payment that waits for this identity's approval. */
 interface WaitingApproval {
   readonly sharedWallet: Hex;
