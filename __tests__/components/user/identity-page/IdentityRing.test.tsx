@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import IdentityRing, {
-  ringCaption,
   shortWallet,
 } from "@/components/user/identity-page/IdentityRing";
+import { ringCaption } from "@/components/user/identity-page/ringCaption";
 import { north } from "./identityPageTestFixture";
 
 const WALLETS = [north.primary, north.validatorWallet, north.madeWallet];

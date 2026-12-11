@@ -8,7 +8,7 @@ import { useControlledTooltip } from "@/hooks/useControlledTooltip";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
-export type ValidatorMarkSize = "xs" | "sm" | "md" | "lg";
+type ValidatorMarkSize = "xs" | "sm" | "md" | "lg";
 
 interface ValidatorMarkProps {
   /** xs 10 px, sm 12 px, md 14 px, lg 16 px. */

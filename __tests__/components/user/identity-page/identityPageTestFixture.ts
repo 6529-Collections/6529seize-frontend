@@ -2,8 +2,8 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
   ChainIdentityRead,
   IdentityControlRead,
-  IdentityValidators,
   WalletHoldings,
+  readIdentityValidators,
 } from "@/lib/identity-page/chainReads";
 import fixture from "../../../../tests/support/identityPageFixture.json";
 
@@ -57,7 +57,9 @@ export function chainIdentity(
   };
 }
 
-export const NORTH_VALIDATORS: IdentityValidators = {
+export const NORTH_VALIDATORS: Awaited<
+  ReturnType<typeof readIdentityValidators>
+> = {
   standsFor: hex(north.validatorWallet),
   validators: [
     {

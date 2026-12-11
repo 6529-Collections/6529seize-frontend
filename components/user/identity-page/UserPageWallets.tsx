@@ -18,7 +18,7 @@ import type {
   ChainIdentityRead,
   WalletHoldings,
 } from "@/lib/identity-page/chainReads";
-import { isTransactionsPageOn } from "@/lib/identity-page/switches";
+import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import {
   ChainReadState,
@@ -27,57 +27,7 @@ import {
 } from "./identityPageUi";
 import { identityName } from "./identityName";
 import { readsChain, useWalletHoldings } from "./useIdentityChain";
-
-/** Sums decimal strings exactly, in 10^-18 units. */
-export function sumDecimals(values: readonly string[]): string {
-  const SCALE = 18;
-  const total = values.reduce((sum, value) => {
-    const [whole = "0", fraction = ""] = value.split(".");
-    const units = `${whole}${fraction.padEnd(SCALE, "0").slice(0, SCALE)}`;
-    return /^\d+$/.test(units) ? sum + BigInt(units) : sum;
-  }, 0n);
-  const text = total.toString().padStart(SCALE + 1, "0");
-  const whole = text.slice(0, -SCALE).replace(/^0+(?=\d)/, "");
-  const fraction = text.slice(-SCALE).replace(/0+$/, "");
-  return fraction ? `${whole}.${fraction}` : whole;
-}
-
-const SHORTCUT_CLASS =
-  "tw-inline-flex tw-min-h-10 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-semibold tw-no-underline tw-transition-colors";
-
-/** Send, Claim and "Ask for $fake6529": shortcuts into the Transactions page. */
-export function WalletShortcuts() {
-  const locale = useBrowserLocale();
-  if (!isTransactionsPageOn()) {
-    return null;
-  }
-  return (
-    <nav
-      aria-label={t(locale, "identityPage.wallets.shortcutsLabel")}
-      className="tw-flex tw-flex-wrap tw-gap-2"
-      data-wallet-shortcuts=""
-    >
-      <Link
-        href="/transactions/send"
-        className={`${SHORTCUT_CLASS} tw-border-white tw-bg-white tw-text-black desktop-hover:hover:tw-bg-iron-200`}
-      >
-        {t(locale, "identityPage.wallets.send")}
-      </Link>
-      <Link
-        href="/transactions/claim"
-        className={`${SHORTCUT_CLASS} tw-border-iron-700 tw-bg-iron-900 tw-text-iron-100 desktop-hover:hover:tw-bg-iron-800`}
-      >
-        {t(locale, "identityPage.wallets.claim")}
-      </Link>
-      <Link
-        href="/transactions/ask"
-        className={`${SHORTCUT_CLASS} tw-border-iron-700 tw-bg-iron-900 tw-text-iron-100 desktop-hover:hover:tw-bg-iron-800`}
-      >
-        {t(locale, "identityPage.wallets.ask")}
-      </Link>
-    </nav>
-  );
-}
+import WalletShortcuts from "./WalletShortcuts";
 
 function WalletChainDetails({
   holdings,
@@ -201,16 +151,18 @@ export default function UserPageWallets({
   const name = identityName(profile);
   const summary = useIdentityChainSummary(profile);
   const holdings = useWalletHoldings(summary.wallets);
+  // Like the summary, the holdings show once the page has hydrated.
+  const rows = summary.ready ? holdings.data : undefined;
   const byWallet = new Map(
-    (holdings.data ?? []).map((row) => [row.wallet.toLowerCase(), row])
+    (rows ?? []).map((row) => [row.wallet.toLowerCase(), row])
   );
-  const total = holdings.data
-    ? sumDecimals(holdings.data.map((row) => row.balance))
-    : null;
+  const total = rows ? sumDecimals(rows.map((row) => row.balance)) : null;
 
   let chainState = null;
   if (!readsChain()) {
     chainState = <ChainReadState state="no-gateway" />;
+  } else if (!summary.ready) {
+    chainState = <ChainReadState state="reading" />;
   } else if (holdings.isError) {
     chainState = (
       <ChainReadState state="error" onRetry={() => void holdings.refetch()} />

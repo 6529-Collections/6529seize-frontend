@@ -1,9 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
-import UserPageWallets, {
-  WalletShortcuts,
-  sumDecimals,
-} from "@/components/user/identity-page/UserPageWallets";
+import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
+import WalletShortcuts from "@/components/user/identity-page/WalletShortcuts";
+import { sumDecimals } from "@/lib/identity-page/sumDecimals";
 import {
   useChainIdentityOf,
   useIdentityValidators,

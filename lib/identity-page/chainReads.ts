@@ -86,7 +86,7 @@ export async function readBlockTime(
 }
 
 /** One validator the identity runs. */
-export interface IdentityValidator {
+interface IdentityValidator {
   readonly code: string;
   readonly wallet: Hex;
   /** Its share of the wallet's validating, in percent. */
@@ -95,7 +95,7 @@ export interface IdentityValidator {
   readonly sinceMs: number | null;
 }
 
-export interface IdentityValidators {
+interface IdentityValidators {
   /** The wallet that stands for the identity on the 6529 chain. */
   readonly standsFor: Hex | null;
   readonly validators: readonly IdentityValidator[];
@@ -261,7 +261,7 @@ async function readHeld(wallet: Hex, signal?: AbortSignal): Promise<string> {
 }
 
 /** A shared wallet's payment that waits for this identity's approval. */
-export interface WaitingApproval {
+interface WaitingApproval {
   readonly sharedWallet: Hex;
   readonly approvals: number;
   readonly needed: number;
