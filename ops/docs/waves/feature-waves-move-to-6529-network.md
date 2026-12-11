@@ -200,16 +200,26 @@ by the browser key), from the decision's Settings:
 - `Pause history` lists the pauses the 6529 Network holds for the decision,
   to anyone who can view it. 6529.io doesn't copy pauses made on the
   network, so the page reads them there, and the paused line on the decision
-  follows them. A pause there keeps a reason code and no words, so each row
-  shows `No reason recorded.`
+  follows them. A pause there keeps a reason code and no words. A pause the
+  move brought over shows the reason written on 6529.io, found by its start
+  and its end, and a pause made on the network shows `No reason recorded.`
 - A wave manager, as the network reads the connected wallet's identity, sees
   `Pause results` on a published rank decision with result times. It sends
   `WAVE_PAUSE_SET` with no written reason. The pause starts 2 minutes after
   the page drafts it, and the transaction expires at that start: a block
-  takes it before the pause starts, or none does.
+  takes it before the pause starts, or none does. After a pause that no
+  block took in time, the page offers no second one until that start has
+  passed; a reload forgets this.
 - While a pause holds results, `Resume results` sends `WAVE_PAUSE_REMOVE`,
   and results count again from that block. A pause that hasn't started
-  shows `Cancel the pause`, which removes it.
+  shows `Cancel the pause`, which removes it. When the next result is less
+  than an hour away, the resume's transaction expires a minute before it.
+- The network refuses a pause or a resume in a block from the decision's
+  next result time until that result is counted, and still takes the fee.
+  So a pause is offered and sent only when it starts at least a minute
+  before the next result, and a resume only when it has at least a minute
+  before its expiry. Otherwise the control says when the next result is
+  counted, or that a result is being counted.
 - `Archive` sends `DECISION_ARCHIVE`. A wave manager can archive a draft, but
   a published or ended decision needs the wave's controller. The dialog
   keeps its type-the-name confirmation. The network takes an archive while
@@ -222,6 +232,9 @@ by the browser key), from the decision's Settings:
   result being counted, a pause that already runs until resumed, or 16
   pauses not ended gets a line saying so, and nothing is signed. In 6529
   Desktop the three actions say they don't work there yet.
+- A refusal in a block that only becomes final after the dialog has closed
+  shows as `Your pause: Failed` or, for a resume or an archive,
+  `Your decision change: Failed`, with the same reasons.
 
 The notice then gives the switch-on day as the day the move happened, and
 goes on: Your votes, poll ballots, wave REP and entries go there from this

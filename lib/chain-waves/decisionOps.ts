@@ -132,7 +132,9 @@ export const wavePauseSet = (
 
 /**
  * WAVE_PAUSE_REMOVE: a pause that hasn't started is removed; one that has
- * ends at its block's time, and results count again from then.
+ * ends at its block's time, and results count again from then. With
+ * `expiresAt` (ms) the draft expires then, before the decision's next
+ * result time, from which the chain refuses it.
  */
 export const wavePauseRemove = (
   principal: Hex,
@@ -141,13 +143,27 @@ export const wavePauseRemove = (
     readonly decisionId: Hex;
     readonly pauseId: number;
     readonly expectedPauseVersion: number;
+    readonly expiresAt?: number | null | undefined;
   }
-): ChainOperationRequest =>
-  chainOperation("WAVE_PAUSE_REMOVE", "WavePauseRemove", principal, actor, {
-    decisionId: word(input.decisionId),
-    pauseId: input.pauseId,
-    expectedPauseVersion: input.expectedPauseVersion,
-  });
+): ChainOperationRequest => {
+  const operation = chainOperation(
+    "WAVE_PAUSE_REMOVE",
+    "WavePauseRemove",
+    principal,
+    actor,
+    {
+      decisionId: word(input.decisionId),
+      pauseId: input.pauseId,
+      expectedPauseVersion: input.expectedPauseVersion,
+    }
+  );
+  return typeof input.expiresAt === "number"
+    ? {
+        ...operation,
+        request: { ...operation.request, expiresAt: input.expiresAt },
+      }
+    : operation;
+};
 
 /** DECISION_ARCHIVE: the decision is ARCHIVED (`disposition` 1). */
 export const decisionArchive = (

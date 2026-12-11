@@ -367,3 +367,58 @@ describe("chainWriteFailure and chainWriteDetails", () => {
     expect(chainWriteDetails(error)).toBeUndefined();
   });
 });
+
+describe("a decision's pause, resume or archive refusals", () => {
+  it.each([
+    [
+      "0x1002",
+      "NOT_FOUND",
+      "This decision or its pause isn't on the 6529 Network.",
+    ],
+    [
+      "0x1004",
+      "NOT_AUTHORIZED_FOR_OBJECT",
+      "Only a wave manager can pause, resume or archive a decision here, and only the wave's controller can archive one that has been published.",
+    ],
+    [
+      "0x1001",
+      "STALE_VERSION",
+      "This decision changed on the 6529 Network since you opened it. Reload the page.",
+    ],
+    [
+      "0x2606",
+      "DECISION_NOT_OPEN",
+      "This decision can't take that change now. Reload the page to see where it stands.",
+    ],
+    [
+      "0x2610",
+      "PAUSE_IN_PAST",
+      "The pause's start time came before a block took it, so it didn't go in. Try again.",
+    ],
+    ["0x2611", "PAUSE_ENDED", "This pause has already ended."],
+    [
+      "0x2613",
+      "PAUSE_LIMIT",
+      "This decision has as many pauses as the 6529 Network allows.",
+    ],
+    [
+      "0x2503",
+      "DESIGNATED",
+      "This decision is the wave's designated decision, so it can't be archived.",
+    ],
+  ])(
+    "words %s %s in its own sentence, and the fee once a final block refused it",
+    (code, name, sentence) => {
+      expect(
+        chainWavesErrorMessage(
+          "en-US",
+          new Error(`refused: ${code} ${name}, detail 0`),
+          "decisionAdmin"
+        )
+      ).toBe(sentence);
+      expect(
+        chainWavesErrorMessage("en-US", refused(name), "decisionAdmin")
+      ).toBe(`${CHARGED} ${sentence}`);
+    }
+  );
+});

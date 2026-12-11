@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ClockIcon } from "@heroicons/react/24/outline";
 import { useCompetition } from "@/contexts/CompetitionContext";
+import type { ApiCompetitionPause } from "@/generated/models/ApiCompetitionPause";
 import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
@@ -14,7 +15,8 @@ import { CompetitionState } from "./CompetitionState";
 
 /**
  * A decision's pauses on the 6529 Network, which the page reads there
- * instead of from 6529.io once the wave has moved.
+ * instead of from 6529.io once the wave has moved. The reasons written on
+ * 6529.io still come from there.
  */
 export interface ChainPauseHistory {
   readonly pauses: readonly ChainPause[];
@@ -30,6 +32,28 @@ interface PauseRow {
   readonly reason: string | undefined;
 }
 
+/**
+ * The reason written on 6529.io for a pause the move brought to the 6529
+ * Network, which keeps only a reason code. It is 6529.io's pause with the
+ * same start, and with the same end where 6529.io has one. A pause still
+ * running when the wave moved has no end on 6529.io, though it can end on
+ * the network since. A pause made on the network matches none.
+ */
+function siteReason(
+  pause: ChainPause,
+  site: readonly ApiCompetitionPause[]
+): string | undefined {
+  const end = pause.end === 0 ? null : pause.end;
+  const reason = site
+    .find(
+      (row) =>
+        row.start_time === pause.start &&
+        (row.end_time === null || row.end_time === end)
+    )
+    ?.reason?.trim();
+  return reason === "" ? undefined : reason;
+}
+
 export default function CompetitionPauseHistory({
   action,
   chain,
@@ -39,16 +63,24 @@ export default function CompetitionPauseHistory({
 }) {
   const { competition } = useCompetition();
   const locale = useBrowserLocale();
+  const onChain = chain !== undefined;
   const query = useCompetitionResource(
     { waveId: competition.wave_id, competitionId: competition.id },
     "pauses",
-    { direction: "DESC" },
-    chain === undefined
+    { direction: "DESC" }
   );
-  // A pause on the 6529 Network keeps a reason code, not words.
+  const site = query.data?.pages.flatMap((page) => page.data) ?? [];
+  // In a moved wave every page of 6529.io's pauses loads, for their
+  // reasons: 50 a page, and a decision has few.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  useEffect(() => {
+    if (onChain && hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }, [onChain, hasNextPage, isFetchingNextPage, fetchNextPage]);
   const pauses: readonly PauseRow[] =
     chain === undefined
-      ? (query.data?.pages.flatMap((page) => page.data) ?? []).map((pause) => ({
+      ? site.map((pause) => ({
           id: pause.id,
           start: pause.start_time,
           end: pause.end_time,
@@ -58,7 +90,7 @@ export default function CompetitionPauseHistory({
           id: String(pause.pauseId),
           start: pause.start,
           end: pause.end === 0 ? null : pause.end,
-          reason: undefined,
+          reason: siteReason(pause, site),
         }));
   const loading = chain === undefined ? query.isLoading : chain.loading;
   const failed = chain === undefined ? query.isError : chain.error;

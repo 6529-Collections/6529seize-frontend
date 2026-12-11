@@ -47,7 +47,7 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
 };
 
 /** Which write a refusal answers, for the sentences that differ by write. */
-type ChainWavesWrite =
+export type ChainWavesWrite =
   | "vote"
   | "ballot"
   | "rating"

@@ -14,6 +14,8 @@ import {
   pauseBlocked,
   pausedAt,
   pauseToResume,
+  pauseWaitsFor,
+  resumeWaitsFor,
 } from "@/lib/chain-waves/decisionPauses";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import {
@@ -33,6 +35,18 @@ import { competitionScope } from "@/services/api/competitions-api";
  * scope, so refreshing the competition refreshes them.
  */
 
+/**
+ * Why a wave manager's pause or resume control waits instead of showing.
+ * A result is being counted, or one is due too soon for the write to land
+ * before it: the chain refuses either from that time until the result is
+ * counted, and still takes the fee. Or a pause sent from the page hasn't
+ * reached a block yet, and can't after `until`.
+ */
+export type ChainPauseWait =
+  | { readonly kind: "counting" }
+  | { readonly kind: "result"; readonly at: number }
+  | { readonly kind: "sent"; readonly until: number };
+
 export interface ChainDecisionAdminState {
   /** The decision's chain id, or null when its ids name none. */
   readonly decisionId: Hex | null;
@@ -51,6 +65,8 @@ export interface ChainDecisionAdminState {
   readonly resumeCancels: boolean;
   /** Whether the connected wallet may add a pause now. */
   readonly canPause: boolean;
+  /** Why the pause or resume control waits now, or null. */
+  readonly pauseWait: ChainPauseWait | null;
   /** Whether the connected wallet may archive the decision now. */
   readonly canArchive: boolean;
 }
@@ -67,11 +83,19 @@ const same = (a: Hex, b: Hex): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
  * `readRights` false skips the connected wallet's rights, for a part of
- * the page that only shows where the decision stands.
+ * the page that only shows where the decision stands. `pauseSentUntil`:
+ * a pause the page sent that no block has taken yet expires then (ms),
+ * and no second one is offered before it.
  */
 export function useChainDecisionAdmin(
   competition: ApiCompetition,
-  readRights = true
+  {
+    readRights = true,
+    pauseSentUntil = null,
+  }: {
+    readonly readRights?: boolean | undefined;
+    readonly pauseSentUntil?: number | null | undefined;
+  } = {}
 ): ChainDecisionAdminState {
   const decisionId = chainDecisionIdOf(competition);
   const scope = competitionScope({
@@ -141,10 +165,13 @@ export function useChainDecisionAdmin(
   const manager = rights.data?.manager === true;
   const controller = rights.data?.controller === true;
   const status = decision?.status ?? null;
-  const resumable =
-    manager && decision !== null && !decision.due
-      ? pauseToResume(pauses, now)
-      : null;
+  const pauseControl = pauseControlAt(
+    manager ? decision : null,
+    pauses,
+    now,
+    pauseSentUntil
+  );
+  const resumable = pauseControl.resumable;
   return {
     decisionId,
     decision,
@@ -155,13 +182,8 @@ export function useChainDecisionAdmin(
     pausedNow: pausedAt(pauses, now),
     resumable,
     resumeCancels: resumable !== null && resumable.start > now,
-    canPause:
-      manager &&
-      decision !== null &&
-      status === "published" &&
-      isCountedDecision(decision) &&
-      !decision.due &&
-      pauseBlocked(pauses, now) === null,
+    canPause: pauseControl.canPause,
+    pauseWait: pauseControl.wait,
     canArchive:
       manager &&
       decision !== null &&
@@ -169,4 +191,54 @@ export function useChainDecisionAdmin(
         ((status === "published" || status === "ended") && controller)) &&
       (decision.designation ?? 0) === 0,
   };
+}
+
+/**
+ * The pause or resume control a wave manager gets at `nowMs`, for
+ * `decision` (null for anyone else). Resume comes when a pause holds
+ * results or is to start, else Pause when one can be added. Either waits,
+ * with the reason, while the chain would refuse it.
+ */
+function pauseControlAt(
+  decision: ChainDecision | null,
+  pauses: readonly ChainPause[],
+  nowMs: number,
+  pauseSentUntil: number | null
+): {
+  readonly resumable: ChainPause | null;
+  readonly canPause: boolean;
+  readonly wait: ChainPauseWait | null;
+} {
+  const none = { resumable: null, canPause: false, wait: null };
+  if (decision === null) {
+    return none;
+  }
+  const counting = { ...none, wait: { kind: "counting" } as const };
+  const target = pauseToResume(pauses, nowMs);
+  if (target !== null) {
+    if (decision.due) {
+      return counting;
+    }
+    const resultAt = resumeWaitsFor(decision, nowMs);
+    return resultAt === null
+      ? { ...none, resumable: target }
+      : { ...none, wait: { kind: "result", at: resultAt } };
+  }
+  if (
+    decision.status !== "published" ||
+    !isCountedDecision(decision) ||
+    pauseBlocked(pauses, nowMs) !== null
+  ) {
+    return none;
+  }
+  if (decision.due) {
+    return counting;
+  }
+  if (pauseSentUntil !== null && nowMs < pauseSentUntil) {
+    return { ...none, wait: { kind: "sent", until: pauseSentUntil } };
+  }
+  const resultAt = pauseWaitsFor(decision, nowMs);
+  return resultAt === null
+    ? { ...none, canPause: true }
+    : { ...none, wait: { kind: "result", at: resultAt } };
 }

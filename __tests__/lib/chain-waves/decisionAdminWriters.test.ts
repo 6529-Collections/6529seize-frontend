@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
+import { formatDate } from "@/i18n/format";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
   ChainOperationError,
@@ -181,6 +182,25 @@ describe("the decision admin operations", () => {
         expectedPauseVersion: 5,
       }).request.body
     ).toEqual({ decisionId: DECISION, pauseId: 2, expectedPauseVersion: 5 });
+  });
+
+  it("drafts a removal to expire at the time it is given", () => {
+    expect(
+      wavePauseRemove(VOTER, actor, {
+        decisionId: DECISION,
+        pauseId: 2,
+        expectedPauseVersion: 5,
+        expiresAt: NOW + 540_000,
+      }).request.expiresAt
+    ).toBe(NOW + 540_000);
+    expect(
+      wavePauseRemove(VOTER, actor, {
+        decisionId: DECISION,
+        pauseId: 2,
+        expectedPauseVersion: 5,
+        expiresAt: null,
+      }).request
+    ).not.toHaveProperty("expiresAt");
   });
 
   it("archives with disposition 1", () => {
@@ -458,5 +478,116 @@ describe("archiveChainDecision", () => {
       receipt.decisionId,
       undefined
     );
+  });
+});
+
+describe("the next result time", () => {
+  const at = (ms: number) => formatDate("en-US", ms, { timeStyle: "short" });
+  const signs =
+    (primaryType: string, expiresAt: number) =>
+    async (
+      _request: unknown,
+      _type: unknown,
+      signer: { sign: (draft: unknown) => Promise<unknown> }
+    ) => {
+      const sent = inBlock(primaryType, expiresAt);
+      await signer.sign(sent.draft);
+      return sent;
+    };
+  const walletSign = () =>
+    (
+      (walletSigner as jest.Mock).mock.results[0]?.value as {
+        sign: jest.Mock;
+      }
+    ).sign;
+
+  it("refuses a pause that would start less than a minute before the next result, before anything is signed", async () => {
+    const resultAt = NOW + PAUSE_LEAD_MS + 59_999;
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: resultAt })
+    );
+    const failure: unknown = await pauseChainDecision(
+      config,
+      WALLET,
+      input()
+    ).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ reason: "rejected" });
+    expect((failure as Error).message).toBe(
+      `This decision counts its next result at ${at(resultAt)}, and a pause sent now starts too late to stop it. Nothing was signed. Pause results after that result is counted.`
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("pauses when the next result comes a minute or more after the pause starts", async () => {
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: NOW + PAUSE_LEAD_MS + 60_000 })
+    );
+    run.mockImplementationOnce(signs("WavePauseSet", NOW + PAUSE_LEAD_MS));
+    await expect(
+      pauseChainDecision(config, WALLET, input())
+    ).resolves.toMatchObject({ txId: TX });
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+  });
+
+  it("drafts a resume to expire a minute before the next result", async () => {
+    pausesAre([pause()]);
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: NOW + 600_000 })
+    );
+    run.mockImplementationOnce(signs("WavePauseRemove", NOW + 540_000));
+    await resumeChainDecision(config, WALLET, input());
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      opType: "WAVE_PAUSE_REMOVE",
+      expiresAt: NOW + 540_000,
+    });
+    expect(walletSign()).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a drafted resume that expires after that, before the wallet signs", async () => {
+    pausesAre([pause()]);
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: NOW + 600_000 })
+    );
+    run.mockImplementationOnce(signs("WavePauseRemove", NOW + 540_001));
+    await expect(resumeChainDecision(config, WALLET, input())).rejects.toThrow(
+      "The 6529 Network gateway drafted this resume to expire after the decision's next result time. Nothing was signed. Try again."
+    );
+    expect(walletSign()).not.toHaveBeenCalled();
+  });
+
+  it("refuses a resume with less than a minute left before that, before anything is signed", async () => {
+    pausesAre([pause()]);
+    const resultAt = NOW + 119_999;
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: resultAt })
+    );
+    await expect(resumeChainDecision(config, WALLET, input())).rejects.toThrow(
+      `This decision counts its next result at ${at(resultAt)}, too soon for a resume to reach a block before it. Nothing was signed. Resume results after that result is counted.`
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("resumes with a minute left, and leaves a later result to the gateway's hour", async () => {
+    pausesAre([pause()]);
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: NOW + 120_000 })
+    );
+    run.mockImplementationOnce(signs("WavePauseRemove", NOW + 60_000));
+    await resumeChainDecision(config, WALLET, input());
+    expect(run.mock.calls[0]?.[0]).toMatchObject({ expiresAt: NOW + 60_000 });
+
+    gateway.getDecision.mockResolvedValue(
+      decision({ nextResultTime: NOW + 7_200_000 })
+    );
+    run.mockImplementationOnce(signs("WavePauseRemove", NOW + 3_600_000));
+    await resumeChainDecision(config, WALLET, input());
+    expect(run.mock.calls[1]?.[0]).not.toHaveProperty("expiresAt");
+  });
+
+  it("tells the page once the wallet has signed, with the write's expiry", async () => {
+    const onSigned = jest.fn();
+    run.mockImplementationOnce(signs("WavePauseSet", NOW + PAUSE_LEAD_MS));
+    await pauseChainDecision(config, WALLET, input({ onSigned }));
+    expect(onSigned).toHaveBeenCalledWith(TX, NOW + PAUSE_LEAD_MS);
   });
 });

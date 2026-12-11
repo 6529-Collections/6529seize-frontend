@@ -2,9 +2,13 @@ import {
   isCountedDecision,
   keptPauses,
   MAX_LIVE_PAUSES,
+  PAUSE_LEAD_MS,
   pauseBlocked,
   pausedAt,
   pauseToResume,
+  pauseWaitsFor,
+  resumeExpiresAt,
+  resumeWaitsFor,
 } from "@/lib/chain-waves/decisionPauses";
 import type { ChainDecision, ChainPause } from "@/lib/chain-waves/gateway";
 
@@ -93,4 +97,31 @@ it("keeps the pauses that held or will hold results, newest first", () => {
       pause({ pauseId: 2 }),
     ]).map((kept) => kept.pauseId)
   ).toEqual([2, 1]);
+});
+
+describe("the next result time", () => {
+  const dueAt = (nextResultTime: number) => decision({ nextResultTime });
+
+  it("holds a pause whose start comes less than a minute before the next result", () => {
+    const edge = NOW + PAUSE_LEAD_MS + 60_000;
+    expect(pauseWaitsFor(dueAt(edge - 1), NOW)).toBe(edge - 1);
+    expect(pauseWaitsFor(dueAt(edge), NOW)).toBeNull();
+  });
+
+  it("holds nothing for a decision that counts no result, or with no time given", () => {
+    expect(pauseWaitsFor(decision({ kind: "approve" }), NOW)).toBeNull();
+    expect(pauseWaitsFor(decision(), NOW)).toBeNull();
+    expect(resumeExpiresAt(decision({ kind: "approve" }), NOW)).toBeNull();
+  });
+
+  it("caps a resume's draft a minute before the next result, within the gateway's hour", () => {
+    expect(resumeExpiresAt(dueAt(NOW + 600_000), NOW)).toBe(NOW + 540_000);
+    expect(resumeExpiresAt(dueAt(NOW + 3_659_999), NOW)).toBe(NOW + 3_599_999);
+    expect(resumeExpiresAt(dueAt(NOW + 3_660_000), NOW)).toBeNull();
+  });
+
+  it("holds a resume that would have less than a minute before that cap", () => {
+    expect(resumeWaitsFor(dueAt(NOW + 119_999), NOW)).toBe(NOW + 119_999);
+    expect(resumeWaitsFor(dueAt(NOW + 120_000), NOW)).toBeNull();
+  });
 });

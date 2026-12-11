@@ -1,12 +1,18 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
+import { formatDate } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { draftExpiresAt } from "@/lib/chain-identity/chainTx";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { decisionArchive, wavePauseRemove, wavePauseSet } from "./decisionOps";
 import {
   isCountedDecision,
+  PAUSE_LEAD_MS,
   pauseBlocked,
   pauseToResume,
+  pauseWaitsFor,
+  resumeExpiresAt,
+  resumeWaitsFor,
 } from "./decisionPauses";
 import { getCheckedDecision } from "./entryGateway";
 import { sendWalletWrite, type ChainEntryStage } from "./entryWriters";
@@ -23,12 +29,7 @@ import { identityOfWallet, walletSigning, type ChainSigning } from "./signing";
  * is then followed until final (inBlockWatch.ts).
  */
 
-/**
- * How long after the draft a pause added here starts. The chain refuses a
- * new pause that starts before its block's time, and the draft expires at
- * the start, so this is the time the wallet and a block have.
- */
-export const PAUSE_LEAD_MS = 120_000;
+export { PAUSE_LEAD_MS } from "./decisionPauses";
 
 const NOT_MANAGER =
   "Only a wave manager can pause, resume or archive a decision here.";
@@ -51,6 +52,12 @@ const DESIGNATED =
   "This decision is the wave's designated decision, so it can't be archived.";
 const LATE_DRAFT =
   "The 6529 Network gateway drafted this pause to expire after it starts. Nothing was signed. Try again.";
+const LATE_RESUME =
+  "The 6529 Network gateway drafted this resume to expire after the decision's next result time. Nothing was signed. Try again.";
+const pauseResultSoon = (time: string) =>
+  `This decision counts its next result at ${time}, and a pause sent now starts too late to stop it. Nothing was signed. Pause results after that result is counted.`;
+const resumeResultSoon = (time: string) =>
+  `This decision counts its next result at ${time}, too soon for a resume to reach a block before it. Nothing was signed. Resume results after that result is counted.`;
 const PAUSE_PENDING =
   "Your pause was sent to the 6529 Network but isn't in a block yet. If no block takes it before it starts, it doesn't happen. Check again in a few minutes.";
 const RESUME_PENDING =
@@ -64,6 +71,10 @@ const refuse = (sentence: string): never => {
 
 const same = (a: Hex, b: Hex): boolean => a.toLowerCase() === b.toLowerCase();
 
+/** A result time as the refusals name it: the hour and minute. */
+const timeOf = (input: ChainDecisionAdminInput, ms: number): string =>
+  formatDate(input.locale ?? DEFAULT_LOCALE, ms, { timeStyle: "short" });
+
 export interface ChainDecisionAdminInput {
   /** The decision's chain id, or its 6529.io id when it was imported. */
   readonly decisionId: string;
@@ -72,6 +83,12 @@ export interface ChainDecisionAdminInput {
   /** The wallet signs through 6529 Desktop's browser forwarding. */
   readonly inDesktop?: boolean | undefined;
   readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
+  /** Once the wallet has signed: the write's id and its expiry (ms). */
+  readonly onSigned?:
+    | ((txId: Hex, expiresAt: number | null) => void)
+    | undefined;
+  /** The locale a refusal names a time in. */
+  readonly locale?: SupportedLocale | undefined;
 }
 
 /** A pause, resume or archive a block holds. */
@@ -126,16 +143,20 @@ const pausesOf = async (decisionId: Hex, signal: AbortSignal | undefined) =>
 
 /**
  * The wallet's signing, refusing a draft that expires after `latestMs`
- * before the wallet is asked.
+ * before the wallet is asked, in the words `late`.
  */
-const expiringBy = (signing: ChainSigning, latestMs: number): ChainSigning => ({
+const expiringBy = (
+  signing: ChainSigning,
+  latestMs: number,
+  late: string
+): ChainSigning => ({
   ...signing,
   signer: {
     ...signing.signer,
     sign: async (draft) => {
       const expiresAt = draftExpiresAt(draft);
       if (expiresAt === null || expiresAt > latestMs) {
-        refuse(LATE_DRAFT);
+        refuse(late);
       }
       return signing.signer.sign(draft);
     },
@@ -169,7 +190,12 @@ export async function pauseChainDecision(
   if (blocked === "limit") {
     refuse(PAUSE_LIMIT);
   }
-  const start = Date.now() + PAUSE_LEAD_MS;
+  const now = Date.now();
+  const resultAt = pauseWaitsFor(decision, now);
+  if (resultAt !== null) {
+    refuse(pauseResultSoon(timeOf(input, resultAt)));
+  }
+  const start = now + PAUSE_LEAD_MS;
   const sent = await sendWalletWrite(
     (actor) =>
       wavePauseSet(principalId, actor, {
@@ -177,10 +203,11 @@ export async function pauseChainDecision(
         expectedConfigVersion: decision.configVersion,
         start,
       }),
-    expiringBy(walletSigning(config, wallet), start),
+    expiringBy(walletSigning(config, wallet), start, LATE_DRAFT),
     {
       pending: () => new ChainOperationError("timeout", PAUSE_PENDING),
       onStage: input.onStage,
+      onSigned: input.onSigned,
       signal,
       about: { scope: input.scope },
     }
@@ -190,7 +217,9 @@ export async function pauseChainDecision(
 
 /**
  * Removes the pause that holds the decision's results (or the next one to
- * start): results count again from its block's time.
+ * start): results count again from its block's time. The draft expires
+ * before the decision's next result time, so it can't land once the chain
+ * would refuse it.
  */
 export async function resumeChainDecision(
   config: Config,
@@ -209,17 +238,26 @@ export async function resumeChainDecision(
   if (pause === null) {
     return refuse(NOT_PAUSED);
   }
+  const now = Date.now();
+  const resultAt = resumeWaitsFor(decision, now);
+  if (resultAt !== null) {
+    refuse(resumeResultSoon(timeOf(input, resultAt)));
+  }
+  const expiresAt = resumeExpiresAt(decision, now);
+  const signing = walletSigning(config, wallet);
   const sent = await sendWalletWrite(
     (actor) =>
       wavePauseRemove(principalId, actor, {
         decisionId: decision.decisionId,
         pauseId: pause.pauseId,
         expectedPauseVersion: pause.version,
+        expiresAt,
       }),
-    walletSigning(config, wallet),
+    expiresAt === null ? signing : expiringBy(signing, expiresAt, LATE_RESUME),
     {
       pending: () => new ChainOperationError("timeout", RESUME_PENDING),
       onStage: input.onStage,
+      onSigned: input.onSigned,
       signal,
       about: { scope: input.scope },
     }
@@ -262,6 +300,7 @@ export async function archiveChainDecision(
     {
       pending: () => new ChainOperationError("timeout", ARCHIVE_PENDING),
       onStage: input.onStage,
+      onSigned: input.onSigned,
       signal,
       about: { scope: input.scope },
     }

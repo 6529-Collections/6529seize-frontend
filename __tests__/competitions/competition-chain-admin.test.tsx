@@ -1,9 +1,19 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { Hex } from "viem";
 import type { ReactNode } from "react";
 import { ChainPausedNotice } from "@/components/competitions/ChainDecisionAdmin";
 import CompetitionAdmin from "@/components/competitions/CompetitionAdmin";
-import type { ChainDecisionAdminState } from "@/components/competitions/useChainDecisionAdmin";
+import {
+  useChainDecisionAdmin,
+  type ChainDecisionAdminState,
+} from "@/components/competitions/useChainDecisionAdmin";
+import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   archiveChainDecision,
@@ -28,6 +38,12 @@ const mockCompetition = {
 const mockPush = jest.fn();
 const refetch = jest.fn();
 let mockChain: ChainDecisionAdminState;
+let mockSitePauses: {
+  id: string;
+  start_time: number;
+  end_time: number | null;
+  reason: string | null;
+}[] = [];
 
 jest.mock("@/contexts/CompetitionContext", () => ({
   useCompetition: () => ({ competition: mockCompetition }),
@@ -37,7 +53,7 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: () => true,
 }));
 jest.mock("@/components/competitions/useChainDecisionAdmin", () => ({
-  useChainDecisionAdmin: () => mockChain,
+  useChainDecisionAdmin: jest.fn(() => mockChain),
 }));
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
   useChainSigner: () => () => MOCK_WALLET,
@@ -58,7 +74,7 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
   useCompetitionResource: () => ({
-    data: undefined,
+    data: { pages: [{ data: mockSitePauses }] },
     isLoading: false,
     isError: false,
     hasNextPage: false,
@@ -133,6 +149,7 @@ const chainState = (
   resumable: null,
   resumeCancels: false,
   canPause: false,
+  pauseWait: null,
   canArchive: false,
   ...overrides,
 });
@@ -140,6 +157,7 @@ const chainState = (
 beforeEach(() => {
   jest.clearAllMocks();
   mockChain = chainState();
+  mockSitePauses = [];
   refetch.mockResolvedValue(undefined);
   jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
 });
@@ -181,6 +199,7 @@ it("pauses with one wallet signature, asking for no written reason", async () =>
         decisionId: DECISION,
         scope: "wave",
         inDesktop: false,
+        locale: "en-US",
       })
     )
   );
@@ -322,4 +341,90 @@ it("says results are paused from the 6529 Network's pauses", () => {
   mockChain = chainState({ pausedNow: false });
   rerender(<ChainPausedNotice />);
   expect(screen.queryByText(/Results are paused/)).not.toBeInTheDocument();
+});
+
+it("says why Pause or Resume waits instead of offering it", () => {
+  const at = NOW + 150_000;
+  mockChain = chainState({ pauseWait: { kind: "result", at } });
+  const { unmount } = render(<CompetitionAdmin paused={false} />);
+  expect(
+    screen.getByText(
+      `The next result is counted at ${formatDate("en-US", at, { timeStyle: "short" })}. Pausing and resuming come back after that.`
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /results/ })).toBeNull();
+  unmount();
+
+  mockChain = chainState({ pauseWait: { kind: "counting" } });
+  render(<CompetitionAdmin paused={false} />);
+  expect(
+    screen.getByText(
+      "This decision is counting its result. Pausing and resuming come back once it's counted."
+    )
+  ).toBeInTheDocument();
+});
+
+it("holds Pause until a pause sent but not yet in a block expires at its start", async () => {
+  mockChain = chainState({ canPause: true });
+  const start = NOW + 120_000;
+  jest
+    .mocked(pauseChainDecision)
+    .mockImplementation(async (_config, _wallet, input) => {
+      input.onSigned?.(`0x${"c3".repeat(32)}`, start);
+      throw new ChainOperationError(
+        "timeout",
+        "Your pause was sent to the 6529 Network but isn't in a block yet."
+      );
+    });
+  render(<CompetitionAdmin paused={false} />);
+  expect(jest.mocked(useChainDecisionAdmin)).toHaveBeenLastCalledWith(
+    expect.anything(),
+    { pauseSentUntil: null }
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pause results" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await screen.findByText(
+    "Your pause was sent to the 6529 Network but isn't in a block yet."
+  );
+  expect(jest.mocked(useChainDecisionAdmin)).toHaveBeenLastCalledWith(
+    expect.anything(),
+    { pauseSentUntil: start }
+  );
+});
+
+it("says that a pause sent is waiting for a block, and until when", () => {
+  const until = NOW + 120_000;
+  mockChain = chainState({ pauseWait: { kind: "sent", until } });
+  render(<CompetitionAdmin paused={false} />);
+  expect(
+    screen.getByText(
+      `Your pause is waiting for a block. If no block takes it by ${formatDate("en-US", until, { timeStyle: "short" })}, it doesn't happen.`
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Pause results" })).toBeNull();
+});
+
+it("shows the reason written on 6529.io for a pause the move brought over, and none for one made on the network", () => {
+  const imported = pause({ pauseId: 1, start: NOW - 900_000, end: 0 });
+  const made = pause({
+    pauseId: 2,
+    start: NOW - 300_000,
+    end: NOW - 200_000,
+  });
+  mockChain = chainState({ pauses: [made, imported] });
+  mockSitePauses = [
+    {
+      id: "site-pause",
+      start_time: NOW - 900_000,
+      end_time: null,
+      reason: "Waiting for the artist's reply",
+    },
+  ];
+  render(<CompetitionAdmin paused={false} />);
+  const rows = within(
+    screen.getByRole("region", { name: "Pause history" })
+  ).getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toHaveTextContent("No reason recorded.");
+  expect(rows[1]).toHaveTextContent("Waiting for the artist's reply");
 });

@@ -50,7 +50,11 @@ export interface ChainPause {
   readonly reason: number;
   readonly version: number;
   readonly status: "active" | "removed";
-  /** Not ended at the head: `end` 0, or after the head block's time. */
+  /**
+   * Listed in the decision's `PauseAt` at the head, which keeps an ended
+   * pause until the next pause added sweeps it out. Not whether it has
+   * ended: decisionPauses.ts reads that from `end`.
+   */
   readonly live: boolean;
 }
 
