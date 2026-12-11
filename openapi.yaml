@@ -20881,7 +20881,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiRepCategorySearchResults"
+                type: array
+                maxItems: 10
+                items:
+                  type: string
   /rep/categories/availability:
     get:
       tags:
@@ -20910,7 +20913,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiRepCategoryAvailability"
+                type: boolean
+                example: true
         "400":
           description: The category name is missing, invalid, or disallowed.
           content:
@@ -48631,18 +48635,6 @@ components:
         mime_type:
           type: string
           nullable: true
-    ApiRepCategorySearchResults:
-      description: Up to 10 allowed REP category names, shortest first.
-      type: array
-      maxItems: 10
-      items:
-        type: string
-    ApiRepCategoryAvailability:
-      description: >-
-        Always true: an exact category name that is allowed for REP. A name
-        that is not allowed gets 400 instead.
-      type: boolean
-      example: true
     ApiNftLinkResponse:
       type: object
       required:
