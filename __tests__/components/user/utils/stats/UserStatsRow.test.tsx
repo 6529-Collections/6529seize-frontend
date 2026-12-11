@@ -5,6 +5,26 @@ import UserStatsRow, {
 } from "@/components/user/utils/stats/UserStatsRow";
 
 describe("UserStatsRow", () => {
+  it("shows how many identities rate NIC and Rep under each figure", () => {
+    render(
+      <UserStatsRow
+        handle="bob"
+        tdh={1234}
+        tdh_rate={0}
+        xtdh={0}
+        xtdh_rate={0}
+        cic={2818500}
+        rep={4952507}
+        followersCount={1284}
+        raters={{ nic: 141, rep: 1 }}
+      />
+    );
+
+    expect(screen.getByText("from 141 raters")).toBeInTheDocument();
+    expect(screen.getByText("from 1 rater")).toBeInTheDocument();
+    expect(screen.queryAllByText(/^from /)).toHaveLength(2);
+  });
+
   it("renders hovercard stat values and labels with the intended typography", () => {
     render(
       <UserStatsRow

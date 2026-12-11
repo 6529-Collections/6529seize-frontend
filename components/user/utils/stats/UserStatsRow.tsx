@@ -32,6 +32,22 @@ interface UserStatsRowProps {
   readonly locale?: SupportedLocale | undefined;
   /** False leaves the xTDH figure out. */
   readonly showXtdh?: boolean | undefined;
+  /** How many identities rate NIC and Rep, shown under each figure. */
+  readonly raters?: StatRaters | undefined;
+}
+
+export interface StatRaters {
+  readonly nic: number | null;
+  readonly rep: number | null;
+}
+
+function ratersOf(
+  id: string,
+  raters: StatRaters | undefined
+): number | null | undefined {
+  if (id === "nic") return raters?.nic;
+  if (id === "rep") return raters?.rep;
+  return undefined;
 }
 
 export default function UserStatsRow({
@@ -50,6 +66,7 @@ export default function UserStatsRow({
   onFollowersClick,
   locale = DEFAULT_LOCALE,
   showXtdh = true,
+  raters,
 }: UserStatsRowProps) {
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
@@ -88,7 +105,10 @@ export default function UserStatsRow({
 
   return (
     <div className={`@container ${className}`}>
-      <div className={compact ? styles["compact"] : styles["regular"]}>
+      <div
+        className={compact ? styles["compact"] : styles["regular"]}
+        style={raters ? { alignItems: "baseline" } : undefined}
+      >
         {shownStats.map(({ id, path, amount, rate }) => {
           const value = formatUserStatsRowStatFloor(amount, locale);
           const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
@@ -103,7 +123,8 @@ export default function UserStatsRow({
             locale
           );
 
-          return (
+          const raterCount = ratersOf(id, raters);
+          const link = (
             <Link
               key={id}
               href={`${profileHref}${path}`}
@@ -125,6 +146,27 @@ export default function UserStatsRow({
                 </>
               )}
             </Link>
+          );
+          if (typeof raterCount !== "number") {
+            return link;
+          }
+          return (
+            <span
+              key={id}
+              className="tw-inline-flex tw-flex-col"
+              data-raters={id}
+            >
+              {link}
+              <span className="tw-text-xs tw-text-iron-500">
+                {getUserStatsRowMessage(
+                  raterCount === 1
+                    ? "user.statsRow.raters.one"
+                    : "user.statsRow.raters.other",
+                  { count: formatUserStatsRowInteger(raterCount, locale) },
+                  locale
+                )}
+              </span>
+            </span>
           );
         })}
 

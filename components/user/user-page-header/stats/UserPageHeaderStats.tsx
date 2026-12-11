@@ -1,8 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import UserStatsRow, { UserStatsRowSize } from "../../utils/stats/UserStatsRow";
+import {
+  PENDING_PROFILE_QUERY_VIEWER,
+  useProfileQueryViewer,
+} from "@/hooks/useProfileQueryViewer";
+import {
+  nicOverviewQueryOptions,
+  repOverviewQueryOptions,
+} from "@/services/api/profile-page-queries";
+import UserStatsRow, {
+  type StatRaters,
+  UserStatsRowSize,
+} from "../../utils/stats/UserStatsRow";
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
 import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
@@ -24,6 +36,27 @@ function sanitizeRouteSegment(value: string): string | null {
   return encodeURIComponent(normalizedValue);
 }
 
+/**
+ * How many identities rate this one, for NIC and for Rep: the same reads
+ * as the Identity tab's, so they share one answer.
+ */
+function useRaters(handle: string | null): StatRaters {
+  const viewer = useProfileQueryViewer();
+  const enabled = !!handle && viewer !== PENDING_PROFILE_QUERY_VIEWER;
+  const rep = useQuery({
+    ...repOverviewQueryOptions(handle ?? "", "incoming", viewer),
+    enabled,
+  });
+  const nic = useQuery({
+    ...nicOverviewQueryOptions(handle ?? "", "incoming", viewer),
+    enabled,
+  });
+  return {
+    rep: rep.data?.contributor_count ?? null,
+    nic: nic.data?.contributor_count ?? null,
+  };
+}
+
 export default function UserPageHeaderStats({
   profile,
   handleOrWallet,
@@ -35,6 +68,7 @@ export default function UserPageHeaderStats({
 }) {
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
+  const raters = useRaters(routeHandle);
 
   if (!routeHandle) {
     return null;
@@ -56,6 +90,7 @@ export default function UserPageHeaderStats({
         size={UserStatsRowSize.MEDIUM}
         rateClassName="tw-text-meta tw-leading-4"
         showXtdh={!isIdentityPageXtdhHidden()}
+        raters={raters}
       />
       <UserPageFollowersModal
         profileId={profile.id}

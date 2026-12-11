@@ -1,6 +1,29 @@
-import { render } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import React from "react";
 import UserPageHeaderStats from "@/components/user/user-page-header/stats/UserPageHeaderStats";
+
+jest.mock("@/hooks/useProfileQueryViewer", () => ({
+  PENDING_PROFILE_QUERY_VIEWER: "pending",
+  useProfileQueryViewer: () => null,
+}));
+
+jest.mock("@/services/api/common-api", () => ({
+  commonApiFetch: ({ endpoint }: { endpoint: string }) =>
+    Promise.resolve(
+      endpoint.endsWith("/rep/overview")
+        ? { total_rep: 20, contributor_count: 497 }
+        : { total_cic: 15, contributor_count: 141 }
+    ),
+}));
+
+function renderStats(ui: ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 let statsRowProps: any = null;
 let followersModalProps: any = null;
@@ -31,7 +54,7 @@ describe("UserPageHeaderStats", () => {
     followersModalProps = null;
   });
 
-  it("passes correct props to UserStatsRow and UserPageFollowersModal", () => {
+  it("passes correct props to UserStatsRow and UserPageFollowersModal", async () => {
     const profile: any = {
       id: "profile-1",
       tdh: 10,
@@ -41,7 +64,7 @@ describe("UserPageHeaderStats", () => {
       rep: 20,
       cic: 15,
     };
-    const { getByTestId } = render(
+    const { getByTestId } = renderStats(
       <UserPageHeaderStats
         profile={profile}
         handleOrWallet="Bob"
@@ -73,6 +96,9 @@ describe("UserPageHeaderStats", () => {
       })
     );
     expect(typeof followersModalProps.onClose).toBe("function");
+    await waitFor(() =>
+      expect(statsRowProps.raters).toEqual({ rep: 497, nic: 141 })
+    );
   });
 
   it("returns null for empty handleOrWallet", () => {
@@ -85,7 +111,7 @@ describe("UserPageHeaderStats", () => {
       rep: 0,
       cic: 0,
     };
-    const { container } = render(
+    const { container } = renderStats(
       <UserPageHeaderStats
         profile={profile}
         handleOrWallet=""
@@ -105,7 +131,7 @@ describe("UserPageHeaderStats", () => {
       rep: 0,
       cic: 0,
     };
-    const { container } = render(
+    const { container } = renderStats(
       <UserPageHeaderStats
         profile={profile}
         handleOrWallet="<script>"
