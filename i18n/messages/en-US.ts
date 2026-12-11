@@ -469,6 +469,7 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.followers.other": "Followers",
   "raters.one": "from {count} rater",
   "raters.other": "from {count} raters",
+  rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
   "links.xtdh": "View {handle}'s xTDH: {value}",

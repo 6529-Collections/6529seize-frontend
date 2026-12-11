@@ -34,6 +34,11 @@ interface UserStatsRowProps {
   readonly showXtdh?: boolean | undefined;
   /** How many identities rate NIC and Rep, shown under each figure. */
   readonly raters?: StatRaters | undefined;
+  /**
+   * The last counted TDH day, as "Thu 10 Dec": with it, TDH's change
+   * shows under the figure as "+61,420 on Thu 10 Dec".
+   */
+  readonly tdhDay?: string | null | undefined;
 }
 
 export interface StatRaters {
@@ -67,6 +72,7 @@ export default function UserStatsRow({
   locale = DEFAULT_LOCALE,
   showXtdh = true,
   raters,
+  tdhDay,
 }: UserStatsRowProps) {
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
@@ -124,6 +130,7 @@ export default function UserStatsRow({
           );
 
           const raterCount = ratersOf(id, raters);
+          const rateUnder = id === "tdh" && showRate && !!tdhDay;
           const link = (
             <Link
               key={id}
@@ -139,7 +146,7 @@ export default function UserStatsRow({
                   locale
                 )}
               </span>
-              {showRate && (
+              {showRate && !rateUnder && (
                 <>
                   {" "}
                   <span className={rateClasses}>+{rateValue}</span>
@@ -147,6 +154,24 @@ export default function UserStatsRow({
               )}
             </Link>
           );
+          if (rateUnder) {
+            return (
+              <span
+                key={id}
+                className="tw-inline-flex tw-flex-col"
+                data-tdh-day=""
+              >
+                {link}
+                <span className={rateClasses}>
+                  {getUserStatsRowMessage(
+                    "user.statsRow.rateOnDay",
+                    { rate: rateValue, day: tdhDay },
+                    locale
+                  )}
+                </span>
+              </span>
+            );
+          }
           if (typeof raterCount !== "number") {
             return link;
           }

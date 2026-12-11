@@ -25,6 +25,28 @@ describe("UserStatsRow", () => {
     expect(screen.queryAllByText(/^from /)).toHaveLength(2);
   });
 
+  it("shows TDH's change on the last counted day under the figure", () => {
+    const { container } = render(
+      <UserStatsRow
+        handle="bob"
+        tdh={91204330}
+        tdh_rate={61420}
+        xtdh={0}
+        xtdh_rate={0}
+        cic={0}
+        rep={0}
+        followersCount={0}
+        tdhDay="Thu 10 Dec"
+      />
+    );
+
+    expect(screen.getByText("+61,420 on Thu 10 Dec")).toBeInTheDocument();
+    expect(container.querySelector("[data-tdh-day]")).toHaveTextContent(
+      "91,204,330 TDH+61,420 on Thu 10 Dec"
+    );
+    expect(screen.queryByText("+61,420")).not.toBeInTheDocument();
+  });
+
   it("renders hovercard stat values and labels with the intended typography", () => {
     render(
       <UserStatsRow

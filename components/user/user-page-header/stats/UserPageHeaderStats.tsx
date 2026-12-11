@@ -18,6 +18,25 @@ import UserStatsRow, {
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
 import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityChain";
+import { weekdayDate } from "@/lib/identity-page/dayMonthYear";
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The chain's last counted TDH day, as "Thu 10 Dec", from the identity's
+ * level; null before the page has hydrated or without a chain identity.
+ */
+function useTdhDay(profile: ApiIdentity): string | null {
+  const ready = useHasHydrated();
+  const locale = useBrowserLocale();
+  const identity = useChainIdentityOf(profile);
+  const day = identity.data?.level?.tdhDay;
+  if (!ready || typeof day !== "number") return null;
+  return weekdayDate(locale, day * DAY_MS, false);
+}
 
 const SAFE_ROUTE_SEGMENT_PATTERN = /^[a-zA-Z0-9._-]+$/;
 
@@ -69,6 +88,7 @@ export default function UserPageHeaderStats({
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
   const raters = useRaters(routeHandle);
+  const tdhDay = useTdhDay(profile);
 
   if (!routeHandle) {
     return null;
@@ -91,6 +111,7 @@ export default function UserPageHeaderStats({
         rateClassName="tw-text-meta tw-leading-4"
         showXtdh={!isIdentityPageXtdhHidden()}
         raters={raters}
+        tdhDay={tdhDay}
       />
       <UserPageFollowersModal
         profileId={profile.id}
