@@ -1173,7 +1173,7 @@ describe("under the identity control rule", () => {
     renderWallets([IDENTITY_WALLET, OTHER_WALLET]);
     expect(
       await screen.findByText(
-        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. Reload the page to try again."
+        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. It asks again in a moment."
       )
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Wallet address")).not.toBeInTheDocument();
@@ -1202,7 +1202,7 @@ describe("under the identity control rule", () => {
     });
     expect(
       await screen.findByText(
-        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. Reload the page to try again."
+        "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. It asks again in a moment."
       )
     ).toBeInTheDocument();
     expect(

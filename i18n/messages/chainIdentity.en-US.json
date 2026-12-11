@@ -146,7 +146,7 @@
   "chainIdentity.wallets.tooNew": "This wallet is too new to start a change. Start it from one of your identity's long-standing wallets.",
   "chainIdentity.wallets.walletLimit": "This wallet already has {count} changes waiting, the most one wallet can have. Add a wallet from another long-standing wallet, or once one of these changes has ended.",
   "chainIdentity.wallets.identityLimit": "Your identity already has {count} changes waiting, the most it can have. Add a wallet once one of them has ended.",
-  "chainIdentity.wallets.controlUnread": "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. Reload the page to try again.",
+  "chainIdentity.wallets.controlUnread": "6529.io can't read your identity's long-standing wallets right now, so it can't tell whether a new wallet would join at once. It asks again in a moment.",
   "chainIdentity.wallets.startedWaiting": "{wallet} joins your identity on {date}, after 00:00 UTC, unless a long-standing wallet cancels it or it can no longer apply then.",
   "chainIdentity.wallets.startedNotAdded": "{wallet} wasn't added: a long-standing wallet cancelled the join, or it didn't apply. Take it off this list.",
   "chainIdentity.wallets.startedUnderRules": "{wallet} won't be added while your identity has signing rules. Take it off this list.",
