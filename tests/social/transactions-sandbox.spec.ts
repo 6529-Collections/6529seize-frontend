@@ -350,7 +350,7 @@ for (const width of WIDTHS) {
       const to = main.getByLabel("To");
       const amount = main.getByLabel("Amount");
 
-      // A handle goes to the identity's primary wallet, saying why.
+      // A handle goes to the identity's main wallet, saying why.
       await to.fill("@quietharbor");
       await expect(
         main.getByText(
@@ -377,7 +377,7 @@ for (const width of WIDTHS) {
         page,
         width.name,
         "send-handle",
-        "Send to a handle: it goes to @quietharbor's primary wallet, with the reason, and arrives at once."
+        "Send to a handle: it goes to @quietharbor's main wallet, with the reason, and arrives at once."
       );
 
       // An unknown handle, a wrong checksum, the zero address and the
