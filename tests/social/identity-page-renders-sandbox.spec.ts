@@ -125,7 +125,9 @@ const SCENARIOS: readonly Scenario[] = [
           own: true,
           gateway: "not-on-chain",
           tabs: ["identity", "wallets", "validators", "control"],
-          needsYou: false,
+          // A wallet waiting to claim, or in a shared wallet, is read by
+          // the wallet, so it still needs you before the identity is on
+          // the chain.
         },
         {
           name: "state-no-validators",
