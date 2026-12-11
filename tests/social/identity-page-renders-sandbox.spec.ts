@@ -33,7 +33,6 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
  * first-screen picture. 6529.io has one (dark) theme.
  */
 
-test.describe.configure({ mode: "serial" });
 useLocalSandboxMutationGuard(
   test,
   "PLAYWRIGHT_AUTH_SANDBOX",
@@ -44,6 +43,28 @@ const RENDER_DIR =
   process.env["IDENTITY_PAGE_RENDER_DIR"] ??
   path.join(process.cwd(), "test-results", "identity-page-renders");
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/**
+ * Console lines the sandbox itself causes, listed in INDEX.txt but not
+ * counted: its API has no live-updates socket, and the spec blocks the
+ * wallet library's outside hosts (which it lists on their own).
+ */
+const SANDBOX_NOISE = [
+  /^WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/.*failed/,
+  /^Failed to load resource: net::ERR_BLOCKED_BY_CLIENT/,
+  /^\[Reown Config\] Failed to fetch remote project configuration/,
+  /^Failed to fetch usage/,
+];
+/**
+ * The wallet library asks these for its settings on every page. The spec
+ * blocks them, so nothing leaves this machine; INDEX.txt lists them.
+ */
+const WALLET_LIBRARY_HOSTS = new Set([
+  "rpc.walletconnect.org",
+  "api.web3modal.org",
+  "pulse.walletconnect.org",
+]);
+const isSandboxNoise = (text: string) =>
+  SANDBOX_NOISE.some((pattern) => pattern.test(text));
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 
@@ -246,7 +267,9 @@ for (const width of WIDTHS) {
           }
         });
         page.on("pageerror", (error) => {
-          consoleErrors.push(`page error: ${error.message.slice(0, 300)}`);
+          consoleErrors.push(
+            `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
+          );
         });
         await page.route("**/*", async (route) => {
           const host = new URL(route.request().url()).hostname;
@@ -344,7 +367,7 @@ for (const width of WIDTHS) {
                   [
                     `${base}-full.png ${base}-first.png`,
                     `url=${href}`,
-                    `console_errors=${consoleErrors.length}`,
+                    `console_errors=${consoleErrors.filter((error) => !isSandboxNoise(error)).length}`,
                     `outside_hosts=${outsideHosts.size}`,
                     `added_text_under_12px=${small.length}`,
                     ...small.map((entry) => `  added ${entry}`),
@@ -372,12 +395,24 @@ for (const width of WIDTHS) {
             }`
           );
           for (const error of new Set(consoleErrors)) {
-            writeIndex(`  console: ${error.replaceAll("\n", " ")}`);
+            writeIndex(
+              `  console${isSandboxNoise(error) ? " (sandbox)" : ""}: ${error.replaceAll("\n", " ")}`
+            );
           }
         }
         expect.soft(tabFailures, "tabs that failed").toEqual([]);
-        expect.soft(consoleErrors, "console errors").toEqual([]);
-        expect.soft([...outsideHosts], "requests to outside hosts").toEqual([]);
+        expect
+          .soft(
+            consoleErrors.filter((error) => !isSandboxNoise(error)),
+            "console errors"
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
+            "requests to outside hosts other than the wallet library's"
+          )
+          .toEqual([]);
       });
     }
   });

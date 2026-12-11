@@ -307,8 +307,11 @@ function handleIdentityPageRead(pathname, url, res, writeJsonResponse) {
   if (subscription) {
     return writeJsonResponse(res, subscription);
   }
+  // Their drops and waves (Brain, Curation): none yet. Some reads ask for
+  // "/api//drops".
+  const listPath = pathname.replace(/\/{2,}/g, "/");
   if (
-    pathname === "/api/drops" &&
+    (listPath === "/api/drops" || listPath === "/api/waves") &&
     findIdentity(url.searchParams.get("author") ?? "")
   ) {
     return writeJsonResponse(res, []);
