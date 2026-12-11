@@ -165,6 +165,14 @@ const SCENARIOS: readonly Scenario[] = [
           tabs: ["wallets"],
         },
         {
+          name: "state-control-read-failed",
+          handle: north.handle,
+          session: north.primary,
+          own: true,
+          gateway: "control-down",
+          tabs: ["wallets", "control"],
+        },
+        {
           name: "state-nothing-waits",
           handle: north.handle,
           session: north.primary,

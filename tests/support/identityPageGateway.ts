@@ -584,7 +584,8 @@ const LIST_ROUTES =
  * How the gateway answers in a render: as the fixture, not at all (every
  * read fails), with no chain identity for anyone yet, with no validator
  * anywhere, with nothing waiting for anyone, with northlight under no
- * signing rules, or with northlight's rules needing both its members.
+ * signing rules, with northlight's rules needing both its members, or
+ * with northlight's control read failing while the rest answers.
  */
 export type GatewayState =
   | "fixture"
@@ -593,7 +594,8 @@ export type GatewayState =
   | "no-validators"
   | "nothing-waits"
   | "no-rules"
-  | "rules-need-two";
+  | "rules-need-two"
+  | "control-down";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
   // northlight with no signing rules: the wallets' standing decides.
@@ -682,7 +684,12 @@ export async function routeIdentityPageGateway(
       });
       return;
     }
-    if (state === "down") {
+    if (
+      state === "down" ||
+      (state === "control-down" &&
+        new URL(request.url()).pathname.toLowerCase() ===
+          `/v1/identities/${north.principalId}/control`)
+    ) {
       await route.fulfill({
         status: 503,
         headers: CORS,
