@@ -75,7 +75,7 @@ const same = (a: Hex, b: Hex): boolean => a.toLowerCase() === b.toLowerCase();
 const timeOf = (input: ChainDecisionAdminInput, ms: number): string =>
   formatDate(input.locale ?? DEFAULT_LOCALE, ms, { timeStyle: "short" });
 
-export interface ChainDecisionAdminInput {
+interface ChainDecisionAdminInput {
   /** The decision's chain id, or its 6529.io id when it was imported. */
   readonly decisionId: string;
   /** 6529.io's id for the wave, which the pages hold the write under. */
@@ -92,13 +92,13 @@ export interface ChainDecisionAdminInput {
 }
 
 /** A pause, resume or archive a block holds. */
-export interface ChainDecisionAdminReceipt {
+interface ChainDecisionAdminReceipt {
   readonly decisionId: Hex;
   readonly txId: Hex;
 }
 
 /** A pause a block holds, and when it starts (ms). */
-export interface ChainPauseReceipt extends ChainDecisionAdminReceipt {
+interface ChainPauseReceipt extends ChainDecisionAdminReceipt {
   readonly start: number;
 }
 

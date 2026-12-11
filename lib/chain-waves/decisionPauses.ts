@@ -29,7 +29,7 @@ export const PAUSE_LEAD_MS = 120_000;
 const DRAFT_VALID_MS = 3_600_000;
 
 /** The least time a resume's draft is given before its expiry. */
-export const RESUME_MIN_WINDOW_MS = 60_000;
+const RESUME_MIN_WINDOW_MS = 60_000;
 
 /**
  * Whether the decision counts results, the only kind a pause can be added
@@ -57,11 +57,11 @@ export const keptPauses = (
     .sort((a, b) => b.pauseId - a.pauseId);
 
 /** Whether the pause hasn't ended at `nowMs`. */
-export const pauseNotEnded = (pause: ChainPause, nowMs: number): boolean =>
+const pauseNotEnded = (pause: ChainPause, nowMs: number): boolean =>
   pause.status === "active" && (pause.end === 0 || pause.end > nowMs);
 
 /** Whether the pause holds results at `nowMs`. */
-export const pauseHolds = (pause: ChainPause, nowMs: number): boolean =>
+const pauseHolds = (pause: ChainPause, nowMs: number): boolean =>
   pauseNotEnded(pause, nowMs) && pause.start <= nowMs;
 
 /** Whether results are paused at `nowMs`. */

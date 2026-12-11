@@ -18,7 +18,7 @@ import { CompetitionState } from "./CompetitionState";
  * instead of from 6529.io once the wave has moved. The reasons written on
  * 6529.io still come from there.
  */
-export interface ChainPauseHistory {
+interface ChainPauseHistory {
   readonly pauses: readonly ChainPause[];
   readonly loading: boolean;
   readonly error: boolean;

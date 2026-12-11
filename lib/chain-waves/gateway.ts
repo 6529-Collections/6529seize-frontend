@@ -58,7 +58,7 @@ export interface ChainPause {
   readonly live: boolean;
 }
 
-export interface ChainDecisionPauses {
+interface ChainDecisionPauses {
   readonly livePauses: number;
   readonly pauseSeq: number;
   readonly pauses: readonly ChainPause[];

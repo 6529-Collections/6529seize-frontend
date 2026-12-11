@@ -47,6 +47,10 @@ export type ChainPauseWait =
   | { readonly kind: "result"; readonly at: number }
   | { readonly kind: "sent"; readonly until: number };
 
+/**
+ * What the admin shows, as the hook works it out.
+ * @api Exported for the component tests.
+ */
 export interface ChainDecisionAdminState {
   /** The decision's chain id, or null when its ids name none. */
   readonly decisionId: Hex | null;
