@@ -15,23 +15,23 @@ import { HttpFile } from '../http/http';
 
 export class ApiWaveGroupValidationRequest {
     /**
-    * Null means everyone can view the Wave.
+    * Null means everyone can view the Wave. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'visibility_group_id': string | null;
     /**
-    * Omit when Drop access is inactive; null means Everyone.
+    * Omit when Drop access is inactive; null means Everyone. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'participation_group_id'?: string | null;
     /**
-    * Omit when Vote access is inactive; null means Everyone.
+    * Omit when Vote access is inactive; null means Everyone. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'voting_group_id'?: string | null;
     /**
-    * Omit when Chat is disabled; null means Everyone.
+    * Omit when Chat is disabled; null means Everyone. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'chat_group_id'?: string | null;
     /**
-    * The explicit Admin group to check. Omit or use null when there is no Admin group, including when creation will make only the authenticated profile an Admin.
+    * The explicit Admin group to check. Omit or use null when there is no Admin group, including when creation will make only the authenticated profile an Admin. In a request, also takes the chain id (0x + 64 hex digits) of the group.
     */
     'admin_group_id'?: string | null;
     /**

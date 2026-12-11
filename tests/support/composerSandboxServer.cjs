@@ -2911,6 +2911,18 @@ const mockApiExactReadRoutes = new Map([
   ["/api/feed", () => []],
 ]);
 
+function localWaveWithId(waveId) {
+  if (waveId === localWave.id) return localWave;
+  return {
+    ...localWave,
+    id: waveId,
+    description_drop: {
+      ...localWave.description_drop,
+      wave: { ...localWave.description_drop.wave, id: waveId },
+    },
+  };
+}
+
 const mockApiPatternReadRoutes = [
   // Empty, deterministic holdings keep owner/visitor Collected QA local.
   {
@@ -3052,7 +3064,13 @@ const mockApiPatternReadRoutes = [
       primary_address: "0x0000000000000000000000000000000000000001",
     }),
   },
-  { pattern: /^\/api\/waves\/[^/]+$/, response: () => localWave },
+  {
+    pattern: /^\/api\/waves\/[^/]+$/,
+    // Answer with the requested id, as the API does: the wave page
+    // redirects when the loaded wave's id differs from the one in the URL.
+    response: (pathname) =>
+      localWaveWithId(decodeURIComponent(pathname.slice("/api/waves/".length))),
+  },
   {
     pattern: /^\/api\/v2\/waves\/[^/]+\/drops$/,
     response: () => ({ wave: localWaveOverview, drops: [currentLocalDrop()] }),

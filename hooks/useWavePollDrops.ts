@@ -161,7 +161,10 @@ const normalizeWavePollRow = (
   if (hasEmbeddableDropFields(pollDropRow)) {
     const poll = getWavePollRowPoll(pollDropRow);
     const mappedDrop = {
-      ...mapLeaderboardDropV2({ drop: pollDropRow, wave }),
+      ...mapLeaderboardDropV2({
+        drop: { ...pollDropRow, chain_id: pollDropRow.chain_id ?? null },
+        wave,
+      }),
       wave,
     };
 
