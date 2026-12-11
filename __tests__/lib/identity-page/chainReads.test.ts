@@ -157,13 +157,14 @@ describe("the identity page's chain reads", () => {
     expect(
       await readChainSince({ ...northlight, createdMs: null, createdHeight: 5 })
     ).toBeNull();
-    expect(
-      await readChainSince({
-        ...northlight,
-        createdMs: undefined,
-        createdHeight: null,
-      })
-    ).toBeNull();
+    // An identity read that carries no creation time at all.
+    const withoutTime = Object.fromEntries(
+      Object.entries({ ...northlight, createdHeight: null }).filter(
+        ([key]) => key !== "createdMs"
+      )
+    ) as unknown as ChainIdentityRead;
+    expect("createdMs" in withoutTime).toBe(false);
+    expect(await readChainSince(withoutTime)).toBeNull();
   });
 
   it("reads a block's time, and null when the node doesn't hold it", async () => {
