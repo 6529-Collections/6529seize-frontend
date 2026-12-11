@@ -92,6 +92,14 @@
         "production": "/punk6529/proxy"
       }
     },
+    "/[user]/proxy-tdh": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/proxy-tdh",
+        "production": "/punk6529/proxy-tdh"
+      }
+    },
     "/[user]/subscriptions": {
       "classification": "fixture",
       "family": "profile",
@@ -1757,6 +1765,10 @@
         "staging": "/network/nerd",
         "production": "/network/nerd"
       }
+    },
+    "/network/proxy-tdh": {
+      "classification": "crawlable",
+      "family": "network"
     },
     "/network/tdh": {
       "classification": "crawlable",
