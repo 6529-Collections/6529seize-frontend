@@ -15,6 +15,7 @@ import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
 import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 const getOptimisticPoll = (
   dropRequest: ApiCreateDropRequest
@@ -146,6 +147,7 @@ export const getOptimisticDrop = (
       profile_wave_id: connectedProfile.profile_wave_id,
       is_wave_creator: connectedProfile.is_wave_creator,
       artist_of_prevote_cards: connectedProfile.artist_of_prevote_cards,
+      ...pickValidatorSince(connectedProfile),
       classification: connectedProfile.classification,
       sub_classification: connectedProfile.sub_classification,
     },

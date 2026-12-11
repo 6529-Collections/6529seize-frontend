@@ -1,4 +1,5 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { formatValidatorSinceDate } from "@/helpers/validator-badge.helpers";
 import { formatDate } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -26,6 +27,14 @@ export function formatUserProfileHeaderMonthYear(
   value: Date | string | number | null | undefined
 ): string {
   return formatDate(DEFAULT_LOCALE, value, MONTH_YEAR_FORMAT);
+}
+
+// Formats in the same locale as getUserProfileHeaderMessage, so the date and
+// the sentence around it never come from two languages.
+export function formatUserProfileHeaderValidatorSince(
+  validatorSince: number
+): string {
+  return formatValidatorSinceDate(DEFAULT_LOCALE, validatorSince);
 }
 
 export function getUserProfileHeaderDisplayName(
