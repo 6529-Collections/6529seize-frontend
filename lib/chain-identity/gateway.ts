@@ -144,6 +144,11 @@ export interface ChainDraftRequest {
   readonly expiresAt?: number;
   /** The header's nonceLane (0 to 15); 0 when absent. */
   readonly nonceLane?: number;
+  /**
+   * The header's nonce, decimal. Absent, the node takes its head's next
+   * nonce in the namespace, which doesn't count what its pool holds.
+   */
+  readonly nonce?: string;
 }
 
 export interface ChainSignatureEntry {

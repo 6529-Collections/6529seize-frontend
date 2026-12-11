@@ -3,10 +3,12 @@ import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainNonceGoneError,
   ChainOperationError,
   draftOperation,
   submitAndAwait,
 } from "@/lib/chain-identity/operation";
+import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import {
   readRatingAllowance,
   withinAllowance,
@@ -261,6 +263,30 @@ describe("done once a block holds the rating", () => {
       write: null,
     });
     expect(followWrite).not.toHaveBeenCalled();
+  });
+});
+
+it("reads, drafts and signs once more when another device took the nonce asked for", async () => {
+  const sign = jest.fn(async () => "0x5151");
+  (usableSessionKey as jest.Mock).mockResolvedValue(null);
+  (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign });
+  const status = { status: "in_block", final: false, height: 9 };
+  (submitAndAwait as jest.Mock)
+    .mockRejectedValueOnce(
+      new ChainNonceGoneError(
+        "0x0301 NONCE, detail 7",
+        mockRatingDraft("100") as unknown as ChainDraft
+      )
+    )
+    .mockResolvedValueOnce(status);
+  await rate();
+  expect(readRating).toHaveBeenCalledTimes(2);
+  expect(draftOperation).toHaveBeenCalledTimes(2);
+  expect(sign).toHaveBeenCalledTimes(2);
+  expect(followWrite).toHaveBeenCalledTimes(1);
+  expect(followWrite).toHaveBeenCalledWith(expect.anything(), status, {
+    wallet: WALLET,
+    write: null,
   });
 });
 

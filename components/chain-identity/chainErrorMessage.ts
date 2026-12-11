@@ -59,6 +59,7 @@ const KNOWN_NAMES = new Set([
   "NONCE",
   "NONCE_WINDOW",
   "NOT_DELEGATOR",
+  "NOT_IN_BLOCK",
   "NOT_IN_IDENTITY",
   "NOT_SENIOR",
   "NOT_SIGNED_IN",

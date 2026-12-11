@@ -18,6 +18,7 @@ import {
   ChainOperationError,
   draftOperation,
   submitAndAwait,
+  withNonceRedraft,
 } from "./operation";
 import { usableSessionKey } from "./session";
 import { withinSessionFeeCap } from "./sessionFeeCap";
@@ -229,7 +230,7 @@ async function loadFollower() {
  * (`scheduleIndexRefresh`). A refusal in a block the node says isn't final
  * is followed too, and thrown with no fee sentence.
  */
-export async function writeChainRating(
+async function writeChainRatingOnce(
   config: Config,
   raterWallet: Hex,
   input: {
@@ -306,4 +307,15 @@ export async function writeChainRating(
     throw error;
   }
   await (await loadFollower())?.followWrite(draft, status, about);
+}
+
+/**
+ * Sets a REP or NIC rating (`writeChainRatingOnce`). When the chain refuses
+ * the nonce this browser asked for because another device or tab went
+ * first, the rating is read, drafted and signed once more.
+ */
+export function writeChainRating(
+  ...args: Parameters<typeof writeChainRatingOnce>
+): Promise<void> {
+  return withNonceRedraft(() => writeChainRatingOnce(...args));
 }
