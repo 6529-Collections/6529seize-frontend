@@ -202,6 +202,16 @@ function viewText(): AiPinnedText {
         territories: TERRITORIES_SLOT,
       }),
       failed: k("ai.pinned.notOffered.failed"),
+      counted: t(LOCALE, "ai.pinned.notOffered.counted", {
+        country: COUNTRY_SLOT,
+        group: "{group}",
+      }),
+      groups: Object.fromEntries(
+        (["EU", "GB", "US"] as const).map((code) => [
+          code,
+          t(LOCALE, `ai.pinned.territory.${code}`),
+        ])
+      ),
       hf: k("ai.pinned.notOffered.hf"),
       short: k("ai.pinned.notOffered.short"),
     },

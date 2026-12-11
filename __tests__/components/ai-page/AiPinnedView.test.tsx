@@ -43,7 +43,11 @@ describe("AiPinnedView's license gate", () => {
   const fetchMock = jest.fn();
   // The files route's answer to a territory-limited entry's GET: 403 where
   // its license applies, 451 where it doesn't, with the country.
-  let check = { status: 451, country: "DE" as string | null };
+  let check: {
+    status: number;
+    country: string | null;
+    countedWith?: string;
+  } = { status: 451, country: "DE" };
 
   beforeEach(() => {
     check = { status: 451, country: "DE" };
@@ -55,7 +59,11 @@ describe("AiPinnedView's license gate", () => {
         return {
           ok: false,
           status: check.status,
-          json: async () => ({ error: "refused", country: check.country }),
+          json: async () => ({
+            error: "refused",
+            country: check.country,
+            ...(check.countedWith ? { countedWith: check.countedWith } : {}),
+          }),
         };
       }
       // jsdom has no Response: the view reads only ok and json().
@@ -189,6 +197,23 @@ describe("AiPinnedView's license gate", () => {
     ).toBeTruthy();
     expect(screen.getByText("Not offered where you are")).toBeTruthy();
     expect(document.body.innerHTML).not.toContain(limited.manifestCid);
+  });
+
+  it("says which group it counts a country with", async () => {
+    check = { status: 451, country: "JE", countedWith: "GB" };
+    const { detail } = await openLimited();
+    expect(detail.textContent).toContain(
+      "Your network address places you in Jersey"
+    );
+    expect(detail.textContent).toContain(
+      "This site counts Jersey with the United Kingdom."
+    );
+  });
+
+  it("adds no such line for a country its group names", async () => {
+    const { detail } = await openLimited();
+    expect(detail.textContent).toContain("places you in Germany");
+    expect(detail.textContent).not.toContain("This site counts");
   });
 
   it("says so when the site couldn't tell the visitor's country", async () => {

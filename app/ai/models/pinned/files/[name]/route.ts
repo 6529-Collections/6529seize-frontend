@@ -1,6 +1,7 @@
 import filesFile from "@/lib/ai-page/content/pinned/files.json";
 import {
   aiPinnedCountryAllows,
+  aiPinnedCountedWith,
   aiPinnedViewerCountry,
   getAiPinnedSnapshot,
   isAiPinnedEntryName,
@@ -81,9 +82,16 @@ function countryOf(request: Request): string | null {
   return aiPinnedViewerCountry(request.headers.get(COUNTRY_HEADER));
 }
 
-function notHere(country: string | null): Response {
+/** 451 with the country, and the group the site counts it with when the
+ * group doesn't plainly name it, such as "GB" for Jersey. */
+function notHere(entry: AiPinnedEntry, country: string | null): Response {
+  const countedWith = aiPinnedCountedWith(entry, country);
   return Response.json(
-    { error: "not licensed where you are", country },
+    {
+      error: "not licensed where you are",
+      country,
+      ...(countedWith ? { countedWith } : {}),
+    },
     { status: 451, headers: BY_COUNTRY }
   );
 }
@@ -108,7 +116,7 @@ export async function GET(
     // The row asks this first, to know whether to offer the license.
     const country = countryOf(request);
     if (!aiPinnedCountryAllows(found.entry, country)) {
-      return notHere(country);
+      return notHere(found.entry, country);
     }
     return Response.json(
       { error: "accept the license first", country },
@@ -136,7 +144,7 @@ export async function POST(
   if (found.entry.license.territories) {
     const country = countryOf(request);
     if (!aiPinnedCountryAllows(found.entry, country)) {
-      return notHere(country);
+      return notHere(found.entry, country);
     }
     return answer(found, BY_COUNTRY);
   }

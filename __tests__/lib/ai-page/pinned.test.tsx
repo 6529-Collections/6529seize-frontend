@@ -14,6 +14,7 @@ import filesFile from "@/lib/ai-page/content/pinned/files.json";
 import {
   AI_PINNED_EU,
   AI_PINNED_TERRITORY_PARTS,
+  aiPinnedCountedWith,
   aiPinnedCountryAllows,
   aiPinnedOpen,
   aiPinnedViewerCountry,
@@ -557,6 +558,36 @@ describe("/ai/models/pinned/files/[name]", () => {
     }
   });
 
+  it("says which group it counts a country with, where the group doesn't name it", async () => {
+    const eu = byLimit("hunyuanocr");
+    const us = byLimit("minimax-h3");
+    for (const [entry, country, group] of [
+      [eu, "JE", "GB"],
+      [eu, "GI", "GB"],
+      [eu, "RE", "EU"],
+      [us, "PR", "US"],
+      [eu, "GB", null],
+      [eu, "DE", null],
+      [us, "US", null],
+      [eu, "JP", null],
+      [eu, null, null],
+    ] as const) {
+      expect([
+        entry.name,
+        country,
+        aiPinnedCountedWith(entry, country),
+      ]).toEqual([entry.name, country, group]);
+    }
+    const jersey = await getFiles(eu.name, "JE");
+    expect(jersey.status).toBe(451);
+    expect(await jersey.json()).toMatchObject({
+      country: "JE",
+      countedWith: "GB",
+    });
+    const germany = (await (await getFiles(eu.name, "DE")).json()) as object;
+    expect(germany).not.toHaveProperty("countedWith");
+  });
+
   it("excludes only codes the country check can match", () => {
     // An exclusion the header can never carry would refuse no real
     // visitor: each must be a group the check expands, or a code the
@@ -569,10 +600,18 @@ describe("/ai/models/pinned/files/[name]", () => {
       new Intl.Locale(`und-${code}`).region === code;
     const known = (code: string) =>
       AI_PINNED_TERRITORY_PARTS.has(code) || isRegion(code);
-    // The guard itself: codes no header names fail it.
-    for (const code of ["XX", "ZZ", "gb", "G", "GBR"]) {
+    // The guard itself, one clause at a time. The header reader rejects
+    // XX, ZZ and malformed codes. Intl.Locale canonicalizes the aliases UK
+    // (to GB) and FX (to FR). DisplayNames names no country QQ.
+    for (const code of ["XX", "ZZ", "gb", "G", "GBR", "UK", "FX", "QQ"]) {
       expect([code, known(code)]).toEqual([code, false]);
     }
+    for (const code of ["UK", "FX"]) {
+      expect(aiPinnedViewerCountry(code)).toBe(code);
+      expect(new Intl.Locale(`und-${code}`).region).not.toBe(code);
+    }
+    expect(aiPinnedViewerCountry("QQ")).toBe("QQ");
+    expect(regions.of("QQ")).toBe("QQ");
     for (const entry of limited) {
       for (const code of entry.license.territories!.excluded) {
         expect([entry.name, code, known(code)]).toEqual([

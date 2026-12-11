@@ -46,6 +46,10 @@ export type AiPinnedNotOfferedText = {
   readonly body: string;
   /** "… {territories} …", when the country is unknown. */
   readonly unknown: string;
+  /** "… {country} … {group}.", for a country counted with a group. */
+  readonly counted: string;
+  /** Each excluded group's words, such as "the United Kingdom". */
+  readonly groups: Readonly<Record<string, string>>;
   /** When the country check itself failed. */
   readonly failed: string;
   readonly hf: string;
@@ -57,7 +61,12 @@ export type AiPinnedNotOfferedText = {
 export type AiPinnedWhere =
   | "checking"
   | "failed"
-  | { readonly allowed: boolean; readonly country: string | null };
+  | {
+      readonly allowed: boolean;
+      readonly country: string | null;
+      /** The excluded group the site counts the country with, or null. */
+      readonly countedWith: string | null;
+    };
 
 const REGIONS = new Intl.DisplayNames([DEFAULT_LOCALE], { type: "region" });
 
@@ -134,12 +143,15 @@ export function AcceptLicense({
 export function NotOffered({
   row,
   country,
+  countedWith,
   text,
   linkClass,
 }: {
   readonly row: AiPinnedGateRow;
   /** The visitor's country in words, or null if unknown. */
   readonly country: string | null;
+  /** The excluded group the site counts the country with, or null. */
+  readonly countedWith: string | null;
   readonly text: AiPinnedNotOfferedText;
   readonly linkClass: string;
 }) {
@@ -151,6 +163,14 @@ export function NotOffered({
           country: country ?? "",
         })}
       </p>
+      {country && countedWith && (
+        <p className="tw-m-0">
+          {fill(text.counted, {
+            country,
+            group: text.groups[countedWith] ?? countedWith,
+          })}
+        </p>
+      )}
       {row.sourceUrl && (
         <p className="tw-m-0">
           <a
@@ -260,6 +280,7 @@ export function Gate({
       <NotOffered
         row={row}
         country={country}
+        countedWith={where.countedWith}
         text={text.notOffered}
         linkClass={linkClass}
       />
@@ -293,11 +314,16 @@ export function useAiPinnedWhere(): readonly [
       if (response.status !== 403 && response.status !== 451) {
         throw new Error(String(response.status));
       }
-      const body = (await response.json()) as { country?: unknown };
+      const body = (await response.json()) as {
+        country?: unknown;
+        countedWith?: unknown;
+      };
       const country = typeof body.country === "string" ? body.country : null;
+      const countedWith =
+        typeof body.countedWith === "string" ? body.countedWith : null;
       setWhere((now) => ({
         ...now,
-        [name]: { allowed: response.status === 403, country },
+        [name]: { allowed: response.status === 403, country, countedWith },
       }));
     } catch {
       setWhere((now) => ({ ...now, [name]: "failed" }));

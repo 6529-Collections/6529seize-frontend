@@ -168,7 +168,9 @@ issues in their own lead.
   Isle of Man. These answers are never cached and vary by the country
   header. Where the license doesn't apply, the row says which country
   the site found and links to Hugging Face, and a test checks that each
-  of these rows keeps its link. If the check fails, the row offers
+  of these rows keeps its link. For a place the group doesn't plainly
+  name, such as Jersey or Réunion, the 451 also gives `countedWith`, and
+  the row adds "This site counts Jersey with the United Kingdom." If the check fails, the row offers
   "Check again". The page asks, and can do no more: the registry index
   lists every entry's CIDs, and anyone can read it.
 

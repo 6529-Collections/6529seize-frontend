@@ -183,9 +183,39 @@ export function aiPinnedCountryAllows(
   if (!country) {
     return false;
   }
-  return !territories.excluded.some((code) =>
-    (AI_PINNED_TERRITORY_PARTS.get(code) ?? [code]).includes(country)
+  return aiPinnedExcludedBy(entry, country) === null;
+}
+
+function aiPinnedExcludedBy(
+  entry: AiPinnedEntry,
+  country: string
+): string | null {
+  return (
+    entry.license.territories?.excluded.find((code) =>
+      (AI_PINNED_TERRITORY_PARTS.get(code) ?? [code]).includes(country)
+    ) ?? null
   );
+}
+
+/**
+ * The excluded group the site counts the visitor's country with, when the
+ * country is one of its other parts, such as "GB" for Jersey or "EU" for
+ * Réunion. Null for a country the group plainly names: GB itself, the US
+ * itself, or an EU member state.
+ */
+export function aiPinnedCountedWith(
+  entry: AiPinnedEntry,
+  country: string | null
+): string | null {
+  const by = country ? aiPinnedExcludedBy(entry, country) : null;
+  if (!country || !by) {
+    return null;
+  }
+  const named =
+    by === "EU"
+      ? (AI_PINNED_EU as readonly string[]).includes(country)
+      : by === country;
+  return named ? null : by;
 }
 
 export function getAiPinnedCounts(snapshot: AiPinnedSnapshot) {
