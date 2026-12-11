@@ -28,6 +28,40 @@ export interface ChainDecision {
   readonly due: boolean;
   /** When a counted decision next counts its result (ms). */
   readonly nextResultTime?: number;
+  /**
+   * A RANK decision with a result time, the only kind a pause can be added
+   * to (P61 1.16 `counted`). Absent from gateways that don't say.
+   */
+  readonly counted?: boolean;
+  /** 0 (NONE) unless the decision is designated, which can't be archived. */
+  readonly designation?: number;
+}
+
+/**
+ * One pause of a decision (`Pause[(decisionId, pauseId)]`), its times in
+ * ms. `end` 0 runs until it is removed. A pause removed before it started
+ * is "removed"; one that ended keeps "active" with its end.
+ */
+export interface ChainPause {
+  readonly pauseId: number;
+  readonly start: number;
+  readonly end: number;
+  /** 1 to 6; 6 (OTHER) for every pause 6529.io's export brought over. */
+  readonly reason: number;
+  readonly version: number;
+  readonly status: "active" | "removed";
+  /**
+   * Listed in the decision's `PauseAt` at the head, which keeps an ended
+   * pause until the next pause added sweeps it out. Not whether it has
+   * ended: decisionPauses.ts reads that from `end`.
+   */
+  readonly live: boolean;
+}
+
+interface ChainDecisionPauses {
+  readonly livePauses: number;
+  readonly pauseSeq: number;
+  readonly pauses: readonly ChainPause[];
 }
 
 export interface ChainEntry {
@@ -162,6 +196,13 @@ export const wavesGateway = {
   getDecision: (decisionId: Hex, signal?: AbortSignal) =>
     chainGatewayGet<ChainDecision | null>(
       `/v1/decisions/${lower(decisionId)}`,
+      { signal, query: HEAD, nullOn404: true }
+    ),
+
+  /** The decision's pauses, or null when the decision isn't on the chain. */
+  getDecisionPauses: (decisionId: Hex, signal?: AbortSignal) =>
+    chainGatewayGet<ChainDecisionPauses | null>(
+      `/v1/decisions/${lower(decisionId)}/pauses`,
       { signal, query: HEAD, nullOn404: true }
     ),
 
