@@ -210,6 +210,9 @@ function policyGateOf(read: {
   readonly data?: IdentityControlRead | undefined;
   readonly isError: boolean;
 }): PolicyGate {
+  // A failed read counts as failed even while an earlier one stays on
+  // screen: nothing is offered from a read that may be out of date.
+  if (read.isError) return { status: "error" };
   if (read.data) {
     return {
       status: "read",
@@ -219,7 +222,7 @@ function policyGateOf(read: {
       waitingNames: read.data.waitingNames,
     };
   }
-  return { status: read.isError ? "error" : "reading" };
+  return { status: "reading" };
 }
 
 /**

@@ -298,6 +298,14 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
     expect(mockChainWallets?.["policyRead"]).toEqual({ status: "error" });
   });
 
+  it("tells Add a wallet and Leave a later read failed, though an earlier one is still on screen", () => {
+    jest
+      .mocked(useIdentityControl)
+      .mockReturnValue({ data: NORTH_CONTROL, isError: true } as never);
+    render(<UserPageWallets profile={apiIdentity("northlight")} />);
+    expect(mockChainWallets?.["policyRead"]).toEqual({ status: "error" });
+  });
+
   it("tells Add a wallet which wallets approve a new one alone, from the policy read", () => {
     jest
       .mocked(useIdentityControl)
