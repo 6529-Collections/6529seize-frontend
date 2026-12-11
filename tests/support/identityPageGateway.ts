@@ -120,7 +120,8 @@ const QUIET_KEYS: readonly FixtureKey[] = [
 function validatorState(
   wallet: string,
   keys: readonly FixtureKey[],
-  weight: string
+  weight: string,
+  candidateAt: string
 ): (readonly [string, Record<string, unknown>])[] {
   const authDay = Math.min(...keys.map((key) => key.day));
   return [
@@ -133,7 +134,7 @@ function validatorState(
         machineGroup: 0,
         keys: keys.length,
         listed: keys.length,
-        candidateAt: "0",
+        candidateAt,
         weight,
         weightDay: TDH_DAY,
         authorizedMs: String(authDay * 86_400_000),
@@ -159,8 +160,9 @@ function validatorState(
 
 /** The chain state the Validators tab reads, by key. */
 const STATE = new Map<string, Record<string, unknown>>([
-  ...validatorState(north.validatorWallet, VALIDATOR_KEYS, "3200"),
-  ...validatorState(quiet.wallets[0]!, QUIET_KEYS, "840"),
+  // Their places on the chain's list of validator candidates.
+  ...validatorState(north.validatorWallet, VALIDATOR_KEYS, "3200", "17"),
+  ...validatorState(quiet.wallets[0]!, QUIET_KEYS, "840", "42"),
 ]);
 
 const BALANCES: Record<string, string> = {

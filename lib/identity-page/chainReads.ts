@@ -102,11 +102,55 @@ interface IdentityValidators {
   readonly validators: readonly IdentityValidator[];
 }
 
+/**
+ * How long a validator stays on the chain's list without a counted vote
+ * or a new authorization: the rules' validator lease, 7 days in every
+ * rule version so far. The gateway doesn't serve it.
+ */
+const VALIDATOR_LEASE_MS = 7 * DAY_MS;
+
+/** A whole number above 0, from a number or a decimal string. */
+const isPositive = (value: unknown): boolean => {
+  if (typeof value === "number") return Number.isFinite(value) && value > 0;
+  return (
+    typeof value === "string" && /^\d+$/.test(value) && /[1-9]/.test(value)
+  );
+};
+
+/**
+ * Whether a wallet's validator authorization is live on the chain: it
+ * names at least one key, it is on the chain's candidate list, it has
+ * weight, and its lease hasn't ended (a counted vote, or an authorization,
+ * in the last 7 days). When a validator stops, the chain takes it off the
+ * list and leaves its keys as they were, so the keys alone don't say it
+ * still runs.
+ */
+function isLiveCandidate(
+  fields: Record<string, unknown> | null | undefined,
+  now: number
+): boolean {
+  if (!fields) return false;
+  const last = Math.max(
+    asNumber(fields["authorizedMs"]) ?? 0,
+    asNumber(fields["lastVoteMs"]) ?? 0
+  );
+  return (
+    (asNumber(fields["keys"]) ?? 0) >= 1 &&
+    isPositive(fields["candidateAt"]) &&
+    isPositive(fields["weight"]) &&
+    last + VALIDATOR_LEASE_MS > now
+  );
+}
+
 async function readWalletValidators(
   wallet: Hex,
+  now: number,
   signal?: AbortSignal
 ): Promise<IdentityValidator[]> {
   const auth = await chainGateway.getState(validatorAuthKey(wallet), signal);
+  if (!isLiveCandidate(auth.valueFields, now)) {
+    return [];
+  }
   const listed = asNumber(auth.valueFields?.["listed"]) ?? 0;
   const indexes = Array.from({ length: Math.min(listed, 32) }, (_, i) => i);
   const keys = await Promise.all(
@@ -139,16 +183,18 @@ async function readWalletValidators(
 }
 
 /**
- * The validators an identity runs: each of its wallets' named keys, and
- * the wallet that stands for it (the one it named, else the chain's single
- * default, else the one wallet that has validators).
+ * The validators an identity runs: the named keys of each of its wallets
+ * that is live on the chain's validator list, and the wallet that stands
+ * for it (the one it named, else the chain's single default, else the one
+ * wallet that has validators). `now` is the time the lease is checked at.
  */
 export async function readIdentityValidators(
   identity: ChainIdentityRead,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  now: number = Date.now()
 ): Promise<IdentityValidators> {
   const perWallet = await Promise.all(
-    identity.wallets.map((wallet) => readWalletValidators(wallet, signal))
+    identity.wallets.map((wallet) => readWalletValidators(wallet, now, signal))
   );
   const validators = perWallet.flat();
   const withValidators = [...new Set(validators.map((v) => v.wallet))];

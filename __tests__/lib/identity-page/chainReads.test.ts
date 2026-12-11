@@ -51,7 +51,28 @@ function withAction(
   });
 }
 
+/** "Now" in the fixture: Fri 11 Dec 2026, 13:00 UTC. */
+const FIXTURE_NOW = Date.parse("2026-12-11T13:00:00Z");
+const DAY = 86_400_000;
+
+/** The fixture's answers, with each ValidatorAuth record changed. */
+function withValidatorAuth(
+  change: (fields: Record<string, unknown>) => Record<string, unknown>
+): void {
+  getState.mockImplementation(async (key) => {
+    const answer = gatewayAnswer(`/v1/state/${key}`) as {
+      valueFields: Record<string, unknown> | null;
+    };
+    return (
+      key.startsWith("0x0c12") && answer.valueFields
+        ? { ...answer, valueFields: change(answer.valueFields) }
+        : answer
+    ) as never;
+  });
+}
+
 beforeEach(() => {
+  jest.spyOn(Date, "now").mockReturnValue(FIXTURE_NOW);
   get.mockImplementation(
     async (path: string) => (gatewayAnswer(path) ?? null) as never
   );
@@ -140,6 +161,54 @@ describe("the identity page's chain reads", () => {
       seatDefault: null,
     });
     expect(read).toEqual({ standsFor: null, validators: [] });
+  });
+
+  it.each([
+    [
+      "names no key",
+      (fields: Record<string, unknown>) => ({ ...fields, keys: 0 }),
+    ],
+    [
+      "is off the chain's candidate list",
+      (fields: Record<string, unknown>) => ({ ...fields, candidateAt: "0" }),
+    ],
+    [
+      "has no weight",
+      (fields: Record<string, unknown>) => ({ ...fields, weight: "0" }),
+    ],
+    [
+      "has had no counted vote or authorization for 7 days",
+      (fields: Record<string, unknown>) => ({
+        ...fields,
+        authorizedMs: String(FIXTURE_NOW - 30 * DAY),
+        lastVoteMs: String(FIXTURE_NOW - 7 * DAY),
+      }),
+    ],
+  ])("counts no validator for a wallet that %s", async (_, change) => {
+    withValidatorAuth(change);
+    const read = await readIdentityValidators(await identityOf(north.primary));
+    expect(read.validators).toEqual([]);
+  });
+
+  it("still counts a validator whose last vote is inside the 7 days", async () => {
+    withValidatorAuth((fields) => ({
+      ...fields,
+      authorizedMs: String(FIXTURE_NOW - 30 * DAY),
+      lastVoteMs: String(FIXTURE_NOW - 7 * DAY + 60_000),
+    }));
+    const read = await readIdentityValidators(await identityOf(north.primary));
+    expect(read.validators.map((validator) => validator.code)).toEqual([
+      "9f3a2c71",
+      "c7d2e9a4",
+    ]);
+  });
+
+  it("checks the lease at the time it is given", async () => {
+    const northlight = await identityOf(north.primary);
+    const later = FIXTURE_NOW + 30 * DAY;
+    expect(
+      (await readIdentityValidators(northlight, undefined, later)).validators
+    ).toEqual([]);
   });
 
   it("leaves out a key that is dropped or barred", async () => {
