@@ -10,6 +10,7 @@ import { useHasHydrated } from "@/hooks/useHasHydrated";
 import IdentityRing from "./IdentityRing";
 import {
   primaryWalletOf,
+  readsChain,
   useChainIdentityOf,
   useChainSince,
   useIdentityValidators,
@@ -51,24 +52,62 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   };
 }
 
+function onChainSince(ms: number): string {
+  return t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
+    date: formatUserProfileHeaderValidatorSince(ms),
+  });
+}
+
+/**
+ * The placeholder's date. Every chain date so far falls in November or
+ * December 2026, so the placeholder is close to the width of the line it
+ * stands for.
+ */
+const PLACEHOLDER_SINCE = Date.UTC(2026, 10, 30);
+
 /**
  * "On the chain since {date}", once the chain says when: an item of the
  * header's meta row, between the 6529.io date and "Validator since", dated
  * the way "Validator since" is, as a UTC day.
+ *
+ * The chain answers after the page is drawn. Until then, where it may still
+ * answer, a placeholder of the line's height and width holds its place, so
+ * "Validator since" doesn't move along the row, or down a line on a phone,
+ * when the date comes. The placeholder's text is transparent and hidden
+ * from screen readers; only its dot and a plain bar show.
  */
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
-  const { chainIdentity } = useIdentityChainSummary(profile);
+  const { ready, identity, chainIdentity } = useIdentityChainSummary(profile);
   const since = useChainSince(chainIdentity);
-  if (typeof since.data !== "number") {
+  if (typeof since.data === "number") {
+    return (
+      // The wrapper draws no box, so the item sits in the row as the others do.
+      <div className="tw-contents" data-chain-since="">
+        <ProfileHeaderMetaItem>
+          {onChainSince(since.data)}
+        </ProfileHeaderMetaItem>
+      </div>
+    );
+  }
+  const mayAnswer =
+    readsChain() &&
+    walletsOf(profile).length > 0 &&
+    (!ready ||
+      identity.isLoading ||
+      (chainIdentity !== null && since.isLoading));
+  if (!mayAnswer) {
     return null;
   }
   return (
-    // The wrapper draws no box, so the item sits in the row as the others do.
-    <div className="tw-contents" data-chain-since="">
+    <div
+      className="tw-contents"
+      aria-hidden="true"
+      data-chain-since-placeholder=""
+    >
       <ProfileHeaderMetaItem>
-        {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
-          date: formatUserProfileHeaderValidatorSince(since.data),
-        })}
+        <span className="tw-select-none tw-rounded tw-bg-iron-800 tw-text-transparent motion-safe:tw-animate-pulse">
+          {onChainSince(PLACEHOLDER_SINCE)}
+        </span>
       </ProfileHeaderMetaItem>
     </div>
   );

@@ -517,16 +517,19 @@ for (const width of WIDTHS) {
                 await expect(
                   page.getByRole("main").locator("[data-validator-mark]")
                 ).toHaveCount(0);
-                if (scenario.handle === north.handle) {
-                  await expect(
-                    page
-                      .getByRole("main")
-                      .getByText("Validator since November 20, 2026", {
-                        exact: true,
-                      })
-                      .filter({ visible: true })
-                  ).toHaveCount(1);
-                }
+                // 6529.io's date for each identity, the day the chain named
+                // its first key. The header takes it from 6529.io, so it
+                // reads the same whatever the gateway answers.
+                const validatorSince =
+                  scenario.handle === north.handle
+                    ? "Validator since November 20, 2026"
+                    : "Validator since November 18, 2026";
+                await expect(
+                  page
+                    .getByRole("main")
+                    .getByText(validatorSince, { exact: true })
+                    .filter({ visible: true })
+                ).toHaveCount(1);
 
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(

@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
 import { ChainSinceLine } from "@/components/user/identity-page/IdentityHeaderChain";
+import UserPageHeaderName from "@/components/user/user-page-header/name/UserPageHeaderName";
 import {
   readsChain,
   useChainIdentityOf,
@@ -15,9 +18,37 @@ import {
   settled,
 } from "./identityPageTestFixture";
 
+const mockHydrated = jest.fn(() => true);
 jest.mock("@/hooks/useHasHydrated", () => ({
-  useHasHydrated: () => true,
+  useHasHydrated: () => mockHydrated(),
 }));
+
+// The header row's other parts, drawn plainly.
+jest.mock(
+  "@/components/user/user-page-header/name/UserPageHeaderNameWrapper",
+  () => ({
+    __esModule: true,
+    default: (props: { children: ReactNode }) => <div>{props.children}</div>,
+  })
+);
+jest.mock(
+  "@/components/user/user-page-header/name/classification/UserPageClassificationWrapper",
+  () => ({
+    __esModule: true,
+    default: (props: { children: ReactNode }) => <div>{props.children}</div>,
+  })
+);
+jest.mock(
+  "@/components/user/utils/user-cic-type/UserCICTypeIconWrapper",
+  () => ({ __esModule: true, default: () => <div /> })
+);
+jest.mock(
+  "@/components/user/user-page-header/name/ProfileCurationBadge",
+  () => ({
+    __esModule: true,
+    default: () => <div />,
+  })
+);
 
 jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
   ...jest.requireActual("@/components/user/identity-page/useIdentityChain"),
@@ -29,8 +60,24 @@ jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
 
 const since = jest.mocked(useChainSince);
 
+/** A read that is out: no answer yet, and fetching. */
+const fetching = {
+  data: undefined,
+  isPending: true,
+  isLoading: true,
+  isSuccess: false,
+  isError: false,
+  refetch: jest.fn(),
+};
+
+/** A read that won't run: no answer, and not fetching. */
+const idle = { ...fetching, isLoading: false };
+
+const PLACEHOLDER = "[data-chain-since-placeholder]";
+
 describe("ChainSinceLine", () => {
   beforeEach(() => {
+    mockHydrated.mockReturnValue(true);
     jest.mocked(readsChain).mockReturnValue(true);
     jest
       .mocked(useChainIdentityOf)
@@ -88,6 +135,105 @@ describe("ChainSinceLine", () => {
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
     expect(container.querySelector("[data-chain-since]")).toBeNull();
+    expect(container.querySelector(PLACEHOLDER)).toBeNull();
     expect(screen.queryByText(/On the chain since/)).not.toBeInTheDocument();
+  });
+
+  it("holds the line's place while the chain read is out, with nothing to read", () => {
+    since.mockReturnValue(fetching as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector("[data-chain-since]")).toBeNull();
+    const slot = container.querySelector(PLACEHOLDER);
+    expect(slot).not.toBeNull();
+    // Hidden from screen readers, and its words drawn in no colour: only
+    // the meta item's dot and a bar of the line's width show.
+    expect(slot).toHaveAttribute("aria-hidden", "true");
+    expect(slot).toHaveClass("tw-contents");
+    const dot = slot!.querySelector("span.tw-rounded-full");
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    const bar = slot!.querySelector("p > span");
+    expect(bar).toHaveClass("tw-text-transparent", "tw-select-none");
+    expect(bar).toHaveTextContent(/^On the chain since \w+ \d{1,2}, \d{4}$/);
+  });
+
+  it("holds the place before the page hydrates, as the server draws it", () => {
+    mockHydrated.mockReturnValue(false);
+    // Before hydration the page asks the chain nothing.
+    since.mockReturnValue(idle as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector(PLACEHOLDER)).not.toBeNull();
+  });
+
+  it("holds the place while the identity read is out", () => {
+    jest.mocked(useChainIdentityOf).mockReturnValue(fetching as never);
+    since.mockReturnValue(idle as never);
+    const { container } = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(container.querySelector(PLACEHOLDER)).not.toBeNull();
+  });
+
+  it("holds no place where the chain won't answer", () => {
+    since.mockReturnValue(idle as never);
+    // An identity that isn't on the chain.
+    jest.mocked(useChainIdentityOf).mockReturnValue(settled(null) as never);
+    const notOnChain = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(notOnChain.container.querySelector(PLACEHOLDER)).toBeNull();
+    notOnChain.unmount();
+
+    // A build that doesn't read the chain, even before hydration.
+    jest.mocked(readsChain).mockReturnValue(false);
+    mockHydrated.mockReturnValue(false);
+    const noGateway = render(
+      <ChainSinceLine profile={apiIdentity("northlight")} />
+    );
+    expect(noGateway.container.querySelector(PLACEHOLDER)).toBeNull();
+  });
+
+  it("keeps the header row's order and the slot's box from placeholder to date", () => {
+    const profile = {
+      ...apiIdentity("northlight"),
+      classification: ApiProfileClassification.Pseudonym,
+      validator_since: Date.UTC(2026, 10, 20),
+    };
+    const header = () => (
+      <UserPageHeaderName
+        profile={profile}
+        canEdit={false}
+        mainAddress={north.primary}
+        level={134}
+        profileEnabledAt="2023-01-09T15:20:00.000Z"
+        metaAccessory={<ChainSinceLine profile={profile} />}
+      />
+    );
+    const following = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    since.mockReturnValue(fetching as never);
+    const { container, rerender } = render(header());
+    const site = screen.getByText(/^On 6529\.io since /);
+    const validator = screen.getByText("Validator since November 20, 2026");
+    const placeholder = container.querySelector(PLACEHOLDER)!;
+    expect(placeholder).not.toBeNull();
+    expect(following(site, placeholder)).toBe(true);
+    expect(following(placeholder, validator)).toBe(true);
+    const placeholderBox = placeholder.firstElementChild!.className;
+
+    since.mockReturnValue(settled(north.createdMs) as never);
+    rerender(header());
+    expect(container.querySelector(PLACEHOLDER)).toBeNull();
+    const line = container.querySelector("[data-chain-since]")!;
+    expect(line).toHaveTextContent("On the chain since November 13, 2026");
+    expect(following(site, line)).toBe(true);
+    expect(following(line, validator)).toBe(true);
+    // The date takes the placeholder's box: the same meta item, so the
+    // same height and the same dot.
+    expect(line.firstElementChild!.className).toBe(placeholderBox);
   });
 });
