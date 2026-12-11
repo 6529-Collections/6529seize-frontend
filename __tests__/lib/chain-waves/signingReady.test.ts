@@ -1,14 +1,26 @@
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   ChainOperationError,
   runOperation,
 } from "@/lib/chain-identity/operation";
-import { runChainWrite, type ChainSigning } from "@/lib/chain-waves/signing";
+import {
+  assertGatewayReady,
+  runChainWrite,
+  type ChainSigning,
+} from "@/lib/chain-waves/signing";
 
-jest.mock("@/lib/chain-identity/gateway", () => ({
-  ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getStatus: jest.fn() },
-}));
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        ...(globalThis as { __testPublicEnv?: object }).__testPublicEnv,
+      };
+    },
+  };
+});
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
   runOperation: jest.fn(),
@@ -20,75 +32,156 @@ jest.mock("@/lib/chain-waves/followWrite", () => ({
   followRefusedNotFinal: jest.fn(async () => false),
 }));
 
-const getStatus = chainGateway.getStatus as jest.Mock;
+const fetchMock = globalThis.fetch as jest.Mock;
 const run = runOperation as jest.Mock;
+const BASE = "https://gateway.example.test";
 
-const WALLET = "0x1111111111111111111111111111111111111111";
-const DRAFT = { txId: `0x${"77".repeat(32)}` };
-
-const sign = jest.fn();
-const signing: ChainSigning = {
-  actor: { kind: "wallet", address: WALLET },
-  signer: { keyType: 1, sign },
-};
-const build = jest.fn(() => ({
-  request: {},
-  primaryType: "VoteSet",
-}));
-
-const write = (signal?: AbortSignal) =>
-  runChainWrite(build as never, signing, "included", signal);
+/** The gateway's answer, as fetch gives it. */
+const answer = (status: number, body: unknown) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+});
+// As a node behind the chain answers /v1/status.
+const NOT_READY = answer(503, {
+  read: {},
+  data: {
+    ready: false,
+    notReady:
+      "the head is more than 15 slots behind: catching up, or the chain makes no blocks",
+  },
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
-  run.mockResolvedValue({ draft: DRAFT, status: { status: "in_block" } });
+  fetchMock.mockReset();
+  setTestPublicEnv({
+    NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
+    NEXT_PUBLIC_CHAIN_GATEWAY_URL: `${BASE}/`,
+  });
 });
 
-describe("a waves write while the gateway catches up", () => {
-  it("is held before its draft: no wallet prompt, nothing signed or sent", async () => {
-    getStatus.mockResolvedValue({
-      ready: false,
-      notReady: "the head is more than 15 slots behind",
+afterEach(() => setTestPublicEnv({}));
+
+describe("assertGatewayReady", () => {
+  it("holds while the node answers 503 that it isn't ready", async () => {
+    fetchMock.mockResolvedValue(NOT_READY);
+
+    const held = assertGatewayReady();
+    await expect(held).rejects.toBeInstanceOf(ChainOperationError);
+    await expect(held).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network connection is catching up, so nothing was signed.",
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/v1/status`);
+  });
+
+  it("goes on once the node is ready", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ready: true, ruleVersion: 16 } })
+    );
+    await expect(assertGatewayReady()).resolves.toBeUndefined();
+  });
+
+  it("goes on when the status doesn't say, as an older node's doesn't", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ruleVersion: 16 } })
+    );
+    await expect(assertGatewayReady()).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["another error", () => fetchMock.mockResolvedValue(answer(500, null))],
+    [
+      "a 503 without the node's status",
+      () => fetchMock.mockResolvedValue(answer(503, null)),
+    ],
+    ["no answer", () => fetchMock.mockRejectedValue(new TypeError("offline"))],
+  ])(
+    "goes on after %s: a read or draft fails on its own when the gateway is down",
+    async (_case, answerWith) => {
+      answerWith();
+      await expect(assertGatewayReady()).resolves.toBeUndefined();
+    }
+  );
+
+  it("stops when the page cancels the write during the read", async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementation(async () => {
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
     });
 
+    // The gateway names a fetch that didn't finish as status 0.
+    await expect(assertGatewayReady(controller.signal)).rejects.toMatchObject({
+      status: 0,
+    });
+  });
+});
+
+describe("runChainWrite's backstop", () => {
+  const draft = { txId: `0x${"77".repeat(32)}` };
+  const sign = jest.fn();
+  const signing: ChainSigning = {
+    actor: {
+      kind: "wallet",
+      address: "0x1111111111111111111111111111111111111111",
+    },
+    signer: { keyType: 1, sign },
+  };
+  const write = () =>
+    runChainWrite(
+      (() => ({ request: {}, primaryType: "VoteSet" })) as never,
+      signing,
+      "included"
+    );
+  // Past any check an earlier test made, which stands for 10 s.
+  const later = () =>
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+
+  beforeEach(() => {
+    run.mockResolvedValue({ draft, status: { status: "in_block" } });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("doesn't read again right after its writer's check passed", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ready: true } })
+    );
+    await assertGatewayReady();
+    fetchMock.mockClear();
+
+    await expect(write()).resolves.toBe(draft);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("holds a write no check came just before, and says nothing was sent", async () => {
+    later();
+    fetchMock.mockResolvedValue(NOT_READY);
+
     const held = write();
-    await expect(held).rejects.toBeInstanceOf(ChainOperationError);
-    await expect(held).rejects.toMatchObject({ reason: "not_ready" });
-    expect(build).not.toHaveBeenCalled();
+    await expect(held).rejects.toMatchObject({
+      reason: "not_ready",
+      message:
+        "The 6529 Network connection is catching up, so nothing was sent.",
+      values: { held: "before_send" },
+    });
     expect(run).not.toHaveBeenCalled();
     expect(sign).not.toHaveBeenCalled();
   });
 
-  it("runs once the gateway is ready", async () => {
-    getStatus.mockResolvedValue({ ready: true });
+  it("runs after reading again when the node is still ready", async () => {
+    later();
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ready: true } })
+    );
 
-    await expect(write()).resolves.toBe(DRAFT);
+    await expect(write()).resolves.toBe(draft);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledTimes(1);
-  });
-
-  it("runs when the status doesn't say, as an older gateway's doesn't", async () => {
-    getStatus.mockResolvedValue({ ruleVersion: 16 });
-
-    await expect(write()).resolves.toBe(DRAFT);
-    expect(run).toHaveBeenCalledTimes(1);
-  });
-
-  it("runs when the status can't be read: a draft fails on its own if the gateway is down", async () => {
-    getStatus.mockRejectedValue(new Error("status unavailable"));
-
-    await expect(write()).resolves.toBe(DRAFT);
-    expect(run).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops when the page cancels the write during the status read", async () => {
-    const controller = new AbortController();
-    const aborted = new DOMException("aborted", "AbortError");
-    getStatus.mockImplementation(async () => {
-      controller.abort();
-      throw aborted;
-    });
-
-    await expect(write(controller.signal)).rejects.toBe(aborted);
-    expect(run).not.toHaveBeenCalled();
   });
 });

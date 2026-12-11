@@ -96,16 +96,34 @@ function walletOf(signing: ChainSigning): Hex | null {
 }
 
 /**
- * Holds a write before anything is drafted or signed while the gateway says
- * it isn't ready: its head is behind the chain, so a draft would build on
- * old state and could wait minutes for a block, or never get one. A status
- * that can't be read holds nothing: a draft fails on its own when the
- * gateway is down.
+ * How long a writer's readiness check stands for runChainWrite's backstop:
+ * the seconds from a writer's check to its draft when no wallet prompt
+ * comes between them.
  */
-async function assertGatewayReady(signal?: AbortSignal): Promise<void> {
+const READY_STANDS_MS = 10_000;
+/** When the gateway last said it was ready, ms. */
+let readyAt = Number.NEGATIVE_INFINITY;
+
+/**
+ * Holds a write while the gateway says it isn't ready: its head is behind
+ * the chain, so its reads are old, a draft would build on old state, and a
+ * write could wait minutes for a block or never get one. Each waves writer
+ * calls it first, before its own reads, the author's consent and any
+ * signature, so a held write has asked the wallet for nothing. A status
+ * that can't be read holds nothing: a read or draft fails on its own when
+ * the gateway is down.
+ */
+export async function assertGatewayReady(signal?: AbortSignal): Promise<void> {
+  await holdUnlessReady(signal, false);
+}
+
+async function holdUnlessReady(
+  signal: AbortSignal | undefined,
+  beforeSend: boolean
+): Promise<void> {
   let ready: boolean | undefined;
   try {
-    ready = (await chainGateway.getStatus(signal))?.ready;
+    ready = (await chainGateway.getReadiness(signal))?.ready;
   } catch (error) {
     if (signal?.aborted === true) {
       throw error;
@@ -113,18 +131,38 @@ async function assertGatewayReady(signal?: AbortSignal): Promise<void> {
     return;
   }
   if (ready === false) {
+    readyAt = Number.NEGATIVE_INFINITY;
+    // Held at the backstop, a write may already have the author's consent
+    // signed: only the write itself is certainly unsent.
     throw new ChainOperationError(
       "not_ready",
-      "The 6529 Network connection is catching up, so nothing was signed."
+      beforeSend
+        ? "The 6529 Network connection is catching up, so nothing was sent."
+        : "The 6529 Network connection is catching up, so nothing was signed.",
+      null,
+      beforeSend ? { held: "before_send" } : {}
     );
   }
+  readyAt = Date.now();
+}
+
+/**
+ * runChainWrite's backstop, for a writer that didn't check first: reads
+ * again unless a check passed within READY_STANDS_MS.
+ */
+async function backstopReady(signal: AbortSignal | undefined): Promise<void> {
+  if (Date.now() - readyAt < READY_STANDS_MS) {
+    return;
+  }
+  await holdUnlessReady(signal, true);
 }
 
 /**
  * Drafts, checks, signs and sends one write, and waits as `until` says:
  * "included" until a block holds it with its result known (every waves
- * write), or "final". While the gateway says it isn't ready, the write is
- * held before its draft (assertGatewayReady). Returns the draft, whose txId names the objects the
+ * write), or "final". Its writer has checked that the gateway is ready
+ * (assertGatewayReady); this checks again unless that check is seconds old
+ * (backstopReady). Returns the draft, whose txId names the objects the
  * write creates; a write a block took is followed until its block is final
  * (inBlockWatch.ts). The session key signs only a fee within its cap; above
  * it the wallet signs a draft of its own, and `onWalletFee` hears that
@@ -142,7 +180,7 @@ export async function runChainWrite(
   onWalletFee?: (maxFee: bigint) => void,
   about: InBlockAbout = {}
 ): Promise<ChainDraft> {
-  await assertGatewayReady(signal);
+  await backstopReady(signal);
   const signed: InBlockAbout = { ...about, wallet: walletOf(signing) };
   try {
     return await runChainWriteOnce(build, signing, until, {

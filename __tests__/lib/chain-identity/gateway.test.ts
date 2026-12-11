@@ -147,6 +147,53 @@ describe("gateway requests", () => {
   });
 });
 
+describe("the node's readiness", () => {
+  // As a node behind the chain answers /v1/status: 503 with its status.
+  const notReady = {
+    read: {},
+    data: {
+      ready: false,
+      notReady:
+        "the head is more than 15 slots behind: catching up, or the chain makes no blocks",
+      ruleVersion: 16,
+    },
+  };
+
+  it("reads a not-ready node's 503 as its status", async () => {
+    fetchMock.mockResolvedValue(answer(503, notReady));
+    await expect(chainGateway.getReadiness()).resolves.toMatchObject({
+      ready: false,
+      notReady: expect.stringContaining("15 slots behind"),
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/v1/status`);
+    expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+  });
+
+  it("reads a ready node's status", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { read: {}, data: { ready: true, ruleVersion: 16 } })
+    );
+    await expect(chainGateway.getReadiness()).resolves.toMatchObject({
+      ready: true,
+    });
+  });
+
+  it("refuses a 503 without the node's status, as from a proxy", async () => {
+    fetchMock.mockResolvedValue(answer(503, null));
+    await expect(chainGateway.getReadiness()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("keeps the rule version unknown while the node isn't ready", async () => {
+    fetchMock.mockResolvedValue(answer(503, notReady));
+    await expect(chainGateway.getStatus()).rejects.toBeInstanceOf(
+      ChainGatewayError
+    );
+  });
+});
+
 describe("a transaction as one node answers it", () => {
   const TX: `0x${string}` = `0x${"34".repeat(32)}`;
   const ROOT = `0x${"91".repeat(32)}`;

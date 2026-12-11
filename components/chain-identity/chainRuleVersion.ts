@@ -50,20 +50,24 @@ export function useChainRuleVersionQuery(enabled: boolean): number | null {
 }
 
 /**
- * Whether the gateway says it is catching up: `ready` false in its status,
- * its head behind the chain. Read with the rule version, every minute and
- * when the tab comes back, so the page says so within a minute either way.
- * After a failed read it says nothing.
+ * Whether the gateway says it is catching up: `ready` false in the status
+ * it answers with 503 (getReadiness), its head behind the chain or no
+ * blocks. Read every minute and when the tab comes back, so the page says
+ * so within a minute either way. After a failed read it says nothing.
  */
 export function useChainCatchingUp(enabled: boolean): boolean {
-  const status = useQuery({
-    ...statusQuery,
+  const readiness = useQuery({
+    queryKey: [QueryKey.CHAIN_IDENTITY, "readiness"] as const,
+    queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+      chainGateway.getReadiness(signal),
+    staleTime: 30_000,
+    retry: false,
     enabled,
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: "always",
   });
-  return !status.isError && status.data?.ready === false;
+  return !readiness.isError && readiness.data?.ready === false;
 }
 
 /** The rule version for one write: read now unless just read; null if not. */

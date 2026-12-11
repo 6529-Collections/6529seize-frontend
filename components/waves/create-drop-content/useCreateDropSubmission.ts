@@ -32,6 +32,8 @@ import {
   hasMetadataContent,
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
+import { chainEntryMaySign } from "./chainEntryMaySign";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
@@ -361,6 +363,8 @@ export const useCreateDropSubmission = ({
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
 }) => {
   const dismissMobileComposer = useDismissMobileComposer();
+  // Entries in this wave go to the 6529 Network.
+  const chainWaves = useChainWavesActive();
   const {
     locale,
     pollDraft,
@@ -464,6 +468,9 @@ export const useCreateDropSubmission = ({
     }
     if (!wave.participation.signature_required) {
       return requestBody;
+    }
+    if (!(await chainEntryMaySign({ toChain: chainWaves, locale, setToast }))) {
+      return null;
     }
 
     // Use direct signature if there are no terms to display

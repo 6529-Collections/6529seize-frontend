@@ -62,9 +62,17 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
-  it.each(["vote", "ballot", "rating", "entry", "edit", "decision"] as const)(
-    "says a %s held while the connection catches up signed nothing, and charged nothing",
-    (write) => {
+  it.each([
+    ["a vote", "vote"],
+    ["a ballot", "ballot"],
+    ["a rating", "rating"],
+    ["an entry", "entry"],
+    ["a withdrawal", "withdrawal"],
+    ["an edit", "edit"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says %s held while the connection catches up signed nothing, and charged nothing",
+    (_label, write) => {
       expect(
         chainWavesErrorMessage(
           "en-US",

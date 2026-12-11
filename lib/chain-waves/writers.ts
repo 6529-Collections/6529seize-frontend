@@ -26,6 +26,7 @@ import {
   type ChainOperationRequest,
 } from "./ops";
 import {
+  assertGatewayReady,
   identityOfWallet,
   runChainWrite,
   sessionOrWalletSigning,
@@ -278,6 +279,7 @@ export async function writeChainVote(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<ChainVoteResult> {
+  await assertGatewayReady(signal);
   const voter = await identityOfWallet(wallet, signal);
   const versions = await readEntryVersions(input.dropId, signal);
   const entry = versions.latest;
@@ -483,6 +485,7 @@ export async function writeChainPollBallot(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
+  await assertGatewayReady(signal);
   const voter = await identityOfWallet(wallet, signal);
   const poll = await resolvePoll(input.pollId, signal);
   const selection = pollSelection(input.optionNumbers);
@@ -540,6 +543,7 @@ export async function writeChainWaveRating(
   } & OnWalletFee,
   signal?: AbortSignal
 ): Promise<void> {
+  await assertGatewayReady(signal);
   const rater = await identityOfWallet(wallet, signal);
   const wave = await resolveWave(input.waveId, signal);
   // The chain refuses a wave's controller rating it (SELF_RATING) only in a

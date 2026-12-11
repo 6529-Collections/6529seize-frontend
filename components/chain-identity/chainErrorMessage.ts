@@ -282,7 +282,12 @@ function siteRefusalMessage(
     return t(locale, "chainIdentity.error.notFinalYet");
   }
   if (error.reason === "not_ready") {
-    return t(locale, "chainIdentity.error.catchingUp");
+    return t(
+      locale,
+      error.values["held"] === "before_send"
+        ? "chainIdentity.error.catchingUpUnsent"
+        : "chainIdentity.error.catchingUp"
+    );
   }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {

@@ -9,6 +9,8 @@ import { getChainGatewayUrl } from "./config";
 
 /** How long one gateway request may take before it's dropped. */
 export const DEFAULT_TIMEOUT_MS = 15_000;
+/** A readiness read before a write: a slow answer mustn't slow the write. */
+export const READINESS_TIMEOUT_MS = 3_000;
 
 export class ChainGatewayError extends Error {
   constructor(
@@ -328,9 +330,9 @@ const requireBase = (): string => {
   return base;
 };
 
-const withTimeout = (signal?: AbortSignal) => {
+const withTimeout = (signal?: AbortSignal, timeoutMs = DEFAULT_TIMEOUT_MS) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
   return {
@@ -353,6 +355,13 @@ interface RequestOptions {
   readonly nullOn404?: boolean | undefined;
   /** A 404 answers its whole body (with `bare`), not an error. */
   readonly bodyOn404?: boolean | undefined;
+  /**
+   * A 503 with the node's envelope answers its `data`, not an error: a node
+   * that isn't ready answers its status that way.
+   */
+  readonly bodyOn503?: boolean | undefined;
+  /** In place of DEFAULT_TIMEOUT_MS. */
+  readonly timeoutMs?: number | undefined;
   /** The doc store and the drip answer without the node's envelope. */
   readonly bare?: boolean | undefined;
 }
@@ -411,7 +420,7 @@ async function request<T>(
   if (type !== null) {
     headers["Content-Type"] = type;
   }
-  const timeout = withTimeout(options.signal);
+  const timeout = withTimeout(options.signal, options.timeoutMs);
   let response: Response;
   try {
     response = await fetch(urlOf(path, options), {
@@ -438,6 +447,12 @@ async function request<T>(
   if (response.status === 404 && options.bodyOn404 === true) {
     return parsed as T;
   }
+  if (response.status === 503 && options.bodyOn503 === true) {
+    const data = (parsed as Envelope<T> | null)?.data;
+    if (data !== undefined && data !== null) {
+      return data;
+    }
+  }
   if (!response.ok) {
     throw refusalOf(response.status, parsed);
   }
@@ -452,9 +467,9 @@ const lower = (value: string): string => value.toLowerCase();
 export const chainGateway = {
   /**
    * The node's status; each read stamp names the network, and ruleVersion
-   * is the rule version at the head's next slot. `ready` is false while the
-   * node's head is more than 15 slots behind the chain's clock (catching
-   * up, or the chain makes no blocks), and `notReady` says why.
+   * is the rule version at the head's next slot. A node that isn't ready
+   * answers 503, which this read throws on, so the rule version is unknown
+   * then; getReadiness reads that answer.
    */
   getStatus: (signal?: AbortSignal) =>
     request<
@@ -462,11 +477,25 @@ export const chainGateway = {
           readonly finalized?: { readonly network?: Hex };
           readonly head?: { readonly network?: Hex };
           readonly ruleVersion?: number | null;
-          readonly ready?: boolean;
-          readonly notReady?: string;
         }
       | undefined
     >("GET", "/v1/status", { signal }),
+
+  /**
+   * Whether the node is ready for writes. `ready` is false while it has no
+   * chain state yet, hasn't heard from its driver for 30 s, or its head is
+   * more than 15 slots behind the chain's clock (catching up, or the chain
+   * makes no blocks); `notReady` says why. The node answers that with 503
+   * and its status in the body, which this read returns.
+   */
+  getReadiness: (signal?: AbortSignal) =>
+    request<
+      { readonly ready?: boolean; readonly notReady?: string } | undefined
+    >("GET", "/v1/status", {
+      signal,
+      bodyOn503: true,
+      timeoutMs: READINESS_TIMEOUT_MS,
+    }),
 
   getOps: (signal?: AbortSignal) =>
     request<ChainOps>("GET", "/v1/ops", { signal }),
