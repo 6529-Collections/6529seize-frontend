@@ -197,7 +197,9 @@ export function useChainDecisionAdmin(
  * The pause or resume control a wave manager gets at `nowMs`, for
  * `decision` (null for anyone else). Resume comes when a pause holds
  * results or is to start, else Pause when one can be added. Either waits,
- * with the reason, while the chain would refuse it.
+ * with the reason, while the chain would refuse it. Only a published
+ * decision has a result time to wait for, so Resume on an ended or
+ * archived one waits only for a count in progress.
  */
 function pauseControlAt(
   decision: ChainDecision | null,

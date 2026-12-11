@@ -124,4 +124,19 @@ describe("the next result time", () => {
     expect(resumeWaitsFor(dueAt(NOW + 119_999), NOW)).toBe(NOW + 119_999);
     expect(resumeWaitsFor(dueAt(NOW + 120_000), NOW)).toBeNull();
   });
+
+  it.each(["ended", "archived"] as const)(
+    "holds nothing to the result time an %s decision keeps",
+    (status) => {
+      for (const nextResultTime of [NOW - 600_000, NOW + 90_000]) {
+        const kept = decision({ status, nextResultTime });
+        expect(pauseWaitsFor(kept, NOW)).toBeNull();
+        expect(resumeExpiresAt(kept, NOW)).toBeNull();
+        expect(resumeWaitsFor(kept, NOW)).toBeNull();
+      }
+      // The same time on a published decision still holds a resume.
+      expect(resumeWaitsFor(dueAt(NOW + 90_000), NOW)).toBe(NOW + 90_000);
+      expect(resumeExpiresAt(dueAt(NOW + 90_000), NOW)).toBe(NOW + 30_000);
+    }
+  );
 });

@@ -217,9 +217,10 @@ export async function pauseChainDecision(
 
 /**
  * Removes the pause that holds the decision's results (or the next one to
- * start): results count again from its block's time. The draft expires
- * before the decision's next result time, so it can't land once the chain
- * would refuse it.
+ * start): results count again from its block's time. For a published
+ * decision the draft expires before its next result time, so it can't
+ * land once the chain would refuse it. An ended or archived decision has
+ * no result time to wait for.
  */
 export async function resumeChainDecision(
   config: Config,

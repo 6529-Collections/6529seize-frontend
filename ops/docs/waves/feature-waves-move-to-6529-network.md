@@ -214,12 +214,14 @@ by the browser key), from the decision's Settings:
   and results count again from that block. A pause that hasn't started
   shows `Cancel the pause`, which removes it. When the next result is less
   than an hour away, the resume's transaction expires a minute before it.
-- The network refuses a pause or a resume in a block from the decision's
-  next result time until that result is counted, and still takes the fee.
-  So a pause is offered and sent only when it starts at least a minute
-  before the next result, and a resume only when it has at least a minute
-  before its expiry. Otherwise the control says when the next result is
-  counted, or that a result is being counted.
+- The network refuses a pause or a resume in a block from a published
+  decision's next result time until that result is counted, and still
+  takes the fee. So a pause is offered and sent only when it starts at
+  least a minute before the next result, and a resume only when it has at
+  least a minute before its expiry. Otherwise the control says when the
+  next result is counted, or that a result is being counted. An ended or
+  archived decision has no result time, so its `Resume results` and
+  `Cancel the pause` wait only while a result is being counted.
 - `Archive` sends `DECISION_ARCHIVE`. A wave manager can archive a draft, but
   a published or ended decision needs the wave's controller. The dialog
   keeps its type-the-name confirmation. The network takes an archive while

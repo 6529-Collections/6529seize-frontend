@@ -217,6 +217,57 @@ describe("Pause and Resume", () => {
     expect(result.current.resumable).toBeNull();
   });
 
+  it.each([
+    [
+      "an ended decision, whose last result time has passed",
+      "ended",
+      NOW - 600_000,
+    ],
+    [
+      "an archived decision, at a result time it never counts",
+      "archived",
+      NOW + 90_000,
+    ],
+  ] as const)(
+    "offers Resume with no wait on %s",
+    async (_name, status, nextResultTime) => {
+      const holding = pause();
+      holds(decision({ status, nextResultTime }), [holding]);
+      const { result } = await read();
+      await waitFor(() => expect(result.current.resumable).toEqual(holding));
+      expect(result.current.pauseWait).toBeNull();
+      expect(result.current.resumeCancels).toBe(false);
+      expect(result.current.canPause).toBe(false);
+    }
+  );
+
+  it("offers Cancel with no wait on an ended decision's pause still to start", async () => {
+    const later = pause({ start: NOW + 600_000 });
+    holds(decision({ status: "ended", nextResultTime: NOW - 600_000 }), [
+      later,
+    ]);
+    const { result } = await read();
+    await waitFor(() => expect(result.current.resumable).toEqual(later));
+    expect(result.current.resumeCancels).toBe(true);
+    expect(result.current.pauseWait).toBeNull();
+  });
+
+  it("says an archived decision is counting its last result instead of offering Resume", async () => {
+    holds(decision({ status: "archived", due: true }), [pause()]);
+    const { result } = await read();
+    await waitFor(() =>
+      expect(result.current.pauseWait).toEqual({ kind: "counting" })
+    );
+    expect(result.current.resumable).toBeNull();
+  });
+
+  it("offers no Pause on an ended decision, and says nothing of its last result time", async () => {
+    holds(decision({ status: "ended", nextResultTime: NOW + 90_000 }));
+    const { result } = await read();
+    expect(result.current.canPause).toBe(false);
+    expect(result.current.pauseWait).toBeNull();
+  });
+
   it("holds Pause while a pause sent from the page can still land", async () => {
     holds(decision());
     const until = NOW + 120_000;

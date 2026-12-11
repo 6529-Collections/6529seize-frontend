@@ -584,6 +584,29 @@ describe("the next result time", () => {
     expect(run.mock.calls[1]?.[0]).not.toHaveProperty("expiresAt");
   });
 
+  it.each([
+    ["an ended decision's last result time, now past", "ended", NOW - 600_000],
+    [
+      "a time an archived decision keeps but never counts",
+      "archived",
+      NOW + 90_000,
+    ],
+  ] as const)(
+    "resumes with no cap or wait for %s",
+    async (_name, status, nextResultTime) => {
+      pausesAre([pause()]);
+      gateway.getDecision.mockResolvedValue(
+        decision({ status, nextResultTime })
+      );
+      run.mockImplementationOnce(signs("WavePauseRemove", NOW + 3_600_000));
+      await expect(
+        resumeChainDecision(config, WALLET, input())
+      ).resolves.toMatchObject({ txId: TX });
+      expect(run.mock.calls[0]?.[0]).not.toHaveProperty("expiresAt");
+      expect(walletSign()).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it("tells the page once the wallet has signed, with the write's expiry", async () => {
     const onSigned = jest.fn();
     run.mockImplementationOnce(signs("WavePauseSet", NOW + PAUSE_LEAD_MS));

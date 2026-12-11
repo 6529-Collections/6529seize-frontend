@@ -106,18 +106,27 @@ export function pauseBlocked(
 }
 
 /**
+ * The next result time the chain holds a pause or resume to, which only a
+ * PUBLISHED decision has. An ENDED decision keeps its last result time,
+ * and an ARCHIVED one keeps the time it had, but the chain counts neither
+ * on schedule, so they hold nothing back.
+ */
+const scheduledResultAt = (decision: ChainDecision): number | null =>
+  decision.status === "published" ? resultDueAt(decision) : null;
+
+/**
  * The result time a pause sent at `nowMs` waits for, or null when it can
- * go. The chain refuses a pause in a block from the decision's next
- * result time until that result is counted (RESULT_PENDING), and still
- * takes its fee. A pause that lands in time but starts after that result
- * doesn't stop it either. So a pause is offered and signed only when it
- * starts at least RESULT_MARGIN_MS before the next result time.
+ * go. The chain refuses a pause in a block from a published decision's
+ * next result time until that result is counted (RESULT_PENDING), and
+ * still takes its fee. A pause that lands in time but starts after that
+ * result doesn't stop it either. So a pause is offered and signed only
+ * when it starts at least RESULT_MARGIN_MS before the next result time.
  */
 export function pauseWaitsFor(
   decision: ChainDecision,
   nowMs: number
 ): number | null {
-  const dueAt = resultDueAt(decision);
+  const dueAt = scheduledResultAt(decision);
   return dueAt !== null && dueAt < nowMs + PAUSE_LEAD_MS + RESULT_MARGIN_MS
     ? dueAt
     : null;
@@ -125,15 +134,16 @@ export function pauseWaitsFor(
 
 /**
  * The expiresAt a resume drafted at `nowMs` carries: RESULT_MARGIN_MS
- * before the next result time. The chain refuses a removal in a block
- * from that time until the result is counted, and still takes its fee.
- * Null when the gateway's own hour ends first.
+ * before a published decision's next result time. The chain refuses a
+ * removal in a block from that time until the result is counted, and
+ * still takes its fee. Null when the gateway's own hour ends first, and
+ * for a decision that isn't published.
  */
 export function resumeExpiresAt(
   decision: ChainDecision,
   nowMs: number
 ): number | null {
-  const dueAt = resultDueAt(decision);
+  const dueAt = scheduledResultAt(decision);
   if (dueAt === null) {
     return null;
   }
@@ -151,6 +161,6 @@ export function resumeWaitsFor(
 ): number | null {
   const expiresAt = resumeExpiresAt(decision, nowMs);
   return expiresAt !== null && expiresAt - nowMs < RESUME_MIN_WINDOW_MS
-    ? resultDueAt(decision)
+    ? scheduledResultAt(decision)
     : null;
 }
