@@ -74,16 +74,19 @@ function signingWords(locale: SupportedLocale, rule: SigningRule): string {
   }
   const count = formatInteger(locale, rule.n);
   if (rule.n === 1) return t(locale, "identityPage.control.rulesOne");
-  if (rule.kind === "all") {
-    return t(locale, "identityPage.control.rulesAll", { count });
+  if (rule.kind === "atLeast") {
+    return t(locale, "identityPage.control.rulesAtLeast", {
+      k: formatInteger(locale, rule.k),
+      count,
+    });
   }
-  if (rule.kind === "any") {
-    return t(locale, "identityPage.control.rulesAny", { count });
-  }
-  return t(locale, "identityPage.control.rulesAtLeast", {
-    k: formatInteger(locale, rule.k),
-    count,
-  });
+  return t(
+    locale,
+    rule.kind === "all"
+      ? "identityPage.control.rulesAll"
+      : "identityPage.control.rulesAny",
+    { count }
+  );
 }
 
 /** Your own signing rules, wallets, recovery code, devices and Auto-approve. */
