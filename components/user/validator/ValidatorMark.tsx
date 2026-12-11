@@ -6,6 +6,7 @@ import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useControlledTooltip } from "@/hooks/useControlledTooltip";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 
 export type ValidatorMarkSize = "xs" | "sm" | "md" | "lg";
 

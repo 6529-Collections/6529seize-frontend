@@ -1,0 +1,379 @@
+import type { Hex } from "viem";
+import {
+  chainGateway,
+  chainGatewayGet,
+  type ChainIdentity,
+  type ChainIdentityControl,
+} from "@/lib/chain-identity/gateway";
+import {
+  keyAuthAtKey,
+  keyAuthKey,
+  validatorAuthKey,
+  validatorCode,
+} from "./validatorKeys";
+
+/**
+ * The identity page's reads of the 6529 chain, through the public gateway.
+ * Each read is one GET; none sends a cookie or a login.
+ */
+
+const HEAD = { at: "head" } as const;
+const DAY_MS = 86_400_000;
+/** `KeyAuth.status` of a key that validates today (NAMED). */
+const KEY_NAMED = 1;
+
+/** The identity read, with the fields this page uses beyond the shared type. */
+export interface ChainIdentityRead extends ChainIdentity {
+  readonly createdHeight?: number | null;
+  /** The wallet the identity named to stand for it as a validator. */
+  readonly validatorSeat?: {
+    readonly account: Hex | null;
+    readonly setHeight?: number;
+  } | null;
+  /** The one wallet that stands for it when it named none. */
+  readonly seatDefault?: { readonly account: Hex | null } | null;
+  readonly mergedInto?: Hex | null;
+  readonly merge?: unknown;
+  readonly hasPolicy?: boolean;
+}
+
+const lower = (value: string) => value.toLowerCase();
+
+const asNumber = (value: unknown): number | null => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return null;
+};
+
+const asText = (value: unknown): string | null =>
+  typeof value === "string" && value !== "" ? value : null;
+
+/**
+ * The chain identity of a 6529.io identity: by its primary wallet first,
+ * then by its other wallets. Null when none of them is in an identity.
+ */
+export async function readChainIdentityOf(
+  wallets: readonly string[],
+  signal?: AbortSignal
+): Promise<ChainIdentityRead | null> {
+  for (const wallet of wallets) {
+    const found = (await chainGateway.getIdentityByWallet(
+      lower(wallet) as Hex,
+      signal
+    )) as ChainIdentityRead | null;
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/** A finalized block's time in ms, or null when the node doesn't hold it. */
+export async function readBlockTime(
+  height: number,
+  signal?: AbortSignal
+): Promise<number | null> {
+  const block = await chainGatewayGet<{ readonly time?: unknown } | null>(
+    `/v1/blocks/${height}`,
+    { signal, nullOn404: true }
+  );
+  return asNumber(block?.time);
+}
+
+/** One validator the identity runs. */
+export interface IdentityValidator {
+  readonly code: string;
+  readonly wallet: Hex;
+  /** Its share of the wallet's validating, in percent. */
+  readonly sharePercent: number;
+  /** The UTC day it started validating, as ms at that day's start. */
+  readonly sinceMs: number | null;
+}
+
+export interface IdentityValidators {
+  /** The wallet that stands for the identity on the 6529 chain. */
+  readonly standsFor: Hex | null;
+  readonly validators: readonly IdentityValidator[];
+}
+
+async function readWalletValidators(
+  wallet: Hex,
+  signal?: AbortSignal
+): Promise<IdentityValidator[]> {
+  const auth = await chainGateway.getState(validatorAuthKey(wallet), signal);
+  const listed = asNumber(auth.valueFields?.["listed"]) ?? 0;
+  const indexes = Array.from({ length: Math.min(listed, 32) }, (_, i) => i);
+  const keys = await Promise.all(
+    indexes.map(async (index) => {
+      const at = await chainGateway.getState(
+        keyAuthAtKey(wallet, index),
+        signal
+      );
+      const keyId = asText(at.valueFields?.["keyId"]);
+      if (!keyId) {
+        return null;
+      }
+      const key = await chainGateway.getState(keyAuthKey(keyId), signal);
+      const fields = key.valueFields;
+      const code = validatorCode(fields?.["pubkey"]);
+      if (!fields || !code || asNumber(fields["status"]) !== KEY_NAMED) {
+        return null;
+      }
+      const share = asNumber(fields["share"]) ?? 0;
+      const day = asNumber(fields["changedDay"]);
+      return {
+        code,
+        wallet,
+        sharePercent: Math.round(share) / 100,
+        sinceMs: day === null ? null : day * DAY_MS,
+      } satisfies IdentityValidator;
+    })
+  );
+  return keys.filter((key): key is IdentityValidator => key !== null);
+}
+
+/**
+ * The validators an identity runs: each of its wallets' named keys, and
+ * the wallet that stands for it (the one it named, else the chain's single
+ * default, else the one wallet that has validators).
+ */
+export async function readIdentityValidators(
+  identity: ChainIdentityRead,
+  signal?: AbortSignal
+): Promise<IdentityValidators> {
+  const perWallet = await Promise.all(
+    identity.wallets.map((wallet) => readWalletValidators(wallet, signal))
+  );
+  const validators = perWallet.flat();
+  const withValidators = [...new Set(validators.map((v) => v.wallet))];
+  const named =
+    identity.validatorSeat?.account ?? identity.seatDefault?.account ?? null;
+  const standsFor =
+    named ?? (withValidators.length === 1 ? (withValidators[0] ?? null) : null);
+  return { standsFor: standsFor ? (lower(standsFor) as Hex) : null, validators };
+}
+
+/** What one wallet holds on the 6529 chain. */
+export interface WalletHoldings {
+  readonly wallet: Hex;
+  /** $fake6529, in whole units with up to 18 decimals, as a decimal string. */
+  readonly balance: string;
+  /** Other assets made on the chain: their symbol and amount. */
+  readonly assets: readonly { readonly symbol: string; readonly amount: string }[];
+  /** 6529 NFT pieces held, and how many works they are of. */
+  readonly pieces: number;
+  readonly works: number;
+  /** $fake6529 sent to it that waits for it to claim. */
+  readonly waiting: string;
+}
+
+interface AssetRow {
+  readonly amount?: unknown;
+  readonly kind?: unknown;
+  readonly symbol?: unknown;
+  readonly decimals?: unknown;
+}
+
+/** A base-unit integer as a decimal string with `decimals` places, trimmed. */
+export function unitsToDecimal(raw: unknown, decimals: number): string {
+  const text = typeof raw === "string" || typeof raw === "number" ? `${raw}` : "";
+  if (!/^\d+$/.test(text)) {
+    return "0";
+  }
+  if (decimals <= 0) {
+    return text.replace(/^0+(?=\d)/, "");
+  }
+  const padded = text.padStart(decimals + 1, "0");
+  const whole = padded.slice(0, -decimals).replace(/^0+(?=\d)/, "");
+  const fraction = padded.slice(-decimals).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+/** The currency's kind among a wallet's assets. */
+const KIND_CURRENCY = 1;
+
+export async function readWalletHoldings(
+  wallet: Hex,
+  signal?: AbortSignal
+): Promise<WalletHoldings> {
+  const address = lower(wallet) as Hex;
+  const [assets, holdings, held] = await Promise.all([
+    chainGatewayGet<readonly AssetRow[] | null>(
+      `/v1/assets/by-wallet/${address}`,
+      { signal, query: { ...HEAD, limit: 100 }, nullOn404: true }
+    ),
+    chainGatewayGet<{
+      readonly holdings?: readonly {
+        readonly workId?: unknown;
+        readonly quantity?: unknown;
+      }[];
+    } | null>(`/v1/holdings/by-wallet/${address}`, {
+      signal,
+      query: { ...HEAD, limit: 1000 },
+      nullOn404: true,
+    }),
+    readHeld(address, signal),
+  ]);
+  const rows = Array.isArray(assets) ? assets : [];
+  const currency = rows.find((row) => asNumber(row.kind) === KIND_CURRENCY);
+  const others = rows
+    .filter((row) => row !== currency && asText(row.symbol))
+    .map((row) => ({
+      symbol: asText(row.symbol) ?? "",
+      amount: unitsToDecimal(row.amount, asNumber(row.decimals) ?? 0),
+    }));
+  const pieceRows = holdings?.holdings ?? [];
+  return {
+    wallet: address,
+    balance: unitsToDecimal(currency?.amount ?? "0", 18),
+    assets: others,
+    pieces: pieceRows.reduce(
+      (sum, row) => sum + (asNumber(row.quantity) ?? 0),
+      0
+    ),
+    works: new Set(pieceRows.map((row) => asText(row.workId))).size,
+    waiting: held,
+  };
+}
+
+/** The $fake6529 waiting for `wallet` to claim, as a decimal string. */
+async function readHeld(wallet: Hex, signal?: AbortSignal): Promise<string> {
+  const held = await chainGatewayGet<{
+    readonly waitingForYou?: readonly { readonly amount?: unknown }[];
+  } | null>(`/v1/held/${wallet}`, { signal, query: HEAD, nullOn404: true });
+  const total = (held?.waitingForYou ?? []).reduce((sum, row) => {
+    const amount = typeof row.amount === "string" ? row.amount : "";
+    return /^\d+$/.test(amount) ? sum + BigInt(amount) : sum;
+  }, 0n);
+  return unitsToDecimal(total.toString(), 18);
+}
+
+/** A shared wallet's payment that waits for this identity's approval. */
+export interface WaitingApproval {
+  readonly sharedWallet: Hex;
+  readonly approvals: number;
+  readonly needed: number;
+}
+
+/**
+ * The payments of the shared wallets `wallet` is a member of that wait
+ * for approval.
+ */
+export async function readWaitingApprovals(
+  wallet: Hex,
+  signal?: AbortSignal
+): Promise<WaitingApproval[]> {
+  const memberships = await chainGatewayGet<
+    readonly { readonly account?: unknown; readonly member?: unknown }[] | null
+  >(`/v1/policy/by-member/${lower(wallet)}`, {
+    signal,
+    query: HEAD,
+    nullOn404: true,
+  });
+  const shared = (memberships ?? [])
+    .filter((row) => row.member === true)
+    .map((row) => asText(row.account))
+    .filter((account): account is string => account !== null);
+  const lists = await Promise.all(
+    shared.map(async (account) => {
+      const proposals = await chainGatewayGet<
+        | readonly {
+            readonly status?: unknown;
+            readonly approvals?: unknown;
+            readonly memberApprovals?: unknown;
+          }[]
+        | null
+      >(`/v1/shared/${lower(account)}/proposals`, {
+        signal,
+        query: HEAD,
+        nullOn404: true,
+      });
+      return (proposals ?? [])
+        .filter((row) => row.status === "open")
+        .map((row) => ({
+          sharedWallet: lower(account) as Hex,
+          approvals: asNumber(row.approvals) ?? 0,
+          needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
+        }));
+    })
+  );
+  return lists.flat();
+}
+
+/** The identity's control, as the Control tab shows it. */
+export interface IdentityControlRead {
+  readonly control: ChainIdentityControl | null;
+  /** Its signing rules: how many wallets are in them, and recovery. */
+  readonly rules: {
+    readonly members: number;
+    readonly recovery: boolean;
+  } | null;
+  /** Its devices: session keys that act for it, and those with Auto-approve. */
+  readonly devices: number;
+  readonly autoApprove: number;
+}
+
+export async function readIdentityControl(
+  principalId: Hex,
+  signal?: AbortSignal
+): Promise<IdentityControlRead> {
+  const p = lower(principalId);
+  const [control, policy, keys] = await Promise.all([
+    chainGateway.getIdentityControl(principalId, signal),
+    chainGatewayGet<{
+      readonly policy?: {
+        readonly members?: readonly unknown[];
+        readonly recovery?: unknown;
+      } | null;
+    } | null>(`/v1/policy/${p}`, { signal, query: HEAD, nullOn404: true }),
+    chainGatewayGet<{
+      readonly keys?: readonly {
+        readonly status?: unknown;
+        readonly grant?: { readonly live?: unknown } | null;
+      }[];
+    } | null>(`/v1/identities/${p}/keys`, {
+      signal,
+      query: HEAD,
+      nullOn404: true,
+    }),
+  ]);
+  const active = (keys?.keys ?? []).filter((key) => key.status === "active");
+  return {
+    control,
+    rules: policy?.policy
+      ? {
+          members: policy.policy.members?.length ?? 0,
+          recovery: policy.policy.recovery === true,
+        }
+      : null,
+    devices: active.length,
+    autoApprove: active.filter((key) => key.grant?.live === true).length,
+  };
+}
+
+/** What the identity made on the 6529 chain: works and collections. */
+export async function readMade(
+  principalId: Hex,
+  signal?: AbortSignal
+): Promise<{ readonly works: number; readonly collections: number }> {
+  const p = lower(principalId);
+  const [works, collections] = await Promise.all([
+    chainGatewayGet<{ readonly works?: readonly unknown[] } | null>(
+      `/v1/works/by-identity/${p}`,
+      { signal, query: HEAD, nullOn404: true }
+    ),
+    chainGatewayGet<{ readonly collections?: readonly unknown[] } | null>(
+      `/v1/collections/by-identity/${p}`,
+      { signal, query: HEAD, nullOn404: true }
+    ),
+  ]);
+  return {
+    works: works?.works?.length ?? 0,
+    collections: collections?.collections?.length ?? 0,
+  };
+}
