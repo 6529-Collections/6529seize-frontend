@@ -9,7 +9,8 @@ import {
   type ChainTxStatus,
   type ChainTypedData,
 } from "./gateway";
-import { forgetSent, lastSentFor, rememberSent } from "./nonceRecord";
+import { forgetSent, keepSentFrom, rememberSent, sentIn } from "./nonceRecord";
+import { inNonceTurn } from "./nonceTurn";
 import { pinnedTypes, type PinnedTypes } from "./typedDataTypes";
 
 /**
@@ -282,54 +283,120 @@ export interface ChainSigner {
   readonly sign: (draft: ChainDraft) => Promise<Hex>;
 }
 
-/** The drafts made with a nonce this browser asked for, by their request. */
+/** The drafts made with a nonce asked for, by the request they asked with. */
 const askedNonce = new WeakMap<ChainDraft, ChainDraftRequest>();
 
+/** Where the gateway has a sent transaction. */
+type Whereabouts = "block" | "held" | "gone";
+
 /**
- * The nonce to ask for: the one after the last this browser sent in the
- * request's namespace, while that transaction's window is open and the
- * gateway still knows it. One the gateway holds in neither a block nor its
- * pool (404) is gone, and a nonce after it would wait on the gap: the
- * record is dropped and the gateway picks. A read that fails says nothing,
- * so the record stands.
+ * Whether a block holds the transaction (with any result), the pool holds
+ * it, or the gateway knows it nowhere. A 404 is read once more before it
+ * counts, since the next read can reach another backend. A read that fails
+ * says nothing, so the transaction counts as held.
+ */
+async function whereabouts(
+  txId: Hex,
+  signal?: AbortSignal
+): Promise<Whereabouts> {
+  try {
+    for (let read = 0; read < 2; read += 1) {
+      const status = await chainGateway.getTx(txId, signal);
+      if (status !== null) {
+        return status.status === "pending" ? "held" : "block";
+      }
+    }
+    return "gone";
+  } catch {
+    return "held";
+  }
+}
+
+/**
+ * The nonce to ask for in the request's namespace, from what this browser
+ * sent there (nonceRecord.ts), or null to let the gateway pick.
+ * - The newest sent transaction is read first. Once a block holds it, the
+ *   draft takes the nonce after it, and the older ones are dropped.
+ * - While it is held, the older ones are read in turn, down to one a block
+ *   holds. The lowest nonce the gateway knows nowhere is a gap the later
+ *   ones wait behind: the draft takes that nonce and fills it.
+ * - With no gap, the draft takes the nonce after the highest.
+ * - When the gateway knows none of them, the record is dropped and the
+ *   gateway picks.
  */
 async function nextNonce(
   request: ChainDraftRequest,
   signal?: AbortSignal
-): Promise<string | null> {
-  const last = lastSentFor(request);
-  if (last === null) {
+): Promise<bigint | null> {
+  const sent = sentIn(request);
+  const highest = sent[0];
+  if (highest === undefined) {
     return null;
   }
-  try {
-    if ((await chainGateway.getTx(last.txId, signal)) === null) {
-      forgetSent(request);
-      return null;
+  let gap: bigint | null = null;
+  let known = false;
+  for (const entry of sent) {
+    const where = await whereabouts(entry.txId, signal);
+    if (where === "gone") {
+      gap = entry.nonce;
+      continue;
     }
-  } catch {
-    // Unknown: the transaction may still be held.
+    known = true;
+    if (where === "block") {
+      keepSentFrom(request, entry.nonce);
+      break;
+    }
   }
-  return (last.nonce + 1n).toString();
+  if (!known) {
+    forgetSent(request);
+    return null;
+  }
+  return gap ?? highest.nonce + 1n;
+}
+
+/** Drafts a request, as the gateway's /v1/draft does. */
+export type ChainDrafter = (
+  request: ChainDraftRequest,
+  signal?: AbortSignal
+) => Promise<ChainDraft>;
+
+/**
+ * Drafts `request` with `drafter`, asking for the nonce `nextNonce` gives
+ * unless the request names one. Returns the draft and the request it was
+ * drafted for.
+ */
+export async function draftAskingNonce(
+  request: ChainDraftRequest,
+  drafter: ChainDrafter,
+  signal?: AbortSignal
+): Promise<{ readonly draft: ChainDraft; readonly asked: ChainDraftRequest }> {
+  const nonce =
+    request.nonce === undefined ? await nextNonce(request, signal) : null;
+  const asked =
+    nonce === null ? request : { ...request, nonce: nonce.toString() };
+  const draft = await drafter(asked, signal);
+  if (asked.nonce !== undefined) {
+    askedNonce.set(draft, asked);
+  }
+  return { draft, asked };
 }
 
 /**
  * Drafts and checks an operation, ready for its signatures. While a write
  * this browser sent in the same namespace may still be waiting, the draft
- * takes the nonce after it (`nonceRecord.ts`).
+ * takes the nonce after it, or the one it left open (`nextNonce`).
  */
 export async function draftOperation(
   request: ChainDraftRequest,
   primaryType: string,
   signal?: AbortSignal
 ): Promise<ChainDraft> {
-  const nonce =
-    request.nonce === undefined ? await nextNonce(request, signal) : null;
-  const asked = nonce === null ? request : { ...request, nonce };
-  const draft = await chainGateway.draft(asked, signal);
+  const { draft, asked } = await draftAskingNonce(
+    request,
+    (ask, aborted) => chainGateway.draft(ask, aborted),
+    signal
+  );
   verifyDraft(draft, asked, primaryType);
-  if (asked.nonce !== undefined) {
-    askedNonce.set(draft, asked);
-  }
   return draft;
 }
 
@@ -341,19 +408,30 @@ const isNonceGone = (error: unknown): error is ChainGatewayError =>
 
 /**
  * The chain refused a nonce this browser asked for (0x0301 NONCE): another
- * device or tab went first. `withNonceRedraft` drafts once more.
+ * device or tab went first. The writers that read what they change again
+ * before they sign draft once more (`withNonceRedraft`). Elsewhere the page
+ * says another change went first, and Try again reads it all again. The
+ * message is that sentence, for the pages that show a refusal's own words.
  */
 export class ChainNonceGoneError extends ChainOperationError {
-  constructor(message: string, draft: ChainDraft) {
-    super("rejected", message, "NONCE", {}, { draft });
+  constructor(draft: ChainDraft) {
+    super(
+      "rejected",
+      "Another change from this wallet went first. Try again.",
+      "NONCE",
+      {},
+      { draft }
+    );
     this.name = "ChainNonceGoneError";
   }
 }
 
 /**
- * Runs `write` (draft, sign, submit) once more when the chain refused the
- * nonce this browser asked for. The record is gone by then, so the second
- * draft takes the gateway's nonce.
+ * Runs `write` once more when the chain refused the nonce this browser
+ * asked for. Only for a write that reads what it changes again and whose
+ * signer does nothing but sign: the second run mustn't build on the first
+ * run's reads, or repeat what its signature set off. The record is gone by
+ * then, so the second draft takes the gateway's nonce.
  */
 export async function withNonceRedraft<T>(write: () => Promise<T>): Promise<T> {
   try {
@@ -439,57 +517,85 @@ export async function awaitFinal(
 /** Polls for a change whose submit got no answer, for about half a minute. */
 const UNANSWERED_POLLS = 10;
 
+/** Whether a submit that failed may still have reached the gateway. */
+const mayHaveArrived = (error: unknown, signal?: AbortSignal): boolean =>
+  error instanceof ChainGatewayError &&
+  (error.status === 0 || error.status >= 502) &&
+  signal?.aborted !== true;
+
 /**
- * Submits signed entries and waits until the change is final. When the
- * submit itself gets no answer, the change may still have been taken: the
- * page looks for it before it says anything, and never calls it unsent.
+ * Hands signed entries to the gateway. The draft's nonce is kept for the
+ * next draft in its namespace once the gateway takes it, or when it may
+ * have (no answer). A refusal of a nonce this browser asked for (0x0301)
+ * drops the namespace's record. Throws what the gateway threw.
+ */
+export async function submitSigned(
+  draft: ChainDraft,
+  signatures: readonly ChainSignatureEntry[],
+  signal?: AbortSignal
+): Promise<void> {
+  try {
+    await chainGateway.submit(draft.unsigned, signatures, signal);
+  } catch (error) {
+    const asked = askedNonce.get(draft);
+    if (mayHaveArrived(error, signal)) {
+      // The next draft goes after it until a read says the gateway doesn't
+      // know it.
+      rememberSent(draft);
+    } else if (asked !== undefined && isNonceGone(error)) {
+      forgetSent(asked);
+    }
+    throw error;
+  }
+  rememberSent(draft);
+}
+
+/**
+ * Submits signed entries and waits until the change is final, or with
+ * `until` "included" until a block holds it. `onSubmitted` hears that the
+ * submit has answered, before the wait. When the submit itself gets no
+ * answer, the change may still have been taken: the page looks for it
+ * before it says anything, and never calls it unsent.
  */
 export async function submitAndAwait(
   draft: ChainDraft,
   signatures: readonly ChainSignatureEntry[],
   signal?: AbortSignal,
-  until: ChainWait = "final"
+  until: ChainWait = "final",
+  onSubmitted?: () => void
 ): Promise<ChainTxStatus> {
+  let answered = true;
   try {
-    await chainGateway.submit(draft.unsigned, signatures, signal);
-    rememberSent(draft);
+    await submitSigned(draft, signatures, signal);
   } catch (error) {
-    const unanswered =
-      error instanceof ChainGatewayError &&
-      (error.status === 0 || error.status >= 502) &&
-      signal?.aborted !== true;
-    if (!unanswered) {
-      const asked = askedNonce.get(draft);
-      if (asked !== undefined && isNonceGone(error)) {
-        forgetSent(asked);
-        throw new ChainNonceGoneError(error.message, draft);
-      }
-      throw error;
+    if (!mayHaveArrived(error, signal)) {
+      throw askedNonce.has(draft) && isNonceGone(error)
+        ? new ChainNonceGoneError(draft)
+        : error;
     }
-    // It may have been taken: the next draft goes after it until a read
-    // says the gateway doesn't know it.
-    rememberSent(draft);
-    try {
-      return await withDraft(draft, () =>
-        awaitFinal(draft.txId, signal, UNANSWERED_POLLS, until)
-      );
-    } catch (waited) {
-      if (
-        waited instanceof ChainOperationError &&
-        waited.reason === "timeout"
-      ) {
-        throw new ChainOperationError(
-          "timeout",
-          "The 6529 Network may not have the change. Wait a few minutes and check before you try again.",
-          "UNCONFIRMED"
-        );
-      }
-      throw waited;
-    }
+    answered = false;
+  } finally {
+    onSubmitted?.();
   }
-  return withDraft(draft, () =>
-    awaitFinal(draft.txId, signal, POLL_LIMIT, until)
-  );
+  if (answered) {
+    return withDraft(draft, () =>
+      awaitFinal(draft.txId, signal, POLL_LIMIT, until)
+    );
+  }
+  try {
+    return await withDraft(draft, () =>
+      awaitFinal(draft.txId, signal, UNANSWERED_POLLS, until)
+    );
+  } catch (waited) {
+    if (waited instanceof ChainOperationError && waited.reason === "timeout") {
+      throw new ChainOperationError(
+        "timeout",
+        "The 6529 Network may not have the change. Wait a few minutes and check before you try again.",
+        "UNCONFIRMED"
+      );
+    }
+    throw waited;
+  }
 }
 
 /** A refusal from a block, with the draft it refused. */
@@ -513,26 +619,11 @@ async function withDraft<T>(
   }
 }
 
-/** Signs a checked draft with one signer, submits it, waits until final. */
-async function signAndSubmit(
-  draft: ChainDraft,
-  signer: ChainSigner,
-  signal?: AbortSignal,
-  until: ChainWait = "final"
-): Promise<ChainTxStatus> {
-  const sig = await signer.sign(draft);
-  return submitAndAwait(
-    draft,
-    [{ role: 0, keyType: signer.keyType, sig }],
-    signal,
-    until
-  );
-}
-
 /**
- * The whole path for an operation with one signature: draft, check, sign,
- * submit, wait until final. Returns the draft (its txId names the objects
- * the operation creates) and the final status.
+ * The whole path for an operation with one signature: draft, check, sign
+ * and submit, in turn with this browser's other writes in its nonce
+ * namespace (nonceTurn.ts), then wait until final. Returns the draft (its
+ * txId names the objects the operation creates) and the final status.
  */
 export async function runOperation(
   request: ChainDraftRequest,
@@ -541,9 +632,16 @@ export async function runOperation(
   signal?: AbortSignal,
   until: ChainWait = "final"
 ): Promise<{ readonly draft: ChainDraft; readonly status: ChainTxStatus }> {
-  return withNonceRedraft(async () => {
+  return inNonceTurn(request, async (endTurn) => {
     const draft = await draftOperation(request, primaryType, signal);
-    const status = await signAndSubmit(draft, signer, signal, until);
+    const sig = await signer.sign(draft);
+    const status = await submitAndAwait(
+      draft,
+      [{ role: 0, keyType: signer.keyType, sig }],
+      signal,
+      until,
+      endTurn
+    );
     return { draft, status };
   });
 }

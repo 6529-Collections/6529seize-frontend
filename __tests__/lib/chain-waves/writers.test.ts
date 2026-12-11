@@ -2,6 +2,7 @@ import { encodeAbiParameters, keccak256, stringToBytes, type Hex } from "viem";
 import type { Config } from "wagmi";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainNonceGoneError,
   ChainOperationError,
   draftOperation,
   runOperation,
@@ -468,7 +469,9 @@ describe("writeChainVote", () => {
       expect.objectContaining({ txId: `0x${"77".repeat(32)}` }),
       [{ role: 0, keyType: 2, sig: undefined }],
       undefined,
-      "included"
+      "included",
+      // The submit's answer ends the write's turn (nonceTurn.ts).
+      expect.any(Function)
     );
   });
 
@@ -539,6 +542,33 @@ describe("writeChainVote", () => {
     expect(onWalletFee.mock.invocationCallOrder[0]).toBeLessThan(
       walletSign.mock.invocationCallOrder[0]!
     );
+  });
+
+  it("reads the vote again, then drafts and signs once more, when another device took the nonce asked for", async () => {
+    run.mockRejectedValueOnce(
+      new ChainNonceGoneError(mockDraft("VoteSet") as never)
+    );
+    // The other device changed this vote: the second read has its version.
+    gateway.getVoterVotes
+      .mockResolvedValueOnce({
+        decisionId: DECISION,
+        voter: VOTER,
+        votes: [{ entryId: DROP_ENTRY, value: "10", updatedHeight: 88 }],
+      } as never)
+      .mockResolvedValueOnce({
+        decisionId: DECISION,
+        voter: VOTER,
+        votes: [{ entryId: DROP_ENTRY, value: "15", updatedHeight: 93 }],
+      } as never);
+
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).resolves.toBe("sent");
+
+    expect(gateway.getVoterVotes).toHaveBeenCalledTimes(2);
+    expect(
+      run.mock.calls.map(([request]) => request.body.priorVoteVersion)
+    ).toEqual(["88", "93"]);
   });
 
   it("asks the wallet when the session key predates votes", async () => {

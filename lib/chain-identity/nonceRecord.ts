@@ -2,8 +2,9 @@ import type { Hex } from "viem";
 import type { ChainDraft, ChainDraftRequest } from "./gateway";
 
 /**
- * The last nonce this browser sent in each nonce namespace (principal, key,
- * lane), kept until that transaction's `expiresAt`.
+ * The nonces this browser sent in each nonce namespace (principal, keyId,
+ * nonceLane), each kept until its transaction's `expiresAt`, at most the
+ * 16 highest: the pool's window.
  *
  * The gateway drafts with the head's next nonce and doesn't read its pool. A
  * second write drafted while the first is still held, or on a node a block
@@ -11,25 +12,49 @@ import type { ChainDraft, ChainDraftRequest } from "./gateway";
  * (this site never tips) make the nonce contested, and no block takes either
  * until they expire. Asking for the nonce after the last one sent puts the
  * second write behind the first instead.
+ *
+ * The list, not only the last nonce: a write that left the pool without a
+ * block leaves a gap that the later ones wait behind, and the next draft
+ * fills it (`nextNonce` in operation.ts).
+ *
+ * The chain keeps a shared account's namespace as (account, 0,
+ * nonceLane), whoever signs. These records are kept by the signing key, so
+ * two keys writing for one shared account don't see each other's nonces
+ * here.
  */
 
-const STORAGE_KEY = "6529.chainIdentity.lastNonce.v1";
+const STORAGE_KEY = "6529.chainIdentity.sentNonces.v1";
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
 const DECIMAL = /^\d+$/;
+/** The most nonces kept per namespace: the pool's window (nonceWindow). */
+const KEPT = 16;
 
+/** A sent transaction's nonce, its txId and the end of its window. */
 interface SentNonce {
+  readonly nonce: bigint;
+  readonly txId: Hex;
+  readonly expiresAt: number;
+}
+
+interface StoredNonce {
   readonly nonce: string;
   readonly txId: Hex;
   readonly expiresAt: number;
 }
 
-/** This tab's records; storage shares them with the browser's other tabs. */
-const memory = new Map<string, SentNonce>();
+type Records = Readonly<Record<string, readonly StoredNonce[]>>;
+
+/**
+ * This tab's copy. localStorage shares the records with the browser's other
+ * tabs; once it fails, this copy is all there is.
+ */
+let memory: Records = {};
+let storageFails = false;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isSentNonce = (value: unknown): value is SentNonce =>
+const isStoredNonce = (value: unknown): value is StoredNonce =>
   isRecord(value) &&
   typeof value["nonce"] === "string" &&
   DECIMAL.test(value["nonce"]) &&
@@ -42,23 +67,36 @@ const namespaceKey = (principal: string, keyId: string, lane: string): string =>
 const text = (value: unknown): string | null =>
   typeof value === "string" || typeof value === "number" ? String(value) : null;
 
-function readStored(): Record<string, SentNonce> {
-  try {
-    const parsed: unknown = JSON.parse(
-      globalThis.localStorage.getItem(STORAGE_KEY) ?? "null"
-    );
-    if (!isRecord(parsed)) {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(parsed).filter(([, value]) => isSentNonce(value))
-    ) as Record<string, SentNonce>;
-  } catch {
+function parse(raw: string | null): Records {
+  const parsed: unknown = JSON.parse(raw ?? "null");
+  if (!isRecord(parsed)) {
     return {};
+  }
+  return Object.fromEntries(
+    Object.entries(parsed).map(([key, list]) => [
+      key,
+      Array.isArray(list) ? list.filter(isStoredNonce) : [],
+    ])
+  );
+}
+
+function load(): Records {
+  if (storageFails) {
+    return memory;
+  }
+  try {
+    return parse(globalThis.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    storageFails = true;
+    return memory;
   }
 }
 
-function writeStored(records: Readonly<Record<string, SentNonce>>): void {
+function save(records: Records): void {
+  memory = records;
+  if (storageFails) {
+    return;
+  }
   try {
     if (Object.keys(records).length === 0) {
       globalThis.localStorage.removeItem(STORAGE_KEY);
@@ -66,31 +104,35 @@ function writeStored(records: Readonly<Record<string, SentNonce>>): void {
       globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     }
   } catch {
-    // Storage blocked or full: this tab still keeps its own records.
+    storageFails = true;
   }
 }
 
-const alive = (
-  record: SentNonce | undefined,
-  nowMs: number
-): record is SentNonce => record !== undefined && record.expiresAt > nowMs;
-
-/** The later of two live records: the one with the higher nonce. */
-function later(
-  a: SentNonce | undefined,
-  b: SentNonce | undefined,
-  nowMs: number
-): SentNonce | null {
-  const liveA = alive(a, nowMs) ? a : null;
-  const liveB = alive(b, nowMs) ? b : null;
-  if (liveA === null || liveB === null) {
-    return liveA ?? liveB;
+/** The records whose window is still open, without empty namespaces. */
+function live(records: Records, nowMs: number): Record<string, StoredNonce[]> {
+  const kept: Record<string, StoredNonce[]> = {};
+  for (const [key, list] of Object.entries(records)) {
+    const open = list.filter((sent) => sent.expiresAt > nowMs);
+    if (open.length > 0) {
+      kept[key] = open;
+    }
   }
-  return BigInt(liveB.nonce) > BigInt(liveA.nonce) ? liveB : liveA;
+  return kept;
 }
 
-/** A request's namespace, as the draft's header will name it. */
-function requestNamespace(request: ChainDraftRequest): string | null {
+const highestFirst = (a: StoredNonce, b: StoredNonce): number => {
+  const diff = BigInt(b.nonce) - BigInt(a.nonce);
+  if (diff === 0n) {
+    return 0;
+  }
+  return diff > 0n ? 1 : -1;
+};
+
+/**
+ * A request's nonce namespace, as the draft's header will name it; null
+ * when the request names no key.
+ */
+export function namespaceOf(request: ChainDraftRequest): string | null {
   const keyType = request.keyType ?? 1;
   let keyId: string | undefined;
   if (keyType === 2) {
@@ -111,7 +153,7 @@ function requestNamespace(request: ChainDraftRequest): string | null {
 /** A draft's namespace, nonce and window end, from its signed header. */
 function draftNonce(
   draft: ChainDraft
-): { readonly key: string; readonly record: SentNonce } | null {
+): { readonly key: string; readonly sent: StoredNonce } | null {
   const header = draft.typedData.message["header"];
   if (!isRecord(header)) {
     return null;
@@ -131,61 +173,71 @@ function draftNonce(
   }
   return {
     key: namespaceKey(principal, keyId, text(header["nonceLane"]) ?? "0"),
-    record: { nonce, txId: draft.txId, expiresAt },
+    sent: { nonce, txId: draft.txId, expiresAt },
   };
 }
 
 /**
- * The last transaction this browser sent in the request's namespace while
- * its window is open: the nonce to draft after, and its txId.
+ * What this browser sent in the request's namespace whose window is still
+ * open, highest nonce first.
  */
-export function lastSentFor(
+export function sentIn(
   request: ChainDraftRequest,
   nowMs: number = Date.now()
-): { readonly nonce: bigint; readonly txId: Hex } | null {
-  const key = requestNamespace(request);
+): SentNonce[] {
+  const key = namespaceOf(request);
   if (key === null) {
-    return null;
+    return [];
   }
-  const record = later(memory.get(key), readStored()[key], nowMs);
-  return record === null
-    ? null
-    : { nonce: BigInt(record.nonce), txId: record.txId };
+  return (live(load(), nowMs)[key] ?? [])
+    .sort(highestFirst)
+    .map((sent) => ({ ...sent, nonce: BigInt(sent.nonce) }));
 }
 
-/** Keeps a sent draft's nonce for the next draft in its namespace. */
-export function rememberSent(draft: ChainDraft, nowMs: number = Date.now()) {
+/**
+ * Keeps a sent draft's nonce for the next draft in its namespace. A sent
+ * draft with a nonce already kept takes its place.
+ */
+export function rememberSent(
+  draft: ChainDraft,
+  nowMs: number = Date.now()
+): void {
   const sent = draftNonce(draft);
-  if (sent === null || !alive(sent.record, nowMs)) {
+  if (sent === null || sent.sent.expiresAt <= nowMs) {
     return;
   }
-  const stored = readStored();
-  const kept = later(
-    later(memory.get(sent.key), stored[sent.key], nowMs) ?? undefined,
-    sent.record,
-    nowMs
+  const records = live(load(), nowMs);
+  const others = (records[sent.key] ?? []).filter(
+    (kept) => kept.nonce !== sent.sent.nonce
   );
-  if (kept === null) {
-    return;
-  }
-  memory.set(sent.key, kept);
-  const next = Object.fromEntries(
-    Object.entries(stored).filter(([, record]) => alive(record, nowMs))
-  );
-  next[sent.key] = kept;
-  writeStored(next);
+  records[sent.key] = [sent.sent, ...others].sort(highestFirst).slice(0, KEPT);
+  save(records);
 }
 
-/** Drops the record of a namespace: what it says no longer holds. */
+/**
+ * Drops the namespace's nonces below `nonce`: a block holds the one at
+ * `nonce`, so the chain is past every one below it.
+ */
+export function keepSentFrom(request: ChainDraftRequest, nonce: bigint): void {
+  const key = namespaceOf(request);
+  const records = live(load(), Date.now());
+  const list = key === null ? undefined : records[key];
+  if (key === null || list === undefined) {
+    return;
+  }
+  records[key] = list.filter((sent) => BigInt(sent.nonce) >= nonce);
+  save(records);
+}
+
+/** Drops the records of a namespace: what they say no longer holds. */
 export function forgetSent(request: ChainDraftRequest): void {
-  const key = requestNamespace(request);
+  const key = namespaceOf(request);
   if (key === null) {
     return;
   }
-  memory.delete(key);
-  const stored = readStored();
-  if (key in stored) {
-    delete stored[key];
-    writeStored(stored);
+  const records = live(load(), Date.now());
+  if (key in records) {
+    delete records[key];
+    save(records);
   }
 }

@@ -14,11 +14,13 @@ import {
   type ChainActor,
   type RatingMatter,
 } from "./identityOps";
+import { inNonceTurn } from "./nonceTurn";
 import {
   ChainOperationError,
   draftOperation,
   submitAndAwait,
   withNonceRedraft,
+  type ChainSigner,
 } from "./operation";
 import { usableSessionKey } from "./session";
 import { withinSessionFeeCap } from "./sessionFeeCap";
@@ -200,6 +202,12 @@ async function checkRatingPayer(
   }
 }
 
+/** A rating sent, and its status once a block holds it. */
+interface RatingSent {
+  readonly draft: ChainDraft;
+  readonly status: ChainTxStatus;
+}
+
 /**
  * The follower of writes a block took, loaded with the first rating sent
  * so the profile pages don't carry it; null when it doesn't load, and the
@@ -255,58 +263,84 @@ async function writeChainRatingOnce(
       "OVER_RATING_BUDGET"
     );
   }
-  const draftFor = (actor: ChainActor) => {
-    const operation = ratingSet(allowance.rater, actor, {
+  const operationFor = (actor: ChainActor) =>
+    ratingSet(allowance.rater, actor, {
       matter: input.matter,
       target: allowance.target,
       category: input.category,
       value: input.value,
       priorVersion: allowance.version,
     });
-    return draftOperation(operation.request, operation.primaryType, signal);
-  };
-  const key = await usableSessionKey(allowance.rater);
-  const keyDraft =
-    key === null
-      ? null
-      : await draftFor({
-          kind: "session",
-          keyId: key.keyId,
-          grantId: key.grantId,
-        });
-  // Above the key's cap the wallet signs a draft of its own.
-  const aboveCap = keyDraft !== null && !withinSessionFeeCap(keyDraft);
-  const draft =
-    keyDraft !== null && !aboveCap
-      ? keyDraft
-      : await draftFor({ kind: "wallet", address: raterWallet });
-  const signer =
-    key !== null && !aboveCap
-      ? sessionSigner(key)
-      : walletSigner(config, raterWallet);
-  await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
-  if (aboveCap) {
-    input.onWalletFee?.(BigInt(draft.fee.maxFee));
-  }
-  const sig = await signer.sign(draft);
   // Followed with the rater's wallet, so the site's notices tell the rater
   // when its block isn't kept or a final block refuses it, and named as
   // "Your change": its type alone would read as wave REP. 6529.io's REP and
   // NIC refresh waits for its block to be final too.
   const about = { wallet: raterWallet, write: null };
-  let status: ChainTxStatus;
-  try {
-    status = await submitAndAwait(
-      draft,
-      [{ role: 0, keyType: signer.keyType, sig }],
-      signal,
-      "included"
-    );
-  } catch (error) {
-    await (await loadFollower())?.followRefusedNotFinal(error, about);
-    throw error;
+  /** Checks who pays, signs and submits a draft, then waits for its block. */
+  const send = async (
+    draft: ChainDraft,
+    signer: ChainSigner,
+    endTurn: () => void,
+    beforeSign?: () => void
+  ): Promise<RatingSent> => {
+    await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
+    beforeSign?.();
+    const sig = await signer.sign(draft);
+    try {
+      const status = await submitAndAwait(
+        draft,
+        [{ role: 0, keyType: signer.keyType, sig }],
+        signal,
+        "included",
+        endTurn
+      );
+      return { draft, status };
+    } catch (error) {
+      await (await loadFollower())?.followRefusedNotFinal(error, about);
+      throw error;
+    }
+  };
+  // Each draft is made, signed and submitted in turn with the other writes
+  // in its nonce namespace (nonceTurn.ts).
+  const key = await usableSessionKey(allowance.rater);
+  let sent: RatingSent | null = null;
+  if (key !== null) {
+    const operation = operationFor({
+      kind: "session",
+      keyId: key.keyId,
+      grantId: key.grantId,
+    });
+    sent = await inNonceTurn(operation.request, async (endTurn) => {
+      const draft = await draftOperation(
+        operation.request,
+        operation.primaryType,
+        signal
+      );
+      // Above the key's cap the wallet signs a draft of its own.
+      return withinSessionFeeCap(draft)
+        ? send(draft, sessionSigner(key), endTurn)
+        : null;
+    });
   }
-  await (await loadFollower())?.followWrite(draft, status, about);
+  if (sent === null) {
+    const operation = operationFor({ kind: "wallet", address: raterWallet });
+    sent = await inNonceTurn(operation.request, async (endTurn) => {
+      const draft = await draftOperation(
+        operation.request,
+        operation.primaryType,
+        signal
+      );
+      return send(
+        draft,
+        walletSigner(config, raterWallet),
+        endTurn,
+        key === null
+          ? undefined
+          : () => input.onWalletFee?.(BigInt(draft.fee.maxFee))
+      );
+    });
+  }
+  await (await loadFollower())?.followWrite(sent.draft, sent.status, about);
 }
 
 /**

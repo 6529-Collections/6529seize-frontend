@@ -215,7 +215,9 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
     }),
     [{ role: 0, keyType: 1, sig: "0x5167" }],
     undefined,
-    "included"
+    "included",
+    // The submit's answer ends the write's turn (nonceTurn.ts).
+    expect.any(Function)
   );
 });
 
@@ -233,7 +235,8 @@ describe("done once a block holds the rating", () => {
       expect.anything(),
       expect.anything(),
       undefined,
-      "included"
+      "included",
+      expect.any(Function)
     );
     // 6529.io's REP refreshes once it is final: the pages wait on this.
     expect(followWrite).toHaveBeenCalledWith(
@@ -273,15 +276,23 @@ it("reads, drafts and signs once more when another device took the nonce asked f
   const status = { status: "in_block", final: false, height: 9 };
   (submitAndAwait as jest.Mock)
     .mockRejectedValueOnce(
-      new ChainNonceGoneError(
-        "0x0301 NONCE, detail 7",
-        mockRatingDraft("100") as unknown as ChainDraft
-      )
+      new ChainNonceGoneError(mockRatingDraft("100") as unknown as ChainDraft)
     )
     .mockResolvedValueOnce(status);
+  // The other device's write changed this rating: the second read has it.
+  (readRating as jest.Mock)
+    .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 });
   await rate();
   expect(readRating).toHaveBeenCalledTimes(2);
   expect(draftOperation).toHaveBeenCalledTimes(2);
+  const bodies = (draftOperation as jest.Mock).mock.calls.map(
+    ([request]) => (request as { body: { priorVersion: string } }).body
+  );
+  expect(bodies).toMatchObject([
+    { priorVersion: "77" },
+    { priorVersion: "91" },
+  ]);
   expect(sign).toHaveBeenCalledTimes(2);
   expect(followWrite).toHaveBeenCalledTimes(1);
   expect(followWrite).toHaveBeenCalledWith(expect.anything(), status, {
@@ -412,7 +423,8 @@ it("signs and sends once the identity covers the fee", async () => {
     }),
     [{ role: 0, keyType: 1, sig: "0x5151" }],
     undefined,
-    "included"
+    "included",
+    expect.any(Function)
   );
 });
 

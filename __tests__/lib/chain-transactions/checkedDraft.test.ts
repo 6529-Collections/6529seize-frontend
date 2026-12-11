@@ -19,7 +19,18 @@ import {
   type DraftCheckContext,
 } from "@/lib/chain-transactions/checkedDraft";
 import { readNetwork } from "@/lib/chain-transactions/reads";
+import { draftChecked, signAndSubmit } from "@/lib/chain-transactions/flow";
+import { fundIdentity } from "@/lib/chain-identity/identityOps";
+import { draftOperation } from "@/lib/chain-identity/operation";
+import type { ChainDraftRequest } from "@/lib/chain-identity/gateway";
+import type { Config } from "wagmi";
 
+jest.mock("@/lib/chain-identity/signers", () => ({
+  walletSigner: () => ({
+    keyType: 1,
+    sign: async () => `0x${"12".repeat(65)}`,
+  }),
+}));
 jest.mock("@/config/env", () => {
   const actual = jest.requireActual("@/config/env");
   return {
@@ -556,5 +567,52 @@ describe("the network pin", () => {
   it("takes the gateway's network only when the build names none", async () => {
     gatewayNames(NETWORK);
     await expect(readNetwork()).resolves.toBe(NETWORK);
+  });
+});
+
+describe("the nonce a Send or a Claim takes at Sign", () => {
+  /** The gateway drafts `ask` at the nonce asked for, else at 7. */
+  const drafterFor = (ask: DraftAsk) => async (request: ChainDraftRequest) =>
+    nodeDraft(ask, { header: { nonce: request.nonce ?? "7" } });
+  const sign = (checked: Awaited<ReturnType<typeof draftChecked>>) =>
+    signAndSubmit({} as Config, SIGNER, checked, () => undefined);
+
+  it("follows the wallet's last write, as an identity's move from the wallet does", async () => {
+    jest.useFakeTimers({ now: CLOCK });
+    try {
+      jest.spyOn(chainGateway, "submit").mockResolvedValue({} as never);
+      jest
+        .spyOn(chainGateway, "getTx")
+        .mockResolvedValue({ status: "pending" } as never);
+      const send = sendAsk();
+      const sent = await draftChecked(send, ctx, undefined, drafterFor(send));
+      await sign(sent);
+      const claim = claimAsk([`0x${"c1".repeat(32)}`]);
+      const claimed = await draftChecked(
+        claim,
+        ctx,
+        undefined,
+        drafterFor(claim)
+      );
+      expect(claimed.typedData.message["header"]).toMatchObject({
+        nonce: "8",
+      });
+      await sign(claimed);
+      // A move to an identity from the same wallet goes after both.
+      let asked: string | undefined;
+      jest
+        .spyOn(chainGateway, "draft")
+        .mockImplementation(async (request: ChainDraftRequest) => {
+          asked = request.nonce;
+          throw new Error("The draft itself isn't under test here.");
+        });
+      const move = fundIdentity(SIGNER, `0x${"0a".repeat(32)}`, ASSET, 5n);
+      await expect(
+        draftOperation(move.request, move.primaryType)
+      ).rejects.toThrow();
+      expect(asked).toBe("9");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
