@@ -10,6 +10,7 @@ import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
+import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
 import { readProxyTdh } from "@/lib/chain-ptdh/reads";
 import { shortOf } from "@/lib/chain-ptdh/words";
 import ProxyTdhList from "./ProxyTdhList";
@@ -28,10 +29,16 @@ export default function UserPageProxyTdh({
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
-  const wallets = useMemo(
-    () => (profile.wallets ?? []).map((wallet) => wallet.wallet),
-    [profile.wallets]
-  );
+  // The profile's wallets, and its primary wallet when the list lacks it: a
+  // profile without a wallet list can still have an identity by its primary.
+  const wallets = useMemo(() => {
+    const listed = (profile.wallets ?? []).map((wallet) => wallet.wallet);
+    const primary = profile.primary_wallet;
+    const hasPrimary =
+      !primary ||
+      listed.some((wallet) => wallet.toLowerCase() === primary.toLowerCase());
+    return hasPrimary ? listed : [...listed, primary];
+  }, [profile.wallets, profile.primary_wallet]);
   const name = profile.handle ?? shortOf(profile.primary_wallet);
   const isOwn = isOwnIdentity(connectedProfile, profile);
 
@@ -65,7 +72,12 @@ export default function UserPageProxyTdh({
           {t(locale, "proxyTdh.tab.loading")}
         </p>
       )}
-      {lists.isError && (
+      {lists.isError && lists.error instanceof PtdhTooManyError && (
+        <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
+          {t(locale, "proxyTdh.tab.tooMany")}
+        </p>
+      )}
+      {lists.isError && !(lists.error instanceof PtdhTooManyError) && (
         <div>
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
             {t(locale, "proxyTdh.tab.readError")}

@@ -13,12 +13,18 @@ short sections.
 
 - Route: `/network/proxy-tdh`
 - Menu: `Network -> Proxy TDH`, after the xTDH pages.
+- Every build has `/network/proxy-tdh`. The Proxy tab lists proxy TDH only
+  where the site has a chain gateway (`NEXT_PUBLIC_CHAIN_GATEWAY_URL`).
 
 ## What the Page Says
 
 - The picture: you grant another identity proxy TDH, an amount of your TDH
   until an end date, that it votes with for you. Either of you can end it at
   any time.
+  - From the `sm` breakpoint (640px) up, it's a drawing with the two
+    identities side by side. On a narrower screen, the same boxes stack in
+    page-sized text, so no label shrinks.
+  - Screen readers hear the picture once, by its one name, on any screen.
 - Lead: "Proxy TDH lets other identities use your TDH for you. It lasts until
   its end date, and either side can end it sooner."
 - What it is: you choose who holds proxy TDH, how much, what it covers and

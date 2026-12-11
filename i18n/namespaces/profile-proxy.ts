@@ -57,6 +57,6 @@ export const PROFILE_PROXY_MESSAGES = registerSourceMessages({
   "user.proxy.endTimeUnset": "Not set",
   "user.proxy.older.heading": "Older proxies",
   "user.proxy.older.intro":
-    "Proxies made on 6529.io before proxy TDH. Each lets one identity act for another in waves. You can still accept, reject or revoke them.",
+    "Proxies made on 6529.io before proxy TDH. Each lets one identity take the actions it lists for another. You can still accept, reject or revoke them.",
   "user.proxy.older.none": "No proxies.",
 });
