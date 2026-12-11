@@ -108,7 +108,10 @@ export function aiPinnedOpen(entry: AiPinnedEntry): boolean {
   return entry.license.class === "permissive" && !entry.license.territories;
 }
 
-/** The European Union's 27 member states, as ISO 3166-1 alpha-2 codes. */
+/**
+ * @api The European Union's 27 member states, as ISO 3166-1 alpha-2 codes.
+ * Tests read it.
+ */
 export const AI_PINNED_EU = [
   "AT",
   "BE",
@@ -143,6 +146,7 @@ export const AI_PINNED_EU = [
  * Places a license's territory may cover that geolocation codes on their
  * own. A license excluding the EU, the US or GB is refused in these too, so
  * the site fails closed wherever any part of that territory might apply.
+ * @api Tests read it.
  */
 export const AI_PINNED_TERRITORY_PARTS: ReadonlyMap<string, readonly string[]> =
   new Map([

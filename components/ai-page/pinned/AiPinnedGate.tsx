@@ -107,7 +107,10 @@ const WITH_THE = new Set([
   "PS",
 ]);
 
-/** A country's name for the middle of a sentence, or null for none. */
+/**
+ * @api A country's name for the middle of a sentence, or null for none.
+ * Tests read it.
+ */
 export function aiPinnedCountryWords(code: string | null): string | null {
   if (!code) {
     return null;
@@ -128,7 +131,7 @@ export const fill = (template: string, values: Record<string, string>) =>
 const BUTTON =
   "tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-amber-300/50 tw-bg-amber-300/10 tw-px-3.5 tw-text-sm tw-font-semibold tw-text-amber-100 tw-transition hover:tw-bg-amber-300/20 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-amber-300 disabled:tw-cursor-wait disabled:tw-opacity-60 sm:tw-min-h-9";
 
-export function AcceptLicense({
+function AcceptLicense({
   row,
   state,
   onAccept,
@@ -180,7 +183,7 @@ export function AcceptLicense({
   );
 }
 
-export function NotOffered({
+function NotOffered({
   row,
   country,
   countedWith,
