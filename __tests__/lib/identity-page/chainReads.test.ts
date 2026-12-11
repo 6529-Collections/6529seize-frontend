@@ -613,6 +613,20 @@ describe("the identity page's chain reads", () => {
     expect(read.control?.seniors).toBe(2);
   });
 
+  // The chain answers the policy route with a 404 only for an id with no
+  // identity: unread, never "no rules".
+  it("fails when the policy route finds no identity, rather than reading no rules", async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path === `/v1/policy/${north.principalId}`) {
+        return null as never;
+      }
+      return (gatewayAnswer(path) ?? null) as never;
+    });
+    await expect(
+      readIdentityControl(north.principalId as `0x${string}`)
+    ).rejects.toThrow("The policy read found no identity.");
+  });
+
   it("fails as a whole when the policy read fails", async () => {
     get.mockImplementation(async (path: string) => {
       if (path === `/v1/policy/${north.principalId}`) {

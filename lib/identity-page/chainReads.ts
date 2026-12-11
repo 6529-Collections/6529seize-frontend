@@ -691,28 +691,34 @@ export async function readIdentityControl(
         () => null
       ),
   ]);
+  // The chain answers the policy route with a 404 only for an id with no
+  // identity: on an identity's page that read is unread, not "no rules",
+  // and the read fails so that it is asked again.
+  if (policy === null) {
+    throw new Error("The policy read found no identity.");
+  }
   const active =
     keys === null
       ? null
       : (keys.answer?.keys ?? []).filter((key) => key.status === "active");
   return {
     control,
-    rules: policy?.policy
+    rules: policy.policy
       ? {
           signing: signingRuleOf(policy.policy.rules),
           recovery: policy.policy.recovery === true,
         }
       : null,
-    rulesInForce: isRecord(policy?.policy),
+    rulesInForce: isRecord(policy.policy),
     devices: active?.length ?? null,
     autoApprove:
       active === null
         ? null
         : active.filter((key) => key.grant?.live === true).length,
-    joinsAlone: joinsAloneOf(policy?.policy),
-    policyMembers: policyMembersOf(policy?.policy),
+    joinsAlone: joinsAloneOf(policy.policy),
+    policyMembers: policyMembersOf(policy.policy),
     waitingNames: policyMembersOf(
-      isRecord(policy?.pending) ? policy.pending["policy"] : null
+      isRecord(policy.pending) ? policy.pending["policy"] : null
     ).map((member) => member.address),
   };
 }
