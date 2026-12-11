@@ -75,8 +75,11 @@ function sortByPrimary(
 export default function UserPageIdentityStatementsConsolidatedAddresses({
   profile,
   walletDetails,
+  heading,
 }: {
   readonly profile: ApiIdentity;
+  /** Replaces "{name}'s Wallet" as the card's heading. */
+  readonly heading?: ReactNode;
   /** Under each wallet's row: what it holds on the 6529 chain. */
   readonly walletDetails?: ((wallet: string) => ReactNode) | undefined;
 }) {
@@ -135,9 +138,10 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
     <div>
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
         <h3 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100">
-          {t(locale, "user.profile.identity.statements.walletHeading", {
-            name: createPossessionStr(profile.handle ?? null),
-          })}
+          {heading ??
+            t(locale, "user.profile.identity.statements.walletHeading", {
+              name: createPossessionStr(profile.handle ?? null),
+            })}
         </h3>
         {walletCount > 0 && limits && (
           <span className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400">

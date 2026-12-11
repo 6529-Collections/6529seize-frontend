@@ -69,7 +69,10 @@ export default function UserPageValidators({
     const count = list.length;
     body = (
       <div className="tw-space-y-4">
-        <p className="tw-m-0 tw-text-base tw-text-iron-200" data-validator-count={count}>
+        <p
+          className="tw-m-0 tw-text-base tw-text-iron-200"
+          data-validator-count={count}
+        >
           {count === 0
             ? t(locale, "identityPage.validators.none", { name })
             : t(
@@ -156,7 +159,9 @@ export default function UserPageValidators({
         <div className={IDENTITY_CARD_CLASS}>{body}</div>
       </IdentitySection>
       <div className={IDENTITY_CARD_CLASS}>
-        <ComingRow label={t(locale, "identityPage.validators.validatingToday")} />
+        <ComingRow
+          label={t(locale, "identityPage.validators.validatingToday")}
+        />
         <ComingRow label={t(locale, "identityPage.validators.awards")} />
         <ComingRow label={t(locale, "identityPage.validators.days")} />
       </div>

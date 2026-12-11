@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
@@ -108,7 +109,9 @@ export default function UserPageControl({
                       ? t(locale, "identityPage.control.recoverySet")
                       : t(locale, "identityPage.control.recoveryNotSet")}
                   </IdentityFact>
-                  <IdentityFact label={t(locale, "identityPage.control.devices")}>
+                  <IdentityFact
+                    label={t(locale, "identityPage.control.devices")}
+                  >
                     {t(
                       locale,
                       read.devices === 1
@@ -126,7 +129,9 @@ export default function UserPageControl({
                         })
                       : t(locale, "identityPage.control.autoApproveOff")}
                   </IdentityFact>
-                  <IdentityFact label={t(locale, "identityPage.control.waiting")}>
+                  <IdentityFact
+                    label={t(locale, "identityPage.control.waiting")}
+                  >
                     {formatInteger(locale, read.control?.pending.length ?? 0)}
                   </IdentityFact>
                 </>
@@ -138,7 +143,13 @@ export default function UserPageControl({
           ) : null}
           {isOwn ? (
             <p className="tw-m-0 tw-text-[13px] tw-leading-5 tw-text-iron-400">
-              {t(locale, "identityPage.control.readOnly")}
+              {t(locale, "identityPage.control.readOnly")}{" "}
+              <Link
+                href="/network/identity"
+                className="desktop-hover:hover:tw-text-primary-200 tw-font-medium tw-text-primary-300 tw-no-underline"
+              >
+                {t(locale, "identityPage.control.changeLink")}
+              </Link>
             </p>
           ) : null}
         </div>

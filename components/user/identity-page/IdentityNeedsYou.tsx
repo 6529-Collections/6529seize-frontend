@@ -69,7 +69,7 @@ export default function IdentityNeedsYou({
             </span>
             <Link
               href={walletsHref}
-              className="tw-font-semibold tw-text-primary-300 tw-no-underline desktop-hover:hover:tw-text-primary-200"
+              className="desktop-hover:hover:tw-text-primary-200 tw-font-semibold tw-text-primary-300 tw-no-underline"
             >
               {t(locale, "identityPage.needs.open")}
             </Link>

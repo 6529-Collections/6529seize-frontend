@@ -51,7 +51,9 @@ beforeEach(() => {
 
 describe("IdentityNeedsYou", () => {
   it("lists $fake6529 to claim and a shared wallet's payment on your own identity", () => {
-    auth.mockReturnValue({ connectedProfile: apiIdentity("northlight") } as never);
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
     expect(
       screen.getByRole("heading", { name: "Anything that needs you" })
@@ -79,13 +81,17 @@ describe("IdentityNeedsYou", () => {
     expect(holdings).toHaveBeenLastCalledWith([]);
     expect(approvals).toHaveBeenLastCalledWith([], false);
 
-    auth.mockReturnValue({ connectedProfile: apiIdentity("quietharbor") } as never);
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("quietharbor"),
+    } as never);
     rerender(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows nothing on your own identity when nothing waits", () => {
-    auth.mockReturnValue({ connectedProfile: apiIdentity("northlight") } as never);
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
     holdings.mockReturnValue(
       settled(NORTH_HOLDINGS.map((row) => ({ ...row, waiting: "0" }))) as never
     );

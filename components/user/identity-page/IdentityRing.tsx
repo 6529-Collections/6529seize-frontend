@@ -93,7 +93,9 @@ function RingValidatorMark({
         className="tw-fill-iron-950 tw-stroke-primary-400"
         strokeWidth={1.2}
       />
-      <g transform={`translate(${(r - 6 * k * 0.7).toFixed(2)} ${(r - 6 * k * 0.7).toFixed(2)}) scale(${(k * 0.7).toFixed(3)})`}>
+      <g
+        transform={`translate(${(r - 6 * k * 0.7).toFixed(2)} ${(r - 6 * k * 0.7).toFixed(2)}) scale(${(k * 0.7).toFixed(3)})`}
+      >
         <path
           d="M6 3 3 8.6h6L6 3Z"
           fill="none"
@@ -382,7 +384,12 @@ function IdentityRingRow({
               strokeWidth={2}
             />
             {runs ? (
-              <RingValidatorMark x={x + 8} y={cy + 8} size={12} label={markLabel} />
+              <RingValidatorMark
+                x={x + 8}
+                y={cy + 8}
+                size={12}
+                label={markLabel}
+              />
             ) : null}
           </g>
         );

@@ -31,7 +31,9 @@ export default function UserPageHistory({
         />
       </div>
       <div className={IDENTITY_CARD_CLASS}>
-        <ComingRow label={t(locale, "identityPage.history.chainTransactions")} />
+        <ComingRow
+          label={t(locale, "identityPage.history.chainTransactions")}
+        />
       </div>
     </div>
   );

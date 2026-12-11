@@ -13,9 +13,7 @@ export const quiet = fixture.quietharbor;
 
 const hex = (value: string) => value as `0x${string}`;
 
-export function apiIdentity(
-  which: "northlight" | "quietharbor"
-): ApiIdentity {
+export function apiIdentity(which: "northlight" | "quietharbor"): ApiIdentity {
   const wallets =
     which === "northlight"
       ? [north.primary, north.validatorWallet, north.madeWallet]

@@ -175,7 +175,7 @@ function ManageWallets({
       </p>
       <Link
         href="/network/identity#chain-identity-wallets"
-        className="tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline desktop-hover:hover:tw-text-primary-200"
+        className="desktop-hover:hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
       >
         {t(locale, "identityPage.wallets.manageLink")}
       </Link>
@@ -248,6 +248,7 @@ export default function UserPageWallets({
         <div className={IDENTITY_CARD_CLASS}>
           <UserPageIdentityStatementsConsolidatedAddresses
             profile={profile}
+            heading={t(locale, "identityPage.wallets.each")}
             walletDetails={(wallet) => (
               <WalletChainDetails
                 holdings={byWallet.get(wallet)}
@@ -275,4 +276,3 @@ export default function UserPageWallets({
     </div>
   );
 }
-

@@ -155,7 +155,10 @@ export async function readIdentityValidators(
     identity.validatorSeat?.account ?? identity.seatDefault?.account ?? null;
   const standsFor =
     named ?? (withValidators.length === 1 ? (withValidators[0] ?? null) : null);
-  return { standsFor: standsFor ? (lower(standsFor) as Hex) : null, validators };
+  return {
+    standsFor: standsFor ? (lower(standsFor) as Hex) : null,
+    validators,
+  };
 }
 
 /** What one wallet holds on the 6529 chain. */
@@ -164,7 +167,10 @@ export interface WalletHoldings {
   /** $fake6529, in whole units with up to 18 decimals, as a decimal string. */
   readonly balance: string;
   /** Other assets made on the chain: their symbol and amount. */
-  readonly assets: readonly { readonly symbol: string; readonly amount: string }[];
+  readonly assets: readonly {
+    readonly symbol: string;
+    readonly amount: string;
+  }[];
   /** 6529 NFT pieces held, and how many works they are of. */
   readonly pieces: number;
   readonly works: number;
@@ -181,7 +187,8 @@ interface AssetRow {
 
 /** A base-unit integer as a decimal string with `decimals` places, trimmed. */
 export function unitsToDecimal(raw: unknown, decimals: number): string {
-  const text = typeof raw === "string" || typeof raw === "number" ? `${raw}` : "";
+  const text =
+    typeof raw === "string" || typeof raw === "number" ? `${raw}` : "";
   if (!/^\d+$/.test(text)) {
     return "0";
   }

@@ -112,7 +112,11 @@ export default function UserStatsRow({
             >
               <span className={styles["value"]}>{value}</span>{" "}
               <span className={styles["label"]}>
-                {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+                {getUserStatsRowMessage(
+                  `user.statsRow.labels.${id}`,
+                  {},
+                  locale
+                )}
               </span>
               {showRate && (
                 <>

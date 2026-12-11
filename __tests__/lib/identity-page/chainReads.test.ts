@@ -89,7 +89,9 @@ describe("the identity page's chain reads", () => {
   });
 
   it("reads no validators and no standing wallet for an identity with none", async () => {
-    const read = await readIdentityValidators(await identityOf(quiet.wallets[0]!));
+    const read = await readIdentityValidators(
+      await identityOf(quiet.wallets[0]!)
+    );
     expect(read).toEqual({ standsFor: null, validators: [] });
   });
 

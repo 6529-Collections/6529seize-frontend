@@ -83,7 +83,9 @@ beforeEach(() => {
   jest
     .mocked(useIdentityValidators)
     .mockReturnValue(settled(NORTH_VALIDATORS) as never);
-  jest.mocked(useWalletHoldings).mockReturnValue(settled(NORTH_HOLDINGS) as never);
+  jest
+    .mocked(useWalletHoldings)
+    .mockReturnValue(settled(NORTH_HOLDINGS) as never);
 });
 
 describe("WalletShortcuts", () => {
@@ -122,7 +124,9 @@ describe("UserPageWallets", () => {
     expect(
       screen.getByText("8 pieces of 2 works · 120 GOLD")
     ).toBeInTheDocument();
-    expect(screen.getByText("25 $fake6529 waiting to claim")).toBeInTheDocument();
+    expect(
+      screen.getByText("25 $fake6529 waiting to claim")
+    ).toBeInTheDocument();
     // The validator mark sits on the wallet that stands for the identity.
     const standing = document.querySelector(
       `[data-wallet="${north.validatorWallet}"]`
@@ -136,7 +140,9 @@ describe("UserPageWallets", () => {
     transactionsOn.mockReturnValue(true);
     signedInAs("quietharbor");
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
-    expect(screen.queryByRole("link", { name: "Send" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Send" })
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText("Add a wallet or leave this identity")
     ).not.toBeInTheDocument();
@@ -148,7 +154,9 @@ describe("UserPageWallets", () => {
     const { rerender } = render(
       <UserPageWallets profile={apiIdentity("northlight")} />
     );
-    expect(screen.queryByRole("link", { name: "Send" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Send" })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Add a wallet or leave this identity" })
     ).toHaveAttribute("href", "/network/identity#chain-identity-wallets");

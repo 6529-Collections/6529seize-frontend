@@ -39,10 +39,14 @@ beforeEach(() => {
 
 describe("UserPageControl", () => {
   it("shows your own signing rules, recovery, devices and Auto-approve, read-only", () => {
-    auth.mockReturnValue({ connectedProfile: apiIdentity("northlight") } as never);
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
     render(<UserPageControl profile={apiIdentity("northlight")} />);
     expect(control).toHaveBeenLastCalledWith(north.principalId);
-    expect(screen.getByText("Not merged into another identity")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not merged into another identity")
+    ).toBeInTheDocument();
     expect(screen.getByText("2 wallets sign together")).toBeInTheDocument();
     expect(screen.getByText("2 of 3 wallets")).toBeInTheDocument();
     expect(screen.getByText("Set")).toBeInTheDocument();
@@ -56,7 +60,9 @@ describe("UserPageControl", () => {
     auth.mockReturnValue({ connectedProfile: null } as never);
     render(<UserPageControl profile={apiIdentity("northlight")} />);
     expect(control).toHaveBeenLastCalledWith(null);
-    expect(screen.getByText("Not merged into another identity")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not merged into another identity")
+    ).toBeInTheDocument();
     expect(screen.queryByText("Signing rules")).not.toBeInTheDocument();
     expect(screen.queryByText("Recovery code")).not.toBeInTheDocument();
     expect(screen.queryByText("Recovery contacts")).not.toBeInTheDocument();

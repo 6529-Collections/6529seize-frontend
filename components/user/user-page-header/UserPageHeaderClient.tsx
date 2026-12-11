@@ -249,7 +249,7 @@ function ProfileHeaderContent({
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-gap-x-6"}`}
+        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-grid-rows-[auto_auto_auto_1fr] lg:tw-gap-x-6"}`}
       >
         <div
           className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
@@ -317,7 +317,7 @@ function ProfileHeaderContent({
         </div>
 
         <div
-          className="tw-mb-4 tw-min-w-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-pt-2"
+          className="tw-mb-4 tw-min-w-0 lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-pt-2"
           data-identity-header-ring=""
         >
           <IdentityHeaderRing profile={profile} name={profileLabel} />
