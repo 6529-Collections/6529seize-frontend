@@ -2358,7 +2358,7 @@ test("announcement replies preserve the unread badge and top-level timestamp", a
     },
     created_at: now,
     serial_no: 501,
-    reply_to_drop: { id: latest.id },
+    reply_to_drop: { id: latest.id, chain_id: null },
   };
   await page.route("**/api/settings", (route) =>
     route.fulfill({ json: { announcements_wave_id: ANNOUNCEMENTS } })

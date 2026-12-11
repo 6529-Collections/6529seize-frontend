@@ -14,6 +14,9 @@
 import { HttpFile } from '../http/http';
 
 export class ApiCreateNewProfileProxy {
+    /**
+    * In a request, also takes the chain id (0x + 64 hex digits) of the identity.
+    */
     'target_id': string;
 
     static readonly discriminator: string | undefined = undefined;

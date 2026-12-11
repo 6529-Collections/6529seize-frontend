@@ -25,6 +25,10 @@ export class ApiIdentity {
     */
     'id': string | null;
     /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
+    /**
     * The handle, in its own letter case.
     */
     'handle': string | null;
@@ -90,6 +94,12 @@ export class ApiIdentity {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

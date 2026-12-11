@@ -18,7 +18,12 @@ jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
   useLegacyDmClosed: () => mockLegacyDmsClosed,
 }));
 const wave = { id: "wave-1", name: "Main Stage" } as ApiWave;
-const author = { id: "author-1", handle: "alice", pfp: null };
+const author = {
+  id: "author-1",
+  chain_id: null,
+  handle: "alice",
+  pfp: null,
+};
 const props = () => ({
   query: "",
   onQueryChange: jest.fn(),
@@ -78,6 +83,25 @@ it("chooses an author with the keyboard while preserving text", async () => {
 });
 
 it("uses global profiles when the wave chip is removed", async () => {
+  const chainId = `0x${"b".repeat(64)}`;
+  jest
+    .mocked(commonApiFetch)
+    .mockResolvedValue([
+      { profile_id: "author-2", chain_id: chainId, handle: "bob", pfp: null },
+    ]);
+  const callbacks = mount({ wave: null, query: "from: bob" });
+  fireEvent.focus(screen.getByRole("combobox"));
+  fireEvent.click(await screen.findByRole("option", { name: "@ bob" }));
+  expect(callbacks.onAuthorChange).toHaveBeenCalledWith({
+    id: "author-2",
+    chain_id: chainId,
+    handle: "bob",
+    pfp: null,
+  });
+  expect(fetchWaveSearchAuthors).not.toHaveBeenCalled();
+});
+
+it("gives a global profile without a chain id a null chain id", async () => {
   jest
     .mocked(commonApiFetch)
     .mockResolvedValue([{ profile_id: "author-2", handle: "bob", pfp: null }]);
@@ -86,10 +110,10 @@ it("uses global profiles when the wave chip is removed", async () => {
   fireEvent.click(await screen.findByRole("option", { name: "@ bob" }));
   expect(callbacks.onAuthorChange).toHaveBeenCalledWith({
     id: "author-2",
+    chain_id: null,
     handle: "bob",
     pfp: null,
   });
-  expect(fetchWaveSearchAuthors).not.toHaveBeenCalled();
 });
 
 it("replaces the selected wave from autocomplete and Escape dismisses suggestions", async () => {
