@@ -20,7 +20,8 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
-function ProfileHeaderMetaItem({
+/** One item of the header's meta row, after its dot. */
+export function ProfileHeaderMetaItem({
   children,
   suppressHydrationWarning = false,
 }: {
@@ -63,7 +64,7 @@ export default function UserPageHeaderName({
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta";
   readonly titleAccessory?: ReactNode;
-  /** After the 6529.io date: the identity's date on the 6529 chain. */
+  /** After the dates: the identity's date on the 6529 chain, as a meta item. */
   readonly metaAccessory?: ReactNode;
 }) {
   const displayName = getUserProfileHeaderDisplayName(profile, mainAddress);

@@ -1,8 +1,9 @@
 "use client";
 
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { dayMonthYear } from "@/lib/identity-page/dayMonthYear";
+import { ProfileHeaderMetaItem } from "@/components/user/user-page-header/name/UserPageHeaderName";
+import { formatUserProfileHeaderValidatorSince } from "@/components/user/user-page-header/user-page-header.messages";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -50,29 +51,24 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   };
 }
 
-/** "· On the chain since {date}", once the chain says when. */
+/**
+ * "On the chain since {date}", once the chain says when: an item of the
+ * header's meta row, dated the way "Validator since" is, as a UTC day.
+ */
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
-  const locale = useBrowserLocale();
   const { chainIdentity } = useIdentityChainSummary(profile);
   const since = useChainSince(chainIdentity);
   if (typeof since.data !== "number") {
     return null;
   }
   return (
-    // On a phone it takes its own line, without the dot that would start it.
-    <div
-      className="tw-flex tw-flex-shrink-0 tw-basis-full tw-items-center tw-gap-2 sm:tw-basis-auto"
-      data-chain-since=""
-    >
-      <span
-        aria-hidden="true"
-        className="tw-hidden tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400 sm:tw-block"
-      />
-      <p className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400">
-        {t(locale, "identityPage.header.onChainSince", {
-          date: dayMonthYear(locale, since.data),
+    // The wrapper draws no box, so the item sits in the row as the others do.
+    <div className="tw-contents" data-chain-since="">
+      <ProfileHeaderMetaItem>
+        {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
+          date: formatUserProfileHeaderValidatorSince(since.data),
         })}
-      </p>
+      </ProfileHeaderMetaItem>
     </div>
   );
 }
