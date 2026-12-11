@@ -596,11 +596,11 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
           </div>
         </div>
 
-        {details ? (
+        {details === undefined || details === null ? null : (
           <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-px-3 tw-py-2.5">
             {details}
           </div>
-        ) : null}
+        )}
 
         {isOpen && (
           <div

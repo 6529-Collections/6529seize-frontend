@@ -130,6 +130,55 @@ function satellites(
   });
 }
 
+/** The wide ring's width across: narrower for one or two wallets. */
+function ringRx(n: number): number {
+  if (n === 1) return 110;
+  if (n === 2) return 100;
+  return 130;
+}
+
+/** The wide ring's height: taller as wallets are added. */
+function ringRy(n: number): number {
+  if (n > 8) return 140;
+  if (n > 4) return 100;
+  return 76;
+}
+
+/** Where a bead sits around the hub, in radians; one wallet on the right. */
+function beadAngle(i: number, n: number): number {
+  if (n === 1) return 0;
+  if (n === 2) return i === 0 ? Math.PI : 0;
+  const offset = n % 2 === 1 ? 0 : Math.PI / n;
+  return -Math.PI / 2 + (2 * Math.PI * i) / n + offset;
+}
+
+/** -1 for a bead straight above the hub, 1 straight below, else 0. */
+function centredSide(a: number, n: number): number {
+  if (n > 3 || Math.abs(Math.cos(a)) > 0.25) return 0;
+  return Math.sign(Math.sin(a));
+}
+
+/**
+ * Where a bead's address and its tag go: over a bead above the hub (the
+ * tag over the address), under one below it, otherwise beside it.
+ */
+function beadLabel(x: number, y: number, a: number, n: number) {
+  const side = centredSide(a, n);
+  if (side === -1) {
+    return { anchor: "middle" as const, lx: x, ly: y - 16, tagY: y - 32 };
+  }
+  if (side === 1) {
+    return { anchor: "middle" as const, lx: x, ly: y + 26, tagY: y + 42 };
+  }
+  const right = Math.cos(a) >= 0;
+  return {
+    anchor: right ? ("start" as const) : ("end" as const),
+    lx: right ? x + 20 : x - 20,
+    ly: y + 4,
+    tagY: y + 20,
+  };
+}
+
 /** The wide ring, for the header's right column. */
 function IdentityRingFigure({
   name,
@@ -144,25 +193,13 @@ function IdentityRingFigure({
   const n = wallets.length;
   const W = 440;
   const R = 50;
-  const rx = n === 1 ? 110 : n === 2 ? 100 : 130;
-  const ry = n > 8 ? 140 : n > 4 ? 100 : 76;
-  const angles = wallets.map((_, i) =>
-    n === 1
-      ? 0
-      : n === 2
-        ? i === 0
-          ? Math.PI
-          : 0
-        : -Math.PI / 2 + (2 * Math.PI * i) / n + (n % 2 ? 0 : Math.PI / n)
-  );
+  const rx = ringRx(n);
+  const ry = ringRy(n);
+  const angles = wallets.map((_, i) => beadAngle(i, n));
   // A bead straight above or below the hub carries its labels over or
   // under it: two lines of room there, otherwise room for validator dots.
-  function centred(a: number) {
-    return n <= 3 && Math.abs(Math.cos(a)) <= 0.25;
-  }
-  const side = (a: number) => (centred(a) ? Math.sign(Math.sin(a)) : 0);
-  const top = angles.some((a) => side(a) === -1) ? 46 : 24;
-  const bottom = angles.some((a) => side(a) === 1) ? 46 : 24;
+  const top = angles.some((a) => centredSide(a, n) === -1) ? 46 : 24;
+  const bottom = angles.some((a) => centredSide(a, n) === 1) ? 46 : 24;
   const cy = n === 1 ? R + 8 : ry + top;
   const H = n === 1 ? 2 * R + 16 : cy + ry + bottom;
   const cx = W / 2;
@@ -200,14 +237,7 @@ function IdentityRingFigure({
         const d = Math.hypot(dx, dy) || 1;
         const isPrimary = same(wallet, primary);
         const runs = validators > 0 && same(wallet, standsFor);
-        const cos = Math.cos(a);
-        const anchor = centred(a) ? "middle" : cos >= 0 ? "start" : "end";
-        const lx = anchor === "start" ? x + 20 : anchor === "end" ? x - 20 : x;
-        const below = anchor === "middle" && Math.sin(a) > 0;
-        // Above a top bead the tag sits over the address; elsewhere under it.
-        const above = anchor === "middle" && !below;
-        const ly = anchor === "middle" ? (below ? y + 26 : y - 16) : y + 4;
-        const tagY = above ? ly - 16 : ly + 16;
+        const { anchor, lx, ly, tagY } = beadLabel(x, y, a, n);
         const tag = isPrimary && tags ? primaryWord : null;
         return (
           <g key={wallet} data-wallet={wallet}>

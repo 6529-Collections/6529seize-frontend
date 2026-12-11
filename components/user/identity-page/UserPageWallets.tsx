@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { Hex } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import ChainIdentityWallets from "@/components/chain-identity/ChainIdentityWallets";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
-import type { ChainIdentityRead } from "@/lib/identity-page/chainReads";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -16,7 +14,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
-import type { WalletHoldings } from "@/lib/identity-page/chainReads";
+import type {
+  ChainIdentityRead,
+  WalletHoldings,
+} from "@/lib/identity-page/chainReads";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import {
@@ -158,7 +159,7 @@ function ManageWallets({
   if (isChainIdentityEnabled() && active && inIdentity && identity && address) {
     return (
       <ChainIdentityWallets
-        wallet={address as Hex}
+        wallet={address}
         config={config}
         identity={identity}
         rejoinWaitMs={null}

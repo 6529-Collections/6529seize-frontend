@@ -8,6 +8,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import IdentityRing from "./IdentityRing";
 import {
+  primaryWalletOf,
   useChainIdentityOf,
   useChainSince,
   useIdentityValidators,
@@ -30,13 +31,12 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
   const identity = useChainIdentityOf(profile);
   const chainIdentity = identity.data ?? null;
   const validators = useIdentityValidators(chainIdentity);
-  const wallets = chainIdentity?.wallets.length
-    ? chainIdentity.wallets.map((wallet) => wallet.toLowerCase())
-    : walletsOf(profile);
+  const wallets =
+    chainIdentity && chainIdentity.wallets.length > 0
+      ? chainIdentity.wallets.map((wallet) => wallet.toLowerCase())
+      : walletsOf(profile);
   const primary =
-    chainIdentity?.primary?.toLowerCase() ??
-    profile.primary_wallet?.toLowerCase() ??
-    null;
+    chainIdentity?.primary.toLowerCase() ?? primaryWalletOf(profile);
   const count = validators.data?.validators.length ?? 0;
   return {
     identity,

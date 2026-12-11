@@ -20,21 +20,22 @@ const { Page, generateMetadata } = createUserTabPage<{
     </div>
   ),
   // The Activity Log the Identity tab showed, from its first page.
-  getTabProps: async ({ profile }) => ({
-    initialActivityLogParams: {
-      page: 1,
-      pageSize: 10,
-      logTypes: getProfileLogTypes({ logTypes: [] }),
-      matter: null,
-      targetType: ProfileActivityFilterTargetType.ALL,
-      handleOrWallet: (
-        profile.handle ??
-        profile.wallets?.[0]?.wallet ??
-        ""
-      ).toLowerCase(),
-      groupId: null,
-    },
-  }),
+  getTabProps: ({ profile }) =>
+    Promise.resolve({
+      initialActivityLogParams: {
+        page: 1,
+        pageSize: 10,
+        logTypes: getProfileLogTypes({ logTypes: [] }),
+        matter: null,
+        targetType: ProfileActivityFilterTargetType.ALL,
+        handleOrWallet: (
+          profile.handle ??
+          profile.wallets?.[0]?.wallet ??
+          ""
+        ).toLowerCase(),
+        groupId: null,
+      },
+    }),
 });
 
 export default Page;

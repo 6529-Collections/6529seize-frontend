@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactElement } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import type { IdentityControlRead } from "@/lib/identity-page/chainReads";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -18,6 +20,95 @@ import {
 } from "./identityPageUi";
 import { identityName } from "./identityName";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
+
+/** What the Control card says while the chain has no answer, else null. */
+function controlState({
+  summary,
+  control,
+  name,
+  locale,
+}: {
+  readonly summary: ReturnType<typeof useIdentityChainSummary>;
+  readonly control: ReturnType<typeof useIdentityControl>;
+  readonly name: string;
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+}): ReactElement | null {
+  if (!readsChain()) {
+    return <ChainReadState state="no-gateway" />;
+  }
+  if (summary.identity.isError || control.isError) {
+    return (
+      <ChainReadState
+        state="error"
+        onRetry={() => {
+          void summary.identity.refetch();
+          void control.refetch();
+        }}
+      />
+    );
+  }
+  if (summary.identity.isPending) {
+    return <ChainReadState state="reading" />;
+  }
+  if (!summary.chainIdentity) {
+    return (
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "identityPage.common.notInIdentity", { name })}
+      </p>
+    );
+  }
+  return null;
+}
+
+/** Your own signing rules, wallets, recovery code, devices and Auto-approve. */
+function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
+  const locale = useBrowserLocale();
+  const seniors = read.control?.seniors ?? null;
+  const walletCount = read.control?.wallets.length ?? null;
+  return (
+    <>
+      <IdentityFact label={t(locale, "identityPage.control.signingRules")}>
+        {read.rules
+          ? t(locale, "identityPage.control.rules", {
+              count: formatInteger(locale, read.rules.members),
+            })
+          : t(locale, "identityPage.control.noRules")}
+      </IdentityFact>
+      {seniors !== null && walletCount !== null ? (
+        <IdentityFact label={t(locale, "identityPage.control.wallets")}>
+          {t(locale, "identityPage.control.seniors", {
+            count: formatInteger(locale, seniors),
+            total: formatInteger(locale, walletCount),
+          })}
+        </IdentityFact>
+      ) : null}
+      <IdentityFact label={t(locale, "identityPage.control.recoveryCode")}>
+        {read.rules?.recovery
+          ? t(locale, "identityPage.control.recoverySet")
+          : t(locale, "identityPage.control.recoveryNotSet")}
+      </IdentityFact>
+      <IdentityFact label={t(locale, "identityPage.control.devices")}>
+        {t(
+          locale,
+          read.devices === 1
+            ? "identityPage.control.devicesCount.one"
+            : "identityPage.control.devicesCount.other",
+          { count: formatInteger(locale, read.devices) }
+        )}
+      </IdentityFact>
+      <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
+        {read.autoApprove > 0
+          ? t(locale, "identityPage.control.autoApproveOn", {
+              count: formatInteger(locale, read.autoApprove),
+            })
+          : t(locale, "identityPage.control.autoApproveOff")}
+      </IdentityFact>
+      <IdentityFact label={t(locale, "identityPage.control.waiting")}>
+        {formatInteger(locale, read.control?.pending.length ?? 0)}
+      </IdentityFact>
+    </>
+  );
+}
 
 /**
  * The Control tab, read-only on 6529.io: whether the identity is merged
@@ -39,35 +130,12 @@ export default function UserPageControl({
     isOwn ? (chainIdentity?.principalId ?? null) : null
   );
 
-  let state = null;
-  if (!readsChain()) {
-    state = <ChainReadState state="no-gateway" />;
-  } else if (summary.identity.isError || control.isError) {
-    state = (
-      <ChainReadState
-        state="error"
-        onRetry={() => {
-          void summary.identity.refetch();
-          void control.refetch();
-        }}
-      />
-    );
-  } else if (summary.identity.isPending) {
-    state = <ChainReadState state="reading" />;
-  } else if (!chainIdentity) {
-    state = (
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "identityPage.common.notInIdentity", { name })}
-      </p>
-    );
-  }
+  const state = controlState({ summary, control, name, locale });
 
   const merged = chainIdentity?.mergedInto
     ? t(locale, "identityPage.control.mergedInto")
     : t(locale, "identityPage.control.notMerged");
   const read = control.data;
-  const seniors = read?.control?.seniors ?? null;
-  const walletCount = read?.control?.wallets.length ?? null;
 
   return (
     <div className="tw-space-y-6" data-identity-tab="control">
@@ -81,61 +149,7 @@ export default function UserPageControl({
               <IdentityFact label={t(locale, "identityPage.control.merged")}>
                 {merged}
               </IdentityFact>
-              {isOwn && read ? (
-                <>
-                  <IdentityFact
-                    label={t(locale, "identityPage.control.signingRules")}
-                  >
-                    {read.rules
-                      ? t(locale, "identityPage.control.rules", {
-                          count: formatInteger(locale, read.rules.members),
-                        })
-                      : t(locale, "identityPage.control.noRules")}
-                  </IdentityFact>
-                  {seniors !== null && walletCount !== null ? (
-                    <IdentityFact
-                      label={t(locale, "identityPage.control.wallets")}
-                    >
-                      {t(locale, "identityPage.control.seniors", {
-                        count: formatInteger(locale, seniors),
-                        total: formatInteger(locale, walletCount),
-                      })}
-                    </IdentityFact>
-                  ) : null}
-                  <IdentityFact
-                    label={t(locale, "identityPage.control.recoveryCode")}
-                  >
-                    {read.rules?.recovery
-                      ? t(locale, "identityPage.control.recoverySet")
-                      : t(locale, "identityPage.control.recoveryNotSet")}
-                  </IdentityFact>
-                  <IdentityFact
-                    label={t(locale, "identityPage.control.devices")}
-                  >
-                    {t(
-                      locale,
-                      read.devices === 1
-                        ? "identityPage.control.devicesCount.one"
-                        : "identityPage.control.devicesCount.other",
-                      { count: formatInteger(locale, read.devices) }
-                    )}
-                  </IdentityFact>
-                  <IdentityFact
-                    label={t(locale, "identityPage.control.autoApprove")}
-                  >
-                    {read.autoApprove > 0
-                      ? t(locale, "identityPage.control.autoApproveOn", {
-                          count: formatInteger(locale, read.autoApprove),
-                        })
-                      : t(locale, "identityPage.control.autoApproveOff")}
-                  </IdentityFact>
-                  <IdentityFact
-                    label={t(locale, "identityPage.control.waiting")}
-                  >
-                    {formatInteger(locale, read.control?.pending.length ?? 0)}
-                  </IdentityFact>
-                </>
-              ) : null}
+              {isOwn && read ? <OwnControlFacts read={read} /> : null}
             </dl>
           )}
           {isOwn && !state && control.isPending ? (

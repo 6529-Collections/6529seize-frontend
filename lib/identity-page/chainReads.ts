@@ -226,10 +226,10 @@ export async function readWalletHoldings(
     }),
     readHeld(address, signal),
   ]);
-  const rows = Array.isArray(assets) ? assets : [];
+  const rows: readonly AssetRow[] = assets ?? [];
   const currency = rows.find((row) => asNumber(row.kind) === KIND_CURRENCY);
   const others = rows
-    .filter((row) => row !== currency && asText(row.symbol))
+    .filter((row) => row !== currency && asText(row.symbol) !== null)
     .map((row) => ({
       symbol: asText(row.symbol) ?? "",
       amount: unitsToDecimal(row.amount, asNumber(row.decimals) ?? 0),
