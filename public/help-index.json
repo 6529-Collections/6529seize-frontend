@@ -1521,7 +1521,7 @@
       ],
       "facts": [
         "6529 AI runs open-weights AI models on the person's own computer, and they chat with them in their browser. Its download page is /ai.",
-        "Its pages: /ai/guide installs it on a Mac, Windows or Linux and starts a first chat; /ai/models lists every model it knows by section, with what runs in the app today and the GPU memory each needs; /ai/models/pinned lists every model 6529 pins on IPFS for 6529 AI, with each one's folder and manifest CIDs, license, engine and size, and steps to pin the models with Kubo (a conditional license's CIDs come after the visitor accepts it on its row, and models whose license doesn't apply in some territories link to Hugging Face instead of CIDs); /ai/use walks through real use (chat, pictures, images, speech to text, app keys, the API and the command line); /ai/known-issues lists the known bugs and what isn't tested yet; /ai/releases lists every release in the signed release list, newest first, with each file's SHA-256.",
+        "Its pages: /ai/guide installs it on a Mac, Windows or Linux and starts a first chat; /ai/models lists every model it knows by section, with what runs in the app today and the GPU memory each needs; /ai/models/pinned lists every model 6529 pins on IPFS for 6529 AI, with each one's folder and manifest CIDs, license, engine and size, and steps to pin the models with Kubo (a conditional license's CIDs come after the visitor accepts it on its row, and for models whose license doesn't apply in some territories the site reads the visitor's country from their network address, offers the license only where it applies, and links to Hugging Face elsewhere); /ai/use walks through real use (chat, pictures, images, speech to text, app keys, the API and the command line); /ai/known-issues lists the known bugs and what isn't tested yet; /ai/releases lists every release in the signed release list, newest first, with each file's SHA-256.",
         "It is an untested test release: every /ai page says so, with a link to Known issues.",
         "Open it from 6529 AI in the primary navigation, after Join 6529 or Validator, from the 6529 AI section of /about/6529-apps, or from page search.",
         "Search engines don't index the /ai pages."
@@ -2790,6 +2790,47 @@
       "source_refs": ["ops/docs/network/feature-tdh-consolidation.md"]
     },
     {
+      "id": "network.approvals",
+      "kind": "route",
+      "title": "6529 Approvals",
+      "aliases": [
+        "6529 approvals",
+        "approvals contract",
+        "how a safe signs on the 6529 network",
+        "safe signing on the 6529 network",
+        "multisig on the 6529 network",
+        "contract wallet signing",
+        "safe validator keys",
+        "safe network proposal vote",
+        "review the approvals contract"
+      ],
+      "keywords": [
+        "approvals",
+        "safe",
+        "multisig",
+        "contract wallet",
+        "ethereum",
+        "sepolia",
+        "validator keys",
+        "review"
+      ],
+      "facts": [
+        "The 6529 Approvals page at /network/approvals explains how a Safe will sign on the 6529 Network. This is not live yet: the 6529 Network does not read approvals today. The plan has four steps. Enough of the Safe's owners sign. The Safe records its approval on Ethereum by calling the 6529 Approvals contract. Validators read the record once Ethereum has made it final, about 22 minutes later. The 6529 Network then treats the record as the Safe's signature on that one action.",
+        "As of 10 December 2026, 6529 Approvals is on Sepolia, an Ethereum test network, for testing. It is not on Ethereum mainnet, and the 6529 Network does not read approvals yet, so a Safe cannot sign on the 6529 Network this way today.",
+        "Not live yet: the 6529 Network does not read approvals today. Once it does, each approval is one Ethereum transaction from the Safe, for one action on one 6529 network, the main network or a test network. A Safe will be able to sign one action of its own (move its balance, claim an award, or choose the wallet that receives its mints and airdrops), name validator keys that validate with the Safe's own TDH, or vote on a network proposal with the Safe's own TDH. Naming a delegate that acts for the Safe also waits for delegate rules, which the 6529 Network does not run yet.",
+        "The 6529 Approvals contract only writes down approvals. It cannot take or send funds and never asks for access to tokens. Nobody can approve for a Safe except that Safe. The contract has no owner and no admin, and once deployed it can never be changed. Whoever can make a Safe act can approve anything for it: enough of its owners, a module they added, or whoever set the Safe up. A record cannot be erased or changed, and an approval does not expire on its own.",
+        "Reviewers who wrote none of the code reviewed the first version of the contract six times and the second version once. It has had no external audit. Its source is not public yet, so the page links to no source repository. For questions and feedback, the page points to the Ministry of Validation wave.",
+        "The Technical facts section of the page lists the contract on Sepolia: address 0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e, code hash 0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff, deployed on 10 December 2026 at block 12,310,538, compiled with Solidity 0.8.37, under the MIT license."
+      ],
+      "canonical_path": "/network/approvals",
+      "related_paths": ["/safe-collecting", "/network/identity", "/validator"],
+      "tags": ["network", "approvals", "safe", "validator"],
+      "source_refs": [
+        "ops/docs/network/feature-6529-approvals.md",
+        "app/network/approvals/approvalsRepo.ts"
+      ]
+    },
+    {
       "id": "network.definitions",
       "kind": "glossary",
       "title": "Network definitions",
@@ -3933,6 +3974,43 @@
       ]
     },
     {
+      "id": "network.chain-id-links",
+      "kind": "business_rule",
+      "title": "Links by chain id",
+      "aliases": [
+        "chain id link",
+        "0x link",
+        "open a wave by chain id",
+        "open a profile by chain id",
+        "wave chain id",
+        "identity chain id"
+      ],
+      "keywords": [
+        "chain id",
+        "link",
+        "url",
+        "redirect",
+        "wave",
+        "identity",
+        "profile",
+        "6529 Network"
+      ],
+      "facts": [
+        "Waves and identities on the 6529 Network have a chain id: 0x and 64 hex digits. A wave made on the 6529 Network uses its chain id as its wave id.",
+        "For a wave that moved from 6529.io, /waves/{chainId}, /messages/{chainId} and its decision pages redirect to the same page under the wave id, with the same query string. A direct message goes to /messages/{waveId}, any other wave to /waves/{waveId}. When 6529.io's API doesn't return the wave for its chain id, for example a members-only wave the viewer can't read, the page stays at the chain id.",
+        "An identity's chain id opens its profile: /{chainId} redirects to /{handle}, on every profile tab. An identity without a handle stays at /{chainId}."
+      ],
+      "canonical_path": "/waves",
+      "related_paths": ["/waves"],
+      "tags": ["waves", "profiles", "links"],
+      "source_refs": [
+        "ops/docs/waves/feature-waves-move-to-6529-network.md",
+        "ops/docs/profiles/feature-identity-on-6529-network.md",
+        "app/waves/waves-page.shared.tsx",
+        "helpers/server.helpers.ts"
+      ]
+    },
+    {
       "id": "waves.rules",
       "kind": "workflow",
       "title": "Wave rules",
@@ -4403,6 +4481,46 @@
       "tags": ["waves", "decision", "competition", "badges", "voting"],
       "source_refs": [
         "ops/docs/waves/drop-actions/feature-wave-competition-badges.md"
+      ]
+    },
+    {
+      "id": "profiles.validator-badge",
+      "kind": "ui_affordance",
+      "title": "Validator badge",
+      "aliases": [
+        "validator badge",
+        "validator hexagon",
+        "purple hexagon",
+        "validator since",
+        "network validator badge",
+        "node badge"
+      ],
+      "keywords": [
+        "validator",
+        "badge",
+        "hexagon",
+        "6529 Network",
+        "profile",
+        "since",
+        "roster"
+      ],
+      "facts": [
+        "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
+        "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
+        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
+        "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
+        "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
+        "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
+        "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
+      ],
+      "canonical_path": "/{user}",
+      "related_paths": ["/{user}", "/waves", "/messages"],
+      "tags": ["profiles", "badges", "validator", "6529 network"],
+      "source_refs": [
+        "ops/docs/waves/drop-actions/feature-validator-badge.md",
+        "ops/docs/profiles/navigation/feature-header-summary.md",
+        "components/waves/drops/ValidatorBadge.tsx"
       ]
     },
     {

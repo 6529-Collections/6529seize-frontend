@@ -65,6 +65,7 @@ export default function CompetitionAccess({
       ? null
       : {
           id: groupId,
+          chain_id: groupQuery.data?.chain_id ?? null,
           is_hidden: !groupQuery.data,
           is_direct_message: groupQuery.data?.is_direct_message ?? false,
         };
@@ -91,7 +92,9 @@ export default function CompetitionAccess({
           : "competitions.failure"
       ),
     });
-  const changeGroup = async (next: ApiGroupDetails | null): Promise<boolean> => {
+  const changeGroup = async (
+    next: ApiGroupDetails | null
+  ): Promise<boolean> => {
     if (!editable || inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);
