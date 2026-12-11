@@ -113,7 +113,10 @@ function RunsValidators({ count }: { readonly count: number }) {
       className="tw-inline-flex tw-items-center tw-gap-1.5 tw-font-sans tw-text-xs tw-font-semibold tw-text-primary-300"
       data-runs-validators=""
     >
-      <ValidatorMark size="md" interactive={false} />
+      {/* The words beside it say the same, so it is read once. */}
+      <span aria-hidden="true" className="tw-inline-flex">
+        <ValidatorMark size="md" interactive={false} />
+      </span>
       {t(
         locale,
         count === 1

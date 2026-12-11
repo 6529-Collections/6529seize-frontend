@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import UserPageWallets from "@/components/user/identity-page/UserPageWallets";
@@ -171,6 +171,12 @@ describe("UserPageWallets", () => {
     // The badge sits inside the card's open button, so its mark is a
     // picture, never a button of its own.
     expect(badges[0]?.querySelector("button")).toBeNull();
+    // Its words say what the mark says; a screen reader hears them once.
+    expect(
+      within(badges[0] as HTMLElement).queryByRole("img", {
+        name: "Runs a validator",
+      })
+    ).toBeNull();
     // Someone else's page shows no daily limits.
     expect(screen.queryByText(/a day$/)).not.toBeInTheDocument();
   });

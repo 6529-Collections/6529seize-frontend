@@ -1,6 +1,6 @@
 // The identity page sandbox's 6529.io API answers: two made-up identities,
 // "northlight" (three wallets, two validators) and "quietharbor" (two
-// wallets, no validators). Every handle, wallet and id is invented and
+// wallets, two validators on one of them). Every handle, wallet and id is invented and
 // belongs to no one; see identityPageFixture.json.
 const fixture = require("./identityPageFixture.json");
 
