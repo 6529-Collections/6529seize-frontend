@@ -9,13 +9,15 @@ const WALLETS = [north.primary, north.validatorWallet, north.madeWallet];
 
 describe("IdentityRing", () => {
   it("captions the level, wallets and validators in plain words", () => {
-    expect(ringCaption("en-US", 134, 3, 2)).toBe(
-      "Level 134 · 3 wallets · 2 validators"
+    // Spaces inside a part don't break; the line may break after a dot.
+    const plain = (text: string) => text.replaceAll("\u00a0", "_");
+    expect(plain(ringCaption("en-US", 134, 3, 2))).toBe(
+      "Level_134_· 3_wallets_· 2_validators"
     );
-    expect(ringCaption("en-US", 61, 1, 1)).toBe(
-      "Level 61 · 1 wallet · 1 validator"
+    expect(plain(ringCaption("en-US", 61, 1, 1))).toBe(
+      "Level_61_· 1_wallet_· 1_validator"
     );
-    expect(ringCaption("en-US", 61, 2, 0)).toBe("Level 61 · 2 wallets");
+    expect(plain(ringCaption("en-US", 61, 2, 0))).toBe("Level_61_· 2_wallets");
   });
 
   it("shortens a wallet to its first and last digits", () => {
@@ -35,7 +37,7 @@ describe("IdentityRing", () => {
       />
     );
     const forms = screen.getAllByRole("img", {
-      name: "northlight: Level 134 · 3 wallets · 2 validators",
+      name: `northlight: ${ringCaption("en-US", 134, 3, 2)}`,
     });
     // The wide ring and the phone row; CSS shows one of them.
     expect(forms).toHaveLength(2);

@@ -3,7 +3,12 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
-/** "Level 134 · 3 wallets · 2 validators"; no validators, no third part. */
+const NO_BREAK = "\u00a0";
+
+/**
+ * "Level 134 · 3 wallets · 2 validators"; no validators, no third part. A
+ * narrow screen wraps it only after a dot, never inside a part.
+ */
 export function ringCaption(
   locale: SupportedLocale,
   level: number,
@@ -33,5 +38,7 @@ export function ringCaption(
       )
     );
   }
-  return parts.join(" · ");
+  return parts
+    .map((part) => part.replaceAll(" ", NO_BREAK))
+    .join(`${NO_BREAK}· `);
 }
