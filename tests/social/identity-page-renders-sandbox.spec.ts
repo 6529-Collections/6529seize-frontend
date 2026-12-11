@@ -440,7 +440,10 @@ for (const width of WIDTHS) {
                 }
                 await expect(
                   page.locator("[data-identity-needs-you]")
-                ).toHaveCount((scenario.needsYou ?? scenario.own) ? 1 : 0);
+                ).toHaveCount((scenario.needsYou ?? scenario.own) ? 1 : 0, {
+                  // A failed read shows once its retries are over.
+                  timeout: 30_000,
+                });
 
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(
