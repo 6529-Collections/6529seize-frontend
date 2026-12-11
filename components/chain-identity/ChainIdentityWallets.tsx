@@ -311,6 +311,7 @@ function leaveRulesNote(
 function bodyKeyOf(
   control:
     | { readonly policyInForce: boolean; readonly decides: boolean }
+    | null
     | undefined
 ) {
   if (control?.policyInForce === true) {
