@@ -97,6 +97,8 @@ const READONLY_SPECS = {
   publicContent: ["tests/content/public-content-readonly.spec.ts"],
   apiDocs: ["tests/api-docs/api-docs-readonly.spec.ts"],
   profileDeepLinks: ["tests/social/profile-deep-links-readonly.spec.ts"],
+  // Post-deploy only: it needs a backend that accepts chain ids.
+  chainIdRedirects: ["tests/social/chain-id-redirects-readonly.spec.ts"],
   searchWaves: ["tests/social/search-waves-readonly.spec.ts"],
   museumInstitutionalPractice: [
     "tests/museum/institutional-practice-readonly.spec.ts",
@@ -869,6 +871,13 @@ const PACKS = [
     READONLY_SPECS.profileDeepLinks
   ),
   stagingPack(
+    "chain-id-redirects-readonly",
+    "chain-id-redirects-readonly",
+    "Staging chain-id URL redirects for waves and profiles.",
+    READONLY_SPECS.chainIdRedirects,
+    { projects: [DESKTOP] }
+  ),
+  stagingPack(
     "search-waves-readonly",
     "search-waves-readonly",
     "Staging search pack.",
@@ -970,6 +979,12 @@ const PACKS = [
     "social-readonly",
     "Production waves and profile read-only canary.",
     READONLY_SPECS.social
+  ),
+  productionPack(
+    "chain-id-redirects-readonly",
+    "Production chain-id URL redirects for waves and profiles.",
+    READONLY_SPECS.chainIdRedirects,
+    ["post-deploy", "manual"]
   ),
   productionPack(
     "media-readonly",
@@ -1092,6 +1107,7 @@ const PACKS = [
       ...READONLY_SPECS.adminGuards,
       ...READONLY_SPECS.publicContent,
       ...READONLY_SPECS.profileDeepLinks,
+      ...READONLY_SPECS.chainIdRedirects,
       ...READONLY_SPECS.searchWaves,
       ...READONLY_SPECS.museumDataArchitecture,
       ...READONLY_SPECS.museumAbout,

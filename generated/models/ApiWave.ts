@@ -39,7 +39,7 @@ export class ApiWave {
     /**
     * The wave\'s id on the 6529 chain (lowercase), for an imported wave too; a wave made on the chain has it as its id. Null while 6529.io doesn\'t know it.
     */
-    'chain_id'?: string | null;
+    'chain_id': string | null;
     /**
     * Sequence number of the wave in Seize
     */

@@ -61,6 +61,7 @@ const families = [
 ];
 const profile: ApiIdentity = {
   id: "profile",
+  chain_id: null,
   handle: null,
   normalised_handle: null,
   pfp: null,

@@ -10,12 +10,41 @@ import ProfileCurationBadge from "./ProfileCurationBadge";
 import UserPageHeaderNameWrapper from "./UserPageHeaderNameWrapper";
 import {
   formatUserProfileHeaderMonthYear,
+  formatUserProfileHeaderValidatorSince,
   getUserProfileHeaderDisplayName,
+  getUserProfileHeaderMessage,
 } from "../user-page-header.messages";
+import { toValidatorSince } from "@/helpers/validator-badge.helpers";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+
+function ProfileHeaderMetaItem({
+  children,
+  suppressHydrationWarning = false,
+}: {
+  readonly children: ReactNode;
+  readonly suppressHydrationWarning?: boolean;
+}) {
+  return (
+    // The row wraps items onto new lines. An item wider than a narrow phone
+    // (a long "Validator since" date at 320px) shrinks and wraps its own text,
+    // and the dot stays level with its first line.
+    <div className="tw-flex tw-min-w-0 tw-items-start tw-gap-2">
+      <span
+        aria-hidden="true"
+        className="tw-mt-1.5 tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
+      />
+      <p
+        className="tw-m-0 tw-min-w-0 tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
+        suppressHydrationWarning={suppressHydrationWarning}
+      >
+        {children}
+      </p>
+    </div>
+  );
+}
 
 export default function UserPageHeaderName({
   profile,
@@ -41,6 +70,11 @@ export default function UserPageHeaderName({
   const profileEnabledLabel = profileEnabledAt
     ? formatUserProfileHeaderMonthYear(profileEnabledAt)
     : null;
+  const validatorSince = toValidatorSince(profile.validator_since);
+  const validatorSinceLabel =
+    validatorSince === null
+      ? null
+      : formatUserProfileHeaderValidatorSince(validatorSince);
 
   const showTitle = variant !== "meta";
   const showMeta = variant !== "title";
@@ -93,20 +127,19 @@ export default function UserPageHeaderName({
             </div>
           </UserPageClassificationWrapper>
           {profileEnabledLabel && (
-            <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
-              <span
-                aria-hidden="true"
-                className="tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
-              />
-              <p
-                className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
-                suppressHydrationWarning
-              >
-                {t(DEFAULT_LOCALE, "identityPage.header.onSiteSince", {
-                  date: profileEnabledLabel,
-                })}
-              </p>
-            </div>
+            <ProfileHeaderMetaItem suppressHydrationWarning>
+              {t(DEFAULT_LOCALE, "identityPage.header.onSiteSince", {
+                date: profileEnabledLabel,
+              })}
+            </ProfileHeaderMetaItem>
+          )}
+          {validatorSinceLabel && (
+            <ProfileHeaderMetaItem>
+              {getUserProfileHeaderMessage(
+                "user.profileHeader.name.validatorSince",
+                { date: validatorSinceLabel }
+              )}
+            </ProfileHeaderMetaItem>
           )}
           {metaAccessory}
         </div>
