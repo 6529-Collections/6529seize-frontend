@@ -61,7 +61,7 @@ export const OpType = {
   SUBMISSION_CREATE: 0x0604,
   SUBMISSION_WITHDRAW: 0x0605,
   VOTE_SET: 0x0606,
-  /** P61 "Submission edits", rule version 16: an entry's author edits it. */
+  /** P61 "Submission edits", rule version 17: an entry's author edits it. */
   SUBMISSION_EDIT: 0x060c,
   DECISION_CREATE: 0x0610,
   DECISION_ARCHIVE: 0x0611,
@@ -180,7 +180,7 @@ export const SUBMISSION_CREATE_BODY = struct("SubmissionCreateBody", [
 ]);
 
 /**
- * P61 "Submission edits: rule version 16", opVersion 1: fields 1 and 2 are
+ * P61 "Submission edits: rule version 17", opVersion 1: fields 1 and 2 are
  * SUBMISSION_WITHDRAW's, 3 and 4 SUBMISSION_CREATE's.
  */
 export const SUBMISSION_EDIT_BODY = struct("SubmissionEditBody", [

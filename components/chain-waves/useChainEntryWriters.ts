@@ -54,7 +54,7 @@ export interface ChainEntryWriters {
   readonly withdrawEntry: (input: { readonly dropId: string }) => Promise<void>;
   /**
    * Edits the viewer's own entry, the one a drop is, with a create-drop
-   * request's new content (rule version 16). `consent` as for an entry.
+   * request's new content (rule version 17). `consent` as for an entry.
    */
   readonly editEntry: (input: {
     readonly dropId: string;

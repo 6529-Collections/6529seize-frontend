@@ -327,25 +327,78 @@ describe("proxy", () => {
       jest.useRealTimers();
     });
 
+    // The media host: a HEAD for a file answers `status`; anything else is
+    // the access check, which must not run.
+    function mockMediaHost(status: number) {
+      return jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) => {
+          if (String(input).startsWith(FILE_URL) && init?.method === "HEAD") {
+            return new Response(null, { status });
+          }
+          throw new Error("access control should not run");
+        });
+    }
+
     it.each([
       ["/open-data/xtdh-grants.csv", "2026-12-13"],
       ["/open-data/xtdh-grants/2026-12-12.csv", "2026-12-12"],
-    ])("redirects %s to the file before any other work", async (path, day) => {
-      jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
-      const fetchMock = jest
-        .spyOn(globalThis, "fetch")
-        .mockRejectedValue(new Error("access control should not run"));
+    ])(
+      "redirects %s to the file once it is out, before any other work",
+      async (path, day) => {
+        jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
+        const fetchMock = mockMediaHost(200);
 
-      const response = (await proxy(createRequest(path))) as Response;
+        const response = (await proxy(createRequest(path))) as Response;
+
+        expect(response).toBeInstanceOf(Response);
+        expect(response.status).toBe(307);
+        expect(response.headers.get("location")).toBe(`${FILE_URL}${day}.csv`);
+        expect(response.headers.get("cache-control")).toContain("no-store");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(
+          `${FILE_URL}${day}.csv`,
+          expect.objectContaining({ method: "HEAD" })
+        );
+        expect(mockNext).not.toHaveBeenCalled();
+        expect(mockRedirect).not.toHaveBeenCalled();
+        expect(mockRewrite).not.toHaveBeenCalled();
+      }
+    );
+
+    it("sends a failed answer to the error page, as the rest of the proxy does", async () => {
+      jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
+      const fetchMock = mockMediaHost(200);
+      // The one throw the grants answer can make: a time limit it can't set.
+      jest.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+        throw new RangeError("no time limit");
+      });
+      const request = createRequest("/open-data/xtdh-grants.csv");
+
+      await proxy(request);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockRedirect).toHaveBeenCalledWith(new URL("/error", request.url));
+    });
+
+    it("answers a day's link with a plain 404 when its file isn't out", async () => {
+      jest.useFakeTimers({ now: new Date("2026-12-13T09:00:00.000Z") });
+      const fetchMock = mockMediaHost(403);
+
+      const response = (await proxy(
+        createRequest("/open-data/xtdh-grants/2026-12-13.csv")
+      )) as Response;
 
       expect(response).toBeInstanceOf(Response);
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe(`${FILE_URL}${day}.csv`);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("content-type")).toBe(
+        "text/plain; charset=utf-8"
+      );
       expect(response.headers.get("cache-control")).toContain("no-store");
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(mockNext).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
-      expect(mockRewrite).not.toHaveBeenCalled();
     });
 
     it.each([

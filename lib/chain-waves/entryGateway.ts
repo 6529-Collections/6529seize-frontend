@@ -398,7 +398,7 @@ export async function resolveEntryDecision(
   return only;
 }
 
-/** chain-state `family::ENTRY_EDITED_TO` (rule version 16), as a key starts. */
+/** chain-state `family::ENTRY_EDITED_TO` (rule version 17), as a key starts. */
 const ENTRY_EDITED_TO_FAMILY = "0617";
 /**
  * The most EntryEditedTo records followed from one entry. An entry's edits
@@ -409,7 +409,7 @@ const MAX_EDIT_LINKS = 64;
 
 /**
  * What replaced an edited entry, `EntryEditedTo[entryId].next` (family
- * 0x0617, P61 "Submission edits: rule version 16"), at the head; null when
+ * 0x0617, P61 "Submission edits: rule version 17"), at the head; null when
  * no edit replaced it. The record must be the one asked for.
  */
 async function readEntryEditedTo(

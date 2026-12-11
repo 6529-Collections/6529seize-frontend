@@ -485,11 +485,26 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         name: "Post actions",
         exact: true,
       });
-      await activate(trigger);
       const actions = page.getByRole(mobile ? "dialog" : "menu", {
         name: "Post actions",
         exact: true,
       });
+      const openOriginal = actions.getByRole(mobile ? "button" : "menuitem", {
+        name: "Open original Wave",
+        exact: true,
+      });
+      // masonic sets pointer-events: none on the grid just after each scroll,
+      // so a tap right after scrolling a card into view can miss. Retry it.
+      await expect(async () => {
+        // A desktop click toggles the menu, so only click when it is closed.
+        const open = mobile
+          ? await openOriginal.isVisible()
+          : (await trigger.getAttribute("aria-expanded")) === "true";
+        if (!open) await activate(trigger);
+        await expect(openOriginal).toBeVisible({
+          timeout: mobile ? 1_000 : 3_000,
+        });
+      }).toPass({ timeout: 10_000 });
       const expected = [
         "Open original Wave",
         ...(author ? ["Edit post"] : []),

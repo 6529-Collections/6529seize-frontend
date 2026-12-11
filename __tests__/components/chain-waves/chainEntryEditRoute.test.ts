@@ -22,6 +22,16 @@ jest.mock("@/lib/chain-waves/gateway", () => ({
     getEntry: jest.fn(),
   },
 }));
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const AUTHOR: Hex = `0x${"a7".repeat(32)}`;
@@ -73,7 +83,7 @@ let clock: jest.SpyInstance<number, []>;
 beforeEach(() => {
   jest.clearAllMocks();
   clock = jest.spyOn(Date, "now").mockImplementation(() => CREATED_MS + 60_000);
-  ruleVersion.mockResolvedValue(16);
+  ruleVersion.mockResolvedValue(17);
   (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
     principalId: AUTHOR,
   });
@@ -131,9 +141,21 @@ describe("chainEntryEditRoute", () => {
     });
   });
 
-  it("says the 6529 Network doesn't take edits yet at a rule version before 16", async () => {
+  it("says the 6529 Network doesn't take edits yet at a rule version before 17", async () => {
     onChain({ [E]: entry(E) });
-    ruleVersion.mockResolvedValue(15);
+    ruleVersion.mockResolvedValue(16);
+
+    await expect(route(E)).rejects.toMatchObject({
+      reason: "rejected",
+      resultName: "UNKNOWN_VERSION",
+      message:
+        "The 6529 Network doesn't take entry edits yet. Try again once it does.",
+    });
+  });
+
+  it("says the 6529 Network doesn't take edits yet at rule version 17 until a validator release runs them", async () => {
+    onChain({ [E]: entry(E) });
+    mockEditsOnChain = false;
 
     await expect(route(E)).rejects.toMatchObject({
       reason: "rejected",
