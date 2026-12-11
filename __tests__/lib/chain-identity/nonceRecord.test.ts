@@ -97,7 +97,9 @@ async function settle<T>(promise: Promise<T>): Promise<T> {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  // Reset, not clear: an answer one test queued and didn't use stays out
+  // of the next.
+  jest.resetAllMocks();
   jest.useFakeTimers({ now: NOW });
   localStorage.clear();
 });
