@@ -324,13 +324,20 @@ for (const width of WIDTHS) {
         const outsideHosts = new Set<string>();
         const unknownGatewayPaths: string[] = [];
         const tabFailures: string[] = [];
-        // With the gateway down, its failed reads are the state shown.
+        // With the gateway down, its failed reads are the state shown;
+        // the chain answers a read that finds nothing with a 404.
         const isExpected = (text: string) =>
           isSandboxNoise(text) ||
+          /^gateway: .*status of 404/.test(text) ||
           (scenario.gateway === "down" && /status of 503/.test(text));
         page.on("console", (message) => {
           if (message.type() === "error") {
-            consoleErrors.push(message.text().slice(0, 1500));
+            const fromGateway = message
+              .location()
+              .url.startsWith(fixture.gateway);
+            consoleErrors.push(
+              `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
+            );
           }
         });
         page.on("pageerror", (error) => {

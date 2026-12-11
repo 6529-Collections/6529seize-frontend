@@ -1,5 +1,9 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  chainGatewayGet,
+  ChainGatewayError,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -75,6 +79,24 @@ describe("gateway requests", () => {
   it("reads 404 as no identity", async () => {
     fetchMock.mockResolvedValue(answer(404, { error: { code: "not_found" } }));
     await expect(chainGateway.getIdentityByWallet(WALLET)).resolves.toBeNull();
+  });
+
+  it("reads a route's 404 as nothing when asked to, and as a refusal when not", async () => {
+    // As the chain answers a wallet with no rules of its own.
+    const notFound = answer(404, {
+      read: { at: "head", height: 2410 },
+      error: { code: "no_rules", message: "this wallet has no rules" },
+    });
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`, {
+        nullOn404: true,
+      })
+    ).resolves.toBeNull();
+    fetchMock.mockResolvedValue(notFound);
+    await expect(
+      chainGatewayGet(`/v1/wallets/${WALLET.toLowerCase()}`)
+    ).rejects.toMatchObject({ status: 404, code: "no_rules" });
   });
 
   it("reads an identity's control at the head, and 404 as none", async () => {

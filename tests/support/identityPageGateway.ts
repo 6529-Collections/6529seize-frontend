@@ -527,7 +527,7 @@ export function gatewayAnswer(pathname: string): unknown {
   return undefined;
 }
 
-/** The control read, which the gateway sends without the data envelope. */
+/** The control read of an identity; null: no identity has that id. */
 function controlAnswer(path: string): unknown {
   const match = /^\/v1\/identities\/(0x[0-9a-f]{64})\/control$/.exec(path);
   if (!match) return undefined;
@@ -539,25 +539,42 @@ function controlAnswer(path: string): unknown {
         : null;
   if (!identity) return null;
   return {
-    data: {
-      principalId: identity.principalId,
-      controlRule: true,
-      decides: identity !== NORTHLIGHT,
-      policyInForce: identity === NORTHLIGHT,
-      tdhDay: TDH_DAY,
-      wallets: identity.wallets.map((wallet, index) => ({
-        wallet,
-        standing: index < 2 ? "senior" : "junior",
-      })),
-      seniors: Math.min(identity.wallets.length, 2),
-      atOnceSigners: 2,
-      memberChangeDelayMs: 7 * 86_400_000,
-      pending: [],
-      lapsed: [],
-    },
-    read: { height: 2410 },
+    principalId: identity.principalId,
+    controlRule: true,
+    decides: identity !== NORTHLIGHT,
+    policyInForce: identity === NORTHLIGHT,
+    tdhDay: TDH_DAY,
+    wallets: identity.wallets.map((wallet, index) => ({
+      wallet,
+      standing: index < 2 ? "senior" : "junior",
+    })),
+    seniors: Math.min(identity.wallets.length, 2),
+    atOnceSigners: 2,
+    memberChangeDelayMs: 7 * 86_400_000,
+    pending: [],
+    lapsed: [],
   };
 }
+
+/** The read stamp the chain puts on every answer: made up. */
+const READ = {
+  at: "head",
+  height: 2410,
+  headHeight: 2410,
+  finalizedHeight: 2408,
+  network: `0x${"6e".repeat(32)}`,
+  root: `0x${"b0".repeat(32)}`,
+  slot: 2410,
+  time: 1797000000000,
+};
+
+/** The chain's code for a read that finds nothing at `path`. */
+const notFoundCode = (path: string): string =>
+  /^\/v1\/wallets\/0x[0-9a-f]{40}$/.test(path) ? "no_rules" : "not_found";
+
+/** The routes that answer a page of rows, with `next` beside the data. */
+const LIST_ROUTES =
+  /^\/v1\/(assets\/by-wallet|ptdh\/grants\/by-(grantor|grantee))\//;
 
 /**
  * Answers every gateway request in the browser; records any path this
@@ -588,8 +605,9 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   }
   if (state === "nothing-waits") {
     if (/^\/v1\/shared\/0x[0-9a-f]+\/proposals$/.test(path)) return [];
-    const held = /^\/v1\/held\/(0x[0-9a-f]{40})$/.exec(path);
-    if (held) return { address: held[1], waitingForYou: [] };
+    if (/^\/v1\/held\/0x[0-9a-f]{40}$/.test(path)) {
+      return { ...(gatewayAnswer(path) as object), waitingForYou: [] };
+    }
   }
   return gatewayAnswer(path);
 }
@@ -623,17 +641,30 @@ export async function routeIdentityPageGateway(
     const url = new URL(request.url());
     const path = url.pathname.toLowerCase();
     const control = controlAnswer(path);
-    if (control !== undefined) {
-      await route.fulfill({ headers: CORS, json: control });
-      return;
-    }
-    const data = stateAnswer(state, path);
+    const data = control === undefined ? stateAnswer(state, path) : control;
     if (data === undefined) {
       unknownPaths.push(`${request.method()} ${url.pathname}`);
-      await route.fulfill({ headers: CORS, json: { data: null } });
+    }
+    // As the chain answers: a read that finds nothing is a 404 with the
+    // route's code; one that finds something is its data with the read
+    // stamp, and a page of rows says where the next one starts.
+    if (data === undefined || data === null) {
+      await route.fulfill({
+        status: 404,
+        headers: CORS,
+        json: {
+          read: READ,
+          error: { code: notFoundCode(path), message: "nothing at this path" },
+        },
+      });
       return;
     }
-    await route.fulfill({ headers: CORS, json: { data } });
+    await route.fulfill({
+      headers: CORS,
+      json: LIST_ROUTES.test(path)
+        ? { read: READ, data, next: null }
+        : { read: READ, data },
+    });
   });
 }
 
