@@ -44,11 +44,11 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     expect(
-      screen.getByText("On the chain since November 1, 2026")
+      screen.getByText("On the chain since November 13, 2026")
     ).toBeInTheDocument();
   });
 
-  // The chain's time is 03:23 UTC on 1 Nov, still 31 Oct in Los Angeles;
+  // The chain's time is 03:23 UTC on 13 Nov, still 12 Nov in Los Angeles;
   // the line writes the UTC day in every zone, as "Validator since" does.
   it.each(["UTC", "America/Los_Angeles", "Pacific/Auckland"])(
     "writes the UTC day in %s",
@@ -58,7 +58,7 @@ describe("ChainSinceLine", () => {
         since.mockReturnValue(settled(north.createdMs) as never);
         render(<ChainSinceLine profile={apiIdentity("northlight")} />);
         expect(
-          screen.getByText("On the chain since November 1, 2026")
+          screen.getByText("On the chain since November 13, 2026")
         ).toBeInTheDocument();
       } finally {
         restoreTimeZone();
@@ -71,7 +71,7 @@ describe("ChainSinceLine", () => {
     const { container } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const text = screen.getByText("On the chain since November 1, 2026");
+    const text = screen.getByText("On the chain since November 13, 2026");
     const dot = text.previousElementSibling;
     expect(dot?.tagName).toBe("SPAN");
     expect(dot).toHaveAttribute("aria-hidden", "true");

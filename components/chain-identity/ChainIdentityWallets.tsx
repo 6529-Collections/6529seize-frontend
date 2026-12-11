@@ -233,7 +233,6 @@ function policyReadState(policy: PolicyGate | undefined): ReadState {
   return policy.status === "error" ? "failed" : "reading";
 }
 
-/** The two reads Add a wallet needs, as one: the worse of the two. */
 /**
  * A confirm shows its fee and Sign only while the reads it rests on are in.
  * The withdraw effects reset the action too, but only after a paint.
@@ -252,6 +251,7 @@ const CONTROL_STATUS: Readonly<Record<ReadState, ControlReadStatus>> = {
   failed: "failed",
 };
 
+/** The two reads Add a wallet needs, as one: the worse of the two. */
 function bothReads(first: ReadState, second: ReadState): ReadState {
   if (first === "failed" || second === "failed") return "failed";
   return first === "reading" || second === "reading" ? "reading" : "in";

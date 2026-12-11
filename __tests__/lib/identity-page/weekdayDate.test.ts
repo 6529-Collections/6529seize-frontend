@@ -1,4 +1,4 @@
-import { weekdayDate } from "@/lib/identity-page/dayMonthYear";
+import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 
 describe("weekdayDate", () => {
   it("writes a day with its weekday, with or without the year", () => {

@@ -521,7 +521,7 @@ for (const width of WIDTHS) {
                   await expect(
                     page
                       .getByRole("main")
-                      .getByText("Validator since November 1, 2026", {
+                      .getByText("Validator since November 20, 2026", {
                         exact: true,
                       })
                       .filter({ visible: true })

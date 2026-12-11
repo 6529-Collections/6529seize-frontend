@@ -53,7 +53,8 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 
 /**
  * "On the chain since {date}", once the chain says when: an item of the
- * header's meta row, dated the way "Validator since" is, as a UTC day.
+ * header's meta row, between the 6529.io date and "Validator since", dated
+ * the way "Validator since" is, as a UTC day.
  */
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
   const { chainIdentity } = useIdentityChainSummary(profile);

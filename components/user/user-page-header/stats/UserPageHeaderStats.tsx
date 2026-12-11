@@ -21,7 +21,7 @@ import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityOf } from "@/components/user/identity-page/useIdentityChain";
-import { weekdayDate } from "@/lib/identity-page/dayMonthYear";
+import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 
 const DAY_MS = 86_400_000;
 

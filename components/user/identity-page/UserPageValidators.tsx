@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { weekdayDate } from "@/lib/identity-page/dayMonthYear";
+import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";

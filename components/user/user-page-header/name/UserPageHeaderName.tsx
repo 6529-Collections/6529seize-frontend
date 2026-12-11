@@ -64,7 +64,11 @@ export default function UserPageHeaderName({
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta";
   readonly titleAccessory?: ReactNode;
-  /** After the dates: the identity's date on the 6529 chain, as a meta item. */
+  /**
+   * The identity's date on the 6529 chain, as a meta item: after the 6529.io
+   * date and before "Validator since", so the two "On … since" dates sit
+   * together and the role follows them.
+   */
   readonly metaAccessory?: ReactNode;
 }) {
   const displayName = getUserProfileHeaderDisplayName(profile, mainAddress);
@@ -134,6 +138,7 @@ export default function UserPageHeaderName({
               })}
             </ProfileHeaderMetaItem>
           )}
+          {metaAccessory}
           {validatorSinceLabel && (
             <ProfileHeaderMetaItem>
               {getUserProfileHeaderMessage(
@@ -142,7 +147,6 @@ export default function UserPageHeaderName({
               )}
             </ProfileHeaderMetaItem>
           )}
-          {metaAccessory}
         </div>
       )}
     </div>
