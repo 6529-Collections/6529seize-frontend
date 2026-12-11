@@ -1,0 +1,488 @@
+/**
+ * @jest-environment node
+ */
+import type { Hex } from "viem";
+
+import type { ChainIdentity } from "@/lib/chain-identity/gateway";
+import type {
+  Cover,
+  HeldFacts,
+  WalletRulesFacts,
+} from "@/lib/chain-transactions/reads";
+import {
+  addressFacts,
+  checkAmount,
+  checkRecipient,
+  checksumOk,
+  fullAddress,
+  handleOf,
+  holdOf,
+  mostToSend,
+  parseAmount,
+  plainAmount,
+  transferAsk,
+  walletRulesLine,
+  type FeeQuote,
+} from "@/lib/chain-transactions/send";
+
+/**
+ * Send's checks (the validator app's send.js sendModel and held.js holdOf),
+ * each with the refusal it shows: items 1 to 8 of the parity list.
+ */
+
+const UNIT = 10n ** 18n;
+const FROM = "0x1111111111111111111111111111111111111111";
+const OTHER = "0x2222222222222222222222222222222222222222";
+// EIP-55: the mixed-case form of 0x52908400098527886e0f7030069857d2e4169ee7.
+const CHECKSUMMED = "0x52908400098527886E0F7030069857D2E4169EE7";
+const date = (ms: number) => `day ${ms}`;
+
+const identity = (wallets: string[], source?: string): ChainIdentity =>
+  ({
+    principalId: `0x${"52".repeat(32)}`,
+    kind: "identity",
+    status: "active",
+    handle: "northlight",
+    anchor: wallets[0],
+    primary: wallets[0],
+    wallets,
+    profile: null,
+    ...(source === undefined ? {} : { primarySource: source }),
+  }) as unknown as ChainIdentity;
+
+const held = (over: Partial<HeldFacts> = {}): HeldFacts => ({
+  address: OTHER as Hex,
+  usedChain: false,
+  holdsNow: true,
+  waitingForYou: [],
+  yourWaitingSends: [],
+  counts: { asSender: 0, asRecipient: 0, limit: 64, recipientLimit: 64 },
+  complete: true,
+  minPending: UNIT,
+  expiryMs: 30 * 86_400_000,
+  claimMax: 16,
+  ...over,
+});
+
+describe("1 and 6: the amount", () => {
+  it.each([
+    ["", "transactions.send.amount.enter"],
+    ["abc", "transactions.send.amount.digits"],
+    ["1.2.3", "transactions.send.amount.digits"],
+    ["1,00", "transactions.send.amount.digits"],
+    ["0.1234567890123456789", "transactions.send.amount.places"],
+    ["0", "transactions.send.amount.zero"],
+    ["0.000", "transactions.send.amount.zero"],
+  ])("refuses %j", (typed, problem) => {
+    expect(parseAmount(typed)).toEqual({ problem });
+  });
+
+  it.each([
+    ["1", UNIT],
+    ["1,000.5", 1000n * UNIT + UNIT / 2n],
+    [".5", UNIT / 2n],
+    ["0.000000000000000001", 1n],
+  ])("reads %j", (typed, units) => {
+    expect(parseAmount(typed)).toEqual({ units });
+  });
+
+  const quote: FeeQuote = {
+    about: UNIT / 100n,
+    most: UNIT / 10n,
+    maxWork: 60_000n,
+    cover: null,
+  };
+
+  it("refuses an amount that, with the fee at its most, is more than the wallet holds", () => {
+    const result = checkAmount({ typed: "10", balance: 10n * UNIT, quote });
+    expect(result.units).toBeNull();
+    expect(result.note).toEqual({
+      tone: "bad",
+      key: "transactions.send.amount.over",
+      values: { holds: "10", needs: "10.1" },
+    });
+  });
+
+  it("takes an amount that fits with the fee at its most", () => {
+    expect(
+      checkAmount({ typed: "9.9", balance: 10n * UNIT, quote }).units
+    ).toBe(99n * (UNIT / 10n));
+  });
+
+  it("waits for the balance and the fee before weighing", () => {
+    expect(checkAmount({ typed: "1", balance: null, quote })).toEqual({
+      units: UNIT,
+      note: null,
+      wait: true,
+    });
+  });
+
+  it("needs no fee room where a sponsorship pays even a failure", () => {
+    const cover = { paysFailures: true } as Cover;
+    expect(
+      checkAmount({
+        typed: "10",
+        balance: 10n * UNIT,
+        quote: { ...quote, cover },
+      }).units
+    ).toBe(10n * UNIT);
+    expect(mostToSend(10n * UNIT, { ...quote, cover })).toBe(10n * UNIT);
+  });
+
+  it("keeps fee room where the sponsorship doesn't pay a failure", () => {
+    const cover = { paysFailures: false } as Cover;
+    expect(
+      checkAmount({
+        typed: "10",
+        balance: 10n * UNIT,
+        quote: { ...quote, cover },
+      }).note?.key
+    ).toBe("transactions.send.amount.overIfFails");
+  });
+
+  it("gives the most to send as the balance less the fee at its most", () => {
+    expect(mostToSend(10n * UNIT, quote)).toBe(10n * UNIT - UNIT / 10n);
+    expect(mostToSend(UNIT / 20n, quote)).toBe(0n);
+    expect(mostToSend(null, quote)).toBeNull();
+  });
+
+  it("writes amounts in full in sentences", () => {
+    expect(plainAmount(1234n * UNIT + 5n)).toBe("1,234.000000000000000005");
+    expect(plainAmount(UNIT)).toBe("1");
+  });
+});
+
+describe("2: to a handle", () => {
+  it("reads a handle with or without its @", () => {
+    expect(handleOf("@NorthLight")).toBe("northlight");
+    expect(handleOf("ab")).toBeNull();
+    expect(handleOf("way_too_long_handle")).toBeNull();
+  });
+
+  it("is checking while the node hasn't answered", () => {
+    expect(checkRecipient("northlight", FROM, {}).note?.key).toBe(
+      "transactions.send.to.checking"
+    );
+  });
+
+  it("says no identity has an unknown handle", () => {
+    const r = checkRecipient("@ghost", FROM, { handle: null });
+    expect(r.ok).toBe(false);
+    expect(r.note).toEqual({
+      tone: "bad",
+      key: "transactions.send.to.noHandle",
+      values: { handle: "ghost" },
+    });
+  });
+
+  it("has its own sentence when the node didn't say", () => {
+    expect(checkRecipient("ghost", FROM, { handle: "unknown" }).note?.key).toBe(
+      "transactions.send.to.handleUnanswered"
+    );
+  });
+
+  it("goes to the identity's primary wallet, saying why when it has several", () => {
+    const one = checkRecipient("northlight", FROM, {
+      handle: identity([OTHER]),
+    });
+    expect(one.ok).toBe(true);
+    expect(one.to).toBe(OTHER);
+    expect(one.note?.key).toBe("transactions.send.to.handleOne");
+    const anchor = checkRecipient("northlight", FROM, {
+      handle: identity([OTHER, FROM], "anchor"),
+    });
+    expect(anchor.note).toEqual({
+      tone: "ok",
+      key: "transactions.send.to.handleAnchor",
+      values: { address: OTHER, handle: "northlight", count: 2 },
+    });
+    const delegated = checkRecipient("northlight", FROM, {
+      handle: identity([OTHER, FROM], "delegation"),
+    });
+    expect(delegated.note?.key).toBe("transactions.send.to.handleDelegation");
+  });
+
+  it("refuses a handle whose primary wallet is the sender", () => {
+    expect(
+      checkRecipient("northlight", FROM, { handle: identity([FROM]) }).note?.key
+    ).toBe("transactions.send.to.self");
+  });
+});
+
+describe("3: to an address", () => {
+  it.each([
+    ["0x123", "transactions.send.to.shape"],
+    ["0x" + "g".repeat(40), "transactions.send.to.shape"],
+    ["a b", "transactions.send.to.shape"],
+    [
+      "0x52908400098527886E0F7030069857D2E4169Ee7",
+      "transactions.send.to.checksum",
+    ],
+    ["0x" + "0".repeat(40), "transactions.send.to.zero"],
+    [FROM.toUpperCase().replace("0X", "0x"), "transactions.send.to.self"],
+  ])("refuses %s", (typed, key) => {
+    const r = checkRecipient(typed, FROM, {});
+    expect(r.ok).toBe(false);
+    expect(r.note?.key).toBe(key);
+  });
+
+  it.each([
+    ["identity", "transactions.send.to.intoIdentity"],
+    ["shared", "transactions.send.to.intoShared"],
+    [null, "transactions.send.to.intoAccount"],
+  ] as const)("never sends to a 64-digit account (%s)", (kind, key) => {
+    const r = checkRecipient(`0x${"52".repeat(32)}`, FROM, {
+      accountKind: kind,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.note?.key).toBe(key);
+  });
+
+  it("takes a checksummed address and shows the lowercase form the chain keeps", () => {
+    expect(checksumOk(CHECKSUMMED)).toBe(true);
+    const r = checkRecipient(CHECKSUMMED, FROM, {});
+    expect(r.ok).toBe(true);
+    expect(r.to).toBe(CHECKSUMMED.toLowerCase());
+    expect(r.lowerForm).toBe(CHECKSUMMED.toLowerCase());
+  });
+
+  it("takes an all-lowercase address with no lowercase line", () => {
+    const r = checkRecipient(OTHER, FROM, {});
+    expect(r.ok).toBe(true);
+    expect(r.lowerForm).toBeNull();
+  });
+});
+
+describe("4: what the address is", () => {
+  it("asks about every address outside the identity's own wallets, in full", () => {
+    expect(addressFacts(OTHER, [FROM], held({ usedChain: true }))).toEqual({
+      note: null,
+      confirm: true,
+    });
+    expect(fullAddress(OTHER)).toBe(
+      "0x 2222 2222 2222 2222 2222 2222 2222 2222 2222 2222"
+    );
+  });
+
+  it("gives the contract-wallet sentence to an address that never signed", () => {
+    expect(addressFacts(OTHER, [FROM], held()).note?.key).toBe(
+      "transactions.send.to.neverSigned"
+    );
+  });
+
+  it("doesn't ask about the identity's own other wallet", () => {
+    expect(addressFacts(OTHER, [FROM, OTHER], held())).toEqual({
+      note: { tone: "ok", key: "transactions.send.to.ownWallet" },
+      confirm: false,
+    });
+  });
+});
+
+describe("5: held transfers", () => {
+  const base = { amount: 5n * UNIT, to: OTHER, now: 1_000, date };
+
+  it("holds Sign while either read is asked", () => {
+    expect(holdOf({ ...base, toHeld: undefined, fromHeld: held() }).block).toBe(
+      true
+    );
+    expect(holdOf({ ...base, toHeld: held(), fromHeld: undefined }).state).toBe(
+      "asking"
+    );
+  });
+
+  it("is off where the gateway has no held read, or the chain holds nothing", () => {
+    expect(holdOf({ ...base, toHeld: null, fromHeld: null }).state).toBe("off");
+    expect(
+      holdOf({ ...base, toHeld: held({ holdsNow: false }), fromHeld: held() })
+        .state
+    ).toBe("off");
+  });
+
+  it("arrives at once at an address that used the chain", () => {
+    const h = holdOf({
+      ...base,
+      toHeld: held({ usedChain: true }),
+      fromHeld: held(),
+    });
+    expect(h).toMatchObject({ state: "at_once", block: false });
+  });
+
+  it("arrives at once under the read's minPendingAmount", () => {
+    const h = holdOf({
+      ...base,
+      amount: UNIT - 1n,
+      toHeld: held(),
+      fromHeld: held(),
+    });
+    expect(h.state).toBe("small");
+    expect(h.note?.values).toEqual({ least: "1" });
+  });
+
+  it("waits, with the date from the read's expiry, at a new address", () => {
+    const h = holdOf({
+      ...base,
+      toHeld: held({ expiryMs: 2_000 }),
+      fromHeld: held(),
+    });
+    expect(h).toMatchObject({ state: "waits", block: false, until: 3_000 });
+    expect(h.note?.values).toEqual({ amount: "5", date: "day 3000" });
+  });
+
+  it("refuses at the recipient's limit from the read", () => {
+    const h = holdOf({
+      ...base,
+      toHeld: held({
+        counts: { asSender: 0, asRecipient: 7, limit: 64, recipientLimit: 7 },
+      }),
+      fromHeld: held(),
+    });
+    expect(h).toMatchObject({ state: "full", block: true });
+    expect(h.note?.values).toEqual({ address: "0x2222…2222", limit: 7 });
+  });
+
+  it("refuses at the sender's limit from the read", () => {
+    const h = holdOf({
+      ...base,
+      toHeld: held(),
+      fromHeld: held({
+        counts: { asSender: 64, asRecipient: 0, limit: 64, recipientLimit: 64 },
+      }),
+    });
+    expect(h).toMatchObject({ state: "full", block: true });
+    expect(h.note?.key).toBe("transactions.send.hold.fullFrom");
+  });
+
+  it("holds Sign when a read didn't answer", () => {
+    expect(holdOf({ ...base, toHeld: "unknown", fromHeld: held() }).block).toBe(
+      true
+    );
+    expect(holdOf({ ...base, toHeld: held(), fromHeld: "unknown" }).block).toBe(
+      true
+    );
+    expect(
+      holdOf({ ...base, toHeld: held({ expiryMs: null }), fromHeld: held() })
+        .block
+    ).toBe(true);
+  });
+});
+
+describe("8: the wallet's rules", () => {
+  const rules = (over: Partial<WalletRulesFacts> = {}): WalletRulesFacts => ({
+    locked: false,
+    needsOthers: false,
+    dailyLeft: null,
+    dailyLimit: null,
+    waiting: false,
+    members: [FROM],
+    ...over,
+  });
+
+  it("has nothing to say for a wallet without rules", () => {
+    expect(
+      walletRulesLine({ rules: null, identityKind: "identity", amount: UNIT })
+    ).toBeNull();
+    expect(
+      walletRulesLine({
+        rules: rules(),
+        identityKind: "identity",
+        amount: UNIT,
+      })
+    ).toBeNull();
+  });
+
+  it.each([
+    ["locked", { locked: true }, "transactions.send.rules.locked"],
+    [
+      "needing other signers",
+      { needsOthers: true },
+      "transactions.send.rules.cosign",
+    ],
+  ])("refuses a wallet %s", (_name, over, key) => {
+    expect(
+      walletRulesLine({
+        rules: rules(over),
+        identityKind: "identity",
+        amount: UNIT,
+      })?.key
+    ).toBe(key);
+  });
+
+  it("points above the daily limit to the validator app or Desktop", () => {
+    const line = walletRulesLine({
+      rules: rules({ dailyLimit: 10n * UNIT, dailyLeft: 3n * UNIT }),
+      identityKind: "identity",
+      amount: 4n * UNIT,
+    });
+    expect(line).toEqual({
+      tone: "bad",
+      key: "transactions.send.rules.daily",
+      values: { left: "3" },
+    });
+    expect(
+      walletRulesLine({
+        rules: rules({ dailyLimit: 10n * UNIT, dailyLeft: 3n * UNIT }),
+        identityKind: "identity",
+        amount: 3n * UNIT,
+      })
+    ).toBeNull();
+  });
+
+  it("says where a shared wallet sends", () => {
+    expect(
+      walletRulesLine({ rules: null, identityKind: "shared", amount: UNIT })
+        ?.key
+    ).toBe("transactions.send.rules.shared");
+  });
+
+  it("holds Sign when the rules couldn't be read", () => {
+    expect(
+      walletRulesLine({
+        rules: "unknown",
+        identityKind: "identity",
+        amount: UNIT,
+      })?.key
+    ).toBe("transactions.send.rules.unread");
+  });
+});
+
+describe("the transfer asked for", () => {
+  it("is from the wallet itself to an address, as the validator app asks it", () => {
+    const asset = `0x${"ab".repeat(32)}` as Hex;
+    expect(
+      transferAsk({
+        from: FROM,
+        to: OTHER,
+        amount: UNIT,
+        currencyAsset: asset,
+        cover: null,
+      })
+    ).toEqual({
+      opType: "BALANCE_TRANSFER",
+      opVersion: 1,
+      principal: null,
+      keyType: 1,
+      signer: FROM,
+      nonceLane: 0,
+      body: {
+        assetId: asset,
+        amount: UNIT.toString(),
+        recipientKind: 2,
+        recipient: `0x${"00".repeat(12)}${OTHER.slice(2)}`,
+        memo: null,
+      },
+    });
+  });
+
+  it("names the allowance in fee mode 1 when a sponsorship pays", () => {
+    const cover = { allowanceId: `0x${"5a".repeat(32)}` } as Cover;
+    const ask = transferAsk({
+      from: FROM,
+      to: OTHER,
+      amount: UNIT,
+      currencyAsset: `0x${"ab".repeat(32)}`,
+      cover,
+    });
+    expect(ask.feeMode).toBe(1);
+    expect(ask.sponsorRef).toBe(cover.allowanceId);
+  });
+});
