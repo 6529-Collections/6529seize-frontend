@@ -4,10 +4,11 @@
 
 The validator badge is a purple hexagon with a white check. It appears beside an
 identity when one of the identity's wallets is a 6529 Network validator today.
-Hover over it with a mouse or trackpad to see when the identity first became a
-validator, for example `Validator since: November 13, 2026`.
+Hover over it, tap it or move keyboard focus to it to see when the identity
+first became a validator, for example `Validator since: November 13, 2026`.
 
-The badge shows information only. Selecting it opens nothing.
+The badge shows information only. Its tooltip is all it shows; it opens no
+page or panel.
 
 ## Location in the Site
 
@@ -37,8 +38,9 @@ appears wherever the artist badge can appear:
 1. Open a profile, a wave drop or another surface from the list above.
 2. If the identity is a validator today, the hexagon badge appears in its
    badge group.
-3. On a mouse or trackpad device, hover over the badge. The tooltip shows
-   `Validator since: <date>`.
+3. Hover over the badge, tap it, or press Tab until it has focus. The tooltip
+   shows `Validator since: <date>`. Press Escape, move away or tap elsewhere to
+   close it.
 4. Open the identity's profile to see `Validator since <date>` in the header,
    on any device.
 
@@ -49,8 +51,9 @@ appears wherever the artist badge can appear:
   every viewer sees the same date whatever their time zone.
 - A validator that pauses and returns keeps its first date.
 - Screen readers announce the badge by the same text as the tooltip,
-  `Validator since: <date>`. The badge is not in the keyboard tab order,
-  because it has no action.
+  `Validator since: <date>`. The badge is in the keyboard tab order so that
+  keyboard users can open the tooltip. It is an image, not a button.
+- The pointer can move from the badge onto the tooltip without closing it.
 
 ## Edge Cases
 
@@ -59,7 +62,9 @@ appears wherever the artist badge can appear:
   removes its wallet from the roster, up to 7 days after the wallet's last
   vote.
 - Anonymous competition authors show no badges, the validator badge included.
-- Touch devices show no tooltip. The profile header line gives the date there.
+- The tooltip uses the browser's language for the date format, for example
+  `13 November 2026` in British English. The words stay in English until they
+  are translated.
 
 ## Failure and Recovery
 

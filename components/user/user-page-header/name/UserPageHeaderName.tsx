@@ -10,14 +10,11 @@ import ProfileCurationBadge from "./ProfileCurationBadge";
 import UserPageHeaderNameWrapper from "./UserPageHeaderNameWrapper";
 import {
   formatUserProfileHeaderMonthYear,
+  formatUserProfileHeaderValidatorSince,
   getUserProfileHeaderDisplayName,
   getUserProfileHeaderMessage,
 } from "../user-page-header.messages";
-import {
-  formatValidatorSinceDate,
-  toValidatorSince,
-} from "@/helpers/validator-badge.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { toValidatorSince } from "@/helpers/validator-badge.helpers";
 import type { ReactNode } from "react";
 
 function ProfileHeaderMetaItem({
@@ -68,7 +65,7 @@ export default function UserPageHeaderName({
   const validatorSinceLabel =
     validatorSince === null
       ? null
-      : formatValidatorSinceDate(DEFAULT_LOCALE, validatorSince);
+      : formatUserProfileHeaderValidatorSince(validatorSince);
 
   const showTitle = variant !== "meta";
   const showMeta = variant !== "title";

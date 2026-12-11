@@ -4429,10 +4429,10 @@
       "facts": [
         "A purple hexagon with a white check beside an identity means one of the identity's wallets is a 6529 Network validator today.",
         "The badge sits in the author badge group after the artist badge and before the profile-wave badge. It appears wherever the artist badge can appear, including drop headers, profile hover cards and profile headers.",
-        "On a mouse or trackpad device, hovering the badge shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Touch devices show no tooltip.",
+        "Hovering, tapping or focusing the badge with the keyboard shows Validator since: and the date the identity first became a validator, such as Validator since: November 13, 2026. Escape, moving away or tapping elsewhere closes the tooltip.",
         "The profile header metadata row shows Validator since and the date after Profile enabled, on every device.",
         "The date is the first UTC day any of the identity's consolidated wallets was on the validator roster, printed as a UTC calendar day. Pausing and returning does not reset it.",
-        "The badge opens nothing when selected. Screen readers announce it by the same Validator since text.",
+        "The badge opens no page or panel; it only shows its tooltip. Screen readers announce it by the same Validator since text.",
         "An identity that stops validating keeps the badge until the 6529 Network removes its wallet from the roster, up to 7 days after its last vote. Identities that are not validators and anonymous competition authors show no validator badge.",
         "6529 reads the validator roster once an hour. Wallets that were already validating when 6529 started reading it show the day the network authorized the wallet; those authorized when the network started show 13 November 2026."
       ],

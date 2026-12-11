@@ -5,9 +5,7 @@ import { Tooltip } from "react-tooltip";
 import type { AuthorBadgeSize } from "@/components/common/profile/AuthorBadgeButton";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { formatValidatorSinceDate } from "@/helpers/validator-badge.helpers";
-import useIsMobileDevice from "@/hooks/isMobileDevice";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 // The same box as AuthorBadgeButton, so the hexagon lines up with the round
@@ -16,6 +14,12 @@ const SIZE_CLASSES: Record<AuthorBadgeSize, string> = {
   default: "tw-size-5",
   compact: "tw-size-[18px]",
 };
+
+// The pointer can move onto the tooltip, so it must take pointer events.
+const VALIDATOR_TOOLTIP_STYLES = {
+  ...TOOLTIP_STYLES,
+  pointerEvents: "auto",
+} as const;
 
 interface ValidatorBadgeProps {
   /** `validator_since` from the API: 00:00 UTC of the first validator day. */
@@ -29,30 +33,28 @@ export const ValidatorBadge: React.FC<ValidatorBadgeProps> = ({
   tooltipId = "validator-badge",
   size = "default",
 }) => {
-  const isMobile = useIsMobileDevice();
-  const { hasTouchScreen } = useDeviceInfo();
+  const locale = useBrowserLocale();
   const id = useId();
   const uniqueTooltipId = `${tooltipId}-${id}`;
   // Each badge needs its own gradient id: two SVGs on one page must not
   // share one.
   const gradientId = `validator-badge-fill-${id}`;
-  const [isTooltipOpen, setIsTooltipOpen] = React.useState(false);
 
-  const label = t(DEFAULT_LOCALE, "drops.validatorBadge.label", {
-    date: formatValidatorSinceDate(DEFAULT_LOCALE, validatorSince),
+  const label = t(locale, "drops.validatorBadge.label", {
+    date: formatValidatorSinceDate(locale, validatorSince),
   });
-  const showTooltip = !isMobile && !hasTouchScreen;
   const gradientUrl = `url(#${gradientId})`;
 
   return (
     <>
+      {/* Not a control: it takes focus only so keyboard users can read the
+          tooltip that pointer users get on hover. A tap shows it on touch. */}
       <span
         role="img"
         aria-label={label}
-        className={`tw-relative tw-inline-flex tw-flex-shrink-0 tw-items-center tw-justify-center ${SIZE_CLASSES[size]}`}
-        onMouseEnter={() => setIsTooltipOpen(true)}
-        onMouseLeave={() => setIsTooltipOpen(false)}
-        {...(showTooltip && { "data-tooltip-id": uniqueTooltipId })}
+        tabIndex={0}
+        data-tooltip-id={uniqueTooltipId}
+        className={`tw-relative tw-inline-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${SIZE_CLASSES[size]}`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -100,19 +102,24 @@ export const ValidatorBadge: React.FC<ValidatorBadgeProps> = ({
         </svg>
       </span>
 
-      {showTooltip && (
-        <Tooltip
-          id={uniqueTooltipId}
-          place="top"
-          positionStrategy="fixed"
-          offset={8}
-          opacity={1}
-          style={TOOLTIP_STYLES}
-          isOpen={isTooltipOpen}
-        >
-          <span className="tw-text-xs">{label}</span>
-        </Tooltip>
-      )}
+      <Tooltip
+        id={uniqueTooltipId}
+        place="top"
+        positionStrategy="fixed"
+        offset={8}
+        opacity={1}
+        style={VALIDATOR_TOOLTIP_STYLES}
+        clickable
+        openEvents={{ mouseenter: true, focus: true, click: true }}
+        closeEvents={{ mouseleave: true, blur: true }}
+        globalCloseEvents={{
+          escape: true,
+          scroll: true,
+          clickOutsideAnchor: true,
+        }}
+      >
+        <span className="tw-text-xs">{label}</span>
+      </Tooltip>
     </>
   );
 };
