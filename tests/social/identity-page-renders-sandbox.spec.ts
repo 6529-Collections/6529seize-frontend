@@ -348,12 +348,15 @@ for (const width of WIDTHS) {
         const outsideHosts = new Set<string>();
         const unknownGatewayPaths: string[] = [];
         const tabFailures: string[] = [];
-        // With the gateway down, its failed reads are the state shown;
-        // the chain answers a read that finds nothing with a 404.
+        // With the gateway, or only its control read, down, its failed
+        // reads are the state shown; the chain answers a read that finds
+        // nothing with a 404.
         const isExpected = (text: string) =>
           isSandboxNoise(text) ||
           /^gateway: .*status of 404/.test(text) ||
-          (scenario.gateway === "down" && /status of 503/.test(text));
+          (scenario.gateway === "down" && /status of 503/.test(text)) ||
+          (scenario.gateway === "control-down" &&
+            /^gateway: .*status of 503/.test(text));
         page.on("console", (message) => {
           if (message.type() === "error") {
             const fromGateway = message
@@ -446,6 +449,19 @@ for (const width of WIDTHS) {
                 const readsChain =
                   scenario.gateway !== "down" &&
                   scenario.gateway !== "not-on-chain";
+                // The failed control read shows once its retries are done.
+                if (scenario.gateway === "control-down" && tab === "wallets") {
+                  await expect(
+                    page.getByText(
+                      "This page couldn't read your signing rules. It asks again in a moment."
+                    )
+                  ).toBeVisible({ timeout: 30_000 });
+                }
+                if (scenario.gateway === "control-down" && tab === "control") {
+                  await expect(
+                    page.getByText("Couldn't read the 6529 chain.")
+                  ).toBeVisible({ timeout: 30_000 });
+                }
                 if (tab === "wallets") {
                   await expect(
                     page.locator("[data-wallet-shortcuts]")
