@@ -66,37 +66,36 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
   const preview = useStartPreview(start);
   const terms = useSaleTerms();
   const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
-  const href = waitingWorkHref(start.itemHash);
   return (
-    <li className="tw-flex tw-flex-col tw-gap-3">
+    <li className="tw-flex tw-flex-col">
+      {/* One link for the picture and the title: one tab stop, named by the title. */}
       <Link
-        href={href}
-        aria-label={title}
-        className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950"
+        href={waitingWorkHref(start.itemHash)}
+        className="tw-group tw-flex tw-flex-col tw-gap-3 tw-rounded-xl tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
       >
-        {preview.data?.image ? (
-          // Art is a data URL read from the chain; next/image cannot optimize it.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview.data.image} alt="" className="tw-h-full tw-w-full tw-object-contain" />
-        ) : null}
+        <span className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
+          {preview.data?.image ? (
+            // Art is a data URL read from the chain; next/image cannot optimize it.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview.data.image} alt="" className="tw-h-full tw-w-full tw-object-contain" />
+          ) : null}
+        </span>
+        <span className="tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">{title}</span>
       </Link>
-      <div>
-        <p className="tw-m-0 tw-truncate tw-text-base tw-font-semibold">
-          <Link href={href} className="tw-text-iron-50 tw-no-underline hover:tw-underline">
-            {title}
-          </Link>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.start.status")}</p>
+      {preview.data?.artStored === false ? (
+        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-amber-300">{t(locale, "streamSepolia.start.artMissing")}</p>
+      ) : null}
+      {terms.data !== undefined && terms.data.duration > 0 ? (
+        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-500">
+          {t(locale, "streamSepolia.saleLength", { duration: formatSpan(terms.data.duration, locale) })}
         </p>
-        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.start.status")}</p>
-        {preview.data?.artStored === false ? (
-          <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-amber-300">{t(locale, "streamSepolia.start.artMissing")}</p>
-        ) : null}
-        {terms.data !== undefined && terms.data.duration > 0 ? (
-          <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-500">
-            {t(locale, "streamSepolia.saleLength", { duration: formatSpan(terms.data.duration, locale) })}
-          </p>
-        ) : null}
-      </div>
-      {canSend ? <StartSale start={start} /> : null}
+      ) : null}
+      {canSend ? (
+        <div className="tw-mt-3">
+          <StartSale start={start} />
+        </div>
+      ) : null}
     </li>
   );
 }
