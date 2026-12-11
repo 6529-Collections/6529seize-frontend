@@ -52,6 +52,19 @@ const NOT_READY = answer(503, {
   },
 });
 
+/** A fetch that answers after `ms`, or fails when its read is dropped. */
+const answerAfter = (ms: number, body: unknown) =>
+  fetchMock.mockImplementation(
+    (_url: string, init: { readonly signal: AbortSignal }) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(body), ms);
+        init.signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      })
+  );
+
 beforeEach(() => {
   jest.clearAllMocks();
   fetchMock.mockReset();
@@ -139,6 +152,42 @@ describe("assertGatewayReady", () => {
       });
     }
   );
+
+  it("holds after the gateway's 429, and says the 6529 Network is busy", async () => {
+    fetchMock.mockResolvedValue(answer(429, { error: "rate_limited" }));
+
+    await expect(assertGatewayReady()).rejects.toMatchObject({
+      reason: "not_ready",
+      message: "The 6529 Network is busy right now, so nothing was signed.",
+      values: { cause: "busy" },
+    });
+  });
+
+  describe("on a slow connection", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("goes on when the status answers after 4 s", async () => {
+      answerAfter(4_000, answer(200, { read: {}, data: { ready: true } }));
+
+      const check = assertGatewayReady();
+      const settled = expect(check).resolves.toBeUndefined();
+      await jest.advanceTimersByTimeAsync(4_000);
+      await settled;
+    });
+
+    it("holds when the status hasn't answered after 10 s", async () => {
+      answerAfter(60_000, answer(200, { read: {}, data: { ready: true } }));
+
+      const check = assertGatewayReady();
+      const settled = expect(check).rejects.toMatchObject({
+        reason: "not_ready",
+        values: { cause: "unreachable" },
+      });
+      await jest.advanceTimersByTimeAsync(10_000);
+      await settled;
+    });
+  });
 
   it("stops when the page cancels the write during the read", async () => {
     const controller = new AbortController();

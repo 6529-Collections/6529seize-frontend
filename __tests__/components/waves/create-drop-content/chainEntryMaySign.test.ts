@@ -36,7 +36,7 @@ describe("chainEntryMaySign", () => {
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
       message:
-        "The 6529 Network can't be reached right now, so nothing was signed. Try again in a few minutes.",
+        "The 6529 Network can't be reached right now, so nothing was signed. Try again in a minute.",
     });
   });
 

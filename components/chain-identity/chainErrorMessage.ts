@@ -220,7 +220,6 @@ function relayErrorMessage(
   return t(locale, "chainIdentity.error.generic");
 }
 
-/** The reason to show, or null when the person declined in the wallet. */
 /** The sentence for a write held before the 6529 Network took it. */
 function notReadyKey(error: ChainOperationError): MessageKey {
   const unsent = error.values["held"] === "before_send";
@@ -229,11 +228,17 @@ function notReadyKey(error: ChainOperationError): MessageKey {
       ? "chainIdentity.error.unreachableUnsent"
       : "chainIdentity.error.unreachable";
   }
+  if (error.values["cause"] === "busy") {
+    return unsent
+      ? "chainIdentity.error.busyUnsent"
+      : "chainIdentity.error.busy";
+  }
   return unsent
     ? "chainIdentity.error.catchingUpUnsent"
     : "chainIdentity.error.catchingUp";
 }
 
+/** The reason to show, or null when the person declined in the wallet. */
 export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown

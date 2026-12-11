@@ -1,6 +1,8 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import {
+  ChainGatewayError,
+  WRITE_READINESS_TIMEOUT_MS,
   chainGateway,
   type ChainDraft,
   type ChainIdentity,
@@ -117,8 +119,9 @@ let latestCounted = 0;
  * calls it first, before its own reads, the author's consent and any
  * signature, so a held write has asked the wallet for nothing. A status
  * that can't be read holds the write as well: the gateway's own 503 or 502
- * when no node answers it, a timeout, or no answer at all. Its sentence
- * says the 6529 Network can't be reached, not that it is catching up.
+ * when no node answers it, no answer within 10 s, or no answer at all.
+ * Its sentence says the 6529 Network can't be reached, not that it is
+ * catching up, and a 429 says it is busy.
  * `signed`: the write arrives with something the author already signed,
  * such as a drop the composer had signed, so the hold says nothing was
  * sent.
@@ -136,14 +139,19 @@ async function holdUnlessReady(
 ): Promise<void> {
   const read = ++readsStarted;
   let ready: boolean | undefined;
-  let unreachable = false;
+  let unread: HeldCause | null = null;
   try {
-    ready = (await chainGateway.getReadiness(signal))?.ready;
+    ready = (
+      await chainGateway.getReadiness(signal, WRITE_READINESS_TIMEOUT_MS)
+    )?.ready;
   } catch (error) {
     if (signal?.aborted === true) {
       throw error;
     }
-    unreachable = true;
+    unread =
+      error instanceof ChainGatewayError && error.status === 429
+        ? "busy"
+        : "unreachable";
   }
   // An answer to an older read that comes after a newer one's answer
   // decides only its own write: the newer answer sets the window.
@@ -151,36 +159,39 @@ async function holdUnlessReady(
   if (counts) {
     latestCounted = read;
   }
-  if (unreachable || ready === false) {
+  if (unread !== null || ready === false) {
     if (counts) {
       readyAt = Number.NEGATIVE_INFINITY;
     }
-    throw heldError(unreachable, beforeSend);
+    throw heldError(unread ?? "catching_up", beforeSend);
   }
   if (counts) {
     readyAt = performance.now();
   }
 }
 
+/** Why a write was held: the node's own answer, or no usable answer. */
+type HeldCause = "catching_up" | "unreachable" | "busy";
+
+const HELD_CAUSE: Readonly<Record<HeldCause, string>> = {
+  catching_up: "The 6529 Network connection is catching up",
+  unreachable: "The 6529 Network can't be reached right now",
+  busy: "The 6529 Network is busy right now",
+};
+
 /**
  * The hold's error. Held at the backstop, or after the composer's own
  * signature, a write may carry something the author signed: only the
  * write itself is certainly unsent.
  */
-function heldError(
-  unreachable: boolean,
-  beforeSend: boolean
-): ChainOperationError {
-  const cause = unreachable
-    ? "The 6529 Network can't be reached right now"
-    : "The 6529 Network connection is catching up";
+function heldError(cause: HeldCause, beforeSend: boolean): ChainOperationError {
   return new ChainOperationError(
     "not_ready",
-    `${cause}, so nothing was ${beforeSend ? "sent" : "signed"}.`,
+    `${HELD_CAUSE[cause]}, so nothing was ${beforeSend ? "sent" : "signed"}.`,
     null,
     {
       ...(beforeSend ? { held: "before_send" } : {}),
-      ...(unreachable ? { cause: "unreachable" } : {}),
+      ...(cause === "catching_up" ? {} : { cause }),
     }
   );
 }

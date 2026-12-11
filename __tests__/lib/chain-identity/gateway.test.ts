@@ -1,5 +1,9 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
-import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  ChainGatewayError,
+  WRITE_READINESS_TIMEOUT_MS,
+} from "@/lib/chain-identity/gateway";
 import {
   getChainGatewayUrl,
   isChainIdentityEnabled,
@@ -196,6 +200,54 @@ describe("the node's readiness", () => {
     fetchMock.mockResolvedValue(answer(503, body));
     await expect(chainGateway.getReadiness()).rejects.toMatchObject({
       status: 503,
+    });
+  });
+
+  describe("how long a status read waits", () => {
+    // Answers only once the read is dropped.
+    const silent = () =>
+      fetchMock.mockImplementation(
+        (_url: string, init: { readonly signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError"))
+            );
+          })
+      );
+    const settledAfter = async (read: Promise<unknown>, ms: number) => {
+      let settled = false;
+      read.then(
+        () => (settled = true),
+        () => (settled = true)
+      );
+      await jest.advanceTimersByTimeAsync(ms);
+      return settled;
+    };
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("gives up after 3 s for the notice", async () => {
+      silent();
+      const read = chainGateway.getReadiness();
+      const refused = expect(read).rejects.toMatchObject({ status: 0 });
+
+      expect(await settledAfter(read, 2_999)).toBe(false);
+      expect(await settledAfter(read, 1)).toBe(true);
+      await refused;
+    });
+
+    it("waits 10 s before a write", async () => {
+      silent();
+      const read = chainGateway.getReadiness(
+        undefined,
+        WRITE_READINESS_TIMEOUT_MS
+      );
+      const refused = expect(read).rejects.toMatchObject({ status: 0 });
+
+      expect(await settledAfter(read, 9_999)).toBe(false);
+      expect(await settledAfter(read, 1)).toBe(true);
+      await refused;
     });
   });
 

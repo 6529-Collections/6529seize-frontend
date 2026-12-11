@@ -9,8 +9,14 @@ import { getChainGatewayUrl } from "./config";
 
 /** How long one gateway request may take before it's dropped. */
 export const DEFAULT_TIMEOUT_MS = 15_000;
-/** A readiness read before a write: a slow answer mustn't slow the write. */
+/** The notice's readiness read: the page doesn't wait long to show it. */
 export const READINESS_TIMEOUT_MS = 3_000;
+/**
+ * The readiness read before a write. A read that doesn't answer in time
+ * holds the write, so it waits longer than the notice's, for a slow
+ * connection.
+ */
+export const WRITE_READINESS_TIMEOUT_MS = 10_000;
 
 export class ChainGatewayError extends Error {
   constructor(
@@ -494,13 +500,16 @@ export const chainGateway = {
    * makes no blocks); `notReady` says why. The node answers that with 503
    * and its status in the body, which this read returns.
    */
-  getReadiness: (signal?: AbortSignal) =>
+  getReadiness: (
+    signal?: AbortSignal,
+    timeoutMs: number = READINESS_TIMEOUT_MS
+  ) =>
     request<
       { readonly ready?: boolean; readonly notReady?: string } | undefined
     >("GET", "/v1/status", {
       signal,
       bodyOn503: true,
-      timeoutMs: READINESS_TIMEOUT_MS,
+      timeoutMs,
     }),
 
   getOps: (signal?: AbortSignal) =>
