@@ -1,0 +1,179 @@
+import { chainGateway, chainGatewayGet } from "@/lib/chain-identity/gateway";
+import {
+  readBlockTime,
+  readChainIdentityOf,
+  readIdentityControl,
+  readIdentityValidators,
+  readMade,
+  readWaitingApprovals,
+  readWalletHoldings,
+  unitsToDecimal,
+  type ChainIdentityRead,
+} from "@/lib/identity-page/chainReads";
+import { gatewayAnswer } from "../../../tests/support/identityPageGateway";
+import fixture from "../../../tests/support/identityPageFixture.json";
+
+// The identity page's made-up gateway fixture answers every read here.
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  chainGatewayGet: jest.fn(),
+  chainGateway: {
+    getIdentityByWallet: jest.fn(),
+    getState: jest.fn(),
+    getIdentityControl: jest.fn(),
+  },
+}));
+
+const get = jest.mocked(chainGatewayGet);
+const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
+const getState = jest.mocked(chainGateway.getState);
+const getControl = jest.mocked(chainGateway.getIdentityControl);
+const north = fixture.northlight;
+const quiet = fixture.quietharbor;
+
+beforeEach(() => {
+  get.mockImplementation(
+    async (path: string) => (gatewayAnswer(path) ?? null) as never
+  );
+  byWallet.mockImplementation(
+    async (wallet) =>
+      (gatewayAnswer(`/v1/identities/by-wallet/${wallet}`) ?? null) as never
+  );
+  getState.mockImplementation(
+    async (key) => gatewayAnswer(`/v1/state/${key}`) as never
+  );
+  getControl.mockResolvedValue({
+    seniors: 2,
+    wallets: [],
+    pending: [],
+  } as never);
+});
+
+const identityOf = async (wallet: string) =>
+  (await readChainIdentityOf([wallet])) as ChainIdentityRead;
+
+describe("the identity page's chain reads", () => {
+  it("finds the identity by its wallets, in order, and null for none", async () => {
+    const found = await readChainIdentityOf([
+      "0x0000000000000000000000000000000000000001",
+      north.madeWallet,
+    ]);
+    expect(found?.principalId).toBe(north.principalId);
+    expect(byWallet).toHaveBeenCalledTimes(2);
+    expect(
+      await readChainIdentityOf(["0x0000000000000000000000000000000000000002"])
+    ).toBeNull();
+  });
+
+  it("reads a block's time, and null when the node doesn't hold it", async () => {
+    expect(await readBlockTime(north.createdHeight)).toBe(north.createdMs);
+    expect(await readBlockTime(5)).toBeNull();
+  });
+
+  it("reads each validator's code, share and first day, and who stands for it", async () => {
+    const read = await readIdentityValidators(await identityOf(north.primary));
+    expect(read.standsFor).toBe(north.validatorWallet);
+    expect(read.validators).toEqual([
+      {
+        code: "9f3a2c71",
+        wallet: north.validatorWallet,
+        sharePercent: 50,
+        sinceMs: Date.parse("2026-10-19T00:00:00Z"),
+      },
+      {
+        code: "c7d2e9a4",
+        wallet: north.validatorWallet,
+        sharePercent: 50,
+        sinceMs: Date.parse("2026-11-12T00:00:00Z"),
+      },
+    ]);
+  });
+
+  it("reads no validators and no standing wallet for an identity with none", async () => {
+    const read = await readIdentityValidators(await identityOf(quiet.wallets[0]!));
+    expect(read).toEqual({ standsFor: null, validators: [] });
+  });
+
+  it("leaves out a key that is dropped or barred", async () => {
+    getState.mockImplementation(async (key) => {
+      const answer = gatewayAnswer(`/v1/state/${key}`) as {
+        valueFields: Record<string, unknown> | null;
+      };
+      return (
+        key.startsWith("0x0c13") && answer.valueFields
+          ? { ...answer, valueFields: { ...answer.valueFields, status: 2 } }
+          : answer
+      ) as never;
+    });
+    const read = await readIdentityValidators(await identityOf(north.primary));
+    expect(read.validators).toEqual([]);
+  });
+
+  it("reads a wallet's $fake6529, other assets, pieces and what waits", async () => {
+    expect(await readWalletHoldings(north.primary as `0x${string}`)).toEqual({
+      wallet: north.primary,
+      balance: "12480.5",
+      assets: [
+        { symbol: "GOLD", amount: "120" },
+        { symbol: "POOL", amount: "4.5" },
+      ],
+      pieces: 8,
+      works: 2,
+      waiting: "0",
+    });
+    const validatorWallet = await readWalletHoldings(
+      north.validatorWallet as `0x${string}`
+    );
+    expect(validatorWallet.balance).toBe("3200");
+    expect(validatorWallet.waiting).toBe("25");
+  });
+
+  it("reads a shared wallet's open payment waiting for approval", async () => {
+    expect(await readWaitingApprovals(north.primary as `0x${string}`)).toEqual([
+      { sharedWallet: north.sharedWallet, approvals: 1, needed: 2 },
+    ]);
+    expect(
+      await readWaitingApprovals(quiet.wallets[0] as `0x${string}`)
+    ).toEqual([]);
+  });
+
+  it("reads control: signing rules, recovery, devices and Auto-approve", async () => {
+    const read = await readIdentityControl(north.principalId as `0x${string}`);
+    expect(read.rules).toEqual({ members: 2, recovery: true });
+    expect(read.devices).toBe(2);
+    expect(read.autoApprove).toBe(1);
+    expect(read.control?.seniors).toBe(2);
+    const none = await readIdentityControl(quiet.principalId as `0x${string}`);
+    expect(none.rules).toBeNull();
+    expect(none.devices).toBe(0);
+  });
+
+  it("counts what the identity made", async () => {
+    expect(await readMade(north.principalId as `0x${string}`)).toEqual({
+      works: 1,
+      collections: 1,
+    });
+    expect(await readMade(quiet.principalId as `0x${string}`)).toEqual({
+      works: 0,
+      collections: 0,
+    });
+  });
+
+  it("reads every value at the head", async () => {
+    get.mockClear();
+    await readWalletHoldings(north.primary as `0x${string}`);
+    for (const [, options] of get.mock.calls) {
+      expect(options?.query).toMatchObject({ at: "head" });
+    }
+  });
+});
+
+describe("unitsToDecimal", () => {
+  it("places the decimals and trims zeros", () => {
+    expect(unitsToDecimal("12480500000000000000000", 18)).toBe("12480.5");
+    expect(unitsToDecimal("1", 18)).toBe("0.000000000000000001");
+    expect(unitsToDecimal("45", 1)).toBe("4.5");
+    expect(unitsToDecimal("007", 0)).toBe("7");
+    expect(unitsToDecimal("-1", 18)).toBe("0");
+    expect(unitsToDecimal(undefined, 18)).toBe("0");
+  });
+});
