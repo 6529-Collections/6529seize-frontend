@@ -27,14 +27,18 @@ const DAY_MS = 86_400_000;
 
 /**
  * The chain's last counted TDH day, as "Thu 10 Dec", from the identity's
- * level; null before the page has hydrated or without a chain identity.
+ * level. Only while 6529.io's TDH is the chain's figure for that day, so
+ * the day named is the day of the figure shown; null otherwise, before
+ * the page has hydrated, or without a chain identity.
  */
 function useTdhDay(profile: ApiIdentity): string | null {
   const ready = useHasHydrated();
   const locale = useBrowserLocale();
   const identity = useChainIdentityOf(profile);
-  const day = identity.data?.level?.tdhDay;
+  const level = identity.data?.level;
+  const day = level?.tdhDay;
   if (!ready || typeof day !== "number") return null;
+  if (level?.tdh !== String(profile.tdh)) return null;
   return weekdayDate(locale, day * DAY_MS, false);
 }
 

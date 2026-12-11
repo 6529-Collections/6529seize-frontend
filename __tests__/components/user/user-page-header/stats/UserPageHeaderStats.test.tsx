@@ -9,6 +9,16 @@ jest.mock("@/hooks/useProfileQueryViewer", () => ({
   useProfileQueryViewer: () => null,
 }));
 
+let chainLevel: { level: number; tdh?: string; tdhDay?: number } | null = null;
+jest.mock("@/hooks/useHasHydrated", () => ({
+  useHasHydrated: () => true,
+}));
+jest.mock("@/components/user/identity-page/useIdentityChain", () => ({
+  useChainIdentityOf: () => ({
+    data: chainLevel ? { level: chainLevel } : null,
+  }),
+}));
+
 jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: ({ endpoint }: { endpoint: string }) =>
     Promise.resolve(
@@ -54,6 +64,29 @@ describe("UserPageHeaderStats", () => {
   beforeEach(() => {
     statsRowProps = null;
     followersModalProps = null;
+    chainLevel = null;
+  });
+
+  it.each([
+    ["the chain's TDH is 6529.io's", "91204330", "Thu 10 Dec"],
+    ["the chain's TDH differs from 6529.io's", "91000000", null],
+  ])("names the chain's TDH day only when %s", (_, chainTdh, expected) => {
+    chainLevel = { level: 134, tdh: chainTdh, tdhDay: 20_797 };
+    renderStats(
+      <UserPageHeaderStats
+        profile={
+          {
+            id: "p1",
+            handle: "northlight",
+            tdh: 91_204_330,
+            tdh_rate: 61_420,
+          } as any
+        }
+        handleOrWallet="northlight"
+        followersCount={null}
+      />
+    );
+    expect(statsRowProps.tdhDay).toBe(expected);
   });
 
   it("passes correct props to UserStatsRow and UserPageFollowersModal", async () => {
