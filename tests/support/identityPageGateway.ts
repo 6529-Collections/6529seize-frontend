@@ -476,10 +476,25 @@ export function gatewayAnswer(pathname: string): unknown {
       ),
     };
   }
+  // An identity with no signing rules: the chain still answers, with no
+  // policy, and lists its bound wallets.
+  if (path === `/v1/policy/${quiet.principalId}`) {
+    return {
+      account: quiet.principalId,
+      kind: "identity",
+      status: "active",
+      policy: null,
+      pending: null,
+      seq: null,
+      nowMs: "1797000000000",
+      wallets: quiet.wallets.map((address) => ({ address, proven: true })),
+    };
+  }
   if (path === `/v1/identities/${north.principalId}/keys`) {
     const key = (n: number, live: boolean) => ({
       keyId: keyId(0xd000 + n),
-      keyType: "session",
+      // The chain gives a key's type as its number: 2, a session key.
+      keyType: 2,
       publicKey: `0x${"4c".repeat(32)}`,
       status: "active",
       grant: { live, budgets: [], status: "active", expiresAt: 1797000000000 },
