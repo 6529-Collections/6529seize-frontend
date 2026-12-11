@@ -169,37 +169,83 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
     await expect(metrics.getByRole("button").first()).toBeVisible({
       timeout: RESPONSE_TIMEOUT_MS,
     });
+    // After a resize, the summary can keep moving for a moment while season
+    // tiles change size. Separate reads of Details and the summary then land on
+    // different frames. Read all boxes in one frame, and use them only once a
+    // second read 100ms later gives the same values.
+    const readSummaryLayout = async () => {
+      const handles = await Promise.all([
+        details.elementHandle(),
+        metrics.elementHandle(),
+        summary.elementHandle(),
+      ]);
+      try {
+        return await page.evaluate(
+          async ([detailsNode, metricsNode, summaryNode]) => {
+            const box = (node: Element) => {
+              const { x, y, width, height } = node.getBoundingClientRect();
+              return { x, y, width, height };
+            };
+            const read = () => ({
+              details: box(detailsNode),
+              metrics: box(metricsNode),
+              summary: box(summaryNode),
+              metricsAvailable: metricsNode.clientWidth,
+              metricsContent: metricsNode.scrollWidth,
+            });
+            const first = read();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            const layout = read();
+            return {
+              layout,
+              settled: JSON.stringify(first) === JSON.stringify(layout),
+            };
+          },
+          handles
+        );
+      } finally {
+        await Promise.all(handles.map((handle) => handle.dispose()));
+      }
+    };
+    const readSettledSummaryLayout = async () => {
+      let layout: Awaited<ReturnType<typeof readSummaryLayout>>["layout"];
+      await expect
+        .poll(async () => {
+          const reading = await readSummaryLayout();
+          layout = reading.layout;
+          return reading.settled;
+        })
+        .toBe(true);
+      return layout!;
+    };
     for (const width of [430, 520, 640, 767, 390, 1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(metrics).toHaveCSS("flex-wrap", "wrap");
       await expect(summaryFade).toHaveCount(0);
-      const dimensions = await metrics.evaluate((node) => ({
-        available: node.clientWidth,
-        content: node.scrollWidth,
-      }));
-      expect(dimensions.content).toBeLessThanOrEqual(dimensions.available + 1);
-      const detailsBounds = await details.boundingBox();
-      const metricsBounds = await metrics.boundingBox();
-      const summaryBounds = await summary.boundingBox();
-      expect(detailsBounds).not.toBeNull();
-      expect(metricsBounds).not.toBeNull();
-      expect(summaryBounds).not.toBeNull();
-      expect(detailsBounds!.height).toBe(44);
-      expect(detailsBounds!.y).toBeGreaterThanOrEqual(
-        metricsBounds!.y + metricsBounds!.height
+      const {
+        details: detailsBounds,
+        metrics: metricsBounds,
+        summary: summaryBounds,
+        metricsAvailable,
+        metricsContent,
+      } = await readSettledSummaryLayout();
+      expect(metricsContent).toBeLessThanOrEqual(metricsAvailable + 1);
+      expect(detailsBounds.height).toBe(44);
+      expect(detailsBounds.y).toBeGreaterThanOrEqual(
+        metricsBounds.y + metricsBounds.height
       );
-      expect(Math.abs(detailsBounds!.x - summaryBounds!.x)).toBeLessThanOrEqual(
+      expect(Math.abs(detailsBounds.x - summaryBounds.x)).toBeLessThanOrEqual(
         1
       );
       expect(
-        Math.abs(detailsBounds!.width - summaryBounds!.width)
+        Math.abs(detailsBounds.width - summaryBounds.width)
       ).toBeLessThanOrEqual(2);
       expect(
         Math.abs(
-          detailsBounds!.y +
-            detailsBounds!.height -
-            summaryBounds!.y -
-            summaryBounds!.height
+          detailsBounds.y +
+            detailsBounds.height -
+            summaryBounds.y -
+            summaryBounds.height
         )
       ).toBeLessThanOrEqual(1);
     }
