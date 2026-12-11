@@ -114,7 +114,7 @@ export const NORTH_CONTROL: IdentityControlRead = {
     ],
     pending: [],
   } as unknown as IdentityControlRead["control"],
-  rules: { members: 2, recovery: true },
+  rules: { signing: { kind: "any", n: 2 }, recovery: true },
   devices: 2,
   autoApprove: 1,
 };

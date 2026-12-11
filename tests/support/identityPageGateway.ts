@@ -399,13 +399,33 @@ export function gatewayAnswer(pathname: string): unknown {
       account: north.principalId,
       kind: "identity",
       status: "active",
+      // As the chain gives a policy: its members, and each class's rule
+      // as a tree with its figures. Any one of the two wallets signs.
       policy: {
         version: 1,
-        members: [north.primary, north.validatorWallet],
-        rules: [],
+        members: [
+          { index: 0, address: north.primary, bound: true },
+          { index: 1, address: north.validatorWallet, bound: true },
+        ],
+        rules: (["money", "policy", "recovery"] as const).map((name) => ({
+          class: name,
+          tree: {
+            op: "any",
+            of: [
+              { op: "member", member: 0 },
+              { op: "member", member: 1 },
+            ],
+          },
+          direct: true,
+          fewest: 1,
+          most: 1,
+          alone: [0, 1],
+        })),
         recovery: true,
       },
       pending: null,
+      seq: "3",
+      nowMs: "1797000000000",
     };
   }
   if (path === `/v1/identities/${north.principalId}/keys`) {

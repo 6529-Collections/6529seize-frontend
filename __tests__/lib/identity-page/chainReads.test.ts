@@ -481,9 +481,102 @@ describe("the identity page's chain reads", () => {
     ]);
   });
 
+  it.each([
+    [
+      "at least 2 of 3",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "atLeast",
+            k: 2,
+            of: [0, 1, 2].map((m) => ({ op: "member", member: m })),
+          },
+        },
+        {
+          class: "policy",
+          tree: {
+            op: "atLeast",
+            k: 2,
+            of: [0, 1, 2].map((m) => ({ op: "member", member: m })),
+          },
+        },
+      ],
+      { kind: "atLeast", k: 2, n: 3 },
+    ],
+    [
+      "all of 2",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "all",
+            of: [0, 1].map((m) => ({ op: "member", member: m })),
+          },
+        },
+      ],
+      { kind: "all", n: 2 },
+    ],
+    [
+      "money and policy that differ",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "any",
+            of: [0, 1].map((m) => ({ op: "member", member: m })),
+          },
+        },
+        {
+          class: "policy",
+          tree: {
+            op: "all",
+            of: [0, 1].map((m) => ({ op: "member", member: m })),
+          },
+        },
+      ],
+      { kind: "other" },
+    ],
+    [
+      "a rule with a waiting time",
+      [
+        {
+          class: "money",
+          tree: {
+            op: "all",
+            of: [
+              { op: "member", member: 0 },
+              { op: "delay", hours: 48 },
+            ],
+          },
+        },
+      ],
+      { kind: "other" },
+    ],
+    ["no rule for money or policy", [], { kind: "other" }],
+  ])(
+    "words the signing rule from the policy's rules: %s",
+    async (_, rules, signing) => {
+      get.mockImplementation(async (path: string) => {
+        const answer = gatewayAnswer(path) as { policy?: object } | null;
+        if (path === `/v1/policy/${north.principalId}` && answer?.policy) {
+          return { ...answer, policy: { ...answer.policy, rules } } as never;
+        }
+        return (answer ?? null) as never;
+      });
+      const read = await readIdentityControl(
+        north.principalId as `0x${string}`
+      );
+      expect(read.rules?.signing).toEqual(signing);
+    }
+  );
+
   it("reads control: signing rules, recovery, devices and Auto-approve", async () => {
     const read = await readIdentityControl(north.principalId as `0x${string}`);
-    expect(read.rules).toEqual({ members: 2, recovery: true });
+    expect(read.rules).toEqual({
+      signing: { kind: "any", n: 2 },
+      recovery: true,
+    });
     expect(read.devices).toBe(2);
     expect(read.autoApprove).toBe(1);
     expect(read.control?.seniors).toBe(2);

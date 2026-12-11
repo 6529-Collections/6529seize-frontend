@@ -47,13 +47,39 @@ describe("UserPageControl", () => {
     expect(
       screen.getByText("Not merged into another identity")
     ).toBeInTheDocument();
-    expect(screen.getByText("2 wallets sign together")).toBeInTheDocument();
+    // The fixture's rule: any one of its two wallets signs.
+    expect(screen.getByText("Any one of 2 wallets signs")).toBeInTheDocument();
     expect(screen.getByText("2 of 3 wallets")).toBeInTheDocument();
     expect(screen.getByText("Set")).toBeInTheDocument();
     expect(screen.getByText("2 devices act for you")).toBeInTheDocument();
-    expect(screen.getByText("On for 1")).toBeInTheDocument();
+    expect(screen.getByText("On for 1 of 2 devices")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText("Recovery contacts")).toBeInTheDocument();
+    expect(
+      screen.getByText("Recovery contacts for the identity")
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ kind: "all", n: 3 }, "3 wallets sign together"],
+    [{ kind: "atLeast", k: 2, n: 3 }, "2 of 3 wallets sign"],
+    [{ kind: "any", n: 2 }, "Any one of 2 wallets signs"],
+    [{ kind: "all", n: 1 }, "1 wallet signs"],
+    [{ kind: "other" }, "Set; see them in the validator app"],
+  ])("words the signing rule %j as %s", (signing, words) => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+    } as never);
+    control.mockReturnValue(
+      settled({
+        ...NORTH_CONTROL,
+        rules: { signing, recovery: false },
+        devices: 1,
+        autoApprove: 1,
+      }) as never
+    );
+    render(<UserPageControl profile={apiIdentity("northlight")} />);
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.getByText("On for 1 of 1 device")).toBeInTheDocument();
   });
 
   it("shows a visitor only whether the identity is merged, and reads no control", () => {

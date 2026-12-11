@@ -540,12 +540,64 @@ export async function readWaitingApprovals(
   return lists.flat();
 }
 
+/**
+ * Who must sign for the identity, as its rules for money and for changing
+ * it both say: all of its n wallets, at least k of them, any one of them,
+ * or something the page doesn't word (time, weight or nested rules, or
+ * rules that differ between the two).
+ */
+export type SigningRule =
+  | { readonly kind: "all" | "any"; readonly n: number }
+  | { readonly kind: "atLeast"; readonly k: number; readonly n: number }
+  | { readonly kind: "other" };
+
+const OTHER_RULE: SigningRule = { kind: "other" };
+
+/** One rule's tree, as the chain gives it, when it is a plain one. */
+function ruleOf(tree: unknown): SigningRule {
+  if (isRecord(tree) && tree["op"] === "member") {
+    return { kind: "all", n: 1 };
+  }
+  if (!isRecord(tree) || !Array.isArray(tree["of"])) return OTHER_RULE;
+  const of: unknown[] = tree["of"];
+  const n = of.length;
+  if (n === 0 || !of.every((x) => isRecord(x) && x["op"] === "member")) {
+    return OTHER_RULE;
+  }
+  if (tree["op"] === "all" || tree["op"] === "any") {
+    return { kind: tree["op"], n };
+  }
+  const k = asNumber(tree["k"]);
+  if (tree["op"] === "atLeast" && k !== null && k >= 1 && k <= n) {
+    return { kind: "atLeast", k, n };
+  }
+  return OTHER_RULE;
+}
+
+/**
+ * The identity's signing rule from its policy's rules (one per class:
+ * money, policy, recovery). Money and policy must say the same.
+ */
+function signingRuleOf(rules: unknown): SigningRule {
+  if (!Array.isArray(rules)) return OTHER_RULE;
+  const words = rules
+    .filter(isRecord)
+    .filter((rule) => rule["class"] === "money" || rule["class"] === "policy")
+    .map((rule) => ruleOf(rule["tree"]));
+  const first = words[0];
+  if (!first) return OTHER_RULE;
+  const same = words.every(
+    (word) => JSON.stringify(word) === JSON.stringify(first)
+  );
+  return same ? first : OTHER_RULE;
+}
+
 /** The identity's control, as the Control tab shows it. */
 export interface IdentityControlRead {
   readonly control: ChainIdentityControl | null;
-  /** Its signing rules: how many wallets are in them, and recovery. */
+  /** Its signing rules: who must sign, and whether recovery is set. */
   readonly rules: {
-    readonly members: number;
+    readonly signing: SigningRule;
     readonly recovery: boolean;
   } | null;
   /** Its devices: session keys that act for it, and those with Auto-approve. */
@@ -562,7 +614,7 @@ export async function readIdentityControl(
     chainGateway.getIdentityControl(principalId, signal),
     chainGatewayGet<{
       readonly policy?: {
-        readonly members?: readonly unknown[];
+        readonly rules?: unknown;
         readonly recovery?: unknown;
       } | null;
     } | null>(`/v1/policy/${p}`, { signal, query: HEAD, nullOn404: true }),
@@ -582,7 +634,7 @@ export async function readIdentityControl(
     control,
     rules: policy?.policy
       ? {
-          members: policy.policy.members?.length ?? 0,
+          signing: signingRuleOf(policy.policy.rules),
           recovery: policy.policy.recovery === true,
         }
       : null,

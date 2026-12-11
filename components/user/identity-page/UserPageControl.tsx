@@ -4,7 +4,11 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import type { IdentityControlRead } from "@/lib/identity-page/chainReads";
+import type {
+  IdentityControlRead,
+  SigningRule,
+} from "@/lib/identity-page/chainReads";
+import type { SupportedLocale } from "@/i18n/locales";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -63,6 +67,25 @@ function controlState({
   return null;
 }
 
+/** Who must sign, in words: "2 of 3 wallets sign", and the like. */
+function signingWords(locale: SupportedLocale, rule: SigningRule): string {
+  if (rule.kind === "other") {
+    return t(locale, "identityPage.control.rulesOther");
+  }
+  const count = formatInteger(locale, rule.n);
+  if (rule.n === 1) return t(locale, "identityPage.control.rulesOne");
+  if (rule.kind === "all") {
+    return t(locale, "identityPage.control.rulesAll", { count });
+  }
+  if (rule.kind === "any") {
+    return t(locale, "identityPage.control.rulesAny", { count });
+  }
+  return t(locale, "identityPage.control.rulesAtLeast", {
+    k: formatInteger(locale, rule.k),
+    count,
+  });
+}
+
 /** Your own signing rules, wallets, recovery code, devices and Auto-approve. */
 function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   const locale = useBrowserLocale();
@@ -72,9 +95,7 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
     <>
       <IdentityFact label={t(locale, "identityPage.control.signingRules")}>
         {read.rules
-          ? t(locale, "identityPage.control.rules", {
-              count: formatInteger(locale, read.rules.members),
-            })
+          ? signingWords(locale, read.rules.signing)
           : t(locale, "identityPage.control.noRules")}
       </IdentityFact>
       {seniors !== null && walletCount !== null ? (
@@ -101,9 +122,16 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
       </IdentityFact>
       <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
         {read.autoApprove > 0
-          ? t(locale, "identityPage.control.autoApproveOn", {
-              count: formatInteger(locale, read.autoApprove),
-            })
+          ? t(
+              locale,
+              read.devices === 1
+                ? "identityPage.control.autoApproveOn.one"
+                : "identityPage.control.autoApproveOn.other",
+              {
+                count: formatInteger(locale, read.autoApprove),
+                total: formatInteger(locale, read.devices),
+              }
+            )
           : t(locale, "identityPage.control.autoApproveOff")}
       </IdentityFact>
       <IdentityFact label={t(locale, "identityPage.control.waiting")}>
