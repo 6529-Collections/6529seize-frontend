@@ -23,13 +23,23 @@ export const txKey = (...parts: readonly unknown[]) =>
 const lowerHex = (address: string | undefined): Hex | null =>
   address === undefined ? null : (address.toLowerCase() as Hex);
 
+const noChange = (): (() => void) => () => undefined;
+const afterHydration = (): boolean => true;
+const duringHydration = (): boolean => false;
+
 /**
- * What every Transactions screen reads first: whether the 6529 Network is
- * open here, the signed-in wallet (`wallet`, whose identity the screens
- * read) and the wallet connected to sign (`connected`, usually the same),
- * what the chain runs, the network it signs for, and the identity.
+ * What every Transactions screen reads first: whether the page has
+ * hydrated (`ready`), whether the 6529 Network is open here, the
+ * signed-in wallet (`wallet`, whose identity the screens read) and the
+ * wallet connected to sign (`connected`, usually the same), what the
+ * chain runs, the network it signs for, and the identity.
+ *
+ * The server doesn't know the signed-in wallet, and this browser may know
+ * it before the page hydrates; until `ready`, every screen shows the same
+ * "loading" line the server did.
  */
 export function useTxBase() {
+  const ready = useSyncExternalStore(noChange, afterHydration, duringHydration);
   const open = useChainIdentityActive();
   const { address: signedIn } = useSeizeConnectContext();
   const { address } = useAccount();
@@ -58,7 +68,7 @@ export function useTxBase() {
     staleTime: 15_000,
   });
 
-  return { open, wallet, connected, ops, network, identity };
+  return { ready, open, wallet, connected, ops, network, identity };
 }
 
 const serverRecords = (): null => null;

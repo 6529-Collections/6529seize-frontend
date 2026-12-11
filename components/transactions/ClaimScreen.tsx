@@ -388,7 +388,7 @@ export default function ClaimScreen() {
   useSetTitle(t(locale, "transactions.claim.title"));
   const router = useRouter();
   const config = useConfig();
-  const { open, wallet, connected, ops, network } = useTxBase();
+  const { ready, open, wallet, connected, ops, network } = useTxBase();
   const held = useHeld(wallet, open);
   const facts =
     typeof held.data === "object" && held.data !== null ? held.data : null;
@@ -431,6 +431,9 @@ export default function ClaimScreen() {
     </TxFrame>
   );
 
+  if (!ready) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
   if (!open) {
     return frame(<TxStatus locale={locale} kind="closed" />);
   }

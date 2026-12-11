@@ -151,7 +151,7 @@ export default function AskScreen() {
   useSetTitle(t(locale, "transactions.ask.title"));
   const config = useConfig();
   const ids = useId();
-  const { open, wallet, connected, ops } = useTxBase();
+  const { ready: hydrated, open, wallet, connected, ops } = useTxBase();
   const [amountTyped, setAmountTyped] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -168,6 +168,9 @@ export default function AskScreen() {
     </TxFrame>
   );
 
+  if (!hydrated) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
   if (!open) {
     return frame(<TxStatus locale={locale} kind="closed" />);
   }

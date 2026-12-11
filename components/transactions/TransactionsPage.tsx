@@ -115,7 +115,7 @@ function Recent({
 export default function TransactionsPage() {
   const locale = useBrowserLocale();
   useSetTitle(t(locale, "transactions.page.title"));
-  const { open, wallet, ops } = useTxBase();
+  const { ready, open, wallet, ops } = useTxBase();
   const held = useHeld(wallet, open);
   const records = useTxRecords();
 
@@ -130,6 +130,9 @@ export default function TransactionsPage() {
     </TxFrame>
   );
 
+  if (!ready) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
   if (!open) {
     return frame(<TxStatus locale={locale} kind="closed" />);
   }

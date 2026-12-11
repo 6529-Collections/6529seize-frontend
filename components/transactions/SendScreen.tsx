@@ -591,7 +591,8 @@ function SendWallets({
 export default function SendScreen() {
   const locale = useBrowserLocale();
   useSetTitle(t(locale, "transactions.send.title"));
-  const { open, wallet, connected, ops, network, identity } = useTxBase();
+  const { ready, open, wallet, connected, ops, network, identity } =
+    useTxBase();
 
   const frame = (body: ReactNode) => (
     <TxFrame
@@ -603,6 +604,9 @@ export default function SendScreen() {
     </TxFrame>
   );
 
+  if (!ready) {
+    return frame(<TxStatus locale={locale} kind="loading" />);
+  }
   if (!open) {
     return frame(<TxStatus locale={locale} kind="closed" />);
   }
