@@ -191,6 +191,38 @@ describe("UserPageHeaderName", () => {
       ).toHaveClass("tw-rounded-full");
     });
 
+    it("shows the line once, between the 6529.io date and the chain date", () => {
+      render(
+        <UserPageHeaderName
+          profile={
+            {
+              ...baseProfile,
+              handle: "Alice",
+              validator_since: VALIDATOR_SINCE,
+            } as ApiIdentity
+          }
+          canEdit={false}
+          mainAddress="0x123"
+          level={0}
+          profileEnabledAt="2024-01-01T00:00:00.000Z"
+          metaAccessory={<p>On the chain since 1 Nov 2026</p>}
+        />
+      );
+
+      expect(screen.getAllByText(/Validator since/)).toHaveLength(1);
+      const site = screen.getByText(/^On 6529\.io since /);
+      const validator = screen.getByText("Validator since November 13, 2026");
+      const chain = screen.getByText("On the chain since 1 Nov 2026");
+      expect(
+        site.compareDocumentPosition(validator) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        validator.compareDocumentPosition(chain) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
     it("shows the validator date when there is no profile-enabled date", () => {
       renderComponent({ handle: "Alice", validator_since: VALIDATOR_SINCE });
 
