@@ -9,6 +9,15 @@ import {
   type RecentVote,
 } from "./heldWrites";
 import {
+  HEAD_READ_KEYS,
+  HEAD_VOTE_MS,
+  isRecord,
+  ownVersions,
+  startHeadReads,
+  withHeadVotes,
+  type HeadEntry,
+} from "./headVoteOverlay";
+import {
   followedInBlock,
   subscribeInBlock,
   subscribeInBlockChanges,
@@ -21,7 +30,10 @@ import { withViewerVote } from "./optimistic";
  * window coming back into focus, a socket update, a reload) brings back
  * the vote as it was; each vote followed in this browser is put back over
  * it, and once final kept, in every tab and across reloads, until a list
- * 6529.io sends shows it.
+ * 6529.io sends shows it. The viewer's votes at the head of the 6529
+ * Network are read too as an open wave's lists load (its leaderboard, a
+ * drop's page, its drop list), so a vote cast in another browser or on
+ * another device shows at the next read, before the index has it.
  */
 
 /**
@@ -30,7 +42,7 @@ import { withViewerVote } from "./optimistic";
  * vote only ever cleared by a list at its amount (one changed from another
  * device, or reduced by the chain after a credit change) stays no longer.
  */
-const KEPT_MS = 10 * 60 * 1000;
+const KEPT_MS = HEAD_VOTE_MS;
 
 /** The final votes kept, shared by this browser's tabs and kept on reload. */
 const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
@@ -41,10 +53,9 @@ const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
  */
 interface KeptVote extends RecentVote {
   readonly txId: string;
+  /** The block that set it, to weigh it against a head read. */
+  readonly height?: number | undefined;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isKeptVote = (value: unknown): value is KeptVote =>
   isRecord(value) &&
@@ -53,7 +64,8 @@ const isKeptVote = (value: unknown): value is KeptVote =>
   typeof value["amount"] === "number" &&
   typeof value["seenAt"] === "number" &&
   typeof value["until"] === "number" &&
-  (value["wallet"] === null || typeof value["wallet"] === "string");
+  (value["wallet"] === null || typeof value["wallet"] === "string") &&
+  (value["height"] === undefined || typeof value["height"] === "number");
 
 /**
  * The kept votes in storage still within their time; `fallback` when
@@ -248,6 +260,20 @@ export function startVoteOverlay(
   let kept: KeptVote[] = readKept(Date.now(), []);
   // Queries 6529.io answered since the last run, before the overlay.
   const fresh = new Set<string>();
+  // The viewer's votes at the head, by drop, newest read first.
+  const head = new Map<string, HeadEntry>();
+  // The newest of this browser's own votes ever seen on each drop: a head
+  // read at or below it is older than what this browser sent.
+  const ownSeen = new Map<string, number>();
+  let queued = false;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  const queue = () => {
+    if (!queued) {
+      queued = true;
+      setTimeout(run, 0);
+    }
+  };
+  const reads = startHeadReads(viewer, head, queue);
   // The drop objects the cache holds, as last seen while a vote is kept.
   const known = new WeakSet<object>();
   const isViewers = (vote: KeptVote) =>
@@ -259,24 +285,30 @@ export function startVoteOverlay(
       }
     }
   };
-  let queued = false;
-  let expiry: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     queued = false;
     const nowMs = Date.now();
     const stored = readKept(nowMs, kept);
     const indexed = new Map<string, number>();
-    // Fresh lists are read only while the viewer has a vote kept.
-    if (stored.some(isViewers)) {
-      for (const queryHash of fresh) {
-        indexedVotes(
-          queryClient.getQueryCache().get(queryHash)?.state.data,
-          known,
-          indexed
-        );
+    const fetched: unknown[] = [];
+    const fromOpenWave: unknown[] = [];
+    for (const queryHash of fresh) {
+      const query = queryClient.getQueryCache().get(queryHash);
+      fetched.push(query?.state.data);
+      if (HEAD_READ_KEYS.includes(query?.queryKey[0])) {
+        fromOpenWave.push(query?.state.data);
+      }
+    }
+    // Fresh lists are read only while a vote is kept or shown from the head.
+    const tracking = stored.some(isViewers) || head.size > 0;
+    if (tracking) {
+      for (const data of fetched) {
+        indexedVotes(data, known, indexed);
       }
     }
     fresh.clear();
+    reads.readFrom(fromOpenWave);
+    reads.prune(nowMs);
     // The viewer's votes a fresh list shows at their amount are read.
     kept = stored.filter(
       (vote) => !isViewers(vote) || indexed.get(vote.dropId) !== vote.amount
@@ -285,22 +317,24 @@ export function startVoteOverlay(
       writeKept(kept);
     }
     const records = followedInBlock();
-    applyPendingVotes(queryClient, pendingVotes(records, kept, nowMs, viewer));
+    const votes = pendingVotes(records, kept, nowMs, viewer);
+    for (const [dropId, height] of ownVersions(records, kept, viewer)) {
+      ownSeen.set(dropId, Math.max(ownSeen.get(dropId) ?? 0, height));
+    }
+    withHeadVotes(head, votes, ownSeen, indexed, nowMs);
+    applyPendingVotes(queryClient, votes);
     setVoteStages(voteStagesOf(records, kept, nowMs, viewer));
-    if (kept.some(isViewers)) {
+    if (kept.some(isViewers) || head.size > 0) {
       remember();
     }
     // A final vote's detail goes when it is no longer kept.
     clearTimeout(expiry);
-    if (kept.length > 0) {
-      const next = Math.min(...kept.map((vote) => vote.until));
-      expiry = setTimeout(run, Math.max(0, next - nowMs));
-    }
-  };
-  const queue = () => {
-    if (!queued) {
-      queued = true;
-      setTimeout(run, 0);
+    const ends = [
+      ...kept.map((vote) => vote.until),
+      ...[...head.values()].map((entry) => entry.readAt + HEAD_VOTE_MS),
+    ];
+    if (ends.length > 0) {
+      expiry = setTimeout(run, Math.max(0, Math.min(...ends) - nowMs));
     }
   };
   const stopMoves = subscribeInBlock((record) => {
@@ -334,6 +368,7 @@ export function startVoteOverlay(
             seenAt: record.seenAt,
             until: nowMs + KEPT_MS,
             wallet: record.wallet,
+            height: record.height,
           },
         ];
         writeKept(kept);
@@ -355,8 +390,15 @@ export function startVoteOverlay(
       queue();
     }
   });
+  // The open wave's lists already loaded when the page starts.
+  reads.readFrom(
+    HEAD_READ_KEYS.flatMap((key) =>
+      queryClient.getQueriesData({ queryKey: [key] }).map(([, data]) => data)
+    )
+  );
   queue();
   return () => {
+    reads.stop();
     stopMoves();
     stopChanges();
     stopCache();

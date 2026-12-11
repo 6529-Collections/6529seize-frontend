@@ -658,3 +658,28 @@ export const chainGatewayGet = <T>(
   path: string,
   options: Pick<RequestOptions, "query" | "signal" | "nullOn404"> = {}
 ): Promise<T> => request<T>("GET", path, options);
+
+/**
+ * A GET at the head with the height the answering node read it at (its
+ * read stamp), so a caller can tell an answer from a node behind another.
+ * A 404 reads as no data, with the stamp its body carries; the height is
+ * null when the answer carried none.
+ */
+export const chainGatewayGetAtHead = async (
+  path: string,
+  signal?: AbortSignal
+): Promise<{ readonly data: unknown; readonly height: number | null }> => {
+  const answer = await request<{
+    readonly data?: unknown;
+    readonly read?: { readonly height?: number; readonly headHeight?: number };
+  } | null>("GET", path, {
+    signal,
+    query: { at: "head" },
+    bare: true,
+    bodyOn404: true,
+  });
+  return {
+    data: answer?.data ?? null,
+    height: count(answer?.read?.height) ?? count(answer?.read?.headHeight),
+  };
+};
