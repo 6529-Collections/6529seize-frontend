@@ -216,6 +216,12 @@ describe("AiPinnedView's license gate", () => {
     expect(aiPinnedCountryWords("GB")).toBe("the United Kingdom");
     expect(aiPinnedCountryWords("NL")).toBe("the Netherlands");
     expect(aiPinnedCountryWords("IM")).toBe("the Isle of Man");
+    // The other parts a group counts, and an allowed country, that take it.
+    expect(aiPinnedCountryWords("VI")).toBe("the U.S. Virgin Islands");
+    expect(aiPinnedCountryWords("MP")).toBe("the Northern Mariana Islands");
+    expect(aiPinnedCountryWords("AX")).toBe("the Åland Islands");
+    expect(aiPinnedCountryWords("UM")).toBe("the U.S. Outlying Islands");
+    expect(aiPinnedCountryWords("PH")).toBe("the Philippines");
     expect(aiPinnedCountryWords("DE")).toBe("Germany");
     expect(aiPinnedCountryWords("JE")).toBe("Jersey");
     expect(aiPinnedCountryWords(null)).toBeNull();
