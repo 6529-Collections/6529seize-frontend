@@ -64,6 +64,8 @@ const RESUME_PENDING =
   "Your resume was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
 const ARCHIVE_PENDING =
   "Your archive was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes before you try again.";
+const CHANGED =
+  "This decision changed on the 6529 Network since you opened it. Nothing was signed. Check it and try again.";
 
 const refuse = (sentence: string): never => {
   throw new ChainOperationError("rejected", sentence);
@@ -89,6 +91,40 @@ interface ChainDecisionAdminInput {
     | undefined;
   /** The locale a refusal names a time in. */
   readonly locale?: SupportedLocale | undefined;
+  /** What the dialog showed when it was confirmed. */
+  readonly shown?: ChainDecisionShown | undefined;
+}
+
+/**
+ * What a confirmation dialog showed: for Resume the pause it removes, for
+ * Archive the decision's status and settings version.
+ */
+interface ChainDecisionShown {
+  readonly pauseId?: number | undefined;
+  readonly pauseVersion?: number | undefined;
+  readonly status?: ChainDecision["status"] | undefined;
+  readonly configVersion?: number | undefined;
+}
+
+/**
+ * Refuses, before anything is signed, when the head differs from what the
+ * dialog showed in a field `head` gives and the dialog gave too. The fresh
+ * read would otherwise sign against the head, so the chain's version check
+ * can't catch a change made while the dialog was open.
+ */
+function refuseIfChanged(
+  shown: ChainDecisionShown | undefined,
+  head: ChainDecisionShown
+): void {
+  if (shown === undefined) {
+    return;
+  }
+  const fields = Object.keys(head) as (keyof ChainDecisionShown)[];
+  if (
+    fields.some((key) => shown[key] !== undefined && shown[key] !== head[key])
+  ) {
+    refuse(CHANGED);
+  }
 }
 
 /** A pause, resume or archive a block holds. */
@@ -220,7 +256,8 @@ export async function pauseChainDecision(
  * start): results count again from its block's time. For a published
  * decision the draft expires before its next result time, so it can't
  * land once the chain would refuse it. An ended or archived decision has
- * no result time to wait for.
+ * no result time to wait for. It refuses when that pause isn't the one the
+ * dialog showed, at the same version.
  */
 export async function resumeChainDecision(
   config: Config,
@@ -239,6 +276,10 @@ export async function resumeChainDecision(
   if (pause === null) {
     return refuse(NOT_PAUSED);
   }
+  refuseIfChanged(input.shown, {
+    pauseId: pause.pauseId,
+    pauseVersion: pause.version,
+  });
   const now = Date.now();
   const resultAt = resumeWaitsFor(decision, now);
   if (resultAt !== null) {
@@ -269,7 +310,8 @@ export async function resumeChainDecision(
 /**
  * Archives the decision. A wave manager archives a DRAFT; only the wave's
  * controller one that is PUBLISHED or ENDED. The chain takes it at any
- * time: a result already due is still counted afterwards.
+ * time: a result already due is still counted afterwards. It refuses when
+ * the decision's status or settings version isn't what the dialog showed.
  */
 export async function archiveChainDecision(
   config: Config,
@@ -285,6 +327,10 @@ export async function archiveChainDecision(
   if (decision.status === "archived") {
     refuse(ARCHIVED);
   }
+  refuseIfChanged(input.shown, {
+    status: decision.status,
+    configVersion: decision.configVersion,
+  });
   if (decision.status !== "draft" && !same(wave.controller, principalId)) {
     refuse(NOT_CONTROLLER);
   }

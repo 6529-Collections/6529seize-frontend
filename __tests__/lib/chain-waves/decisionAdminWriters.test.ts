@@ -55,6 +55,8 @@ const DECISION: Hex = `0x${"d4".repeat(32)}`;
 const OTHER: Hex = `0x${"33".repeat(32)}`;
 const TX: Hex = `0x${"c3".repeat(32)}`;
 const SCOPE = "7d0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
+const CHANGED =
+  "This decision changed on the 6529 Network since you opened it. Nothing was signed. Check it and try again.";
 
 const gateway = wavesGateway as jest.Mocked<typeof wavesGateway>;
 const identityByWallet = chainGateway.getIdentityByWallet as jest.Mock;
@@ -381,6 +383,32 @@ describe("resumeChainDecision", () => {
     );
   });
 
+  it.each([
+    ["a different pause", { pauseId: 2, pauseVersion: 1 }],
+    ["the same pause at another version", { pauseId: 1, pauseVersion: 2 }],
+  ])(
+    "refuses, before anything is signed, when the head holds %s than the dialog showed",
+    async (_name, shown) => {
+      pausesAre([pause()]);
+      await expect(
+        resumeChainDecision(config, WALLET, input({ shown }))
+      ).rejects.toThrow(CHANGED);
+      expect(run).not.toHaveBeenCalled();
+    }
+  );
+
+  it("removes the pause the dialog showed", async () => {
+    pausesAre([pause()]);
+    run.mockResolvedValueOnce(inBlock("WavePauseRemove", NOW + 600_000));
+    await expect(
+      resumeChainDecision(
+        config,
+        WALLET,
+        input({ shown: { pauseId: 1, pauseVersion: 1 } })
+      )
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX });
+  });
+
   it("refuses when every pause has ended or was removed", async () => {
     pausesAre([
       pause({ end: NOW - 1 }),
@@ -403,6 +431,28 @@ describe("archiveChainDecision", () => {
       opType: "DECISION_ARCHIVE",
       body: { decisionId: DECISION, expectedConfigVersion: 3, disposition: 1 },
     });
+  });
+
+  it("refuses the controller, before anything is signed, when the dialog showed a draft that has since been published", async () => {
+    await expect(
+      archiveChainDecision(
+        config,
+        WALLET,
+        input({ shown: { status: "draft", configVersion: 3 } })
+      )
+    ).rejects.toThrow(CHANGED);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("archives the decision the dialog showed", async () => {
+    run.mockResolvedValueOnce(inBlock("DecisionArchive", NOW + 600_000));
+    await expect(
+      archiveChainDecision(
+        config,
+        WALLET,
+        input({ shown: { status: "published", configVersion: 3 } })
+      )
+    ).resolves.toEqual({ decisionId: DECISION, txId: TX });
   });
 
   it("archives even while a result is due", async () => {

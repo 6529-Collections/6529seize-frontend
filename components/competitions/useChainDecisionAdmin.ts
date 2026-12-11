@@ -47,10 +47,7 @@ export type ChainPauseWait =
   | { readonly kind: "result"; readonly at: number }
   | { readonly kind: "sent"; readonly until: number };
 
-/**
- * What the admin shows, as the hook works it out.
- * @api Exported for the component tests.
- */
+/** What the admin shows, as the hook works it out. */
 export interface ChainDecisionAdminState {
   /** The decision's chain id, or null when its ids name none. */
   readonly decisionId: Hex | null;
@@ -164,6 +161,10 @@ export function useChainDecisionAdmin(
       waveId !== null,
     staleTime: 60_000,
     retry: false,
+    // Nothing else reads the rights again, and the app doesn't refetch on
+    // focus, so a failed read tries again every 30 s.
+    refetchInterval: (query) =>
+      query.state.status === "error" ? 30_000 : false,
   });
   const pauses = state.data?.pauses ?? [];
   const manager = rights.data?.manager === true;

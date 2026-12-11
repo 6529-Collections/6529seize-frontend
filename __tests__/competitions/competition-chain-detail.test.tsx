@@ -9,6 +9,8 @@ const COMPETITION_ID = "5c0a2c4e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
 const API_CHAIN_ID = `0x${"5e".repeat(32)}`;
 const SITE_PAUSED =
   "Results are paused. Entries and voting continue within their configured periods.";
+// What 6529.io's pause query last had before it was turned off.
+let mockSiteCache: "none" | "paused" | "error" = "none";
 
 const mockCompetition: {
   id: string;
@@ -64,12 +66,21 @@ jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
     data: { id: "wave", legacy_primary_competition_id: null },
   }),
   useCompetitionDetail: () => ({ data: mockCompetition }),
-  // As the real query: no answer while it is off.
-  useCompetitionPauseState: jest.fn((_identity: unknown, enabled = true) =>
-    enabled
-      ? { isSuccess: true, isError: false, data: true }
-      : { isSuccess: false, isError: false, data: undefined }
-  ),
+  // As the real query: off, it keeps what it last had.
+  useCompetitionPauseState: jest.fn((_identity: unknown, enabled = true) => {
+    if (enabled || mockSiteCache === "paused") {
+      return { isSuccess: true, isError: false, data: true };
+    }
+    if (mockSiteCache === "error") {
+      return {
+        isSuccess: false,
+        isError: true,
+        data: undefined,
+        refetch: jest.fn(),
+      };
+    }
+    return { isSuccess: false, isError: false, data: undefined };
+  }),
 }));
 jest.mock("@/components/brain/my-stream/MyStreamWave", () => () => null);
 jest.mock(
@@ -117,6 +128,7 @@ jest.mock("@/components/competitions/CompetitionEntryForm", () => () => null);
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSiteCache = "none";
   jest.mocked(useChainWavesActive).mockReturnValue(true);
   mockCompetition.lifecycle = "PUBLISHED";
   mockCompetition.permissions.administer = true;
@@ -167,6 +179,22 @@ describe("whether results are paused", () => {
       screen.getByText("Paused, as the 6529 Network holds it")
     ).toBeVisible();
     expect(screen.queryByText(SITE_PAUSED)).toBeNull();
+  });
+
+  it("shows no answer 6529.io's query kept from before the move, paused or failed", () => {
+    mockSiteCache = "paused";
+    const { unmount } = render(
+      <CompetitionDetail waveId="wave" competitionId={COMPETITION_ID} />
+    );
+    expect(screen.queryByText(SITE_PAUSED)).toBeNull();
+    expect(
+      screen.getByText("Paused, as the 6529 Network holds it")
+    ).toBeVisible();
+    unmount();
+
+    mockSiteCache = "error";
+    render(<CompetitionDetail waveId="wave" competitionId={COMPETITION_ID} />);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("reads it from 6529.io in a wave that stays", () => {

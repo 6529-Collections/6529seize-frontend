@@ -71,13 +71,30 @@ export default function CompetitionPauseHistory({
   );
   const site = query.data?.pages.flatMap((page) => page.data) ?? [];
   // In a moved wave every page of 6529.io's pauses loads, for their
-  // reasons: 50 a page, and a decision has few.
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  // reasons: 50 a page, and a decision has few. The effect stops at a page
+  // that fails, because asking for it again here would repeat in a loop.
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = query;
   useEffect(() => {
-    if (onChain && hasNextPage && !isFetchingNextPage) {
+    if (
+      onChain &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      !isFetchNextPageError
+    ) {
       void fetchNextPage();
     }
-  }, [onChain, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [
+    onChain,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
   const pauses: readonly PauseRow[] =
     chain === undefined
       ? site.map((pause) => ({

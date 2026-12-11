@@ -310,6 +310,31 @@ describe("Archive", () => {
 });
 
 describe("the wallet's rights", () => {
+  it("are read again 30 s after a read that failed", async () => {
+    jest.useFakeTimers();
+    try {
+      holds(decision());
+      gateway.getWaveRights.mockRejectedValueOnce(new Error("unavailable"));
+      const { result } = renderHook(() => useChainDecisionAdmin(competition()));
+      await waitFor(() =>
+        expect(gateway.getWaveRights).toHaveBeenCalledTimes(1)
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1_000);
+      });
+      expect(result.current.canPause).toBe(false);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(30_000);
+      });
+      await waitFor(() =>
+        expect(gateway.getWaveRights).toHaveBeenCalledTimes(2)
+      );
+      await waitFor(() => expect(result.current.canPause).toBe(true));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each([
     ["a viewer 6529.io doesn't let administer it", { administer: false }],
     ["no wallet connected", { wallet: null }],

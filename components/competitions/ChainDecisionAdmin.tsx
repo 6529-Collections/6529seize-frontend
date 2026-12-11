@@ -29,6 +29,7 @@ import {
 } from "./CompetitionState";
 import {
   useChainDecisionAdmin,
+  type ChainDecisionAdminState,
   type ChainPauseWait,
 } from "./useChainDecisionAdmin";
 
@@ -44,6 +45,27 @@ import {
 type ChainAdminAction = "pause" | "resume" | "archive";
 
 const WAIT_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
+
+/**
+ * The dialog for `command` shows this as it opens: the pause Resume
+ * removes, or the decision Archive acts on. The writer checks it against
+ * the head before anything is signed.
+ */
+function shownFor(command: ChainAdminAction, chain: ChainDecisionAdminState) {
+  if (command === "resume" && chain.resumable !== null) {
+    return {
+      pauseId: chain.resumable.pauseId,
+      pauseVersion: chain.resumable.version,
+    };
+  }
+  if (command === "archive" && chain.decision !== null) {
+    return {
+      status: chain.decision.status,
+      configVersion: chain.decision.configVersion,
+    };
+  }
+  return undefined;
+}
 
 export default function ChainDecisionAdmin({
   archiveOnly = false,
@@ -64,6 +86,7 @@ export default function ChainDecisionAdmin({
   const [pauseSentUntil, setPauseSentUntil] = useState<number | null>(null);
   const chain = useChainDecisionAdmin(competition, { pauseSentUntil });
   const [action, setAction] = useState<ChainAdminAction | null>(null);
+  const [shown, setShown] = useState<ReturnType<typeof shownFor>>(undefined);
   const [title, setTitle] = useState(() =>
     confirmationTitle(competition.title)
   );
@@ -126,6 +149,7 @@ export default function ChainDecisionAdmin({
     setTyped("");
     setError(null);
     setNote(null);
+    setShown(shownFor(command, chain));
     setAction(command);
   };
 
@@ -149,6 +173,7 @@ export default function ChainDecisionAdmin({
           signed.expiresAt = expiresAt;
         },
         locale,
+        shown,
       };
       if (command === "pause") {
         await writers.pauseChainDecision(config, wallet, input);

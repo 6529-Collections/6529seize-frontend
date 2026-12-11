@@ -44,6 +44,12 @@ let mockSitePauses: {
   end_time: number | null;
   reason: string | null;
 }[] = [];
+let mockSitePaging = {
+  hasNextPage: false,
+  isFetchingNextPage: false,
+  isFetchNextPageError: false,
+};
+const mockFetchNextPage = jest.fn();
 
 jest.mock("@/contexts/CompetitionContext", () => ({
   useCompetition: () => ({ competition: mockCompetition }),
@@ -77,7 +83,8 @@ jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
     data: { pages: [{ data: mockSitePauses }] },
     isLoading: false,
     isError: false,
-    hasNextPage: false,
+    ...mockSitePaging,
+    fetchNextPage: mockFetchNextPage,
   }),
 }));
 jest.mock("@/helpers/competition.helpers", () => ({
@@ -158,6 +165,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockChain = chainState();
   mockSitePauses = [];
+  mockSitePaging = {
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+  };
   refetch.mockResolvedValue(undefined);
   jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
 });
@@ -243,6 +255,11 @@ it("offers to cancel a pause that hasn't started, and to resume one that has", a
   fireEvent.click(screen.getByRole("button", { name: "Resume results" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(resumeChainDecision).toHaveBeenCalledTimes(1));
+  expect(resumeChainDecision).toHaveBeenCalledWith(
+    expect.anything(),
+    MOCK_WALLET,
+    expect.objectContaining({ shown: { pauseId: 1, pauseVersion: 1 } })
+  );
 });
 
 it("archives only once the exact name is typed, and says it goes to the 6529 Network", async () => {
@@ -267,6 +284,13 @@ it("archives only once the exact name is typed, and says it goes to the 6529 Net
   expect(confirm).toBeEnabled();
   fireEvent.click(confirm);
   await waitFor(() => expect(archiveChainDecision).toHaveBeenCalledTimes(1));
+  expect(archiveChainDecision).toHaveBeenCalledWith(
+    expect.anything(),
+    MOCK_WALLET,
+    expect.objectContaining({
+      shown: { status: "published", configVersion: 3 },
+    })
+  );
   expect(mockPush).not.toHaveBeenCalled();
 });
 
@@ -427,4 +451,25 @@ it("shows the reason written on 6529.io for a pause the move brought over, and n
   expect(rows).toHaveLength(2);
   expect(rows[0]).toHaveTextContent("No reason recorded.");
   expect(rows[1]).toHaveTextContent("Waiting for the artist's reply");
+});
+
+it("loads 6529.io's next page of pauses once, and doesn't ask again for a page that failed", () => {
+  mockSitePaging = {
+    hasNextPage: true,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+  };
+  const { rerender, unmount } = render(<CompetitionAdmin paused={false} />);
+  rerender(<CompetitionAdmin paused={false} />);
+  expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  unmount();
+
+  mockFetchNextPage.mockClear();
+  mockSitePaging = {
+    hasNextPage: true,
+    isFetchingNextPage: false,
+    isFetchNextPageError: true,
+  };
+  render(<CompetitionAdmin paused={false} />);
+  expect(mockFetchNextPage).not.toHaveBeenCalled();
 });

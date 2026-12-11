@@ -116,12 +116,13 @@ export function NativeCompetitionContent({
   };
   const [entering, setEntering] = useState(false);
   // A moved wave's pauses are on the 6529 Network: 6529.io doesn't copy
-  // the pauses made there.
+  // the pauses made there. The query turned off at the switch-on keeps
+  // its last answer, so neither that answer nor its error shows then.
   const pauses = useCompetitionPauseState(
     { waveId: wave.id, competitionId: competition.id },
     !chainWavesActive
   );
-  const paused = pauses.isSuccess ? pauses.data : null;
+  const paused = !chainWavesActive && pauses.isSuccess ? pauses.data : null;
   const tabOptions = COMPETITION_TABS.map((value) => ({
     key: value,
     label: tabLabel(value),
@@ -131,7 +132,7 @@ export function NativeCompetitionContent({
   const isVotesView = tab === "votes" && !search.get("entry");
   const contentHeader = (
     <>
-      {pauses.isError && (
+      {!chainWavesActive && pauses.isError && (
         <CompetitionState
           error
           retry={() => {
