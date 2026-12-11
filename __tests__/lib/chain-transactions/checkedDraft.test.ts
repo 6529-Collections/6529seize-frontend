@@ -374,7 +374,7 @@ describe("a draft that isn't what was asked is refused before signing", () => {
       header: { maxWork: (WORK + 1n).toString() },
     });
     expect(refused(draft)).toContain(
-      "its limits don't match your validator's own figures"
+      "its work limit isn't the one the network quoted"
     );
   });
 
@@ -401,6 +401,10 @@ describe("a draft that isn't what was asked is refused before signing", () => {
       clock: CLOCK + 11 * 60_000,
     });
     expect(problems).toEqual([CLOCK_PROBLEM]);
+    // On 6529.io the other clock is the network's, not a validator's.
+    expect(CLOCK_PROBLEM).toBe(
+      "the network's clock is more than ten minutes from this computer's"
+    );
     try {
       checkedDraft(nodeDraft(ask), ask, { ...ctx, clock: CLOCK + 11 * 60_000 });
     } catch (error) {

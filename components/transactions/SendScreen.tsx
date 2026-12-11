@@ -36,6 +36,9 @@ import {
   checkAmount,
   holdOf,
   mostToSend,
+  noteSaysBalance,
+  sendingWallets,
+  signWhy,
   walletRulesLine,
   type Hold,
   type Recipient,
@@ -152,6 +155,7 @@ function FromField({
   id,
   from,
   holding,
+  left,
   balances,
   connected,
   busy,
@@ -162,6 +166,7 @@ function FromField({
   readonly id: string;
   readonly from: Hex | null;
   readonly holding: readonly Hex[];
+  readonly left: number;
   readonly balances: ReadonlyMap<Hex, bigint>;
   readonly connected: Hex | null;
   readonly busy: boolean;
@@ -189,6 +194,13 @@ function FromField({
           </option>
         ))}
       </select>
+      {left > 0 && (
+        <p className={CHAIN_HINT_CLASS} data-from-left="">
+          {left === 1
+            ? t(locale, "transactions.send.from.leftOne")
+            : t(locale, "transactions.send.from.leftMany", { count: left })}
+        </p>
+      )}
       <TxConnectLine locale={locale} wallet={from} connected={connected} />
       <SayLine locale={locale} say={rulesSay} />
     </div>
@@ -306,7 +318,7 @@ function AmountField({
         onChange={(event) => onType(event.target.value)}
       />
       <div id={`${id}-note`}>
-        {balance !== null && max !== null && (
+        {balance !== null && max !== null && !noteSaysBalance(note) && (
           <p className={CHAIN_HINT_CLASS} data-in-wallet="">
             {t(locale, "transactions.send.amount.inWallet", {
               holds: formatFake6529(locale, balance),
@@ -331,6 +343,7 @@ function SendForm({
   wallets,
   balances,
   holding,
+  left,
   networkId,
 }: {
   readonly locale: SupportedLocale;
@@ -341,6 +354,7 @@ function SendForm({
   readonly wallets: readonly Hex[];
   readonly balances: ReadonlyMap<Hex, bigint>;
   readonly holding: readonly Hex[];
+  readonly left: number;
   readonly networkId: Hex | null;
 }) {
   const router = useRouter();
@@ -412,6 +426,14 @@ function SendForm({
         networkId,
       });
   const max = mostToSend(balance, shown);
+  const why =
+    plan === null && !busy
+      ? signWhy({
+          to: typed.to,
+          amount: typed.amount,
+          networkKnown: networkId !== null,
+        })
+      : null;
 
   const sign = (ready: SendPlan) =>
     void signTransfer(ready, {
@@ -454,6 +476,7 @@ function SendForm({
           id={`${ids}-from`}
           from={from}
           holding={holding}
+          left={left}
           balances={balances}
           connected={connected}
           busy={busy}
@@ -526,6 +549,7 @@ function SendForm({
         ) : (
           <SignButton locale={locale} phase={phase} ready={plan !== null} />
         )}
+        <SayLine locale={locale} say={why} />
         {phase.kind === "error" && (
           <p
             role="alert"
@@ -577,7 +601,7 @@ function SendWallets({
       />
     );
   }
-  const holding = wallets.filter((w) => (balances.data.get(w) ?? 0n) > 0n);
+  const { holding, left } = sendingWallets(wallets, balances.data);
   if (holding.length === 0) {
     return (
       <p
@@ -598,6 +622,7 @@ function SendWallets({
       wallets={wallets}
       balances={balances.data}
       holding={holding}
+      left={left}
       networkId={networkId}
     />
   );

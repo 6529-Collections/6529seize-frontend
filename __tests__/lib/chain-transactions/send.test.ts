@@ -19,8 +19,11 @@ import {
   handleOf,
   holdOf,
   mostToSend,
+  noteSaysBalance,
   parseAmount,
   plainAmount,
+  sendingWallets,
+  signWhy,
   transferAsk,
   walletCheck,
   walletRulesLine,
@@ -151,6 +154,65 @@ describe("1 and 6: the amount", () => {
   it("writes amounts in full in sentences", () => {
     expect(plainAmount(1234n * UNIT + 5n)).toBe("1,234.000000000000000005");
     expect(plainAmount(UNIT)).toBe("1");
+  });
+
+  it("says under a grey Sign what is still to fill in (signWhy)", () => {
+    const why = (to: string, amount: string, networkKnown = true) =>
+      signWhy({ to, amount, networkKnown })?.key ?? null;
+    expect(why("", "")).toBe("transactions.send.why.both");
+    expect(why("  ", "1")).toBe("transactions.send.why.to");
+    expect(why("@quietharbor", "")).toBe("transactions.send.why.amount");
+    expect(why("@quietharbor", "1", false)).toBe(
+      "transactions.send.why.network"
+    );
+    // Both filled in: the line beside what holds Sign says why.
+    expect(why("@quietharbor", "1")).toBeNull();
+  });
+
+  it("offers the wallets holding $fake6529, and counts the ones it leaves out", () => {
+    const a = FROM as Hex;
+    const b = OTHER as Hex;
+    const c = "0x3333333333333333333333333333333333333333" as Hex;
+    const balances = new Map<Hex, bigint>([
+      [a, UNIT],
+      [b, 0n],
+    ]);
+    expect(sendingWallets([a, b, c], balances)).toEqual({
+      holding: [a],
+      left: 2,
+    });
+    expect(sendingWallets([a], balances)).toEqual({ holding: [a], left: 0 });
+  });
+
+  it('says what the wallet holds once: an over-balance note takes the place of the "In this wallet" line', () => {
+    const over = (cover: Cover | null) =>
+      checkAmount({
+        typed: "10",
+        balance: 10n * UNIT,
+        quote: { ...quote, cover },
+      }).note;
+    expect(noteSaysBalance(over(null))).toBe(true);
+    expect(noteSaysBalance(over({ paysFailures: false } as Cover))).toBe(true);
+    expect(
+      noteSaysBalance(
+        checkAmount({
+          typed: "11",
+          balance: 10n * UNIT,
+          quote: { ...quote, cover: { paysFailures: true } as Cover },
+        }).note
+      )
+    ).toBe(true);
+    // Under the balance, or not yet a number: the line stays.
+    expect(
+      noteSaysBalance(
+        checkAmount({ typed: "1", balance: 10n * UNIT, quote }).note
+      )
+    ).toBe(false);
+    expect(
+      noteSaysBalance(
+        checkAmount({ typed: "abc", balance: 10n * UNIT, quote }).note
+      )
+    ).toBe(false);
   });
 });
 

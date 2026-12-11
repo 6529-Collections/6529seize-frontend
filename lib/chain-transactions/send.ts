@@ -487,6 +487,58 @@ export function checkAmount(input: {
   return { units: parsed.units, note: null, wait: false };
 }
 
+const BALANCE_NOTES: readonly MessageKey[] = [
+  "transactions.send.amount.over",
+  "transactions.send.amount.overIfFails",
+  "transactions.send.amount.overSponsored",
+];
+
+/**
+ * Whether the amount's note already says what the wallet holds (an amount
+ * over the balance), so the "In this wallet" line would say it twice.
+ */
+export const noteSaysBalance = (note: Say | null): boolean =>
+  note !== null && BALANCE_NOTES.includes(note.key);
+
+/**
+ * The line under a grey Sign where no other line says why (the validator
+ * app's signWhy): what is still to fill in, or the network not yet read.
+ * Null once To and Amount are filled in and the network is known; then the
+ * line beside whatever holds Sign says why.
+ */
+export function signWhy(input: {
+  readonly to: string;
+  readonly amount: string;
+  readonly networkKnown: boolean;
+}): Say | null {
+  const noTo = input.to.trim() === "";
+  const noAmount = input.amount.trim() === "";
+  if (noTo && noAmount) {
+    return say("dim", "transactions.send.why.both");
+  }
+  if (noTo) {
+    return say("dim", "transactions.send.why.to");
+  }
+  if (noAmount) {
+    return say("dim", "transactions.send.why.amount");
+  }
+  return input.networkKnown
+    ? null
+    : say("dim", "transactions.send.why.network");
+}
+
+/**
+ * The identity's wallets Send offers to send from, those holding more than
+ * 0 $fake6529, and how many of its wallets that leaves out.
+ */
+export function sendingWallets(
+  wallets: readonly Hex[],
+  balances: ReadonlyMap<Hex, bigint>
+): { readonly holding: Hex[]; readonly left: number } {
+  const holding = wallets.filter((w) => (balances.get(w) ?? 0n) > 0n);
+  return { holding, left: wallets.length - holding.length };
+}
+
 /** The most this wallet can send now: its balance less the fee at its most. */
 export function mostToSend(
   balance: bigint | null,

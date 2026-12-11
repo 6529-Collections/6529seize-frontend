@@ -333,12 +333,18 @@ for (const width of WIDTHS) {
         `${short(setup.me)}, 120.5 $fake6529`
       );
       await expect(main.locator("[data-in-wallet]")).toHaveCount(0);
+      // Sign is grey, and one line says what it needs.
+      await expect(
+        main.getByText(
+          "Sign needs an address or a handle in To, and an amount."
+        )
+      ).toBeVisible({ timeout: UI_TIMEOUT });
       await checkPage(page, setup, width.viewport.width);
       await render(
         page,
         width.name,
         "send-empty",
-        "Send, empty: the wallet to send from with its balance, To, Amount and the fee."
+        "Send, empty: the wallet to send from with its balance, To, Amount, the fee, and what Sign needs."
       );
 
       const to = main.getByLabel("To");
@@ -348,7 +354,7 @@ for (const width of WIDTHS) {
       await to.fill("@quietharbor");
       await expect(
         main.getByText(
-          `Goes to ${QUIETHARBOR.wallets[0]}, @quietharbor's primary wallet. It has 2 wallets.`,
+          `Goes to ${QUIETHARBOR.wallets[0]}, @quietharbor's main wallet. It has 2 wallets and hasn't picked another one to receive.`,
           { exact: false }
         )
       ).toBeVisible({ timeout: UI_TIMEOUT });
@@ -402,6 +408,8 @@ for (const width of WIDTHS) {
           "This wallet holds 120.5 $fake6529. With the fee at its most, this needs 120.5147168 $fake6529."
         )
       ).toBeVisible({ timeout: UI_TIMEOUT });
+      // The red line says the balance; the "In this wallet" line steps aside.
+      await expect(main.locator("[data-in-wallet]")).toHaveCount(0);
       await expect(
         main.getByRole("button", { name: "Sign and send" })
       ).toBeDisabled();
@@ -622,7 +630,8 @@ for (const width of WIDTHS) {
         `recipient ends in ${String(body["recipient"]).slice(-8)}.`
       );
       expect(cardText).toContain(`maxFee reads ${String(header["maxFee"])}.`);
-      expect(header["feeMode"]).toBe(3);
+      // The wallet is given uints as decimal text (typedDataForSigning).
+      expect(String(header["feeMode"])).toBe("3");
       expect(cardText).not.toContain("feeMode");
       expect(setup.state.submits).toHaveLength(1);
       const answered = setup.state.answered.at(-1);
@@ -883,13 +892,17 @@ for (const width of WIDTHS) {
       await expect(
         main.getByRole("img", { name: "QR code of the request link" })
       ).toBeVisible();
+      // The note, read back from the link, as whoever pays sees it.
+      await expect(main.locator("[data-ask-note]")).toHaveText(
+        "Your note: Lunch on Friday"
+      );
       expect(setup.wallet.count("personal_sign")).toBe(1);
       expect(setup.state.submits).toEqual([]);
       await render(
         page,
         width.name,
         "ask-result",
-        "Ask, made: the link and its QR code, open for 24 hours."
+        "Ask, made: the link and its QR code, open for 24 hours, with the note."
       );
       const link = await main.getByRole("textbox").inputValue();
       expect(link).toMatch(/\/transactions\/send#[A-Za-z0-9_-]+$/);

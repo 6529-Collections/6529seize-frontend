@@ -354,7 +354,7 @@ function windowProblems(
 
 /** The problem a draft with the clocks apart has: words of its own. */
 export const CLOCK_PROBLEM =
-  "your validator's clock is more than ten minutes from this computer's";
+  "the network's clock is more than ten minutes from this computer's";
 
 /** Problems with the fee and work limits. */
 function limitProblems(
@@ -372,7 +372,7 @@ function limitProblems(
     ctx.mostWork === null ||
     work > ctx.mostWork
   ) {
-    problems.push("its limits don't match your validator's own figures");
+    problems.push("its work limit isn't the one the network quoted");
   }
   const fee = whole(header["maxFee"]);
   const worst = whole(draft.fee.worst);
@@ -696,7 +696,7 @@ function deepFreeze<T>(value: T): T {
 
 /** Plain words for a draft that isn't the change asked for. */
 const MISMATCH_WORDS =
-  "The 6529 Network gateway prepared something other than what you asked for. Nothing was signed.";
+  "The 6529 Network prepared something other than what you asked for. Nothing was signed.";
 
 /** Plain words for clocks more than ten minutes apart. */
 const clockWords = (minutes: number): string =>

@@ -20,6 +20,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import {
   encodeAsk,
+  linkNote,
   newRequestId,
   NOTE_MAX,
   payAsk,
@@ -57,6 +58,7 @@ function RequestResult({
   const locale = useBrowserLocale();
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const note = linkNote(made.link);
   useEffect(() => {
     let live = true;
     void toDataURL(made.link, {
@@ -96,6 +98,14 @@ function RequestResult({
           amount: formatFake6529(locale, made.amount),
         })}
       </p>
+      {note !== "" && (
+        <p
+          className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200"
+          data-ask-note=""
+        >
+          {t(locale, "transactions.ask.result.note", { note })}
+        </p>
+      )}
       {qr !== null && (
         // A data URL from the QR library; next/image has nothing to optimize.
         // eslint-disable-next-line @next/next/no-img-element

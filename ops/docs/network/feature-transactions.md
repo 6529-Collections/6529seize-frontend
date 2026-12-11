@@ -42,7 +42,8 @@ it.
 ## Send
 
 - From: one of the identity's wallets that holds $fake6529, with its balance.
-  The wallet connected to sign must be the one picked; otherwise one line says
+  One line says how many of its wallets hold none and so aren't listed. The
+  wallet connected to sign must be the one picked; otherwise one line says
   which wallet to connect.
 - To: a wallet address or a handle. A handle goes to the identity's primary
   wallet, and the line says why when it has several. An address must be 0x
@@ -56,8 +57,11 @@ it.
   it, Sign waits.
 - Amount: the amount plus the fee at its most must fit in the wallet. The
   screen shows what the wallet holds and the most it can send, and the fee as
-  "about" and "at most". A sponsorship that covers the wallet's transfers pays
-  the fee once a draft shows it does.
+  "about" and "at most". Over the balance, the red line says what the wallet
+  holds instead. A sponsorship that covers the wallet's transfers pays the fee
+  once a draft shows it does.
+- While Sign is grey and no other line says why, one line under it says what
+  it still needs: To, Amount, or the network's answer.
 - Wallet rules, as the network judges them: a wallet whose own key alone
   meets its MONEY rule sends any amount. One whose key alone meets only its
   EVERYDAY rule sends up to what is left of its daily limit, and nothing
@@ -91,8 +95,8 @@ it.
 
 - An amount and a note of up to 80 characters. The wallet approves the
   request with one signature: no fee, nothing sent. It is open for 24 hours.
-- The result is a link and a QR code. The link opens Send filled in and
-  locked. Send says when the request ended, or when it wasn't signed by the
+- The result is a link and a QR code, with the note read back from the link.
+  The link opens Send filled in and locked. Send says when the request ended, or when it wasn't signed by the
   wallet it names.
 
 ## The Record

@@ -120,6 +120,13 @@ export function decodeAsk(text: string): unknown {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * The note a request link carries, read back from the link, as whoever
+ * pays sees it; "" for none.
+ */
+export const linkNote = (link: string): string =>
+  payAskOf(decodeAsk(link))?.note ?? "";
+
 /** A decoded link checked for the request's shape; null when it isn't one. */
 export function payAskOf(value: unknown): PayAsk | null {
   if (!isRecord(value) || value["ask"] !== "pay") {

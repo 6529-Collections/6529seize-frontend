@@ -8,6 +8,7 @@ import {
   checkRequest,
   decodeAsk,
   encodeAsk,
+  linkNote,
   newRequestId,
   payAsk,
   payAskOf,
@@ -110,6 +111,18 @@ describe("the link", () => {
     const ask = await signed(request({ note: "??>>>~~~ é" }));
     expect(encodeAsk(ask)).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(payAskOf(decodeAsk(encodeAsk(ask)))?.note).toBe("??>>>~~~ é");
+  });
+
+  it("gives back the note the link carries, for the result to show", async () => {
+    const ask = await signed(request());
+    expect(
+      linkNote(`https://6529.io/transactions/send#${encodeAsk(ask)}`)
+    ).toBe("Lunch on Friday");
+    const quiet = await signed(request({ note: "" }));
+    expect(
+      linkNote(`https://6529.io/transactions/send#${encodeAsk(quiet)}`)
+    ).toBe("");
+    expect(linkNote("https://6529.io/transactions/send#%%%")).toBe("");
   });
 
   it.each([
