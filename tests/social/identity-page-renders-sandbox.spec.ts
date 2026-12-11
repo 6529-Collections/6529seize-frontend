@@ -311,7 +311,9 @@ const ADDED =
 
 async function settle(page: Page) {
   await page.waitForLoadState("load");
-  await expect(page.locator("[data-identity-coming]")).toBeVisible({
+  await expect(
+    page.getByRole("main").locator("[data-identity-coming]")
+  ).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByText("Reading the 6529 chain")).toHaveCount(0, {
@@ -401,7 +403,9 @@ for (const width of WIDTHS) {
           width.viewport.width
         );
 
-        const tabs = page.locator("[data-profile-tabs-scroll] a[href]");
+        const tabs = page
+          .getByRole("navigation", { name: "Identity sections" })
+          .getByRole("link");
         const hrefs = [
           ...new Set(
             (
@@ -464,12 +468,12 @@ for (const width of WIDTHS) {
                 }
                 if (tab === "wallets") {
                   await expect(
-                    page.locator("[data-wallet-shortcuts]")
+                    page.getByRole("main").locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
                   // Each identity has one wallet that runs validators.
                   if (readsChain) {
                     await expect(
-                      page.locator("[data-runs-validators]")
+                      page.getByRole("main").locator("[data-runs-validators]")
                     ).toHaveCount(validators.wallets);
                   }
                   if (scenario.own) {
@@ -482,11 +486,11 @@ for (const width of WIDTHS) {
                 }
                 if (tab === "validators" && readsChain) {
                   await expect(
-                    page.locator("[data-validator-count]")
+                    page.getByRole("main").locator("[data-validator-count]")
                   ).toHaveAttribute("data-validator-count", validators.count);
                 }
                 await expect(
-                  page.locator("[data-identity-needs-you]")
+                  page.getByRole("main").locator("[data-identity-needs-you]")
                 ).toHaveCount((scenario.needsYou ?? scenario.own) ? 1 : 0, {
                   // A failed read shows once its retries are over.
                   timeout: 30_000,
@@ -502,14 +506,15 @@ for (const width of WIDTHS) {
                   // recovery. The card's own labels are 6529.io's, so only
                   // the added rules are measured.
                   await page
+                    .getByRole("main")
                     .locator(
                       `button[aria-controls="consolidated-address-panel-${north.primary}"]`
                     )
                     .first()
                     .click();
-                  const rules = page.locator(
-                    `[data-wallet-rules="${north.primary}"]`
-                  );
+                  const rules = page
+                    .getByRole("main")
+                    .locator(`[data-wallet-rules="${north.primary}"]`);
                   await expect(rules).toBeVisible();
                   small.push(...(await smallText(page, "[data-wallet-rules]")));
                 }
