@@ -231,6 +231,8 @@ const PROPOSAL = {
   proposalId: `0x${"5a".repeat(32)}`,
   createdMs: 1796821200000,
   expiresMs: 1797426000000,
+  /** The shared wallet's other member, made up. */
+  otherMember: `0x${"2b6d".repeat(10)}`,
   /** As the list row carries a payment: the recipient word is padded. */
   action: {
     assetId: ASSET_6529_ID,
@@ -348,13 +350,34 @@ export function gatewayAnswer(pathname: string): unknown {
       {
         proposalId: PROPOSAL.proposalId,
         status: "open",
-        memberApprovals: 2,
+        takesApprovals: true,
+        closedWhy: null,
+        memberApprovals: 1,
         approvals: 1,
         createdMs: PROPOSAL.createdMs,
         expiresMs: PROPOSAL.expiresMs,
         action: PROPOSAL.action,
       },
     ];
+  }
+  if (path === `/v1/proposal/${PROPOSAL.proposalId}`) {
+    return {
+      proposalId: PROPOSAL.proposalId,
+      account: north.sharedWallet,
+      status: "open",
+      takesApprovals: true,
+      closedWhy: null,
+      memberApprovals: 1,
+      approvals: 1,
+      createdMs: PROPOSAL.createdMs,
+      expiresMs: PROPOSAL.expiresMs,
+      action: PROPOSAL.action,
+      // northlight's primary hasn't approved; the other member has.
+      members: [
+        { address: north.primary, approved: false },
+        { address: PROPOSAL.otherMember, approved: true },
+      ],
+    };
   }
   if (path === `/v1/policy/${north.principalId}`) {
     return {

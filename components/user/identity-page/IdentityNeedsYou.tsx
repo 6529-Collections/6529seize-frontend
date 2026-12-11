@@ -63,18 +63,36 @@ function approvalText(locale: SupportedLocale, row: WaitingApproval): string {
     amount: row.amount === null ? "" : formatMoney(locale, row.amount),
     wallet: shortWallet(row.sharedWallet),
     recipient: recipient ?? "",
-    approvals: formatInteger(locale, row.approvals),
-    needed: formatInteger(locale, row.needed),
   };
-  if (row.amount !== null && recipient !== null) {
+  const payment = paymentWords(
+    locale,
+    row.amount !== null,
+    recipient !== null,
+    params
+  );
+  // Who has approved so far, left out until someone has.
+  if (row.approvedSoFar <= 0) return payment;
+  return t(
+    locale,
+    row.approvedSoFar === 1
+      ? "identityPage.needs.approvedSoFar.one"
+      : "identityPage.needs.approvedSoFar.other",
+    { payment, count: formatInteger(locale, row.approvedSoFar) }
+  );
+}
+
+/** "A payment … waits for your approval", with what of it was read. */
+function paymentWords(
+  locale: SupportedLocale,
+  hasAmount: boolean,
+  hasRecipient: boolean,
+  params: Record<string, string>
+): string {
+  if (hasAmount && hasRecipient) {
     return t(locale, "identityPage.needs.approvalPayment", params);
   }
-  if (row.amount !== null) {
-    return t(locale, "identityPage.needs.approvalAmount", params);
-  }
-  if (recipient !== null) {
-    return t(locale, "identityPage.needs.approvalTo", params);
-  }
+  if (hasAmount) return t(locale, "identityPage.needs.approvalAmount", params);
+  if (hasRecipient) return t(locale, "identityPage.needs.approvalTo", params);
   return t(locale, "identityPage.needs.approval", params);
 }
 

@@ -107,12 +107,21 @@ export function useWaitingApprovals(
 ) {
   return useQuery({
     queryKey: [...KEY, "approvals", wallets.join(",")],
-    queryFn: async ({ signal }) =>
-      (
+    queryFn: async ({ signal }) => {
+      const rows = (
         await Promise.all(
-          wallets.map((wallet) => readWaitingApprovals(wallet as Hex, signal))
+          wallets.map((wallet) =>
+            readWaitingApprovals(wallet as Hex, signal, wallets)
+          )
         )
-      ).flat(),
+      ).flat();
+      // Two of your wallets in one shared wallet list its payments twice.
+      return rows.filter(
+        (row, index) =>
+          rows.findIndex((other) => other.proposalId === row.proposalId) ===
+          index
+      );
+    },
     enabled: readsChain() && enabled && wallets.length > 0,
     staleTime: STALE_MS,
   });

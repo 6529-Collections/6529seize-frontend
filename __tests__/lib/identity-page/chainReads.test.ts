@@ -29,11 +29,34 @@ const getState = jest.mocked(chainGateway.getState);
 const getControl = jest.mocked(chainGateway.getIdentityControl);
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
+/** The shared wallet's payment in the fixture. */
+const PROPOSAL_ID = `0x${"5a".repeat(32)}`;
 /** The wallet with no identity that the shared wallet's payment goes to. */
 const PAYEE = "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13";
 
 const readNorthApprovals = () =>
   readWaitingApprovals(north.primary as `0x${string}`);
+
+/** The fixture's answers, with the payment's list row or own read changed. */
+function withPayment(changes: {
+  readonly row?: (row: Record<string, unknown>) => unknown;
+  readonly proposal?: (proposal: Record<string, unknown>) => unknown;
+}): void {
+  const { row: changeRow, proposal: changeProposal } = changes;
+  get.mockImplementation(async (path: string) => {
+    const answer = gatewayAnswer(path);
+    if (changeRow && path.endsWith("/proposals") && Array.isArray(answer)) {
+      return answer.map((row: Record<string, unknown>) =>
+        changeRow(row)
+      ) as never;
+    }
+    if (changeProposal && path.startsWith("/v1/proposal/")) {
+      return (changeProposal(answer as Record<string, unknown>) ??
+        null) as never;
+    }
+    return (answer ?? null) as never;
+  });
+}
 
 /** The fixture's answers, with the payment's action on its list row changed. */
 function withAction(
@@ -249,8 +272,8 @@ describe("the identity page's chain reads", () => {
     expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
-        approvals: 1,
-        needed: 2,
+        proposalId: PROPOSAL_ID,
+        approvedSoFar: 1,
         amount: "250",
         recipient: { kind: "wallet", wallet: PAYEE },
       },
@@ -258,6 +281,45 @@ describe("the identity page's chain reads", () => {
     expect(
       await readWaitingApprovals(quiet.wallets[0] as `0x${string}`)
     ).toEqual([]);
+  });
+
+  it("leaves out a payment that no longer takes approvals", async () => {
+    withPayment({
+      row: (row) => ({ ...row, takesApprovals: false, closedWhy: "expired" }),
+    });
+    expect(await readNorthApprovals()).toEqual([]);
+  });
+
+  it("leaves out a payment one of your wallets has already approved", async () => {
+    withPayment({
+      proposal: (proposal) => ({
+        ...proposal,
+        members: [
+          { address: north.primary, approved: false },
+          { address: north.validatorWallet, approved: true },
+        ],
+      }),
+    });
+    expect(
+      await readWaitingApprovals(north.primary as `0x${string}`, undefined, [
+        north.primary,
+        north.validatorWallet,
+      ])
+    ).toEqual([]);
+    // Another member's approval alone: it still waits for you.
+    expect(await readNorthApprovals()).toHaveLength(1);
+  });
+
+  it("leaves out a payment whose own read isn't found", async () => {
+    withPayment({ proposal: () => null });
+    expect(await readNorthApprovals()).toEqual([]);
+  });
+
+  it("takes how many have approved so far from the list row's memberApprovals", async () => {
+    withPayment({ row: (row) => ({ ...row, memberApprovals: 2 }) });
+    expect((await readNorthApprovals())[0]?.approvedSoFar).toBe(2);
+    withPayment({ row: (row) => ({ ...row, memberApprovals: 0 }) });
+    expect((await readNorthApprovals())[0]?.approvedSoFar).toBe(0);
   });
 
   it("shows the wallet from the payment's to, never its padded recipient word", async () => {
@@ -293,8 +355,8 @@ describe("the identity page's chain reads", () => {
     expect(await readNorthApprovals()).toEqual([
       {
         sharedWallet: north.sharedWallet,
-        approvals: 1,
-        needed: 2,
+        proposalId: PROPOSAL_ID,
+        approvedSoFar: 1,
         amount: null,
         recipient: null,
       },

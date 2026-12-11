@@ -47,8 +47,8 @@ beforeEach(() => {
     settled([
       {
         sharedWallet: north.sharedWallet as `0x${string}`,
-        approvals: 1,
-        needed: 2,
+        proposalId: PROPOSAL_ID,
+        approvedSoFar: 1,
         amount: "250",
         recipient: {
           kind: "wallet",
@@ -59,19 +59,22 @@ beforeEach(() => {
   );
 });
 
+const PROPOSAL_ID = `0x${"5a".repeat(32)}`;
+
 const approvalWith = (
   amount: string | null,
   recipient:
     | { kind: "wallet"; wallet: `0x${string}` }
     | { kind: "identity" }
-    | null
+    | null,
+  approvedSoFar = 1
 ) =>
   approvals.mockReturnValue(
     settled([
       {
         sharedWallet: north.sharedWallet as `0x${string}`,
-        approvals: 1,
-        needed: 2,
+        proposalId: PROPOSAL_ID,
+        approvedSoFar,
         amount,
         recipient,
       },
@@ -89,7 +92,7 @@ describe("IdentityNeedsYou", () => {
     );
     expect(
       screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to an identity waits for your approval (1 of 2)"
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
       )
     ).toBeInTheDocument();
     unmount();
@@ -99,7 +102,7 @@ describe("IdentityNeedsYou", () => {
     );
     expect(
       screen.getByText(
-        "A payment from shared wallet 0x8a2f…61b9 to an identity waits for your approval (1 of 2)"
+        "A payment from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
       )
     ).toBeInTheDocument();
     unmountTo();
@@ -107,10 +110,43 @@ describe("IdentityNeedsYou", () => {
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
     expect(
       screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
       )
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [0, ""],
+    [1, ". 1 member has approved so far."],
+    [2, ". 2 members have approved so far."],
+  ])(
+    "says how many members have approved so far, and nothing at 0: %i",
+    (count, after) => {
+      auth.mockReturnValue({
+        connectedProfile: apiIdentity("northlight"),
+      } as never);
+      approvalWith(
+        "250",
+        {
+          kind: "wallet",
+          wallet: "0x51a7e3c09b2d4f6a8e1c3b5d7f9a2c4e6b8d0f13",
+        },
+        count
+      );
+      render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
+      const row = document.querySelectorAll("[data-needs-row]")[1];
+      expect(
+        row?.querySelector("span, p")?.textContent ?? row?.textContent
+      ).toContain(
+        `A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval${after}`
+      );
+      // Never a count of what's needed, as in "1 of 1".
+      expect(row?.textContent).not.toMatch(/\d of \d/);
+      if (count === 0) {
+        expect(row?.textContent).not.toMatch(/approved so far/);
+      }
+    }
+  );
 
   it("keeps the payment's row without its amount when it couldn't be read", () => {
     auth.mockReturnValue({
@@ -120,8 +156,8 @@ describe("IdentityNeedsYou", () => {
       settled([
         {
           sharedWallet: north.sharedWallet as `0x${string}`,
-          approvals: 1,
-          needed: 2,
+          proposalId: PROPOSAL_ID,
+          approvedSoFar: 1,
           amount: null,
           recipient: null,
         },
@@ -130,7 +166,7 @@ describe("IdentityNeedsYou", () => {
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
     expect(
       screen.getByText(
-        "A payment from shared wallet 0x8a2f…61b9 waits for your approval (1 of 2)"
+        "A payment from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
       )
     ).toBeInTheDocument();
   });
@@ -148,7 +184,7 @@ describe("IdentityNeedsYou", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval (1 of 2)"
+        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval. 1 member has approved so far."
       )
     ).toBeInTheDocument();
     // The shipped build has no screen for either: each row says so on

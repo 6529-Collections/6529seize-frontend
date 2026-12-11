@@ -358,8 +358,9 @@ export async function readWalletRules(
 /** A shared wallet's payment that waits for this identity's approval. */
 export interface WaitingApproval {
   readonly sharedWallet: Hex;
-  readonly approvals: number;
-  readonly needed: number;
+  readonly proposalId: string;
+  /** How many of the shared wallet's members have approved so far. */
+  readonly approvedSoFar: number;
   /** The payment's $fake6529, as a decimal string; null when unread. */
   readonly amount: string | null;
   /** Who the payment goes to; null when unread. */
@@ -418,14 +419,29 @@ function paymentOf(action: unknown): {
   };
 }
 
+/** One member of a shared wallet in a payment's read, and whether it approved. */
+function membersOf(
+  proposal: unknown
+): { address: string; approved: boolean }[] {
+  if (!isRecord(proposal) || !Array.isArray(proposal["members"])) return [];
+  return proposal["members"].filter(isRecord).map((member) => ({
+    address: (asText(member["address"]) ?? "").toLowerCase(),
+    approved: member["approved"] === true,
+  }));
+}
+
 /**
  * The payments of the shared wallets `wallet` is a member of that wait
- * for approval.
+ * for your approval: the list says the payment still takes approvals,
+ * and none of `yourWallets` has approved it yet. A payment whose own read
+ * isn't found is left out.
  */
 export async function readWaitingApprovals(
   wallet: Hex,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  yourWallets: readonly string[] = [wallet]
 ): Promise<WaitingApproval[]> {
+  const mine = new Set(yourWallets.map(lower));
   const memberships = await chainGatewayGet<
     readonly { readonly account?: unknown; readonly member?: unknown }[] | null
   >(`/v1/policy/by-member/${lower(wallet)}`, {
@@ -441,8 +457,8 @@ export async function readWaitingApprovals(
     shared.map(async (account) => {
       const proposals = await chainGatewayGet<
         | readonly {
-            readonly status?: unknown;
-            readonly approvals?: unknown;
+            readonly proposalId?: unknown;
+            readonly takesApprovals?: unknown;
             readonly memberApprovals?: unknown;
             readonly action?: unknown;
           }[]
@@ -452,14 +468,31 @@ export async function readWaitingApprovals(
         query: HEAD,
         nullOn404: true,
       });
-      return (proposals ?? [])
-        .filter((row) => row.status === "open")
-        .map((row) => ({
-          sharedWallet: lower(account) as Hex,
-          approvals: asNumber(row.approvals) ?? 0,
-          needed: Math.max(asNumber(row.memberApprovals) ?? 0, 1),
-          ...paymentOf(row.action),
-        }));
+      const open = (proposals ?? []).filter(
+        (row) => row.takesApprovals === true
+      );
+      const rows = await Promise.all(
+        open.map(async (row): Promise<WaitingApproval | null> => {
+          const proposalId = asText(row.proposalId);
+          if (!proposalId) return null;
+          const proposal = await chainGatewayGet<unknown>(
+            `/v1/proposal/${lower(proposalId)}`,
+            { signal, query: HEAD, nullOn404: true }
+          );
+          if (proposal === null) return null;
+          const approvedByYou = membersOf(proposal).some(
+            (member) => member.approved && mine.has(member.address)
+          );
+          if (approvedByYou) return null;
+          return {
+            sharedWallet: lower(account) as Hex,
+            proposalId: lower(proposalId),
+            approvedSoFar: asNumber(row.memberApprovals) ?? 0,
+            ...paymentOf(row.action),
+          };
+        })
+      );
+      return rows.filter((row): row is WaitingApproval => row !== null);
     })
   );
   return lists.flat();
