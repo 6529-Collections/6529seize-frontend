@@ -220,7 +220,7 @@ const otherRow = (op: string): TxRow => ({
 });
 
 /**
- * The groups for the operations the chain runs now (\`names\`, from GET
+ * The groups for the operations the chain runs now (`names`, from GET
  * /v1/ops): each group with the rows whose operation is listed, then any
  * listed operation no row names, one plain line each, under "Other
  * transactions". Empty groups are left out.
@@ -239,7 +239,7 @@ function runningGroups(names: ReadonlySet<string>): TxGroup[] {
 
 /**
  * The groups the page offers: the running rows, without Claim where the
- * chain holds no transfers now (\`holdsNow\` false; null when unread).
+ * chain holds no transfers now (`holdsNow` false; null when unread).
  */
 export function offeredGroups(
   names: ReadonlySet<string>,

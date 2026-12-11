@@ -187,33 +187,25 @@ describe("the record this browser keeps", () => {
   });
 
   it("finds the wallet's own transactions a block may still take: not replaced, not expired", () => {
+    // Records keep the signer as the header writes it, lowercase.
+    const from: Hex = "0x52908400098527886e0f7030069857d2e4169ee7";
     const records = [
-      record(1),
-      record(2, { replaced: true }),
-      record(3, { expiresAt: 100 }),
-      record(4, { from: "0x3333333333333333333333333333333333333333" }),
-      record(5, { kind: "claim", items: 2 }),
+      record(1, { from }),
+      record(2, { from, replaced: true }),
+      record(3, { from, expiresAt: 100 }),
+      record(4),
+      record(5, { from, kind: "claim", items: 2 }),
     ];
+    expect(openFrom(records, from, 1_000).map((r) => r.signedAt)).toEqual([
+      1, 5,
+    ]);
+    // The wallet as the page may hold it, checksummed (EIP-55).
     expect(
-      openFrom(
-        records,
-        "0x1111111111111111111111111111111111111111",
-        1_000
-      ).map((r) => r.signedAt)
-    ).toEqual([1, 5]);
-    // The wallet as the page may hold it, checksummed.
-    expect(
-      openFrom(
-        records,
-        "0x1111111111111111111111111111111111111111"
-          .toUpperCase()
-          .replace("0X", "0x"),
-        1_000
+      openFrom(records, "0x52908400098527886E0F7030069857D2E4169EE7", 1_000).map(
+        (r) => r.signedAt
       )
-    ).toHaveLength(2);
-    expect(
-      openFrom(records, "0x1111111111111111111111111111111111111111", 4_000_000)
-    ).toEqual([]);
+    ).toEqual([1, 5]);
+    expect(openFrom(records, from, 4_000_000)).toEqual([]);
   });
 });
 
