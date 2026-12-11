@@ -196,6 +196,7 @@ function createMeta(): ApiMemesExtendedData {
     mint_date: new Date(),
     mint_price: 0,
     supply: 1,
+    edition_size_floor: 1,
     name: "Meme",
     collection: "col",
     token_type: ApiMemesExtendedDataTokenTypeEnum.Erc1155,

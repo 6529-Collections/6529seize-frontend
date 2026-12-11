@@ -20,6 +20,8 @@
  */
 import type { Hex } from "viem";
 
+import { PTDH_BODY_TYPES } from "@/__tests__/lib/chain-ptdh/fixtures/ptdhVectors";
+
 export const NETWORK = {
   chainId: "6529-devnet-1",
   genesis: "0x142b99b0a73b278bc1fefb70e9eb7da7a2d8c0b695e70fca04799a067ca1212c",
@@ -101,8 +103,9 @@ export const P40_TYPES: Readonly<Record<string, { typeHash: Hex; bodyType: strin
       "SubmissionCreateBody(bytes32 competitionId,uint32 expectedConfigVersion,bytes32 manifestHash,bytes contentCid)",
   },
   SubmissionEdit: {
-    // P61 "Submission edits: rule version 16" (6529chain design/chain-spec.md
-    // at 8a2bc9f), under the header with tipPerRU.
+    // P61 "Submission edits: rule version 17" (6529chain design/chain-spec.md
+    // at 5f8dd5d4; rule version 16 at 8a2bc9f, with the same typeHash), under
+    // the header with tipPerRU.
     typeHash: "0xb224e5cb3b463f16f27b65abde602c76d3e4953dbf2c1c2685be95f9757e4a65",
     bodyType:
       "SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)",
@@ -123,6 +126,18 @@ export const P40_TYPES: Readonly<Record<string, { typeHash: Hex; bodyType: strin
     typeHash: "0x9abea4e9a9542a5944190645461e574cb09a3265d9bbd1cab0c4e818d0fd5dbe",
     bodyType:
       "RatingSetBody(uint8 matter,uint8 targetKind,bytes32 target,bytes32 category,string categoryName,int64 value,uint64 priorVersion)",
+  },
+  // P65's bodies as the validator's proxy TDH vectors give them
+  // (ptdhVectors.ts). The vectors publish the body type hashes only; these
+  // type hashes are computed here from the body type under the header with
+  // tipPerRU.
+  PtdhGrant: {
+    typeHash: "0xf0bc4c8a7eda699a1c666ea6d2aedc0d148f5a87f224ceb00d47989a503f4032",
+    bodyType: PTDH_BODY_TYPES.PtdhGrantBody.encodeType,
+  },
+  PtdhRevoke: {
+    typeHash: "0x1858023d2fc82b6b54789a3e90d0602c5ce0b0119aac4a0d2ae88ed921b683b0",
+    bodyType: PTDH_BODY_TYPES.PtdhRevokeBody.encodeType,
   },
 };
 

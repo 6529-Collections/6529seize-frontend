@@ -82,7 +82,8 @@ active on every `/ai` page, and is under `Pages` in page search.
   `/the-memes`, `/6529-gradient`, `/nextgen`, `/meme-lab`, `/rememes`,
   `/stream`, `/nft-activity`, `/meme-calendar`.
 - `NFTs > 6529 Stream` appears after `ReMemes` on every host. It opens
-  `/stream`, a short notice that 6529 Stream is being rebuilt.
+  `/stream`, the 6529 Stream auctions on the Sepolia test network. Where
+  Stream is off, `/stream` shows a short notice that it is being rebuilt.
 - Open `Waves`:
   `/waves` and `Discover Waves` at `/discover`.
 - Open `Museum`:
@@ -93,10 +94,11 @@ active on every `/ai` page, and is under `Pages` in page search.
 - Open `About > Network & Reputation`:
   `/network`, `/network/activity`, `/network/tdh`,
   `/network/xtdh` (`xTDH Overview`), `/xtdh` (`xTDH Allocations Dashboard`),
+  `/network/proxy-tdh` (`Proxy TDH`),
   `/network/wave-score`, `/rep/categories`, `/network/health`,
   `/network/definitions`, `/network/levels`, `/network/health/network-tdh`,
-  `/network/nerd`, and
-  `/network/tdh/historic-boosts`.
+  `/network/nerd`, `/network/tdh/historic-boosts`, and
+  `/network/tdh/consolidation` (`Wallet Consolidation`).
 - Open `Drop Forge`:
   use the standalone row after `About` when the current wallet can access the
   landing route.

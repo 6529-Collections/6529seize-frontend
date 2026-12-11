@@ -14,7 +14,10 @@ import {
   inBlockWords,
   type InBlockWrite,
 } from "@/lib/chain-waves/inBlockWords";
-import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
+import {
+  chainWavesErrorMessage,
+  type ChainWavesWrite,
+} from "./chainWavesErrorMessage";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
@@ -28,6 +31,22 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   SubmissionEdit: "edit",
   DecisionCreate: "decision",
   DecisionOpen: "decision",
+  WavePauseSet: "pause",
+  WavePauseRemove: "decisionChange",
+  DecisionArchive: "decisionChange",
+};
+
+/** The refusal sentences a write's failure takes. */
+const REASONS_OF: Readonly<Record<InBlockWrite, ChainWavesWrite>> = {
+  vote: "vote",
+  ballot: "ballot",
+  rating: "rating",
+  entry: "entry",
+  withdrawal: "withdrawal",
+  edit: "edit",
+  decision: "decision",
+  pause: "decisionAdmin",
+  decisionChange: "decisionAdmin",
 };
 
 /**
@@ -124,9 +143,10 @@ function failedNotice(
     "The 6529 Network refused this change.",
     record.resultName
   );
+  const reasons = write === null ? "vote" : REASONS_OF[write];
   const reason = identity
     ? chainFailureText(locale, refusal)
-    : chainWavesErrorMessage(locale, refusal, write ?? "vote");
+    : chainWavesErrorMessage(locale, refusal, reasons);
   return {
     type: "error",
     title,

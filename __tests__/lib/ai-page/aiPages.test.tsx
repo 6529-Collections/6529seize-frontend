@@ -45,6 +45,9 @@ import AiKnownIssuesRoute, {
 import AiModelsRoute, {
   metadata as modelsMetadata,
 } from "@/app/ai/models/page";
+import AiPinnedModelsRoute, {
+  metadata as pinnedMetadata,
+} from "@/app/ai/models/pinned/page";
 import AiUseRoute, { metadata as useMetadata } from "@/app/ai/use/page";
 import { resetAiReleaseFeedCacheForTests } from "@/lib/ai-page/releaseFeed";
 
@@ -104,7 +107,8 @@ describe("the /ai pages", () => {
     const [download, guide, knownIssues] = await renderAll();
     const models = renderToStaticMarkup(await AiModelsRoute());
     const use = renderToStaticMarkup(await AiUseRoute());
-    for (const html of [download!, guide!, models, use]) {
+    const pinned = renderToStaticMarkup(<AiPinnedModelsRoute />);
+    for (const html of [download!, guide!, models, use, pinned]) {
       expect(html).toContain(NOTICE);
       expect(html).toContain(DISCLAIMER);
       const notice = html.indexOf(NOTICE);
@@ -126,6 +130,7 @@ describe("the /ai pages", () => {
       guideMetadata,
       knownIssuesMetadata,
       modelsMetadata,
+      pinnedMetadata,
       useMetadata,
     ]) {
       expect(metadata.robots).toMatchObject({ index: false, follow: false });
