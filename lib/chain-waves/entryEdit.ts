@@ -9,13 +9,13 @@ import type { ChainDecision, ChainEntry } from "./gateway";
 
 /**
  * Editing an entry on the 6529 Network (P61 "Submission edits: rule version
- * 16"): who may, and until when. An edit is a withdrawal and a new entry in
+ * 17"): who may, and until when. An edit is a withdrawal and a new entry in
  * one step: the new entry takes the old one's place, starts with no votes,
  * and keeps its first submission time, from which the window counts.
  */
 
 /** The first rule version that takes SUBMISSION_EDIT; earlier ones refuse it. */
-export const SUBMISSION_EDIT_RULE_VERSION = 16;
+export const SUBMISSION_EDIT_RULE_VERSION = 17;
 
 /**
  * EDIT_WINDOW_MS, a rule constant: 15 minutes of block time from the
@@ -114,7 +114,7 @@ export interface EntryEditGate {
 /**
  * The chain's name for why the signed-in identity may not edit the entry
  * now, in the order SUBMISSION_EDIT's handler checks, or null when it may:
- * from rule version 16, its own ACTIVE entry, in a PUBLISHED decision that
+ * from rule version 17, its own ACTIVE entry, in a PUBLISHED decision that
  * isn't counting a result, nor about to (RESULT_MARGIN_MS), and is taking
  * entries, NATIVE and inside its window. What the page couldn't read
  * counts as a refusal. The submit group (check 9) takes a read of its
@@ -152,7 +152,7 @@ export function editRefusalOf({
   if (!isTakingEntries(decision, nowMs)) {
     return "PARTICIPATION_CLOSED";
   }
-  // An imported entry's first submission is days before rule version 16.
+  // An imported entry's first submission is days before rule version 17.
   if (entry.origin !== "native" || !isEditWindowOpen(entry.createdMs, nowMs)) {
     return "EDIT_WINDOW_CLOSED";
   }

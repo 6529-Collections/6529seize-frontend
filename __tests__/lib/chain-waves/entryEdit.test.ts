@@ -46,7 +46,7 @@ const decision = (overrides: Record<string, unknown> = {}): ChainDecision =>
   }) as never;
 
 const gate = (overrides: Partial<EntryEditGate> = {}): EntryEditGate => ({
-  ruleVersion: 16,
+  ruleVersion: 17,
   viewer: VOTER,
   entry: entry(),
   decision: decision(),
@@ -55,13 +55,17 @@ const gate = (overrides: Partial<EntryEditGate> = {}): EntryEditGate => ({
 });
 
 describe("the Edit action's gate", () => {
-  it("offers Edit to the author of a native, active entry in an open decision from rule version 16", () => {
-    expect(SUBMISSION_EDIT_RULE_VERSION).toBe(16);
+  it("offers Edit to the author of a native, active entry in an open decision from rule version 17", () => {
+    expect(SUBMISSION_EDIT_RULE_VERSION).toBe(17);
     expect(canEditEntry(gate())).toBe(true);
-    expect(canEditEntry(gate({ ruleVersion: 17 }))).toBe(true);
+    expect(canEditEntry(gate({ ruleVersion: 18 }))).toBe(true);
   });
 
-  it("offers no Edit at rule version 15, nor while the rule version is unknown", () => {
+  it("offers no Edit at rule version 16 or 15, nor while the rule version is unknown", () => {
+    // Rule version 16 adds nothing: the chain specification moved
+    // "Submission edits" to rule version 17, so 16 refuses an edit as 15
+    // does.
+    expect(canEditEntry(gate({ ruleVersion: 16 }))).toBe(false);
     expect(canEditEntry(gate({ ruleVersion: 15 }))).toBe(false);
     expect(canEditEntry(gate({ ruleVersion: 7 }))).toBe(false);
     expect(canEditEntry(gate({ ruleVersion: null }))).toBe(false);
@@ -162,7 +166,7 @@ describe("the 15-minute window, from the entry's first submission", () => {
 describe("editRefusalOf", () => {
   it("names the chain's refusal, in the order its handler checks", () => {
     expect(editRefusalOf(gate())).toBeNull();
-    expect(editRefusalOf(gate({ ruleVersion: 15 }))).toBe("UNKNOWN_VERSION");
+    expect(editRefusalOf(gate({ ruleVersion: 16 }))).toBe("UNKNOWN_VERSION");
     expect(editRefusalOf(gate({ entry: null }))).toBe("NOT_FOUND");
     expect(editRefusalOf(gate({ viewer: OTHER }))).toBe(
       "NOT_AUTHORIZED_FOR_OBJECT"

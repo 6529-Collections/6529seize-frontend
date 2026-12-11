@@ -105,7 +105,7 @@ const BY_WRITE: Readonly<
     ENTRY_NOT_ACTIVE:
       "This entry is no longer in the running, so it can't be withdrawn.",
   },
-  // SUBMISSION_EDIT (rule version 16): its handler's checks, and the
+  // SUBMISSION_EDIT (rule version 17): its handler's checks, and the
   // refusals before it that an edit can meet.
   edit: {
     NOT_FOUND: "This entry isn't on the 6529 Network.",

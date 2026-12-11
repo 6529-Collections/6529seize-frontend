@@ -73,7 +73,7 @@ let clock: jest.SpyInstance<number, []>;
 beforeEach(() => {
   jest.clearAllMocks();
   clock = jest.spyOn(Date, "now").mockImplementation(() => CREATED_MS + 60_000);
-  ruleVersion.mockResolvedValue(16);
+  ruleVersion.mockResolvedValue(17);
   (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
     principalId: AUTHOR,
   });
@@ -131,9 +131,9 @@ describe("chainEntryEditRoute", () => {
     });
   });
 
-  it("says the 6529 Network doesn't take edits yet at a rule version before 16", async () => {
+  it("says the 6529 Network doesn't take edits yet at a rule version before 17", async () => {
     onChain({ [E]: entry(E) });
-    ruleVersion.mockResolvedValue(15);
+    ruleVersion.mockResolvedValue(16);
 
     await expect(route(E)).rejects.toMatchObject({
       reason: "rejected",

@@ -459,7 +459,7 @@ function assertEntryEditable(
     );
   }
   if (entry.origin !== "native") {
-    // An imported entry's first submission is days before rule version 16.
+    // An imported entry's first submission is days before rule version 17.
     throw new ChainOperationError(
       "rejected",
       EDIT_NOT_NATIVE,
@@ -497,7 +497,7 @@ function signingUntil(signing: ChainSigning, endMs: number): ChainSigning {
 
 /**
  * Edits the author's own entry, the one a drop is, with a create-drop
- * request's new content (rule version 16). The new content takes the steps
+ * request's new content (rule version 17). The new content takes the steps
  * an entry takes: the author's consent, the manifest kept in the gateway's
  * document store. Then the connected wallet signs SUBMISSION_EDIT against
  * the latest version of the entry, read just before the draft (a drop keeps

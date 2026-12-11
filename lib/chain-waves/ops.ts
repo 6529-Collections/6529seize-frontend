@@ -11,7 +11,7 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
  * chain's schema registry (chain-tx `schema.rs`; P40 8.6, P61 1.16 4.8 and
  * 4.12, and RATING_SET's wave target, 1.15 3.10). Entries are in
  * entryOps.ts: SUBMISSION_CREATE and SUBMISSION_WITHDRAW, and from rule
- * version 16 SUBMISSION_EDIT (0x060C, opVersion 1, primary type
+ * version 17 SUBMISSION_EDIT (0x060C, opVersion 1, primary type
  * SubmissionEdit), whose typed body is pinned with the others
  * (`typedDataTypes.ts`).
  */

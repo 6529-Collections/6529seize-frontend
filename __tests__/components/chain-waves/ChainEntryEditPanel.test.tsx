@@ -131,7 +131,7 @@ let mockViewerWallet: string | null = null;
 // The steps the entry was made with.
 let mockForm: "competition" | "memes" = "competition";
 // The rule version the slot reads; null when the read fails.
-let mockRuleVersion: number | null = 16;
+let mockRuleVersion: number | null = 17;
 
 /** An entry's content as a version stores it: the create-drop fields. */
 const fieldsWith = (title: string) => ({
@@ -223,7 +223,7 @@ const renderPanel = (drop: never) =>
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ChainEntryEditPanel drop={drop} ruleVersion={16} isAuthor />
+      <ChainEntryEditPanel drop={drop} ruleVersion={17} isAuthor />
     </QueryClientProvider>
   );
 
@@ -231,7 +231,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockViewerWallet = null;
   mockForm = "competition";
-  mockRuleVersion = 16;
+  mockRuleVersion = 17;
   getDecision.mockResolvedValue(null);
   inSubmitGroup.mockResolvedValue(undefined);
 });
@@ -409,7 +409,7 @@ describe("ChainEntryEditSlot", () => {
       screen.queryByRole("button", { name: EDIT_WORDS.action })
     ).not.toBeInTheDocument();
 
-    mockRuleVersion = 16;
+    mockRuleVersion = 17;
     slot.reread();
     expect(
       await screen.findByRole("button", { name: EDIT_WORDS.action })

@@ -24,7 +24,7 @@ const LoadedEditPanel = editPanel.Loaded;
 /**
  * Where an entry on the 6529 Network shows its Edit action (to its author,
  * for 15 minutes from its first submission) and, once edited, that it was
- * and the votes it reset for the viewer. Nothing before rule version 16,
+ * and the votes it reset for the viewer. Nothing before rule version 17,
  * nor outside a wave that moved there. Once the page has read 16 or later
  * it stays, so a failed read of the version later doesn't close a form
  * the author has open: Edit waits until the version reads again.
