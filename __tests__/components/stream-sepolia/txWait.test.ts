@@ -7,7 +7,6 @@ import { runAfterReplacement } from "@/components/stream-sepolia/replacedRetry";
 import {
   feeHeadroom,
   SLOW_AFTER_MS,
-  TransactionGoneError,
   waitForOutcome,
   type SentTransaction,
   type WaitClient,
@@ -35,7 +34,10 @@ function client(overrides: Partial<Record<keyof WaitClient, jest.Mock>> = {}) {
   };
 }
 
-function wait(reads: WaitClient, extra: { fromWallet?: (hash: Hex) => Promise<SentTransaction | null>; now?: () => number } = {}) {
+function wait(
+  reads: WaitClient,
+  extra: { fromWallet?: (hash: Hex) => Promise<SentTransaction | null>; now?: () => number; nonceBefore?: number | null } = {}
+) {
   const phases: WaitPhase[] = [];
   const outcome = waitForOutcome({
     client: reads,
@@ -75,7 +77,8 @@ describe("waitForOutcome", () => {
           return Promise.resolve(receiptOf(OTHER_HASH));
         }),
       });
-      await expect(wait(reads).outcome).rejects.toBeInstanceOf(TransactionGoneError);
+      // The node saw what took its place, so this call is known not to have gone through.
+      await expect(wait(reads).outcome).rejects.toMatchObject({ name: "TransactionGoneError", certain: true });
     }
   });
 
@@ -85,7 +88,8 @@ describe("waitForOutcome", () => {
       getTransactionCount: jest.fn(() => Promise.resolve(9)),
     });
     const fromWallet = jest.fn(() => Promise.resolve({ nonce: 8, feeCap: 4n }));
-    await expect(wait(reads, { fromWallet }).outcome).rejects.toBeInstanceOf(TransactionGoneError);
+    // Only the nonce says so: a speed-up the node never saw may have gone through, so nothing is certain.
+    await expect(wait(reads, { fromWallet }).outcome).rejects.toMatchObject({ name: "TransactionGoneError", certain: false });
     expect(fromWallet).toHaveBeenCalledWith(HASH);
     // The receipt was asked for again before giving up: a nonce read can be ahead of a receipt read.
     expect(reads.getTransactionReceipt.mock.calls.length).toBeGreaterThan(1);
@@ -127,7 +131,45 @@ describe("waitForOutcome", () => {
     expect(phases).toEqual(["pending", "slow"]);
   });
 
-  it("does not give up while it knows neither the nonce nor the fee", async () => {
+  it("ends once the account's count has passed the count read before sending, when nothing reports the transaction", async () => {
+    const reads = client({
+      getTransaction: jest.fn(() => Promise.reject(new Error("not found"))),
+      getTransactionCount: jest.fn(() => Promise.resolve(9)),
+    });
+    // The wallet does not answer either. Before sending the account's count was 8, so the nonce is at least 8.
+    const { outcome, phases } = wait(reads, { fromWallet: () => Promise.resolve(null), nonceBefore: 8 });
+    await expect(outcome).rejects.toMatchObject({ name: "TransactionGoneError", certain: false });
+    // One more look first: an earlier pending transaction of the wallet may be what moved the count.
+    expect(reads.waitForTransactionReceipt).toHaveBeenCalledTimes(2);
+    expect(phases).toEqual(["pending"]);
+    expect(reads.getTransactionReceipt.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("takes the receipt of a transaction nothing reported, when it shows up as the count moves", async () => {
+    const reads = client({
+      getTransaction: jest.fn(() => Promise.reject(new Error("not found"))),
+      getTransactionCount: jest.fn(() => Promise.resolve(9)),
+      getTransactionReceipt: jest.fn().mockRejectedValueOnce(new Error("not yet")).mockResolvedValue(receiptOf(HASH)),
+    });
+    await expect(wait(reads, { nonceBefore: 8 }).outcome).resolves.toEqual({ receipt: receiptOf(HASH), hash: HASH });
+  });
+
+  it("stops after five minutes of looks in which neither the node nor the wallet reports the transaction", async () => {
+    const reads = client({
+      getTransaction: jest.fn(() => Promise.reject(new Error("not found"))),
+      // The account's count has not moved: nothing took the transaction's place.
+      getTransactionCount: jest.fn(() => Promise.resolve(8)),
+    });
+    const fromWallet = jest.fn(() => Promise.reject(new Error("unsupported method")));
+    const { outcome, phases } = wait(reads, { fromWallet, nonceBefore: 8 });
+    await expect(outcome).rejects.toMatchObject({ name: "TransactionGoneError", certain: false });
+    expect(reads.waitForTransactionReceipt).toHaveBeenCalledTimes(10);
+    // It kept asking both, and said it was waiting until then.
+    expect(fromWallet).toHaveBeenCalledTimes(10);
+    expect(phases).toHaveLength(9);
+  });
+
+  it("keeps waiting at first while it knows neither the nonce nor the fee", async () => {
     const waitForTransactionReceipt = jest
       .fn<ReturnType<Wait>, Parameters<Wait>>()
       .mockRejectedValueOnce(timeout())
@@ -135,7 +177,7 @@ describe("waitForOutcome", () => {
     const reads = client({
       waitForTransactionReceipt,
       getTransaction: jest.fn(() => Promise.reject(new Error("not found"))),
-      // A later nonce alone proves nothing without the transaction's own.
+      // A later count alone proves nothing without the transaction's own nonce or the count before sending.
       getTransactionCount: jest.fn(() => Promise.resolve(50)),
     });
     const { outcome, phases } = wait(reads);

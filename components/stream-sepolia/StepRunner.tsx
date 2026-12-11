@@ -126,7 +126,8 @@ export function StepRunner<Context>({
         },
         run: (step) =>
           runAfterReplacement({
-            isReplaced: (error) => errorNameOf(error) === "replaced",
+            // Either way the same call may be on chain under another hash: read before showing the error.
+            isReplaced: (error) => ["replaced", "outcomeUnknown"].includes(errorNameOf(error)),
             run: (canSend) => {
               const io = ioFor(step);
               if (canSend) return step.run(context, io);

@@ -114,9 +114,12 @@ async function suggestedFees(): Promise<{ maxFeePerGas: bigint; maxPriorityFeePe
  * Simulates (so a refusal shows before the wallet opens), sends through the
  * wallet with room for the network fee to double, then waits for the block.
  * While it waits it says why (see `waitForOutcome`), and it stops waiting once
- * the transaction can no longer be included: a transaction the wallet replaced
- * or dropped fails with "replaced", and the same call sent again at a higher
- * fee counts as this one. A transaction that reverts on chain is simulated
+ * the transaction can no longer be followed. A transaction the node saw
+ * replaced by another call fails with "replaced". When only the account's
+ * nonce shows it is gone, or nothing reports it any more, it fails with
+ * "outcomeUnknown": the wallet may have sent the same call again at a higher
+ * fee, and that copy may have gone through. A speed-up the node saw counts as
+ * this transaction. A transaction that reverts on chain is simulated
  * again at its block to name the reason. Resolves once the read node has
  * reached the receipt's block, so a refetch right after sees the new state.
  */
@@ -148,7 +151,11 @@ export async function sendStreamTx(args: {
       throw new StreamTxError(name === "failed" ? "notSent" : name);
     }
   }
-  const fees = await suggestedFees();
+  const [fees, nonceBefore] = await Promise.all([
+    suggestedFees(),
+    // The lowest nonce the transaction can have, for a wait in which neither the node nor the wallet reports it.
+    client.getTransactionCount({ address: account, blockTag: "latest" }).catch(() => null),
+  ]);
   const sentHash = await args.writeContractAsync({ ...call, chainId: STREAM_CHAIN.id, ...(fees ?? {}) } as never);
   onState({ phase: "pending", hash: sentHash });
   let outcome: { receipt: TransactionReceipt; hash: Hex };
@@ -158,10 +165,11 @@ export async function sendStreamTx(args: {
       hash: sentHash,
       account,
       fromWallet: args.walletTransaction,
+      nonceBefore,
       onPhase: (phase) => onState({ phase, hash: sentHash }),
     });
   } catch (error) {
-    if (error instanceof TransactionGoneError) throw new StreamTxError("replaced", sentHash);
+    if (error instanceof TransactionGoneError) throw new StreamTxError(error.certain ? "replaced" : "outcomeUnknown", sentHash);
     throw error;
   }
   const { receipt, hash } = outcome;

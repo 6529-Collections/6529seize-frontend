@@ -35,6 +35,10 @@ export function useStreamTx() {
         await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
         return receipt;
       } catch (error) {
+        // A transaction was sent, so the chain may have changed although the wait failed: show what it holds now.
+        if (error instanceof StreamTxError && error.hash) {
+          await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] }).catch(() => undefined);
+        }
         setState((previous) => ({
           phase: "error",
           hash: error instanceof StreamTxError ? error.hash : previous.hash,

@@ -48,6 +48,7 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   SignatureExpired: "streamSepolia.tx.error.signature",
   notSent: "streamSepolia.tx.error.notSent",
   replaced: "streamSepolia.tx.error.replaced",
+  outcomeUnknown: "streamSepolia.tx.error.outcomeUnknown",
   insufficientFunds: "streamSepolia.tx.error.insufficientFunds",
   gateClosed: "streamSepolia.tx.error.gateClosed",
   AccessManagedUnauthorized: "streamSepolia.tx.error.gateClosed",

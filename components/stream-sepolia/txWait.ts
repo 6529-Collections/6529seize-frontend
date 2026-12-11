@@ -31,12 +31,21 @@ export interface WaitClient {
 }
 
 /**
- * The wait ended because the transaction can no longer be included: another
- * transaction used its nonce (a cancel, or any other send from the wallet).
+ * The wait ended because the page can no longer follow the transaction.
+ *
+ * `certain` is true when the node saw another transaction take its place (a
+ * cancel, or a different call): this call did not go through. It is false
+ * when only the account's transaction count says so, or when neither the node
+ * nor the wallet reports the transaction any more. The wallet may then have
+ * sent the same call again at a higher fee, and that copy may have gone
+ * through, so nothing may be said about the call itself.
  */
 export class TransactionGoneError extends Error {
-  constructor(readonly hash: Hex) {
-    super("the transaction was replaced or dropped");
+  constructor(
+    readonly hash: Hex,
+    readonly certain: boolean
+  ) {
+    super(certain ? "the transaction was replaced" : "the transaction can no longer be followed");
     this.name = "TransactionGoneError";
   }
 }
@@ -49,6 +58,16 @@ export const SLOW_AFTER_MS = 90_000;
 const READ_RETRY_MS = 3_000;
 /** A node can answer a nonce read before it has the receipt: the receipt is asked for this many more times. */
 const RECEIPT_RECHECKS = 4;
+/**
+ * While neither the node nor the wallet reports the transaction, its own
+ * nonce is unknown. The account's count read before sending is then the
+ * lowest it can be. Once the count has moved past that, an earlier pending
+ * transaction of the wallet may be what moved it, so the wait looks this many
+ * times before it stops.
+ */
+const UNSEEN_PASSED_LOOKS = 2;
+/** After this many looks in which neither the node nor the wallet reported the transaction, the wait stops (five minutes). */
+const UNSEEN_LOOKS = 10;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -96,7 +115,21 @@ async function lookOnce(client: WaitClient, hash: Hex, timeout: number): Promise
   if (!found) return { receipt, hash };
   // The same call at a higher fee is this call; anything else in its place is not.
   if (found.reason === "repriced") return { receipt, hash: found.hash };
-  throw new TransactionGoneError(hash);
+  throw new TransactionGoneError(hash, true);
+}
+
+/** The looks in which neither the node nor the wallet reported the transaction. */
+interface Unseen {
+  looks: number;
+  /** Of those, the looks in which the account's count had passed the count read before sending. */
+  passed: number;
+}
+
+/** Counts one more such look, and says whether the wait should stop following the transaction. */
+function lostTrack(unseen: Unseen, nonceBefore: number | null, confirmed: number | null): boolean {
+  unseen.looks += 1;
+  if (nonceBefore !== null && confirmed !== null && confirmed > nonceBefore) unseen.passed += 1;
+  return unseen.passed >= UNSEEN_PASSED_LOOKS || unseen.looks >= UNSEEN_LOOKS;
 }
 
 function phaseOf(sent: SentTransaction | null, baseFee: bigint | null, waitedMs: number): WaitPhase {
@@ -122,6 +155,13 @@ function phaseOf(sent: SentTransaction | null, baseFee: bigint | null, waitedMs:
  * passed on), so viem's own replacement check, which needs it, is not enough:
  * the wait also compares the sender's confirmed nonce with the transaction's,
  * read from the node or from the wallet.
+ *
+ * When neither reports the transaction, the wait still ends: once the
+ * account's count has passed `nonceBefore` (the count read before sending),
+ * or after five minutes of such looks. It then throws TransactionGoneError
+ * with `certain` false, as it does whenever only a nonce shows the
+ * transaction is gone: the same call may have gone through under another
+ * hash, and the caller must read the chain before it says anything else.
  */
 export async function waitForOutcome(args: {
   readonly client: WaitClient;
@@ -130,6 +170,8 @@ export async function waitForOutcome(args: {
   readonly onPhase: (phase: WaitPhase) => void;
   /** Asks the sending wallet for the transaction, when the read node does not have it. */
   readonly fromWallet?: ((hash: Hex) => Promise<SentTransaction | null>) | undefined;
+  /** The account's confirmed transaction count read before sending: the lowest nonce the transaction can have. */
+  readonly nonceBefore?: number | null | undefined;
   readonly windowMs?: number | undefined;
   readonly pauseMs?: number | undefined;
   readonly now?: (() => number) | undefined;
@@ -139,6 +181,7 @@ export async function waitForOutcome(args: {
   const pauseMs = args.pauseMs ?? READ_RETRY_MS;
   const started = now();
   let sent: SentTransaction | null = null;
+  const unseen: Unseen = { looks: 0, passed: 0 };
   for (;;) {
     const look = await lookOnce(client, hash, args.windowMs ?? WAIT_WINDOW_MS);
     if (look === "unreadable") {
@@ -151,11 +194,12 @@ export async function waitForOutcome(args: {
       client.getTransactionCount({ address: account, blockTag: "latest" }).catch(() => null),
       client.getBlock({ blockTag: "latest" }).catch(() => null),
     ]);
-    if (sent && confirmed !== null && confirmed > sent.nonce) {
-      // Its nonce is used. Either this is the receipt arriving, or another transaction took its place.
+    const gone = sent ? confirmed !== null && confirmed > sent.nonce : lostTrack(unseen, args.nonceBefore ?? null, confirmed);
+    if (gone) {
+      // Its nonce is used, or nothing reports it. Either this is the receipt arriving, or the page cannot follow it.
       const receipt = await receiptAfterNonce(client, hash, pauseMs);
       if (receipt) return { receipt, hash };
-      throw new TransactionGoneError(hash);
+      throw new TransactionGoneError(hash, false);
     }
     args.onPhase(phaseOf(sent, block?.baseFeePerGas ?? null, now() - started));
   }
