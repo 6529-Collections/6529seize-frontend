@@ -3,7 +3,7 @@
 import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { dayMonthYear } from "@/lib/identity-page/dayMonthYear";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -16,12 +16,6 @@ import {
   walletsOf,
 } from "./useIdentityChain";
 
-const DAY_FORMAT = {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-} satisfies Intl.DateTimeFormatOptions;
 
 /**
  * The identity as the 6529 chain holds it: its wallets, the wallet that
@@ -78,7 +72,7 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       />
       <p className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400">
         {t(locale, "identityPage.header.onChainSince", {
-          date: formatDate(locale, since.data, DAY_FORMAT),
+          date: dayMonthYear(locale, since.data),
         })}
       </p>
     </div>

@@ -4,7 +4,8 @@ import type { ReactElement } from "react";
 import ValidatorMark from "@/components/user/validator/ValidatorMark";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate, formatInteger, formatNumber } from "@/i18n/format";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { dayMonthYear } from "@/lib/identity-page/dayMonthYear";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
@@ -21,13 +22,6 @@ import { readsChain } from "./useIdentityChain";
 
 type IdentityChainSummary = ReturnType<typeof useIdentityChainSummary>;
 
-const SINCE_FORMAT = {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-} satisfies Intl.DateTimeFormatOptions;
 
 /** What the Validators card says while the chain has no answer, else null. */
 function validatorsState({
@@ -149,7 +143,7 @@ function ValidatorList({
                   <td className="tw-py-3">
                     {validator.sinceMs === null
                       ? "—"
-                      : formatDate(locale, validator.sinceMs, SINCE_FORMAT)}
+                      : dayMonthYear(locale, validator.sinceMs)}
                   </td>
                 </tr>
               ))}
