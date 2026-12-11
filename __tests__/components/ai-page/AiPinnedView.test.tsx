@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { isValidElement, type ComponentProps, type ReactNode } from "react";
 
 import AiPinnedPage from "@/components/ai-page/pinned/AiPinnedPage";
+import { aiPinnedCountryWords } from "@/components/ai-page/pinned/AiPinnedGate";
 import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
 import { getAiPinnedSnapshot } from "@/lib/ai-page/pinned";
 import { aiPinnedLinksOutside } from "@/__tests__/utils/aiPinnedLinks";
@@ -207,6 +208,33 @@ describe("AiPinnedView's license gate", () => {
     );
     expect(detail.textContent).toContain(
       "This site counts Jersey with the United Kingdom."
+    );
+  });
+
+  it("puts the article before a country's name where English uses one", async () => {
+    expect(aiPinnedCountryWords("US")).toBe("the United States");
+    expect(aiPinnedCountryWords("GB")).toBe("the United Kingdom");
+    expect(aiPinnedCountryWords("NL")).toBe("the Netherlands");
+    expect(aiPinnedCountryWords("IM")).toBe("the Isle of Man");
+    expect(aiPinnedCountryWords("DE")).toBe("Germany");
+    expect(aiPinnedCountryWords("JE")).toBe("Jersey");
+    expect(aiPinnedCountryWords(null)).toBeNull();
+
+    check = { status: 451, country: "IM", countedWith: "GB" };
+    const { detail } = await openLimited();
+    expect(detail.textContent).toContain(
+      "Your network address places you in the Isle of Man"
+    );
+    expect(detail.textContent).toContain(
+      "This site counts the Isle of Man with the United Kingdom."
+    );
+  });
+
+  it("says in the United States where a license excludes it", async () => {
+    check = { status: 451, country: "US" };
+    const { detail } = await openLimited();
+    expect(detail.textContent).toContain(
+      "Your network address places you in the United States, so"
     );
   });
 

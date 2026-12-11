@@ -169,10 +169,12 @@ issues in their own lead.
   header. Where the license doesn't apply, the row says which country
   the site found and links to Hugging Face, and a test checks that each
   of these rows keeps its link. For a place the group doesn't plainly
-  name, such as Jersey or Réunion, the 451 also gives `countedWith`, and
-  the row adds "This site counts Jersey with the United Kingdom." If the check fails, the row offers
-  "Check again". The page asks, and can do no more: the registry index
-  lists every entry's CIDs, and anyone can read it.
+  name, such as Jersey or Réunion, the 451 also gives `countedWith`. The
+  row then adds "This site counts Jersey with the United Kingdom." Names
+  that take "the" in English get it, as in "the United States" and "the
+  Isle of Man". If the check fails, the row offers "Check again". The
+  page asks, and can do no more: the registry index lists every entry's
+  CIDs, and anyone can read it.
 
   Only production has the country behaviour. Staging and a local
   server have none, so the three rows there say the site couldn't tell

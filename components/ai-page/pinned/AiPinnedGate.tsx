@@ -70,15 +70,55 @@ export type AiPinnedWhere =
 
 const REGIONS = new Intl.DisplayNames([DEFAULT_LOCALE], { type: "region" });
 
-function countryName(code: string | null): string | null {
+// Codes whose English name takes "the" after "in" or "counts", such as
+// "the United States" and "the Isle of Man".
+const WITH_THE = new Set([
+  "US",
+  "GB",
+  "NL",
+  "AE",
+  "BS",
+  "PH",
+  "MV",
+  "KM",
+  "SC",
+  "GM",
+  "CF",
+  "DO",
+  "KY",
+  "VG",
+  "VI",
+  "FK",
+  "FO",
+  "MH",
+  "SB",
+  "TC",
+  "MP",
+  "UM",
+  "IM",
+  "AX",
+  "CC",
+  "CK",
+  "PN",
+  "TF",
+  "HM",
+  "IO",
+  "BQ",
+  "PS",
+]);
+
+/** A country's name for the middle of a sentence, or null for none. */
+export function aiPinnedCountryWords(code: string | null): string | null {
   if (!code) {
     return null;
   }
+  let name: string;
   try {
-    return REGIONS.of(code) ?? code;
+    name = REGIONS.of(code) ?? code;
   } catch {
     return code;
   }
+  return WITH_THE.has(code) && name !== code ? `the ${name}` : name;
 }
 
 /** Fills "{name}" slots in a string the server rendered. */
@@ -267,7 +307,7 @@ export function Gate({
       </div>
     );
   } else {
-    const country = countryName(where.country);
+    const country = aiPinnedCountryWords(where.country);
     body = where.allowed ? (
       <AcceptLicense
         row={row}
