@@ -198,21 +198,23 @@ describe("UserPageHeaderName", () => {
             {
               ...baseProfile,
               handle: "Alice",
-              validator_since: VALIDATOR_SINCE,
+              // A different day from the chain date, so the two lines can't
+              // pass for each other.
+              validator_since: Date.UTC(2026, 10, 20),
             } as ApiIdentity
           }
           canEdit={false}
           mainAddress="0x123"
           level={0}
           profileEnabledAt="2024-01-01T00:00:00.000Z"
-          metaAccessory={<p>On the chain since November 1, 2026</p>}
+          metaAccessory={<p>On the chain since November 13, 2026</p>}
         />
       );
 
       expect(screen.getAllByText(/Validator since/)).toHaveLength(1);
       const site = screen.getByText(/^On 6529\.io since /);
-      const validator = screen.getByText("Validator since November 13, 2026");
-      const chain = screen.getByText("On the chain since November 1, 2026");
+      const validator = screen.getByText("Validator since November 20, 2026");
+      const chain = screen.getByText("On the chain since November 13, 2026");
       // The two "On … since" dates sit together; the role follows them.
       expect(
         site.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING

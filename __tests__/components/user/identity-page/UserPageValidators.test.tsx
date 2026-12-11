@@ -47,9 +47,9 @@ describe("UserPageValidators", () => {
     expect(within(rows[0]!).getByText("9f3a2c71")).toBeInTheDocument();
     expect(within(rows[0]!).getByText("50%")).toBeInTheDocument();
     expect(within(table).getByText("Named on")).toBeInTheDocument();
-    expect(within(rows[0]!).getByText("Sun 1 Nov 2026")).toBeInTheDocument();
+    expect(within(rows[0]!).getByText("Fri 20 Nov 2026")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("c7d2e9a4")).toBeInTheDocument();
-    expect(within(rows[1]!).getByText("Thu 12 Nov 2026")).toBeInTheDocument();
+    expect(within(rows[1]!).getByText("Tue 1 Dec 2026")).toBeInTheDocument();
     // The tab's heading carries no validator mark of its own.
     expect(
       screen.getByRole("heading", { name: "Validators", level: 2 })

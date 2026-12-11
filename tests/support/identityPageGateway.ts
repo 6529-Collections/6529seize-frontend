@@ -18,12 +18,18 @@ const CORS = { "access-control-allow-origin": "*" };
 const north = fixture.northlight;
 const quiet = fixture.quietharbor;
 const ONE = 10n ** 18n;
-/** Days are UTC days from 1 Jan 1970: Sun 1 Nov 2026, the chain's first. */
-const FIRST_DAY = 20_758;
-/** Thu 12 Nov 2026. */
-const SECOND_DAY = 20_769;
-/** Mon 9 Nov 2026, the day quietharbor came onto the chain. */
-const QUIET_DAY = 20_766;
+/**
+ * Days are UTC days from 1 Jan 1970. Fri 20 Nov 2026: the first day the
+ * chain named one of northlight's keys, so its validator_since.
+ */
+const FIRST_DAY = 20_777;
+/** Tue 1 Dec 2026. */
+const SECOND_DAY = 20_788;
+/**
+ * Wed 18 Nov 2026: the day quietharbor came onto the chain and named its
+ * keys, so its validator_since.
+ */
+const QUIET_DAY = 20_775;
 /** Thu 10 Dec 2026, the last counted TDH day. */
 const TDH_DAY = 20_797;
 

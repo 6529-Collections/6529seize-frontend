@@ -28,10 +28,10 @@ const identityPageApi = require("../support/identityPageSandbox.cjs") as {
 /**
  * The identity page on made-up identities, every tab, at 1440 and 390 CSS
  * pixels: "northlight" on its own page and seen signed out, and
- * "quietharbor", which runs no validators, seen by northlight. Each tab is
- * checked for console errors, horizontal overflow, requests to hosts other
- * than this machine, and text under 12 px, and saved as a full-page and a
- * first-screen picture. 6529.io has one (dark) theme.
+ * "quietharbor", with two validators on one wallet, seen by northlight.
+ * Each tab is checked for console errors, horizontal overflow, requests to
+ * hosts other than this machine, and text under 12 px, and saved as a
+ * full-page and a first-screen picture. 6529.io has one (dark) theme.
  */
 
 useLocalSandboxMutationGuard(

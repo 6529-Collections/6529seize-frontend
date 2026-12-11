@@ -49,7 +49,8 @@ const northlight = identity({
   tdh: 91204330,
   tdh_rate: 61420,
   level: 134,
-  // It runs validators: 6529.io's header says since when, as the API does.
+  // It runs validators: 6529.io's header says since when, as the API does,
+  // from the first day the chain named one of its keys.
   validator_since: Date.UTC(2026, 10, 20),
   primary_wallet: north.primary,
   wallets: [
@@ -69,6 +70,8 @@ const quietharbor = identity({
   tdh: 1211820,
   tdh_rate: 2104,
   level: 61,
+  // The day the chain named its first key, as for northlight.
+  validator_since: Date.UTC(2026, 10, 18),
   primary_wallet: quiet.wallets[0],
   wallets: quiet.wallets.map((address, index) =>
     wallet(address, index === 0 ? 1211820 : 0)
@@ -175,7 +178,7 @@ function activity(profile) {
       old_value: "#1f2937",
       new_value: "#0f766e",
     }),
-    log(profile, 4, "CLASSIFICATION_EDIT", "2026-10-30T16:40:00.000Z", {
+    log(profile, 4, "CLASSIFICATION_EDIT", "2026-11-16T16:40:00.000Z", {
       old_value: "COLLECTION",
       new_value: "PSEUDONYM",
     }),

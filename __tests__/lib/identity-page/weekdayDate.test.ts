@@ -3,8 +3,8 @@ import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 describe("weekdayDate", () => {
   it("writes a day with its weekday, with or without the year", () => {
     const DAY_MS = 86_400_000;
-    expect(weekdayDate("en-US", 20_758 * DAY_MS)).toBe("Sun 1 Nov 2026");
-    expect(weekdayDate("en-US", 20_769 * DAY_MS)).toBe("Thu 12 Nov 2026");
+    expect(weekdayDate("en-US", 20_777 * DAY_MS)).toBe("Fri 20 Nov 2026");
+    expect(weekdayDate("en-US", 20_788 * DAY_MS)).toBe("Tue 1 Dec 2026");
     expect(weekdayDate("en-US", 20_797 * DAY_MS, false)).toBe("Thu 10 Dec");
   });
 

@@ -183,13 +183,13 @@ describe("the identity page's chain reads", () => {
         code: "9f3a2c71",
         wallet: north.validatorWallet,
         sharePercent: 50,
-        sinceMs: Date.parse("2026-11-01T00:00:00Z"),
+        sinceMs: Date.parse("2026-11-20T00:00:00Z"),
       },
       {
         code: "c7d2e9a4",
         wallet: north.validatorWallet,
         sharePercent: 50,
-        sinceMs: Date.parse("2026-11-12T00:00:00Z"),
+        sinceMs: Date.parse("2026-12-01T00:00:00Z"),
       },
     ]);
   });
@@ -204,13 +204,13 @@ describe("the identity page's chain reads", () => {
         code: "51c0e7a2",
         wallet: quiet.wallets[0],
         sharePercent: 60,
-        sinceMs: Date.parse("2026-11-09T00:00:00Z"),
+        sinceMs: Date.parse("2026-11-18T00:00:00Z"),
       },
       {
         code: "a4e9b310",
         wallet: quiet.wallets[0],
         sharePercent: 40,
-        sinceMs: Date.parse("2026-11-09T00:00:00Z"),
+        sinceMs: Date.parse("2026-11-18T00:00:00Z"),
       },
     ]);
   });
