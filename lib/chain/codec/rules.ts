@@ -1,6 +1,7 @@
 /**
  * P40 schema rules for the seven bodies in `ops.ts`, with DECISION_CREATE
- * as P61 1.16 has it (its config rules 1 to 25, rule version 7).
+ * as P61 1.16 has it (its config rules 1 to 25, rule version 7), and
+ * PTDH_GRANT's and PTDH_REVOKE's step 6 as chain-tx `ptdh_ops.rs` has it.
  *
  * Schema rules read only the bytes, the envelope and the signed rule
  * version's Params; a failure is inadmissible and free (P40 §1.3). A client
@@ -21,14 +22,19 @@ import { ChainCodecError, ChainResultCode, resultDetail } from "./errors";
 import { derivedId, ObjectKind, publicKeyId, repCategoryId } from "./ids";
 import {
   DISCUSS_PSEUDO_OP,
+  GRANT_SCOPE_FLAG,
   OpType,
+  PTDH_GRANTEE_KIND,
   type BudgetLimit,
   type CapabilityGrantBody,
   type DecisionConfig,
   type DecisionCreateBody,
+  type GrantScope,
   type GroupRef,
   type IdentityCreateBody,
   type OperationSchema,
+  type PtdhGrantBody,
+  type PtdhRevokeBody,
   type RatingSetBody,
   type Scope,
   type SubmissionCreateBody,
@@ -52,6 +58,18 @@ export const PHASE1_PARAMS = {
   MAX_TIME_LOCK_MS: 2_592_000_000n,
   MAX_ENTRIES_PER_AUTHOR: 255,
   MAX_WINNERS: 16,
+} as const;
+
+/**
+ * The proxy TDH Params step 6 reads, at the values rule version 10's entry
+ * sets (chain-tx `ptdh.rs`: maxGranteesPerTx, maxScopeItems,
+ * maxRevokesPerTx and minGrantAmount). A later rule set may change them.
+ */
+export const PTDH_PARAMS = {
+  MAX_GRANTEES_PER_TX: 20,
+  MAX_SCOPE_ITEMS: 8,
+  MAX_REVOKES_PER_TX: 16,
+  MIN_GRANT_AMOUNT: 1n,
 } as const;
 
 /** P31 0x0902 as P40 §3.5 states it: $6529 is `DerivedId(0, 0, 0x0902)`. */
@@ -195,11 +213,14 @@ function identityCreateRules(body: IdentityCreateBody): ChainCodecError | null {
 const KEY_GRANTEE = 1;
 const PRINCIPAL_GRANTEE = 2;
 const PROXY_USE_FLAG = 1;
+// PTDH_GRANT is wallet-only from rule version 10 (chain-tx `ptdh.rs`): a
+// session key's grant may list PTDH_REVOKE, never PTDH_GRANT.
 const FORBIDDEN_GRANT_OPS: ReadonlySet<number> = new Set([
   OpType.IDENTITY_CREATE,
   OpType.ACCOUNT_CONTROL_CHANGE,
   OpType.CAPABILITY_GRANT,
   OpType.NONCE_SKIP,
+  OpType.PTDH_GRANT,
 ]);
 
 function granteeKeyChecks(body: CapabilityGrantBody, ctx: BodyRuleContext): Check[] {
@@ -568,6 +589,147 @@ function ratingSetRules(body: RatingSetBody, ctx: BodyRuleContext): ChainCodecEr
   ]);
 }
 
+// ------------------------------------------------------- P65 proxy TDH
+
+const ADDRESS_WORD = /^0x0{24}[0-9a-f]{40}$/i;
+const SCOPE_RESERVED_BITS = 0xe0;
+
+/** Whether `id` is above `previous` as bytes32 words (both 32-byte hex). */
+const above = (id: Hex, previous: Hex): boolean => id.toLowerCase() > previous.toLowerCase();
+
+/**
+ * A grant's scope (chain-tx `ptdh_ops.rs` check_scope), its checks in order:
+ * a reserved flag bit (0x010A); UNLIMITED with anything else, or a flag with
+ * the list it covers (0x010D); an empty scope (0x010D); more than
+ * maxScopeItems items (0x0109, the first item past it); then each item in
+ * one count across the four lists: a zero id, a category of all ones, or an
+ * id not above the one before it in its list (0x010D, that item).
+ */
+function grantScopeRules(scope: GrantScope, field: number): ChainCodecError | null {
+  const lists = [scope.categories, scope.repWaves, scope.waves, scope.decisions];
+  const count = lists.reduce((sum, ids) => sum + ids.length, 0);
+  const flagsProblem = scopeFlagsRules(scope, count, field);
+  if (flagsProblem !== null) {
+    return flagsProblem;
+  }
+  const most = PTDH_PARAMS.MAX_SCOPE_ITEMS;
+  if (count > most) {
+    return failure(ChainResultCode.FIELD_BOUND, "above maxScopeItems", field, most + 1);
+  }
+  return scopeItemRules(lists, field);
+}
+
+/**
+ * A scope's flags against its lists, `count` items in all: a reserved bit
+ * (0x010A); UNLIMITED with anything else, a flag with the list it covers,
+ * or nothing at all (0x010D).
+ */
+function scopeFlagsRules(scope: GrantScope, count: number, field: number): ChainCodecError | null {
+  const { flags } = scope;
+  const has = (bit: number) => (flags & bit) !== 0;
+  if ((flags & SCOPE_RESERVED_BITS) !== 0) {
+    return failure(ChainResultCode.BAD_ENUM, "reserved scope flag", field);
+  }
+  const overlap =
+    (has(GRANT_SCOPE_FLAG.UNLIMITED) && (flags !== GRANT_SCOPE_FLAG.UNLIMITED || count > 0)) ||
+    (has(GRANT_SCOPE_FLAG.REP) && scope.categories.length > 0) ||
+    (has(GRANT_SCOPE_FLAG.WAVE_REP) && scope.repWaves.length > 0) ||
+    (has(GRANT_SCOPE_FLAG.DECISIONS) && (scope.waves.length > 0 || scope.decisions.length > 0));
+  if (overlap || (flags === 0 && count === 0)) {
+    return failure(ChainResultCode.FIELD_RULE, "scope flags and lists", field);
+  }
+  return null;
+}
+
+/**
+ * Each item of a scope's four lists, in one count from 1: a zero id, a
+ * category of all ones, or an id not above the one before it in its list
+ * (0x010D, that item).
+ */
+function scopeItemRules(lists: readonly GrantScope["categories"][], field: number): ChainCodecError | null {
+  let item = 0;
+  for (const [index, ids] of lists.entries()) {
+    for (const [k, id] of ids.entries()) {
+      item += 1;
+      const previous = k > 0 ? ids[k - 1] : undefined;
+      const allCategories = index === 0 && id.toLowerCase() === ALL32;
+      if (isZero32(id) || allCategories || (previous !== undefined && !above(id, previous))) {
+        return failure(
+          ChainResultCode.FIELD_RULE,
+          "scope item zero, all or out of order",
+          field,
+          item
+        );
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * PTDH_GRANT's step 6 (chain-tx `ptdh_ops.rs` check_grant), in field order.
+ * Field 2, endDay, has none here: the handler checks it against the day.
+ * Field 3: 1 to maxGranteesPerTx grantees (0x0109, item 0), then each in
+ * order: kind 1 or 2 (0x010A), a non-zero id that is an address word for
+ * a wallet, and no repeat of an earlier grantee (0x010D, the later item).
+ * Field 4: one amount, or one per grantee (0x010D), each at least
+ * minGrantAmount (0x0109, its item).
+ */
+function ptdhGrantRules(body: PtdhGrantBody): ChainCodecError | null {
+  const scopeProblem = grantScopeRules(body.scope, 1);
+  if (scopeProblem !== null) {
+    return scopeProblem;
+  }
+  const { grantees, amounts } = body;
+  if (grantees.length === 0 || grantees.length > PTDH_PARAMS.MAX_GRANTEES_PER_TX) {
+    return failure(ChainResultCode.FIELD_BOUND, "1 to maxGranteesPerTx grantees", 3);
+  }
+  for (const [k, grantee] of grantees.entries()) {
+    const item = k + 1;
+    const isWallet = grantee.kind === PTDH_GRANTEE_KIND.WALLET;
+    if (grantee.kind !== PTDH_GRANTEE_KIND.IDENTITY && !isWallet) {
+      return failure(ChainResultCode.BAD_ENUM, "grantee kind", 3, item);
+    }
+    if (isZero32(grantee.id) || (isWallet && !ADDRESS_WORD.test(grantee.id))) {
+      return failure(ChainResultCode.FIELD_RULE, "grantee id", 3, item);
+    }
+    const id = grantee.id.toLowerCase();
+    const repeat = grantees
+      .slice(0, k)
+      .some((earlier) => earlier.kind === grantee.kind && earlier.id.toLowerCase() === id);
+    if (repeat) {
+      return failure(ChainResultCode.FIELD_RULE, "a grantee named twice", 3, item);
+    }
+  }
+  if (amounts.length !== 1 && amounts.length !== grantees.length) {
+    return failure(ChainResultCode.FIELD_RULE, "one amount, or one per grantee", 4);
+  }
+  const low = amounts.findIndex((amount) => amount < PTDH_PARAMS.MIN_GRANT_AMOUNT);
+  return low === -1
+    ? null
+    : failure(ChainResultCode.FIELD_BOUND, "below minGrantAmount", 4, low + 1);
+}
+
+/**
+ * PTDH_REVOKE's step 6 (chain-tx `ptdh_ops.rs` check_revoke): 1 to
+ * maxRevokesPerTx ids (0x0109), each non-zero and above the one before it
+ * (0x010D, its item).
+ */
+function ptdhRevokeRules(body: PtdhRevokeBody): ChainCodecError | null {
+  const ids = body.grantIds;
+  if (ids.length === 0 || ids.length > PTDH_PARAMS.MAX_REVOKES_PER_TX) {
+    return failure(ChainResultCode.FIELD_BOUND, "1 to maxRevokesPerTx grant ids", 1);
+  }
+  let previous: Hex | null = null;
+  for (const [k, id] of ids.entries()) {
+    if (isZero32(id) || (previous !== null && !above(id, previous))) {
+      return failure(ChainResultCode.FIELD_RULE, "grant ids non-zero and ascending", 1, k + 1);
+    }
+    previous = id;
+  }
+  return null;
+}
+
 /**
  * The first P40 schema rule `body` breaks, or null. The body must already
  * have the operation's CE shape (it came from the codec or type-checked).
@@ -594,6 +756,10 @@ export function checkBodyRules(
       return decisionCreateRules(body as DecisionCreateBody);
     case OpType.RATING_SET:
       return ratingSetRules(body as RatingSetBody, ctx);
+    case OpType.PTDH_GRANT:
+      return ptdhGrantRules(body as PtdhGrantBody);
+    case OpType.PTDH_REVOKE:
+      return ptdhRevokeRules(body as PtdhRevokeBody);
     default:
       return new ChainCodecError(ChainResultCode.UNKNOWN_OP, "no schema rules for this operation");
   }
