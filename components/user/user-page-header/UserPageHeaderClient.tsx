@@ -46,6 +46,11 @@ import ProfileHeaderRelationshipActions, {
   type ProfileModerationControls,
 } from "./ProfileHeaderRelationshipActions";
 import SuspendedProfileHeaderIndicator from "./SuspendedProfileHeaderIndicator";
+import {
+  ChainSinceLine,
+  HeaderValidatorMark,
+  IdentityHeaderRing,
+} from "../identity-page/IdentityHeaderChain";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
   PROFILE_MOBILE_ACTION_CLASS,
@@ -155,7 +160,7 @@ function ProfileHeaderActionColumn({
   if (followHandle) visibilityClass = "tw-flex";
   const desktopLayoutClass = isApp
     ? ""
-    : `lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-w-auto lg:tw-flex-none lg:tw-self-start lg:tw-pb-2 lg:tw-pt-0 ${topPaddingClass}`;
+    : `lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-w-auto lg:tw-flex-none lg:tw-self-start lg:tw-pb-2 lg:tw-pt-0 ${topPaddingClass}`;
   return (
     <div
       className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${desktopLayoutClass} ${visibilityClass}`}
@@ -268,6 +273,7 @@ function ProfileHeaderContent({
                   defaultBanner2={banner2Color}
                 />
               </UserPageHeaderPfpWrapper>
+              <HeaderValidatorMark profile={profile} />
             </div>
 
             <div
@@ -279,6 +285,7 @@ function ProfileHeaderContent({
                 mainAddress={mainAddress}
                 level={profile.level}
                 profileEnabledAt={profileEnabledAt}
+                metaAccessory={<ChainSinceLine profile={profile} />}
                 variant="full"
                 titleAccessory={
                   moderationControls.isSuspended ||
@@ -307,6 +314,13 @@ function ProfileHeaderContent({
             showSubscriptionStatus={showSubscriptionStatus}
             websiteAction={websiteAction}
           />
+        </div>
+
+        <div
+          className="tw-mb-4 tw-min-w-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-pt-2"
+          data-identity-header-ring=""
+        >
+          <IdentityHeaderRing profile={profile} name={profileLabel} />
         </div>
 
         {websiteAction ? (
@@ -342,7 +356,7 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        <div className="tw-mt-4 tw-flex tw-items-center sm:tw-mt-6 lg:tw-col-span-2 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-mt-4">
+        <div className="tw-mt-4 tw-flex tw-items-center sm:tw-mt-6 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-mt-4">
           <UserPageHeaderStats
             profile={profile}
             handleOrWallet={normalizedHandleOrWallet}

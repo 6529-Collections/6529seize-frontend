@@ -5,6 +5,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import UserStatsRow, { UserStatsRowSize } from "../../utils/stats/UserStatsRow";
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
+import { isIdentityPageXtdhHidden } from "@/lib/identity-page/switches";
 
 const SAFE_ROUTE_SEGMENT_PATTERN = /^[a-zA-Z0-9._-]+$/;
 
@@ -54,6 +55,7 @@ export default function UserPageHeaderStats({
         onFollowersClick={() => setIsFollowersModalOpen(true)}
         size={UserStatsRowSize.MEDIUM}
         rateClassName="tw-text-meta tw-leading-4"
+        showXtdh={!isIdentityPageXtdhHidden()}
       />
       <UserPageFollowersModal
         profileId={profile.id}

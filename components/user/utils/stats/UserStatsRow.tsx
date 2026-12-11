@@ -30,6 +30,8 @@ interface UserStatsRowProps {
   readonly rateClassName?: string | undefined;
   readonly onFollowersClick?: (() => void) | undefined;
   readonly locale?: SupportedLocale | undefined;
+  /** False leaves the xTDH figure out. */
+  readonly showXtdh?: boolean | undefined;
 }
 
 export default function UserStatsRow({
@@ -47,6 +49,7 @@ export default function UserStatsRow({
   rateClassName,
   onFollowersClick,
   locale = DEFAULT_LOCALE,
+  showXtdh = true,
 }: UserStatsRowProps) {
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
@@ -79,11 +82,14 @@ export default function UserStatsRow({
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
+  const shownStats = showXtdh
+    ? stats
+    : stats.filter((stat) => stat.id !== "xtdh");
 
   return (
     <div className={`@container ${className}`}>
       <div className={compact ? styles["compact"] : styles["regular"]}>
-        {stats.map(({ id, path, amount, rate }) => {
+        {shownStats.map(({ id, path, amount, rate }) => {
           const value = formatUserStatsRowStatFloor(amount, locale);
           const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
           const rateValue = showRate

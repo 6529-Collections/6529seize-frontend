@@ -155,9 +155,9 @@ describe("UserPageHeaderName", () => {
   // The label formats an instant without a zone, so it shows the month in the
   // viewer's zone. 2024-01-01T00:00Z is still December 31 in Los Angeles.
   it.each([
-    ["UTC", "Profile enabled: January 2024"],
-    ["America/Los_Angeles", "Profile enabled: December 2023"],
-    ["Pacific/Auckland", "Profile enabled: January 2024"],
+    ["UTC", "On 6529.io since January 2024"],
+    ["America/Los_Angeles", "On 6529.io since December 2023"],
+    ["Pacific/Auckland", "On 6529.io since January 2024"],
   ])("renders the message-backed profile-enabled date in %s", (zone, label) => {
     const restoreTimeZone = mockDefaultTimeZone(zone);
     try {

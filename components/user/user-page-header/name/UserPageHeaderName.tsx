@@ -11,9 +11,11 @@ import UserPageHeaderNameWrapper from "./UserPageHeaderNameWrapper";
 import {
   formatUserProfileHeaderMonthYear,
   getUserProfileHeaderDisplayName,
-  getUserProfileHeaderMessage,
 } from "../user-page-header.messages";
 import type { ReactNode } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 
 export default function UserPageHeaderName({
   profile,
@@ -23,6 +25,7 @@ export default function UserPageHeaderName({
   profileEnabledAt,
   variant = "full",
   titleAccessory,
+  metaAccessory,
 }: {
   readonly profile: ApiIdentity;
   readonly canEdit: boolean;
@@ -31,6 +34,8 @@ export default function UserPageHeaderName({
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta";
   readonly titleAccessory?: ReactNode;
+  /** After the 6529.io date: the identity's date on the 6529 chain. */
+  readonly metaAccessory?: ReactNode;
 }) {
   const displayName = getUserProfileHeaderDisplayName(profile, mainAddress);
   const profileEnabledLabel = profileEnabledAt
@@ -97,13 +102,13 @@ export default function UserPageHeaderName({
                 className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
                 suppressHydrationWarning
               >
-                {getUserProfileHeaderMessage(
-                  "user.profileHeader.name.profileEnabled",
-                  { date: profileEnabledLabel }
-                )}
+                {t(DEFAULT_LOCALE, "identityPage.header.onSiteSince", {
+                  date: profileEnabledLabel,
+                })}
               </p>
             </div>
           )}
+          {metaAccessory}
         </div>
       )}
     </div>
