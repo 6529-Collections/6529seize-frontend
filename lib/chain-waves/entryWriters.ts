@@ -12,6 +12,7 @@ import {
   isResultDueSoon,
   resultDueAt,
 } from "./entryEdit";
+import { SUBMISSION_EDIT_ON_CHAIN } from "./entryEditRelease";
 import {
   assertCanSubmit,
   assertDecisionOpen,
@@ -374,6 +375,8 @@ export interface ChainEntryEditReceipt extends ChainEntryReceipt {
 
 export const EDIT_PENDING =
   "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again.";
+const EDIT_NOT_ON_CHAIN =
+  "The 6529 Network doesn't take entry edits yet. Try again once it does.";
 export const EDIT_IN_DESKTOP =
   "Editing an entry doesn't work in 6529 Desktop. Nothing was signed. Open this entry on 6529.io in your web browser to edit it.";
 const EDIT_NOT_AUTHOR = "Only the entry's author can edit it.";
@@ -532,6 +535,14 @@ export async function writeChainEntryEdit(
   signal?: AbortSignal
 ): Promise<ChainEntryEditReceipt> {
   input.onStage?.("preparing");
+  // Behind the Edit gate already; this stops any other caller too.
+  if (!SUBMISSION_EDIT_ON_CHAIN) {
+    throw new ChainOperationError(
+      "rejected",
+      EDIT_NOT_ON_CHAIN,
+      "UNKNOWN_VERSION"
+    );
+  }
   if (input.inDesktop === true) {
     throw new ChainOperationError("rejected", EDIT_IN_DESKTOP);
   }

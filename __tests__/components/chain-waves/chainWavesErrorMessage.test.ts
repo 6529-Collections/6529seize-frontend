@@ -36,17 +36,29 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
-  it.each(["edit", "vote", "entry", "decision"] as const)(
-    "says the 6529 Network doesn't take a %s its validator release doesn't run (0x0106), and charged nothing",
-    (write) => {
-      const refused = new ChainGatewayError(
+  it.each([
+    ["an edit", "edit"],
+    ["a vote", "vote"],
+    ["an entry", "entry"],
+    ["a decision", "decision"],
+  ] as const)(
+    "says the 6529 Network doesn't take %s its rules don't run, whether the node won't draft it or refuses it signed, and charged nothing",
+    (_label, write) => {
+      const notDrafted = new ChainGatewayError(
+        422,
+        "not_admitted",
+        "rule version 16 doesn't run operation 0x060c version 1"
+      );
+      const refusedSigned = new ChainGatewayError(
         422,
         "inadmissible",
         "0x0106 UNKNOWN_OP, detail 0"
       );
-      expect(chainWavesErrorMessage("en-US", refused, write)).toBe(
-        "The 6529 Network doesn't take this change yet."
-      );
+      for (const refused of [notDrafted, refusedSigned]) {
+        expect(chainWavesErrorMessage("en-US", refused, write)).toBe(
+          "The 6529 Network doesn't take this change yet."
+        );
+      }
     }
   );
 

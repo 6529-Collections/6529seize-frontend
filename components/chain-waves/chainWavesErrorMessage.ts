@@ -44,8 +44,10 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   POLL_CLOSED: "This poll is closed.",
   POLL_CHOICES: "That's more options than this poll allows.",
   POLL_NOT_ELIGIBLE: "You can't answer this poll.",
-  // 0x0106: the node's validator release doesn't run this operation, as
-  // with an entry edit before a release that runs SUBMISSION_EDIT.
+  // The node's rules don't run this operation, as with an entry edit before
+  // a validator release runs SUBMISSION_EDIT. The node won't draft one (422
+  // not_admitted, worded the same in refusalSentence), so nothing is signed;
+  // one already signed gets 0x0106 UNKNOWN_OP when it is sent.
   UNKNOWN_OP: "The 6529 Network doesn't take this change yet.",
 };
 
@@ -170,6 +172,11 @@ const refusalSentence = (
   error: unknown,
   write: ChainWavesWrite
 ): string | undefined => {
+  // The draft's refusal of an operation the node's rules don't run names
+  // no code, only the rule version and the operation.
+  if (error instanceof ChainGatewayError && error.code === "not_admitted") {
+    return WAVES_REFUSALS["UNKNOWN_OP"];
+  }
   const name = chainRefusalName(error);
   if (name === null) {
     return undefined;

@@ -445,8 +445,19 @@ describe("ChainEntryEditSlot before the chain takes edits", () => {
       </QueryClientProvider>
     );
 
+  // The panel loads lazily. Showing Edit once first, at rule version 17
+  // with the switch on, loads it, so a slot that wrongly showed Edit below
+  // would mount the panel at once and read the entry's versions.
+  const loadPanel = async () => {
+    const shown = renderSlot(dropShowing("The first title"));
+    await screen.findByRole("button", { name: EDIT_WORDS.action });
+    shown.unmount();
+    versionsOf.mockClear();
+  };
+
   it("shows no Edit at rule version 16, and reads nothing for it", async () => {
     neverEdited("The first title");
+    await loadPanel();
     mockRuleVersion = 16;
     renderSlot(dropShowing("The first title"));
 
@@ -459,6 +470,7 @@ describe("ChainEntryEditSlot before the chain takes edits", () => {
 
   it("shows no Edit at rule version 17 until a validator release runs SUBMISSION_EDIT", async () => {
     neverEdited("The first title");
+    await loadPanel();
     mockEditsOnChain = false;
     renderSlot(dropShowing("The first title"));
 
