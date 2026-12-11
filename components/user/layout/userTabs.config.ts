@@ -54,18 +54,18 @@ const TAB_DEFINITIONS = [
     route: "collected",
   },
   {
-    id: "xtdh",
-    titleKey: "user.profile.tabs.xtdh",
-    route: "xtdh",
-    badgeKey: "user.profile.tabs.badges.beta",
-    isVisible: () => !isIdentityPageXtdhHidden(),
-  },
-  {
     id: "subscriptions",
     titleKey: "user.profile.tabs.subscriptions",
     route: "subscriptions",
     isVisible: ({ hideSubscriptions }: UserPageVisibilityContext) =>
       !hideSubscriptions,
+  },
+  {
+    id: "xtdh",
+    titleKey: "user.profile.tabs.xtdh",
+    route: "xtdh",
+    badgeKey: "user.profile.tabs.badges.beta",
+    isVisible: () => !isIdentityPageXtdhHidden(),
   },
   {
     id: "proxy",

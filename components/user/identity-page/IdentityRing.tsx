@@ -14,7 +14,7 @@ import "@/i18n/namespaces/identity-page";
  * validator app's identity ring, drawn at the size it shows so its words
  * keep their size.
  */
-export interface IdentityRingProps {
+interface IdentityRingProps {
   readonly name: string;
   readonly level: number;
   readonly wallets: readonly string[];
@@ -129,7 +129,7 @@ function satellites(
 }
 
 /** The wide ring, for the header's right column. */
-export function IdentityRingFigure({
+function IdentityRingFigure({
   name,
   level,
   wallets,
@@ -295,7 +295,7 @@ export function IdentityRingFigure({
  * The phone's form of the ring: the level, then one row of beads, the
  * primary filled and the validator mark on the wallet that stands for it.
  */
-export function IdentityRingRow({
+function IdentityRingRow({
   name,
   level,
   wallets,
