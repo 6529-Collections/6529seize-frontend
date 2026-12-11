@@ -53,6 +53,10 @@ const getOptionalServerValue = (
 export const getStagingApiKey = (): string | undefined =>
   getOptionalServerValue(process.env["STAGING_API_KEY"]);
 
+/** The RPC URL for server-side 6529 Stream reads, when the deployment sets one. */
+export const getStreamRpcUrlSetting = (): string | undefined =>
+  getOptionalServerValue(process.env["STREAM_RPC_URL"]);
+
 // Playwright's browser routes cannot intercept the home page's server reads.
 export const isHomeDropClientFixtureEnabled = (): boolean =>
   process.env.NODE_ENV === "development" &&

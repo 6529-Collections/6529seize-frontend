@@ -1187,25 +1187,72 @@
       ]
     },
     {
-      "id": "stream.rebuild-notice",
+      "id": "stream.collection",
       "kind": "route",
       "title": "6529 Stream",
       "aliases": [
         "6529 stream",
         "stream",
-        "stream contracts",
-        "6529-works",
-        "6529 works"
+        "stream auctions",
+        "stream editions",
+        "6529 independent stream"
       ],
-      "keywords": ["stream", "contracts", "rebuilt", "works", "github"],
+      "keywords": [
+        "stream",
+        "auction",
+        "editions",
+        "sepolia",
+        "testnet",
+        "bid",
+        "works"
+      ],
       "facts": [
-        "/stream shows a short notice that 6529 Stream is being rebuilt. NFTs > 6529 Stream in the sidebar opens it.",
-        "The work on 6529 Stream is public in the 6529-works repository on GitHub, linked from /stream.",
-        "The earlier 6529 Stream public contract review has been removed from 6529.io. Its old /reviews/6529-stream links redirect to /stream."
+        "/stream is 6529 Stream: new works sold at auction, a 1/1 and, for some works, editions beside it. It runs on Sepolia, a test network: bids are in Sepolia test ETH, which has no value, and the contracts have not been audited.",
+        "The /stream home shows the 1/1 auctions running now. When none is running, it says No auctions running right now and shows the most recent sale. An edition sale closes after its 1/1, so an edition sale still open after its 1/1 has ended is listed on /stream/editions as Edition sale open.",
+        "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
+        "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
+        "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
+        "If someone outbids you on a 1/1, your bid becomes a credit. Claim it from your activity page at /stream/developers/tools/me. A credit left unclaimed for 180 days, the network's setting at launch and one it can change, can go to the network.",
+        "6529 Independent Stream works come from artists' own contracts. The network does not curate them. They sell the same way as 6529 Stream works. Recent Independent sales have their own section on the /stream home, and every Independent work is listed on /stream/works.",
+        "Bidding needs a wallet on Sepolia. When the wallet is on another network, the page shows a Switch to Sepolia button and sends nothing.",
+        "In the iOS app, Stream pages show works and results without bid or raise actions.",
+        "/stream/about explains how sales work. /stream/developers lists the contracts and links the Sepolia test tools under /stream/developers/tools.",
+        "NFTs > 6529 Stream in the sidebar opens /stream. On screens narrower than 1200 px (1280 px on ReMemes), 6529 Stream is also in the dropdown on the page title of The Memes, 6529 Gradient, NextGen, Meme Lab and ReMemes. Old /reviews/6529-stream links redirect to /stream."
       ],
       "canonical_path": "/stream",
       "tags": ["stream", "nfts"],
-      "source_refs": ["app/stream/page.tsx"]
+      "source_refs": [
+        "app/stream/page.tsx",
+        "components/stream/StreamHomeView.tsx",
+        "app/stream/works/page.tsx",
+        "app/stream/editions/page.tsx",
+        "app/stream/about/page.tsx",
+        "app/stream/developers/page.tsx",
+        "components/stream/StreamWorkView.tsx",
+        "components/stream-sepolia/EditionPanel.tsx",
+        "components/stream-sepolia/EditionRaiseAction.tsx",
+        "components/stream-sepolia/OneOfOnePanel.tsx",
+        "components/stream-sepolia/WalletGate.tsx",
+        "components/common/NftPurchasingGate.tsx",
+        "lib/stream/editions.ts",
+        "lib/stream-server/streamData.ts",
+        "i18n/namespaces/stream.ts",
+        "i18n/namespaces/stream-sepolia.ts",
+        "components/collections-dropdown/CollectionsDropdown.tsx",
+        "hooks/useSidebarSections.ts",
+        "config/nextConfig.ts",
+        "lib/stream/showcase.ts",
+        "lib/stream/state.ts",
+        "components/stream/StreamEditionsView.tsx",
+        "components/stream-sepolia/RefundBanner.tsx",
+        "components/stream-sepolia/MyActivity.tsx",
+        "app/(stream-sepolia)/stream/developers/tools/me/page.tsx",
+        "components/the-memes/TheMemes.tsx",
+        "components/6529Gradient/6529Gradient.tsx",
+        "components/nextGen/collections/NextGenNavigationHeader.tsx",
+        "components/memelab/MemeLab.tsx",
+        "components/rememes/Rememes.tsx"
+      ]
     },
     {
       "id": "join.6529",
@@ -1474,7 +1521,7 @@
       ],
       "facts": [
         "6529 AI runs open-weights AI models on the person's own computer, and they chat with them in their browser. Its download page is /ai.",
-        "Its pages: /ai/guide installs it on a Mac, Windows or Linux and starts a first chat; /ai/models lists every model it knows by section, with what runs in the app today and the GPU memory each needs; /ai/use walks through real use (chat, pictures, images, speech to text, app keys, the API and the command line); /ai/known-issues lists the known bugs and what isn't tested yet; /ai/releases lists every release in the signed release list, newest first, with each file's SHA-256.",
+        "Its pages: /ai/guide installs it on a Mac, Windows or Linux and starts a first chat; /ai/models lists every model it knows by section, with what runs in the app today and the GPU memory each needs; /ai/models/pinned lists every model 6529 pins on IPFS for 6529 AI, with each one's folder and manifest CIDs, license, engine and size, and steps to pin the models with Kubo (a conditional license's CIDs come after the visitor accepts it on its row, and for models whose license doesn't apply in some territories the site reads the visitor's country from their network address, offers the license only where it applies, and links to Hugging Face elsewhere); /ai/use walks through real use (chat, pictures, images, speech to text, app keys, the API and the command line); /ai/known-issues lists the known bugs and what isn't tested yet; /ai/releases lists every release in the signed release list, newest first, with each file's SHA-256.",
         "It is an untested test release: every /ai page says so, with a link to Known issues.",
         "Open it from 6529 AI in the primary navigation, after Join 6529 or Validator, from the 6529 AI section of /about/6529-apps, or from page search.",
         "Search engines don't index the /ai pages."
@@ -1483,6 +1530,7 @@
       "related_paths": [
         "/ai/guide",
         "/ai/models",
+        "/ai/models/pinned",
         "/ai/use",
         "/ai/known-issues",
         "/ai/releases",
@@ -2255,18 +2303,19 @@
         "xtdh"
       ],
       "facts": [
-        "Profile tabs split profile content into sections such as Identity, Curation, Collected, Subscriptions, Proxy, Brain, and xTDH.",
+        "An identity's page has tabs such as Identity, Curation, Collected, Subscriptions, Proxy, Brain and xTDH.",
         "The default Identity tab opens at /{user}; legacy /{user}/identity redirects there.",
         "Selecting a profile tab immediately highlights it and hides the previous content. The loading placeholder appears only if the switch takes longer than 100 ms; ready content appears immediately. The header and banner remain in place, vertical scroll is preserved within the destination's available height, and the latest tab selection wins. Leaving Collected exits transfer mode and clears transfer selections.",
         "Profile tab links retain address and locale. The xTDH tab opens with tab=granted; other tab-specific filters do not carry between main profile tabs.",
         "Other profile tabs can be opened directly through routes such as /{user}/curations or /{user}/collected.",
-        "Unavailable or gated tabs can be hidden depending on profile state and feature visibility rules. On a fresh profile load, Brain and owner-only Proxy visibility wait for the signed-in session; direct links keep their loading state while access is checked."
+        "Unavailable or gated tabs can be hidden depending on the identity's state and feature visibility rules. On a fresh load of an identity page, the app waits for the signed-in session before it shows Brain, and before it shows Proxy where the build has no chain gateway. Direct links keep their loading state while access is checked. Proxy shows to every visitor where the build has a chain gateway, otherwise only on your own identity."
       ],
       "canonical_path": "/{user}",
       "related_paths": [
         "/{user}/curations",
         "/{user}/collected",
-        "/{user}/brain"
+        "/{user}/brain",
+        "/{user}/proxy"
       ],
       "tags": ["profiles", "navigation"],
       "source_refs": ["ops/docs/profiles/navigation/feature-tabs.md"]
@@ -2410,7 +2459,8 @@
         "proxy credits",
         "allocate rep proxy",
         "allocate nic proxy",
-        "acting as proxy"
+        "acting as proxy",
+        "older proxies"
       ],
       "keywords": [
         "profile",
@@ -2425,7 +2475,7 @@
         "nic"
       ],
       "facts": [
-        "The Profile Proxy tab exposes profile proxy relationships and actions.",
+        "The Proxy tab at /{user}/proxy shows proxy TDH first. On your own identity, Older proxies follows it: the proxies made on 6529.io before proxy TDH. From the identity freeze, proxy TDH replaces their REP and NIC actions. That list then shows only the other actions, and a proxy left with none drops out. With no older proxies left, the section hides where proxy TDH shows above it. Otherwise it says No proxies. The account menu drops received proxies with only REP and NIC actions, unless it's the one in use. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "When proxy action creation is available, choose an action type in Assign Proxy to configure credit or an end time. The configuration is inline on desktop and opens as a bottom sheet below 1024px. Cancel, swipe down, or tap outside the sheet to return to the action choices. The sheet stays open while saving.",
         "On a phone or tablet, the end-time unit opens Time Mode inside the same Assign Proxy sheet. Selecting a unit updates Expires At and returns to the form. The back arrow keeps the current unit, and swiping down closes the sheet.",
         "Received proxies are profiles that let you act for them. Granted proxies are profiles you let act for you. Each relationship links the grantor and receiver above its action blocks. Action statuses read grantor to receiver with an arrow.",
@@ -2434,7 +2484,7 @@
         "All, Received, and Granted filters remain visible as tabs on phone, tablet, and desktop. Arrow keys switch tabs; Home and End select the first and last tab.",
         "Proxy features help a profile allow another account to perform supported actions without handing over the primary wallet.",
         "To act as a received proxy, open your account menu and select the profile under Proxy Profile. If the wallet is disconnected, reconnect the wallet belonging to your signed-in profile; the selected proxy resumes and asks for a sign-in signature. On an unsupported network, switch to a supported network and select the profile again. Your current session and selection stay in place until sign-in succeeds. Canceling or a failed sign-in shows an error. Select your own profile under Proxy Profile to return to the primary profile, which also requires signing in.",
-        "Current proxy action creation supports Allocate Rep and Allocate NIC actions with a granted Credit amount and read-only Spent total.",
+        "Proxy action creation offered only Allocate Rep and Allocate NIC, with a granted Credit amount and read-only Spent total. Since identity editing paused for the move to the 6529 Network, Assign Proxy and Add A Proxy don't show.",
         "Proxy action availability and profile rating behavior depend on whether the active proxy has the relevant Allocate Rep or Allocate NIC permission.",
         "Proxy and delegation are related concepts but live in separate product areas."
       ],
@@ -3871,7 +3921,8 @@
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
         "After the switch-on these changes are made on the 6529 Network; each one opens again on this site as it moves there.",
         "After the switch-on, in a wave that moved, the site says at each control what it can't do yet: new polls aren't open and polls made on the 6529 Network don't show yet; new waves aren't open; chat history is deleted one post at a time; curations stay on 6529.io; and waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
-        "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal and pays its fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused."
+        "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal and pays its fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused.",
+        "After the switch-on, in a wave that moved, a wave manager pauses and resumes a decision's results, and archives a draft, from the decision's Settings on the 6529 Network. Archiving a published or ended decision needs the wave's controller. Each takes one wallet signature with a fee. A new pause asks for no written reason and starts 2 minutes after you confirm, and Pause history shows the pauses the 6529 Network holds. While a result is being counted, or due within a few minutes, Pause and Resume wait, and the page says when the next result is counted. These actions don't work in 6529 Desktop yet: use 6529.io in a web browser."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves", "/waves/create"],
@@ -12298,6 +12349,86 @@
       "source_refs": [
         "ops/docs/waves/feature-outcome-lists.md",
         "ops/docs/waves/competitions/setup/feature-outcomes-step.md"
+      ]
+    },
+    {
+      "id": "network.proxy-tdh",
+      "kind": "glossary",
+      "title": "Proxy TDH",
+      "aliases": [
+        "proxy tdh",
+        "what is proxy tdh",
+        "proxy tdh votes",
+        "someone votes for me",
+        "vote for someone else",
+        "give my tdh to someone",
+        "grant proxy tdh to someone"
+      ],
+      "keywords": [
+        "proxy",
+        "tdh",
+        "votes",
+        "rep",
+        "nic",
+        "wave rep",
+        "end date",
+        "6529 network",
+        "identity"
+      ],
+      "facts": [
+        "Proxy TDH lets other identities use your TDH for you. It lasts until its end date, and either side can end it sooner.",
+        "/network/proxy-tdh explains proxy TDH. It opens with one picture: you grant another identity proxy TDH, an amount of your TDH until an end date, that it votes with for you.",
+        "You choose who holds proxy TDH, how much, what it covers and until when. The TDH stays yours. The identity that holds it can use it only for what you chose, until that date.",
+        "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
+        "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
+        "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy."
+      ],
+      "canonical_path": "/network/proxy-tdh",
+      "related_paths": ["/{user}/proxy"],
+      "tags": ["network", "proxy-tdh", "glossary"],
+      "source_refs": [
+        "ops/docs/network/feature-proxy-tdh.md",
+        "app/network/proxy-tdh/page.client.tsx"
+      ]
+    },
+    {
+      "id": "profiles.proxy-tdh-tab",
+      "kind": "route",
+      "title": "Proxy TDH in the Proxy tab",
+      "aliases": [
+        "proxy tdh tab",
+        "my proxy tdh",
+        "proxy tdh i gave",
+        "proxy tdh i granted",
+        "proxy tdh i hold",
+        "who holds my tdh"
+      ],
+      "keywords": [
+        "profile",
+        "identity",
+        "proxy",
+        "tdh",
+        "gave",
+        "granted",
+        "holds",
+        "ended"
+      ],
+      "facts": [
+        "The Proxy tab at /{user}/proxy lists, first, the proxy TDH an identity granted and the proxy TDH it holds on the 6529 Network. Every visitor sees that section, and nothing is signed in it. /{user}/proxy-tdh redirects to /{user}/proxy.",
+        "On your own identity the lists are Proxy TDH you granted and Proxy TDH you hold. On another identity they are Proxy TDH <name> granted and Proxy TDH <name> holds.",
+        "Each row shows the amount in whole TDH, who holds it or granted it, what it covers, the end date in UTC (such as Until 9 Jan 2027) and the status.",
+        "The statuses are Active, Starts after the next daily TDH update (only for a proxy that covers votes) and Ended. On your own identity, an ended proxy for votes you granted says your votes count again after the next daily TDH update, until they do.",
+        "Ended proxies sit behind Show ended (N).",
+        "If the read fails, the tab says it couldn't read proxy TDH from the 6529 Network and offers Try again. If the page's handle and wallets have no identity on the 6529 Network yet, the tab says so."
+      ],
+      "canonical_path": "/{user}/proxy",
+      "related_paths": ["/network/proxy-tdh"],
+      "tags": ["profiles", "proxy-tdh"],
+      "source_refs": [
+        "app/[user]/(profile)/proxy/page.tsx",
+        "components/user/proxy/UserPageProxyTab.tsx",
+        "ops/docs/profiles/tabs/feature-proxy-tdh-tab.md"
       ]
     }
   ]

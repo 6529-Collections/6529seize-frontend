@@ -92,6 +92,14 @@
         "production": "/punk6529/proxy"
       }
     },
+    "/[user]/proxy-tdh": {
+      "classification": "fixture",
+      "family": "profile",
+      "fixture": {
+        "staging": "/punk6529/proxy-tdh",
+        "production": "/punk6529/proxy-tdh"
+      }
+    },
     "/[user]/subscriptions": {
       "classification": "fixture",
       "family": "profile",
@@ -191,6 +199,9 @@
       "classification": "crawlable"
     },
     "/ai/models": {
+      "classification": "crawlable"
+    },
+    "/ai/models/pinned": {
       "classification": "crawlable"
     },
     "/ai/releases": {
@@ -1755,6 +1766,10 @@
         "production": "/network/nerd"
       }
     },
+    "/network/proxy-tdh": {
+      "classification": "crawlable",
+      "family": "network"
+    },
     "/network/tdh": {
       "classification": "crawlable",
       "family": "network"
@@ -2027,6 +2042,54 @@
     "/stream": {
       "classification": "crawlable",
       "family": "public-content"
+    },
+    "/stream/about": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream explainer: it returns 404 unless the build enables 6529 Stream (production and staging)."
+    },
+    "/stream/developers": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream developer page: it returns 404 unless the build enables 6529 Stream (production and staging), and lists the Sepolia test instance contracts."
+    },
+    "/stream/editions": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream editions list: it returns 404 unless the build enables 6529 Stream (production and staging), and shows live Sepolia edition sale states."
+    },
+    "/stream/developers/tools": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/contract": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/create": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/how-it-works": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/me": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/network": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/developers/tools/work/[token]/[tokenId]": {
+      "classification": "exempt",
+      "exemptReason": "Sepolia test pages for 6529 Stream: they return 404 unless the build enables 6529 Stream (production and staging) and render live Sepolia contract state."
+    },
+    "/stream/works": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream works grid: it returns 404 unless the build enables 6529 Stream (production and staging), and shows live Sepolia sale states."
+    },
+    "/stream/works/[token]/[tokenId]": {
+      "classification": "exempt",
+      "exemptReason": "6529 Stream work pages: they return 404 unless the build enables 6529 Stream (production and staging), and each one shows live Sepolia auction state for one token."
     },
     "/the-memes": {
       "classification": "crawlable",

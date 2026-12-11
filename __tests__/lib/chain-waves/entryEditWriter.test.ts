@@ -48,6 +48,16 @@ jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
 }));
+// A validator release that runs SUBMISSION_EDIT, unless a test says not.
+let mockEditsOnChain = true;
+jest.mock("@/lib/chain-waves/entryEditRelease", () => ({
+  get SUBMISSION_EDIT_ON_CHAIN() {
+    return mockEditsOnChain;
+  },
+}));
+beforeEach(() => {
+  mockEditsOnChain = true;
+});
 
 const config = {} as Config;
 const TX: Hex = `0x${"7e".repeat(32)}`;
@@ -191,6 +201,21 @@ describe("writeChainEntryEdit", () => {
       entryId: createdEntryId(TX),
       replacedEntryId: E,
     });
+  });
+
+  it("reads, stores and signs nothing until a validator release runs SUBMISSION_EDIT", async () => {
+    mockEditsOnChain = false;
+
+    const refusal = await refusalOf(edit());
+
+    expect(refusal.reason).toBe("rejected");
+    expect(refusal.resultName).toBe("UNKNOWN_VERSION");
+    expect(refusal.message).toBe(
+      "The 6529 Network doesn't take entry edits yet. Try again once it does."
+    );
+    expect(gateway.getEntry).not.toHaveBeenCalled();
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("expires at a counted decision's next result time when that comes first, and signs nothing within a minute of it", async () => {
