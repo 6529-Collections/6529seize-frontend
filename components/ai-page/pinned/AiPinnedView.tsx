@@ -10,7 +10,7 @@ import { formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { AiPinnedFile } from "@/lib/ai-page/pinned";
 import AiPinnedCid, { type AiPinnedCopyText } from "./AiPinnedCid";
-import { Badge, Badges, Fact, LINK } from "./AiPinnedParts";
+import { Badge, Badges, Fact, formatBytes, LINK } from "./AiPinnedParts";
 import {
   aiPinnedGateLabel,
   fill,
@@ -136,24 +136,6 @@ type Loaded = {
 };
 type FilesState = "loading" | "failed" | Loaded;
 
-const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-
-function formatBytes(bytes: number, sizes: AiPinnedText["sizes"]): string {
-  if (bytes >= 1_000_000_000) {
-    return fill(sizes.gb, {
-      size: formatNumber(DEFAULT_LOCALE, bytes / 1_000_000_000, ONE_DECIMAL),
-    });
-  }
-  if (bytes >= 1_000_000) {
-    return fill(sizes.mb, {
-      size: formatNumber(DEFAULT_LOCALE, bytes / 1_000_000, ONE_DECIMAL),
-    });
-  }
-  return fill(sizes.kb, {
-    size: formatNumber(DEFAULT_LOCALE, Math.max(1, Math.round(bytes / 1000))),
-  });
-}
-
 const SELECT =
   "tw-h-11 tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-2.5 tw-text-[15px] tw-text-iron-100 tw-transition hover:tw-border-white/20 focus:tw-border-primary-400/60 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-h-9 sm:tw-text-sm";
 
@@ -261,12 +243,14 @@ function Detail({
   files,
   where,
   onAccept,
+  onCheck,
   text,
 }: {
   readonly row: AiPinnedRow;
   readonly files: FilesState | undefined;
   readonly where: AiPinnedWhere | undefined;
   readonly onAccept: () => void;
+  readonly onCheck: () => void;
   readonly text: AiPinnedText;
 }) {
   const copyLabel = (what: string) =>
@@ -360,6 +344,7 @@ function Detail({
           state={files}
           where={where}
           onAccept={onAccept}
+          onCheck={onCheck}
           text={text}
           linkClass={LINK}
         />
@@ -476,9 +461,13 @@ export default function AiPinnedView({
     }
   };
 
+  // The CID cells' button: opens the row, or on an open one whose
+  // country check failed, checks again.
   const openRow = (row: AiPinnedRow) => {
     if (!open.has(row.name)) {
       toggle(row);
+    } else if (row.territories && where[row.name] === "failed") {
+      void check(row.name);
     }
   };
 
@@ -732,6 +721,7 @@ export default function AiPinnedView({
                             files={files[row.name]}
                             where={where[row.name]}
                             onAccept={() => accept(row)}
+                            onCheck={() => void check(row.name)}
                             text={text}
                           />
                         </td>

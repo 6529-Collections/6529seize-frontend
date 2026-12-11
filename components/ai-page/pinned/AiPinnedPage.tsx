@@ -207,6 +207,7 @@ function viewText(): AiPinnedText {
     },
     where: {
       short: k("ai.pinned.where.short"),
+      retry: k("ai.pinned.where.retry"),
       checking: k("ai.pinned.where.checking"),
       here: t(LOCALE, "ai.pinned.where.here", { country: COUNTRY_SLOT }),
     },

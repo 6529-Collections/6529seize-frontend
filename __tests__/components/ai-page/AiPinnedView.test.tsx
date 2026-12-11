@@ -161,7 +161,9 @@ describe("AiPinnedView's license gate", () => {
   const openLimited = async () => {
     const user = userEvent.setup();
     render(<AiPinnedView {...props} rows={rows} />);
-    expect(screen.getAllByText("Check your country").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("Depends on where you are").length
+    ).toBeGreaterThan(0);
     await user.click(
       screen.getByRole("button", { name: `Show details: ${limited.name}` })
     );
@@ -220,12 +222,41 @@ describe("AiPinnedView's license gate", () => {
     });
   });
 
-  it("asks to retry when the country check fails", async () => {
+  it("checks again from the open row after a failed check", async () => {
     check = { status: 500, country: null };
-    const { detail } = await openLimited();
+    const { user, detail } = await openLimited();
     expect(within(detail).getByRole("alert").textContent).toContain(
       "couldn't check where you are"
     );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The row's own button checks again.
+    check = { status: 403, country: "JP" };
+    await user.click(
+      within(detail).getByRole("button", { name: "Check again" })
+    );
+    await waitFor(() =>
+      expect(
+        within(detail).getByRole("button", { name: "I accept the license" })
+      ).toBeTruthy()
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks again from the CID cell's button on an open row whose check failed", async () => {
+    check = { status: 500, country: null };
+    const { user, detail } = await openLimited();
+    expect(within(detail).getByRole("alert")).toBeTruthy();
+
+    check = { status: 451, country: "DE" };
+    await user.click(
+      screen.getByRole("button", { name: "Depends on where you are" })
+    );
+    await waitFor(() =>
+      expect(detail.textContent).toContain("places you in Germany")
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Not offered where you are")).toBeTruthy();
   });
 
   it("links only the hosts it may from opened rows, and no limited model's CID", async () => {

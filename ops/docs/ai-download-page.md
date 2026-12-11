@@ -158,13 +158,35 @@ issues in their own lead.
   answers 403 with the country where the license applies and 451 where
   it doesn't. Where it applies, the row offers the license as for a
   conditional entry, and the POST answers the CIDs. A missing header, a
-  value that names no country, or an excluded country gets 451, and
-  "EU" in the excluded list stands for each of the 27 member states.
-  These answers are never cached and vary by the country header. Where
-  the license doesn't apply, the row says which country the site found
-  and links to Hugging Face, and a test checks that each of these rows
-  keeps its link. The page asks, and can do no more: the registry index lists every entry's
-  CIDs, and anyone can read it.
+  value that names no country, or an excluded country gets 451. The
+  site fails closed for a territory's other parts. "EU" covers the 27
+  member states plus Réunion, Guadeloupe, Martinique, French Guiana,
+  Mayotte, Saint-Martin and Åland. "US" covers the United States plus
+  Puerto Rico, Guam, the US Virgin Islands, American Samoa, the
+  Northern Mariana Islands and the US Minor Outlying Islands. These
+  answers are never cached and vary by the country header. Where the
+  license doesn't apply, the row says which country the site found and
+  links to Hugging Face, and a test checks that each of these rows keeps
+  its link. If the check fails, the row offers "Check again". The page
+  asks, and can do no more: the registry index lists every entry's CIDs,
+  and anyone can read it.
+
+  Only production has the country behaviour. Staging and a local
+  server have none, so the three rows there say the site couldn't tell
+  the country. On staging, behind the access cookie, the route sees only
+  a header sent by hand, which is not a real country.
+
+  After each production deploy that touches this route, run one probe
+  from a host in the United States:
+
+  ```
+  curl -sS -H 'CloudFront-Viewer-Country: JP' https://6529.io/ai/models/pinned/files/minimax-h3
+  ```
+
+  It must answer 451 with `"country":"US"`: CloudFront replaced the
+  value the visitor sent. A 403 with `"JP"` means a visitor can choose
+  their country; revert the route at once.
+
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a

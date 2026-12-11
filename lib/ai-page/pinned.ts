@@ -139,6 +139,20 @@ export const AI_PINNED_EU = [
   "SE",
 ] as const;
 
+/**
+ * Places a license's territory may cover that geolocation codes on their
+ * own. A license excluding the EU or the US is refused in these too, so
+ * the site fails closed wherever any part of that territory might apply.
+ */
+export const AI_PINNED_TERRITORY_PARTS: ReadonlyMap<string, readonly string[]> =
+  new Map([
+    // The EU's outermost regions and Åland, which ISO 3166-1 codes apart
+    // from their member states.
+    ["EU", [...AI_PINNED_EU, "RE", "GP", "MQ", "GF", "YT", "MF", "AX"]],
+    // US territories with codes of their own.
+    ["US", ["US", "PR", "GU", "VI", "AS", "MP", "UM"]],
+  ]);
+
 // Codes a geolocation service gives when it can't name a country: unknown,
 // anonymous proxies, satellite links, Tor exits, and region blocks.
 const NOT_A_COUNTRY = new Set(["XX", "ZZ", "A1", "A2", "O1", "T1", "EU", "AP"]);
@@ -152,8 +166,9 @@ export function aiPinnedViewerCountry(header: string | null): string | null {
 /**
  * Whether an entry's license applies in the visitor's country. An entry
  * with no territory limit applies everywhere. One with a limit applies
- * only in a known country outside its excluded list, in which "EU" stands
- * for each member state. An unknown country is refused.
+ * only in a known country outside its excluded list, in which "EU" and
+ * "US" stand for every code in AI_PINNED_TERRITORY_PARTS. An unknown
+ * country is refused.
  */
 export function aiPinnedCountryAllows(
   entry: AiPinnedEntry,
@@ -167,9 +182,7 @@ export function aiPinnedCountryAllows(
     return false;
   }
   return !territories.excluded.some((code) =>
-    code === "EU"
-      ? (AI_PINNED_EU as readonly string[]).includes(country)
-      : code === country
+    (AI_PINNED_TERRITORY_PARTS.get(code) ?? [code]).includes(country)
   );
 }
 

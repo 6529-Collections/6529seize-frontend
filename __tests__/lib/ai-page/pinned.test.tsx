@@ -13,6 +13,7 @@ import AiPinnedView from "@/components/ai-page/pinned/AiPinnedView";
 import filesFile from "@/lib/ai-page/content/pinned/files.json";
 import {
   AI_PINNED_EU,
+  AI_PINNED_TERRITORY_PARTS,
   aiPinnedCountryAllows,
   aiPinnedOpen,
   aiPinnedViewerCountry,
@@ -297,7 +298,7 @@ describe("/ai/models/pinned", () => {
       }
     }
     expect(html).toContain("Accept the license first");
-    expect(html).toContain("Check your country");
+    expect(html).toContain("Depends on where you are");
     expect(html).toContain("Only want to download a model?");
     // Every open row shows its own CIDs.
     for (const entry of open) {
@@ -432,8 +433,8 @@ describe("/ai/models/pinned/files/[name]", () => {
       "EU",
       "usa",
       "D E",
-      ...entry.license.territories!.excluded.flatMap((code) =>
-        code === "EU" ? [...AI_PINNED_EU] : [code]
+      ...entry.license.territories!.excluded.flatMap(
+        (code) => AI_PINNED_TERRITORY_PARTS.get(code) ?? [code]
       ),
     ];
     for (const entry of limited) {
@@ -449,6 +450,11 @@ describe("/ai/models/pinned/files/[name]", () => {
           expect(response.headers.get("Cache-Control")).toBe(
             "private, no-store"
           );
+          if (status === 451) {
+            expect(response.headers.get("Vary")).toBe(
+              "CloudFront-Viewer-Country"
+            );
+          }
           const text = await response.text();
           expect(theirs.filter((cid) => text.includes(cid))).toEqual([]);
         }
@@ -478,6 +484,7 @@ describe("/ai/models/pinned/files/[name]", () => {
         const asked = await getFiles(entry.name, country);
         expect(asked.status).toBe(403);
         expect(asked.headers.get("Vary")).toBe("CloudFront-Viewer-Country");
+        expect(asked.headers.get("Cache-Control")).toBe("private, no-store");
         const askedText = await asked.text();
         expect(askedText).not.toContain(entry.filesCid);
         expect(askedText).not.toContain(entry.manifestCid);
@@ -515,6 +522,39 @@ describe("/ai/models/pinned/files/[name]", () => {
     }
     expect(aiPinnedCountryAllows(permissive, null)).toBe(true);
     expect(aiPinnedCountryAllows(eu, null)).toBe(false);
+  });
+
+  it("refuses wherever any part of an excluded territory might apply", () => {
+    const eu = byLimit("hunyuanocr");
+    const us = byLimit("minimax-h3");
+    // The EU's outermost regions and Åland have codes of their own.
+    for (const code of ["RE", "GP", "MQ", "GF", "YT", "MF", "AX"]) {
+      expect([code, aiPinnedCountryAllows(eu, code)]).toEqual([code, false]);
+    }
+    // So do the US territories, which only minimax-h3 excludes.
+    for (const code of ["PR", "GU", "VI", "AS", "MP", "UM"]) {
+      expect([code, aiPinnedCountryAllows(us, code)]).toEqual([code, false]);
+      expect([code, aiPinnedCountryAllows(eu, code)]).toEqual([code, true]);
+    }
+  });
+
+  it("excludes only codes the country check can match", () => {
+    // An exclusion written as, say, "UK" would refuse no real visitor:
+    // each must be a group the check expands or an ISO region code.
+    const regions = new Intl.DisplayNames(["en"], { type: "region" });
+    for (const entry of limited) {
+      for (const code of entry.license.territories!.excluded) {
+        const known =
+          AI_PINNED_TERRITORY_PARTS.has(code) ||
+          (/^[A-Z]{2}$/.test(code) && regions.of(code) !== code);
+        expect([entry.name, code, known]).toEqual([entry.name, code, true]);
+      }
+    }
+    for (const parts of AI_PINNED_TERRITORY_PARTS.values()) {
+      for (const code of parts) {
+        expect([code, regions.of(code) !== code]).toEqual([code, true]);
+      }
+    }
   });
 
   it("reads only a two-letter country from the header", () => {

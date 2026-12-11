@@ -28,6 +28,8 @@ export type AiPinnedAcceptText = {
 /** A territory-limited entry's country check. */
 export type AiPinnedWhereText = {
   readonly short: string;
+  /** The button that checks again after a failed check. */
+  readonly retry: string;
   readonly checking: string;
   /** "… {country} …". */
   readonly here: string;
@@ -191,6 +193,7 @@ export function Gate({
   state,
   where,
   onAccept,
+  onCheck,
   text,
   linkClass,
 }: {
@@ -199,6 +202,8 @@ export function Gate({
   readonly state: unknown;
   readonly where: AiPinnedWhere | undefined;
   readonly onAccept: () => void;
+  /** Checks the country again. */
+  readonly onCheck: () => void;
   readonly text: AiPinnedGateText;
   readonly linkClass: string;
 }) {
@@ -213,9 +218,14 @@ export function Gate({
     }
     if (where === "failed") {
       return (
-        <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
-          {text.notOffered.failed}
-        </p>
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+          <p role="alert" className="tw-m-0 tw-text-sm tw-text-rose-300">
+            {text.notOffered.failed}
+          </p>
+          <button type="button" onClick={onCheck} className={BUTTON}>
+            {text.where.retry}
+          </button>
+        </div>
       );
     }
     const country = countryName(where.country);
