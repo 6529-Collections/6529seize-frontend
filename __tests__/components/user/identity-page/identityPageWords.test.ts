@@ -57,4 +57,16 @@ describe("the identity page's words", () => {
     expect(on).not.toContain("identityPage.coming.transactions");
     expect(on).toContain("identityPage.coming.validatingToday");
   });
+
+  it("leave out of the end list what the shown tab lists itself", () => {
+    const keys = (tab: string) =>
+      comingItems(false, tab).map((item) => item.key);
+    expect(keys("validators")).not.toContain(
+      "identityPage.coming.validatingToday"
+    );
+    expect(keys("history")).not.toContain("identityPage.coming.chainHistory");
+    expect(keys("validators")).toContain("identityPage.coming.chainHistory");
+    // Tabs without their own rows keep every item in the end list.
+    expect(keys("wallets")).toEqual(comingItems(false).map((item) => item.key));
+  });
 });

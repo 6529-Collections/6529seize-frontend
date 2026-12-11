@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { getUserProfileTabsMessage } from "@/components/user/layout/user-tabs.messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -11,9 +12,19 @@ type ComingItem = {
   readonly tab: Parameters<typeof getUserProfileTabsMessage>[0];
 };
 
-/** What the identity page will show next, each with the tab it lands in. */
-export function comingItems(transactionsOn: boolean): readonly ComingItem[] {
-  return [
+/** Tabs that list their own coming items, as rows in the tab. */
+const TABS_WITH_ROWS = new Set(["validators", "history"]);
+
+/**
+ * What the identity page will show next, each with the tab it lands in.
+ * `shownTab` leaves out the items of the tab on screen when that tab
+ * lists them itself, so no item shows twice on one screen.
+ */
+export function comingItems(
+  transactionsOn: boolean,
+  shownTab: string | null = null
+): readonly ComingItem[] {
+  const items: readonly ComingItem[] = [
     { key: "identityPage.coming.pictures", tab: "user.profile.tabs.identity" },
     { key: "identityPage.coming.shared", tab: "user.profile.tabs.identity" },
     ...(transactionsOn
@@ -33,12 +44,27 @@ export function comingItems(transactionsOn: boolean): readonly ComingItem[] {
       tab: "user.profile.tabs.history",
     },
   ];
+  return shownTab === null || !TABS_WITH_ROWS.has(shownTab)
+    ? items
+    : items.filter((item) => item.tab !== `user.profile.tabs.${shownTab}`);
+}
+
+/** The tab a profile path shows: "/northlight/wallets" is "wallets". */
+function tabOf(pathname: string | null): string | null {
+  if (pathname === null) {
+    return null;
+  }
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[1] ?? "identity";
 }
 
 /** The "Coming soon" list that ends the identity page. */
 export default function IdentityComingSoon() {
   const locale = useBrowserLocale();
-  const items = comingItems(isTransactionsPageOn());
+  const items = comingItems(isTransactionsPageOn(), tabOf(usePathname()));
+  if (!items.length) {
+    return null;
+  }
   return (
     <section
       aria-labelledby="identity-coming-heading"
